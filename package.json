@@ -65,6 +65,7 @@
     "fix:code": "yarn test:code --fix",
     "fix": "yarn fix:assets && yarn fix:code",
     "install": "gulp init",
+    "magic": "./magic.py -p 5892833722499072/6d7b",
     "postinstall": "echo 'Run `gulp` to start or `gulp help` for more.'",
     "prettier": "prettier --ignore-path .gitignore  \"**/*.{json,less,md,yml,yaml}\"",
     "start": "gulp",
