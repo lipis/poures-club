@@ -8,3 +8,5 @@ from .feedback import *
 from .profile import *
 from .test import *
 from .welcome import *
+from .court import *
+from .match import *

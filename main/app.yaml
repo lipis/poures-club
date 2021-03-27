@@ -19,6 +19,9 @@ libraries:
   - name: ssl
     version: latest
 
+  - name: pycrypto
+    version: latest
+
 error_handlers:
   - file: templates/error_static.html
 

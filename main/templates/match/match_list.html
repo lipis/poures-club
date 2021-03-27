@@ -1,0 +1,53 @@
+# extends 'base.html'
+# import 'macro/utils.html' as utils
+
+# block head
+  {{utils.prefetch_link(next_url)}}
+# endblock
+
+# block content
+  <div class="page-header">
+    <a class="pull-right btn btn-primary" href="{{url_for('match_update')}}">
+      <fa class="fa fa-plus fa-fw"></fa> Add Match
+    </a>
+    <h1>{{title}}</h1>
+  </div>
+  <div class="table-responsive {{'hide' if not match_dbs|count}}">
+    <table class="table table-striped table-bordered table-hover">
+      <thead>
+        <tr class="text-nowrap">
+          <th class="col-xs-1">{{utils.order_by_link('date', 'Date')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('court_key', 'Court')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('player1_key', 'Player 1')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('player2_key', 'Player 2')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('surface', 'Surface')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('player1_sets', 'Player 1 Sets')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('player2_sets', 'Player 2 Sets')}}</th>
+          <th class="col-xs-1 text-center">{{utils.order_by_link('practice', 'Practice')}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        # for match_db in match_dbs
+          <tr class="row-link" id="{{match_db.key.urlsafe()}}" data-href="{{url_for('match_view', match_id=match_db.key.id())}}">
+            <td>{{match_db.date}}</td>
+            <td>{{match_db.court_key.get().name if match_db.court_key else ''}}</td>
+            <td>{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
+            <td>{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
+            <td>{{match_db.surface}}</td>
+            <td class="text-right">{{match_db.player1_sets}}</td>
+            <td class="text-right">{{match_db.player2_sets}}</td>
+            <td class="text-center">
+              # if match_db.practice
+                <span class="fa fa-fw fa-check"></span>
+              # else
+                <span class="fa fa-fw fa-minus"></span>
+              # endif
+            </td>
+          </tr>
+        # endfor
+      </tbody>
+    </table>
+  </div>
+
+  {{utils.next_link(next_url)}}
+# endblock
