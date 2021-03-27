@@ -64,6 +64,7 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 @app.route('/match/create/', methods=['GET', 'POST'])
 @app.route('/match/<int:match_id>/update/', methods=['GET', 'POST'])
 @auth.login_required
+@auth.permission_required('player')
 def match_update(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
