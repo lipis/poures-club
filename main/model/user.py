@@ -43,7 +43,7 @@ class User(model.Base):
         'size': '?width=%s&height=%s' % (size, size) if size else '',
       }
 
-    return 'https://gravatar.com/avatar/%(hash)s?d=identicon&r=x%(size)s' % {
+    return 'https://gravatar.com/avatar/%(hash)s?d=robohash&r=x%(size)s' % {
       'hash': hashlib.md5(
         (self.email or self.username).encode('utf-8')).hexdigest(),
       'size': '&s=%d' % size if size > 0 else '',
@@ -66,6 +66,7 @@ class User(model.Base):
       active=active or args['active'],
       verified=verified or args['verified'],
       permissions=permissions or args['permissions'],
+      order=util.param('order') or 'name',
       **kwargs
     )
 
