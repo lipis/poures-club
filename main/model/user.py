@@ -26,6 +26,13 @@ class User(model.Base):
   token = ndb.StringProperty(default='')
   password_hash = ndb.StringProperty(default='')
 
+  @classmethod
+  def get_dbs(cls, order=None, **kwargs):
+    return super(User, cls).get_dbs(
+      order=order or util.param('order') or 'name',
+      **kwargs
+    )
+
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
 

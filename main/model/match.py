@@ -28,6 +28,12 @@ class Match(model.Base):
       **kwargs
     )
 
+  def _pre_put_hook(self):
+    if self.player1_sets is None or self.player1_sets < 0:
+      self.player1_sets = 0
+    if self.player2_sets is None or self.player2_sets < 0:
+      self.player2_sets = 0
+
   FIELDS = {
     'user_key': fields.Key,
     'date': fields.DateTime,

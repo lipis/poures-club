@@ -39,7 +39,7 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
   surface = wtforms.SelectField(
     model.Match.surface._verbose_name,
     [wtforms.validators.required()],
-    choices=[(c, c) for c in model.Match.surface._choices],
+    choices=[(c, c.title()) for c in model.Match.surface._choices],
   )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
@@ -62,16 +62,12 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 
 @app.route('/register/', methods=['GET', 'POST'])
 @app.route('/<int:match_id>/update/', methods=['GET', 'POST'])
-@auth.login_required
 @auth.permission_required('player')
 def match_register(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
   else:
-    match_db = model.Match(user_key=auth.current_user_key())
-
-  if not match_db or match_db.user_key != auth.current_user_key():
-    flask.abort(404)
+    match_db = model.Match(user_key=auth.current_user_key(), date=datetime.today())
 
   form = MatchUpdateForm(obj=match_db)
 
@@ -81,7 +77,6 @@ def match_register(match_id=0):
   form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   form.player2_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.date.data = datetime.today()
     form.court_key.data = match_db.court_key.urlsafe() if match_db.court_key else None
     form.player1_key.data = match_db.player1_key.urlsafe() if match_db.player1_key else None
     form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
