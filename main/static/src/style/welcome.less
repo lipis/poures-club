@@ -18,6 +18,9 @@
 
   .players {
     font-size: 2.2em;
+    @media  (max-width: @screen-sm-min) {
+      font-size: 1.8em;
+    }
   }
 
   .vs {
@@ -27,11 +30,17 @@
   .court {
     font-size: 1.4em;
     color: @oc-cyan-9;
+    @media  (max-width: @screen-sm-min) {
+      font-size: 1.1em;
+    }
   }
 
   .date {
     font-size: 1.1em;
     color: @oc-cyan-7;
+    @media  (max-width: @screen-sm-min) {
+      font-size: 0.9em;
+    }
   }
 
   .score {
@@ -39,6 +48,9 @@
     text-align: center;
     font-size: 3em;
     line-height: 2;
+    @media  (max-width: @screen-sm-min) {
+      font-size: 2em;
+    }
   }
 
   .winner {
