@@ -4,7 +4,6 @@ import flask
 
 import config
 import model
-import util
 
 from main import app
 
@@ -20,6 +19,7 @@ def welcome():
     html_class='welcome',
     match_dbs=match_dbs,
   )
+
 
 ###############################################################################
 # Sitemap stuff
