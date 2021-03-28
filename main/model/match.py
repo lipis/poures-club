@@ -24,7 +24,7 @@ class Match(model.Base):
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
     return super(Match, cls).get_dbs(
-      order=order or util.param('order') or '-date',
+      order=order or util.param('order') or '-date,-created',
       **kwargs
     )
 
