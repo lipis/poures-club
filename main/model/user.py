@@ -25,13 +25,7 @@ class User(model.Base):
   verified = ndb.BooleanProperty(default=False)
   token = ndb.StringProperty(default='')
   password_hash = ndb.StringProperty(default='')
-
-  @classmethod
-  def get_dbs(cls, order=None, **kwargs):
-    return super(User, cls).get_dbs(
-      order=order or util.param('order') or 'name',
-      **kwargs
-    )
+  mmr = ndb.IntegerProperty(default=0)
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

@@ -22,35 +22,27 @@
     </div>
   # endif
   # for match_db in match_dbs
-    <div class="match">
+    <div class="match {{match_db.surface}}">
       <div class="row">
-        <div class="col-xs-2">
+        <div class="col-xs-4 text-center">
+          <div class="player winner">{{match_db.player1_key.get().name}}</div>
           <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(256)}}">
         </div>
-        <div class="col-xs-1">
-          <div class="score {{'winner' if match_db.player1_sets > match_db.player2_sets else 'loser'}}">
-            {{match_db.player1_sets}}
-          </div>
-        </div>
-        <div class="col-xs-6 text-center">
-          <div class="players">
-            <span class="{{'winner' if match_db.player1_sets > match_db.player2_sets else 'loser'}}">{{match_db.player1_key.get().name}}</span>
+        <div class="col-xs-4 text-center">
+          <div class="score">
+            <span class="winner">{{match_db.player1_sets}}</span>
+
             # if current_user.user_db and current_user.user_db.has_permission('player')
-              <a class="vs" href="{{url_for('match_register', match_id=match_db.key.id())}}">vs</a>
+              <a class="vs" href="{{url_for('match_register', match_id=match_db.key.id())}}">&mdash;</a>
             # else
-              <span class="vs">vs</span>
+              <span class="vs">&mdash;</span>
             # endif
-            <span class="{{'winner' if match_db.player2_sets > match_db.player1_sets else 'loser'}}">{{match_db.player2_key.get().name}}</span>
+            <span class="loser">{{match_db.player2_sets}}</span>
           </div>
-          <div class="court">{{match_db.court_key.get().name}} <small>({{match_db.surface.title()}})</small></div>
-          <div class="date">{{match_db.date.strftime('%d %B %Y')}}</div class="date">
+          <div class="court">{{match_db.court_key.get().name}}</div>
         </div>
-        <div class="col-xs-1">
-          <div class="score {{'winner' if match_db.player2_sets > match_db.player1_sets else 'loser'}}">
-            {{match_db.player2_sets}}
-          </div>
-        </div>
-        <div class="col-xs-2">
+        <div class="col-xs-4 text-center">
+          <div class="player loser">{{match_db.player2_key.get().name}}</div>
           <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(256)}}">
         </div>
       </div>
