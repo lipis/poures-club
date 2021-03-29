@@ -3,6 +3,7 @@
 import flask
 
 import config
+import model
 
 from main import app
 
@@ -12,7 +13,12 @@ from main import app
 ###############################################################################
 @app.route('/')
 def welcome():
-  return flask.render_template('welcome.html', html_class='welcome')
+  match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
+  return flask.render_template(
+    'welcome.html',
+    html_class='welcome',
+    match_dbs=match_dbs,
+  )
 
 
 ###############################################################################

@@ -1,0 +1,54 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+# import 'macro/utils.html' as utils
+
+
+# block content
+  <div class="page-header">
+    <h1>
+      {{utils.back_link('Back', 'match_list')}}
+      {{title}}
+    </h1>
+  </div>
+  <div class="row">
+    <div class="col-md-6">
+      <table class="table table-bordered table-striped">
+        <tbody>
+          <tr>
+            <th class="text-nowrap col-xs-1">Date</th>
+            <td class="col-xs-11">{{match_db.date}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Court</th>
+            <td class="col-xs-11">{{match_db.court_key.get().name if match_db.court_key else ''}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Player 1</th>
+            <td class="col-xs-11">{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Player 2</th>
+            <td class="col-xs-11">{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Surface</th>
+            <td class="col-xs-11">{{match_db.surface}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Player 1 Sets</th>
+            <td class="col-xs-11">{{match_db.player1_sets}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Player 2 Sets</th>
+            <td class="col-xs-11">{{match_db.player2_sets}}</td>
+          </tr>
+          <tr>
+            <th class="text-nowrap col-xs-1">Comments</th>
+            <td class="col-xs-11">{{match_db.comments}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+# endblock

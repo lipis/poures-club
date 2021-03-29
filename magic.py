@@ -146,7 +146,7 @@ def sync_from_magic(project_db):
   append_to(project_url, FILE_MODEL_INIT)
   append_to(project_url, FILE_CONTROL_INIT)
   append_to(project_url, FILE_API_INIT)
-  insert_to(project_url, FILE_HEADER, '<ul class="nav navbar-nav">', 2)
+  # insert_to(project_url, FILE_HEADER, '<ul class="nav navbar-nav">', 2)
   insert_to(project_url, FILE_ADMIN, "url_for('user_list'")
 
   for index, model_db in enumerate(model_dbs):
