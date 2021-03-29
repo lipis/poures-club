@@ -25,7 +25,6 @@
         {{forms.text_field(form.surface, autofocus=True)}}
         {{forms.number_field(form.player1_sets)}}
         {{forms.number_field(form.player2_sets)}}
-        {{forms.checkbox_field(form.practice)}}
         {{forms.textarea_field(form.comments)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if match_db.key

@@ -14,6 +14,13 @@ class Court(model.Base):
   address = ndb.StringProperty(required=True)
   location_pt = ndb.GeoPtProperty(required=True, verbose_name=u'Location')
 
+  @classmethod
+  def get_dbs(cls, order=None, **kwargs):
+    return super(Court, cls).get_dbs(
+      order=order or util.param('order') or 'name',
+      **kwargs
+    )
+
   def get_match_dbs(self, **kwargs):
     return model.Match.get_dbs(court_key=self.key, **kwargs)
 

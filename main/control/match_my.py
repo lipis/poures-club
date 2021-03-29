@@ -49,10 +49,6 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
     model.Match.player2_sets._verbose_name,
     [wtforms.validators.optional()],
   )
-  practice = wtforms.BooleanField(
-    model.Match.practice._verbose_name,
-    [wtforms.validators.optional()],
-  )
   comments = wtforms.TextAreaField(
     model.Match.comments._verbose_name,
     [wtforms.validators.optional(), wtforms.validators.length(max=500)],

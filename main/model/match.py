@@ -18,7 +18,6 @@ class Match(model.Base):
   surface = ndb.StringProperty(default='hard', required=True, choices=['hard', 'clay', 'grass'])
   player1_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 1 Sets')
   player2_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 2 Sets')
-  practice = ndb.BooleanProperty(default=False)
   comments = ndb.StringProperty(default='')
 
   @classmethod
@@ -43,7 +42,6 @@ class Match(model.Base):
     'surface': fields.String,
     'player1_sets': fields.Integer,
     'player2_sets': fields.Integer,
-    'practice': fields.Boolean,
     'comments': fields.String,
   }
 
