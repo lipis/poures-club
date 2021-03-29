@@ -26,6 +26,13 @@ class User(model.Base):
   token = ndb.StringProperty(default='')
   password_hash = ndb.StringProperty(default='')
 
+  @classmethod
+  def get_dbs(cls, order=None, **kwargs):
+    return super(User, cls).get_dbs(
+      order=order or util.param('order') or 'name',
+      **kwargs
+    )
+
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
 
@@ -43,7 +50,7 @@ class User(model.Base):
         'size': '?width=%s&height=%s' % (size, size) if size else '',
       }
 
-    return 'https://gravatar.com/avatar/%(hash)s?d=identicon&r=x%(size)s' % {
+    return 'https://gravatar.com/avatar/%(hash)s?d=robohash&r=x%(size)s' % {
       'hash': hashlib.md5(
         (self.email or self.username).encode('utf-8')).hexdigest(),
       'size': '&s=%d' % size if size > 0 else '',
@@ -66,6 +73,7 @@ class User(model.Base):
       active=active or args['active'],
       verified=verified or args['verified'],
       permissions=permissions or args['permissions'],
+      order=util.param('order') or 'name',
       **kwargs
     )
 
