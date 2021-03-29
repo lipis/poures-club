@@ -63,11 +63,15 @@ def match_register(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
   else:
-    match_db = model.Match(user_key=auth.current_user_key(), date=datetime.today())
+    match_db = model.Match(
+      user_key=auth.current_user_key(),
+      date=datetime.today(),
+      player1_key=auth.current_user_key(),
+    )
 
   form = MatchUpdateForm(obj=match_db)
 
-  user_dbs, user_cursor = model.User.get_dbs(limit=-1)
+  user_dbs, user_cursor = model.User.get_dbs(limit=-1, permissions='player')
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   form.court_key.choices = [(c.key.urlsafe(), c.name) for c in court_dbs]
   form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
@@ -78,12 +82,17 @@ def match_register(match_id=0):
     form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
 
   if form.validate_on_submit():
-    form.court_key.data = ndb.Key(urlsafe=form.court_key.data) if form.court_key.data else None
-    form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
-    form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
-    form.populate_obj(match_db)
-    match_db.put()
-    return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
+    if form.player1_key.data == form.player2_key.data:
+      form.player2_key.errors.append('Choose another one.')
+    if form.player1_sets.data == form.player2_sets.data:
+      form.player2_sets.errors.append('Cannot be a tie.')
+    if not form.errors:
+      form.court_key.data = ndb.Key(urlsafe=form.court_key.data) if form.court_key.data else None
+      form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
+      form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
+      form.populate_obj(match_db)
+      match_db.put()
+      return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   return flask.render_template(
     'match/match_register.html',
