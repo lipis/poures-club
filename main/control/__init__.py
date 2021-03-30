@@ -11,3 +11,4 @@ from .welcome import *
 from .court import *
 from .match import *
 from .match_my import *
+from .player import *

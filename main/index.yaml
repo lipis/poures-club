@@ -23,6 +23,22 @@ indexes:
   - name: created
     direction: desc
 
+- kind: Match
+  properties:
+  - name: player1_key
+  - name: date
+    direction: desc
+  - name: created
+    direction: desc
+
+- kind: Match
+  properties:
+  - name: player2_key
+  - name: date
+    direction: desc
+  - name: created
+    direction: desc
+
 - kind: User
   properties:
   - name: active
@@ -33,6 +49,12 @@ indexes:
   - name: active
   - name: modified
     direction: desc
+
+- kind: User
+  properties:
+  - name: email
+  - name: verified
+  - name: name
 
 - kind: User
   properties:

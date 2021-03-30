@@ -17,6 +17,7 @@
       <div class="col-md-4 col-sm-6">
         {{form.csrf_token}}
         {{forms.text_field(form.name, autofocus=True)}}
+        {{forms.text_field(form.nickname)}}
         {{forms.text_field(form.username, autocomplete='off')}}
         # include 'user/user_email_field.html'
         {{forms.checkbox_field(form.verified)}}
