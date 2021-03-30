@@ -5,6 +5,7 @@
   <form method="POST" action="." novalidate>
     {{form.csrf_token}}
     {{forms.text_field(form.name, autofocus=True)}}
+    {{forms.text_field(form.nickname)}}
     # include 'user/user_email_field.html'
 
     <div class="controls">

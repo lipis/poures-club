@@ -4,40 +4,49 @@
     margin-bottom: 32px;
   }
 
+  .date {
+    text-align: center;
+    font-size: 1.6em;
+    margin: 32px 0 16px;
+    color: @oc-gray-5;
+  }
+
   .match {
-    margin-bottom: 32px;
+    margin-bottom: 16px;
+    padding: 8px 0 16px;
+    border-radius: 6px;
+    border: 1px solid @oc-gray-5;
   }
 
 
   .avatar {
-    max-width: 100%;
-    border: 1px solid #555;
+    width: 128px;
+    max-width: 60%;
+    border: 1px solid @oc-gray-5;
     border-radius: 4px;
     padding: 4px;
+    background-color: @oc-white;
   }
 
-  .players {
-    font-size: 2.2em;
+  .player {
+    font-size: 2em;
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 500;
+    .ellipsis;
     @media  (max-width: @screen-sm-min) {
-      font-size: 1.8em;
+      font-size: 1.5em;
     }
   }
 
   .vs {
     color: @oc-gray-5;
+    text-decoration: none;
   }
 
   .court {
-    font-size: 1.4em;
+    font-size: 1.3em;
     color: @oc-cyan-9;
-    @media  (max-width: @screen-sm-min) {
-      font-size: 1.1em;
-    }
-  }
-
-  .date {
-    font-size: 1.1em;
-    color: @oc-cyan-7;
     @media  (max-width: @screen-sm-min) {
       font-size: 0.9em;
     }
@@ -51,13 +60,5 @@
     @media  (max-width: @screen-sm-min) {
       font-size: 2em;
     }
-  }
-
-  .winner {
-    color: @oc-lime-8;
-  }
-
-  .loser {
-    color: @oc-red-8;
   }
 }

@@ -37,6 +37,10 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.name._verbose_name,
     [wtforms.validators.required()], filters=[util.strip_filter],
   )
+  nickname = wtforms.StringField(
+    model.User.nickname._verbose_name,
+    [wtforms.validators.required()], filters=[util.strip_filter],
+  )
   email = wtforms.StringField(
     model.User.email._verbose_name,
     [wtforms.validators.optional(), wtforms.validators.email()],
