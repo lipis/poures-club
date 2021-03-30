@@ -1,0 +1,21 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+# import 'macro/utils.html' as utils
+
+# block content
+  <div class="page-header">
+    <h1>
+      Player profile
+    </h1>
+  </div>
+
+  <div class="row">
+    <div class="col-xs-4">
+      <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
+    </div>
+
+    <div class="col-xs-8">
+      {{user_db.name}}
+    </div>
+  </div>
+# endblock
