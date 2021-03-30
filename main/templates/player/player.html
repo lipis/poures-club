@@ -19,40 +19,40 @@
     <div class="col-xs-9">
       <table class="table table-bordered player-info">
         <tbody>
-          <tr class="lead">
+          <tr class="big">
             <th class="col-xs-3">Ranking</th>
             <td class="col-xs-9">&mdash;</td>
           </tr>
-          <tr class="lead">
+          <tr class="big">
             <th>Name</th>
             <td>{{user_db.name}}</td>
           </tr>
-          <tr class="lead">
+          <tr class="big">
             <th>Nickname</th>
             <td>{{user_db.nickname}}</td>
           </tr>
-          <tr class="lead winner">
-            <th>Matches won</th>
-            <td>{{matches_won}}</td>
-          </tr>
-          <tr class="loser">
-            <th>Matches lost</th>
-            <td>{{matches_lost}}</td>
-          </tr>
-          <tr class="lead winner">
-            <th>Sets won</th>
-            <td>{{sets_won}}</td>
-          </tr>
-          <tr class="loser">
-            <th>Sets lost</th>
-            <td>{{sets_lost}}</td>
-          </tr>
+          # if matches_won + matches_lost > 0
+            <tr class="big winner">
+              <th>Matches won</th>
+              <td>{{matches_won}} <small>({{'%2.1f' % (100 * matches_won / (matches_won + matches_lost))}}%)</small></td>
+            </tr>
+            <tr class="loser">
+              <th>Matches lost</th>
+              <td>{{matches_lost}}</td>
+            </tr>
+            <tr class="big winner">
+              <th>Sets won</th>
+              <td>{{sets_won}} <small>({{'%2.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</small></td>
+            </tr>
+            <tr class="loser">
+              <th>Sets lost</th>
+              <td>{{sets_lost}}</td>
+            </tr>
+          # endif
         </tbody>
       </table>
     </div>
   </div>
-
-  <hr>
 
   <table class="table table-bordered table-striped results {{'hidden' if not match_dbs}}">
     <thead>
@@ -62,7 +62,7 @@
         <th class="col-xs-4">Opponent</th>
         <th class="col-xs-1">Date</th>
         <th class="col-xs-1">Surface</th>
-        <th class="col-xs-4">Court</th>
+        <th class="col-xs-4 hidden-xs">Court</th>
       </tr>
     </thead>
     <tbody>
@@ -79,14 +79,14 @@
             # endif
           </td>
           <td class="name">
-            <a class="{{result}}" href="{{url_for('player_profile', username=player_db.username)}}">
+            <a class="{{'win' if result == 'loss' else 'loss'}}" href="{{url_for('player_profile', username=player_db.username)}}">
               <img src="{{player_db.avatar_url_size(80)}}">
               {{player_db.nickname}}
             </a>
           </td>
           <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
           <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-          <td>{{match_db.court_key.get().name}}</td>
+          <td class="hidden-xs">{{match_db.court_key.get().name}}</td>
         </tr>
       # endfor
     </tbody>

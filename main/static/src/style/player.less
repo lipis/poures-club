@@ -1,19 +1,25 @@
 .win {
-  color: @oc-lime-8 !important;
+  color: @oc-teal-8 !important;
   text-decoration: none !important;
+  .avatar {
+    border-color: @oc-teal-8;
+  }
 }
 
 .loss {
-  color: @oc-red-8 !important;
+  color: @oc-pink-8 !important;
   text-decoration: none !important;
+  .avatar {
+    border-color: @oc-pink-8;
+  }
 }
 
 .win-bg {
-  background-color: @oc-lime-2;
+  background-color: @oc-teal-2;
 }
 
 .loss-bg {
-  background-color: @oc-red-2;
+  background-color: @oc-pink-2;
 }
 
 .hard {
@@ -27,9 +33,22 @@
 }
 
 .player-view {
+  .player-avatar {
+    float: right;
+    width: 128px;
+    height: 128px;
+  }
+
   .player-info {
     th {
       text-align: left;
+    }
+
+    .big {
+      font-size: 1.4em;
+      @media (max-width: @screen-sm-min) {
+        font-size: 1em;
+      }
     }
   }
 
@@ -51,7 +70,11 @@
   }
 
   .name {
-    font-size: 1.2em;
+    font-size: 1.1em;
+    white-space: nowrap;
+    @media (max-width: @screen-sm-min) {
+      font-size: 1em;
+    }
   }
 
   .score {
