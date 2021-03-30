@@ -1,11 +1,19 @@
-.winner {
+.win {
   color: @oc-lime-8 !important;
   text-decoration: none !important;
 }
 
-.loser {
+.loss {
   color: @oc-red-8 !important;
   text-decoration: none !important;
+}
+
+.win-bg {
+  background-color: @oc-lime-2;
+}
+
+.loss-bg {
+  background-color: @oc-red-2;
 }
 
 .hard {
@@ -18,8 +26,13 @@
   border-color: @oc-orange-4;
 }
 
-
 .player-view {
+  .player-info {
+    th {
+      text-align: left;
+    }
+  }
+
   .results {
     td {
       vertical-align: middle;

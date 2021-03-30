@@ -24,26 +24,29 @@ from main import app
 # Profile View
 ###############################################################################
 @app.route('/<username>/')
-@auth.login_required
 def player_profile(username):
   user_db = model.User.get_by('username', username)
   if not user_db:
     flask.abort(404)
 
-  winner_dbs, winner_cursor = model.Match.get_dbs(
-    player1_key=user_db.key,
-    limit=-1,
-  )
-  loser_dbs, loser_cursor = model.Match.get_dbs(
-    player2_key=user_db.key,
-    limit=-1,
-  )
+  match_qry = model.Match.query(ndb.OR(model.Match.player1_key == user_db.key, model.Match.player2_key == user_db.key))
+
+  match_dbs = match_qry.fetch()
+  
+  matches_won = 0
+  matches_lost = 0
+
+  sets_won = 0
+  sets_lost = 0
 
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
     html_class='player-view',
     user_db=user_db,
-    winner_dbs=winner_dbs,
-    loser_dbs=loser_dbs,
+    sets_won=sets_won,
+    sets_lost=sets_lost,
+    matches_won=matches_won,
+    matches_lost=matches_lost,
+    match_dbs=match_dbs,
   )
