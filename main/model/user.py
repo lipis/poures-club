@@ -16,6 +16,7 @@ import config
 
 class User(model.Base):
   name = ndb.StringProperty(required=True)
+  nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
   auth_ids = ndb.StringProperty(repeated=True)

@@ -30,9 +30,20 @@ def player_profile(username):
   if not user_db:
     flask.abort(404)
 
+  winner_dbs, winner_cursor = model.Match.get_dbs(
+    player1_key=user_db.key,
+    limit=-1,
+  )
+  loser_dbs, loser_cursor = model.Match.get_dbs(
+    player2_key=user_db.key,
+    limit=-1,
+  )
+
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
     html_class='player-view',
     user_db=user_db,
+    winner_dbs=winner_dbs,
+    loser_dbs=loser_dbs,
   )

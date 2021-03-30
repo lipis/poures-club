@@ -103,7 +103,7 @@
                 <input type="checkbox" name="user_db" value="{{user_db.key.urlsafe()}}">
                 <img src="{{user_db.avatar_url_size(80)}}" alt="Avatar of {{user_db.name}}">
               </label>
-              <span>{{user_db.name}}</span>
+              <span>{{user_db.name}} <small>({{user_db.nickname}})</small></span>
               # if current_user.id == user_db.key.id()
                 <span class="fa fa-hand-o-left" title="You"></span>
               # endif

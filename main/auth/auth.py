@@ -392,6 +392,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
 
   user_db = model.User(
     name=name,
+    nickname=name,
     email=email,
     username=new_username,
     auth_ids=[auth_id] if auth_id else [],

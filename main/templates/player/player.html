@@ -9,13 +9,88 @@
     </h1>
   </div>
 
+  <hr>
+
   <div class="row">
-    <div class="col-xs-4">
+    <div class="col-xs-3">
       <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
     </div>
 
-    <div class="col-xs-8">
-      {{user_db.name}}
+    <div class="col-xs-9">
+      <h2>{{user_db.name}}</h2>
+      <h2>{{user_db.nickname}}</h2>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="row">
+    <div class="col-md-6">
+      <h3 class="winner text-center">Wins</h3>
+      <div class="no-results {{'hidden' if winner_dbs}}">
+        You have 0 wins. That's not so good :(
+      </div>
+
+      <table class="table table-bordered table-striped results {{'hidden' if not winner_dbs}}">
+        <thead>
+          <tr>
+            <th class="col-xs-4">Opponent</th>
+            <th class="col-xs-4">Court</th>
+            <th class="col-xs-2">Date</th>
+            <th class="col-xs-2">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          # for match_db in winner_dbs
+            # set player_db = match_db.player2_key.get()
+            <tr>
+              <td class="name">
+                <a class="loser" href="{{url_for('player_profile', username=player_db.username)}}">
+                  <img src="{{player_db.avatar_url_size(80)}}">
+                  {{player_db.nickname}}
+                </a>
+              </td>
+              <td>{{match_db.court_key.get().name}}</td>
+              <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+              <td class="score winner">{{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
+    <div class="col-md-6">
+      <h3 class="loser text-center">Loses</h3>
+      <div class="no-results {{'hidden' if loser_dbs}}">
+        You have 0 loses. Not bad! :)
+      </div>
+      <table class="table table-bordered table-striped results {{'hidden' if not loser_dbs}}">
+        <thead>
+          <tr>
+            <th class="col-xs-4">Opponent</th>
+            <th class="col-xs-4">Court</th>
+            <th class="col-xs-2">Date</th>
+            <th class="col-xs-2">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          # for match_db in loser_dbs
+            # set player_db = match_db.player1_key.get()
+            <tr>
+              <td class="name">
+                <a class="winner" href="{{url_for('player_profile', username=player_db.username)}}">
+                  <img src="{{player_db.avatar_url_size(80)}}">
+                  {{player_db.nickname}}
+                </a>
+              </td>
+              <td>{{match_db.court_key.get().name}}</td>
+              <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+              <td class="score loser">{{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
     </div>
   </div>
 # endblock
+
+

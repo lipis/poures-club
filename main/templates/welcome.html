@@ -30,8 +30,12 @@
     <div class="match {{match_db.surface}}">
       <div class="row">
         <div class="col-xs-4 text-center">
-          <div class="player winner">{{match_db.player1_key.get().name}}</div>
-          <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(256)}}">
+          <a class="winner" href="{{url_for('player_profile', username=match_db.player1_key.get().username)}}">
+            <div class="player">
+              {{match_db.player1_key.get().nickname}}
+            </div>
+            <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(256)}}">
+          </a>
         </div>
         <div class="col-xs-4 text-center">
           <div class="score">
@@ -47,8 +51,12 @@
           <div class="court">{{match_db.court_key.get().name}}</div>
         </div>
         <div class="col-xs-4 text-center">
-          <div class="player loser">{{match_db.player2_key.get().name}}</div>
-          <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(256)}}">
+          <a class="loser" href="{{url_for('player_profile', username=match_db.player2_key.get().username)}}">
+            <div class="player">
+              {{match_db.player2_key.get().nickname}}
+            </div>
+            <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(256)}}">
+          </a>
         </div>
       </div>
     </div>
