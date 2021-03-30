@@ -30,9 +30,10 @@ def player_profile(username):
     flask.abort(404)
 
   match_qry = model.Match.query(ndb.OR(model.Match.player1_key == user_db.key, model.Match.player2_key == user_db.key))
+  match_qry = match_qry.order(-model.Match.date)
 
   match_dbs = match_qry.fetch()
-  
+
   matches_won = 0
   matches_lost = 0
 
