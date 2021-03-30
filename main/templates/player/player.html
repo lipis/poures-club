@@ -58,11 +58,11 @@
     <thead>
       <tr>
         <th class="col-xs-1">Result</th>
-        <th class="col-xs-1">Date</th>
-        <th class="col-xs-4">Court</th>
-        <th class="col-xs-1">Surface</th>
-        <th class="col-xs-4">Opponent</th>
         <th class="col-xs-1">Score</th>
+        <th class="col-xs-4">Opponent</th>
+        <th class="col-xs-1">Date</th>
+        <th class="col-xs-1">Surface</th>
+        <th class="col-xs-4">Court</th>
       </tr>
     </thead>
     <tbody>
@@ -71,15 +71,6 @@
         # set player_db = match_db.player2_key.get() if result == 'win' else match_db.player1_key.get()
         <tr>
           <td class="{{result}}-bg text-center">{{result.title()}}</td>
-          <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-          <td>{{match_db.court_key.get().name}}</td>
-          <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-          <td class="name">
-            <a class="{{result}}" href="{{url_for('player_profile', username=player_db.username)}}">
-              <img src="{{player_db.avatar_url_size(80)}}">
-              {{player_db.nickname}}
-            </a>
-          </td>
           <td class="score {{result}}-bg">
             # if result == 'win'
               {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
@@ -87,10 +78,17 @@
               {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
             # endif
           </td>
+          <td class="name">
+            <a class="{{result}}" href="{{url_for('player_profile', username=player_db.username)}}">
+              <img src="{{player_db.avatar_url_size(80)}}">
+              {{player_db.nickname}}
+            </a>
+          </td>
+          <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+          <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
+          <td>{{match_db.court_key.get().name}}</td>
         </tr>
       # endfor
     </tbody>
   </table>
 # endblock
-
-
