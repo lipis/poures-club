@@ -40,6 +40,15 @@ def player_profile(username):
   sets_won = 0
   sets_lost = 0
 
+  for match_db in match_dbs:
+    if match_db.player1_key == user_db.key:
+      matches_won += 1
+      sets_won += match_db.player1_sets
+    else:
+      matches_lost += 1
+      sets_lost += match_db.player1_sets
+
+
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
