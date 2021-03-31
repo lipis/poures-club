@@ -93,7 +93,7 @@ class MatchUpdateAdminForm(flask_wtf.FlaskForm):
   surface = wtforms.SelectField(
     model.Match.surface._verbose_name,
     [wtforms.validators.required()],
-    choices=[(c, c) for c in model.Match.surface._choices],
+    choices=[(c, c.title()) for c in model.Match.surface._choices],
   )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
