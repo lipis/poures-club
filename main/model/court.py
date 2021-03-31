@@ -13,7 +13,7 @@ class Court(model.Base):
   name = ndb.StringProperty(required=True)
   phone = ndb.StringProperty(default='')
   address = ndb.StringProperty(required=True)
-  location_pt = ndb.GeoPtProperty(required=True, verbose_name=u'Location')
+  google_maps_link = ndb.StringProperty(required=True)
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
@@ -35,7 +35,7 @@ class Court(model.Base):
     'name': fields.String,
     'phone': fields.String,
     'address': fields.String,
-    'location_pt': fields.GeoPt,
+    'google_maps_link': fields.String,
   }
 
   FIELDS.update(model.Base.FIELDS)

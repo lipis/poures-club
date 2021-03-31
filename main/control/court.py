@@ -52,13 +52,10 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
     [wtforms.validators.required(), wtforms.validators.length(max=500)],
     filters=[util.strip_filter],
   )
-  location_pt_lat = wtforms.FloatField(
-    model.Court.location_pt._verbose_name + ' Latitude',
-    [wtforms.validators.required(), wtforms.validators.NumberRange(min=-90, max=90)],
-  ) 
-  location_pt_lon = wtforms.FloatField(
-    model.Court.location_pt._verbose_name + ' Longtitute',
-    [wtforms.validators.required(), wtforms.validators.NumberRange(min=-180, max=180)],
+  google_maps_link = wtforms.StringField(
+    model.Court.google_maps_link._verbose_name,
+    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    filters=[util.strip_filter],
   )
 
 
@@ -76,14 +73,8 @@ def admin_court_update(court_id=0):
 
   form = CourtUpdateAdminForm(obj=court_db)
 
-  if flask.request.method == 'GET' and not form.errors:
-    if court_db.location_pt:
-      form.location_pt_lat.data = court_db.location_pt.lat
-      form.location_pt_lon.data = court_db.location_pt.lon
-
   if form.validate_on_submit():
     form.populate_obj(court_db)
-    court_db.location_pt = ndb.GeoPt(form.location_pt_lat.data, form.location_pt_lon.data)
     court_db.put()
     return flask.redirect(flask.url_for('admin_court_list', order='-modified'))
 
