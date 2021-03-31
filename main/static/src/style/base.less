@@ -6,6 +6,17 @@ body {
   }
 }
 
+a,
+table a:not(.btn),
+.table a:not(.btn) {
+  text-decoration: none;
+
+  &:focus,
+  &:hover {
+    text-decoration: none;
+  }
+}
+
 .alert-announcement {
   display: none;
   &.container {
@@ -35,7 +46,6 @@ body {
   min-height: 78px;
 }
 
-
 tr {
   th {
     text-align: center;
@@ -44,5 +54,10 @@ tr {
 }
 
 .page-header {
+  text-align: center;
+}
+
+h1,
+h2 {
   text-align: center;
 }
