@@ -9,11 +9,9 @@
       <form method="POST" action="." novalidate>
         {{form.csrf_token}}
         {{forms.text_field(form.name, autofocus=True)}}
+        {{forms.text_field(form.phone)}}
         {{forms.text_field(form.address)}}
-        <div class="row">
-          <div class="col-sm-6">{{forms.number_field(form.location_pt_lat)}}</div>
-          <div class="col-sm-6">{{forms.number_field(form.location_pt_lon)}}</div>
-         </div>
+        {{forms.text_field(form.google_maps_link)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if court_db.key
             Update

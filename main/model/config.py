@@ -26,6 +26,8 @@ class Config(model.Base, model.ConfigAuth):
   salt = ndb.StringProperty(default=util.uuid())
   trusted_hosts = ndb.StringProperty(repeated=True, verbose_name='Trusted Hosts')
   verify_email = ndb.BooleanProperty(default=True, verbose_name='Verify user emails')
+  k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
+  elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
 
   @property
   def has_anonymous_recaptcha(self):

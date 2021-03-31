@@ -54,6 +54,8 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   salt = wtforms.StringField(model.Config.salt._verbose_name, [wtforms.validators.optional()], filters=[util.strip_filter])
   trusted_hosts = wtforms.StringField(model.Config.trusted_hosts._verbose_name, [wtforms.validators.optional()], description='Comma separated: 127.0.0.1, example.com, etc')
   verify_email = wtforms.BooleanField(model.Config.verify_email._verbose_name)
+  k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.required()])
+  elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.required()])
 
 
 @app.route('/admin/config/', methods=['GET', 'POST'])

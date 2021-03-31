@@ -19,7 +19,9 @@
       <thead>
         <tr class="text-nowrap">
           <th class="col-xs-1">{{utils.order_by_link('name', 'Name')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('phone', 'Phone')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('address', 'Address')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('google_maps_link', 'Google Maps Link')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
         </tr>
       </thead>
@@ -27,7 +29,9 @@
         # for court_db in court_dbs
           <tr class="row-link" id="{{court_db.key.urlsafe()}}" data-href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
             <td>{{court_db.name}}</td>
+            <td>{{court_db.phone}}</td>
             <td>{{court_db.address}}</td>
+            <td>{{court_db.google_maps_link}}</td>
             <td>
               <time datetime="{{court_db.modified}}">
                 {{court_db.modified.strftime('%Y-%m-%d')}}

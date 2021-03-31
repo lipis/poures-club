@@ -52,41 +52,48 @@
     </div>
   </div>
 
-  <table class="table table-bordered results {{'hidden' if not match_dbs}}">
-    <thead>
-      <tr>
-        <th class="col-xs-1">Result</th>
-        <th class="col-xs-1">Score</th>
-        <th class="col-xs-4">Opponent</th>
-        <th class="col-xs-1">Date</th>
-        <th class="col-xs-1">Surface</th>
-        <th class="col-xs-4 hidden-xs">Court</th>
-      </tr>
-    </thead>
-    <tbody>
-      # for match_db in match_dbs
-        # set result = 'win' if match_db.player1_key.get() == user_db.key.get() else 'loss'
-        # set player_db = match_db.player2_key.get() if result == 'win' else match_db.player1_key.get()
+  # if match_dbs
+    <h2>Latest results</h2>
+    <table class="table table-bordered results">
+      <thead>
         <tr>
-          <td class="{{result}}-bg text-center">{{result.title()}}</td>
-          <td class="score {{result}}-bg">
-            # if result == 'win'
-              {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-            # else
-              {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-            # endif
-          </td>
-          <td class="name">
-            <a class="{{'win' if result == 'loss' else 'loss'}}" href="{{url_for('player_profile', username=player_db.username)}}">
-              <img src="{{player_db.avatar_url_size(80)}}">
-              {{player_db.nickname}}
-            </a>
-          </td>
-          <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-          <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-          <td class="hidden-xs">{{match_db.court_key.get().name}}</td>
+          <th class="col-xs-1">Result</th>
+          <th class="col-xs-1">Score</th>
+          <th class="col-xs-4">Opponent</th>
+          <th class="col-xs-1">Date</th>
+          <th class="col-xs-1">Surface</th>
+          <th class="col-xs-4 hidden-xs">Court</th>
         </tr>
-      # endfor
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        # for match_db in match_dbs
+          # set result = 'win' if match_db.player1_key.get() == user_db.key.get() else 'loss'
+          # set player_db = match_db.player2_key.get() if result == 'win' else match_db.player1_key.get()
+          <tr>
+            <td class="{{result}}-bg text-center">{{result.title()}}</td>
+            <td class="score {{result}}-bg">
+              # if result == 'win'
+                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
+              # else
+                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
+              # endif
+            </td>
+            <td class="name">
+              <a class="{{'win' if result == 'loss' else 'loss'}}" href="{{url_for('player_profile', username=player_db.username)}}">
+                <img src="{{player_db.avatar_url_size(80)}}">
+                {{player_db.nickname}}
+              </a>
+            </td>
+            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+            <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
+            <td class="hidden-xs">
+              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
+                {{match_db.court_key.get().name}}
+              </a>
+            </td>
+          </tr>
+        # endfor
+      </tbody>
+    </table>
+  # endif
 # endblock
