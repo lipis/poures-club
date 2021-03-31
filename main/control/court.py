@@ -42,6 +42,11 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
     [wtforms.validators.required(), wtforms.validators.length(max=500)],
     filters=[util.strip_filter],
   )
+  phone = wtforms.StringField(
+    model.Court.phone._verbose_name,
+    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    filters=[util.strip_filter],
+  )
   address = wtforms.StringField(
     model.Court.address._verbose_name,
     [wtforms.validators.required(), wtforms.validators.length(max=500)],

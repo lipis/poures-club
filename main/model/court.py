@@ -11,6 +11,7 @@ import util
 
 class Court(model.Base):
   name = ndb.StringProperty(required=True)
+  phone = ndb.StringProperty(default='')
   address = ndb.StringProperty(required=True)
   location_pt = ndb.GeoPtProperty(required=True, verbose_name=u'Location')
 
@@ -32,6 +33,7 @@ class Court(model.Base):
 
   FIELDS = {
     'name': fields.String,
+    'phone': fields.String,
     'address': fields.String,
     'location_pt': fields.GeoPt,
   }
