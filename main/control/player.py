@@ -48,7 +48,6 @@ def player_profile(username):
       matches_lost += 1
       sets_lost += match_db.player1_sets
 
-
   return flask.render_template(
     'player/player.html',
     title=user_db.name,

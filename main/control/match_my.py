@@ -94,9 +94,12 @@ def match_register(match_id=0):
       match_db.put()
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
+  title = 'Register match'
+  if match_id:
+    title = '%s vs %s' % (match_db.player1_key.get().nickname, match_db.player2_key.get().nickname,)
   return flask.render_template(
     'match/match_register.html',
-    title=match_db.surface if match_id else 'Register match',
+    title=title,
     html_class='match-register',
     form=form,
     match_db=match_db,
