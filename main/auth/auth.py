@@ -398,6 +398,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     token=util.uuid(),
+    elo=config.CONFIG_DB.elo,
     **props
   )
   user_db.put()
