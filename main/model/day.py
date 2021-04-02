@@ -13,6 +13,13 @@ class Day(model.Base):
   date = ndb.DateProperty(required=True)
   notes = ndb.StringProperty(default='')
 
+  @classmethod
+  def get_dbs(cls, order=None, **kwargs):
+    return super(Day, cls).get_dbs(
+      order=order or util.param('order') or '-date',
+      **kwargs
+    )
+
   def get_elo_dbs(self, **kwargs):
     return model.Elo.get_dbs(day_key=self.key, **kwargs)
 
