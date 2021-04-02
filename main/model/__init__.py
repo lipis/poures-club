@@ -6,3 +6,5 @@ from .config import Config
 from .user import User
 from .court import Court
 from .match import Match
+from .day import Day
+from .elo import Elo

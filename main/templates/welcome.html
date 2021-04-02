@@ -18,6 +18,10 @@
 # endblock
 
 # block content
+  # for player_db in player_dbs
+    {{player_db.elo}} - {{player_db.name}}<br>
+  # endfor
+
   # if current_user.user_db and current_user.user_db.has_permission('player')
     <div class="row">
       <div class="col-sm-6 col-sm-offset-3">

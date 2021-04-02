@@ -8,6 +8,7 @@ import wtforms
 
 import auth
 import model
+import task
 import util
 
 from main import app
@@ -92,6 +93,7 @@ def match_register(match_id=0):
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       form.populate_obj(match_db)
       match_db.put()
+      task.task_calculate_day(match_db.date)
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = 'Register match'

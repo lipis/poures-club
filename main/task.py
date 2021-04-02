@@ -5,9 +5,11 @@ import logging
 import flask
 from google.appengine.api import mail
 from google.appengine.ext import deferred
+from google.appengine.ext import ndb
 
 import config
 import util
+import model
 
 
 ###############################################################################
@@ -154,3 +156,63 @@ def email_conflict_notification(email):
     flask.url_for('user_list', email=email, _external=True),
   )
   send_mail_notification('Conflict with: %s' % email, body)
+
+
+###############################################################################
+# Elo stuff
+###############################################################################
+def task_calculate_day(day):
+  deferred.defer(calculate_day, day)
+
+
+def calculate_day(day):
+  match_dbs = model.Match.query(model.Match.date == day).fetch()
+
+  # if there are no matches on that day.. do nothing
+  if not match_dbs:
+    return
+
+  # get all players of that day as a set of keys and their diffs
+  player_keys = set()
+  player_diffs = {}
+  for match_db in match_dbs:
+    player_keys.add(match_db.player1_key)
+    player_keys.add(match_db.player2_key)
+    player_diffs[match_db.player1_key] = 0
+    player_diffs[match_db.player2_key] = 0
+
+  # try to get at most 2 days. Day of the match and the previous one.
+  # if there are no day_dbs <= 1 that means that it should be the first day of the tour
+  day_dbs = model.Day.query(model.Day.date <= day).order(-model.Day.date).fetch(limit=2)
+
+  day_db = None
+  first_day = False
+
+  # if there are no day_dbs <= 1 that means that it should be the first day of the tour
+
+  # if it's a first day create a day or get the existing one
+  if len(day_dbs) == 0:
+    first_day = True
+    day_db = model.Day(date=day)
+    day_db.put()
+  elif len(day_dbs) == 1:
+    first_day = True
+    day_db = day_dbs[0]
+
+  elo_dbs = model.Elo.query(model.Elo.day_key == day_db.key).fetch()
+  if first_day:
+    if elo_dbs:
+      elo_keys = model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
+      ndb.delete_multi(elo_keys)
+
+    elo_dbs = []
+    for player_key in player_keys:
+      elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=config.CONFIG_DB.elo)
+      elo_db.put()
+      elo_dbs.append(elo_db)
+
+
+
+
+  import logging
+  logging.info('##### %r' % player_diffs)

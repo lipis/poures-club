@@ -1,0 +1,48 @@
+# extends 'admin/admin_base.html'
+# import 'macro/utils.html' as utils
+
+# block head
+  {{utils.prefetch_link(next_url)}}
+# endblock
+
+# block admin_content
+  <div class="panel panel-default">
+    <div class="panel-body">
+      <a class="btn btn-sm btn-primary" href="{{url_for('admin_elo_update')}}">
+        <span class="fa fa-plus"></span> New Elo
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive {{'hide' if not elo_dbs|count}}">
+    <table class="table table-striped table-bordered table-hover">
+      <thead>
+        <tr class="text-nowrap">
+          <th class="col-xs-1">{{utils.order_by_link('day_key', 'Day')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('user_key', 'User')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo', 'Elo')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        # for elo_db in elo_dbs
+          <tr class="row-link" id="{{elo_db.key.urlsafe()}}" data-href="{{url_for('admin_elo_update', elo_id=elo_db.key.id())}}">
+            <td>{{elo_db.day_key}}</td>
+            <td>{{elo_db.user_key.get().name if elo_db.user_key else ''}}</td>
+            <td class="text-right">{{elo_db.elo}}</td>
+            <td>
+              <time datetime="{{elo_db.modified}}">
+                {{elo_db.modified.strftime('%Y-%m-%d')}}
+              </time><br>
+              <time class="text-success small" datetime="{{elo_db.created}}">
+                {{elo_db.created.strftime('%Y-%m-%d')}}
+              </time>
+            </td>
+          </tr>
+        # endfor
+      </tbody>
+    </table>
+  </div>
+
+  {{utils.next_link(next_url)}}
+# endblock
