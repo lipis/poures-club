@@ -162,7 +162,7 @@ def email_conflict_notification(email):
 # Elo stuff
 ###############################################################################
 def task_calculate_day(day):
-  deferred.defer(calculate_day, day)
+  deferred.defer(calculate_day, day, _countdown=2)
 
 
 def calculate_day(day):
@@ -185,7 +185,11 @@ def calculate_day(day):
   # if there are no day_dbs <= 1 that means that it should be the first day of the tour
   day_dbs = model.Day.query(model.Day.date <= day).order(-model.Day.date).fetch(limit=2)
 
+  import logging
+  logging.info('######## %r' % day_dbs)
+
   day_db = None
+  last_day = None
   first_day = False
 
   # if there are no day_dbs <= 1 that means that it should be the first day of the tour
@@ -196,8 +200,16 @@ def calculate_day(day):
     day_db = model.Day(date=day)
     day_db.put()
   elif len(day_dbs) == 1:
-    first_day = True
-    day_db = day_dbs[0]
+    if day_db.date == day:
+      day_db = day_dbs[0]
+      first_day = True
+    else:
+      last_day = day_dbs[0]
+      day_db = model.Day(date=day)
+      day_db.put()
+
+  if last_day:
+    # get that day matches and elo and assign them
 
   elo_dbs = model.Elo.query(model.Elo.day_key == day_db.key).fetch()
   if first_day:
@@ -211,8 +223,24 @@ def calculate_day(day):
       elo_db.put()
       elo_dbs.append(elo_db)
 
+  # update Elos per game
+  for match_db in match_dbs:
+    for elo_db in elo_dbs:
+      if match_db.player1_key == elo_db.user_key:
+        match_db.elo1 = elo_db.elo
+        match_db.elo1_diff = 0
+      if match_db.player2_key == elo_db.user_key:
+        match_db.elo2 = elo_db.elo
+        match_db.elo2_diff = 0
 
+  for match_db in match_dbs:
+    if match_db.player1_sets > 0:
+      new_elo1_diff, new_elo2_diff = util.elo_diff(match_db.elo1, match_db.elo2, 1)
+      match_db.elo1_diff += new_elo1_diff * match_db.player1_sets
+      match_db.elo2_diff += new_elo2_diff * match_db.player1_sets
 
-
-  import logging
-  logging.info('##### %r' % player_diffs)
+    if match_db.player2_sets > 0:
+      new_elo1_diff, new_elo2_diff = util.elo_diff(match_db.elo1, match_db.elo2, 0)
+      match_db.elo1_diff += new_elo1_diff * match_db.player2_sets
+      match_db.elo2_diff += new_elo2_diff * match_db.player2_sets
+    match_db.put()

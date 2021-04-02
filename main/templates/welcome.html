@@ -46,6 +46,7 @@
               {{match_db.player1_key.get().nickname}}
             </div>
             <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(256)}}">
+            <br>{{match_db.elo1}} | {{match_db.elo1_diff}}
           </a>
         </div>
         <div class="col-xs-4 text-center">
@@ -67,6 +68,7 @@
               {{match_db.player2_key.get().nickname}}
             </div>
             <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(256)}}">
+            <br>{{match_db.elo2}} | {{match_db.elo2_diff}}
           </a>
         </div>
       </div>
