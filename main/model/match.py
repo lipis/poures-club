@@ -18,6 +18,10 @@ class Match(model.Base):
   surface = ndb.StringProperty(default='hard', required=True, choices=['clay', 'hard'])
   player1_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 1 Sets')
   player2_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 2 Sets')
+  elo1 = ndb.FloatProperty(default=0)
+  elo2 = ndb.FloatProperty(default=0)
+  elo1_diff = ndb.FloatProperty(default=0)
+  elo2_diff = ndb.FloatProperty(default=0)
   comments = ndb.StringProperty(default='')
 
   @classmethod
@@ -40,6 +44,20 @@ class Match(model.Base):
       key = self.player1_key
       self.player1_key = self.player2_key
       self.player2_key = key
+      elo = self.elo1
+      self.elo1 = self.elo2
+      self.elo2 = elo
+      elo_diff = self.elo1_diff
+      self.elo1_diff = self.elo2_diff
+      self.elo2_diff = elo_diff
+
+  @ndb.ComputedProperty
+  def player1_result(self):
+    return 'win' if self.player1_sets > self.player2_sets else 'loss' if self.player1_sets < self.player2_sets else 'draw'
+
+  @ndb.ComputedProperty
+  def player2_result(self):
+    return 'loss' if self.player1_sets > self.player2_sets else 'win' if self.player1_sets < self.player2_sets else 'draw'
 
   FIELDS = {
     'user_key': fields.Key,
@@ -50,6 +68,10 @@ class Match(model.Base):
     'surface': fields.String,
     'player1_sets': fields.Integer,
     'player2_sets': fields.Integer,
+    'elo1': fields.Float,
+    'elo2': fields.Float,
+    'elo1_diff': fields.Float,
+    'elo2_diff': fields.Float,
     'comments': fields.String,
   }
 

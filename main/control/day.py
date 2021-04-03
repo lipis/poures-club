@@ -1,0 +1,90 @@
+# coding: utf-8
+
+from google.appengine.ext import ndb
+import flask
+import flask_wtf
+import wtforms
+
+import auth
+import config
+import model
+import util
+
+from main import app
+
+
+###############################################################################
+# Admin List
+###############################################################################
+@app.route('/admin/day/')
+@auth.admin_required
+def admin_day_list():
+  day_dbs, day_cursor = model.Day.get_dbs(
+    order=util.param('order') or '-modified',
+  )
+  return flask.render_template(
+    'day/admin_day_list.html',
+    html_class='admin-day-list',
+    title='Day List',
+    day_dbs=day_dbs,
+    next_url=util.generate_next_url(day_cursor),
+    api_url=flask.url_for('api.admin.day.list'),
+  )
+
+
+###############################################################################
+# Admin Update
+###############################################################################
+
+class DayUpdateAdminForm(flask_wtf.FlaskForm):
+  date = wtforms.DateField(
+    model.Day.date._verbose_name,
+    [wtforms.validators.required()],
+  )
+  notes = wtforms.TextAreaField(
+    model.Day.notes._verbose_name,
+    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    filters=[util.strip_filter],
+  )
+
+
+@app.route('/admin/day/create/', methods=['GET', 'POST'])
+@app.route('/admin/day/<int:day_id>/update/', methods=['GET', 'POST'])
+@auth.admin_required
+def admin_day_update(day_id=0):
+  if day_id:
+    day_db = model.Day.get_by_id(day_id)
+  else:
+    day_db = model.Day()
+
+  if not day_db:
+    flask.abort(404)
+
+  form = DayUpdateAdminForm(obj=day_db)
+
+  if form.validate_on_submit():
+    form.populate_obj(day_db)
+    day_db.put()
+    return flask.redirect(flask.url_for('admin_day_list', order='-modified'))
+
+  return flask.render_template(
+    'day/admin_day_update.html',
+    title='%s' % '%sDay' % ('' if day_id else 'New '),
+    html_class='admin-day-update',
+    form=form,
+    day_db=day_db,
+    back_url_for='admin_day_list',
+    api_url=flask.url_for('api.admin.day', day_key=day_db.key.urlsafe() if day_db.key else ''),
+  )
+
+
+###############################################################################
+# Admin Delete
+###############################################################################
+@app.route('/admin/day/<int:day_id>/delete/', methods=['POST'])
+@auth.admin_required
+def admin_day_delete(day_id):
+  day_db = model.Day.get_by_id(day_id)
+  day_db.key.delete()
+  flask.flash('Day deleted.', category='success')
+  return flask.redirect(flask.url_for('admin_day_list'))

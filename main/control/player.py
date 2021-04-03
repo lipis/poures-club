@@ -33,19 +33,15 @@ def player_profile(username):
   match_qry = match_qry.order(-model.Match.date)
 
   match_dbs = match_qry.fetch()
-
-  matches_won = 0
-  matches_lost = 0
-
   sets_won = 0
   sets_lost = 0
 
   for match_db in match_dbs:
-    if match_db.player1_key == user_db.key:
-      matches_won += 1
+    if user_db.key == match_db.player1_key:
       sets_won += match_db.player1_sets
+      sets_lost += match_db.player2_sets
     else:
-      matches_lost += 1
+      sets_won += match_db.player2_sets
       sets_lost += match_db.player1_sets
 
   return flask.render_template(
@@ -53,9 +49,7 @@ def player_profile(username):
     title=user_db.name,
     html_class='player-view',
     user_db=user_db,
+    match_dbs=match_dbs,
     sets_won=sets_won,
     sets_lost=sets_lost,
-    matches_won=matches_won,
-    matches_lost=matches_lost,
-    match_dbs=match_dbs,
   )

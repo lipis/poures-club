@@ -17,35 +17,32 @@
     <div class="col-xs-9">
       <table class="table table-bordered player-info">
         <tbody>
+          # if user_db.rank
+            <tr class="big">
+              <th class="col-xs-3">Rank</th>
+              <td class="col-xs-9">
+                No. <strong>{{user_db.rank}}</strong>
+              </td>
+            </tr>
+            <tr class="big">
+              <th class="col-xs-3">Elo</th>
+              <td class="col-xs-9">{{'%.0f' % user_db.elo}}</td>
+            </tr>
+          # endif
           <tr class="big">
-            <th class="col-xs-3">Ranking</th>
-            <td class="col-xs-9">&mdash;</td>
+            <th class="col-xs-3">Name</th>
+            <td class="col-xs-9">{{user_db.name}} <strong>({{user_db.nickname}})</strong></td>
           </tr>
+
+          # if sets_won + sets_lost
           <tr class="big">
-            <th>Name</th>
-            <td>{{user_db.name}}</td>
+            <th class="col-xs-3">Sets won</th>
+            <td class="col-xs-9">{{sets_won}} ({{'%.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</td>
           </tr>
-          <tr class="big">
-            <th>Nickname</th>
-            <td>{{user_db.nickname}}</td>
+          <tr>
+            <th class="col-xs-3">Sets lost</th>
+            <td class="col-xs-9">{{sets_lost}}</td>
           </tr>
-          # if matches_won + matches_lost > 0
-            <tr class="big winner">
-              <th>Matches won</th>
-              <td>{{matches_won}} <small>({{'%2.1f' % (100 * matches_won / (matches_won + matches_lost))}}%)</small></td>
-            </tr>
-            <tr class="loser">
-              <th>Matches lost</th>
-              <td>{{matches_lost}}</td>
-            </tr>
-            <tr class="big winner">
-              <th>Sets won</th>
-              <td>{{sets_won}} <small>({{'%2.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</small></td>
-            </tr>
-            <tr class="loser">
-              <th>Sets lost</th>
-              <td>{{sets_lost}}</td>
-            </tr>
           # endif
         </tbody>
       </table>
@@ -54,46 +51,59 @@
 
   # if match_dbs
     <h2>Latest results</h2>
-    <table class="table table-bordered results">
-      <thead>
-        <tr>
-          <th class="col-xs-1">Result</th>
-          <th class="col-xs-1">Score</th>
-          <th class="col-xs-4">Opponent</th>
-          <th class="col-xs-1">Date</th>
-          <th class="col-xs-1">Surface</th>
-          <th class="col-xs-4 hidden-xs">Court</th>
-        </tr>
-      </thead>
-      <tbody>
-        # for match_db in match_dbs
-          # set result = 'win' if match_db.player1_key.get() == user_db.key.get() else 'loss'
-          # set player_db = match_db.player2_key.get() if result == 'win' else match_db.player1_key.get()
+
+    <div class="table-responsive">
+      <table class="table table-bordered results">
+        <thead>
           <tr>
-            <td class="{{result}}-bg text-center">{{result.title()}}</td>
-            <td class="score {{result}}-bg">
-              # if result == 'win'
-                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-              # else
-                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-              # endif
-            </td>
-            <td class="name">
-              <a class="{{'win' if result == 'loss' else 'loss'}}" href="{{url_for('player_profile', username=player_db.username)}}">
-                <img src="{{player_db.avatar_url_size(80)}}">
-                {{player_db.nickname}}
-              </a>
-            </td>
-            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-            <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-            <td class="hidden-xs">
-              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
-                {{match_db.court_key.get().name}}
-              </a>
-            </td>
+            <th class="col-xs-1">Result</th>
+            <th class="col-xs-1">Score</th>
+            <th class="col-xs-1">Elo</th>
+            <th class="col-xs-4">Opponent</th>
+            <th class="col-xs-1">Date</th>
+            <th class="col-xs-1">Surface</th>
+            <th class="col-xs-3 hidden-xs">Court</th>
           </tr>
-        # endfor
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          # for match_db in match_dbs
+            # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
+            # set elo_diff = match_db.elo1_diff if user_db.key == match_db.player2_key else match_db.elo2_diff
+            # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
+            # set result_opponent = match_db.player1_result if user_db.key == match_db.player2_key else match_db.player2_result
+            <tr>
+              <td class="{{result}}-bg text-center">{{result.title()}}</td>
+              <td class="score {{result}}-bg">
+                # if result == 'win'
+                  {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
+                # else
+                  {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
+                # endif
+              </td>
+              # if elo_diff > 0
+                <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
+              # elif elo_diff < 0
+                <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
+              # else
+                <td class="elo draw">0.0</td>
+              # endif
+              <td class="name">
+                <a class="{{result_opponent}}" href="{{url_for('player_profile', username=player_db.username)}}">
+                  <img src="{{player_db.avatar_url_size(80)}}">
+                  {{player_db.nickname}}
+                </a>
+              </td>
+              <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+              <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
+              <td class="hidden-xs">
+                <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
+                  {{match_db.court_key.get().name}}
+                </a>
+              </td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
   # endif
 # endblock
