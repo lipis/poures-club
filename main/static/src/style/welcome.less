@@ -1,5 +1,4 @@
 .welcome {
-
   .register {
     margin-bottom: 32px;
   }
@@ -16,49 +15,53 @@
     padding: 8px 0 16px;
     border-radius: 6px;
     border: 1px solid @oc-gray-5;
-  }
 
-
-  .avatar {
-    width: 92px;
-    max-width: 50%;
-    border: 1px solid @oc-gray-5;
-    border-radius: 4px;
-    padding: 4px;
-    background-color: @oc-white;
-  }
-
-  .player {
-    font-size: 2em;
-    text-align: center;
-    margin-bottom: 8px;
-    font-weight: 500;
-    .ellipsis;
-    @media  (max-width: @screen-sm-min) {
-      font-size: 1.5em;
+    .avatar {
+      width: 92px;
+      max-width: 50%;
+      border: 1px solid @oc-gray-5;
+      border-radius: 4px;
+      padding: 4px;
+      background-color: @oc-white;
     }
-  }
 
-  .vs {
-    color: @oc-gray-5;
-    text-decoration: none;
-  }
-
-  .court {
-    font-size: 1.3em;
-    color: @oc-cyan-9;
-    @media  (max-width: @screen-sm-min) {
-      font-size: 0.9em;
-    }
-  }
-
-  .score {
-    font-weight: 600;
-    text-align: center;
-    font-size: 3em;
-    line-height: 2;
-    @media  (max-width: @screen-sm-min) {
+    .player {
       font-size: 2em;
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: 500;
+      .ellipsis;
+      @media (max-width: @screen-sm-min) {
+        font-size: 1.5em;
+      }
+    }
+
+    .vs {
+      color: @oc-gray-5;
+      text-decoration: none;
+    }
+
+    .court {
+      font-size: 1.3em;
+      color: @oc-cyan-9;
+      @media (max-width: @screen-sm-min) {
+        font-size: 0.9em;
+      }
+    }
+
+    .score {
+      font-weight: 600;
+      text-align: center;
+      font-size: 3em;
+      line-height: 2;
+      @media (max-width: @screen-sm-min) {
+        font-size: 2em;
+      }
+    }
+
+    .elo {
+      margin-top: 6px;
+      font-size: 0.8em;
     }
   }
 }

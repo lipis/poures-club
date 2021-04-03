@@ -51,6 +51,14 @@ class Match(model.Base):
       self.elo1_diff = self.elo2_diff
       self.elo2_diff = elo_diff
 
+  @ndb.ComputedProperty
+  def player1_result(self):
+    return 'win' if self.player1_sets > self.player2_sets else 'loss' if self.player1_sets < self.player2_sets else 'draw'
+
+  @ndb.ComputedProperty
+  def player2_result(self):
+    return 'loss' if self.player1_sets > self.player2_sets else 'win' if self.player1_sets < self.player2_sets else 'draw'
+
   FIELDS = {
     'user_key': fields.Key,
     'date': fields.DateTime,

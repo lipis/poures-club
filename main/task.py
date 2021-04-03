@@ -174,54 +174,54 @@ def calculate_day(day):
 
   # get all players of that day as a set of keys and their diffs
   player_keys = set()
-  player_diffs = {}
   for match_db in match_dbs:
     player_keys.add(match_db.player1_key)
     player_keys.add(match_db.player2_key)
-    player_diffs[match_db.player1_key] = 0
-    player_diffs[match_db.player2_key] = 0
 
   # try to get at most 2 days. Day of the match and the previous one.
   # if there are no day_dbs <= 1 that means that it should be the first day of the tour
   day_dbs = model.Day.query(model.Day.date <= day).order(-model.Day.date).fetch(limit=2)
 
-  import logging
-  logging.info('######## %r' % day_dbs)
-
   day_db = None
   last_day = None
-  first_day = False
-
   # if there are no day_dbs <= 1 that means that it should be the first day of the tour
 
-  # if it's a first day create a day or get the existing one
   if len(day_dbs) == 0:
-    first_day = True
+    # if no day_dbs that means it's the first entry
     day_db = model.Day(date=day)
     day_db.put()
-  elif len(day_dbs) == 1:
-    if day_db.date == day:
+  else:
+    if day == day_dbs[0].date:
       day_db = day_dbs[0]
-      first_day = True
+      if len(day_dbs) == 2:
+        last_day = day_dbs[1]
     else:
       last_day = day_dbs[0]
       day_db = model.Day(date=day)
       day_db.put()
 
+  last_elo_dbs = []
   if last_day:
-    # get that day matches and elo and assign them
+    last_elo_dbs = model.Elo.query(model.Elo.day_key == last_day.key).fetch()
 
+  # clear today's elos and prefill with last_day's
   elo_dbs = model.Elo.query(model.Elo.day_key == day_db.key).fetch()
-  if first_day:
-    if elo_dbs:
-      elo_keys = model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
-      ndb.delete_multi(elo_keys)
+  if elo_dbs:
+    elo_keys = model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
+    ndb.delete_multi(elo_keys)
 
-    elo_dbs = []
-    for player_key in player_keys:
+  elo_dbs = []
+  for player_key in player_keys:
+    elo_db = None
+    for last_elo_db in last_elo_dbs:
+      if last_elo_db.user_key == player_key:
+        elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=last_elo_db.elo + last_elo_db.elo_diff)
+        elo_db.put()
+        break
+    if not elo_db:
       elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=config.CONFIG_DB.elo)
       elo_db.put()
-      elo_dbs.append(elo_db)
+    elo_dbs.append(elo_db)
 
   # update Elos per game
   for match_db in match_dbs:
@@ -229,7 +229,7 @@ def calculate_day(day):
       if match_db.player1_key == elo_db.user_key:
         match_db.elo1 = elo_db.elo
         match_db.elo1_diff = 0
-      if match_db.player2_key == elo_db.user_key:
+      elif match_db.player2_key == elo_db.user_key:
         match_db.elo2 = elo_db.elo
         match_db.elo2_diff = 0
 
@@ -244,3 +244,35 @@ def calculate_day(day):
       match_db.elo1_diff += new_elo1_diff * match_db.player2_sets
       match_db.elo2_diff += new_elo2_diff * match_db.player2_sets
     match_db.put()
+    for elo_db in elo_dbs:
+      if elo_db.user_key == match_db.player1_key:
+        elo_db.elo_diff += match_db.elo1_diff
+        elo_db.put()
+      elif elo_db.user_key == match_db.player2_key:
+        elo_db.elo_diff += match_db.elo2_diff
+        elo_db.put()
+
+  # Update Ranking
+  # if there are no future days
+  future_day_dbs = model.Day.query(model.Day.date > day).fetch(limit=1)
+  if not future_day_dbs:
+    player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+    for elo_db in elo_dbs:
+      for player_db in player_dbs:
+        if player_db.key == elo_db.user_key:
+          player_db.elo = elo_db.elo + elo_db.elo_diff
+          player_db.put()
+          break
+
+  task_calculate_ranking()
+
+
+def task_calculate_ranking():
+  deferred.defer(calculate_ranking, _countdown=2)
+
+
+def calculate_ranking():
+  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  for index, player_db in enumerate(player_dbs):
+    player_db.rank = index + 1
+    player_db.put()

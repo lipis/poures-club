@@ -14,12 +14,25 @@
   }
 }
 
+.draw {
+  color: @oc-orange-8 !important;
+  text-decoration: none !important;
+  .avatar {
+    border-color: @oc-orange-8;
+  }
+}
+
+
 .win-bg {
   background-color: @oc-teal-2;
 }
 
 .loss-bg {
   background-color: @oc-pink-2;
+}
+
+.draw-bg {
+  background-color: @oc-orange-2;
 }
 
 .hard {
@@ -80,6 +93,10 @@
   .score {
     .text-nowrap;
     font-size: 1.2em;
+    text-align: center;
+  }
+
+  .elo {
     text-align: center;
   }
 }

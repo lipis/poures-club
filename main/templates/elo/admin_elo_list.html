@@ -21,6 +21,7 @@
           <th class="col-xs-1">{{utils.order_by_link('day_key', 'Day')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('user_key', 'User')}}</th>
           <th class="col-xs-1 text-right">{{utils.order_by_link('elo', 'Elo')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo_diff', 'Elo Diff')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
         </tr>
       </thead>
@@ -30,6 +31,7 @@
             <td>{{elo_db.day_key}}</td>
             <td>{{elo_db.user_key.get().name if elo_db.user_key else ''}}</td>
             <td class="text-right">{{elo_db.elo}}</td>
+            <td class="text-right">{{elo_db.elo_diff}}</td>
             <td>
               <time datetime="{{elo_db.modified}}">
                 {{elo_db.modified.strftime('%Y-%m-%d')}}

@@ -85,8 +85,8 @@ def match_register(match_id=0):
   if form.validate_on_submit():
     if form.player1_key.data == form.player2_key.data:
       form.player2_key.errors.append('Choose another one.')
-    if form.player1_sets.data == form.player2_sets.data:
-      form.player2_sets.errors.append('Cannot be a tie.')
+    if form.player1_sets.data == form.player2_sets.data == 0:
+      form.player2_sets.errors.append('Cannot be 0 - 0')
     if not form.errors:
       form.court_key.data = ndb.Key(urlsafe=form.court_key.data) if form.court_key.data else None
       form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None

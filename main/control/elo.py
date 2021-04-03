@@ -51,6 +51,10 @@ class EloUpdateAdminForm(flask_wtf.FlaskForm):
     model.Elo.elo._verbose_name,
     [wtforms.validators.required()],
   )
+  elo_diff = wtforms.FloatField(
+    model.Elo.elo_diff._verbose_name,
+    [wtforms.validators.optional()],
+  )
 
 
 @app.route('/admin/elo/create/', methods=['GET', 'POST'])

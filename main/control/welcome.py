@@ -14,7 +14,7 @@ from main import app
 @app.route('/')
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
-  player_dbs, player_cursor = model.User.get_dbs(permissions='player', limit=-1)
+  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
 
   return flask.render_template(
     'welcome.html',
