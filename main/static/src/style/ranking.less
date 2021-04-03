@@ -1,5 +1,6 @@
 .ranking {
   font-size: 1.2em;
+  vertical-align: middle;
   .rank {
     text-align: center;
   }
@@ -8,11 +9,30 @@
   }
 
   .name {
+    white-space: nowrap;
     img {
       width: 24px;
       height: 24px;
       border-radius: 4px;
     }
+    small {
+      color: @oc-gray-6;
+    }
+  }
+
+  .rank-1 {
+    font-size: 1.3em;
+    img {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+    }
+  }
+  .rank-2 {
+    font-size: 1.2em;
+  }
+  .rank-3 {
+    font-size: 1.1em;
   }
 
   margin-bottom: 32px;

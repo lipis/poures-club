@@ -21,7 +21,7 @@
             <tr class="big">
               <th class="col-xs-3">Rank</th>
               <td class="col-xs-9">
-                No. {{user_db.rank}}
+                No. <strong>{{user_db.rank}}</strong>
               </td>
             </tr>
             <tr class="big">
@@ -31,7 +31,7 @@
           # endif
           <tr class="big">
             <th class="col-xs-3">Name</th>
-            <td class="col-xs-9">{{user_db.name}} ({{user_db.nickname}})</td>
+            <td class="col-xs-9">{{user_db.name}} <strong>({{user_db.nickname}})</strong></td>
           </tr>
 
           # if sets_won + sets_lost
@@ -51,56 +51,59 @@
 
   # if match_dbs
     <h2>Latest results</h2>
-    <table class="table table-bordered results">
-      <thead>
-        <tr>
-          <th class="col-xs-1">Result</th>
-          <th class="col-xs-1">Score</th>
-          <th class="col-xs-1">Elo</th>
-          <th class="col-xs-4">Opponent</th>
-          <th class="col-xs-1">Date</th>
-          <th class="col-xs-1">Surface</th>
-          <th class="col-xs-3 hidden-xs">Court</th>
-        </tr>
-      </thead>
-      <tbody>
-        # for match_db in match_dbs
-          # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
-          # set elo_diff = match_db.elo1_diff if user_db.key == match_db.player2_key else match_db.elo2_diff
-          # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
-          # set result_opponent = match_db.player1_result if user_db.key == match_db.player2_key else match_db.player2_result
+
+    <div class="table-responsive">
+      <table class="table table-bordered results">
+        <thead>
           <tr>
-            <td class="{{result}}-bg text-center">{{result.title()}}</td>
-            <td class="score {{result}}-bg">
-              # if result == 'win'
-                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-              # else
-                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-              # endif
-            </td>
-            # if elo_diff > 0
-              <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
-            # elif elo_diff < 0
-              <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
-            # else
-              <td class="elo draw">0.0</td>
-            # endif
-            <td class="name">
-              <a class="{{result_opponent}}" href="{{url_for('player_profile', username=player_db.username)}}">
-                <img src="{{player_db.avatar_url_size(80)}}">
-                {{player_db.nickname}}
-              </a>
-            </td>
-            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-            <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-            <td class="hidden-xs">
-              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
-                {{match_db.court_key.get().name}}
-              </a>
-            </td>
+            <th class="col-xs-1">Result</th>
+            <th class="col-xs-1">Score</th>
+            <th class="col-xs-1">Elo</th>
+            <th class="col-xs-4">Opponent</th>
+            <th class="col-xs-1">Date</th>
+            <th class="col-xs-1">Surface</th>
+            <th class="col-xs-3 hidden-xs">Court</th>
           </tr>
-        # endfor
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          # for match_db in match_dbs
+            # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
+            # set elo_diff = match_db.elo1_diff if user_db.key == match_db.player2_key else match_db.elo2_diff
+            # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
+            # set result_opponent = match_db.player1_result if user_db.key == match_db.player2_key else match_db.player2_result
+            <tr>
+              <td class="{{result}}-bg text-center">{{result.title()}}</td>
+              <td class="score {{result}}-bg">
+                # if result == 'win'
+                  {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
+                # else
+                  {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
+                # endif
+              </td>
+              # if elo_diff > 0
+                <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
+              # elif elo_diff < 0
+                <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
+              # else
+                <td class="elo draw">0.0</td>
+              # endif
+              <td class="name">
+                <a class="{{result_opponent}}" href="{{url_for('player_profile', username=player_db.username)}}">
+                  <img src="{{player_db.avatar_url_size(80)}}">
+                  {{player_db.nickname}}
+                </a>
+              </td>
+              <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+              <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
+              <td class="hidden-xs">
+                <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
+                  {{match_db.court_key.get().name}}
+                </a>
+              </td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
   # endif
 # endblock

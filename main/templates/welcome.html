@@ -30,12 +30,13 @@
         </thead>
         <tbody>
           # for player_db in player_dbs
-            <tr>
+            <tr class="rank-{{loop.index}}">
               <td class="rank">{{player_db.rank}}</td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   <img src="{{player_db.avatar_url_size(80)}}">
-                  {{player_db.name}}
+                  {{player_db.nickname}}
+                  <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
               </td>
               <td class="elo">{{'%.0f' % player_db.elo}}</td>
