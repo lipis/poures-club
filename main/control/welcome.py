@@ -14,10 +14,13 @@ from main import app
 @app.route('/')
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
+  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
     match_dbs=match_dbs,
+    player_dbs=player_dbs,
   )
 
 

@@ -26,6 +26,10 @@
           <th class="col-xs-1">{{utils.order_by_link('surface', 'Surface')}}</th>
           <th class="col-xs-1 text-right">{{utils.order_by_link('player1_sets', 'Player 1 Sets')}}</th>
           <th class="col-xs-1 text-right">{{utils.order_by_link('player2_sets', 'Player 2 Sets')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo1', 'Elo1')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo2', 'Elo2')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo1_diff', 'Elo1 Diff')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('elo2_diff', 'Elo2 Diff')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('user_key', 'User')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
         </tr>
@@ -41,6 +45,10 @@
             <td>{{match_db.surface}}</td>
             <td class="text-right">{{match_db.player1_sets}}</td>
             <td class="text-right">{{match_db.player2_sets}}</td>
+            <td class="text-right">{{match_db.elo1}}</td>
+            <td class="text-right">{{match_db.elo2}}</td>
+            <td class="text-right">{{match_db.elo1_diff}}</td>
+            <td class="text-right">{{match_db.elo2_diff}}</td>
             <td>
               # set user_db = match_db.user_key.get()
               <img src="{{user_db.avatar_url_size(36)}}" width="18" height="18">

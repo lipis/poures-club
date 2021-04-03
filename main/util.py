@@ -1,5 +1,6 @@
 # coding: utf-8
 
+import math
 from urlparse import urlparse
 from uuid import uuid4
 import hashlib
@@ -228,3 +229,22 @@ def parse_tags(tags, separator=None):
 strip_filter = lambda x: x.strip() if x else ''
 email_filter = lambda x: x.lower().strip() if x else ''
 sort_filter = lambda x: sorted(x) if x else []
+
+
+###############################################################################
+# Elo stuff - https://www.geeksforgeeks.org/elo-rating-algorithm/
+###############################################################################
+def elo_probability(rating1, rating2):
+  return 1.0 / (1 + math.pow(10, (rating1 - rating2) / 400))
+
+
+def elo_diff(rating_1, rating_2, result):
+  probability_1 = elo_probability(rating_2, rating_1)
+  probability_2 = elo_probability(rating_1, rating_2)
+  if (result == 1):
+    elo1_diff = config.CONFIG_DB.k * (1 - probability_1)
+    elo2_diff = config.CONFIG_DB.k * (0 - probability_2)
+  else:
+    elo1_diff = config.CONFIG_DB.k * (0 - probability_1)
+    elo2_diff = config.CONFIG_DB.k * (1 - probability_2)
+  return elo1_diff, elo2_diff

@@ -64,9 +64,33 @@ indexes:
 
 - kind: User
   properties:
+  - name: active
+  - name: permissions
+  - name: modified
+
+- kind: User
+  properties:
+  - name: active
+  - name: permissions
+  - name: modified
+    direction: desc
+
+- kind: User
+  properties:
   - name: email
   - name: verified
   - name: name
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: elo
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: elo
+    direction: desc
 
 - kind: User
   properties:
