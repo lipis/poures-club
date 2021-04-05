@@ -200,9 +200,6 @@ def calculate_day(day):
       day_db = model.Day(date=day)
       day_db.put()
 
-  import logging
-  logging.info('#######  %r %r' % (day_db, last_day))
-
   last_elo_dbs = []
   if last_day:
     last_elo_dbs = model.Elo.query(model.Elo.day_key == last_day.key).fetch()
@@ -259,10 +256,6 @@ def calculate_day(day):
       elif elo_db.user_key == match_db.player2_key:
         elo_db.elo_diff += match_db.elo2_diff
         elo_db.put()
-
-  for elo_db in elo_dbs:
-    logging.info('####### elo_dbs %r' % elo_db.user_key.get().name)
-    logging.info('####### elo_dbs %r' % elo_db.elo)
 
   # Update Ranking
   # if there are no future days

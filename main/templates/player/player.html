@@ -80,10 +80,10 @@
                   {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
                 # endif
               </td>
-              # if elo_diff < 0
-                <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
-              # elif elo_diff > 0
+              # if elo_diff > 0
                 <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
+              # elif elo_diff < 0
+                <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
               # else
                 <td class="elo draw">0.0</td>
               # endif
