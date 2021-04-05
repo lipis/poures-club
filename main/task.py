@@ -200,6 +200,9 @@ def calculate_day(day):
       day_db = model.Day(date=day)
       day_db.put()
 
+  import logging
+  logging.info('#######  %r %r' % (day_db, last_day))
+
   last_elo_dbs = []
   if last_day:
     last_elo_dbs = model.Elo.query(model.Elo.day_key == last_day.key).fetch()
@@ -211,17 +214,22 @@ def calculate_day(day):
     ndb.delete_multi(elo_keys)
 
   elo_dbs = []
+  for last_elo_db in last_elo_dbs:
+    elo_db = model.Elo(day_key=day_db.key, user_key=last_elo_db.user_key, elo=last_elo_db.elo + last_elo_db.elo_diff)
+    elo_db.put()
+    elo_dbs.append(elo_db)
+
+  # add the missing players from today!
   for player_key in player_keys:
-    elo_db = None
-    for last_elo_db in last_elo_dbs:
-      if last_elo_db.user_key == player_key:
-        elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=last_elo_db.elo + last_elo_db.elo_diff)
-        elo_db.put()
+    found = False
+    for elo_db in elo_dbs:
+      if elo_db.user_key == player_key:
+        found = True
         break
-    if not elo_db:
+    if not found:
       elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=config.CONFIG_DB.elo)
       elo_db.put()
-    elo_dbs.append(elo_db)
+      elo_dbs.append(elo_db)
 
   # update Elos per game
   for match_db in match_dbs:
@@ -251,6 +259,10 @@ def calculate_day(day):
       elif elo_db.user_key == match_db.player2_key:
         elo_db.elo_diff += match_db.elo2_diff
         elo_db.put()
+
+  for elo_db in elo_dbs:
+    logging.info('####### elo_dbs %r' % elo_db.user_key.get().name)
+    logging.info('####### elo_dbs %r' % elo_db.elo)
 
   # Update Ranking
   # if there are no future days

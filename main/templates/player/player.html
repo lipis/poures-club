@@ -68,7 +68,7 @@
         <tbody>
           # for match_db in match_dbs
             # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
-            # set elo_diff = match_db.elo1_diff if user_db.key == match_db.player2_key else match_db.elo2_diff
+            # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
             # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
             # set result_opponent = match_db.player1_result if user_db.key == match_db.player2_key else match_db.player2_result
             <tr>
@@ -80,10 +80,10 @@
                   {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
                 # endif
               </td>
-              # if elo_diff > 0
-                <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
-              # elif elo_diff < 0
+              # if elo_diff < 0
                 <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
+              # elif elo_diff > 0
+                <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
               # else
                 <td class="elo draw">0.0</td>
               # endif
