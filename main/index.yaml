@@ -39,6 +39,13 @@ indexes:
 
 - kind: Match
   properties:
+  - name: player1_key
+  - name: player2_key
+  - name: date
+    direction: desc
+
+- kind: Match
+  properties:
   - name: player2_key
   - name: date
     direction: desc

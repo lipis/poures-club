@@ -1,0 +1,56 @@
+.h2h {
+  .rank {
+    font-weight: 600;
+    font-size: 1.1em;
+    color: @oc-gray-6;
+  }
+
+  .vs {
+    text-align: center;
+
+
+    .name {
+      .ellipsis;
+      font-size: 2em;
+      @media (max-width: @screen-sm-min) {
+        font-size: 1.7em;
+      }
+    }
+
+    .nickname {
+      font-size: 1.5em;
+      color: @oc-gray-8;
+      @media (max-width: @screen-sm-min) {
+        font-size: 1.2em;
+      }
+    }
+
+    .title {
+      margin-top: 4px;
+      margin-bottom: 4px;
+
+      font-size: 0.9em;
+      color: @oc-gray-6;
+      background-color: @oc-gray-0;
+      line-height: 2.2;
+      border-radius: 6px;
+    }
+
+    .value {
+      font-size: 2.2em;
+    }
+
+    .probability {
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+      font-weight: 300;
+      margin-bottom: 24px;
+    }
+
+    .never-met {
+      margin-top: 16px;
+      font-size: 2em;
+    }
+  }
+}
