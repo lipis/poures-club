@@ -10,6 +10,7 @@ from .test import *
 from .welcome import *
 from .match_my import *
 from .player import *
+from .h2h import *
 from .court import *
 from .match import *
 from .day import *

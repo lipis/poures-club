@@ -15,7 +15,6 @@ from main import app
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
   player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
-
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
@@ -29,9 +28,12 @@ def welcome():
 ###############################################################################
 @app.route('/rules/')
 def rules():
+  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
   return flask.render_template(
     'rules.html',
+    title='Rules',
     html_class='rules',
+    player_dbs=player_dbs,
   )
 
 
