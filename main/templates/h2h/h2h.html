@@ -5,13 +5,13 @@
 # block content
   <div class="page-header">
     <div class="row h1">
-      <div class="col-xs-4 text-left">
+      <div class="col-xs-5 text-left">
         <div class="rank">No. {{player1_db.rank if player1_db.rank else '-'}}</div>
       </div>
-      <div class="col-xs-4">
+      <div class="col-xs-2">
         VS
       </div>
-      <div class="col-xs-4 text-right">
+      <div class="col-xs-5 text-right">
         <div class="rank">No. {{player2_db.rank if player2_db.rank else '-'}}</div>
       </div>
     </div>
@@ -63,38 +63,57 @@
 # macro vs_player()
   # if never_met
     <div class="never-met">
-      Never met!
+      They never met
     </div>
-
   # else
     <div class="title">Sets won</div>
     <div class="row">
-      <div class="col-xs-6 value">
+      <div class="col-xs-6 value large">
         {{player1_wins}}
       </div>
-      <div class="col-xs-6 value">
+      <div class="col-xs-6 value large">
         {{player2_wins}}
       </div>
     </div>
-
-    <div class="title">Elo points</div>
-    <div class="row">
-      <div class="col-xs-6 value">
-        {{'%.0f' % player1_db.elo}}
-      </div>
-      <div class="col-xs-6 value">
-        {{'%.0f' % player2_db.elo}}
-      </div>
-    </div>
-
-    <div class="title">Elo points in case of a win</div>
-    <div class="row">
-      <div class="col-xs-6 value">
-        {{'%.1f' % player1_elo_wins}}
-      </div>
-      <div class="col-xs-6 value">
-        {{'%.1f' % player2_elo_wins}}
-      </div>
-    </div>
   # endif
+
+  <div class="title">Elo points</div>
+  <div class="row">
+    <div class="col-xs-6 value">
+      {{'%.0f' % player1_db.elo}}
+    </div>
+    <div class="col-xs-6 value">
+      {{'%.0f' % player2_db.elo}}
+    </div>
+  </div>
+
+  <div class="title">Elo points in case of a win</div>
+  <div class="row">
+    <div class="col-xs-6 value">
+      {{'%.1f' % player1_elo_wins}}
+    </div>
+    <div class="col-xs-6 value">
+      {{'%.1f' % player2_elo_wins}}
+    </div>
+  </div>
+
+  <div class="title">If <strong>{{player1_db.nickname}}</strong> wins</div>
+  <div class="row">
+    <div class="col-xs-6 value small win">
+      {{'%.0f' % (player1_db.elo + player1_elo_wins)}}
+    </div>
+    <div class="col-xs-6 value small loss">
+      {{'%.0f' % (player2_db.elo - player1_elo_wins)}}
+    </div>
+  </div>
+
+  <div class="title">If <strong>{{player2_db.nickname}}</strong> wins</div>
+  <div class="row">
+    <div class="col-xs-6 value small loss">
+      {{'%.0f' % (player1_db.elo - player2_elo_wins)}}
+    </div>
+    <div class="col-xs-6 value small win">
+      {{'%.0f' % (player2_db.elo + player2_elo_wins)}}
+    </div>
+  </div>
 # endmacro

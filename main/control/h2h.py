@@ -26,10 +26,10 @@ from main import app
 @app.route('/<username1>/<username2>/')
 def h2h(username1, username2):
   player1_db = model.User.get_by('username', username1)
-  if not player1_db:
+  if not player1_db or player1_db.elo == 0:
     flask.abort(404)
   player2_db = model.User.get_by('username', username2)
-  if not player2_db:
+  if not player2_db or player2_db.elo == 0:
     flask.abort(404)
 
   match_qry = model.Match.query(
