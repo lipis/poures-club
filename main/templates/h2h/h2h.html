@@ -97,7 +97,7 @@
     </div>
   </div>
 
-  <div class="title">If <strong>{{player1_db.nickname}}</strong> wins</div>
+  <div class="title">If <strong>{{player1_db.nickname}}</strong> wins the next set</div>
   <div class="row">
     <div class="col-xs-6 value small win">
       {{'%.0f' % (player1_db.elo + player1_elo_wins)}}
@@ -107,7 +107,7 @@
     </div>
   </div>
 
-  <div class="title">If <strong>{{player2_db.nickname}}</strong> wins</div>
+  <div class="title">If <strong>{{player2_db.nickname}}</strong> wins the next set</div>
   <div class="row">
     <div class="col-xs-6 value small loss">
       {{'%.0f' % (player1_db.elo - player2_elo_wins)}}
