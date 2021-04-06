@@ -63,6 +63,7 @@
             <th class="col-xs-1">Date</th>
             <th class="col-xs-1">Surface</th>
             <th class="col-xs-3 hidden-xs">Court</th>
+            <th>H2H</th>
           </tr>
         </thead>
         <tbody>
@@ -100,6 +101,7 @@
                   {{match_db.court_key.get().name}}
                 </a>
               </td>
+              <td><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">View</a></td>
             </tr>
           # endfor
         </tbody>

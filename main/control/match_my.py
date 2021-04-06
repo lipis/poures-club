@@ -2,6 +2,7 @@
 
 from google.appengine.ext import ndb
 from datetime import datetime
+from datetime import date
 import flask
 import flask_wtf
 import wtforms
@@ -63,6 +64,9 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 def match_register(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
+    if not auth.current_user_db().admin and match_db.date < date.today():
+      flask.flash('This game seems old.')
+      return flask.redirect(flask.url_for('welcome'))
   else:
     match_db = model.Match(
       user_key=auth.current_user_key(),
