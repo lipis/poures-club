@@ -59,7 +59,7 @@ def h2h(username1, username2):
 
   return flask.render_template(
     'h2h/h2h.html',
-    title='%s vs %s' % (player1_db.name, player2_db.name),
+    title='%s vs %s' % (player1_db.nickname, player2_db.nickname),
     html_class='h2h',
     player1_db=player1_db,
     player2_db=player2_db,

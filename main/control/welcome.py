@@ -29,6 +29,7 @@ def welcome():
 @app.route('/rules/')
 def rules():
   player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  player_dbs = None if len(player_dbs) < 3 else player_dbs
   return flask.render_template(
     'rules.html',
     title='Rules',
