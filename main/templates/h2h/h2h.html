@@ -45,18 +45,53 @@
     <div class="visible-xs visible-sm">
       {{vs_player()}}
     </div>
+  </div>
 
-    <table class="table table-bordered hidden">
+  # if match_dbs
+    <h2>H2H results</h2>
+    <table class="table table-bordered results">
+      <thead>
+        <tr>
+          <th class="col-xs-1">Result</th>
+          <th class="col-xs-4">Winner</th>
+          <th class="col-xs-2">Date</th>
+          <th class="col-xs-1">Surface</th>
+          <th class="col-xs-4 hidden-xs">Court</th>
+        </tr>
+      </thead>
       <tbody>
         # for match_db in match_dbs
+          # set winner_db = match_db.player1_key.get()
+          # set result = match_db.player2_result if player1_db.key == match_db.player2_key else match_db.player1_result
+          # set result_opponent = match_db.player1_result if player1_db.key == match_db.player2_key else match_db.player2_result
           <tr>
-            <td>{{match_db.player1_key.get().name}}</td>
-            <td>{{match_db.player2_key.get().name}}</td>
+            <td class="score {{result}}-bg">
+              # if result == 'win'
+                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
+              # else
+                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
+              # endif
+            </td>
+            <td>
+              # if result == 'draw'
+                &mdash;
+              # else
+                <img src="{{winner_db.avatar_url_size(80)}}">
+                {{winner_db.nickname}}
+              # endif
+            </td>
+            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
+            <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
+            <td class="hidden-xs">
+              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
+                {{match_db.court_key.get().name}}
+              </a>
+            </td>
           </tr>
         # endfor
       </tbody>
     </table>
-  </div>
+  # endif
 # endblock
 
 
