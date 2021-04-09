@@ -30,7 +30,7 @@
         </thead>
         <tbody>
           # for player_db in player_dbs
-            <tr class="rank-{{loop.index}}">
+            <tr>
               <td class="rank">{{player_db.rank}}</td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
