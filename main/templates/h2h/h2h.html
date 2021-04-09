@@ -49,7 +49,7 @@
 
   # if match_dbs
     <h2>H2H results</h2>
-    <table class="table table-bordered results">
+    <table class="table table-bordered table-hover results">
       <thead>
         <tr>
           <th class="col-xs-1">Result</th>
@@ -63,8 +63,7 @@
         # for match_db in match_dbs
           # set winner_db = match_db.player1_key.get()
           # set result = match_db.player2_result if player1_db.key == match_db.player2_key else match_db.player1_result
-          # set result_opponent = match_db.player1_result if player1_db.key == match_db.player2_key else match_db.player2_result
-          <tr>
+          <tr class="row-link" data-href="{{url_for('player_profile', username=winner_db.username)}}">
             <td class="score {{result}}-bg">
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
@@ -82,7 +81,7 @@
             </td>
             <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
             <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-            <td class="hidden-xs">
+            <td class="not-link hidden-xs">
               <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
                 {{match_db.court_key.get().name}}
               </a>
