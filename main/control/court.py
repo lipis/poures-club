@@ -57,6 +57,23 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
     [wtforms.validators.required(), wtforms.validators.length(max=500)],
     filters=[util.strip_filter],
   )
+  clay = wtforms.IntegerField(
+    model.Court.clay._verbose_name,
+    [wtforms.validators.optional()],
+  )
+  grass = wtforms.IntegerField(
+    model.Court.grass._verbose_name,
+    [wtforms.validators.optional()],
+  )
+  hard = wtforms.IntegerField(
+    model.Court.hard._verbose_name,
+    [wtforms.validators.optional()],
+  )
+  comments = wtforms.TextAreaField(
+    model.Court.comments._verbose_name,
+    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    filters=[util.strip_filter],
+  )
 
 
 @app.route('/admin/court/create/', methods=['GET', 'POST'])

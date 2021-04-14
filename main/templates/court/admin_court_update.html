@@ -12,6 +12,10 @@
         {{forms.text_field(form.phone)}}
         {{forms.text_field(form.address)}}
         {{forms.text_field(form.google_maps_link)}}
+        {{forms.number_field(form.clay)}}
+        {{forms.number_field(form.grass)}}
+        {{forms.number_field(form.hard)}}
+        {{forms.textarea_field(form.comments)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if court_db.key
             Update

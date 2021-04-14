@@ -6,7 +6,6 @@
   <div class="page-header">
     <h1>{{title}}</h1>
   </div>
-
   <div class="row">
     <div class="col-xs-3">
       <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
@@ -44,6 +43,10 @@
           # endif
         </tbody>
       </table>
+
+      # if not match_dbs and user_db.username == 'itsouk'
+        <iframe class="itsouk" src="https://makani-tracker.appspot.com/iframe.html ">
+      # endif
     </div>
   </div>
 
