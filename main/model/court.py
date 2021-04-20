@@ -14,6 +14,10 @@ class Court(model.Base):
   phone = ndb.StringProperty(default='')
   address = ndb.StringProperty(required=True)
   google_maps_link = ndb.StringProperty(required=True)
+  clay = ndb.IntegerProperty(default=0)
+  grass = ndb.IntegerProperty(default=0)
+  hard = ndb.IntegerProperty(default=0)
+  comments = ndb.StringProperty(default='')
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
@@ -36,6 +40,10 @@ class Court(model.Base):
     'phone': fields.String,
     'address': fields.String,
     'google_maps_link': fields.String,
+    'clay': fields.Integer,
+    'grass': fields.Integer,
+    'hard': fields.Integer,
+    'comments': fields.String,
   }
 
   FIELDS.update(model.Base.FIELDS)

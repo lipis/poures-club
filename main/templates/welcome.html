@@ -23,7 +23,7 @@
       <table class="table table-bordered table-striped ranking">
         <thead>
           <tr>
-            <th class="col-xs-1">Rank</th>
+            <th class="col-xs-1">No.</th>
             <th class="col-xs-9">Name</th>
             <th class="col-xs-2">Elo</th>
           </tr>
@@ -31,15 +31,31 @@
         <tbody>
           # for player_db in player_dbs
             <tr>
-              <td class="rank">{{player_db.rank}}</td>
+              <td class="rank">
+                # if player_db.elo
+                  {{player_db.rank}}
+                # else
+                  &mdash;
+                # endif
+              </td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   <img src="{{player_db.avatar_url_size(80)}}">
-                  {{player_db.nickname}}
+                  # if player_db.key == current_user.user_db.key
+                    <strong>{{player_db.nickname}}</strong>
+                  # else
+                    {{player_db.nickname}}
+                  # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
               </td>
-              <td class="elo">{{'%.0f' % player_db.elo}}</td>
+              <td class="elo">
+                # if player_db.elo
+                  {{'%.0f' % player_db.elo}}
+                # else
+                  &mdash;
+                # endif
+              </td>
             </tr>
           # endfor
         </tbody>
@@ -56,6 +72,47 @@
       </div>
     </div>
   # endif
+
+  <div class="row">
+    <div class="col-md-6 col-md-offset-3">
+      <table class="table table-bordered table-striped">
+        <thead>
+          <tr>
+            <th class="col-xs-10">Court</th>
+            <th class="col-xs-1">Call</th>
+            <th class="col-xs-1">Map</th>
+          </tr>
+        </thead>
+        <tbody>
+          # for court_db in court_dbs
+            <tr>
+              <td>
+                <div class="court-name">{{court_db.name}}</div>
+                # if court_db.hard
+                  <span class="court-type hard-text" title="Hard"><span class="fa fa-circle"></span> {{court_db.hard}}</span>
+                # endif
+                # if court_db.clay
+                  <span class="court-type clay-text" title="Clay"><span class="fa fa-circle"></span> {{court_db.clay}}</span>
+                # endif
+                # if court_db.grass
+                  <span class="court-type grass-text" title="Grass"><span class="fa fa-circle"></span> {{court_db.grass}}</span>
+                # endif
+                <span class="court-comment">{{court_db.comments}}</span>
+              </td>
+              <td class="text-center">
+                # if court_db.phone
+                  <a href="tel:{{court_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
+                # else
+                  &mdash;
+                # endif
+              </td>
+              <td class="text-center"><a href="{{court_db.google_maps_link}}"><span class="fa fa-2x fa-globe"></span></a></td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
+  </div>
   # set ns = namespace(last_date=null)
   # for match_db in match_dbs
     # if ns.last_date != match_db.date

@@ -22,6 +22,10 @@
           <th class="col-xs-1">{{utils.order_by_link('phone', 'Phone')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('address', 'Address')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('google_maps_link', 'Google Maps Link')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('clay', 'Clay')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('grass', 'Grass')}}</th>
+          <th class="col-xs-1 text-right">{{utils.order_by_link('hard', 'Hard')}}</th>
+          <th class="col-xs-1">{{utils.order_by_link('comments', 'Comments')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
         </tr>
       </thead>
@@ -32,6 +36,10 @@
             <td>{{court_db.phone}}</td>
             <td>{{court_db.address}}</td>
             <td>{{court_db.google_maps_link}}</td>
+            <td class="text-right">{{court_db.clay}}</td>
+            <td class="text-right">{{court_db.grass}}</td>
+            <td class="text-right">{{court_db.hard}}</td>
+            <td>{{court_db.comments}}</td>
             <td>
               <time datetime="{{court_db.modified}}">
                 {{court_db.modified.strftime('%Y-%m-%d')}}
