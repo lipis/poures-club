@@ -1,6 +1,7 @@
 # coding: utf-8
 
 import flask
+from google.appengine.ext import ndb
 
 import config
 import model
@@ -15,11 +16,13 @@ from main import app
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
   player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
     match_dbs=match_dbs,
     player_dbs=player_dbs,
+    court_dbs=court_dbs,
   )
 
 
@@ -28,7 +31,7 @@ def welcome():
 ###############################################################################
 @app.route('/rules/')
 def rules():
-  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.elo > 0)).order(-model.User.elo).fetch()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
   return flask.render_template(
     'rules.html',
