@@ -29,14 +29,17 @@
           </tr>
         </thead>
         <tbody>
-          # for player_db in player_dbs
-            <tr>
+          # for player_db in player_dbs if player_db.elo > 0
+            # if player_db.rank == config.CONFIG_DB.max_players
+              <tr>
+                <th></th>
+                <th>Inactive</th>
+                <th></th>
+              </tr>
+            # endif
+            <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.CONFIG_DB.max_players}}">
               <td class="rank">
-                # if player_db.elo
-                  {{player_db.rank}}
-                # else
-                  &mdash;
-                # endif
+                {{player_db.rank if player_db.rank < config.CONFIG_DB.max_players else '—'}}
               </td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
@@ -50,11 +53,7 @@
                 </a>
               </td>
               <td class="elo">
-                # if player_db.elo
-                  {{'%.0f' % player_db.elo}}
-                # else
-                  &mdash;
-                # endif
+                {{'%.0f' % player_db.elo}}
               </td>
             </tr>
           # endfor
