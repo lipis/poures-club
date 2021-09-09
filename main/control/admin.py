@@ -8,6 +8,7 @@ import auth
 import config
 import model
 import util
+import task
 
 from main import app
 
@@ -129,3 +130,14 @@ def admin_auth():
     form=form,
     api_url=flask.url_for('api.admin.config'),
   )
+
+
+###############################################################################
+# Cron stuff
+###############################################################################
+
+@app.route('/admin/cron/rank/')
+@auth.cron_required
+def admin_cron_rank():
+  task.calculate_rank()
+  return 'OK'

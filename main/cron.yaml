@@ -1,0 +1,4 @@
+cron:
+  - description: calculate-ranking
+    url: /admin/cron/rank/
+    schedule: every day 01:30
