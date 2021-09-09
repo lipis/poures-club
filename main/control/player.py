@@ -1,6 +1,7 @@
 # coding: utf-8
 
 import copy
+from datetime import date
 
 from google.appengine.ext import ndb
 from webargs import fields as wf
@@ -44,6 +45,10 @@ def player_profile(username):
       sets_won += match_db.player2_sets
       sets_lost += match_db.player1_sets
 
+  days_seen = 0
+  if user_db.seen:
+    days_seen = (date.today() - user_db.seen).days
+
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
@@ -52,4 +57,5 @@ def player_profile(username):
     match_dbs=match_dbs,
     sets_won=sets_won,
     sets_lost=sets_lost,
+    days_seen=days_seen,
   )

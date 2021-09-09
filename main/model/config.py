@@ -28,6 +28,7 @@ class Config(model.Base, model.ConfigAuth):
   verify_email = ndb.BooleanProperty(default=True, verbose_name='Verify user emails')
   k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
+  days = ndb.IntegerProperty(default=60, verbose_name='Days active')
 
   @property
   def has_anonymous_recaptcha(self):

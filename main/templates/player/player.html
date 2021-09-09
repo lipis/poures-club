@@ -32,14 +32,23 @@
           </tr>
 
           # if sets_won + sets_lost
-          <tr class="win">
-            <th class="col-xs-3">Sets won</th>
-            <td class="col-xs-9">{{sets_won}} ({{'%.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</td>
-          </tr>
-          <tr class="loss">
-            <th class="col-xs-3">Sets lost</th>
-            <td class="col-xs-9">{{sets_lost}}</td>
-          </tr>
+            <tr class="win">
+              <th class="col-xs-3">Sets won</th>
+              <td class="col-xs-9">{{sets_won}} ({{'%.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</td>
+            </tr>
+            <tr class="loss">
+              <th class="col-xs-3">Sets lost</th>
+              <td class="col-xs-9">{{sets_lost}}</td>
+            </tr>
+            <tr>
+              <th class="col-xs-3">Last seen</th>
+              <td class="col-xs-9">
+                {{user_db.seen.strftime('%d %b, %Y') if user_db.seen else '—'}}
+                # if days_seen > 2
+                  <small>({{days_seen}} days ago)</small>
+                # endif
+              </td>
+            </tr>
           # endif
         </tbody>
       </table>

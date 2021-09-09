@@ -56,6 +56,7 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   verify_email = wtforms.BooleanField(model.Config.verify_email._verbose_name)
   k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.required()])
   elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.required()])
+  days = wtforms.IntegerField(model.Config.days._verbose_name, [wtforms.validators.required()])
 
 
 @app.route('/admin/config/', methods=['GET', 'POST'])
