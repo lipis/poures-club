@@ -92,11 +92,6 @@ indexes:
 - kind: User
   properties:
   - name: permissions
-  - name: rank
-
-- kind: User
-  properties:
-  - name: permissions
   - name: elo
 
 - kind: User
@@ -109,6 +104,11 @@ indexes:
   properties:
   - name: permissions
   - name: name
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: rank
 
 - kind: User
   properties:
