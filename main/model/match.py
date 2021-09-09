@@ -55,14 +55,21 @@ class Match(model.Base):
     query = model.Match.query(ndb.OR(model.Match.player1_key == self.player1_key, model.Match.player2_key == self.player1_key)).order(-model.Match.date)
     last_match_db = query.fetch(limit=1)
     player1_db = self.player1_key.get()
-    player1_db.seen = last_match_db[0].date
+    if last_match_db:
+      player1_db.seen = last_match_db[0].date
+    else:
+      player1_db.seen = self.date
     player1_db.put()
 
     # Player 2 seen
     query = model.Match.query(ndb.OR(model.Match.player1_key == self.player2_key, model.Match.player2_key == self.player2_key)).order(-model.Match.date)
     last_match_db = query.fetch(limit=1)
     player2_db = self.player2_key.get()
-    player2_db.seen = last_match_db[0].date
+    if last_match_db:
+      player2_db.seen = last_match_db[0].date
+    else:
+      player2_db.seen = self.date
+
     player2_db.put()
 
   @ndb.ComputedProperty
