@@ -43,6 +43,12 @@ indexes:
 
 - kind: User
   properties:
+  - name: email
+  - name: verified
+  - name: name
+
+- kind: User
+  properties:
   - name: permissions
   - name: elo
     direction: desc
