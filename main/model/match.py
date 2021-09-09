@@ -52,16 +52,14 @@ class Match(model.Base):
       self.elo2_diff = elo_diff
 
     # Player 1 seen
-    query = model.Match.query(model.Match.player1_key == self.player1_key)
-    query = query.order(-model.Match.date)
+    query = model.Match.query(ndb.OR(model.Match.player1_key == self.player1_key, model.Match.player2_key == self.player1_key)).order(-model.Match.date)
     last_match_db = query.fetch(limit=1)
     player1_db = self.player1_key.get()
     player1_db.seen = last_match_db[0].date
     player1_db.put()
 
     # Player 2 seen
-    query = model.Match.query(model.Match.player2_key == self.player2_key)
-    query = query.order(-model.Match.date)
+    query = model.Match.query(ndb.OR(model.Match.player1_key == self.player2_key, model.Match.player2_key == self.player2_key)).order(-model.Match.date)
     last_match_db = query.fetch(limit=1)
     player2_db = self.player2_key.get()
     player2_db.seen = last_match_db[0].date
