@@ -1,6 +1,9 @@
 # coding: utf-8
 
 import logging
+import sys
+from datetime import date
+from datetime import timedelta
 
 import flask
 from google.appengine.api import mail
@@ -269,15 +272,25 @@ def calculate_day(day):
           player_db.put()
           break
 
-  task_calculate_ranking()
+  task_calculate_rank()
 
 
-def task_calculate_ranking():
-  deferred.defer(calculate_ranking, _countdown=2)
+def task_calculate_rank():
+  deferred.defer(calculate_rank, _countdown=2)
 
 
-def calculate_ranking():
+def calculate_rank():
   player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  rank = 1
+  rank_inactive = config.CONFIG_DB.max_players
+  active_day = date.today() - timedelta(config.CONFIG_DB.days)
   for index, player_db in enumerate(player_dbs):
-    player_db.rank = index + 1
+    if player_db.elo > 0 and player_db.seen >= active_day:
+      player_db.rank = rank
+      rank += 1
+    elif player_db.elo == 0:
+      player_db.rank = config.CONFIG_DB.max_players ** 2
+    else:
+      player_db.rank = rank_inactive
+      rank_inactive += 1
     player_db.put()
