@@ -28,6 +28,7 @@ class User(model.Base):
   password_hash = ndb.StringProperty(default='')
   elo = ndb.FloatProperty(default=0)
   rank = ndb.IntegerProperty(default=0)
+  seen = ndb.DateProperty()
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

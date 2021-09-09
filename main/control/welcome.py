@@ -15,7 +15,7 @@ from main import app
 @app.route('/')
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
-  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   return flask.render_template(
     'welcome.html',
@@ -31,7 +31,7 @@ def welcome():
 ###############################################################################
 @app.route('/rules/')
 def rules():
-  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.elo > 0)).order(-model.User.elo).fetch()
+  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.rank < config.CONFIG_DB.max_players)).order(model.User.rank).fetch()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
   return flask.render_template(
     'rules.html',
