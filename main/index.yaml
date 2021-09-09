@@ -10,3 +10,49 @@ indexes:
 # automatically uploaded to Cloud Datastore when you next deploy
 # your application using 'gcloud app deploy' or create the indexes
 # using 'gcloud datastore indexes create'.
+
+- kind: Match
+  properties:
+  - name: date
+    direction: desc
+  - name: created
+    direction: desc
+
+- kind: Match
+  properties:
+  - name: player1_key
+  - name: date
+    direction: desc
+
+- kind: Match
+  properties:
+  - name: player2_key
+  - name: date
+    direction: desc
+
+- kind: User
+  properties:
+  - name: active
+  - name: modified
+
+- kind: User
+  properties:
+  - name: active
+  - name: modified
+    direction: desc
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: elo
+    direction: desc
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: name
+
+- kind: User
+  properties:
+  - name: permissions
+  - name: rank
