@@ -67,7 +67,7 @@
               <tr><td class="date" colspan="5">{{match_db.date.strftime('%d %B %Y')}}</td></tr>
             # endif
             <tr class="{{match_db.surface}}">
-              <td class="text-center">
+              <td class="col-xs-3 text-center">
                 <a class="{{match_db.player1_result}}" href="{{url_for('player_profile', username=match_db.player1_key.get().username)}}">
                   <div class="player">{{match_db.player1_key.get().nickname}}</div>
                   <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(128)}}">
@@ -77,7 +77,7 @@
                   </div>
                 </a>
               </td>
-              <td class="score">
+              <td class="col-xs-6 score">
                 <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span>
                 # if current_user.user_db and current_user.user_db.has_permission('player')
                   <a class="vs" href="{{url_for('match_register', match_id=match_db.key.id())}}">&mdash;</a>
@@ -87,7 +87,7 @@
                 <span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
                 <div class="court">{{match_db.court_key.get().name}}</div>
               </td>
-              <td class="text-center">
+              <td class="col-xs-3 text-center">
                 <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2_key.get().username)}}">
                   <div class="player">{{match_db.player2_key.get().nickname}}</div>
                   <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(128)}}">
@@ -98,7 +98,7 @@
                 </a>
               </td>
             </tr>
-            # set ns.last_date=match_db.date
+            # set ns.last_date = match_db.date
           # endfor
         </tbody>
       </table>
