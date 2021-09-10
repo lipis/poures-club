@@ -90,7 +90,7 @@
               <td class="col-xs-3 text-center">
                 <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2_key.get().username)}}">
                   <div class="player">{{match_db.player2_key.get().nickname}}</div>
-                  <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(128)}}">
+                  <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(128)}}">
                   <div class="elo">
                     {{'%.0f' % match_db.elo1}}
                     <strong>({{'+' if match_db.elo2_diff > 0}}{{'%.1f' % match_db.elo2_diff}})</strong>
