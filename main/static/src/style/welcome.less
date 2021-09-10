@@ -3,12 +3,6 @@
     margin-bottom: 32px;
   }
 
-  .date {
-    text-align: center;
-    font-size: 1.6em;
-    margin: 32px 0 16px;
-    color: @oc-gray-5;
-  }
 
   .match {
     margin-bottom: 8px;
@@ -16,24 +10,25 @@
     border-radius: 6px;
     border: 1px solid @oc-gray-5;
 
+    .date {
+      text-align: center;
+      font-size: 1.5em;
+      color: @oc-gray-6;
+      padding: 12px;
+    }
+
     .avatar {
-      width: 92px;
-      max-width: 50%;
+      width: 40px;
       border: 1px solid @oc-gray-5;
-      border-radius: 4px;
-      padding: 4px;
+      border-radius: 6px;
+      padding: 2px;
       background-color: @oc-white;
     }
 
     .player {
-      font-size: 2em;
-      text-align: center;
-      margin-bottom: 8px;
+      font-size: 1.6em;
       font-weight: 500;
-      .ellipsis;
-      @media (max-width: @screen-sm-min) {
-        font-size: 1.5em;
-      }
+      white-space: nowrap;
     }
 
     .vs {
@@ -42,26 +37,20 @@
     }
 
     .court {
-      font-size: 1.3em;
-      color: @oc-cyan-9;
-      @media (max-width: @screen-sm-min) {
-        font-size: 0.9em;
-      }
+      font-size: 0.48em;
+      font-weight: 300;
     }
 
     .score {
+      font-size: 2em;
       font-weight: 600;
       text-align: center;
-      font-size: 3em;
-      line-height: 2;
-      @media (max-width: @screen-sm-min) {
-        font-size: 2em;
-      }
     }
 
     .elo {
-      margin-top: 6px;
+      margin-top: 4px;
       font-size: 0.8em;
+      filter: grayscale(0.64);
     }
   }
 }

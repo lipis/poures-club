@@ -63,7 +63,7 @@
         <tr>
           <th class="col-xs-1 hidden-xs">Result</th>
           <th class="col-xs-1">Score</th>
-          <th class="col-xs-1 hidden-xs">Elo</th>
+          <th class="col-xs-1">Elo</th>
           <th class="col-xs-4">Opponent</th>
           <th class="col-xs-1">Date</th>
           <th class="col-xs-1 hidden-xs">Surface</th>
@@ -86,11 +86,11 @@
               # endif
             </td>
             # if elo_diff > 0
-              <td class="elo win hidden-xs">+{{'%0.1f' % elo_diff}}</td>
+              <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
             # elif elo_diff < 0
-              <td class="elo loss hidden-xs">{{'%0.1f' % elo_diff}}</td>
+              <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
             # else
-              <td class="elo draw hidden-xs">0.0</td>
+              <td class="elo draw">0.0</td>
             # endif
             <td class="name">
               <img src="{{player_db.avatar_url_size(80)}}">
