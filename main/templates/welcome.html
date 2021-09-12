@@ -49,7 +49,7 @@
   # if current_user.user_db and current_user.user_db.has_permission('player')
     <div class="row">
       <div class="col-md-6 col-md-offset-3">
-        <a class="btn btn-lg btn-block btn-primary register" href="{{url_for('match_register')}}">
+        <a class="btn btn-lg btn-block btn-primary register" href="{{url_for('match_submit')}}">
           Submit result
         </a>
       </div>
@@ -80,7 +80,7 @@
               <td class="col-xs-6 score">
                 <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span>
                 # if current_user.user_db and current_user.user_db.has_permission('player')
-                  <a class="vs" href="{{url_for('match_register', match_id=match_db.key.id())}}">&mdash;</a>
+                  <a class="vs" href="{{url_for('match_submit', match_id=match_db.key.id())}}">&mdash;</a>
                 # else
                   <span class="vs">&mdash;</span>
                 # endif
