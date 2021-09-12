@@ -58,10 +58,10 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
   )
 
 
-@app.route('/register/', methods=['GET', 'POST'])
+@app.route('/submit/', methods=['GET', 'POST'])
 @app.route('/<int:match_id>/update/', methods=['GET', 'POST'])
 @auth.permission_required('player')
-def match_register(match_id=0):
+def match_submit(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
     if not auth.current_user_db().admin and match_db.date < date.today():
@@ -104,7 +104,7 @@ def match_register(match_id=0):
   if match_id:
     title = '%s vs %s' % (match_db.player1_key.get().nickname, match_db.player2_key.get().nickname,)
   return flask.render_template(
-    'match/match_register.html',
+    'match/match_submit.html',
     title=title,
     html_class='match-register',
     form=form,

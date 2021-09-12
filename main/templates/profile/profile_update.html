@@ -7,6 +7,7 @@
     {{forms.text_field(form.name, autofocus=True)}}
     {{forms.text_field(form.nickname)}}
     # include 'user/user_email_field.html'
+    {{forms.text_field(form.username, autocomplete='off', prefix=request.host)}}
 
     <div class="controls">
       <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
