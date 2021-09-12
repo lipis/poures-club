@@ -46,6 +46,11 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.optional(), wtforms.validators.email()],
     filters=[util.email_filter],
   )
+  username = wtforms.StringField(
+    model.User.username._verbose_name,
+    [wtforms.validators.required(), wtforms.validators.length(min=2)],
+    filters=[util.email_filter],
+  )
 
 
 @app.route('/profile/update/', methods=['GET', 'POST'])
@@ -58,6 +63,10 @@ def profile_update():
     email = form.email.data
     if email and not user_db.is_email_available(email, user_db.key):
       form.email.errors.append('This email is already taken.')
+    if not util.is_valid_username(form.username.data):
+      form.username.errors.append('This username is invalid.')
+    elif not model.User.is_username_available(form.username.data, user_db.key):
+      form.username.errors.append('This username is already taken.')
 
     if not form.errors:
       send_verification = not user_db.token or user_db.email != email

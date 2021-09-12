@@ -14,7 +14,7 @@
     <div class="col-xs-9">
       <table class="table table-bordered player-info">
         <tbody>
-          # if user_db.rank < config.CONFIG_DB.max_players
+          # if user_db.rank < config.CONFIG_DB.max_players and user_db.elo > 0
             <tr>
               <th class="col-xs-3">Rank</th>
               <td class="col-xs-9">
