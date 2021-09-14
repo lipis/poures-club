@@ -3,11 +3,11 @@
 
 # block content
   # include 'ranking.html'
-  # if current_user.user_db and current_user.user_db.has_permission('player')
+  # if current_user.user_db and current_user.user_db.has_permission('player') and player_dbs|length > 1 and court_dbs
     <div class="row">
-      <div class="col-md-6 col-md-offset-3">
+      <div class="col-sm-4 col-sm-offset-4">
         <a class="btn btn-lg btn-block btn-primary register" href="{{url_for('match_submit')}}">
-          Submit result
+          Submit a match
         </a>
       </div>
     </div>
@@ -49,7 +49,7 @@
                   <div class="player">{{match_db.player2_key.get().nickname}}</div>
                   <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(128)}}">
                   <div class="elo">
-                    {{'%.0f' % match_db.elo1}}
+                    {{'%.0f' % match_db.elo2}}
                     <strong>({{'+' if match_db.elo2_diff > 0}}{{'%.1f' % match_db.elo2_diff}})</strong>
                   </div>
                 </a>
