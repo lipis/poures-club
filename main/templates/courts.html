@@ -52,11 +52,14 @@
       # else
         <p class="lead text-center">
           No courts available.<br>
-          Ask an administrator to add a few.
         </p>
         # if current_user.admin
           <p class="lead text-center">
             <a class="btn btn-primary" href="{{url_for('court_update')}}">Add new court</a>
+          </p>
+        # elif current_user.id > 0
+          <p class="lead text-center text-muted">
+            Ask an administrator to add a few.
           </p>
         # endif
       # endif

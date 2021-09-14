@@ -38,6 +38,7 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
   google_maps_link = wtforms.StringField(
     model.Court.google_maps_link._verbose_name,
     [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    description='Open Google Maps, copy the sharable link of the court and paste it here.',
     filters=[util.strip_filter],
   )
   clay = wtforms.IntegerField(
