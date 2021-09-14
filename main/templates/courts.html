@@ -40,20 +40,24 @@
                 <td class="text-center"><a href="{{court_db.google_maps_link}}" target="_map"><span class="fa fa-2x fa-globe"></span></a></td>
               </tr>
             # endfor
-            <tr>
-              <td class="text-center" colspan="3">
-                <a href="{{url_for('court_update')}}">Add new</a>
-              </td>
-            </tr>
+            # if current_user.admin
+              <tr>
+                <td class="text-center" colspan="3">
+                  <a href="{{url_for('court_update')}}">Add new</a>
+                </td>
+              </tr>
+            # endif
           </tbody>
         </table>
       # else
         <p class="lead text-center">
-          No courts available.
+          No courts available. Ask an admin to add a few.
         </p>
-        <p class="lead text-center">
-          <a class="btn btn-primary" href="{{url_for('court_update')}}">Add new court</a>
-        </p>
+        # if current_user.admin
+          <p class="lead text-center">
+            <a class="btn btn-primary" href="{{url_for('court_update')}}">Add new court</a>
+          </p>
+        # endif
       # endif
     </div>
   </div>
