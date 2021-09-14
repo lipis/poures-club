@@ -20,7 +20,6 @@
         <tr class="text-nowrap">
           <th class="col-xs-1">{{utils.order_by_link('name', 'Name')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('phone', 'Phone')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('address', 'Address')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('google_maps_link', 'Google Maps Link')}}</th>
           <th class="col-xs-1 text-right">{{utils.order_by_link('clay', 'Clay')}}</th>
           <th class="col-xs-1 text-right">{{utils.order_by_link('grass', 'Grass')}}</th>
@@ -34,7 +33,6 @@
           <tr class="row-link" id="{{court_db.key.urlsafe()}}" data-href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
             <td>{{court_db.name}}</td>
             <td>{{court_db.phone}}</td>
-            <td>{{court_db.address}}</td>
             <td>{{court_db.google_maps_link}}</td>
             <td class="text-right">{{court_db.clay}}</td>
             <td class="text-right">{{court_db.grass}}</td>

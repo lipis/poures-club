@@ -15,12 +15,20 @@ from main import app
 @app.route('/')
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
+  court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
+  ranked_player_dbs = []
+  for player_db in player_dbs:
+    if player_db.elo > 0:
+      ranked_player_dbs.append(player_db)
+
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
     match_dbs=match_dbs,
     player_dbs=player_dbs,
+    ranked_player_dbs=ranked_player_dbs,
+    court_dbs=court_dbs,
   )
 
 
@@ -36,20 +44,6 @@ def rules():
     title='Rules',
     html_class='rules',
     player_dbs=player_dbs,
-  )
-
-
-###############################################################################
-# Rules
-###############################################################################
-@app.route('/courts/')
-def courts():
-  court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
-  return flask.render_template(
-    'courts.html',
-    title='Courts',
-    html_class='court',
-    court_dbs=court_dbs,
   )
 
 

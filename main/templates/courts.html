@@ -4,43 +4,65 @@
 
 # block content
   <div class="row">
-    <div class="col-md-8 col-md-offset-2">
-      <table class="table table-bordered table-striped courts">
-        <thead>
-          <tr>
-            <th class="col-xs-10">Court</th>
-            <th class="col-xs-1">Call</th>
-            <th class="col-xs-1">Map</th>
-          </tr>
-        </thead>
-        <tbody>
-          # for court_db in court_dbs
+    <div class="col-md-8 col-md-offset-2 courts">
+      # if court_dbs
+        <table class="table table-bordered table-striped">
+          <thead>
             <tr>
-              <td>
-                <div class="court-name">{{court_db.name}}</div>
-                # if court_db.hard
-                  <span class="court-type hard-text" title="Hard"><span class="fa fa-circle"></span> {{court_db.hard}}</span>
-                # endif
-                # if court_db.clay
-                  <span class="court-type clay-text" title="Clay"><span class="fa fa-circle"></span> {{court_db.clay}}</span>
-                # endif
-                # if court_db.grass
-                  <span class="court-type grass-text" title="Grass"><span class="fa fa-circle"></span> {{court_db.grass}}</span>
-                # endif
-                <span class="court-comment">{{court_db.comments}}</span>
-              </td>
-              <td class="text-center">
-                # if court_db.phone
-                  <a href="tel:{{court_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
-                # else
-                  &mdash;
-                # endif
-              </td>
-              <td class="text-center"><a href="{{court_db.google_maps_link}}"><span class="fa fa-2x fa-globe"></span></a></td>
+              <th class="col-xs-10">Court</th>
+              <th class="col-xs-1">Call</th>
+              <th class="col-xs-1">Map</th>
             </tr>
-          # endfor
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            # for court_db in court_dbs
+              <tr>
+                <td>
+                  <div class="court-name">{{court_db.name}}</div>
+                  # if court_db.hard
+                    <span class="court-type hard-text" title="Hard"><span class="fa fa-circle"></span> {{court_db.hard}}</span>
+                  # endif
+                  # if court_db.clay
+                    <span class="court-type clay-text" title="Clay"><span class="fa fa-circle"></span> {{court_db.clay}}</span>
+                  # endif
+                  # if court_db.grass
+                    <span class="court-type grass-text" title="Grass"><span class="fa fa-circle"></span> {{court_db.grass}}</span>
+                  # endif
+                  <span class="court-comment">{{court_db.comments}}</span>
+                </td>
+                <td class="text-center">
+                  # if court_db.phone
+                    <a href="tel:{{court_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
+                  # else
+                    &mdash;
+                  # endif
+                </td>
+                <td class="text-center"><a href="{{court_db.google_maps_link}}" target="_map"><span class="fa fa-2x fa-globe"></span></a></td>
+              </tr>
+            # endfor
+            # if current_user.admin
+              <tr>
+                <td class="text-center" colspan="3">
+                  <a href="{{url_for('court_update')}}">Add new</a>
+                </td>
+              </tr>
+            # endif
+          </tbody>
+        </table>
+      # else
+        <p class="lead text-center">
+          No courts available.<br>
+        </p>
+        # if current_user.admin
+          <p class="lead text-center">
+            <a class="btn btn-primary" href="{{url_for('court_update')}}">Add new court</a>
+          </p>
+        # elif current_user.id > 0
+          <p class="lead text-center text-muted">
+            Ask an administrator to add a few.
+          </p>
+        # endif
+      # endif
     </div>
   </div>
 # endblock

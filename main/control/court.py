@@ -47,11 +47,6 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
     [wtforms.validators.optional(), wtforms.validators.length(max=500)],
     filters=[util.strip_filter],
   )
-  address = wtforms.StringField(
-    model.Court.address._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
-    filters=[util.strip_filter],
-  )
   google_maps_link = wtforms.StringField(
     model.Court.google_maps_link._verbose_name,
     [wtforms.validators.required(), wtforms.validators.length(max=500)],
