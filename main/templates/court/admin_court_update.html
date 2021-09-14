@@ -2,7 +2,7 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 
-
+ 
 # block admin_content
   <div class="row">
     <div class="col-sm-6">
@@ -10,7 +10,6 @@
         {{form.csrf_token}}
         {{forms.text_field(form.name, autofocus=True)}}
         {{forms.text_field(form.phone)}}
-        {{forms.text_field(form.address)}}
         {{forms.text_field(form.google_maps_link)}}
         {{forms.number_field(form.clay)}}
         {{forms.number_field(form.grass)}}

@@ -12,7 +12,6 @@ import util
 class Court(model.Base):
   name = ndb.StringProperty(required=True)
   phone = ndb.StringProperty(default='')
-  address = ndb.StringProperty(required=True)
   google_maps_link = ndb.StringProperty(required=True)
   clay = ndb.IntegerProperty(default=0)
   grass = ndb.IntegerProperty(default=0)
@@ -38,7 +37,6 @@ class Court(model.Base):
   FIELDS = {
     'name': fields.String,
     'phone': fields.String,
-    'address': fields.String,
     'google_maps_link': fields.String,
     'clay': fields.Integer,
     'grass': fields.Integer,

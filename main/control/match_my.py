@@ -65,7 +65,7 @@ def match_submit(match_id=0):
   if match_id:
     match_db = model.Match.get_by_id(match_id)
     if not auth.current_user_db().admin and match_db.date < date.today():
-      flask.flash('This game seems old.')
+      flask.flash('This game seems old. Talk to an admin if you need to update it.')
       return flask.redirect(flask.url_for('welcome'))
   else:
     match_db = model.Match(
