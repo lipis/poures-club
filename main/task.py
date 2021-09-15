@@ -164,11 +164,18 @@ def email_conflict_notification(email):
 ###############################################################################
 # Elo stuff
 ###############################################################################
-def task_calculate_day(day):
-  deferred.defer(calculate_day, day, _countdown=2)
+def task_calculate_day(day, old_date):
+  deferred.defer(calculate_day, day, old_date, _countdown=2)
 
 
-def calculate_day(day):
+def calculate_day(day, old_date):
+  # delete the Day with no matches
+  if old_date:
+    match_keys = model.Match.query(model.Match.date == old_date).fetch(keys_only=True, limit=1)
+    if not match_keys:
+      day_dbs = model.Day.query(model.Day.date == old_date).fetch(keys_only=True)
+      ndb.delete_multi(day_dbs)
+
   match_dbs = model.Match.query(model.Match.date == day).fetch()
 
   # if there are no matches on that day.. do nothing
@@ -261,9 +268,13 @@ def calculate_day(day):
         elo_db.put()
 
   # Update Ranking
-  # if there are no future days
-  future_day_dbs = model.Day.query(model.Day.date > day).fetch(limit=1)
-  if not future_day_dbs:
+  # Calculate all the consecutive days otherwise calculate ranking
+  earliest_day = day if not old_date or old_date > day else old_date
+  future_day_dbs = model.Day.query(model.Day.date > earliest_day).fetch(limit=1)
+  if future_day_dbs:
+    for future_day_db in future_day_dbs:
+      task_calculate_day(future_day_db.date, None)
+  else:
     player_dbs = model.User.query(model.User.permissions == 'player').fetch()
     for elo_db in elo_dbs:
       for player_db in player_dbs:
@@ -272,7 +283,7 @@ def calculate_day(day):
           player_db.put()
           break
 
-  task_calculate_rank()
+    task_calculate_rank()
 
 
 def task_calculate_rank():

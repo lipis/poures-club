@@ -62,8 +62,12 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 @app.route('/<int:match_id>/update/', methods=['GET', 'POST'])
 @auth.permission_required('player')
 def match_submit(match_id=0):
+  old_date = None
   if match_id:
     match_db = model.Match.get_by_id(match_id)
+    if not match_db:
+      return flask.abort(404)
+    old_date = match_db.date
     if not auth.current_user_db().admin and match_db.date < date.today():
       flask.flash('This game seems old. Talk to an admin if you need to update it.')
       return flask.redirect(flask.url_for('welcome'))
@@ -99,7 +103,7 @@ def match_submit(match_id=0):
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       form.populate_obj(match_db)
       match_db.put()
-      task.task_calculate_day(match_db.date)
+      task.task_calculate_day(match_db.date, old_date)
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = 'Register match'
@@ -112,3 +116,16 @@ def match_submit(match_id=0):
     form=form,
     match_db=match_db,
   )
+
+
+###############################################################################
+# Delete
+###############################################################################
+@app.route('/<int:match_id>/delete/', methods=['POST'])
+@auth.permission_required('player')
+def match_delete(match_id):
+  match_db = model.Match.get_by_id(match_id)
+  match_db.key.delete()
+  task.task_calculate_day(match_db.date, match_db.date)
+  flask.flash('Match deleted.', category='success')
+  return flask.redirect(flask.url_for('welcome'))
