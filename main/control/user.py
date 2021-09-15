@@ -69,6 +69,11 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.optional(), wtforms.validators.email()],
     filters=[util.email_filter],
   )
+  phone = wtforms.StringField(
+    model.User.phone._verbose_name,
+    [wtforms.validators.optional()],
+    filters=[util.phone_filter],
+  )
   elo = wtforms.FloatField(
     model.User.elo._verbose_name,
     [wtforms.validators.optional()],

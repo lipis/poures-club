@@ -19,6 +19,7 @@ class User(model.Base):
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
+  phone = ndb.StringProperty(default='')
   auth_ids = ndb.StringProperty(repeated=True)
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
@@ -96,6 +97,7 @@ class User(model.Base):
     'auth_ids': fields.List(fields.String),
     'avatar_url': fields.String,
     'email': fields.String,
+    'phone': fields.String,
     'name': fields.String,
     'permissions': fields.List(fields.String),
     'username': fields.String,

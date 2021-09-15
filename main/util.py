@@ -229,6 +229,13 @@ def parse_tags(tags, separator=None):
 strip_filter = lambda x: x.strip() if x else ''
 email_filter = lambda x: x.lower().strip() if x else ''
 sort_filter = lambda x: sorted(x) if x else []
+def phone_filter(phone):
+  phone = phone.replace(' ', '')
+  if phone.startswith('00'):
+    phone = '+' + phone[2:]
+  if phone.startswith('69'):
+    phone = '+30' + phone
+  return phone
 
 
 ###############################################################################
