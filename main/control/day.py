@@ -19,9 +19,7 @@ from main import app
 @app.route('/admin/day/')
 @auth.admin_required
 def admin_day_list():
-  day_dbs, day_cursor = model.Day.get_dbs(
-    order=util.param('order') or '-modified',
-  )
+  day_dbs, day_cursor = model.Day.get_dbs()
   return flask.render_template(
     'day/admin_day_list.html',
     html_class='admin-day-list',
