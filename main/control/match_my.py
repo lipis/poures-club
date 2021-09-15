@@ -119,7 +119,7 @@ def match_submit(match_id=0):
 
 
 ###############################################################################
-# Update
+# Delete
 ###############################################################################
 @app.route('/<int:match_id>/delete/', methods=['POST'])
 @auth.permission_required('player')
