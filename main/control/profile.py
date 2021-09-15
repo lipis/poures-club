@@ -43,8 +43,13 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.email()],
+    [wtforms.validators.required(), wtforms.validators.email()],
     filters=[util.email_filter],
+  )
+  phone = wtforms.StringField(
+    model.User.phone._verbose_name,
+    [wtforms.validators.optional()],
+    filters=[util.phone_filter],
   )
   username = wtforms.StringField(
     model.User.username._verbose_name,
