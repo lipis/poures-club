@@ -42,6 +42,13 @@
           # endif
         </button>
       </form>
+      # if match_db.key
+        <div class="col-sm-6">
+          <form class="pull-right" action="{{url_for('match_delete', match_id=match_db.key.id())}}" method="POST">
+            <button class="btn btn-sm btn-danger btn-confirm" data-message="Are you sure you want to delete?">Delete</button>
+          </form>
+        </div>
+      # endif
     </div>
   </div>
 # endblock

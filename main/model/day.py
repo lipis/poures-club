@@ -25,8 +25,7 @@ class Day(model.Base):
 
   @classmethod
   def _pre_delete_hook(cls, key):
-    day_db = key.get()
-    elo_keys = day_db.get_elo_dbs(keys_only=True, limit=-1)[0]
+    elo_keys = model.Elo.query(model.Elo.day_key == key).fetch(keys_only=True)
     ndb.delete_multi(elo_keys)
 
   FIELDS = {
