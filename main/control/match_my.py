@@ -65,6 +65,8 @@ def match_submit(match_id=0):
   old_date = None
   if match_id:
     match_db = model.Match.get_by_id(match_id)
+    if not match_db:
+      return flask.abort(404)
     old_date = match_db.date
     if not auth.current_user_db().admin and match_db.date < date.today():
       flask.flash('This game seems old. Talk to an admin if you need to update it.')
