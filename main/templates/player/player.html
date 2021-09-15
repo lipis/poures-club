@@ -21,6 +21,8 @@
                 No. <strong>{{user_db.rank}}</strong>
               </td>
             </tr>
+          # endif
+          # if user_db.elo > 0
             <tr>
               <th class="col-xs-3">Elo</th>
               <td class="col-xs-9">{{'%.0f' % user_db.elo}}</td>
