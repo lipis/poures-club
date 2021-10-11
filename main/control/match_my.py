@@ -76,7 +76,6 @@ def match_submit(match_id=0):
   form = MatchUpdateForm(obj=match_db)
 
   user_dbs, user_cursor = model.User.get_dbs(limit=-1, permissions='player')
-  court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   form.player2_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
