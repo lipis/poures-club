@@ -25,15 +25,6 @@ class Court(model.Base):
       **kwargs
     )
 
-  def get_match_dbs(self, **kwargs):
-    return model.Match.get_dbs(court_key=self.key, **kwargs)
-
-  @classmethod
-  def _pre_delete_hook(cls, key):
-    court_db = key.get()
-    match_keys = court_db.get_match_dbs(keys_only=True, limit=-1)[0]
-    ndb.delete_multi(match_keys)
-
   FIELDS = {
     'name': fields.String,
     'phone': fields.String,

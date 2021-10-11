@@ -13,14 +13,6 @@ indexes:
 
 - kind: Match
   properties:
-  - name: court_key
-  - name: date
-    direction: desc
-  - name: created
-    direction: desc
-
-- kind: Match
-  properties:
   - name: date
     direction: desc
   - name: created

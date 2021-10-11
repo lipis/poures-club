@@ -12,7 +12,6 @@ import util
 class Match(model.Base):
   user_key = ndb.KeyProperty(kind=model.User, required=True)
   date = ndb.DateProperty(required=True)
-  court_key = ndb.KeyProperty(kind=model.Court, required=True, verbose_name=u'Court')
   player1_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Player 1')
   player2_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Player 2')
   surface = ndb.StringProperty(default='hard', required=True, choices=['clay', 'hard'])
@@ -83,7 +82,6 @@ class Match(model.Base):
   FIELDS = {
     'user_key': fields.Key,
     'date': fields.DateTime,
-    'court_key': fields.Key,
     'player1_key': fields.Key,
     'player2_key': fields.Key,
     'surface': fields.String,

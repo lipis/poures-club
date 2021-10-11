@@ -15,7 +15,6 @@ from main import app
 @app.route('/')
 def welcome():
   match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
-  court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   ranked_player_dbs = []
   for player_db in player_dbs:
@@ -29,7 +28,6 @@ def welcome():
     match_dbs=match_dbs,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
-    court_dbs=court_dbs,
   )
 
 

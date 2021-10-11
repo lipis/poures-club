@@ -25,14 +25,7 @@
             {{forms.number_field(form.player2_sets)}}
           </div>
         </div>
-        <div class="row">
-          <div class="col-xs-6">
-            {{forms.select_field(form.court_key)}}
-          </div>
-          <div class="col-xs-6">
-            {{forms.text_field(form.surface)}}
-          </div>
-        </div>
+        {{forms.text_field(form.surface)}}
         {{forms.textarea_field(form.comments, rows=2)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if match_db.key
