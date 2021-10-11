@@ -38,7 +38,7 @@ def welcome():
 ###############################################################################
 @app.route('/rules/')
 def rules():
-  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.rank < config.CONFIG_DB.max_players)).order(model.User.rank).fetch()
+  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS)).order(model.User.rank).fetch()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
   return flask.render_template(
     'rules.html',

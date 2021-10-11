@@ -293,14 +293,14 @@ def task_calculate_rank():
 def calculate_rank():
   player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
   rank = 1
-  rank_inactive = config.CONFIG_DB.max_players
+  rank_inactive = config.MAX_PLAYERS
   active_day = date.today() - timedelta(config.CONFIG_DB.days)
   for index, player_db in enumerate(player_dbs):
     if player_db.elo > 0 and player_db.seen >= active_day:
       player_db.rank = rank
       rank += 1
     elif player_db.elo == 0:
-      player_db.rank = config.CONFIG_DB.max_players ** 2
+      player_db.rank = config.MAX_PLAYERS ** 2
     else:
       player_db.rank = rank_inactive
       rank_inactive += 1

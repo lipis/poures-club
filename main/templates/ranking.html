@@ -12,16 +12,16 @@
         </thead>
         <tbody>
           # for player_db in ranked_player_dbs
-            # if player_db.rank == config.CONFIG_DB.max_players
+            # if player_db.rank == config.MAX_PLAYERS
               <tr>
                 <th></th>
                 <th>Inactive</th>
                 <th></th>
               </tr>
             # endif
-            <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.CONFIG_DB.max_players}}">
+            <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.MAX_PLAYERS}}">
               <td class="rank">
-                {{player_db.rank if player_db.rank < config.CONFIG_DB.max_players else '—'}}
+                {{player_db.rank if player_db.rank < config.MAX_PLAYERS else '—'}}
               </td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
