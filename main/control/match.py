@@ -75,11 +75,6 @@ class MatchUpdateAdminForm(flask_wtf.FlaskForm):
     model.Match.date._verbose_name,
     [wtforms.validators.required()],
   )
-  court_key = wtforms.SelectField(
-    model.Match.court_key._verbose_name,
-    [wtforms.validators.required()],
-    choices=[],
-  )
   player1_key = wtforms.SelectField(
     model.Match.player1_key._verbose_name,
     [wtforms.validators.required()],
@@ -126,16 +121,13 @@ def admin_match_update(match_id=0):
 
   user_dbs, user_cursor = model.User.get_dbs(limit=-1)
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
-  form.court_key.choices = [(c.key.urlsafe(), c.name) for c in court_dbs]
   form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   form.player2_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.court_key.data = match_db.court_key.urlsafe() if match_db.court_key else None
     form.player1_key.data = match_db.player1_key.urlsafe() if match_db.player1_key else None
     form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
 
   if form.validate_on_submit():
-    form.court_key.data = ndb.Key(urlsafe=form.court_key.data) if form.court_key.data else None
     form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
     form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
     form.populate_obj(match_db)

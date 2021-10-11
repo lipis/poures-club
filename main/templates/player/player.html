@@ -74,7 +74,6 @@
           <th class="col-xs-4">Opponent</th>
           <th class="col-xs-1">Date</th>
           <th class="col-xs-1 hidden-xs">Surface</th>
-          <th class="col-xs-3 hidden-xs">Court</th>
           <th class="col-xs-1">H2H</th>
         </tr>
       </thead>
@@ -105,11 +104,6 @@
             </td>
             <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
             <td class="{{match_db.surface}} text-center hidden-xs">{{match_db.surface.title()}}</td>
-            <td class="not-link hidden-xs">
-              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
-                {{match_db.court_key.get().name}}
-              </a>
-            </td>
             <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">View</a></td>
           </tr>
         # endfor
