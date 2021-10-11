@@ -28,7 +28,7 @@ class User(model.Base):
   token = ndb.StringProperty(default='')
   password_hash = ndb.StringProperty(default='')
   elo = ndb.FloatProperty(default=0)
-  rank = ndb.IntegerProperty(default=0)
+  rank = ndb.IntegerProperty(default=1000)
   seen = ndb.DateProperty()
 
   def has_permission(self, perm):
