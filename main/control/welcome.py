@@ -24,6 +24,7 @@ def welcome():
 
   return flask.render_template(
     'welcome.html',
+    title="Tennis",
     html_class='welcome',
     match_dbs=match_dbs,
     player_dbs=player_dbs,
