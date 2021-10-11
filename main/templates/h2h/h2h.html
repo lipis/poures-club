@@ -7,7 +7,7 @@
     <div class="row h1">
       <div class="col-xs-5 text-left">
         <div class="rank">
-          # if player1_db.rank < config.CONFIG_DB.max_players
+          # if player1_db.rank < config.MAX_PLAYERS
             No. {{player1_db.rank}}
           # else
             &mdash;
@@ -20,7 +20,7 @@
       </div>
       <div class="col-xs-5 text-right">
         <div class="rank">
-          # if player2_db.rank < config.CONFIG_DB.max_players
+          # if player2_db.rank < config.MAX_PLAYERS
             No. {{player2_db.rank}}
           # else
             &mdash;

@@ -29,7 +29,6 @@ class Config(model.Base, model.ConfigAuth):
   k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
   days = ndb.IntegerProperty(default=60, verbose_name='Days active')
-  max_players = ndb.IntegerProperty(default=1000, verbose_name='Max players')
 
   @property
   def has_anonymous_recaptcha(self):
