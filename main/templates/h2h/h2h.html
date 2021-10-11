@@ -65,11 +65,10 @@
     <table class="table table-bordered table-hover results">
       <thead>
         <tr>
-          <th class="col-xs-1">Result</th>
-          <th class="col-xs-4">Winner</th>
+          <th class="col-xs-2">Result</th>
+          <th class="col-xs-6">Winner</th>
           <th class="col-xs-2">Date</th>
-          <th class="col-xs-1">Surface</th>
-          <th class="col-xs-4 hidden-xs">Court</th>
+          <th class="col-xs-2">Surface</th>
         </tr>
       </thead>
       <tbody>
@@ -94,11 +93,6 @@
             </td>
             <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
             <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
-            <td class="not-link hidden-xs">
-              <a href="{{match_db.court_key.get().google_maps_link}}" target="_blank">
-                {{match_db.court_key.get().name}}
-              </a>
-            </td>
           </tr>
         # endfor
       </tbody>

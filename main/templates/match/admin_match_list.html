@@ -20,7 +20,6 @@
         <tr class="text-nowrap">
           <th class="col-xs-1">{{utils.order_by_link('user_key', 'User Key')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('date', 'Date')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('court_key', 'Court')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('player1_key', 'Player 1')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('player2_key', 'Player 2')}}</th>
           <th class="col-xs-1">{{utils.order_by_link('surface', 'Surface')}}</th>
@@ -39,7 +38,6 @@
           <tr class="row-link" id="{{match_db.key.urlsafe()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
             <td>{{match_db.user_key.get().name if match_db.user_key else ''}}</td>
             <td>{{match_db.date}}</td>
-            <td>{{match_db.court_key.get().name if match_db.court_key else ''}}</td>
             <td>{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
             <td>{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
             <td>{{match_db.surface}}</td>
