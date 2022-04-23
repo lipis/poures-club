@@ -36,18 +36,36 @@ def player_profile(username):
   match_dbs = match_qry.fetch()
   sets_won = 0
   sets_lost = 0
+  strike = 0
+  results = []
 
   for match_db in match_dbs:
     if user_db.key == match_db.player1_key:
       sets_won += match_db.player1_sets
       sets_lost += match_db.player2_sets
+      results.append(match_db.player1_result)
     else:
       sets_won += match_db.player2_sets
       sets_lost += match_db.player1_sets
+      results.append(match_db.player2_result)
 
   days_seen = 0
   if user_db.seen:
     days_seen = (date.today() - user_db.seen).days
+
+  results = [result for result in results if result != 'draw']
+  if results:
+    current = results[0]
+    last_result = results[0]
+    for result in results:
+      if last_result and last_result != result:
+        break
+      else:
+        if result == 'win':
+          strike += 1
+        else:
+          strike -= 1
+      last_result = result
 
   return flask.render_template(
     'player/player.html',
@@ -58,4 +76,6 @@ def player_profile(username):
     sets_won=sets_won,
     sets_lost=sets_lost,
     days_seen=days_seen,
+    results=results,
+    strike=strike,
   )
