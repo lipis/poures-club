@@ -4,7 +4,7 @@
   <span class="separator"></span>  <a class="{{'active' if html_class == 'rules'}}"href="{{url_for('rules')}}">Rules</a>
   <span class="separator"></span>
   # if current_user.id == 0
-    <a href="{{url_for('signin_gae')}}">Sign in</a>
+    <a href="{{url_for('signin_gae')}}?remember=true">Sign in</a>
   # else
     <a class="{{'active' if 'profile' in html_class}}" href="{{url_for('profile')}}">{{current_user.user_db.nickname}}</a>
   # endif
