@@ -47,6 +47,23 @@
               <th class="col-xs-3">Sets lost</th>
               <td class="col-xs-9">{{sets_lost}}</td>
             </tr>
+            # if strike
+              <tr >
+                <th class="col-xs-3">Current Strike</th>
+                <td class="col-xs-9 {{'win' if strike > 0 else 'loss'}}">
+                  {{strike| abs}}
+                  # if strike > 1
+                    wins
+                  # elif strike == 1
+                    win
+                  # elif strike == -1
+                    loss
+                  # else
+                    losses
+                  # endif
+                </td>
+              </tr>
+            # endif
             <tr>
               <th class="col-xs-3">Last seen</th>
               <td class="col-xs-9">
