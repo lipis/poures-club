@@ -9,17 +9,21 @@
             <tr><td class="date" colspan="5">{{match_db.date.strftime('%d %B %Y')}}</td></tr>
           # endif
           <tr class="{{match_db.surface}}">
+            <td class="col-xs-1 hidden-xs text-center">
+              <a class="{{match_db.player1_result}}" href="{{url_for('player_profile', username=match_db.player1_key.get().username)}}">
+                <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(64)}}">
+              </a>
+            </td>
             <td class="col-xs-3 text-center">
               <a class="{{match_db.player1_result}}" href="{{url_for('player_profile', username=match_db.player1_key.get().username)}}">
                 <div class="player">{{match_db.player1_key.get().nickname}}</div>
-                <img class="avatar" src="{{match_db.player1_key.get().avatar_url_size(128)}}">
                 <div class="elo">
                   {{'%.0f' % match_db.elo1}}
                   <strong>({{'+' if match_db.elo1_diff > 0}}{{'%.1f' % match_db.elo1_diff}})</strong>
                 </div>
               </a>
             </td>
-            <td class="col-xs-6 score">
+            <td class="col-xs-4 score">
               <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span>
               # if current_user.user_db and current_user.user_db.has_permission('player')
                 <a class="vs" href="{{url_for('match_submit', match_id=match_db.key.id())}}">&mdash;</a>
@@ -31,11 +35,15 @@
             <td class="col-xs-3 text-center">
               <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2_key.get().username)}}">
                 <div class="player">{{match_db.player2_key.get().nickname}}</div>
-                <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(128)}}">
                 <div class="elo">
                   {{'%.0f' % match_db.elo2}}
                   <strong>({{'+' if match_db.elo2_diff > 0}}{{'%.1f' % match_db.elo2_diff}})</strong>
                 </div>
+              </a>
+            </td>
+            <td class="col-xs-1 hidden-xs text-center">
+              <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2_key.get().username)}}">
+                <img class="avatar" src="{{match_db.player2_key.get().avatar_url_size(128)}}">
               </a>
             </td>
           </tr>

@@ -10,9 +10,9 @@
 
   .date {
     text-align: center;
-    font-size: 1.5em;
-    color: @oc-gray-7;
-    padding: 12px;
+    font-size: 1.2em;
+    color: @oc-gray-6;
+    padding: 16px 0 4px;
     border: 0 !important;
   }
 
@@ -26,7 +26,7 @@
   }
 
   .player {
-    font-size: 1.6em;
+    font-size: 1.3em;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -36,20 +36,17 @@
     text-decoration: none;
   }
 
-  .court {
-    font-size: 0.48em;
-    font-weight: 300;
-  }
-
   .score {
-    font-size: 2em;
+    font-size: 1.5em;
     font-weight: 600;
     text-align: center;
+    .ellipsis
   }
 
   .elo {
     margin-top: 4px;
     font-size: 0.8em;
     filter: grayscale(0.64);
+    .ellipsis;
   }
 }
