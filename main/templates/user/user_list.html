@@ -91,6 +91,7 @@
           <th class="col-xs-5"><input id="select-all" type="checkbox"> {{utils.order_by_link('name', 'Name')}}</th>
           <th class="col-xs-3">{{utils.order_by_link('email', 'Email')}}<br><small>{{utils.order_by_link('username', 'Username')}}</small></th>
           <th class="col-xs-2">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
+          <th class="col-xs-2">{{utils.order_by_link('elo', 'Elo')}}</th>
           <th class="col-xs-2">Permissions</th>
           <th class="text-center" title="Accounts"><span class="fa fa-key"></span></th>
         </tr>
@@ -123,6 +124,9 @@
               <time class="text-success small" datetime="{{user_db.created}}">
                 {{user_db.created.strftime('%Y-%m-%d')}}
               </time>
+            </td>
+            <td class="text-center">
+              {{'%.0f' % user_db.elo}}
             </td>
             <td class="not-link">
               # if user_db.admin

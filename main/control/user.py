@@ -74,10 +74,6 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.optional()],
     filters=[util.phone_filter],
   )
-  elo = wtforms.FloatField(
-    model.User.elo._verbose_name,
-    [wtforms.validators.optional()],
-  )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
