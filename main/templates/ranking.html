@@ -36,6 +36,16 @@
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
+
+                # if player_db.streak > 1
+                <span class="streak win">{{player_db.streak}} wins</span>
+                # elif player_db.streak == 1
+                  <span class="streak win">{{player_db.streak}} win</span>
+                # elif player_db.streak == -1
+                  <span class="streak loss">{{player_db.streak|abs}} loss</span>
+                # elif player_db.streak < -1
+                  <span class="streak loss">{{player_db.streak|abs}} losses</span>
+                # endif
                 # if active and ns.last_elo != 0
                   <div class="diff">
                     {{'%.0f' % (player_db.elo - ns.last_elo)}}
