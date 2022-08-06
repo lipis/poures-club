@@ -305,3 +305,47 @@ def calculate_rank():
       player_db.rank = rank_inactive
       rank_inactive += 1
     player_db.put()
+
+
+def task_calculate_sets(player_db):
+  deferred.defer(calculate_sets, player_db, _countdown=2)
+
+
+def calculate_sets(player_db):
+  match_qry = model.Match.query(ndb.OR(model.Match.player1_key == player_db.key, model.Match.player2_key == player_db.key))
+  match_qry = match_qry.order(-model.Match.date)
+
+  match_dbs = match_qry.fetch()
+  sets_won = 0
+  sets_lost = 0
+  streak = 0
+  results = []
+
+  for match_db in match_dbs:
+    if player_db.key == match_db.player1_key:
+      sets_won += match_db.player1_sets
+      sets_lost += match_db.player2_sets
+      results.append(match_db.player1_result)
+    else:
+      sets_won += match_db.player2_sets
+      sets_lost += match_db.player1_sets
+      results.append(match_db.player2_result)
+
+  results = [result for result in results if result != 'draw']
+  if results:
+    current = results[0]
+    last_result = results[0]
+    for result in results:
+      if last_result and last_result != result:
+        break
+      else:
+        if result == 'win':
+          streak += 1
+        else:
+          streak -= 1
+      last_result = result
+
+  player_db.sets_won = sets_won
+  player_db.sets_lost = sets_lost
+  player_db.streak = streak
+  player_db.put()
