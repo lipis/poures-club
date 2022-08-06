@@ -27,6 +27,12 @@
                 {{player_db.rank if active else '-'}}
               </td>
               <td class="name">
+                # if active and ns.last_elo != 0
+                  <div class="diff">
+                    {{'%.0f' % (player_db.elo - ns.last_elo)}}
+                  </div>
+                # endif
+
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   <img src="{{player_db.avatar_url_size(80)}}">
                   # if player_db.key == current_user.user_db.key
@@ -35,22 +41,16 @@
                     {{player_db.nickname}}
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
+                  # if player_db.streak > 1
+                    <span class="streak win">{{player_db.streak}} wins</span>
+                  # elif player_db.streak == 1
+                    <span class="streak win">{{player_db.streak}} win</span>
+                  # elif player_db.streak == -1
+                    <span class="streak loss">{{player_db.streak|abs}} loss</span>
+                  # elif player_db.streak < -1
+                    <span class="streak loss">{{player_db.streak|abs}} losses</span>
+                  # endif
                 </a>
-
-                # if player_db.streak > 1
-                <span class="streak win">{{player_db.streak}} wins</span>
-                # elif player_db.streak == 1
-                  <span class="streak win">{{player_db.streak}} win</span>
-                # elif player_db.streak == -1
-                  <span class="streak loss">{{player_db.streak|abs}} loss</span>
-                # elif player_db.streak < -1
-                  <span class="streak loss">{{player_db.streak|abs}} losses</span>
-                # endif
-                # if active and ns.last_elo != 0
-                  <div class="diff">
-                    {{'%.0f' % (player_db.elo - ns.last_elo)}}
-                  </div>
-                # endif
               </td>
               <td class="elo">
                 {{'%.0f' % player_db.elo}}
