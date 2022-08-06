@@ -30,6 +30,9 @@ class User(model.Base):
   elo = ndb.FloatProperty(default=0)
   rank = ndb.IntegerProperty(default=1000)
   seen = ndb.DateProperty()
+  sets_won = ndb.IntegerProperty(default=0)
+  sets_lost = ndb.IntegerProperty(default=0)
+  streak = ndb.IntegerProperty(default=0)
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -55,6 +58,11 @@ class User(model.Base):
     }
 
   avatar_url = property(avatar_url_size)
+
+  @ndb.ComputedProperty
+  def sets_total(self):
+    return self.sets_won + self.sets_lost
+
 
   @classmethod
   def get_dbs(
