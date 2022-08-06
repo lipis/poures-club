@@ -11,6 +11,7 @@
           </tr>
         </thead>
         <tbody>
+          # set ns = namespace(last_elo=0)
           # for player_db in ranked_player_dbs
             # if player_db.rank == config.MAX_PLAYERS
               <tr>
@@ -19,9 +20,11 @@
                 <th></th>
               </tr>
             # endif
+
+            # set active = player_db.rank < config.MAX_PLAYERS
             <tr class="{{'inactive' if player_db.elo and player_db.rank >= config.MAX_PLAYERS}}">
               <td class="rank">
-                {{player_db.rank if player_db.rank < config.MAX_PLAYERS else '—'}}
+                {{player_db.rank if active else '-'}}
               </td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
@@ -33,11 +36,17 @@
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>
+                # if active and ns.last_elo != 0
+                  <div class="diff">
+                    {{'%.0f' % (player_db.elo - ns.last_elo)}}
+                  </div>
+                # endif
               </td>
               <td class="elo">
                 {{'%.0f' % player_db.elo}}
               </td>
             </tr>
+            # set ns.last_elo = player_db.elo
           # endfor
         </tbody>
       </table>
