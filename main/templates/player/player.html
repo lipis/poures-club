@@ -38,25 +38,25 @@
             <td class="col-xs-9">{{user_db.nickname}}</td>
           </tr>
 
-          # if sets_won + sets_lost
+          # if user_db.sets_won + user_db.sets_lost
             <tr class="win">
               <th class="col-xs-3">Sets won</th>
-              <td class="col-xs-9">{{sets_won}} ({{'%.1f' % (100 * sets_won / (sets_won + sets_lost))}}%)</td>
+              <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_won + user_db.sets_lost))}}%)</td>
             </tr>
             <tr class="loss">
               <th class="col-xs-3">Sets lost</th>
-              <td class="col-xs-9">{{sets_lost}}</td>
+              <td class="col-xs-9">{{user_db.sets_lost}}</td>
             </tr>
-            # if strike
+            # if user_db.streak
               <tr >
-                <th class="col-xs-3">Current Strike</th>
-                <td class="col-xs-9 {{'win' if strike > 0 else 'loss'}}">
-                  {{strike| abs}}
-                  # if strike > 1
+                <th class="col-xs-3">Current Streak</th>
+                <td class="col-xs-9 {{'win' if user_db.streak > 0 else 'loss'}}">
+                  {{user_db.streak| abs}}
+                  # if user_db.streak > 1
                     wins
-                  # elif strike == 1
+                  # elif user_db.streak == 1
                     win
-                  # elif strike == -1
+                  # elif user_db.streak == -1
                     loss
                   # else
                     losses
