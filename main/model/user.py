@@ -59,6 +59,11 @@ class User(model.Base):
 
   avatar_url = property(avatar_url_size)
 
+  @ndb.ComputedProperty
+  def sets_total(self):
+    return self.sets_won + self.sets_lost
+
+
   @classmethod
   def get_dbs(
     cls, admin=None, active=None, verified=None, permissions=None, **kwargs

@@ -38,10 +38,10 @@
             <td class="col-xs-9">{{user_db.nickname}}</td>
           </tr>
 
-          # if user_db.sets_won + user_db.sets_lost
+          # if user_db.sets_total
             <tr class="win">
               <th class="col-xs-3">Sets won</th>
-              <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_won + user_db.sets_lost))}}%)</td>
+              <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_total))}}%)</td>
             </tr>
             <tr class="loss">
               <th class="col-xs-3">Sets lost</th>
