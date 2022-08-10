@@ -86,3 +86,15 @@ def court_update(court_id=0):
     form=form,
     court_db=court_db,
   )
+
+
+###############################################################################
+# Admin Delete
+###############################################################################
+@app.route('/court/<int:court_id>/delete/', methods=['POST'])
+@auth.admin_required
+def court_delete(court_id):
+  court_db = model.Court.get_by_id(court_id)
+  court_db.key.delete()
+  flask.flash('Court deleted.', category='success')
+  return flask.redirect(flask.url_for('courts'))

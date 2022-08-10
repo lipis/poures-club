@@ -2,7 +2,6 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 
-
 # block content
   <div class="row">
     <div class="col-sm-8 col-sm-offset-2">
@@ -35,7 +34,7 @@
           # endif
         </button>
       </form>
-      # if match_db.key and current_user.admin
+      # if match_db.key
         <form class="match-delete" action="{{url_for('match_delete', match_id=match_db.key.id())}}" method="POST">
           <button class="btn btn-sm btn-danger btn-confirm" data-message="Are you sure you want to delete?">Delete</button>
         </form>

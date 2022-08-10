@@ -18,6 +18,11 @@
             # for court_db in court_dbs
               <tr>
                 <td>
+                  # if current_user.admin
+                    <span class="court-edit">
+                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">Edit</a>
+                    </span>
+                  # endif
                   <div class="court-name">{{court_db.name}}</div>
                   # if court_db.hard
                     <span class="court-type hard-text" title="Hard"><span class="fa fa-circle"></span> {{court_db.hard}}</span>
