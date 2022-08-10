@@ -124,7 +124,9 @@
       {{'%.0f' % player1_db.elo}}
     </div>
     <div class="col-xs-2 diff {{'loss' if elo_diff < 0 else 'win'}}">
-      {{'+' if elo_diff > 0 else ''}}{{'%.0f' % elo_diff}}
+      # if elo_diff|abs > 2
+        {{'+' if elo_diff > 0 else ''}}{{'%.0f' % elo_diff}}
+      # endif
     </div>
     <div class="col-xs-4 value">
       {{'%.0f' % player2_db.elo}}
