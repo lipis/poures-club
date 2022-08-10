@@ -120,10 +120,13 @@
 
   <div class="title">Elo points</div>
   <div class="row">
-    <div class="col-xs-6 value">
+    <div class="col-xs-4 col-xs-offset-1 value">
       {{'%.0f' % player1_db.elo}}
     </div>
-    <div class="col-xs-6 value">
+    <div class="col-xs-2 diff {{'loss' if elo_diff < 0 else 'win'}}">
+      {{'+' if elo_diff > 0 else ''}}{{'%.0f' % elo_diff}}
+    </div>
+    <div class="col-xs-4 value">
       {{'%.0f' % player2_db.elo}}
     </div>
   </div>

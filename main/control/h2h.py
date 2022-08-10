@@ -71,4 +71,5 @@ def h2h(username1, username2):
     player1_probability=(100 - player2_probability),
     player1_elo_wins=player1_elo_wins,
     player2_elo_wins=player2_elo_wins,
+    elo_diff=player2_db.elo - player1_db.elo,
   )
