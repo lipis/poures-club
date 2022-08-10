@@ -1,7 +1,7 @@
 <div class="navigation">
   <a class="{{'active' if html_class == 'welcome'}}" href="{{url_for('welcome')}}">Ranking</a>
-  <span class="separator"></span>  <a class="{{'active' if html_class == 'court'}}" href="{{url_for('courts')}}">Courts</a>
-  <span class="separator"></span>  <a class="{{'active' if html_class == 'rules'}}"href="{{url_for('rules')}}">Rules</a>
+  <span class="separator"></span>  <a class="{{'active' if html_class == 'court'}}" href="{{url_for('courts')}}">Γήπεδα</a>
+  <span class="separator"></span>  <a class="{{'active' if html_class == 'rules'}}"href="{{url_for('rules')}}">Κανόνες</a>
   <span class="separator"></span>
   # if current_user.id == 0
     <a href="{{url_for('signin_gae')}}?remember=true">Sign in</a>
