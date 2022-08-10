@@ -65,7 +65,7 @@
               </tr>
             # endif
             <tr>
-              <th class="col-xs-3">Τελευταίο μάτς</th>
+              <th class="col-xs-3">Τελ. μάτς</th>
               <td class="col-xs-9">
                 {{user_db.seen.strftime('%d %b, %Y') if user_db.seen else '—'}}
                 # if days_seen > 2
@@ -99,8 +99,9 @@
           # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
+          # set result_gr = 'Νίκη' if result == 'win' else 'Ήττα' if result == 'loss' else 'Ισοαπαλία'
           <tr class="row-link" data-href="{{url_for('player_profile', username=player_db.username)}}">
-            <td class="{{result}}-bg text-center hidden-xs">{{result.title()}}</td>
+            <td class="{{result}}-bg text-center hidden-xs">{{result_gr}}</td>
             <td class="score {{result}}-bg">
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
