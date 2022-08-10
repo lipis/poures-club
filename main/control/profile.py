@@ -58,12 +58,12 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   )
   upload_url = wtforms.StringField(
     model.User.upload_url._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(min=2)],
+    [wtforms.validators.optional(), wtforms.validators.length(min=2)],
     filters=[util.strip_filter],
   )
   upload_file_id = wtforms.StringField(
     model.User.upload_file_id._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(min=2)],
+    [wtforms.validators.optional(), wtforms.validators.length(min=2)],
     filters=[util.strip_filter],
   )
 

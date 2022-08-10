@@ -21,7 +21,7 @@
         <tbody>
           # if user_db.rank and user_db.rank < config.MAX_PLAYERS
             <tr>
-              <th class="col-xs-3">Rank</th>
+              <th class="col-xs-3">Κατάταξη</th>
               <td class="col-xs-9">
                 No. <strong>{{user_db.rank}}</strong>
               </td>
@@ -40,36 +40,36 @@
 
           # if user_db.sets_total
             <tr class="win">
-              <th class="col-xs-3">Sets won</th>
+              <th class="col-xs-3">Νικες (σετ)</th>
               <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_total))}}%)</td>
             </tr>
             <tr class="loss">
-              <th class="col-xs-3">Sets lost</th>
+              <th class="col-xs-3">Ήττες (σετ)</th>
               <td class="col-xs-9">{{user_db.sets_lost}}</td>
             </tr>
             # if user_db.streak
               <tr >
-                <th class="col-xs-3">Current Streak</th>
+                <th class="col-xs-3">Σερί</th>
                 <td class="col-xs-9 {{'win' if user_db.streak > 0 else 'loss'}}">
                   {{user_db.streak| abs}}
                   # if user_db.streak > 1
-                    wins
+                    νίκες
                   # elif user_db.streak == 1
-                    win
+                    νίκη
                   # elif user_db.streak == -1
-                    loss
+                    ήττα
                   # else
-                    losses
+                    ήητες
                   # endif
                 </td>
               </tr>
             # endif
             <tr>
-              <th class="col-xs-3">Last seen</th>
+              <th class="col-xs-3">Τελευταίο μάτς</th>
               <td class="col-xs-9">
                 {{user_db.seen.strftime('%d %b, %Y') if user_db.seen else '—'}}
                 # if days_seen > 2
-                  <small class="text-muted">({{days_seen}} days ago)</small>
+                  <small class="text-muted">({{days_seen}} ημέρες πριν)</small>
                 # endif
               </td>
             </tr>
@@ -80,17 +80,17 @@
   </div>
 
   # if match_dbs
-    <h2>Latest results</h2>
+    <h2>Αποτελέσματα</h2>
 
     <table class="table table-bordered table-hover results">
       <thead>
         <tr>
-          <th class="col-xs-1 hidden-xs">Result</th>
-          <th class="col-xs-1">Score</th>
+          <th class="col-xs-1 hidden-xs">Αποτέλεσμα</th>
+          <th class="col-xs-1">Σκορ</th>
           <th class="col-xs-1">Elo</th>
-          <th class="col-xs-4">Opponent</th>
-          <th class="col-xs-1">Date</th>
-          <th class="col-xs-1 hidden-xs">Surface</th>
+          <th class="col-xs-4">Αντίπαλος</th>
+          <th class="col-xs-1">Ημερομηνία</th>
+          <th class="col-xs-1 hidden-xs">Επιφάνεια</th>
           <th class="col-xs-1">H2H</th>
         </tr>
       </thead>
