@@ -40,12 +40,12 @@ indexes:
   properties:
   - name: active
   - name: elo
-    direction: desc
 
 - kind: User
   properties:
   - name: active
   - name: elo
+    direction: desc
 
 - kind: User
   properties:
