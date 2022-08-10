@@ -32,14 +32,11 @@
 
   <div class="row">
     <div class="col-xs-5 col-sm-4 col-md-3">
-      <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
+      <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
       # if html_class == 'profile-update'
         <p class="help-block">
-          # if user_db.has_facebook()
-            Change on <a href="https://facebook.com" target="_blank">Facebook</a>
-          # else
-            Change on <a href="https://gravatar.com" target="_blank">Gravatar</a>
-          # endif
+          <input type="file" onchange="uploadFile(event)" accept="image/*"/>
+
         </p>
       # endif
     </div>

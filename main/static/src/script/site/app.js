@@ -12,4 +12,8 @@ $(() => {
   $('html.user-merge').each(() => {
     initUserMerge();
   });
+
+  $('html.profile-update').each(() => {
+    initImageUpload();
+  });
 });

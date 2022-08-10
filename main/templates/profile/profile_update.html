@@ -8,6 +8,7 @@
     {{forms.text_field(form.nickname)}}
     # include 'user/user_email_field.html'
     {{forms.text_field(form.phone)}}
+    {{forms.hidden_field(form.upload_url)}}
     {{forms.text_field(form.username, autocomplete='off', prefix=request.host + '/')}}
 
     <div class="controls">
@@ -16,4 +17,9 @@
       </button>
     </div>
   </form>
+# endblock
+
+
+# block scripts
+<script src="https://js.upload.io/upload-js/v1"></script>
 # endblock

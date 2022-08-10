@@ -33,6 +33,7 @@ class User(model.Base):
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
   streak = ndb.IntegerProperty(default=0)
+  upload_url = ndb.StringProperty(default='')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -44,6 +45,10 @@ class User(model.Base):
     return None
 
   def avatar_url_size(self, size=None):
+    if self.upload_url:
+      return '%(url)s/jpg;w=512;h=512' % {
+        'url': self.upload_url,
+      }
     facebook_id = self.has_facebook()
     if facebook_id:
       return 'https://graph.facebook.com/%(id)s/picture%(size)s' % {
