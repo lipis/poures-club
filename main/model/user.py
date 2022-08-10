@@ -33,6 +33,7 @@ class User(model.Base):
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
   streak = ndb.IntegerProperty(default=0)
+  upload_file_id = ndb.StringProperty(default='')
   upload_url = ndb.StringProperty(default='')
 
   def has_permission(self, perm):

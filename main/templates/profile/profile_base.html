@@ -32,13 +32,18 @@
 
   <div class="row">
     <div class="col-xs-5 col-sm-4 col-md-3">
-      <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
       # if html_class == 'profile-update'
-        <p class="help-block">
-          <input type="file" onchange="uploadFile(event)" accept="image/*"/>
-
-        </p>
+        <label>
+          <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
+          <input class="hidden" type="file" onchange="uploadFile(event)" accept="image/*"/>
+          <p class="help-block">
+            Tap on the photo to change it.
+          </p>
+        </label>
+      # else
+        <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
       # endif
+
     </div>
 
     <div class="col-xs-12 col-sm-8 {% if html_class == 'profile-view' %} col-md-9 {% else %} col-md-6 {% endif %}">
