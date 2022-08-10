@@ -41,13 +41,13 @@
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                   # if player_db.streak > 1
-                    <span class="streak win">{{player_db.streak}} wins</span>
+                    <span class="streak win">{{player_db.streak}} νίκες</span>
                   # elif player_db.streak == 1
-                    <span class="streak win">{{player_db.streak}} win</span>
+                    <span class="streak win">{{player_db.streak}} νίκη</span>
                   # elif player_db.streak == -1
-                    <span class="streak loss">{{player_db.streak|abs}} loss</span>
+                    <span class="streak loss">{{player_db.streak|abs}} ήττα</span>
                   # elif player_db.streak < -1
-                    <span class="streak loss">{{player_db.streak|abs}} losses</span>
+                    <span class="streak loss">{{player_db.streak|abs}} ήττες</span>
                   # endif
                 </a>
               </td>
