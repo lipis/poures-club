@@ -11,17 +11,17 @@ import util
 
 class Match(model.Base):
   user_key = ndb.KeyProperty(kind=model.User, required=True)
-  date = ndb.DateProperty(required=True)
-  player1_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Player 1')
-  player2_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Player 2')
-  surface = ndb.StringProperty(default='hard', required=True, choices=['clay', 'hard'])
-  player1_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 1 Sets')
-  player2_sets = ndb.IntegerProperty(default=0, verbose_name=u'Player 2 Sets')
+  date = ndb.DateProperty(required=True, verbose_name=u'Ημερομηνία')
+  player1_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Παίχτης 1')
+  player2_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Παίχτης 2')
+  surface = ndb.StringProperty(default='hard', required=True, choices=['clay', 'hard'], verbose_name=u'Επιφάνεια')
+  player1_sets = ndb.IntegerProperty(default=0, verbose_name=u'Παίχτης 1 σετ')
+  player2_sets = ndb.IntegerProperty(default=0, verbose_name=u'Παίχτης 2 σετ')
   elo1 = ndb.FloatProperty(default=0)
   elo2 = ndb.FloatProperty(default=0)
   elo1_diff = ndb.FloatProperty(default=0)
   elo2_diff = ndb.FloatProperty(default=0)
-  comments = ndb.StringProperty(default='')
+  comments = ndb.StringProperty(default='', verbose_name=u'Σχόλια')
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
