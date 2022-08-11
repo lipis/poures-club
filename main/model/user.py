@@ -15,11 +15,11 @@ import config
 
 
 class User(model.Base):
-  name = ndb.StringProperty(required=True)
+  name = ndb.StringProperty(required=True, verbose_name=u'Όνομα')
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
-  phone = ndb.StringProperty(default='')
+  phone = ndb.StringProperty(default='', verbose_name=u'Τηλέφωνο')
   auth_ids = ndb.StringProperty(repeated=True)
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
@@ -33,6 +33,8 @@ class User(model.Base):
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
   streak = ndb.IntegerProperty(default=0)
+  upload_file_id = ndb.StringProperty(default='')
+  upload_url = ndb.StringProperty(default='')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -44,6 +46,10 @@ class User(model.Base):
     return None
 
   def avatar_url_size(self, size=None):
+    if self.upload_url:
+      return '%(url)s/jpg;w=512;h=512' % {
+        'url': self.upload_url,
+      }
     facebook_id = self.has_facebook()
     if facebook_id:
       return 'https://graph.facebook.com/%(id)s/picture%(size)s' % {

@@ -56,6 +56,16 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.required(), wtforms.validators.length(min=2)],
     filters=[util.email_filter],
   )
+  upload_url = wtforms.StringField(
+    model.User.upload_url._verbose_name,
+    [wtforms.validators.optional(), wtforms.validators.length(min=2)],
+    filters=[util.strip_filter],
+  )
+  upload_file_id = wtforms.StringField(
+    model.User.upload_file_id._verbose_name,
+    [wtforms.validators.optional(), wtforms.validators.length(min=2)],
+    filters=[util.strip_filter],
+  )
 
 
 @app.route('/profile/update/', methods=['GET', 'POST'])
