@@ -10,13 +10,13 @@ import util
 
 
 class Court(model.Base):
-  name = ndb.StringProperty(required=True)
-  phone = ndb.StringProperty(default='')
+  name = ndb.StringProperty(required=True, verbose_name=u'Όνομα')
+  phone = ndb.StringProperty(default='', verbose_name=u'Τηλέφωνο')
   google_maps_link = ndb.StringProperty(required=True)
-  clay = ndb.IntegerProperty(default=0)
-  grass = ndb.IntegerProperty(default=0)
-  hard = ndb.IntegerProperty(default=0)
-  comments = ndb.StringProperty(default='')
+  clay = ndb.IntegerProperty(default=0, verbose_name=u'Χώμα')
+  grass = ndb.IntegerProperty(default=0, verbose_name=u'Γρασίδι')
+  hard = ndb.IntegerProperty(default=0, verbose_name=u'Σκληρό')
+  comments = ndb.StringProperty(default='', verbose_name=u'Σχόλια')
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):

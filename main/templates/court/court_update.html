@@ -24,15 +24,15 @@
         {{forms.textarea_field(form.comments)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if court_db.key
-            Update court
+            Αποθήκευση
           # else
-            Add court
+            Προσθήκη γηπέδου
           # endif
         </button>
       </form>
       # if court_db.key and current_user.admin
         <form class="court-delete" action="{{url_for('court_delete', court_id=court_db.key.id())}}" method="POST">
-          <button class="btn btn-sm btn-danger btn-confirm" data-message="Are you sure you want to delete?">Delete</button>
+          <button class="btn btn-sm btn-danger btn-confirm" data-message="Are you sure you want to delete?">Διαγραφή</button>
         </form>
       # endif
     </div>

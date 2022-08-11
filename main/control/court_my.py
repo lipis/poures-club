@@ -18,7 +18,7 @@ def courts():
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   return flask.render_template(
     'courts.html',
-    title='Courts',
+    title=u'Γήπεδα',
     html_class='court',
     court_dbs=court_dbs,
   )
@@ -81,7 +81,7 @@ def court_update(court_id=0):
 
   return flask.render_template(
     'court/court_update.html',
-    title='%s' % court_db.name if court_id else 'New Court',
+    title='%s' % court_db.name if court_id else u'Νέο γήπεδο',
     html_class='court-update',
     form=form,
     court_db=court_db,
@@ -96,5 +96,5 @@ def court_update(court_id=0):
 def court_delete(court_id):
   court_db = model.Court.get_by_id(court_id)
   court_db.key.delete()
-  flask.flash('Court deleted.', category='success')
+  flask.flash(u'Γήπεδο διαγράφτηκε.', category='success')
   return flask.redirect(flask.url_for('courts'))

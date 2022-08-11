@@ -9,9 +9,9 @@
         <table class="table table-bordered table-striped">
           <thead>
             <tr>
-              <th class="col-xs-10">Court</th>
-              <th class="col-xs-1">Call</th>
-              <th class="col-xs-1">Map</th>
+              <th class="col-xs-10">Γήπεδο</th>
+              <th class="col-xs-1">Τηλ</th>
+              <th class="col-xs-1">Χάρτης</th>
             </tr>
           </thead>
           <tbody>
@@ -20,7 +20,7 @@
                 <td>
                   # if current_user.admin
                     <span class="court-edit">
-                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">Edit</a>
+                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">Διόρθωση</a>
                     </span>
                   # endif
                   <div class="court-name">{{court_db.name}}</div>
@@ -48,7 +48,7 @@
             # if current_user.admin
               <tr>
                 <td class="text-center" colspan="3">
-                  <a href="{{url_for('court_update')}}">Add new</a>
+                  <a href="{{url_for('court_update')}}">Βαλε νέο γήπεδο</a>
                 </td>
               </tr>
             # endif
