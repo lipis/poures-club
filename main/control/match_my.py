@@ -94,8 +94,6 @@ def match_submit(match_id=0):
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       form.populate_obj(match_db)
       match_db.put()
-      task.task_calculate_sets(match_db.player1_key.get())
-      task.task_calculate_sets(match_db.player2_key.get())
       task.task_calculate_day(match_db.date, old_date)
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
@@ -119,8 +117,6 @@ def match_submit(match_id=0):
 def match_delete(match_id):
   match_db = model.Match.get_by_id(match_id)
   match_db.key.delete()
-  task.task_calculate_sets(match_db.player1_key.get())
-  task.task_calculate_sets(match_db.player2_key.get())
   task.task_calculate_day(match_db.date, match_db.date)
-  flask.flash('Match deleted.', category='success')
+  flask.flash(u'Το ματς διαγράφτηκε.', category='success')
   return flask.redirect(flask.url_for('welcome'))
