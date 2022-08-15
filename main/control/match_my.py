@@ -118,5 +118,5 @@ def match_delete(match_id):
   match_db = model.Match.get_by_id(match_id)
   match_db.key.delete()
   task.task_calculate_day(match_db.date, match_db.date)
-  flask.flash('Match deleted.', category='success')
+  flask.flash(u'Το ματς διαγράφτηκε.', category='success')
   return flask.redirect(flask.url_for('welcome'))
