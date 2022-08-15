@@ -305,6 +305,7 @@ def calculate_rank():
       player_db.rank = rank_inactive
       rank_inactive += 1
     player_db.put()
+    task_calculate_sets(player_db)
 
 
 def task_calculate_sets(player_db):
@@ -320,6 +321,7 @@ def calculate_sets(player_db):
   sets_lost = 0
   streak = 0
   results = []
+  seen = match_dbs[0].date if match_dbs else date(2020, 1, 1)
 
   for match_db in match_dbs:
     if player_db.key == match_db.player1_key:
@@ -348,4 +350,5 @@ def calculate_sets(player_db):
   player_db.sets_won = sets_won
   player_db.sets_lost = sets_lost
   player_db.streak = streak
+  player_db.seen = seen
   player_db.put()
