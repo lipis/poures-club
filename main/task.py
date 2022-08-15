@@ -308,7 +308,6 @@ def calculate_rank():
     task_calculate_sets(player_db)
 
 
-
 def task_calculate_sets(player_db):
   deferred.defer(calculate_sets, player_db, _countdown=2)
 
