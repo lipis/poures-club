@@ -36,8 +36,11 @@
         <label>
           <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
           <input class="hidden" type="file" onchange="uploadFile(event)" accept="image/*"/>
+          <div class="progress hide" id="progress">
+            <div class="progress-bar" id="progress-bar" style="width: 0;"></div>
+          </div>
           <p class="help-block">
-            Κάνε κλικ στη φοτογραφία για να την αλλάξεις. Όσο πιο τετράγωνη γίνεται.
+            Κάνε κλικ στη φωτογραφία για να την αλλάξεις. Όσο πιο τετράγωνη γίνεται.
           </p>
         </label>
       # else
