@@ -1,5 +1,8 @@
 # coding: utf-8
 
+from datetime import datetime
+from datetime import timedelta
+
 import flask
 import flask_wtf
 import wtforms
@@ -33,6 +36,7 @@ def admin():
     title='Admin',
     html_class='admin',
     localhost=localhost,
+    config_db=model.Config.get_master_db(),
   )
 
 
@@ -87,6 +91,7 @@ def admin_config():
     title='App Config',
     html_class='admin-config',
     form=form,
+    config_db=config_db,
     api_url=flask.url_for('api.admin.config'),
   )
 
@@ -135,6 +140,27 @@ def admin_auth():
 ###############################################################################
 # Cron stuff
 ###############################################################################
+
+@app.route('/admin/recalculate/', methods=['POST'])
+@auth.admin_required
+def admin_recalculate():
+  """Rebuild every Day, Elo and player rating from the matches."""
+  config_db = model.Config.get_master_db()
+  if config_db.elo_recalculate_status == 'running' and \
+      config_db.elo_recalculate_started > datetime.utcnow() - timedelta(minutes=30):
+    flask.flash('Recalculation is already running.', category='warning')
+    return flask.redirect(flask.url_for('admin'))
+  config_db.elo_recalculate_started = datetime.utcnow()
+  config_db.put()
+  first_match_db = model.Match.query().order(model.Match.date).get()
+  if first_match_db:
+    task.task_calculate_day(first_match_db.date)
+  else:
+    task.update_player_elos({})
+    task.mark_recalculation_done()
+  flask.flash('Recalculation started. It takes a few minutes.', category='success')
+  return flask.redirect(flask.url_for('admin'))
+
 
 @app.route('/admin/cron/rank/')
 @auth.cron_required

@@ -16,6 +16,22 @@ from main import app
 
 
 ###############################################################################
+# Helpers
+###############################################################################
+def can_change_match(match_db):
+  """Admins can change any match. Players can change a match only if they
+  played in it or registered it, and only on the day it was played."""
+  user_db = auth.current_user_db()
+  if user_db.admin:
+    return True, None
+  if user_db.key not in (match_db.player1_key, match_db.player2_key, match_db.user_key):
+    return False, u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.'
+  if match_db.date < date.today():
+    return False, u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.'
+  return True, None
+
+
+###############################################################################
 # Update
 ###############################################################################
 class MatchUpdateForm(flask_wtf.FlaskForm):
@@ -63,8 +79,9 @@ def match_submit(match_id=0):
     if not match_db:
       return flask.abort(404)
     old_date = match_db.date
-    if not auth.current_user_db().admin and match_db.date < date.today():
-      flask.flash('This game seems old. Talk to an admin if you need to update it.')
+    allowed, message = can_change_match(match_db)
+    if not allowed:
+      flask.flash(message, category='danger')
       return flask.redirect(flask.url_for('welcome'))
   else:
     match_db = model.Match(
@@ -116,7 +133,13 @@ def match_submit(match_id=0):
 @auth.permission_required('player')
 def match_delete(match_id):
   match_db = model.Match.get_by_id(match_id)
+  if not match_db:
+    return flask.abort(404)
+  allowed, message = can_change_match(match_db)
+  if not allowed:
+    flask.flash(message, category='danger')
+    return flask.redirect(flask.url_for('welcome'))
   match_db.key.delete()
-  task.task_calculate_day(match_db.date, match_db.date)
+  task.task_calculate_day(match_db.date)
   flask.flash(u'Το ματς διαγράφτηκε.', category='success')
   return flask.redirect(flask.url_for('welcome'))

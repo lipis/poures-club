@@ -24,6 +24,38 @@
   </div>
 
   <div class="page-header">
+    <h2>Actions</h2>
+  </div>
+
+  # set status = config_db.elo_recalculate_status
+  <div class="panel panel-default">
+    <div class="panel-body">
+      <form class="pull-right" action="{{url_for('admin_recalculate')}}" method="POST">
+        # if status == 'running'
+          <button class="btn btn-link btn-xs btn-confirm" data-message="It's still running. Restart it only if it looks stuck (over 30 minutes).">Restart</button>
+        # elif status == 'done'
+          <button class="btn btn-link btn-xs btn-confirm" data-message="Run the Elo recalculation again?">Run again</button>
+        # else
+          <button class="btn btn-primary btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?">
+            <span class="fa fa-refresh"></span> Run
+          </button>
+        # endif
+      </form>
+      <strong>One-time Elo recalibration</strong>
+      # if status == 'done'
+        <span class="label label-success"><span class="fa fa-check"></span> Done</span>
+        <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+      # elif status == 'running'
+        <span class="label label-warning">Running</span>
+        <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+      # else
+        <span class="label label-default">Not run yet</span>
+      # endif
+      <p class="text-muted"><small>Rebuilds every Day, Elo and player rating from the matches, using the same Elo rules. Run it once after deploying the fixes.</small></p>
+    </div>
+  </div>
+
+  <div class="page-header">
     <h2>
       Google Cloud Platform
       <small title="Application ID">({{config.APPLICATION_ID}})</small>

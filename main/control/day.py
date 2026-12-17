@@ -8,6 +8,7 @@ import wtforms
 import auth
 import config
 import model
+import task
 import util
 
 from main import app
@@ -83,6 +84,10 @@ def admin_day_update(day_id=0):
 @auth.admin_required
 def admin_day_delete(day_id):
   day_db = model.Day.get_by_id(day_id)
+  if not day_db:
+    flask.abort(404)
   day_db.key.delete()
+  # Days are rebuilt from the matches, so recalculate from this date on.
+  task.task_calculate_day(day_db.date)
   flask.flash('Day deleted.', category='success')
   return flask.redirect(flask.url_for('admin_day_list'))

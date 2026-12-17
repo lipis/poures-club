@@ -9,6 +9,7 @@ import flask_restful
 from api import helpers
 import auth
 import model
+import task
 import util
 
 from main import api_v1
@@ -41,7 +42,7 @@ class AdminMatchListAPI(flask_restful.Resource):
     if match_keys:
       match_db_keys = [ndb.Key(urlsafe=k) for k in match_keys]
       match_dbs = ndb.get_multi(match_db_keys)
-      return helpers.make_response(match_dbs, model.match.FIELDS)
+      return helpers.make_response(match_dbs, model.Match.FIELDS)
 
     match_dbs, match_cursor = model.Match.get_dbs()
     return helpers.make_response(match_dbs, model.Match.FIELDS, match_cursor)
@@ -52,7 +53,10 @@ class AdminMatchListAPI(flask_restful.Resource):
     if not match_keys:
       helpers.make_not_found_exception('Match(s) %s not found' % match_keys)
     match_db_keys = [ndb.Key(urlsafe=k) for k in match_keys]
+    match_dbs = [match_db for match_db in ndb.get_multi(match_db_keys) if match_db]
     ndb.delete_multi(match_db_keys)
+    if match_dbs:
+      task.task_calculate_day(min(match_db.date for match_db in match_dbs))
     return flask.jsonify({
       'result': match_keys,
       'status': 'success',
@@ -74,4 +78,5 @@ class AdminMatchAPI(flask_restful.Resource):
     if not match_db:
       helpers.make_not_found_exception('Match %s not found' % match_key)
     match_db.key.delete()
+    task.task_calculate_day(match_db.date)
     return helpers.make_response(match_db, model.Match.FIELDS)
