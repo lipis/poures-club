@@ -61,11 +61,11 @@
               </td>
               <td class="gap hidden-xs">
                 # if active and ns.last_elo != 0
-                  {{'%.0f' % (player_db.elo - ns.last_elo)}}
+                  {{(player_db.elo - ns.last_elo)|num}}
                 # endif
               </td>
               <td class="elo">
-                {{'%.0f' % player_db.elo}}
+                {{player_db.elo|num}}
               </td>
             </tr>
             # set ns.last_elo = player_db.elo
