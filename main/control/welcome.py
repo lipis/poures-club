@@ -1,6 +1,8 @@
 # coding: utf-8
 
 from datetime import date
+from datetime import timedelta
+import importlib
 
 import flask
 from google.appengine.ext import ndb
@@ -13,6 +15,30 @@ import rating
 from main import app
 
 RECENT_MATCHES = 30
+
+
+MOVES_DAYS = 30
+
+
+def rank_moves(player_dbs):
+  """How many places each active player moved in the last MOVES_DAYS days:
+  {username: +2 (up) / -1 (down) / 0}, or 'new' if they had no rating then.
+  Old ranks are among the same active players, so the numbers only show
+  what the recent matches changed."""
+  active = [p for p in player_dbs if p.rank and p.rank < config.MAX_PLAYERS]
+  # control.progress is shadowed by its view function in the package.
+  history = importlib.import_module('control.progress').elo_history()
+  last_day = (date.today() - timedelta(MOVES_DAYS - 1)).isoformat()
+  before = {}
+  for player_db in active:
+    elos = [elo for day, elo in history.get(player_db.key, []) if day < last_day]
+    if elos:
+      before[player_db.key] = elos[-1]
+  old_rank = {
+    key: i + 1 for i, key in enumerate(sorted(before, key=lambda k: -before[k]))}
+  return {
+    p.username: (old_rank[p.key] - p.rank if p.key in old_rank else 'new')
+    for p in active}
 
 
 ###############################################################################
@@ -34,6 +60,8 @@ def welcome():
     if player_db.elo > 0:
       ranked_player_dbs.append(player_db)
 
+  moves = rank_moves(ranked_player_dbs)
+
   me_db = None
   user_db = auth.current_user_db()
   if user_db and user_db.has_permission('player'):
@@ -49,6 +77,7 @@ def welcome():
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
     me_db=me_db,
+    moves=moves,
     days_seen=days_seen,
   )
 
