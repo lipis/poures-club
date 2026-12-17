@@ -507,15 +507,9 @@ EN = {
   'Ανά χρονιά': 'By year',
   'Αντιστροφή': 'Swap',
   'Αγώνες που κέρδισε': 'Matches won',
-  'Κερδίζει όποιος πάρει τα περισσότερα σετ': 'Whoever wins more sets wins the match',
-  'Ισοπαλίες (ίδια σετ)': 'Draws (same sets)',
+  'Ισοπαλίες': 'Draws',
   'Σετ που κέρδισε': 'Sets won',
-  'Όλα τα σετ μεταξύ τους': 'Every set between them',
-  'Αγώνες στη σειρά': 'Matches in a row',
-  'Η μεγαλύτερη διαφορά σε σετ': 'Widest set margin',
-  'Νίκη με τόσο λιγότερο Elo': 'Won with this much less Elo',
   'Elo από τον άλλον': 'Elo from each other',
-  'Σύνολο από τους αγώνες τους': 'Total from their matches',
 }
 
 

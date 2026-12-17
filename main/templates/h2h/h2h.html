@@ -116,33 +116,30 @@
           <span class="h2h-tape-label"></span>
           <span class="h2h-tape-side h2h-right">{{player2_db.nickname}} <img src="{{player2_db.avatar_url_size(80)}}" alt=""></span>
         </div>
-        {{tape(_('Αγώνες που κέρδισε'), p1.wins, p2.wins, cmp(p1.wins, p2.wins), hint=_('Κερδίζει όποιος πάρει τα περισσότερα σετ'))}}
+        {{tape(_('Αγώνες που κέρδισε'), p1.wins, p2.wins, cmp(p1.wins, p2.wins))}}
         # if stats.draws
-          <div class="h2h-tape-row h2h-tape-note">{{_('Ισοπαλίες (ίδια σετ)')}}: <b>{{stats.draws}}</b></div>
+          <div class="h2h-tape-row h2h-tape-note">{{_('Ισοπαλίες')}}: <b>{{stats.draws}}</b></div>
         # endif
-        {{tape(_('Σετ που κέρδισε'), p1.sets, p2.sets, cmp(p1.sets, p2.sets), (p1.set_rate|num(0)) ~ '%', (p2.set_rate|num(0)) ~ '%', hint=_('Όλα τα σετ μεταξύ τους'))}}
-        {{tape(_('Μεγαλύτερο σερί νικών'), p1.best_streak, p2.best_streak, cmp(p1.best_streak, p2.best_streak), hint=_('Αγώνες στη σειρά'))}}
+        {{tape(_('Σετ που κέρδισε'), p1.sets, p2.sets, cmp(p1.sets, p2.sets), (p1.set_rate|num(0)) ~ '%', (p2.set_rate|num(0)) ~ '%')}}
+        {{tape(_('Μεγαλύτερο σερί νικών'), p1.best_streak, p2.best_streak, cmp(p1.best_streak, p2.best_streak))}}
         {{tape(_('Μεγαλύτερη νίκη'),
             (p1.biggest.sets ~ '–' ~ p1.biggest.against) if p1.biggest else '–',
             (p2.biggest.sets ~ '–' ~ p2.biggest.against) if p2.biggest else '–',
             cmp((p1.biggest.margin, p1.biggest.sets) if p1.biggest else (0, 0), (p2.biggest.margin, p2.biggest.sets) if p2.biggest else (0, 0)),
             p1.biggest.date|date_text('short') if p1.biggest else '',
-            p2.biggest.date|date_text('short') if p2.biggest else '',
-            hint=_('Η μεγαλύτερη διαφορά σε σετ'))}}
+            p2.biggest.date|date_text('short') if p2.biggest else '')}}
         # if p1.upset or p2.upset
           {{tape(_('Η μεγαλύτερη έκπληξη'),
               _('{n} Elo', n=p1.upset.gap|num) if p1.upset else '–',
               _('{n} Elo', n=p2.upset.gap|num) if p2.upset else '–',
               cmp(p1.upset.gap if p1.upset else 0, p2.upset.gap if p2.upset else 0),
               p1.upset.date|date_text('short') if p1.upset else '',
-              p2.upset.date|date_text('short') if p2.upset else '',
-              hint=_('Νίκη με τόσο λιγότερο Elo'))}}
+              p2.upset.date|date_text('short') if p2.upset else '')}}
         # endif
         {{tape(_('Elo από τον άλλον'),
             ('+' if p1.elo > 0.05 else '') ~ p1.elo|num(1),
             ('+' if p2.elo > 0.05 else '') ~ p2.elo|num(1),
-            cmp(p1.elo|round(1), p2.elo|round(1)),
-            hint=_('Σύνολο από τους αγώνες τους'))}}
+            cmp(p1.elo|round(1), p2.elo|round(1)))}}
       </div>
     </section>
   # endif
@@ -283,11 +280,11 @@
 # endmacro
 
 
-# macro tape(label, v1, v2, better, sub1='', sub2='', hint='')
+# macro tape(label, v1, v2, better, sub1='', sub2='')
   # set better = better|int
   <div class="h2h-tape-row">
     <span class="h2h-tape-side{{' is-best' if better == 1}}"><b>{{v1}}</b>{% if sub1 %}<small>{{sub1}}</small>{% endif %}</span>
-    <span class="h2h-tape-label">{{label}}{% if hint %}<small>{{hint}}</small>{% endif %}</span>
+    <span class="h2h-tape-label">{{label}}</span>
     <span class="h2h-tape-side h2h-right{{' is-best' if better == 2}}"><b>{{v2}}</b>{% if sub2 %}<small>{{sub2}}</small>{% endif %}</span>
   </div>
 # endmacro
