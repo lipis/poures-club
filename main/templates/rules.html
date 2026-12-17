@@ -1,62 +1,91 @@
 # extends 'base.html'
-# import 'macro/utils.html' as utils
 
+# block head
+<style>
+  .rules-page h2 { font-size: 22px; margin: 28px 0 12px; }
+  .rules-page .lead-note { color: #666; }
+  .rules-page .rule-list { padding-left: 20px; }
+  .rules-page .rule-list li { margin-bottom: 8px; }
+  .rules-page .elo-table { max-width: 520px; }
+  .rules-page .elo-table td, .rules-page .elo-table th { text-align: right; }
+  .rules-page .elo-table td:first-child, .rules-page .elo-table th:first-child { text-align: left; }
+  .rules-page details { margin: 6px 0 0; }
+  .rules-page summary { cursor: pointer; color: #2780e3; }
+</style>
+# endblock
 
 # block content
-  <div class="row">
+  # if player_dbs
+    # set total = player_dbs | count
+    # set no1 = player_dbs[0].key.get()
+    # set no2 = player_dbs[1].key.get()
+    # set last = player_dbs[total - 1].key.get()
+  # endif
+  <div class="row rules-page">
     <div class="col-md-8 col-md-offset-2">
-      <h2>🎾 Γενικοί κανόνες</h2>
-      <ol>
-        <li>Για να μπεις μέσα στο <strong>{{config.CONFIG_DB.brand_name}}</strong> πρέπει να ρωτήσεις τον <a href="/lipis/">Lipi</a>.</li>
-        <li>Για να ξεκινήσει ο αγώνας θα παιχτεί μονή πιστολιά (κέρμα, μπάλα, χαρτί, κλπ). Ο νικητής θα διαλέξει σερβις ή υποδοχή, και ο χαμένος διαλέγει μεριά.</li>
-        <li>
-          Το game ξεκινάει πάντα από το <strong>deuce court</strong> (δεξιά πλευρά) και συνεχίζει στο <strong>ad court</strong> (αριστερή πλευρά).
-          Αυτό βοηθάει και στο να θυμάσαι από το σκορ απο ποια πλευρά σερβίρεις: <br>
-          <strong>Deuce court</strong>: 0-0, 0-30, 15-15, 15-40, 30-30, deuce.<br>
-          <strong>Ad court</strong>: 0-15, 0-40, 15-30, 30-40, advantage.
-        </li>
-        <li>Μετά το πρώτο game οι παίχτες αλλάζουν μεριά (change over), και στη συνέχεια ανα 2 games. Δηλαδή change over κάθε φορά που το συνολικό σκόρ είναι μονός αριθμός. </li>
-        <li>Το κάθε σετ, τελειώνει στα 6 νικηφόρα games και διαφορά 2.</li>
-        <li>Σε περίπτωση που το σκορ ειναι 6-6 στα games, παίζεται το tie break στα 7.</li>
-        <li>Μετά την ολοκλήρωση του κάθε ματς, καταγράφουμε το αποτέλεσμα (τα συνολικά σετ).</li>
+      <h1>📜 Κανόνες</h1>
+      <p class="lead-note">Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για το {{config.CONFIG_DB.brand_name}}.</p>
+
+      <h2>🎾 Στο γήπεδο</h2>
+      <ol class="rule-list">
+        <li>Κανονικά σετ στα <strong>6 games</strong> με διαφορά 2, και <strong>tie break στα 7</strong> στο 6-6.</li>
+        <li>Πιστολιά για την αρχή: ο νικητής διαλέγει σερβίς ή υποδοχή, ο άλλος μεριά.</li>
       </ol>
-      <h2>⚖️ Tie break</h2>
-      <ol>
-        <li>Το tie break θα παιχτεί στους 7 νικητήριους πόντους με διαφορά 2.</li>
-        <li>Συνεχίζει το σερβις με την ίδια σειρά και σερβίρει μόνο έναν πόντο.</li>
-        <li>Στη συνέχεια ο κάθε παίχτεις σερβίρει 2 φορές.</li>
-        <li>Change over γίνεται κάθε 6 πόντους.</li>
+      <details>
+        <summary>Υπενθύμιση: σερβίς, αλλαγές μεριάς, tie break</summary>
+        <ul class="rule-list">
+          <li>Ο πόντος ξεκινάει από το <strong>deuce court</strong> (δεξιά) όταν το άθροισμα των πόντων είναι ζυγό (0-0, 15-15, 30-0, deuce) και από το <strong>ad court</strong> (αριστερά) όταν είναι μονό.</li>
+          <li>Αλλαγή μεριάς όταν το άθροισμα των games είναι μονό (1-0, 2-1, 3-2…).</li>
+          <li>Tie break: ο επόμενος σερβίρει 1 πόντο, μετά από 2 ο καθένας, αλλαγή μεριάς κάθε 6 πόντους, νικάει όποιος φτάσει πρώτος στους 7 με διαφορά 2.</li>
+        </ul>
+      </details>
+
+      <h2>📝 Καταγραφή αγώνα</h2>
+      <ol class="rule-list">
+        <li>Μετά τον αγώνα, καταγράφουμε τα <strong>σετ</strong> που κέρδισε ο καθένας (π.χ. 2-1). Ισοπαλία (1-1) μετράει κανονικά.</li>
+        <li>Τον αγώνα μπορούν να τον διορθώσουν ή να τον σβήσουν μόνο οι δύο παίχτες ή όποιος τον έγραψε, και μόνο <strong>την ίδια μέρα</strong>. Για παλιότερους αγώνες, μίλα με κάποιον admin.</li>
+        <li>Η βαθμολογία ενημερώνεται μόνη της λίγα δευτερόλεπτα μετά.</li>
       </ol>
-      <h2>📈 Βαθμολογία (Elo rating)</h2>
-      <ol>
-        <li>Kάθε παίχτης ξεκινάει με <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
-        <li>Σε κάθε σετ που παίζεται, αν κερδίσει αυτός με το μεγαλύτερο Elo κερδίζει λιγότερους πόντους από αυτούς που θα έχανε σε περίπτωση ήττας.</li>
-        <li>Το άθροισμα των πόντων σε κάθε σετ, σε περίπτωση νίκης και ήττας, είναι πάντα <strong>{{config.CONFIG_DB.k}} Elo</strong>.</li>
-        <li>Σε περίπτωση που η διαφορά Elo είναι πολύ μεγάλη, ο νικητής με το μεγαλύτερο Elo θα κερδίσει 0 πόντους, ενώ σε περίπτωση ήττας θα χάσει {{config.CONFIG_DB.k}}.</li>
-        <li>Κατά την διάρκεια της ίδιας ημέρας το Elo του κάθε παίχτη δεν άλλαζει για τον υπολογισμό πόντων, αλλά η γενική κατάταξη αλλάζει μετά από κάθε ματς.</li>
-        # if player_dbs
-          # set total = player_dbs | count
-          # set no1 = player_dbs[0].key.get()
-          # set no2 = player_dbs[1].key.get()
-          # set last = player_dbs[total - 1].key.get()
-          <li>
-            Παραδείγματα:
-            <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}"><strong>No. 1</strong> vs <strong>No. 2</strong></a>,
-            <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}"><strong>No. 1</strong> vs <strong>No. {{total}}</strong></a>.
-          </li>
-        # endif
-        <li>Αν κάποιος παίχτης έχει να παίξει πάνω απο <strong>{{config.CONFIG_DB.days}} μέρες</strong>, βγαίνει από τη βαθμολογία μέχρι να ξαναπαίξει.</li>
+
+      <h2>📈 Βαθμολογία (Elo)</h2>
+      <ol class="rule-list">
+        <li>Κάθε νέος παίχτης ξεκινάει με <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
+        <li>Κάθε <strong>σετ</strong> μετράει σαν ξεχωριστή νίκη ή ήττα. Ένα 2-1 δίνει δύο φορές τους πόντους της νίκης και μία φορά αυτούς της ήττας.</li>
+        <li>Όσο πιο φαβορί είσαι, τόσο λιγότερα κερδίζεις και τόσο περισσότερα χάνεις. Νίκη και ήττα σε ένα σετ αθροίζουν πάντα <strong>{{config.CONFIG_DB.k}} πόντους</strong>.</li>
+        <li>Όλοι οι αγώνες μιας μέρας υπολογίζονται με το Elo που είχαμε <strong>στην αρχή της μέρας</strong>. Δεν έχει σημασία η σειρά των αγώνων.</li>
+        <li>Όποιος δεν έχει παίξει για <strong>{{config.CONFIG_DB.days}} μέρες</strong> πάει στους ανενεργούς, μέχρι να ξαναπαίξει. Το Elo του μένει ίδιο.</li>
       </ol>
+
+      <table class="table table-condensed elo-table">
+        <thead>
+          <tr><th>Διαφορά Elo</th><th>Το φαβορί κερδίζει το σετ</th><th>Το φαβορί χάνει το σετ</th></tr>
+        </thead>
+        <tbody>
+          # for example in elo_examples
+            <tr>
+              <td>{{'ίδιο Elo' if example.gap == 0 else '+%d' % example.gap}}</td>
+              <td class="text-success">+{{'%.1f'|format(example.win)}}</td>
+              <td class="text-danger">{{'%.1f'|format(example.loss)}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+      # if player_dbs
+        <p>
+          Δες ζωντανά: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
+          <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
+          ή όλη την <a href="{{url_for('progress')}}">εξέλιξη</a>.
+        </p>
+      # endif
+
       <h2>🎁 Δωράκια</h2>
-      <ol>
-        <li>
-          Αν υπάρχουν 4 παίχτες και πάνω, το <strong>No. 1. {% if player_dbs %}({{no1.name}}){% endif %}</strong>
-          της κατάταξης στο τέλος της ημέρας δεν πληρώνει για τα γήπεδα.
-        </li>
-        <li>
-          Σε περίπτωση που παίζουν μόνο 2 παίχτες ανά γήπεδο, ο νικητής του αγώνα πληρώνει το γήπεδο. Ο νικητής κερδίζει πόντους, αλλά χάνει λεφτά.
-        </li>
+      <ol class="rule-list">
+        <li>Με <strong>4+ παίχτες</strong> τη μέρα, το <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} στο τέλος της μέρας δεν πληρώνει γήπεδο.</li>
+        <li>Όταν παίζουν μόνο 2 σε ένα γήπεδο, το γήπεδο το πληρώνει ο <strong>νικητής</strong>. Κερδίζεις πόντους, χάνεις λεφτά.</li>
       </ol>
+
+      <h2>👋 Συμμετοχή</h2>
+      <p>Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
     </div>
   </div>
 # endblock
