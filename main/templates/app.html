@@ -1,0 +1,77 @@
+# extends 'base.html'
+
+# set share_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
+# endset
+# set add_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+# endset
+# set dots_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="10.6" y="3.6" width="2.8" height="2.8" rx="0.8" /><rect x="10.6" y="10.6" width="2.8" height="2.8" rx="0.8" /><rect x="10.6" y="17.6" width="2.8" height="2.8" rx="0.8" /></svg>
+# endset
+
+# block content
+<div class="row app-install">
+  <div class="col-md-8 col-md-offset-2">
+    <header class="app-hero">
+      <img class="app-hero-icon" src="/p/img/icon-512.png" alt="" width="112" height="112">
+      <h1>{{_('{brand} στο κινητό σου', brand=config.CONFIG_DB.brand_name)}}</h1>
+      <p>{{_('Δεν χρειάζεται App Store ούτε Play Store. Η σελίδα μπαίνει στην αρχική οθόνη σαν κανονική εφαρμογή.')}}</p>
+      <div class="app-hero-actions">
+        <button type="button" class="install-btn app-hero-btn" data-install-go hidden>{{_('Εγκατάσταση')}}</button>
+        <div class="app-installed" data-app-installed hidden>✓ {{_('Την έχεις ήδη εγκατεστημένη.')}}</div>
+      </div>
+    </header>
+
+    <ul class="app-perks">
+      <li><span>📲</span>{{_('Εικονίδιο στην αρχική οθόνη, ανοίγει με ένα πάτημα')}}</li>
+      <li><span>🖥️</span>{{_('Πλήρης οθόνη, χωρίς τη γραμμή του browser')}}</li>
+      <li><span>⚡</span>{{_('Πιο γρήγορο, με συντομεύσεις για νέο αγώνα και βαθμολογία')}}</li>
+      <li><span>🔄</span>{{_('Ενημερώνεται μόνο του, πάντα η τελευταία έκδοση')}}</li>
+    </ul>
+
+    <section class="app-platform" data-platform="ios">
+      <div class="app-platform-head">
+        <span class="app-platform-icon fa fa-apple"></span>
+        <h2>iPhone &amp; iPad</h2>
+        <span class="app-platform-you" hidden>{{_('Η συσκευή σου')}}</span>
+      </div>
+      <ol class="install-steps">
+        <li>{{_('Άνοιξε το {url} στο Safari (ή στο Chrome).', url='poures.club')}}</li>
+        <li>{{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
+          <span class="install-hint">{{_('Safari: στη γραμμή κάτω ή πάνω. Chrome: πάνω δεξιά, δίπλα στη διεύθυνση.')}}</span></li>
+        <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
+          <span class="install-hint">{{_('Αν δεν φαίνεται, σύρε τη λίστα προς τα κάτω.')}}</span></li>
+        <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b>. {{_('Έτοιμο!')}}</li>
+      </ol>
+    </section>
+
+    <section class="app-platform" data-platform="android">
+      <div class="app-platform-head">
+        <span class="app-platform-icon fa fa-android"></span>
+        <h2>Android</h2>
+        <span class="app-platform-you" hidden>{{_('Η συσκευή σου')}}</span>
+      </div>
+      <ol class="install-steps">
+        <li>{{_('Άνοιξε το {url} στο Chrome.', url='poures.club')}}</li>
+        <li>{{_('Πάτα')}} <b>{{_('Εγκατάσταση')}}</b> {{_('στο μήνυμα που εμφανίζεται, ή στο κουμπί παραπάνω.')}}</li>
+        <li>{{_('Αλλιώς: μενού')}} {{dots_glyph}} → <b>{{_('Εγκατάσταση εφαρμογής')}}</b> {{_('ή')}} <b>{{_('Προσθήκη στην αρχική οθόνη')}}</b>.</li>
+      </ol>
+    </section>
+
+    <section class="app-platform" data-platform="desktop">
+      <div class="app-platform-head">
+        <span class="app-platform-icon fa fa-desktop"></span>
+        <h2>{{_('Υπολογιστής')}}</h2>
+        <span class="app-platform-you" hidden>{{_('Η συσκευή σου')}}</span>
+      </div>
+      <ol class="install-steps">
+        <li>{{_('Chrome ή Edge: πάτα το εικονίδιο εγκατάστασης στη γραμμή διεύθυνσης, ή το κουμπί παραπάνω.')}}</li>
+        <li>{{_('Safari σε Mac: μενού')}} <b>{{_('Αρχείο')}}</b> → <b>{{_('Προσθήκη στο Dock')}}</b>.</li>
+      </ol>
+    </section>
+
+    <p class="app-share">{{_('Στείλε το {link} σε όποιον θέλει να το βάλει στο κινητό του.', link='<a href="/app/">poures.club/app</a>')|safe}}</p>
+  </div>
+</div>
+# endblock

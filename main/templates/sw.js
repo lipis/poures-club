@@ -1,15 +1,22 @@
 // Poures Club service worker: makes the site installable as an app, keeps the
 // static files (/p/...) cached, and shows an offline page when there is no
 // connection. Pages and the API always come from the network.
-const CACHE = 'poures-v1';
+// Rendered by control/pwa.py with the deployed version, so every deploy ships a
+// new worker; the page then offers to reload into it (site/install.js).
+const VERSION = {{version|tojson}};
+const CACHE = 'poures-' + VERSION;
 const OFFLINE = '/p/offline.html';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => cache.addAll([OFFLINE, '/p/img/logo.svg']))
-      .then(() => self.skipWaiting())
   );
+});
+
+// The page asks the new worker to take over when the player taps "Reload".
+self.addEventListener('message', (event) => {
+  if (event.data === 'skip-waiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

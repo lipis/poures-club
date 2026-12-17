@@ -120,3 +120,80 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
   out = io.BytesIO()
   img.convert('RGB').save(out, 'PNG', optimize=True)
   return out.getvalue()
+
+
+# iPhone launch screens -------------------------------------------------------
+# (css width, css height, device pixel ratio), portrait. iOS only uses a launch
+# image whose pixel size matches the device exactly.
+SPLASH_DEVICES = [
+  (440, 956, 3),  # 16/17 Pro Max
+  (402, 874, 3),  # 16/17 Pro
+  (420, 912, 3),  # Air
+  (430, 932, 3),  # 14 Pro Max, 15/16 Plus
+  (393, 852, 3),  # 14 Pro, 15, 16
+  (428, 926, 3),  # 12-14 Pro Max / Plus
+  (390, 844, 3),  # 12-14
+  (375, 812, 3),  # X, XS, 11 Pro, 12/13 mini
+  (414, 896, 3),  # XS Max, 11 Pro Max
+  (414, 896, 2),  # XR, 11
+  (414, 736, 3),  # 6-8 Plus
+  (375, 667, 2),  # 6-8, SE 2/3
+  (320, 568, 2),  # SE 1
+]
+SPLASH_SIZES = set((w * r, h * r) for w, h, r in SPLASH_DEVICES)
+
+SURFACE = (241, 243, 245)  # oc-gray-1
+TEXT = (33, 37, 41)  # oc-gray-9
+TEXT_MUTED = (134, 142, 150)  # oc-gray-6
+
+
+def splash(width, height, brand=u'Poures Club'):
+  """Launch screen for the installed app on iPhone: logo and name on the app background."""
+  img = Image.new('RGB', (width, height), SURFACE)
+  draw = ImageDraw.Draw(img)
+  size = int(min(width, height) * 0.36)
+  logo = _logo(size)
+  top = int(height * 0.40) - size // 2
+  img.paste(logo, ((width - size) // 2, top), logo)
+  font = _font('bold', max(24, int(width * 0.075)))
+  draw.text((width // 2, top + size + int(width * 0.07)), brand, font=font, fill=TEXT, anchor='mt')
+  out = io.BytesIO()
+  img.save(out, 'PNG', optimize=True)
+  return out.getvalue()
+
+
+def ranking_screenshot(player_rows, brand=u'Poures Club', heading=u'Βαθμολογία'):
+  """A phone-shaped picture of the live ranking for the Android install dialog.
+
+  player_rows: list of (rank, name, elo_text).
+  """
+  width, height = 1080, 1920
+  img = Image.new('RGB', (width, height), SURFACE)
+  draw = ImageDraw.Draw(img)
+  # Top bar
+  draw.rectangle([0, 0, width, 180], fill=(255, 255, 255))
+  draw.line([0, 180, width, 180], fill=(222, 226, 230), width=3)
+  logo = _logo(96)
+  img.paste(logo, (56, 42), logo)
+  draw.text((176, 90), brand, font=_font('bold', 52), fill=TEXT, anchor='lm')
+  draw.text((56, 250), heading, font=_font('bold', 72), fill=TEXT, anchor='lt')
+  # Ranking card
+  top = 370
+  row = 132
+  rows = player_rows[:11]
+  draw.rounded_rectangle([40, top, width - 40, top + row * max(1, len(rows)) + 24], radius=36, fill=(255, 255, 255))
+  y = top + 12
+  for index, (rank, name, elo) in enumerate(rows):
+    if index:
+      draw.line([88, y, width - 88, y], fill=(233, 236, 239), width=3)
+    badge = (8, 127, 91) if rank == 1 else (233, 236, 239)
+    badge_text = (255, 255, 255) if rank == 1 else TEXT
+    draw.rounded_rectangle([88, y + 30, 160, y + 102], radius=18, fill=badge)
+    draw.text((124, y + 66), str(rank), font=_font('bold', 38), fill=badge_text, anchor='mm')
+    text, font = _fit(draw, name, 'bold', 48, width - 560, min_size=32)
+    draw.text((196, y + 66), text, font=font, fill=TEXT, anchor='lm')
+    draw.text((width - 88, y + 66), elo, font=_font('bold', 48), fill=TEXT_MUTED, anchor='rm')
+    y += row
+  out = io.BytesIO()
+  img.save(out, 'PNG', optimize=True)
+  return out.getvalue()
