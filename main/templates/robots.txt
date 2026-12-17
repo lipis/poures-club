@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /profile/
+Disallow: /submit/
+Disallow: /signin/
+Disallow: /signout/
+Disallow: /_ah/
+
+Sitemap: {{root}}/sitemap.xml

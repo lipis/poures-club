@@ -8,19 +8,19 @@ container-fluid
 <style>
   .progress-viz {
     --surface-1: #ffffff;
-    --text-primary: #191919;
-    --text-secondary: #666666;
-    --grid: #ececec;
-    --axis: #c8c8c8;
-    --inactive: #b4b4b4;
-    --series-1: #257de0;
-    --series-2: #f47230;
-    --series-3: #00b894;
-    --series-4: #f2a600;
-    --series-5: #ee7fac;
-    --series-6: #008a17;
-    --series-7: #6a4ce2;
-    --series-8: #ec4647;
+    --text-primary: #212529;
+    --text-secondary: #868e96;
+    --grid: #e9ecef;
+    --axis: #ced4da;
+    --inactive: #adb5bd;
+    --series-1: #1c7ed6;
+    --series-2: #f76707;
+    --series-3: #12b886;
+    --series-4: #f59f00;
+    --series-5: #f06595;
+    --series-6: #2f9e44;
+    --series-7: #7950f2;
+    --series-8: #fa5252;
     color: var(--text-primary);
     background: var(--surface-1);
     padding: 8px 4px 24px;
@@ -32,7 +32,7 @@ container-fluid
   .progress-viz .legend { display: flex; flex-wrap: wrap; gap: 6px; }
   .progress-viz .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-    border: 1px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer;
+    border: 1px solid #dee2e6; border-radius: 8px; background: #fff; cursor: pointer;
     font-size: 13px; color: var(--text-primary); user-select: none;
   }
   .progress-viz .chip .swatch { width: 14px; height: 3px; border-radius: 2px; }
@@ -50,8 +50,8 @@ container-fluid
   .progress-viz .end-label.inactive { font-weight: 400; fill: var(--text-secondary); }
   .progress-viz .crosshair { stroke: var(--text-secondary); stroke-dasharray: 3 3; }
   .progress-viz .tooltip-box {
-    position: absolute; pointer-events: none; background: #fff; border: 1px solid #ddd;
-    border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 8px 10px;
+    position: absolute; pointer-events: none; background: #fff; border: 1px solid #dee2e6;
+    border-radius: 6px; box-shadow: 0 2px 8px rgba(33,37,41,.12); padding: 8px 10px;
     font-size: 13px; min-width: 170px; display: none; z-index: 5;
   }
   .progress-viz .tooltip-box .date { color: var(--text-secondary); margin-bottom: 4px; }

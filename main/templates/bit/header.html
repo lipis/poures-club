@@ -7,7 +7,7 @@
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="{{url_for('welcome')}}">🎾 {{config.CONFIG_DB.brand_name}}</a>
+      <a class="navbar-brand" href="{{url_for('welcome')}}"><img class="navbar-logo" src="/p/img/logo.svg" alt="">{{config.CONFIG_DB.brand_name}}</a>
       <div class="lang-switch" role="group" aria-label="{{_('Γλώσσα')}}">
         <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
         <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
