@@ -96,7 +96,7 @@ def user_update(user_id=0):
   if user_id:
     user_db = model.User.get_by_id(user_id)
   else:
-    user_db = model.User(name='', username='')
+    user_db = model.User(name='', username='', elo=float(config.CONFIG_DB.elo))
   if not user_db:
     flask.abort(404)
 

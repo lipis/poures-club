@@ -64,6 +64,8 @@ def h2h(username1, username2):
                    match_db.elo2, match_db.elo1, match_db.elo2_diff, match_db.surface))
   stats = h2h_stats.h2h_stats(rows)
 
+  pick_dbs = [p for p in model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch() if p.elo > 0]
+
   player2_probability = util.elo_probability(player1_db.elo, player2_db.elo) * 100
 
   player1_elo_wins, _ = util.elo_diff(player1_db.elo, player2_db.elo, 1)
@@ -82,6 +84,7 @@ def h2h(username1, username2):
     never_met=(player1_wins + player2_wins == 0),
     match_dbs=match_dbs,
     stats=stats,
+    pick_dbs=pick_dbs,
     cmp=lambda a, b: 1 if a > b else (2 if b > a else 0),
     player1_wins=player1_wins,
     player2_wins=player2_wins,
@@ -91,3 +94,26 @@ def h2h(username1, username2):
     player2_elo_wins=player2_elo_wins,
     elo_diff=player2_db.elo - player1_db.elo,
   )
+
+
+@app.route('/h2h/')
+def h2h_pick():
+  """Head-to-head picker: /h2h/?p1=<username>&p2=<username>. With none
+  given, the signed-in player against the player ranked next to them,
+  else No. 1 against No. 2."""
+  p1 = util.param('p1') or ''
+  p2 = util.param('p2') or ''
+  if not (p1 and p2):
+    ranked = [p for p in model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch() if p.elo > 0]
+    me_db = auth.current_user_db()
+    keys = [p.key for p in ranked]
+    if me_db and me_db.key in keys and len(ranked) > 1:
+      i = keys.index(me_db.key)
+      p1, p2 = me_db.username, ranked[i - 1 if i else 1].username
+    elif len(ranked) > 1:
+      p1, p2 = ranked[0].username, ranked[1].username
+    else:
+      return flask.redirect(flask.url_for('welcome'))
+  if p1 == p2:
+    return flask.redirect(flask.url_for('player_profile', username=p1))
+  return flask.redirect(flask.url_for('h2h', username1=p1, username2=p2))

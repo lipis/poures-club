@@ -3,6 +3,13 @@
 # import 'macro/utils.html' as utils
 
 # block content
+  <form class="h2h-pick" action="{{url_for('h2h_pick')}}" method="get" data-h2h-pick>
+    {{pick_select('p1', player1_db, player2_db)}}
+    <a class="h2h-swap" href="{{url_for('h2h', username1=player2_db.username, username2=player1_db.username)}}" title="{{_('Αντιστροφή')}}" aria-label="{{_('Αντιστροφή')}}"><span class="fa fa-exchange"></span></a>
+    {{pick_select('p2', player2_db, player1_db)}}
+    <noscript><button class="btn btn-default btn-sm" type="submit">OK</button></noscript>
+  </form>
+
   <section class="h2h-hero">
     <div class="h2h-players">
       {{hero_player(player1_db, player1_wins > player2_wins)}}
@@ -146,7 +153,7 @@
   </section>
 
   # if match_dbs
-    # set ns = namespace(clay1=0, clay2=0, hard1=0, hard2=0)
+    # set ns = namespace(clay1=0, clay2=0, hard1=0, hard2=0, grass1=0, grass2=0)
     # for match_db in match_dbs
       # set flip = match_db.player1_key != player1_db.key
       # set s1 = match_db.player2_sets if flip else match_db.player1_sets
@@ -154,6 +161,9 @@
       # if match_db.surface == 'clay'
         # set ns.clay1 = ns.clay1 + s1
         # set ns.clay2 = ns.clay2 + s2
+      # elif match_db.surface == 'grass'
+        # set ns.grass1 = ns.grass1 + s1
+        # set ns.grass2 = ns.grass2 + s2
       # else
         # set ns.hard1 = ns.hard1 + s1
         # set ns.hard2 = ns.hard2 + s2
@@ -191,6 +201,9 @@
           # if ns.hard1 + ns.hard2
             <span class="h2h-surface hard">{{_('Σκληρό')}} <b>{{ns.hard1}}&ndash;{{ns.hard2}}</b></span>
           # endif
+          # if ns.grass1 + ns.grass2
+            <span class="h2h-surface grass">{{_('Γρασίδι')}} <b>{{ns.grass1}}&ndash;{{ns.grass2}}</b></span>
+          # endif
         </div>
       </div>
       <div class="h2h-list">
@@ -212,14 +225,14 @@
           <div class="h2h-row">
             <span class="h2h-date">
               {{match_db.date|date_text('short')}}
-              <span class="h2h-surface h2h-inline {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
+              <span class="h2h-surface h2h-inline {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
             </span>
             <span class="h2h-side {{r1}}">{% if d1 %}{{'+' if d1 > 0}}{{d1|num(1)}}{% endif %}</span>
             <span class="h2h-score">
               <b class="{{r1}}">{{s1}}</b><span class="h2h-dash">&ndash;</span><b class="{{r2}}">{{s2}}</b>
             </span>
             <span class="h2h-side h2h-right {{r2}}">{% if d2 %}{{'+' if d2 > 0}}{{d2|num(1)}}{% endif %}</span>
-            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span></span>
+            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span></span>
           </div>
         # endfor
       </div>
@@ -289,6 +302,21 @@
         <b>{{_('Ισοπαλία')}} {{r.sets1}}&ndash;{{r.sets2}}</b>
       # endif
     </div>
-    <span class="h2h-hl-sub">{{r.date|date_text}} &middot; {{_('Χώμα') if r.surface == 'clay' else _('Σκληρό')}}</span>
+    <span class="h2h-hl-sub">{{r.date|date_text}} &middot; {{surface_name(r.surface)}}</span>
   </div>
+# endmacro
+
+
+# macro pick_select(name, selected_db, other_db)
+  <label class="h2h-pick-side">
+    <img src="{{selected_db.avatar_url_size(80)}}" alt="">
+    <select name="{{name}}" aria-label="{{_('Παίχτης')}}">
+      # for p in pick_dbs
+        # if p.key != other_db.key
+          <option value="{{p.username}}"{{' selected' if p.key == selected_db.key}}>{{p.nickname}}{{' (#%d)' % p.rank if p.rank < config.MAX_PLAYERS}}</option>
+        # endif
+      # endfor
+    </select>
+    <span class="fa fa-angle-down"></span>
+  </label>
 # endmacro

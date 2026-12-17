@@ -165,10 +165,10 @@
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
           # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
-          # set surface_name = _('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')
-          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('player_profile', username=player_db.username)}}">
-            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_name}}</span>{{result_gr}}</td>
-            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_name}}</span>
+          # set surface_label = surface_name(match_db.surface)
+          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">
+            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span>{{result_gr}}</td>
+            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
               # else
@@ -182,9 +182,11 @@
             # else
               <td class="elo draw">0.0</td>
             # endif
-            <td class="name">
-              <img src="{{player_db.avatar_url_size(80)}}">
-              {{player_db.nickname}}
+            <td class="name not-link">
+              <a href="{{url_for('player_profile', username=player_db.username)}}">
+                <img src="{{player_db.avatar_url_size(80)}}">
+                {{player_db.nickname}}
+              </a>
             </td>
             <td class="text-center text-nowrap">
               {{match_db.date|date_text('short')}}
@@ -192,7 +194,7 @@
                 <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="fa fa-pencil"></span></a>
               # endif
             </td>
-            <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">{{_('Δες')}}</a></td>
+            <td class="text-center"><span class="h2h-go">H2H <span class="fa fa-angle-right"></span></span></td>
           </tr>
         # endfor
       </tbody>
