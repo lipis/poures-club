@@ -1,6 +1,17 @@
 ## Install the site as an app: one tap where the browser supports it
-## (Android, desktop Chrome/Edge), Share > Add to Home Screen steps on iPhone/iPad.
-<div class="install-sheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden>
+## (Android, desktop Chrome/Edge), Share > Add to Home Screen steps on iPhone/iPad,
+## "open in your browser" inside in-app browsers (Instagram, Facebook, Gmail...).
+## The full guide lives at /app/ (app.html). Logic: script/site/install.js.
+# set share_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
+# endset
+# set add_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+# endset
+<div class="install-sheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden
+  data-hint-safari="{{_('στη γραμμή του Safari, κάτω ή πάνω')}}"
+  data-hint-chrome="{{_('πάνω δεξιά, δίπλα στη διεύθυνση')}}"
+  data-hint-firefox="{{_('στο μενού ☰ κάτω δεξιά')}}">
   <button type="button" class="install-close" data-install-close aria-label="{{_('Κλείσιμο')}}">&times;</button>
   <div class="install-head">
     <img class="install-icon" src="/p/img/apple-touch-icon.png" alt="" width="56" height="56">
@@ -16,18 +27,37 @@
 
   <ol class="install-mode install-steps" data-install-mode="ios">
     <li>
-      {{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b>
-      <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
-      <span class="install-hint">{{_('στη γραμμή του browser')}}</span>
+      {{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
+      <span class="install-hint" data-install-hint></span>
     </li>
-    <li>
-      {{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b>
-      <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+    <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
+      <span class="install-hint">{{_('Αν δεν φαίνεται, σύρε τη λίστα προς τα κάτω.')}}</span>
     </li>
     <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b> {{_('πάνω δεξιά')}}</li>
   </ol>
 
+  <div class="install-mode" data-install-mode="inapp">
+    <div class="install-steps">
+      {{_('Είσαι μέσα σε άλλη εφαρμογή. Άνοιξε τη σελίδα στο')}} <b data-install-browser>Safari</b> {{_('και κάνε την εγκατάσταση από εκεί.')}}
+    </div>
+    <button type="button" class="install-btn install-btn-light" data-install-copy data-copied="{{_('Αντιγράφηκε ✓')}}">{{_('Αντιγραφή συνδέσμου')}}</button>
+  </div>
+
   <div class="install-mode install-steps" data-install-mode="manual">
     {{_('Από το μενού του browser επίλεξε')}} <b>{{_('Εγκατάσταση εφαρμογής')}}</b> {{_('ή')}} <b>{{_('Προσθήκη στην αρχική οθόνη')}}</b>.
   </div>
+
+  <div class="install-mode install-steps install-done" data-install-mode="installed">
+    ✓ {{_('Έτοιμο! Θα το βρεις στην αρχική οθόνη σου.')}}
+  </div>
+
+  <a class="install-more" href="{{url_for('pwa_install_page')}}">{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
 </div>
+
+<div class="app-toast" id="app-toast" role="status" hidden>
+  <span data-toast-text></span>
+  <button type="button" class="app-toast-btn" data-toast-action hidden>{{_('Ανανέωση')}}</button>
+</div>
+<span hidden id="app-strings"
+  data-update="{{_('Υπάρχει νέα έκδοση του {brand}.', brand=config.CONFIG_DB.brand_name)}}"
+  data-installed="{{_('Το {brand} εγκαταστάθηκε 🎾', brand=config.CONFIG_DB.brand_name)}}"></span>

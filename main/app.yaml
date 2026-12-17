@@ -15,18 +15,6 @@ handlers:
     static_files: static/img/favicon.ico
     upload: static/img/favicon.ico
 
-  - url: /manifest.json
-    static_files: static/manifest.json
-    upload: static/manifest.json
-
-  - url: /sw.js
-    static_files: static/sw.js
-    upload: static/sw.js
-    expiration: '0s'
-    http_headers:
-      Cache-Control: no-cache
-      Service-Worker-Allowed: /
-
   - url: /p/(.*\.ttf)
     static_files: static/\1
     upload: static/(.*\.ttf)

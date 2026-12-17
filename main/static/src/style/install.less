@@ -73,7 +73,9 @@
 
   &[data-mode='prompt'] [data-install-mode='prompt'],
   &[data-mode='ios'] [data-install-mode='ios'],
-  &[data-mode='manual'] [data-install-mode='manual'] {
+  &[data-mode='manual'] [data-install-mode='manual'],
+  &[data-mode='inapp'] [data-install-mode='inapp'],
+  &[data-mode='installed'] [data-install-mode='installed'] {
     display: block;
   }
 
@@ -143,11 +145,307 @@
     display: block;
     font-size: 13px;
     color: @oc-gray-6;
+    &:empty {
+      display: none;
+    }
+  }
+
+  .install-btn-light {
+    margin-top: 10px;
+    background: @oc-gray-1;
+    color: @oc-gray-9;
+    &:hover,
+    &:focus {
+      background: @oc-gray-2;
+    }
+  }
+
+  .install-done {
+    background: @oc-teal-0;
+    color: @oc-teal-9;
+    font-weight: 700;
+  }
+
+  .install-more {
+    display: block;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    color: @oc-gray-6;
+  }
+
+  &[data-mode='installed'] .install-more {
+    display: none;
   }
 }
 
-.is-app .install-footer {
-  display: none;
+.is-app .install-footer,
+.is-app .install-chip,
+.is-installed .install-chip,
+.is-installed .install-footer {
+  display: none !important;
+}
+
+// Header chip: always one tap away from installing.
+.install-chip {
+  float: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 13px 0 0 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: @oc-teal-0;
+  color: @oc-teal-9;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  &:hover,
+  &:focus {
+    background: @oc-teal-1;
+    color: @oc-teal-9;
+    text-decoration: none;
+  }
+  // Phones: icon only, on the right next to the menu button.
+  @media (max-width: 767px) {
+    float: right;
+    margin: 9px 6px 0 0;
+    padding: 8px 11px;
+    font-size: 15px;
+    .install-chip-text {
+      display: none;
+    }
+  }
+}
+
+// Toast: "installed", "new version, reload".
+.app-toast {
+  position: fixed;
+  z-index: 1050;
+  left: 12px;
+  right: 12px;
+  top: calc(64px + env(safe-area-inset-top));
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 14px;
+  background: @oc-gray-9;
+  color: @oc-white;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 16px 32px -12px fade(@oc-gray-9, 40%);
+  transform: translateY(-12px);
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  &.open {
+    transform: none;
+    opacity: 1;
+  }
+  span {
+    flex: 1;
+  }
+  .app-toast-btn {
+    flex: none;
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    background: @oc-lime-4;
+    color: @oc-teal-9;
+    font-weight: 800;
+  }
+}
+
+// /app/ page ------------------------------------------------------------------
+.app-install {
+  padding-bottom: 32px;
+
+  .app-hero {
+    margin: 12px 0 20px;
+    padding: 36px 28px 28px;
+    border-radius: 22px;
+    text-align: center;
+    color: @oc-white;
+    background: linear-gradient(135deg, @oc-teal-7 0%, @oc-teal-9 100%);
+    box-shadow: 0 20px 40px -18px fade(@oc-teal-9, 70%);
+    h1 {
+      color: @oc-white;
+      font-size: 30px;
+      margin: 18px 0 8px;
+    }
+    p {
+      max-width: 460px;
+      margin: 0 auto;
+      color: fade(@oc-white, 86%);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+  }
+
+  .app-hero-icon {
+    width: 112px;
+    height: 112px;
+    border-radius: 26px;
+    box-shadow: 0 12px 28px -8px fade(@oc-black, 45%);
+  }
+
+  .app-hero-actions {
+    max-width: 320px;
+    margin: 20px auto 0;
+    &:empty {
+      display: none;
+    }
+  }
+
+  .app-hero-btn {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: @oc-lime-4;
+    color: @oc-teal-9;
+    font-size: 17px;
+    font-weight: 800;
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .app-installed[hidden] {
+    display: none;
+  }
+
+  .app-installed {
+    padding: 12px;
+    border-radius: 12px;
+    background: fade(@oc-white, 16%);
+    font-weight: 700;
+  }
+
+  .app-perks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid @oc-gray-3;
+      border-radius: 14px;
+      background: @oc-white;
+      font-size: 14px;
+      font-weight: 600;
+      color: @oc-gray-8;
+    }
+    span {
+      font-size: 20px;
+    }
+  }
+
+  .app-platform {
+    margin-bottom: 14px;
+    padding: 18px 20px;
+    border: 1px solid @oc-gray-3;
+    border-radius: 18px;
+    background: @oc-white;
+    &.current {
+      border-color: @oc-teal-6;
+      box-shadow: 0 0 0 3px fade(@oc-teal-6, 18%);
+    }
+    .install-steps {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      background: @oc-gray-0;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.45;
+      list-style: none;
+      counter-reset: step;
+      li {
+        counter-increment: step;
+        position: relative;
+        padding: 6px 0 6px 34px;
+        &::before {
+          content: counter(step);
+          position: absolute;
+          left: 0;
+          top: 6px;
+          width: 22px;
+          height: 22px;
+          border-radius: 6px;
+          background: @oc-lime-4;
+          color: @oc-teal-9;
+          font-size: 13px;
+          font-weight: 800;
+          line-height: 22px;
+          text-align: center;
+        }
+      }
+    }
+    .install-hint {
+      display: block;
+      font-size: 13px;
+      color: @oc-gray-6;
+    }
+  }
+
+  .app-platform-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+  }
+
+  .app-platform-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: @oc-gray-1;
+    color: @oc-gray-8;
+    font-size: 20px;
+    line-height: 36px;
+    text-align: center;
+  }
+
+  .app-platform-you {
+    margin-left: auto;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: @oc-teal-0;
+    color: @oc-teal-9;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .install-glyph {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin: 0 2px;
+    vertical-align: -4px;
+    fill: none;
+    stroke: @oc-blue-7;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .app-share {
+    margin-top: 20px;
+    text-align: center;
+    color: @oc-gray-6;
+  }
 }
 
 // Installed app: keep content clear of the notch / home indicator.

@@ -7,6 +7,7 @@ import flask
 
 import config
 import i18n
+import og_image
 import util
 
 class GaeRequest(flask.Request):
@@ -25,6 +26,7 @@ app.jinja_env.globals.update(
   plural=i18n.plural,
   get_lang=i18n.get_lang,
   months_short=i18n.months_short,
+  splash_devices=og_image.SPLASH_DEVICES,
   is_iterable=util.is_iterable,
   slugify=util.slugify,
   update_query_argument=util.update_query_argument,

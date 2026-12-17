@@ -1,0 +1,114 @@
+# coding: utf-8
+"""Everything for installing Poures Club as an app (PWA).
+
+The manifest, the service worker, the iPhone launch screens and the install
+dialog's screenshot are all served by the app, so a deploy is all it takes.
+"""
+
+import flask
+
+import config
+import i18n
+import model
+import og_image
+
+from main import app
+
+_ = i18n.gettext
+
+
+def brand():
+  return config.CONFIG_DB.brand_name
+
+
+def png(data, max_age):
+  response = flask.make_response(data)
+  response.headers['Content-Type'] = 'image/png'
+  response.headers['Cache-Control'] = 'public, max-age=%d' % max_age
+  return response
+
+
+@app.route('/manifest.json')
+def pwa_manifest():
+  version = config.CURRENT_VERSION_ID
+  icon = '/p/img/icon-192.png'
+  manifest = {
+    'id': '/',
+    'name': brand(),
+    'short_name': 'Poures',
+    'description': _('Βαθμολογία Elo, αγώνες και κανόνες του Poures Club.'),
+    'lang': i18n.get_lang(),
+    'start_url': '/?utm_source=app',
+    'scope': '/',
+    'display': 'standalone',
+    'display_override': ['standalone', 'minimal-ui'],
+    'orientation': 'portrait',
+    'background_color': '#f1f3f5',
+    'theme_color': '#ffffff',
+    'categories': ['sports'],
+    'prefer_related_applications': False,
+    'launch_handler': {'client_mode': 'navigate-existing'},
+    'icons': [
+      {'src': '/p/img/logo-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+      {'src': '/p/img/logo-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+      {'src': '/p/img/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+      {'src': '/p/img/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+      {'src': '/p/img/logo.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
+    ],
+    'shortcuts': [
+      {'name': _('Νέος αγώνας'), 'short_name': _('Αγώνας'), 'url': '/submit/?utm_source=app-shortcut',
+       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+      {'name': _('Βαθμολογία'), 'url': '/?utm_source=app-shortcut',
+       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+      {'name': _('Εξέλιξη'), 'url': '/progress/?utm_source=app-shortcut',
+       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+      {'name': _('Κανόνες'), 'url': '/rules/?utm_source=app-shortcut',
+       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+    ],
+    'screenshots': [
+      {'src': '/og/screenshot/ranking.png?v=%s' % version, 'sizes': '1080x1920', 'type': 'image/png',
+       'form_factor': 'narrow', 'label': _('Βαθμολογία')},
+      {'src': '/og/home.png?v=%s' % version, 'sizes': '1200x630', 'type': 'image/png',
+       'form_factor': 'wide', 'label': brand()},
+    ],
+  }
+  response = flask.jsonify(manifest)
+  response.headers['Content-Type'] = 'application/manifest+json'
+  response.headers['Cache-Control'] = 'public, max-age=3600'
+  return response
+
+
+@app.route('/sw.js')
+def pwa_service_worker():
+  response = flask.make_response(flask.render_template('sw.js', version=config.CURRENT_VERSION_ID))
+  response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
+  response.headers['Cache-Control'] = 'no-cache'
+  response.headers['Service-Worker-Allowed'] = '/'
+  return response
+
+
+@app.route('/og/splash/<int:width>x<int:height>.png')
+def pwa_splash(width, height):
+  if (width, height) not in og_image.SPLASH_SIZES:
+    flask.abort(404)
+  return png(og_image.splash(width, height, brand=brand()), 7 * 86400)
+
+
+@app.route('/og/screenshot/ranking.png')
+def pwa_screenshot():
+  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch(20)
+  rows = [
+    (p.rank, p.nickname or p.name, i18n.format_number(p.elo))
+    for p in player_dbs if p.elo > 0 and p.active
+  ]
+  return png(og_image.ranking_screenshot(rows, brand=brand(), heading=u'Βαθμολογία'), 3600)
+
+
+@app.route('/app/')
+def pwa_install_page():
+  return flask.render_template(
+    'app.html',
+    title=_('Εφαρμογή'),
+    html_class='app-page',
+    description=_('Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()),
+  )
