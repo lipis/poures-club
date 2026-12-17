@@ -68,6 +68,8 @@ def welcome():
   if user_db and user_db.has_permission('player'):
     me_db = user_db
   days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
+  my_recent_dbs = importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
+  ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
   return flask.render_template(
     'welcome.html',
@@ -80,6 +82,7 @@ def welcome():
     me_db=me_db,
     moves=moves,
     days_seen=days_seen,
+    my_recent_dbs=my_recent_dbs,
   )
 
 

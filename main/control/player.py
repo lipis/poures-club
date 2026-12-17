@@ -14,6 +14,7 @@ import achievements
 import auth
 import cache
 import config
+import i18n
 import model
 import task
 import util
@@ -58,7 +59,7 @@ def player_achievements(user_db):
   for badge in all_badges.get(user_db.key, []):
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
-    n = '%.0f' % value if isinstance(value, float) else value
+    n = i18n.format_number(value) if isinstance(value, (int, float)) else value
     badges.append(dict(
       badge,
       title=_(title, n=n, place=badge.get('place'), year=badge.get('year')),

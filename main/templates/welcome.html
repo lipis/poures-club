@@ -13,7 +13,7 @@
               <span class="stat"><b>#{{me_db.rank}}</b> {{_('θέση')}}</span>
             # endif
             # if me_db.elo
-              <span class="stat"><b>{{'%.0f' % me_db.elo}}</b> Elo</span>
+              <span class="stat"><b>{{me_db.elo|num}}</b> Elo</span>
             # endif
             # if me_db.streak
               <span class="stat {{'win' if me_db.streak > 0 else 'loss'}}">
@@ -40,6 +40,43 @@
         </a>
       # endif
     </section>
+    # if my_recent_dbs
+      <section class="home-mine">
+        <div class="home-mine-head">
+          <h2>{{_('Οι πρόσφατοι αγώνες σου')}}</h2>
+          <span class="hint">
+            # if config.CONFIG_DB.edit_days == 1
+              {{_('Μπορείς να τους διορθώσεις μόνο σήμερα')}}
+            # else
+              {{_('Μπορείς να τους διορθώσεις για {days} μέρες', days=config.CONFIG_DB.edit_days)}}
+            # endif
+          </span>
+        </div>
+        <ul class="home-mine-list">
+          # for match_db in my_recent_dbs
+            # set me_first = match_db.player1_key == me_db.key or match_db.player2_key != me_db.key
+            # set left_db = match_db.player1_key.get() if me_first else match_db.player2_key.get()
+            # set right_db = match_db.player2_key.get() if me_first else match_db.player1_key.get()
+            # set left_sets = match_db.player1_sets if me_first else match_db.player2_sets
+            # set right_sets = match_db.player2_sets if me_first else match_db.player1_sets
+            # set result = 'win' if left_sets > right_sets else 'loss' if left_sets < right_sets else 'draw'
+            <li>
+              <a class="home-mine-row" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
+                <span class="when">{{match_db.date|date_text('short')}}</span>
+                <span class="who">
+                  # if match_db.player1_key != me_db.key and match_db.player2_key != me_db.key
+                    {{left_db.nickname}}
+                  # endif
+                  <span class="muted">vs</span> {{right_db.nickname}}
+                </span>
+                <span class="sets {{result}}">{{left_sets}}&ndash;{{right_sets}}</span>
+                <span class="edit"><span class="fa fa-pencil"></span> <span class="label-text">{{_('Διόρθωση')}}</span></span>
+              </a>
+            </li>
+          # endfor
+        </ul>
+      </section>
+    # endif
   # endif
 
   <div class="row home-grid">
