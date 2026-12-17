@@ -909,15 +909,6 @@ textarea.form-control {
   cursor: pointer;
 }
 
-// Footer --------------------------------------------------------------------
-
-.footer {
-  background: transparent;
-  border-top: 1px solid @ui-border;
-  color: @ui-subtle;
-  font-size: 13px;
-}
-
 // Recent Elo chart on the player page ---------------------------------------
 
 .recent-chart {
@@ -2187,5 +2178,100 @@ textarea.form-control {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+// Homepage intro -------------------------------------------------------------
+
+.home-intro {
+  .card-surface();
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin: 8px 0 24px;
+  padding: 22px 24px;
+  border-color: @oc-lime-3;
+  background: linear-gradient(120deg, @oc-white 45%, @oc-lime-0);
+
+  h2 {
+    margin: 2px 0 8px;
+    color: @oc-gray-9;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: left;
+  }
+  p {
+    max-width: 760px;
+    margin: 0;
+    color: @oc-gray-7;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .home-intro-punch {
+    margin-top: 10px;
+    color: @oc-gray-9;
+    font-weight: 700;
+  }
+}
+
+.home-intro-logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+
+@media (max-width: @screen-xs-max) {
+  .home-intro {
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    h2 {
+      font-size: 19px;
+    }
+  }
+  .home-intro-logo {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+// Empty states ---------------------------------------------------------------
+
+.empty-state {
+  .card-surface();
+  padding: 36px 24px;
+  text-align: center;
+  border-style: dashed;
+  border-color: @oc-gray-4;
+  background: @oc-white;
+  box-shadow: none;
+
+  .empty-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: @oc-lime-1;
+    font-size: 28px;
+  }
+  h3 {
+    margin: 0 0 6px;
+    color: @oc-gray-9;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  p {
+    max-width: 340px;
+    margin: 0 auto;
+    color: @oc-gray-6;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .btn {
+    margin-top: 16px;
   }
 }
