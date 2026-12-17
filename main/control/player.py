@@ -2,6 +2,7 @@
 
 import copy
 from datetime import date
+import importlib
 
 from google.appengine.ext import ndb
 import flask
@@ -40,6 +41,12 @@ def player_profile(username):
   if user_db.seen:
     days_seen = (date.today() - user_db.seen).days
 
+  # Recent Elo of this player next to the players ranked closest to them.
+  # (control.progress is shadowed by its view function in the package.)
+  progress_module = importlib.import_module('control.progress')
+  recent_players = progress_module.nearest_players(
+    progress_module.chart_players(), user_db)
+
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
@@ -47,4 +54,6 @@ def player_profile(username):
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,
+    recent_players=recent_players,
+    today=date.today().isoformat(),
   )
