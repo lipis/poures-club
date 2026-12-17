@@ -1,0 +1,142 @@
+# extends 'admin/admin_base.html'
+
+# block admin_header
+  <p class="text-muted">
+    Replayed {{result.match_count|num}} matches
+    # if result.first_date
+      from {{result.first_date}} to {{result.last_date}}
+    # endif
+    with K {{result.k}} and a starting Elo of {{result.start_elo}}, and compared them with what is stored. Nothing is changed.
+  </p>
+# endblock
+
+# block admin_content
+  # if result.ok
+    <div class="admin-verdict ok">
+      <span class="fa fa-check-circle"></span>
+      <div>
+        <strong>Everything adds up.</strong>
+        <span>{{result.match_count|num}} matches, {{result.player_count}} players and {{result.day_count}} days match the replay.</span>
+      </div>
+    </div>
+  # else
+    <div class="admin-verdict warn">
+      <span class="fa fa-exclamation-triangle"></span>
+      <div>
+        <strong>{{result.issues}} {{'issue' if result.issues == 1 else 'issues'}} found.</strong>
+        <span>
+          Running the Elo recalibration rebuilds the Elo of every match, day and player from the matches.
+          # if config_db.elo_recalculate_status == 'running'
+            A recalibration is running right now, so check again when it's done.
+          # endif
+        </span>
+      </div>
+      <form action="{{url_for('admin_recalculate')}}" method="POST">
+        <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="fa fa-refresh"></span> Recalibrate</button>
+      </form>
+    </div>
+  # endif
+
+  <div class="admin-checks">
+    {{check_row('Match Elo snapshots', result.match_issue_count, '%d matches checked' % result.match_count)}}
+    {{check_row('Player Elo', result.player_rows|count, '%d players checked' % result.player_count)}}
+    {{check_row('Match dates without a Day', result.missing_days|count, '%d match dates' % result.date_count)}}
+    {{check_row('Days without matches', result.empty_days|count, '%d days' % result.day_count)}}
+    {{check_row('Dates with more than one Day', result.duplicate_days|count, '')}}
+    {{check_row('Odd matches', result.odd_count, 'same player twice, no sets, deleted or non-player')}}
+    <div class="admin-check info">
+      <span class="fa fa-fw fa-info-circle"></span>
+      <span class="what">Logged by someone who didn't play</span>
+      <span class="note">Not an error</span>
+      <b>{{result.logged_by_other}}</b>
+    </div>
+  </div>
+
+  # if result.player_rows
+    <h2 class="admin-section">Player Elo</h2>
+    <div class="table-responsive">
+      <table class="table table-bordered admin-table">
+        <thead><tr><th>Player</th><th class="text-right">Stored</th><th class="text-right">Replay</th><th class="text-right">Off by</th></tr></thead>
+        <tbody>
+          # for row in result.player_rows
+            <tr>
+              <td><a href="{{url_for('user_update', user_id=row.player_db.key.id())}}">{{row.player_db.name}}</a></td>
+              <td class="text-right elo">{{row.stored|round(1)}}</td>
+              <td class="text-right elo">{{row.expected|round(1)}}</td>
+              <td class="text-right elo">{{(row.stored - row.expected)|round(1)}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
+  # endif
+
+  # if result.match_rows
+    <h2 class="admin-section">
+      Match Elo snapshots
+      # if result.match_issue_count > result.match_rows|count
+        <small>first {{result.match_rows|count}} of {{result.match_issue_count}}</small>
+      # endif
+    </h2>
+    <div class="table-responsive">
+      <table class="table table-bordered admin-table">
+        <thead><tr><th>Date</th><th>Match</th><th class="text-right">Stored Elo</th><th class="text-right">Replay Elo</th><th class="text-right">Stored diff</th><th class="text-right">Replay diff</th></tr></thead>
+        <tbody>
+          # for row in result.match_rows
+            <tr class="row-link" data-href="{{url_for('admin_match_update', match_id=row.match_db.key.id())}}">
+              <td class="text-nowrap">{{row.match_db.date}}</td>
+              <td>{{row.player1}} {{row.match_db.player1_sets}}–{{row.match_db.player2_sets}} {{row.player2}}</td>
+              <td class="text-right elo text-nowrap">{{row.stored[0]|round(1)}} / {{row.stored[1]|round(1)}}</td>
+              <td class="text-right elo text-nowrap">{{row.expected[0]|round(1)}} / {{row.expected[1]|round(1)}}</td>
+              <td class="text-right elo text-nowrap">{{row.stored[2]|round(1)}} / {{row.stored[3]|round(1)}}</td>
+              <td class="text-right elo text-nowrap">{{row.expected[2]|round(1)}} / {{row.expected[3]|round(1)}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
+  # endif
+
+  # if result.missing_days or result.empty_days or result.duplicate_days
+    <h2 class="admin-section">Days</h2>
+    <div class="admin-card">
+      # if result.missing_days
+        <p><strong>No Day for:</strong> {{result.missing_days|join(', ')}}</p>
+      # endif
+      # if result.empty_days
+        <p><strong>Days without matches:</strong> {{result.empty_days|join(', ')}}</p>
+      # endif
+      # if result.duplicate_days
+        <p><strong>More than one Day on:</strong> {{result.duplicate_days|join(', ')}}</p>
+      # endif
+    </div>
+  # endif
+
+  # if result.odd_rows
+    <h2 class="admin-section">Odd matches</h2>
+    <div class="table-responsive">
+      <table class="table table-bordered admin-table">
+        <thead><tr><th>Date</th><th>Match</th><th>Problem</th></tr></thead>
+        <tbody>
+          # for row in result.odd_rows
+            <tr class="row-link" data-href="{{url_for('admin_match_update', match_id=row.match_db.key.id())}}">
+              <td class="text-nowrap">{{row.match_db.date}}</td>
+              <td>{{row.player1}} {{row.match_db.player1_sets}}–{{row.match_db.player2_sets}} {{row.player2}}</td>
+              <td>{{row.problems|join(', ')}}</td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </div>
+  # endif
+# endblock
+
+
+# macro check_row(label, count, note)
+  <div class="admin-check {{'ok' if count == 0 else 'warn'}}">
+    <span class="fa fa-fw fa-{{'check-circle' if count == 0 else 'exclamation-circle'}}"></span>
+    <span class="what">{{label}}</span>
+    <span class="note">{{note}}</span>
+    <b>{{count}}</b>
+  </div>
+# endmacro

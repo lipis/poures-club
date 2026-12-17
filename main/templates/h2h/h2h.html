@@ -66,17 +66,16 @@
       <thead>
         <tr>
           <th class="col-xs-2">Result</th>
-          <th class="col-xs-6">Winner</th>
+          <th class="col-xs-8">Winner</th>
           <th class="col-xs-2">Date</th>
-          <th class="col-xs-2">Surface</th>
         </tr>
       </thead>
       <tbody>
         # for match_db in match_dbs
           # set winner_db = match_db.player1_key.get()
           # set result = match_db.player2_result if player1_db.key == match_db.player2_key else match_db.player1_result
-          <tr class="row-link" data-href="{{url_for('player_profile', username=winner_db.username)}}">
-            <td class="score {{result}}-bg">
+          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('player_profile', username=winner_db.username)}}">
+            <td class="score {{result}}-bg has-corner"><span class="surface-corner {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
               # else
@@ -92,7 +91,6 @@
               # endif
             </td>
             <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-            <td class="{{match_db.surface}} text-center">{{match_db.surface.title()}}</td>
           </tr>
         # endfor
       </tbody>

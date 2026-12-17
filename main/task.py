@@ -321,6 +321,9 @@ def calculate_rank():
       rank_inactive += 1
     player_db.put()
     task_calculate_sets(player_db)
+  config_db = model.Config.get_master_db()
+  config_db.rank_calculated = datetime.utcnow()
+  config_db.put()
 
 
 def task_calculate_sets(player_db):

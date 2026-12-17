@@ -2,52 +2,76 @@
 # import 'macro/forms.html' as forms
 
 # block admin_content
-  <form method="POST" action="." novalidate>
+  <form method="POST" action="." novalidate class="admin-config-form">
+    {{form.csrf_token}}
     <div class="row">
-      <fieldset class="col-sm-6">
-        {{form.csrf_token}}
-        {{forms.text_field(form.brand_name, autofocus=True)}}
-        {{forms.email_field(form.feedback_email)}}
-        {{forms.textarea_field(form.announcement_html)}}
-        {{forms.select_field(form.announcement_type)}}
-        {{forms.number_field(form.k)}}
-        {{forms.number_field(form.elo)}}
-        {{forms.number_field(form.days)}}
-        {{forms.number_field(form.edit_days)}}
-        <div class="form-group">
-          <label class="control-label">Elo recalibration</label>
-          <p class="form-control-static">
-            # if config_db.elo_recalculate_status == 'done'
-              <span class="label label-success">Done</span> {{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC
-            # elif config_db.elo_recalculate_status == 'running'
-              <span class="label label-warning">Running</span> since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC
-            # else
-              <span class="label label-default">Not run yet</span>
-            # endif
-            <a href="{{url_for('admin')}}">Run it from Admin &gt; Actions</a>
+      <div class="col-md-6">
+        <section class="admin-card">
+          <header><h2><span class="fa fa-fw fa-line-chart"></span> Elo &amp; ranking</h2></header>
+          <div class="row">
+            <div class="col-xs-6">{{forms.number_field(form.k)}}</div>
+            <div class="col-xs-6">{{forms.number_field(form.elo)}}</div>
+            <div class="col-xs-6">{{forms.number_field(form.days)}}</div>
+            <div class="col-xs-6">{{forms.number_field(form.edit_days)}}</div>
+          </div>
+          <p class="help-block">
+            Changing K or the starting Elo only affects new calculations. Run the Elo recalibration from the
+            <a href="{{url_for('admin')}}">admin page</a> to apply it to every match.
+            Set the edit window to 0 so that only admins can fix matches.
           </p>
-        </div>
-      </fieldset>
-      <fieldset class="col-sm-6">
-        {{forms.checkbox_field(form.notify_on_new_user)}}
-        {{forms.checkbox_field(form.verify_email)}}
-        {{forms.checkbox_field(form.check_unique_email)}}
-        {{forms.checkbox_field(form.email_authentication)}}
-        {{forms.checkbox_field(form.anonymous_recaptcha)}}
-        <div class="panel-group">
-          # include 'admin/bit/security.html'
-          # include 'admin/bit/google_analytics_tracking_id.html'
-          # include 'admin/bit/recaptcha.html'
-        </div>
-      </fieldset>
-    </div>
-    <hr>
-    <div class="row">
-      <div class="col-md-6 col-md-offset-3">
-        <button type="submit" class="btn btn-primary btn-lg btn-block btn-loading" {{forms.data_loading_text()}}>
-          Update Config
-        </button>
+          <div class="admin-action">
+            <div class="what">
+              <strong>Elo recalibration</strong>
+              # if config_db.elo_recalculate_status == 'done'
+                <span class="admin-pill ok"><span class="fa fa-check"></span> Done</span>
+                <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+              # elif config_db.elo_recalculate_status == 'running'
+                <span class="admin-pill warn">Running</span>
+                <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+              # else
+                <span class="admin-pill">Not run yet</span>
+              # endif
+            </div>
+            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Admin &gt; Elo &amp; ranking</a>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <header><h2><span class="fa fa-fw fa-bullhorn"></span> Club &amp; announcement</h2></header>
+          {{forms.text_field(form.brand_name)}}
+          {{forms.email_field(form.feedback_email)}}
+          {{forms.textarea_field(form.announcement_html)}}
+          {{forms.select_field(form.announcement_type)}}
+          <p class="help-block">The announcement shows on top of every page while it has text. Leave it empty to hide it.</p>
+        </section>
       </div>
+
+      <div class="col-md-6">
+        <section class="admin-card">
+          <header><h2><span class="fa fa-fw fa-user-plus"></span> Sign-up &amp; email</h2></header>
+          {{forms.checkbox_field(form.notify_on_new_user)}}
+          {{forms.checkbox_field(form.verify_email)}}
+          {{forms.checkbox_field(form.check_unique_email)}}
+          {{forms.checkbox_field(form.email_authentication)}}
+          {{forms.checkbox_field(form.anonymous_recaptcha)}}
+        </section>
+
+        <section class="admin-card">
+          <header><h2><span class="fa fa-fw fa-shield"></span> Security, analytics &amp; reCAPTCHA</h2></header>
+          <div class="panel-group">
+            # include 'admin/bit/security.html'
+            # include 'admin/bit/google_analytics_tracking_id.html'
+            # include 'admin/bit/recaptcha.html'
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="admin-save">
+      <button type="submit" class="btn btn-primary btn-lg btn-loading" {{forms.data_loading_text()}}>
+        <span class="fa fa-check"></span> Save config
+      </button>
+      <a class="btn btn-link" href="{{url_for('admin')}}">Cancel</a>
     </div>
   </form>
 # endblock

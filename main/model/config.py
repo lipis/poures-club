@@ -33,6 +33,8 @@ class Config(model.Base, model.ConfigAuth):
   # One-time Elo recalibration (Admin > Actions)
   elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
+  # Last time the ranking was recalculated (daily cron or Admin > Run now)
+  rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
 
   @property
   def elo_recalculate_status(self):
