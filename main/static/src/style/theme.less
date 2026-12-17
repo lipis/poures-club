@@ -835,6 +835,37 @@ textarea.form-control {
   background-color: mix(@ui-clay, @ui-card, 6%);
 }
 
+// Long streaks on the player page: a small header above 7+ in a row ---------
+
+.table > tbody > tr.streak-head > td {
+  padding: 8px 12px;
+  border-top: 2px solid @ui-border;
+  font-size: 13px;
+  text-align: left;
+  .streak-icon {
+    margin-right: 4px;
+  }
+  .streak-meta {
+    margin-left: 6px;
+    color: @ui-muted;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.table > tbody > tr.streak-win > td {
+  background: @oc-teal-0;
+  border-top-color: @oc-teal-3;
+  strong {
+    color: @oc-teal-8;
+  }
+}
+.table > tbody > tr.streak-loss > td {
+  background: @oc-pink-0;
+  border-top-color: @oc-pink-3;
+  strong {
+    color: @oc-pink-8;
+  }
+}
+
 // Player page ---------------------------------------------------------------
 
 .player-view {
