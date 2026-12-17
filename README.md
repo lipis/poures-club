@@ -69,7 +69,8 @@ One-time Google Cloud setup (keyless, Workload Identity Federation):
     gcloud iam service-accounts create github-deploy --project=$PROJECT_ID
 
     for ROLE in appengine.appAdmin storage.admin cloudbuild.builds.editor \
-        artifactregistry.reader cloudscheduler.admin serviceusage.serviceUsageConsumer; do
+        artifactregistry.reader cloudscheduler.admin datastore.indexAdmin \
+        serviceusage.serviceUsageConsumer; do
       gcloud projects add-iam-policy-binding $PROJECT_ID \
         --member=serviceAccount:$SA --role=roles/$ROLE --condition=None
     done
