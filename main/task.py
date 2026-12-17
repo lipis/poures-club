@@ -217,23 +217,21 @@ def calculate_day(day, old_date=None):
     match_db.elo2_diff = elo2_diff
   ndb.put_multi(match_dbs)
 
-  # Elo entities get a stable id per day and player, so recalculating a day
-  # overwrites them instead of piling up duplicates.
-  elo_dbs = [
-    model.Elo(
-      id='%s:%s' % (day_db.key.id(), user_key.id()),
-      day_key=day_db.key,
-      user_key=user_key,
-      elo=start_elo,
-      elo_diff=elo_diff,
-    )
-    for user_key, (start_elo, elo_diff) in day_elos.items()
-  ]
-  keep_keys = set(elo_db.key for elo_db in elo_dbs)
-  stale_keys = [
-    key for key in model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
-    if key not in keep_keys
-  ]
+  # Reuse the Elo entity of each player on this day (and drop extras), so
+  # recalculating a day updates it in place instead of piling up duplicates.
+  existing_dbs = {}
+  stale_keys = []
+  for elo_db in model.Elo.query(model.Elo.day_key == day_db.key):
+    if elo_db.user_key in day_elos and elo_db.user_key not in existing_dbs:
+      existing_dbs[elo_db.user_key] = elo_db
+    else:
+      stale_keys.append(elo_db.key)
+  elo_dbs = []
+  for user_key, (start_elo, elo_diff) in day_elos.items():
+    elo_db = existing_dbs.get(user_key) or model.Elo(day_key=day_db.key, user_key=user_key)
+    elo_db.elo = start_elo
+    elo_db.elo_diff = elo_diff
+    elo_dbs.append(elo_db)
   ndb.delete_multi(stale_keys)
   ndb.put_multi(elo_dbs)
 
@@ -248,8 +246,9 @@ def get_or_create_day(day, day_dbs):
       duplicate_db.key.delete()
     return day_dbs[0]
   # get_or_insert runs in a transaction, so two tasks for the same date can't
-  # both create a Day.
-  return model.Day.get_or_insert(day.isoformat(), date=day)
+  # both create a Day. The id is the date as a number (20261217), which keeps
+  # the admin URLs (/admin/day/<int:day_id>/) working.
+  return model.Day.get_or_insert(int(day.strftime('%Y%m%d')), date=day)
 
 
 def calculate_next_day(day, final_elos=None):
