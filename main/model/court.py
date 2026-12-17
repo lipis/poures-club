@@ -50,6 +50,8 @@ class Court(model.Base):
   clay = ndb.IntegerProperty(default=0, verbose_name=u'Χώμα')
   grass = ndb.IntegerProperty(default=0, verbose_name=u'Γρασίδι')
   hard = ndb.IntegerProperty(default=0, verbose_name=u'Σκληρό')
+  # 'free', 'paid' or '' when nobody said.
+  fee = ndb.StringProperty(default='', choices=['', 'free', 'paid'], verbose_name=u'Χρέωση')
   comments = ndb.StringProperty(default='', verbose_name=u'Σχόλια')
 
   @classmethod
@@ -83,10 +85,6 @@ class Court(model.Base):
     """Google Maps turn-by-turn from where you are (opens the app on phones)."""
     return 'https://www.google.com/maps/dir/?api=1&destination=%s' % self._destination
 
-  @property
-  def apple_maps_url(self):
-    return 'https://maps.apple.com/?daddr=%s&q=%s' % (self._destination, quote(self.name or ''))
-
   FIELDS = {
     'name': fields.String,
     'address': fields.String,
@@ -97,6 +95,7 @@ class Court(model.Base):
     'clay': fields.Integer,
     'grass': fields.Integer,
     'hard': fields.Integer,
+    'fee': fields.String,
     'comments': fields.String,
   }
 

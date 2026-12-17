@@ -470,6 +470,7 @@ class AppTest(unittest.TestCase):
       'clay': '3',
       'hard': '',
       'grass': '',
+      'fee': 'free',
       'comments': 'Lights until 23:00',
     })
     self.assertEqual(response.status_code, 302)
@@ -478,6 +479,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(court_db.booking_url, 'https://book.example.com/pylaia')
     self.assertEqual(court_db.hard, 0)
     self.assertEqual(court_db.tel, '2310123456')
+    self.assertEqual(court_db.fee, 'free')
+
+    # The edit page opens for a court that has coordinates.
+    page = self.client.get('/courts/%d/update/' % court_db.key.id()).get_data(as_text=True)
+    self.assertIn('40.5872, 22.9881', page)
 
     # Bad coordinates are an error, not a silent drop.
     response = self.client.post('/courts/%d/update/' % court_db.key.id(), data={
@@ -490,6 +496,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('https://www.google.com/maps/dir/?api=1&amp;destination=40.5872,22.9881', page)
     self.assertIn('tel:2310123456', page)
     self.assertIn('https://book.example.com/pylaia', page)
+    self.assertIn('court-fee free', page)
+    self.assertNotIn('maps.apple.com', page)
     self.client.get('/lang/en/')
     page = self.client.get('/courts/').get_data(as_text=True)
     self.assertIn('Directions', page)
