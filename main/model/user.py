@@ -65,14 +65,10 @@ class User(model.Base):
   avatar_url = property(avatar_url_size)
 
   @property
-  def tel(self):
-    return re.sub(r'[^\d+]', '', self.phone or '')
-
-  @property
   def whatsapp_url(self):
     """wa.me link straight to a chat with this player (needs a full number)."""
     digits = re.sub(r'\D', '', util.phone_filter(self.phone or ''))
-    return 'https://wa.me/%s' % digits if len(digits) >= 8 else ''
+    return 'https://wa.me/%s' % digits if digits else ''
 
   @ndb.ComputedProperty
   def sets_total(self):
