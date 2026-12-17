@@ -71,6 +71,15 @@ class Match(model.Base):
 
     player2_db.put()
 
+  def _post_put_hook(self, future):
+    import match_cache
+    match_cache.invalidate()
+
+  @classmethod
+  def _post_delete_hook(cls, key, future):
+    import match_cache
+    match_cache.invalidate()
+
   @ndb.ComputedProperty
   def player1_result(self):
     return 'win' if self.player1_sets > self.player2_sets else 'loss' if self.player1_sets < self.player2_sets else 'draw'
