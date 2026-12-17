@@ -12,9 +12,22 @@ import model
 from main import app
 
 
-# The club itself is much older than the ranking: it started in the summer
-# of 2002.
-FOUNDED = 2002
+# Poures is much older than the tennis ranking: a group of friends from
+# Thessaloniki who have played together since 2001.
+FOUNDED = 2001
+
+# The founding members: (name, username of their player page or None).
+FOUNDERS = []
+
+# Every Poures club: (icon, name, detail). Names and details are Greek
+# source text with English in i18n.EN.
+CLUBS = [
+  (u'🎮', u'Warcraft III', u''),
+  (u'🏐', u'Beach volley', u''),
+  (u'🏀', u'3 on 3', u''),
+  (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games'),
+  (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo'),
+]
 
 
 @app.route('/history/')
@@ -46,6 +59,9 @@ def history():
     players=players,
     launched=launched.date() if launched else None,
     founded=FOUNDED,
+    founders=FOUNDERS,
+    clubs=CLUBS,
+    players_by_username={p.username: p for p in player_dbs},
     no1_days=no1_days,
     today=today,
   )

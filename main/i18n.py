@@ -287,8 +287,20 @@ EN = {
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
   'Η ιστορία μας': 'Our story',
-  'Το Poures Club ξεκίνησε το καλοκαίρι του 2002. Από το 2021 κρατάμε κάθε αγώνα.':
-    'Poures Club started in the summer of 2002. Since 2021 we keep every match.',
+  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2001. Το τένις είναι το πιο καινούριο μας club.':
+    'Poures is a group of friends from Thessaloniki who have played together since 2001. Tennis is our newest club.',
+  'Πώς ξεκίνησαν όλα': 'How it all started',
+  'Θεσσαλονίκη, 2001. Όλα ξεκίνησαν μέσα σε ένα internet café, την εποχή που η Blizzard έβγαζε το Warcraft III.':
+    'Thessaloniki, 2001. It all started inside an internet café, back when Blizzard was launching Warcraft III.',
+  'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.':
+    'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
+  'Οι ιδρυτές': 'The founders',
+  'Τα club μας': 'Our clubs',
+  'Πόκερ': 'Poker',
+  'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
+  'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
+  'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
+    'Since March 2021 we keep every tennis match, with an Elo ranking.',
   'αγώνες': 'matches',
   'σετ': 'sets',
   'μέρες τένις': 'days of tennis',
@@ -296,11 +308,6 @@ EN = {
   'τουρνουά': 'tournaments',
   'παίχτες': 'players',
   'Ρεκόρ': 'Records',
-  'Η αρχή': 'The beginning',
-  'Καλοκαίρι του 2002. Γεννιέται το Poures Club.':
-    'Summer of 2002. Poures Club is born.',
-  'Για χρόνια παίζαμε χωρίς να κρατάμε σκορ. Αυτά τα χρόνια ζουν μόνο στις ιστορίες μας.':
-    'For years we played without keeping score. Those years live on only in our stories.',
   'Το {year} μέχρι σήμερα': '{year} so far',
   'Η χρονιά του {year}': 'The year {year}',
   'Βαθμολογία στο τέλος της χρονιάς': 'Ranking at the end of the year',
