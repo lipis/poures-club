@@ -342,6 +342,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
 
+  def test_whatsapp_link_only_for_players_on_other_pages(self):
+    self.bob.phone = '6912 345 678'
+    self.bob.put()
+    self.assertEqual(self.bob.whatsapp_url, 'https://wa.me/306912345678')
+    self.login(self.alice)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('https://wa.me/306912345678', page)
+    self.login(self.bob)
+    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
+    self.alice.permissions = []
+    self.alice.put()
+    self.login(self.alice)
+    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
+
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.login(self.admin)

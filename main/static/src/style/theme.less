@@ -783,9 +783,21 @@ textarea.form-control {
       box-shadow: @ui-shadow;
     }
   }
-  .player-call {
-    display: block;
+  .player-contact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     margin-top: 10px;
+  }
+  .player-whatsapp {
+    color: #fff;
+    background: @oc-green-7;
+    border-color: @oc-green-7;
+    &:hover, &:focus {
+      color: #fff;
+      background: @oc-green-8;
+      border-color: @oc-green-8;
+    }
   }
   .player-stats {
     flex: 1;
