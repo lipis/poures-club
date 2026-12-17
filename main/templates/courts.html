@@ -1,73 +1,181 @@
 # extends 'base.html'
-# import 'macro/utils.html' as utils
 
+# set surface_labels = {'clay': _('Χώμα'), 'hard': _('Σκληρό'), 'grass': _('Γρασίδι')}
+# set has_location = court_dbs|selectattr('location')|list|length > 0
 
 # block content
-  <div class="row">
-    <div class="col-md-8 col-md-offset-2 courts">
-      # if court_dbs
-        <table class="table table-bordered table-striped">
-          <thead>
-            <tr>
-              <th class="col-xs-10">{{_('Γήπεδο')}}</th>
-              <th class="col-xs-1">{{_('Τηλ')}}</th>
-              <th class="col-xs-1">{{_('Χάρτης')}}</th>
-            </tr>
-          </thead>
-          <tbody>
-            # for court_db in court_dbs
-              <tr>
-                <td>
-                  # if current_user.admin
-                    <span class="court-edit">
-                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">{{_('Διόρθωση')}}</a>
-                    </span>
-                  # endif
-                  <div class="court-name">{{court_db.name}}</div>
-                  # if court_db.hard
-                    <span class="court-type hard-text" title="Hard"><span class="fa fa-circle"></span> {{court_db.hard}}</span>
-                  # endif
-                  # if court_db.clay
-                    <span class="court-type clay-text" title="Clay"><span class="fa fa-circle"></span> {{court_db.clay}}</span>
-                  # endif
-                  # if court_db.grass
-                    <span class="court-type grass-text" title="Grass"><span class="fa fa-circle"></span> {{court_db.grass}}</span>
-                  # endif
-                  <span class="court-comment">{{court_db.comments}}</span>
-                </td>
-                <td class="text-center">
-                  # if court_db.phone
-                    <a href="tel:{{court_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
-                  # else
-                    &mdash;
-                  # endif
-                </td>
-                <td class="text-center"><a href="{{court_db.google_maps_link}}" target="_map"><span class="fa fa-2x fa-globe"></span></a></td>
-              </tr>
-            # endfor
-            # if current_user.admin
-              <tr>
-                <td class="text-center" colspan="3">
-                  <a href="{{url_for('court_update')}}">{{_('Βαλε νέο γήπεδο')}}</a>
-                </td>
-              </tr>
+  <div class="courts-page">
+    <div class="courts-head">
+      <div>
+        <h1>{{_('Γήπεδα')}}</h1>
+        # if court_dbs
+          <p class="courts-lead">
+            {{court_dbs|length}} {{plural(court_dbs|length, 'γήπεδο', 'γήπεδα')}}
+            # if total_matches
+              · {{total_matches|num}} {{plural(total_matches, 'αγώνας', 'αγώνες')}} {{_('εδώ')}}
             # endif
-          </tbody>
-        </table>
-      # else
-        <p class="lead text-center">
-          {{_('Δεν υπάρχουν γήπεδα.')}}<br>
-        </p>
-        # if current_user.admin
-          <p class="lead text-center">
-            <a class="btn btn-primary" href="{{url_for('court_update')}}">{{_('Βαλε νέο γήπεδο')}}</a>
-          </p>
-        # elif current_user.id > 0
-          <p class="lead text-center text-muted">
-            {{_('Ρώτα τον admin για να βάλει μερικά.')}}
           </p>
         # endif
-      # endif
+      </div>
+      <div class="courts-head-actions">
+        # if has_location
+          <button type="button" class="btn btn-default courts-near" data-courts-near hidden>
+            <span class="fa fa-location-arrow"></span> <span data-near-label>{{_('Κοντινότερα')}}</span>
+          </button>
+        # endif
+        # if current_user.admin
+          <a class="btn btn-primary" href="{{url_for('court_update')}}"><span class="fa fa-plus"></span> {{_('Προσθήκη γηπέδου')}}</a>
+        # endif
+      </div>
     </div>
+
+    # if court_dbs
+      <div class="courts-grid" data-courts>
+        # for court_db in court_dbs
+          # set s = stats[court_db.key.id()]
+          <article class="court-card"
+            # if court_db.location
+              data-lat="{{court_db.location.lat}}" data-lng="{{court_db.location.lon}}"
+            # endif
+            >
+            <div class="court-card-top">
+              <a class="court-pin" href="{{court_db.google_maps_link}}" target="_blank" rel="noopener" title="{{_('Δες το στον χάρτη')}}">
+                <span class="fa fa-map-marker"></span>
+              </a>
+              <div class="court-title">
+                <h2><a href="{{court_db.google_maps_link}}" target="_blank" rel="noopener">{{court_db.name}}</a></h2>
+                # if court_db.address
+                  <div class="court-address">{{court_db.address}}</div>
+                # endif
+              </div>
+              <span class="court-distance" data-distance hidden></span>
+              # if current_user.admin
+                <a class="court-edit" href="{{url_for('court_update', court_id=court_db.key.id())}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}"><span class="fa fa-pencil"></span></a>
+              # endif
+            </div>
+
+            # if court_db.surfaces
+              <div class="court-surfaces">
+                # for surface, count in court_db.surfaces
+                  <span class="court-surface {{surface}}"><b>{{count}}</b> {{surface_labels[surface]}}</span>
+                # endfor
+              </div>
+            # endif
+
+            # if court_db.comments
+              <p class="court-comment">{{court_db.comments}}</p>
+            # endif
+
+            # if s.matches
+              <div class="court-stats">
+                <div><b>{{s.matches|num}}</b><span>{{plural(s.matches, 'αγώνας', 'αγώνες')}}</span></div>
+                # if current_user.id > 0
+                  <div><b>{{s.mine|num}}</b><span>{{_('δικοί σου')}}</span></div>
+                # else
+                  <div><b>{{s.players|num}}</b><span>{{plural(s.players, 'παίχτης', 'παίχτες')}}</span></div>
+                # endif
+                <div><b>{{s.last|date_text('short')}}</b><span>{{_('τελευταίος')}}</span></div>
+              </div>
+            # else
+              <p class="court-stats-empty">{{_('Δεν έχει καταγραφεί αγώνας εδώ ακόμα.')}}</p>
+            # endif
+
+            <div class="court-actions">
+              <a class="court-btn court-btn-primary" href="{{court_db.directions_url}}" target="_blank" rel="noopener">
+                <span class="fa fa-location-arrow"></span> {{_('Οδηγίες')}}
+              </a>
+              <a class="court-btn" href="{{court_db.apple_maps_url}}" target="_blank" rel="noopener" title="Apple Maps">
+                <span class="fa fa-apple"></span> <span class="court-btn-text">Apple Maps</span>
+              </a>
+              # if court_db.tel
+                <a class="court-btn" href="tel:{{court_db.tel}}" title="{{court_db.phone}}">
+                  <span class="fa fa-phone"></span> {{_('Κλήση')}}
+                </a>
+              # endif
+              # if court_db.booking_url
+                <a class="court-btn" href="{{court_db.booking_url}}" target="_blank" rel="noopener">
+                  <span class="fa fa-calendar-check-o"></span> {{_('Κράτηση')}}
+                </a>
+              # endif
+            </div>
+          </article>
+        # endfor
+      </div>
+    # else
+      <div class="courts-empty">
+        <span class="fa fa-map-marker"></span>
+        <p class="lead">{{_('Δεν υπάρχουν γήπεδα.')}}</p>
+        # if current_user.admin
+          <a class="btn btn-primary" href="{{url_for('court_update')}}">{{_('Βαλε νέο γήπεδο')}}</a>
+        # elif current_user.id > 0
+          <p class="text-muted">{{_('Ρώτα τον admin για να βάλει μερικά.')}}</p>
+        # endif
+      </div>
+    # endif
   </div>
+# endblock
+
+# block scripts
+# if has_location
+<script>
+(function () {
+  var grid = document.querySelector('[data-courts]');
+  var button = document.querySelector('[data-courts-near]');
+  if (!grid || !button || !navigator.geolocation) return;
+  var KEY = 'courts-near';
+  var lang = document.documentElement.lang || 'el';
+  button.hidden = false;
+
+  function km(lat1, lng1, lat2, lng2) {
+    var r = Math.PI / 180;
+    var a = Math.pow(Math.sin((lat2 - lat1) * r / 2), 2) +
+      Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.pow(Math.sin((lng2 - lng1) * r / 2), 2);
+    return 12742 * Math.asin(Math.sqrt(a));
+  }
+
+  function label(d) {
+    if (d < 1) return Math.round(d * 1000).toLocaleString(lang) + ' m';
+    return d.toLocaleString(lang, {maximumFractionDigits: d < 10 ? 1 : 0}) + ' km';
+  }
+
+  function sort(position) {
+    var lat = position.coords.latitude, lng = position.coords.longitude;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.court-card'));
+    cards.forEach(function (card) {
+      var tag = card.querySelector('[data-distance]');
+      if (card.dataset.lat) {
+        card._d = km(lat, lng, +card.dataset.lat, +card.dataset.lng);
+        tag.textContent = label(card._d);
+        tag.hidden = false;
+      } else {
+        card._d = Infinity;
+      }
+    });
+    cards.sort(function (a, b) { return a._d - b._d; }).forEach(function (card) { grid.appendChild(card); });
+    button.classList.add('active');
+    button.disabled = false;
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  }
+
+  function locate() {
+    button.disabled = true;
+    navigator.geolocation.getCurrentPosition(sort, function () {
+      button.disabled = false;
+      try { localStorage.removeItem(KEY); } catch (e) {}
+    }, {maximumAge: 300000, timeout: 10000});
+  }
+
+  button.addEventListener('click', locate);
+
+  // Sorted last time and the browser still allows it: sort again, no prompt.
+  var wanted = false;
+  try { wanted = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (wanted && navigator.permissions) {
+    navigator.permissions.query({name: 'geolocation'}).then(function (p) {
+      if (p.state === 'granted') locate();
+    }).catch(function () {});
+  }
+})();
+</script>
+# endif
 # endblock
