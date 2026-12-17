@@ -1,38 +1,118 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
-# import 'macro/utils.html' as utils
+
+# macro player_picker(field)
+  <div class="pick-players {{'has-error' if field.errors}}" data-field="{{field.name}}">
+    # for player in player_choices
+      <label class="pick-player {{'inactive' if not player.active}}" title="{{player.name}}">
+        <input type="radio" name="{{field.name}}" value="{{player.key}}" {{'checked' if field.data == player.key}}>
+        <img src="{{player.avatar}}" alt="">
+        <span class="nick">{{player.nickname}}</span>
+        # if player.rank
+          <span class="rank">#{{player.rank}}</span>
+        # endif
+      </label>
+    # endfor
+    # if player_choices|selectattr('active', 'false')|list
+      <button type="button" class="pick-more">Όλοι…</button>
+    # endif
+  </div>
+  # for error in field.errors
+    <p class="help-block text-danger">{{error}}</p>
+  # endfor
+# endmacro
 
 # block content
+  # set yesterday = today.fromordinal(today.toordinal() - 1)
   <div class="row">
-    <div class="col-sm-8 col-sm-offset-2">
-      <form method="POST" action="." novalidate>
+    <div class="col-sm-10 col-sm-offset-1 col-md-8 col-md-offset-2">
+      <form method="POST" action="." novalidate class="log-match" id="log-match">
         {{form.csrf_token}}
-        {{forms.date_field(form.date, autofocus=True)}}
-        <div class="row">
-          <div class="col-xs-6">
-            {{forms.select_field(form.player1_key)}}
+
+        <div class="log-card">
+          <div class="log-step">
+            <div class="log-label">Πότε;</div>
+            <div class="log-dates">
+              <button type="button" class="chip" data-date="{{today.isoformat()}}">Σήμερα</button>
+              <button type="button" class="chip" data-date="{{yesterday.isoformat()}}">Χθες</button>
+              <input class="form-control log-date-input" type="date" name="date" max="{{today.isoformat()}}"
+                value="{{form.date.data.strftime('%Y-%m-%d') if form.date.data else today.isoformat()}}">
+            </div>
+            # for error in form.date.errors
+              <p class="help-block text-danger">{{error}}</p>
+            # endfor
           </div>
-          <div class="col-xs-6">
-            {{forms.select_field(form.player2_key)}}
+
+          <div class="log-versus">
+            <div class="log-step">
+              <div class="log-label">Παίχτης 1</div>
+              {{player_picker(form.player1_key)}}
+            </div>
+            <div class="log-step">
+              <div class="log-label">Παίχτης 2</div>
+              {{player_picker(form.player2_key)}}
+            </div>
           </div>
+
+          <div class="log-step">
+            <div class="log-label">Σετ</div>
+            <div class="log-score">
+              <div class="stepper" data-target="player1_sets">
+                <span class="who" data-who="player1_key">Παίχτης 1</span>
+                <div class="stepper-row">
+                  <button type="button" class="step" data-step="-1" aria-label="Λιγότερα">−</button>
+                  <input type="number" inputmode="numeric" min="0" max="9" name="player1_sets" value="{{form.player1_sets.data or 0}}">
+                  <button type="button" class="step" data-step="1" aria-label="Περισσότερα">+</button>
+                </div>
+              </div>
+              <div class="score-dash">–</div>
+              <div class="stepper" data-target="player2_sets">
+                <span class="who" data-who="player2_key">Παίχτης 2</span>
+                <div class="stepper-row">
+                  <button type="button" class="step" data-step="-1" aria-label="Λιγότερα">−</button>
+                  <input type="number" inputmode="numeric" min="0" max="9" name="player2_sets" value="{{form.player2_sets.data or 0}}">
+                  <button type="button" class="step" data-step="1" aria-label="Περισσότερα">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="log-quick">
+              # for a, b in [(2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]
+                <button type="button" class="chip" data-score="{{a}}-{{b}}">{{a}}–{{b}}</button>
+              # endfor
+            </div>
+            # for error in form.player1_sets.errors + form.player2_sets.errors
+              <p class="help-block text-danger">{{error}}</p>
+            # endfor
+          </div>
+
+          <div class="log-step">
+            <div class="log-label">Επιφάνεια</div>
+            <div class="log-surface">
+              # for value, label in [('hard', 'Σκληρό'), ('clay', 'Χώμα')]
+                <label class="seg {{value}}">
+                  <input type="radio" name="surface" value="{{value}}" {{'checked' if (form.surface.data or 'hard') == value}}>
+                  <span>{{label}}</span>
+                </label>
+              # endfor
+            </div>
+          </div>
+
+          <details class="log-comments" {{'open' if form.comments.data}}>
+            <summary>Σχόλιο (προαιρετικό)</summary>
+            <textarea class="form-control" name="comments" rows="2" maxlength="500">{{form.comments.data or ''}}</textarea>
+          </details>
         </div>
-        <div class="row">
-          <div class="col-xs-6">
-            {{forms.number_field(form.player1_sets)}}
-          </div>
-          <div class="col-xs-6">
-            {{forms.number_field(form.player2_sets)}}
-          </div>
+
+        <div class="log-submit">
+          <div class="log-summary" id="log-summary"></div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block btn-loading" {{forms.data_loading_text()}}>
+            # if match_db.key
+              Αποθήκευση
+            # else
+              Καταγραφή αγώνα
+            # endif
+          </button>
         </div>
-        {{forms.text_field(form.surface)}}
-        {{forms.textarea_field(form.comments, rows=2)}}
-        <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
-          # if match_db.key
-            Αποθήκευση
-          # else
-            Καταγραφή αγώνα
-          # endif
-        </button>
       </form>
       # if match_db.key
         <form class="match-delete" action="{{url_for('match_delete', match_id=match_db.key.id())}}" method="POST">
@@ -41,4 +121,84 @@
       # endif
     </div>
   </div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  var form = document.getElementById('log-match');
+  if (!form) return;
+  var dateInput = form.querySelector('input[name=date]');
+  var summary = document.getElementById('log-summary');
+
+  function checked(name) { return form.querySelector('input[name=' + name + ']:checked'); }
+  function nick(name) {
+    var c = checked(name);
+    return c ? c.parentNode.querySelector('.nick').textContent : null;
+  }
+
+  // Date chips
+  function syncDates() {
+    form.querySelectorAll('[data-date]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-date') === dateInput.value);
+    });
+  }
+  form.querySelectorAll('[data-date]').forEach(function (b) {
+    b.addEventListener('click', function () { dateInput.value = b.getAttribute('data-date'); update(); });
+  });
+
+  // Players: one player can't be on both sides.
+  form.querySelectorAll('.pick-more').forEach(function (b) {
+    b.addEventListener('click', function () { b.parentNode.classList.add('show-all'); b.remove(); });
+  });
+  form.querySelectorAll('.pick-players').forEach(function (box) {
+    var c = box.querySelector('input:checked');
+    if (c && c.parentNode.classList.contains('inactive')) box.classList.add('show-all');
+  });
+
+  // Score
+  form.querySelectorAll('.stepper .step').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = b.parentNode.querySelector('input');
+      input.value = Math.max(0, Math.min(9, (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
+      update();
+    });
+  });
+  form.querySelectorAll('[data-score]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = b.getAttribute('data-score').split('-');
+      form.querySelector('input[name=player1_sets]').value = s[0];
+      form.querySelector('input[name=player2_sets]').value = s[1];
+      update();
+    });
+  });
+
+  function update() {
+    syncDates();
+    var p1 = checked('player1_key'), p2 = checked('player2_key');
+    ['player1_key', 'player2_key'].forEach(function (name) {
+      var other = checked(name === 'player1_key' ? 'player2_key' : 'player1_key');
+      form.querySelectorAll('input[name=' + name + ']').forEach(function (r) {
+        r.parentNode.classList.toggle('taken', !!other && other.value === r.value);
+      });
+      form.querySelectorAll('[data-who=' + name + ']').forEach(function (w) { w.textContent = nick(name) || (name === 'player1_key' ? 'Παίχτης 1' : 'Παίχτης 2'); });
+    });
+    var s1 = form.querySelector('input[name=player1_sets]').value || 0;
+    var s2 = form.querySelector('input[name=player2_sets]').value || 0;
+    form.querySelectorAll('[data-score]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-score') === s1 + '-' + s2);
+    });
+    var surface = checked('surface');
+    var ok = p1 && p2 && p1.value !== p2.value && !(s1 == 0 && s2 == 0);
+    summary.innerHTML = p1 && p2
+      ? '<strong>' + nick('player1_key') + '</strong> ' + s1 + '–' + s2 + ' <strong>' + nick('player2_key') + '</strong>' +
+        (surface ? ' · ' + surface.parentNode.textContent.trim() : '')
+      : 'Διάλεξε δύο παίχτες';
+    form.querySelector('button[type=submit]').disabled = !ok;
+  }
+  form.addEventListener('change', update);
+  form.addEventListener('input', update);
+  update();
+})();
+</script>
 # endblock
