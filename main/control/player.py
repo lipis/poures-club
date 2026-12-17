@@ -114,6 +114,11 @@ def player_profile(username):
     progress_module.chart_players(), user_db)
 
   badges, my_stats = player_achievements(user_db)
+  ranked_count = model.User.query(ndb.AND(
+    model.User.permissions == 'player',
+    model.User.rank < config.MAX_PLAYERS,
+    model.User.rank > 0,
+  )).count()
   streaks = streak_headers(user_db, match_dbs)
 
   return flask.render_template(
@@ -125,6 +130,7 @@ def player_profile(username):
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,
+    ranked_count=ranked_count,
     recent_players=recent_players,
     badges=badges,
     my_stats=my_stats,
