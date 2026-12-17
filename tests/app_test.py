@@ -333,6 +333,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μεγαλύτερη νίκη', page)
     self.assertEqual(page.count('<span class="h2h-form-tile'), 4)
     self.assertIn('Ανά χρονιά', page)
+    self.assertIn('data-h2h-pick', page)
+    self.assertIn('href="/bob/alice/"', page)  # swap
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('class="score-h2h" href="/alice/bob/"', home)
+    self.assertIn('class="gap-h2h" href="/', home)
+    self.assertIn('data-href="/alice/bob/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/h2h/?p1=bob&p2=alice').headers['Location'].endswith('/bob/alice/'))
+    self.assertTrue(self.client.get('/h2h/').headers['Location'].endswith('/alice/bob/'))
     never = self.client.get('/alice/carol/').get_data(as_text=True)
     self.assertNotIn('Τρέχον σερί', never)
 
