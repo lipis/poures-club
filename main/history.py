@@ -33,7 +33,8 @@ def _new_year(year):
 
 
 def history(rows, today, active_days):
-  """dict(years=[...] oldest first, records={...}, totals={...})."""
+  """dict(years=[...] newest first, each with its events newest first,
+  records={...}, totals={...})."""
   years = {}
   first_seen = {}
   elos = {}  # player -> Elo after their last match day
@@ -133,7 +134,7 @@ def history(rows, today, active_days):
     y['most_matches'] = max(played, key=lambda p: played[p]) if played else None
     y['most_matches_value'] = played[y['most_matches']] if played else 0
     y['players'] = len(played)
-    y['events'].sort(key=lambda e: (e['date'], EVENT_ORDER[e['kind']]))
+    y['events'].sort(key=lambda e: (-e['date'].toordinal(), EVENT_ORDER[e['kind']]))
     result.append(y)
 
   rivalry = None
@@ -158,7 +159,7 @@ def history(rows, today, active_days):
     'longest': max([y['longest'] for y in result if y['longest']], key=lambda r: r['value'], default=None),
     'upset': max([y['upset'] for y in result if y['upset']], key=lambda r: r['value'], default=None),
   }
-  return {'years': result, 'totals': totals, 'records': records}
+  return {'years': result[::-1], 'totals': totals, 'records': records}
 
 
 EVENT_ORDER = {
