@@ -6,7 +6,7 @@ import wtforms
 
 import auth
 import util
-import versions
+from control import versions
 
 from main import app
 
@@ -34,50 +34,50 @@ TESTS = [
 class TestForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     'Text',
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
     description='This is a very important field',
   )
-  number = wtforms.IntegerField('Integer', [wtforms.validators.optional()])
+  number = wtforms.IntegerField('Integer', [wtforms.validators.Optional()])
   email = wtforms.StringField(
     'Email',
-    [wtforms.validators.optional(), wtforms.validators.email()],
+    [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
-  date = wtforms.DateField('Date', [wtforms.validators.optional()])
+  date = wtforms.DateField('Date', [wtforms.validators.Optional()])
   textarea = wtforms.TextAreaField('Textarea')
   boolean = wtforms.BooleanField(
     'Render it as Markdown',
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   password = wtforms.PasswordField(
     'Password',
-    [wtforms.validators.optional(), wtforms.validators.length(min=6)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(min=6)],
   )
   password_visible = wtforms.StringField(
     'Password visible',
-    [wtforms.validators.optional(), wtforms.validators.length(min=6)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(min=6)],
     description='Visible passwords for the win!'
   )
-  prefix = wtforms.StringField('Prefix', [wtforms.validators.optional()])
-  suffix = wtforms.StringField('Suffix', [wtforms.validators.required()])
-  both = wtforms.IntegerField('Both', [wtforms.validators.required()])
+  prefix = wtforms.StringField('Prefix', [wtforms.validators.Optional()])
+  suffix = wtforms.StringField('Suffix', [wtforms.validators.DataRequired()])
+  both = wtforms.IntegerField('Both', [wtforms.validators.DataRequired()])
   select = wtforms.SelectField(
     'Language',
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
     choices=[(s, s.title()) for s in ['english', 'greek', 'spanish']]
   )
   checkboxes = wtforms.SelectMultipleField(
     'User permissions',
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[(c, c.title()) for c in ['admin', 'moderator', 'slave']]
   )
   radios = wtforms.SelectField(
     'Choose your weapon',
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
     choices=[(r, r.title()) for r in ['gun', 'knife', 'chainsaw', 'sword']]
   )
-  public = wtforms.StringField('Public Key', [wtforms.validators.optional()])
-  private = wtforms.StringField('Private Key', [wtforms.validators.optional()])
+  public = wtforms.StringField('Public Key', [wtforms.validators.Optional()])
+  private = wtforms.StringField('Private Key', [wtforms.validators.Optional()])
   recaptcha = flask_wtf.RecaptchaField()
 
 

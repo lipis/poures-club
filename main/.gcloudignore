@@ -1,0 +1,15 @@
+# Files gcloud app deploy leaves out (replaces skip_files of the 2.7 runtime).
+.gcloudignore
+*.pyc
+__pycache__/
+*~
+*.bak
+lib/
+libdev/
+static/dev/
+static/ext/**/*.coffee
+static/ext/**/*.css
+static/ext/**/*.js
+static/ext/**/*.less
+static/ext/**/*.json
+static/src/

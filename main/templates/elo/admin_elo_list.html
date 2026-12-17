@@ -27,7 +27,7 @@
       </thead>
       <tbody>
         # for elo_db in elo_dbs
-          <tr class="row-link" id="{{elo_db.key.urlsafe()}}" data-href="{{url_for('admin_elo_update', elo_id=elo_db.key.id())}}">
+          <tr class="row-link" id="{{elo_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_elo_update', elo_id=elo_db.key.id())}}">
             <td>{{elo_db.day_key}}</td>
             <td>{{elo_db.user_key.get().name if elo_db.user_key else ''}}</td>
             <td class="text-right">{{elo_db.elo}}</td>

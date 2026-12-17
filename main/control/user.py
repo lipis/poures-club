@@ -3,8 +3,6 @@
 import copy
 
 from google.appengine.ext import ndb
-from webargs import fields as wf
-from webargs.flaskparser import parser
 import flask
 import flask_login
 import flask_wtf
@@ -26,15 +24,11 @@ from main import app
 @app.route('/admin/user/')
 @auth.admin_required
 def user_list():
-  args = parser.parse({
-    'email': wf.Str(missing=None),
-    'permissions': wf.DelimitedList(wf.Str(), delimiter=',', missing=[]),
-  })
   user_dbs, cursors = model.User.get_dbs(
-    email=args['email'], prev_cursor=True,
+    email=util.param('email'), prev_cursor=True,
   )
   permissions = list(UserUpdateForm._permission_choices)
-  permissions += args['permissions']
+  permissions += util.param('permissions', list)
   return flask.render_template(
     'user/user_list.html',
     html_class='user-list',
@@ -53,25 +47,25 @@ def user_list():
 class UserUpdateForm(flask_wtf.FlaskForm):
   username = wtforms.StringField(
     model.User.username._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(min=2)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
   )
   name = wtforms.StringField(
     model.User.name._verbose_name,
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   nickname = wtforms.StringField(
     model.User.nickname._verbose_name,
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.email()],
+    [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
     model.User.phone._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
     filters=[util.phone_filter],
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
@@ -131,7 +125,7 @@ def user_update(user_id=0):
     html_class='user-update',
     form=form,
     user_db=user_db,
-    api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe()) if user_db.key else ''
+    api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode()) if user_db.key else ''
   )
 
 
@@ -158,7 +152,7 @@ def user_verify(token):
 class UserForgotForm(flask_wtf.FlaskForm):
   email = wtforms.StringField(
     'Email',
-    [wtforms.validators.required(), wtforms.validators.email()],
+    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   recaptcha = flask_wtf.RecaptchaField()
@@ -207,7 +201,7 @@ def user_forgot(token=None):
 class UserResetForm(flask_wtf.FlaskForm):
   new_password = wtforms.StringField(
     'New Password',
-    [wtforms.validators.required(), wtforms.validators.length(min=6)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)],
   )
 
 
@@ -247,11 +241,11 @@ def user_reset(token=None):
 class UserActivateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   password = wtforms.StringField(
     'Password',
-    [wtforms.validators.required(), wtforms.validators.length(min=6)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)],
   )
 
 
@@ -288,16 +282,16 @@ def user_activate(token):
 # User Merge
 ###############################################################################
 class UserMergeForm(flask_wtf.FlaskForm):
-  user_key = wtforms.StringField('User Key', [wtforms.validators.required()])
-  user_keys = wtforms.StringField('User Keys', [wtforms.validators.required()])
-  username = wtforms.StringField('Username', [wtforms.validators.optional()])
+  user_key = wtforms.StringField('User Key', [wtforms.validators.DataRequired()])
+  user_keys = wtforms.StringField('User Keys', [wtforms.validators.DataRequired()])
+  username = wtforms.StringField('Username', [wtforms.validators.Optional()])
   name = wtforms.StringField(
     'Name (merged)',
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     'Email (merged)',
-    [wtforms.validators.optional(), wtforms.validators.email()],
+    [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
 
@@ -305,12 +299,10 @@ class UserMergeForm(flask_wtf.FlaskForm):
 @app.route('/admin/user/merge/', methods=['GET', 'POST'])
 @auth.admin_required
 def user_merge():
-  args = parser.parse({
-    'user_key': wf.Str(missing=None),
-    'user_keys': wf.DelimitedList(wf.Str(), delimiter=',', required=True),
-  })
-
-  user_db_keys = [ndb.Key(urlsafe=k) for k in args['user_keys']]
+  user_keys = util.param('user_keys', list)
+  if not user_keys:
+    flask.abort(422)
+  user_db_keys = [ndb.Key(urlsafe=k) for k in user_keys]
   user_dbs = ndb.get_multi(user_db_keys)
   if len(user_dbs) < 2:
     flask.abort(400)
@@ -326,7 +318,7 @@ def user_merge():
     permissions.extend(user_db.permissions)
     is_admin = is_admin or user_db.admin
     is_active = is_active or user_db.active
-    if user_db.key.urlsafe() == args['user_key']:
+    if user_db.key.urlsafe().decode() == util.param('user_key'):
       merged_user_db = user_db
 
   auth_ids = sorted(list(set(auth_ids)))
@@ -337,8 +329,8 @@ def user_merge():
   merged_user_db.verified = False
 
   form_obj = copy.deepcopy(merged_user_db)
-  form_obj.user_key = merged_user_db.key.urlsafe()
-  form_obj.user_keys = ','.join(args['user_keys'])
+  form_obj.user_key = merged_user_db.key.urlsafe().decode()
+  form_obj.user_keys = ','.join(user_keys)
 
   form = UserMergeForm(obj=form_obj)
   if form.validate_on_submit():

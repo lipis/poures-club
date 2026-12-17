@@ -16,8 +16,8 @@ bitbucket_config = dict(
   access_token_url='https://bitbucket.org/site/oauth2/access_token',
   api_base_url='https://api.bitbucket.org/2.0/',
   authorize_url='https://bitbucket.org/site/oauth2/authorize',
-  client_id=config.CONFIG_DB.bitbucket_key,
-  client_secret=config.CONFIG_DB.bitbucket_secret,
+  client_id=lambda: config.CONFIG_DB.bitbucket_key,
+  client_secret=lambda: config.CONFIG_DB.bitbucket_secret,
   client_kwargs={'scope': 'email'},
 )
 

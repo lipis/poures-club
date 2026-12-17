@@ -3,8 +3,6 @@
 import copy
 
 from google.appengine.ext import ndb
-from webargs import fields as wf
-from webargs.flaskparser import parser
 import flask
 import flask_login
 import flask_wtf

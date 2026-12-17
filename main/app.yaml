@@ -1,29 +1,14 @@
+# Python 3 runtime with the App Engine bundled services (ndb, deferred, mail,
+# users), so the Python 2.7 code and data keep working as they were.
+# The Python 2.7 setup is kept in legacy/python27/ for reference.
 service: default
 instance_class: F1
-runtime: python27
-api_version: 1
-threadsafe: true
-
-builtins:
-  - appstats: on
-  - deferred: on
-  - remote_api: on
+runtime: python312
+app_engine_apis: true
+entrypoint: gunicorn -b :$PORT -w 1 --threads 8 --timeout 0 main:app
 
 inbound_services:
   - warmup
-
-libraries:
-  - name: setuptools
-    version: latest
-
-  - name: ssl
-    version: latest
-
-  - name: pycrypto
-    version: latest
-
-error_handlers:
-  - file: templates/error_static.html
 
 handlers:
   - url: /favicon.ico
@@ -55,29 +40,6 @@ handlers:
     expiration: '365d'
 
   - url: /.*
-    script: main.app
+    script: auto
     secure: always
     redirect_http_response_code: 301
-
-skip_files:
-  - ^(.*/)?#.*#
-  - ^(.*/)?.*/RCS/.*
-  - ^(.*/)?.*\.bak$
-  - ^(.*/)?.*\.py[co]
-  - ^(.*/)?.*~
-  - ^(.*/)?Icon\r
-  - ^(.*/)?\..*
-  - ^(.*/)?app\.yaml
-  - ^(.*/)?app\.yml
-  - ^(.*/)?index\.yaml
-  - ^(.*/)?index\.yml
-  - ^lib/.*-info/
-  - ^lib-dev/
-  - ^requirements-dev.txt
-  - ^static/dev/.*
-  - ^static/ext/.*\.coffee
-  - ^static/ext/.*\.css
-  - ^static/ext/.*\.js
-  - ^static/ext/.*\.less
-  - ^static/ext/.*\.json
-  - ^static/src/.*

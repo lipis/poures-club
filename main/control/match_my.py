@@ -37,34 +37,34 @@ def can_change_match(match_db):
 class MatchUpdateForm(flask_wtf.FlaskForm):
   date = wtforms.DateField(
     model.Match.date._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
   )
   player1_key = wtforms.SelectField(
     model.Match.player1_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   player2_key = wtforms.SelectField(
     model.Match.player2_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   surface = wtforms.SelectField(
     model.Match.surface._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[(c, c.title()) for c in model.Match.surface._choices],
   )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   player2_sets = wtforms.IntegerField(
     model.Match.player2_sets._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   comments = wtforms.TextAreaField(
     model.Match.comments._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
 
@@ -93,11 +93,11 @@ def match_submit(match_id=0):
   form = MatchUpdateForm(obj=match_db)
 
   user_dbs, user_cursor = model.User.get_dbs(limit=-1, permissions='player')
-  form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
-  form.player2_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
+  form.player1_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
+  form.player2_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.player1_key.data = match_db.player1_key.urlsafe() if match_db.player1_key else None
-    form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
+    form.player1_key.data = match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
+    form.player2_key.data = match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
 
   if form.validate_on_submit():
     if form.date.data > date.today():

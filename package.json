@@ -1,9 +1,15 @@
 {
   "author": "Panayiotis Lipiridis <lipiridis@gmail.com>",
+  "dependencies": {
+    "bootstrap": "3.4.1",
+    "bootswatch": "3.4.1",
+    "font-awesome": "4.7.0",
+    "jquery": "3.5.1",
+    "moment": "2.27.0"
+  },
   "devDependencies": {
     "@babel/core": "7.13.13",
     "@babel/preset-env": "7.13.12",
-    "bower": "1.8.12",
     "browser-sync": "2.26.14",
     "coffeescript": "2.5.1",
     "del": "6.0.0",
@@ -13,7 +19,6 @@
     "gulp": "4.0.2",
     "gulp-autoprefixer": "7.0.1",
     "gulp-babel": "8.0.0",
-    "gulp-bower": "0.0.15",
     "gulp-coffee": "3.0.3",
     "gulp-concat": "2.6.1",
     "gulp-cssnano": "2.1.3",
@@ -33,7 +38,6 @@
     "husky": "5.2.0",
     "less": "3.13.1",
     "lint-staged": "10.5.4",
-    "main-bower-files": "2.13.3",
     "prettier": "2.2.1",
     "require-dir": "1.2.0",
     "uglify-es": "3.3.9",
@@ -72,6 +76,10 @@
     "start": "gulp",
     "test:assets": "yarn prettier --list-different",
     "test:code": "eslint --ignore-path .gitignore  --ignore-pattern 'main/static/ext/**' '**/*.js'",
-    "test": "yarn test:assets && yarn test:code"
+    "test": "yarn test:assets && yarn test:code",
+    "test:py": "python3 run.py -t"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

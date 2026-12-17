@@ -16,8 +16,8 @@ google_config = dict(
   access_token_url='https://accounts.google.com/o/oauth2/token',
   api_base_url='https://www.googleapis.com/oauth2/v1/',
   authorize_url='https://accounts.google.com/o/oauth2/auth',
-  client_id=config.CONFIG_DB.google_client_id,
-  client_secret=config.CONFIG_DB.google_client_secret,
+  client_id=lambda: config.CONFIG_DB.google_client_id,
+  client_secret=lambda: config.CONFIG_DB.google_client_secret,
   client_kwargs={'scope': 'email profile'},
 )
 

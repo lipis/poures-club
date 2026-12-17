@@ -2,8 +2,6 @@
 
 from __future__ import absolute_import
 
-from webargs.flaskparser import parser
-from webargs import fields as wf
 import flask
 import flask_restful
 
@@ -18,13 +16,8 @@ from main import api_v1
 @api_v1.resource('/auth/signin/', endpoint='api.auth.signin')
 class AuthAPI(flask_restful.Resource):
   def post(self):
-    args = parser.parse({
-      'username': wf.Str(missing=None),
-      'email': wf.Str(missing=None),
-      'password': wf.Str(missing=None),
-    })
-    handler = args['username'] or args['email']
-    password = args['password']
+    handler = util.param('username') or util.param('email')
+    password = util.param('password')
     if not handler or not password:
       return flask.abort(400)
 

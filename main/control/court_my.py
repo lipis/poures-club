@@ -27,35 +27,35 @@ def courts():
 class CourtUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.Court.name._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
   phone = wtforms.StringField(
     model.Court.phone._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
   google_maps_link = wtforms.StringField(
     model.Court.google_maps_link._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
     description='Open Google Maps, copy the sharable link of the court and paste it here.',
     filters=[util.strip_filter],
   )
   clay = wtforms.IntegerField(
     model.Court.clay._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   grass = wtforms.IntegerField(
     model.Court.grass._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   hard = wtforms.IntegerField(
     model.Court.hard._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   comments = wtforms.TextAreaField(
     model.Court.comments._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
 

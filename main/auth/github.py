@@ -16,8 +16,8 @@ github_config = dict(
   access_token_url='https://github.com/login/oauth/access_token',
   api_base_url='https://api.github.com/',
   authorize_url='https://github.com/login/oauth/authorize',
-  client_id=config.CONFIG_DB.github_client_id,
-  client_secret=config.CONFIG_DB.github_client_secret,
+  client_id=lambda: config.CONFIG_DB.github_client_id,
+  client_secret=lambda: config.CONFIG_DB.github_client_secret,
   request_token_params={'scope': 'user:email'},
 )
 

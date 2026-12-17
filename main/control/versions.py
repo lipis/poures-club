@@ -1,54 +1,37 @@
 # coding: utf-8
 
-import importlib
-import pkg_resources
+from importlib import metadata
 
 
-MODULES = [
-  'Crypto',
-  'aniso8601',
+DISTRIBUTIONS = [
+  'appengine-python-standard',
   'authlib',
   'blinker',
-  'certifi',
-  'chardet',
-  'click',
-  'cryptography',
   'flask',
-  'flask-login|flask_login',
-  'flask-restful|flask_restful.__version__',
-  'flask-wtf|flask_wtf',
+  'flask-login',
+  'flask-restful',
+  'flask-wtf',
+  'gunicorn',
   'itsdangerous',
-  'ipaddress',
   'jinja2',
-  'marshmallow',
   'requests',
-  'requests_toolbelt',
-  'simplejson',
   'unidecode',
-  'webargs',
   'werkzeug',
   'wtforms',
 ]
 
 
-def get_module_version(spec):
-  names = spec.split('|', 1)
+def get_version(name):
   try:
-    module = importlib.import_module(names[-1])
-  except:
-    return (names[0], 'ERROR: Cannot import')
-  try:
-    version = module.__version__
-  except:
-    version = 'n/a'
-  return (names[0], version)
+    return metadata.version(name)
+  except metadata.PackageNotFoundError:
+    return 'not installed'
 
 
 def get_versions(working_set=True):
-  versions = [get_module_version(name) for name in MODULES]
+  versions = [(name, get_version(name)) for name in DISTRIBUTIONS]
   if working_set:
-    for pkg in pkg_resources.working_set:
-      name, version = str(pkg).split(' ', 1)
-      versions.append(('{} *'.format(name), version))
+    for dist in metadata.distributions():
+      versions.append(('{} *'.format(dist.metadata['Name']), dist.version))
   versions.sort()
   return versions

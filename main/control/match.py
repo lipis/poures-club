@@ -44,7 +44,7 @@ def match_view(match_id):
     html_class='match-view',
     title=match_db.surface,
     match_db=match_db,
-    api_url=flask.url_for('api.match', match_key=match_db.key.urlsafe() if match_db.key else ''),
+    api_url=flask.url_for('api.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''),
   )
 
 
@@ -74,34 +74,34 @@ def admin_match_list():
 class MatchUpdateAdminForm(flask_wtf.FlaskForm):
   date = wtforms.DateField(
     model.Match.date._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
   )
   player1_key = wtforms.SelectField(
     model.Match.player1_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   player2_key = wtforms.SelectField(
     model.Match.player2_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   surface = wtforms.SelectField(
     model.Match.surface._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[(c, c.title()) for c in model.Match.surface._choices],
   )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   player2_sets = wtforms.IntegerField(
     model.Match.player2_sets._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   comments = wtforms.TextAreaField(
     model.Match.comments._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
 
@@ -121,11 +121,11 @@ def admin_match_update(match_id=0):
   form = MatchUpdateAdminForm(obj=match_db)
 
   user_dbs, user_cursor = model.User.get_dbs(limit=-1)
-  form.player1_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
-  form.player2_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
+  form.player1_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
+  form.player2_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.player1_key.data = match_db.player1_key.urlsafe() if match_db.player1_key else None
-    form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
+    form.player1_key.data = match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
+    form.player2_key.data = match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
 
   if form.validate_on_submit():
     old_date = match_db.date if match_db.key else None
@@ -143,7 +143,7 @@ def admin_match_update(match_id=0):
     form=form,
     match_db=match_db,
     back_url_for='admin_match_list',
-    api_url=flask.url_for('api.admin.match', match_key=match_db.key.urlsafe() if match_db.key else ''),
+    api_url=flask.url_for('api.admin.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''),
   )
 
 

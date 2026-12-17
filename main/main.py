@@ -1,16 +1,12 @@
 # coding: utf-8
 
 from datetime import datetime
+
+from google.appengine.api import wrap_wsgi_app
 import flask
-import requests
-import requests_toolbelt.adapters.appengine
 
 import config
 import util
-
-# Enable requests compatibility with GAE (needed for authlib)
-# From https://toolbelt.readthedocs.io/en/latest/adapters.html#appengineadapter
-requests_toolbelt.adapters.appengine.monkeypatch()
 
 class GaeRequest(flask.Request):
   trusted_hosts = config.TRUSTED_HOSTS
@@ -18,7 +14,6 @@ class GaeRequest(flask.Request):
 
 app = flask.Flask(__name__)
 app.config.from_object(config)
-app.request_class = GaeRequest if config.TRUSTED_HOSTS else flask.Request
 
 app.jinja_env.line_statement_prefix = '#'
 app.jinja_env.line_comment_prefix = '##'
@@ -41,7 +36,36 @@ api_v1 = helpers.Api(app, prefix='/api/v1')
 
 import api.v1
 
-if config.DEVELOPMENT:
+def load_config_db():
+  """Load the datastore Config on the first request.
+
+  The App Engine APIs need a request, so this can't run at import time like
+  it did on Python 2."""
+  if config.CONFIG_DB_LOADED:
+    return
+  config.load_config_db()
+  app.config.update(
+    CONFIG_DB=config.CONFIG_DB,
+    SECRET_KEY=config.SECRET_KEY,
+    RECAPTCHA_PUBLIC_KEY=config.RECAPTCHA_PUBLIC_KEY,
+    RECAPTCHA_PRIVATE_KEY=config.RECAPTCHA_PRIVATE_KEY,
+  )
+  app.secret_key = config.SECRET_KEY
+  if config.TRUSTED_HOSTS:
+    GaeRequest.trusted_hosts = config.TRUSTED_HOSTS
+    app.request_class = GaeRequest
+
+
+class ConfigMiddleware(object):
+  def __init__(self, wsgi_app):
+    self.wsgi_app = wsgi_app
+
+  def __call__(self, environ, start_response):
+    load_config_db()
+    return self.wsgi_app(environ, start_response)
+
+
+if config.DEVELOPMENT and not config.TESTING:
   from werkzeug import debug
   try:
     app.wsgi_app = debug.DebuggedApplication(
@@ -50,3 +74,9 @@ if config.DEVELOPMENT:
   except TypeError:
     app.wsgi_app = debug.DebuggedApplication(app.wsgi_app, evalex=True)
   app.testing = False
+
+
+app.wsgi_app = ConfigMiddleware(app.wsgi_app)
+if not config.LOCAL_STUBS:
+  # On App Engine: bundled services (ndb, deferred, mail, users, ...).
+  app.wsgi_app = wrap_wsgi_app(app.wsgi_app, use_deferred=True)

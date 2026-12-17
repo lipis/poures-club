@@ -15,11 +15,11 @@ from main import app
 class FeedbackForm(flask_wtf.FlaskForm):
   message = wtforms.TextAreaField(
     'Message',
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     'Your email',
-    [wtforms.validators.optional(), wtforms.validators.email()],
+    [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   recaptcha = flask_wtf.RecaptchaField()

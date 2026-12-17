@@ -3,7 +3,6 @@ const gulp = require('gulp');
 const server = require('browser-sync').create();
 
 const del = require('del');
-const main_bower_files = require('main-bower-files');
 const uglify = require('gulp-uglify-es').default;
 const usage = require('gulp-help-doc');
 const yargs = require('yargs-parser');
@@ -150,41 +149,60 @@ gulp.task('pip', () => {
   return gulp.src('run.py').pipe(
     $.start([
       {
-        cmd: 'python run.py -d',
+        cmd: 'python3 run.py -d',
         match: /run.py$/,
       },
     ]),
   );
 });
 
-gulp.task(
-  'bower',
-  (copy_bower_sub = () => {
-    let cmd;
-    cmd = 'node_modules/.bin/bower install';
-    if (/^win/.test(process.platform)) {
-      cmd = cmd.replace(/\//g, '\\');
-    }
-    const start_map = [
-      {
-        cmd: cmd,
-        match: /bower.json$/,
-      },
-    ];
-    return gulp.src('bower.json').pipe($.plumber()).pipe($.start(start_map));
-  }),
-);
+// Front-end libraries used to come from bower (registry.bower.io). They now
+// come from npm (package.json "dependencies") and are copied into static/ext
+// with the same layout, so the LESS imports and script paths stay the same.
+const EXT_FILES = {
+  bootstrap: ['less/**', 'fonts/*', 'js/*'],
+  bootswatch: ['**/*.less'],
+  'font-awesome': ['less/*', 'fonts/*'],
+  jquery: ['dist/jquery.js'],
+  moment: ['moment.js'],
+};
 
-gulp.task(
-  'copy_bower_files',
-  gulp.series('bower', () => {
-    return gulp
-      .src(main_bower_files(), {
-        base: paths.dep.bower_components,
-      })
-      .pipe(gulp.dest(paths.static.ext));
-  }),
-);
+gulp.task('copy_bower_files', () => {
+  const globs = [];
+  Object.keys(EXT_FILES).forEach((name) => {
+    EXT_FILES[name].forEach((pattern) => {
+      globs.push(`${paths.dep.node_modules}/${name}/${pattern}`);
+    });
+  });
+  return gulp
+    .src(globs, {base: paths.dep.node_modules, encoding: false})
+    .pipe(fixBootswatchWebFont())
+    .pipe(gulp.dest(paths.static.ext));
+});
+
+// bootswatch 3.4.1 on npm imports its web font through a mixin that LESS 3
+// rejects (the bower release 3.4.1+1 had the fix). Inline the import instead.
+function fixBootswatchWebFont() {
+  const {Transform} = require('stream');
+  return new Transform({
+    objectMode: true,
+    transform(file, encoding, callback) {
+      if (
+        file.isBuffer() &&
+        /bootswatch[\\/].*bootswatch\.less$/.test(file.path)
+      ) {
+        const less = file.contents
+          .toString()
+          .replace(
+            /\.web-font\(@path\) \{[\s\S]*?\n\}\s*\.web-font\(@web-font-path\);/,
+            '@import url("@{web-font-path}");',
+          );
+        file.contents = Buffer.from(less);
+      }
+      callback(null, file);
+    },
+  });
+}
 
 gulp.task('init', gulp.parallel('pip', 'copy_bower_files'));
 
@@ -206,8 +224,8 @@ gulp.task(
 /**
   Start the local server. Available options:
   @task {run}
-  @arg {-o HOST} the host to start the dev_appserver.py
-  @arg {-p PORT} the port to start the dev_appserver.py
+  @arg {-o HOST} the host to start the local server (devserver.py)
+  @arg {-p PORT} the port to start the local server (devserver.py)
   @arg {-a="..."} all following args are passed to dev_appserver.py
   */
 gulp.task(
@@ -247,7 +265,7 @@ gulp.task(
     return gulp.src('run.py').pipe(
       $.start([
         {
-          cmd: `python run.py ${options_str}`,
+          cmd: `python3 run.py ${options_str}`,
           match: /run.py$/,
         },
       ]),
@@ -269,13 +287,11 @@ gulp.task('clean', () => {
 });
 
 gulp.task('clean:dev', () => {
-  del(paths.static.ext);
-  return del(paths.static.dev);
+  return del([paths.static.ext, paths.static.dev]);
 });
 
 gulp.task('clean:min', () => {
-  del(paths.static.ext);
-  return del(paths.static.min);
+  return del([paths.static.ext, paths.static.min]);
 });
 
 gulp.task('clean:venv', () => {
@@ -338,7 +354,7 @@ gulp.task('watch', () => {
   $.watch('package.json', () => {
     return gulp.series('yarn')();
   });
-  $.watch('bower.json', () => {
+  $.watch('package.json', () => {
     return gulp.series('ext_watch_rebuild')();
   });
   $.watch('gulp/config.js', () => {

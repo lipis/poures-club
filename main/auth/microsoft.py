@@ -16,8 +16,8 @@ microsoft_config = dict(
   access_token_url='https://login.microsoftonline.com/common/oauth2/v2.0/token',
   api_base_url='https://graph.microsoft.com/v1.0/',
   authorize_url='https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-  client_id=config.CONFIG_DB.microsoft_client_id,
-  client_secret=config.CONFIG_DB.microsoft_client_secret,
+  client_id=lambda: config.CONFIG_DB.microsoft_client_id,
+  client_secret=lambda: config.CONFIG_DB.microsoft_client_secret,
   client_kwargs={'scope': 'user.read'},
 )
 

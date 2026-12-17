@@ -39,21 +39,21 @@ def admin_elo_list():
 class EloUpdateAdminForm(flask_wtf.FlaskForm):
   day_key = wtforms.SelectField(
     model.Elo.day_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   user_key = wtforms.SelectField(
     model.Elo.user_key._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     choices=[],
   )
   elo = wtforms.FloatField(
     model.Elo.elo._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
   )
   elo_diff = wtforms.FloatField(
     model.Elo.elo_diff._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
 
 
@@ -73,11 +73,11 @@ def admin_elo_update(elo_id=0):
 
   day_dbs, day_cursor = model.Day.get_dbs(limit=-1)
   user_dbs, user_cursor = model.User.get_dbs(limit=-1)
-  form.day_key.choices = [(c.key.urlsafe(), c.key.id()) for c in day_dbs]
-  form.user_key.choices = [(c.key.urlsafe(), c.name) for c in user_dbs]
+  form.day_key.choices = [(c.key.urlsafe().decode(), c.key.id()) for c in day_dbs]
+  form.user_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.day_key.data = elo_db.day_key.urlsafe() if elo_db.day_key else None
-    form.user_key.data = elo_db.user_key.urlsafe() if elo_db.user_key else None
+    form.day_key.data = elo_db.day_key.urlsafe().decode() if elo_db.day_key else None
+    form.user_key.data = elo_db.user_key.urlsafe().decode() if elo_db.user_key else None
 
   if form.validate_on_submit():
     form.day_key.data = ndb.Key(urlsafe=form.day_key.data) if form.day_key.data else None
@@ -93,7 +93,7 @@ def admin_elo_update(elo_id=0):
     form=form,
     elo_db=elo_db,
     back_url_for='admin_elo_list',
-    api_url=flask.url_for('api.admin.elo', elo_key=elo_db.key.urlsafe() if elo_db.key else ''),
+    api_url=flask.url_for('api.admin.elo', elo_key=elo_db.key.urlsafe().decode() if elo_db.key else ''),
   )
 
 

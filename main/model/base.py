@@ -3,9 +3,7 @@
 from __future__ import absolute_import
 
 from google.appengine.ext import ndb
-from marshmallow import validate
-from webargs.flaskparser import parser
-from webargs import fields as wf
+import flask
 
 from api import fields
 import config
@@ -23,16 +21,14 @@ class Base(ndb.Model):
 
   @classmethod
   def get_dbs(cls, query=None, ancestor=None, order=None, limit=None, cursor=None, **kwargs):
-    args = parser.parse({
-      'cursor': wf.Str(missing=None),
-      'limit': wf.Int(missing=None, validate=validate.Range(min=-1)),
-      'order': wf.Str(missing=None),
-    })
+    limit = limit or util.param('limit', int)
+    if limit is not None and limit < -1:
+      flask.abort(422)
     return util.get_dbs(
       query or cls.query(ancestor=ancestor),
-      limit=limit or args['limit'],
-      cursor=cursor or args['cursor'],
-      order=order or args['order'],
+      limit=limit,
+      cursor=cursor or util.param('cursor'),
+      order=order or util.param('order'),
       **kwargs
     )
 

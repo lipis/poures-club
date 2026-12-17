@@ -35,7 +35,7 @@
       </thead>
       <tbody>
         # for match_db in match_dbs
-          <tr class="row-link" id="{{match_db.key.urlsafe()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+          <tr class="row-link" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
             <td>{{match_db.user_key.get().name if match_db.user_key else ''}}</td>
             <td>{{match_db.date}}</td>
             <td>{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>

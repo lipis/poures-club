@@ -30,7 +30,7 @@
       </thead>
       <tbody>
         # for court_db in court_dbs
-          <tr class="row-link" id="{{court_db.key.urlsafe()}}" data-href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
+          <tr class="row-link" id="{{court_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
             <td>{{court_db.name}}</td>
             <td>{{court_db.phone}}</td>
             <td>{{court_db.google_maps_link}}</td>

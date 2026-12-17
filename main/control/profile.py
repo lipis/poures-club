@@ -35,25 +35,25 @@ def profile():
 class ProfileUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   nickname = wtforms.StringField(
     model.User.nickname._verbose_name,
-    [wtforms.validators.required()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.email()],
+    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
     model.User.phone._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
     filters=[util.phone_filter],
   )
   username = wtforms.StringField(
     model.User.username._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(min=2)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
   )
 
@@ -96,11 +96,11 @@ def profile_update():
 ###############################################################################
 class ProfilePasswordForm(flask_wtf.FlaskForm):
   old_password = wtforms.StringField(
-    'Old Password', [wtforms.validators.required()],
+    'Old Password', [wtforms.validators.DataRequired()],
   )
   new_password = wtforms.StringField(
     'New Password',
-    [wtforms.validators.required(), wtforms.validators.length(min=6)]
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)]
   )
 
 
