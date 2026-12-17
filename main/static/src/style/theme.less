@@ -1518,3 +1518,117 @@ textarea.form-control {
     box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.08);
   }
 }
+
+// Achievements on the player page ---------------------------------------------
+
+.badges-card {
+  .card-surface();
+  margin: 28px 0 8px;
+  padding: 20px;
+  h2 {
+    margin: 0 0 14px;
+    text-align: left;
+    font-size: 20px;
+  }
+}
+
+.badge-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  > div {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f7f8fa;
+    min-width: 0;
+  }
+  b {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    a {
+      color: @ui-text;
+    }
+  }
+  span {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  b span {
+    font-size: inherit;
+  }
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.badge-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid @ui-border;
+  border-radius: 14px;
+  background: #fff;
+
+  .badge-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: @ui-hover;
+    font-size: 24px;
+  }
+  .badge-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .badge-title {
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .badge-detail {
+    color: @ui-muted;
+    font-size: 13px;
+  }
+
+  &.tier-gold {
+    border-color: #f5d776;
+    background: linear-gradient(135deg, #fffbea, #fff);
+    .badge-icon {
+      background: linear-gradient(135deg, #fde68a, #fbbf24);
+      box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.6);
+    }
+  }
+  &.tier-silver .badge-icon {
+    background: linear-gradient(135deg, #f2f4f7, #d0d5dd);
+  }
+  &.tier-bronze .badge-icon {
+    background: linear-gradient(135deg, #fde3d0, #f4a77a);
+  }
+  &.tier-record .badge-icon {
+    background: linear-gradient(
+      135deg,
+      fade(@ui-accent, 12%),
+      fade(@ui-accent, 28%)
+    );
+  }
+  &.tier-fun .badge-icon {
+    background: linear-gradient(135deg, #fce7f3, #f9c5dc);
+  }
+}

@@ -80,6 +80,38 @@
   </div>
 
 
+  # if badges or my_stats
+    <section class="badges-card">
+      <h2>{{_('Διακρίσεις')}}</h2>
+      # if my_stats
+        <div class="badge-stats">
+          <div><b>{{my_stats.matches}}</b><span>{{_('Αγώνες')}}</span></div>
+          <div><b><span class="win">{{my_stats.wins}}</span>·<span class="draw">{{my_stats.draws}}</span>·<span class="loss">{{my_stats.losses}}</span></b><span>{{_('Ν·Ι·Η')}}</span></div>
+          <div><b>{{my_stats.best_win_streak}}</b><span>{{_('Καλύτερο σερί')}}</span></div>
+          <div><b>{{'%.0f' % my_stats.peak_elo}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
+          # if my_stats.rival
+            <div><b><a href="{{url_for('player_profile', username=my_stats.rival.username)}}">{{my_stats.rival.nickname or my_stats.rival.name}}</a></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span></div>
+          # endif
+        </div>
+      # endif
+      # if badges
+        <div class="badge-grid">
+          # for badge in badges
+            <div class="badge-tile tier-{{badge.tier}}">
+              <span class="badge-icon">{{badge.icon}}</span>
+              <span class="badge-text">
+                <span class="badge-title">{{badge.title}}</span>
+                <span class="badge-detail">{{badge.detail}}</span>
+              </span>
+            </div>
+          # endfor
+        </div>
+      # else
+        <p class="text-muted">{{_('Καμία διάκριση ακόμα. Ώρα για τένις!')}}</p>
+      # endif
+    </section>
+  # endif
+
   # if recent_players
     <section class="recent-chart" id="recent-chart">
       <div class="recent-head">
