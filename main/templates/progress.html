@@ -65,36 +65,36 @@ container-fluid
 
 # block content
 <div class="progress-viz" id="progress-viz">
-  <h1>📈 Εξέλιξη Elo</h1>
-  <p class="lead-note">Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι πάνω από το γράφημα για λεπτομέρειες.</p>
+  <h1>📈 {{_('Εξέλιξη Elo')}}</h1>
+  <p class="lead-note">{{_('Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι πάνω από το γράφημα για λεπτομέρειες.')}}</p>
 
   <div class="controls">
-    <div class="btn-group btn-group-sm ranges" role="group" aria-label="Περίοδος">
-      <button type="button" class="btn btn-default" data-range="0">Όλα</button>
-      <button type="button" class="btn btn-default" data-range="730">2 χρόνια</button>
-      <button type="button" class="btn btn-default active" data-range="365">1 χρόνος</button>
-      <button type="button" class="btn btn-default" data-range="182">6 μήνες</button>
+    <div class="btn-group btn-group-sm ranges" role="group" aria-label="{{_('Περίοδος')}}">
+      <button type="button" class="btn btn-default" data-range="0">{{_('Όλα')}}</button>
+      <button type="button" class="btn btn-default" data-range="730">{{_('2 χρόνια')}}</button>
+      <button type="button" class="btn btn-default active" data-range="365">{{_('1 χρόνος')}}</button>
+      <button type="button" class="btn btn-default" data-range="182">{{_('6 μήνες')}}</button>
     </div>
     <label class="checkbox-inline">
-      <input type="checkbox" id="show-inactive"> Ανενεργοί
+      <input type="checkbox" id="show-inactive"> {{_('Ανενεργοί')}}
     </label>
   </div>
   <div class="legend" id="legend"></div>
 
   <div class="chart" id="chart">
-    <svg id="svg" role="img" aria-label="Εξέλιξη Elo ανά παίχτη"></svg>
+    <svg id="svg" role="img" aria-label="{{_('Εξέλιξη Elo ανά παίχτη')}}"></svg>
     <div class="tooltip-box" id="tooltip"></div>
   </div>
 
   <details>
-    <summary>Πίνακας</summary>
+    <summary>{{_('Πίνακας')}}</summary>
     <table class="table table-condensed table-striped">
-      <thead><tr><th>Παίχτης</th><th class="text-right">Elo τώρα</th><th class="text-right">Ψηλότερο</th><th class="text-right">Χαμηλότερο</th><th class="text-right">Μέρες αγώνων</th></tr></thead>
+      <thead><tr><th>{{_('Παίχτης')}}</th><th class="text-right">{{_('Elo τώρα')}}</th><th class="text-right">{{_('Ψηλότερο')}}</th><th class="text-right">{{_('Χαμηλότερο')}}</th><th class="text-right">{{_('Μέρες αγώνων')}}</th></tr></thead>
       <tbody>
         # for player in players|sort(attribute='elo', reverse=True)
           # set elos = player.points|map(attribute=1)|list
           <tr>
-            <td><a href="{{player.url}}">{{player.name}}</a> <small class="text-muted">{{player.full_name}}{{' · ανενεργός' if not player.active}}</small></td>
+            <td><a href="{{player.url}}">{{player.name}}</a> <small class="text-muted">{{player.full_name}}{{' · ' + _('ανενεργός') if not player.active}}</small></td>
             <td class="text-right">{{'%.0f'|format(player.elo)}}</td>
             <td class="text-right">{{'%.0f'|format(elos|max)}}</td>
             <td class="text-right">{{'%.0f'|format(elos|min)}}</td>
@@ -121,7 +121,7 @@ container-fluid
   var NS = 'http://www.w3.org/2000/svg';
   var styles = getComputedStyle(root);
   var state = {range: 365, showInactive: false, hidden: {}, highlight: null};
-  var MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
+  var MONTHS = {{months_short()|tojson}};
 
   PLAYERS.forEach(function (p) {
     p.color = p.slot ? styles.getPropertyValue('--series-' + p.slot).trim() : styles.getPropertyValue('--inactive').trim();

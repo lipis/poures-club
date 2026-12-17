@@ -1,0 +1,212 @@
+# coding: utf-8
+"""Two languages, Greek (the source text) and English.
+
+Templates and views write the Greek text inside _() and the English comes
+from EN below. A string with no English entry is shown in Greek, so a missing
+translation never breaks a page. The language comes from the `lang` cookie
+(set by the flags in the header, /lang/<code>/), else Greek.
+"""
+
+import flask
+
+LANGUAGES = ('el', 'en')
+DEFAULT = 'el'
+COOKIE = 'lang'
+
+MONTHS = {
+  'el': ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου',
+         'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
+  'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+         'August', 'September', 'October', 'November', 'December'],
+}
+MONTHS_SHORT = {
+  'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
+  'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+}
+
+
+def get_lang():
+  if not flask.has_request_context():
+    return DEFAULT
+  lang = getattr(flask.g, 'lang', None)
+  if lang:
+    return lang
+  lang = flask.request.cookies.get(COOKIE)
+  if lang not in LANGUAGES:
+    lang = DEFAULT
+  flask.g.lang = lang
+  return lang
+
+
+def months_short():
+  return MONTHS_SHORT[get_lang()]
+
+
+def gettext(text, **kwargs):
+  if get_lang() == 'en':
+    text = EN.get(text, text)
+  return text.format(**kwargs) if kwargs else text
+
+
+def plural(count, one, many):
+  """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins')."""
+  return gettext(one if abs(count or 0) == 1 else many)
+
+
+def format_date(value, style='long'):
+  """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26."""
+  if not value:
+    return ''
+  lang = get_lang()
+  if style == 'short':
+    return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
+  return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
+
+
+EN = {
+  # Navigation and menus
+  'Βαθμολογία': 'Ranking',
+  'Εξέλιξη': 'Progress',
+  'Γήπεδα': 'Courts',
+  'Κανόνες': 'Rules',
+  'Είσοδος': 'Sign in',
+  'Έξοδος': 'Sign out',
+  'Προφιλ': 'Profile',
+  'Γλώσσα': 'Language',
+
+  # Homepage
+  'Γεια σου, {name}': 'Hi, {name}',
+  'θέση': 'place',
+  'σερί νίκες': 'wins in a row',
+  'σερί ήττες': 'losses in a row',
+  'έπαιξες σήμερα': 'played today',
+  'έπαιξες χθες': 'played yesterday',
+  'τελ. ματς πριν {days} μέρες': 'last match {days} days ago',
+  'Καταγραφή αγώνα': 'Log a match',
+  'Αγώνες': 'Matches',
+  'Όλοι': 'All',
+  'Δες όλους τους αγώνες': 'See all matches',
+  'Καλώς ήρθες στο': 'Welcome to',
+  'Δεν υπάρχουν ακόμα αγώνες για βαθμολογία.': 'There are no matches yet to rank anyone.',
+
+  # Ranking
+  'Όνομα': 'Name',
+  'Ανενεργοί': 'Inactive',
+  'νίκη': 'win',
+  'νίκες': 'wins',
+  'ήττα': 'loss',
+  'ήττες': 'losses',
+
+  # Matches
+  'Επεξεργασία': 'Edit',
+  'Χώμα': 'Clay',
+  'Σκληρό': 'Hard',
+  'Γρασίδι': 'Grass',
+
+  # Log a match
+  'Πότε;': 'When?',
+  'Σήμερα': 'Today',
+  'Χθες': 'Yesterday',
+  'Παίχτης 1': 'Player 1',
+  'Παίχτης 2': 'Player 2',
+  'Όλοι…': 'Everyone…',
+  'Σετ': 'Sets',
+  'Λιγότερα': 'Fewer',
+  'Περισσότερα': 'More',
+  'Επιφάνεια': 'Surface',
+  'Σχόλιο (προαιρετικό)': 'Comment (optional)',
+  'Διάλεξε δύο παίχτες': 'Pick two players',
+  'Αποθήκευση': 'Save',
+  'Διαγραφή': 'Delete',
+  'Σίγουρα θες να το διαγράψεις;': 'Are you sure you want to delete it?',
+  'Νέος αγώνας': 'New match',
+  'Δεν γίνεται μελλοντική ημερομηνία': "The date can't be in the future",
+  'Διάλεξε διαφορετικό παίχτη': 'Pick a different player',
+  'Δεν γίνεται 0 - 0': "It can't be 0 - 0",
+  'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.':
+    'Match logged. The ranking updates in a few seconds.',
+  'Το ματς διαγράφτηκε.': 'The match was deleted.',
+  'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.':
+    'Only the players of a match can change it.',
+  'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.':
+    'This match is old. Ask an admin to change it.',
+
+  # Player page
+  'Κατάταξη': 'Rank',
+  'Νικες (σετ)': 'Sets won',
+  'Ήττες (σετ)': 'Sets lost',
+  'Σερί ματς': 'Streak',
+  'Τελ. μάτς': 'Last match',
+  '({days} ημέρες πριν)': '({days} days ago)',
+  'Πρόσφατη πορεία': 'Recent form',
+  'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.':
+    "{name}'s Elo next to the players ranked closest to them.",
+  'Τελ. 15 μέρες': 'Last 15 days',
+  '3 μήνες': '3 months',
+  '6 μήνες': '6 months',
+  '1 χρόνος': '1 year',
+  '2 χρόνια': '2 years',
+  'Όλα': 'All',
+  'Αποτελέσματα': 'Results',
+  'Αποτέλεσμα': 'Result',
+  'Σκορ': 'Score',
+  'Αντίπαλος': 'Opponent',
+  'Ημερομηνία': 'Date',
+  'Νίκη': 'Win',
+  'Ήττα': 'Loss',
+  'Ισοπαλία': 'Draw',
+  'Δες': 'View',
+  'Περίοδος': 'Period',
+
+  # Progress page
+  'Εξέλιξη Elo': 'Elo progress',
+  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι πάνω από το γράφημα για λεπτομέρειες.':
+    'Each player\'s rating at the end of every day they played. Hover over the chart for details.',
+  'Πίνακας': 'Table',
+  'Παίχτης': 'Player',
+  'Elo τώρα': 'Elo now',
+  'Ψηλότερο': 'Highest',
+  'Χαμηλότερο': 'Lowest',
+  'Μέρες αγώνων': 'Match days',
+  'ανενεργός': 'inactive',
+  'Εξέλιξη Elo ανά παίχτη': 'Elo progress per player',
+
+  # Courts
+  'Γήπεδο': 'Court',
+  'Τηλ': 'Phone',
+  'Χάρτης': 'Map',
+  'Διόρθωση': 'Edit',
+  'Βαλε νέο γήπεδο': 'Add a new court',
+  'Δεν υπάρχουν γήπεδα.': 'There are no courts.',
+  'Ρώτα τον admin για να βάλει μερικά.': 'Ask an admin to add some.',
+  'Προσθήκη γηπέδου': 'Add court',
+  'Νέο γήπεδο': 'New court',
+  'Γήπεδο διαγράφτηκε.': 'The court was deleted.',
+  'Τηλέφωνο': 'Phone',
+  'Σχόλια': 'Comments',
+
+  # Rules page (headings; the rule texts have their own English version)
+  'Στο γήπεδο': 'On court',
+  'Πώς παίζουμε': 'How we play',
+  'Καταγραφή': 'Logging',
+  'Μετά το τελευταίο σετ': 'After the last set',
+  'Πώς κινείται το Elo': 'How Elo moves',
+  'Δωράκια': 'Perks',
+  'Ποιος πληρώνει το γήπεδο': 'Who pays for the court',
+  'Συμμετοχή': 'Joining',
+  'Θες να παίξεις;': 'Want to play?',
+  'Τένις': 'Tennis',
+  'Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.':
+    'We all know the rules of tennis. These are only the ones that are specific to us.',
+  'Γήπεδο ': 'Court ',
+  'Διαφορά Elo': 'Elo gap',
+  'Το φαβορί κερδίζει το σετ': 'Favourite wins the set',
+  'Το φαβορί χάνει το σετ': 'Favourite loses the set',
+  'ίδιο Elo': 'same Elo',
+
+  '(προαιρετικό)': '(optional)',
+  'Νικες (σετ)': 'Sets won',
+
+  # Footer
+  'φτιαγμένο από': 'made by',
+}

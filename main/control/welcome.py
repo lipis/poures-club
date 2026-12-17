@@ -42,7 +42,7 @@ def welcome():
 
   return flask.render_template(
     'welcome.html',
-    title="Tennis",
+    title=u'Τένις',
     html_class='welcome',
     match_dbs=match_dbs,
     has_more=has_more,

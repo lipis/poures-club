@@ -9,9 +9,9 @@
         <table class="table table-bordered table-striped">
           <thead>
             <tr>
-              <th class="col-xs-10">Γήπεδο</th>
-              <th class="col-xs-1">Τηλ</th>
-              <th class="col-xs-1">Χάρτης</th>
+              <th class="col-xs-10">{{_('Γήπεδο')}}</th>
+              <th class="col-xs-1">{{_('Τηλ')}}</th>
+              <th class="col-xs-1">{{_('Χάρτης')}}</th>
             </tr>
           </thead>
           <tbody>
@@ -20,7 +20,7 @@
                 <td>
                   # if current_user.admin
                     <span class="court-edit">
-                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">Διόρθωση</a>
+                      <a href="{{url_for('court_update', court_id=court_db.key.id())}}">{{_('Διόρθωση')}}</a>
                     </span>
                   # endif
                   <div class="court-name">{{court_db.name}}</div>
@@ -48,7 +48,7 @@
             # if current_user.admin
               <tr>
                 <td class="text-center" colspan="3">
-                  <a href="{{url_for('court_update')}}">Βαλε νέο γήπεδο</a>
+                  <a href="{{url_for('court_update')}}">{{_('Βαλε νέο γήπεδο')}}</a>
                 </td>
               </tr>
             # endif
@@ -56,15 +56,15 @@
         </table>
       # else
         <p class="lead text-center">
-          Δεν υπάρχουν γήπεδα.<br>
+          {{_('Δεν υπάρχουν γήπεδα.')}}<br>
         </p>
         # if current_user.admin
           <p class="lead text-center">
-            <a class="btn btn-primary" href="{{url_for('court_update')}}">Βαλε νέο γήπεδο</a>
+            <a class="btn btn-primary" href="{{url_for('court_update')}}">{{_('Βαλε νέο γήπεδο')}}</a>
           </p>
         # elif current_user.id > 0
           <p class="lead text-center text-muted">
-            Ρώτα τον admin για να βάλει μερικά.
+            {{_('Ρώτα τον admin για να βάλει μερικά.')}}
           </p>
         # endif
       # endif

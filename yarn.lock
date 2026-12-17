@@ -3033,6 +3033,11 @@ first-chunk-stream@^2.0.0:
   dependencies:
     readable-stream "^2.0.2"
 
+flag-icons@7:
+  version "7.8.0"
+  resolved "https://registry.yarnpkg.com/flag-icons/-/flag-icons-7.8.0.tgz#eeb7c0a41de549a5f6ac6b118f677a401a792c09"
+  integrity sha512-L0rpufvED300v7VkecumqIHAy9/tSKOzOIkg1QLkuhx+lZ2hCvmZwxAzdPO6pug4bXpYp0Eo0sWU/ztEk/CYhw==
+
 flagged-respawn@^1.0.0:
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/flagged-respawn/-/flagged-respawn-1.0.1.tgz#e7de6f1279ddd9ca9aac8a5971d618606b3aab41"

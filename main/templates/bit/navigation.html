@@ -1,14 +1,14 @@
 <div class="navigation">
-  <a class="{{'active' if html_class == 'welcome'}}" href="{{url_for('welcome')}}">Βαθμολογία</a>
+  <a class="{{'active' if html_class == 'welcome'}}" href="{{url_for('welcome')}}">{{_('Βαθμολογία')}}</a>
   <span class="separator"></span>
-  <a class="{{'active' if html_class == 'progress-page'}}" href="{{url_for('progress')}}">Εξέλιξη</a>
+  <a class="{{'active' if html_class == 'progress-page'}}" href="{{url_for('progress')}}">{{_('Εξέλιξη')}}</a>
   <span class="separator"></span>
-  <a class="{{'active' if html_class == 'court'}}" href="{{url_for('courts')}}">Γήπεδα</a>
+  <a class="{{'active' if html_class == 'court'}}" href="{{url_for('courts')}}">{{_('Γήπεδα')}}</a>
   <span class="separator"></span>
-  <a class="{{'active' if html_class == 'rules'}}" href="{{url_for('rules')}}">Κανόνες</a>
+  <a class="{{'active' if html_class == 'rules'}}" href="{{url_for('rules')}}">{{_('Κανόνες')}}</a>
   <span class="separator"></span>
   # if current_user.id == 0
-    <a href="{{url_for('signin_gae')}}?remember=true">Είσοδος</a>
+    <a href="{{url_for('signin_gae')}}?remember=true">{{_('Είσοδος')}}</a>
   # else
     <a class="{{'active' if 'profile' in html_class}}" href="{{url_for('profile')}}">{{current_user.user_db.nickname}}</a>
   # endif

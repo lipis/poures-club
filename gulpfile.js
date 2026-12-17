@@ -165,6 +165,7 @@ const EXT_FILES = {
   'font-awesome': ['less/*', 'fonts/*'],
   jquery: ['dist/jquery.js'],
   moment: ['moment.js'],
+  'flag-icons': ['flags/4x3/gr.svg', 'flags/4x3/gb.svg'],
 };
 
 gulp.task('copy_bower_files', () => {

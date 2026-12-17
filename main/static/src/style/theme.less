@@ -421,7 +421,7 @@ textarea.form-control {
     img {
       width: 32px;
       height: 32px;
-      border-radius: 999px;
+      border-radius: 9px;
       margin-right: 6px;
       object-fit: cover;
       background: @ui-hover;
@@ -562,7 +562,7 @@ textarea.form-control {
     flex: none;
     width: 40px;
     height: 40px;
-    border-radius: 999px;
+    border-radius: 11px;
     border: 2px solid @ui-border;
     padding: 0;
     object-fit: cover;
@@ -715,7 +715,7 @@ textarea.form-control {
     img {
       width: 24px;
       height: 24px;
-      border-radius: 999px;
+      border-radius: 6px;
       margin-right: 4px;
     }
   }
@@ -968,7 +968,7 @@ textarea.form-control {
     img {
       width: 44px;
       height: 44px;
-      border-radius: 999px;
+      border-radius: 12px;
       object-fit: cover;
       background: @ui-hover;
     }
@@ -1226,7 +1226,7 @@ textarea.form-control {
       flex: none;
       width: 56px;
       height: 56px;
-      border-radius: 999px;
+      border-radius: 16px;
       object-fit: cover;
       background: @ui-hover;
       box-shadow: 0 0 0 3px #fff, 0 0 0 4px @ui-border;
@@ -1358,5 +1358,57 @@ textarea.form-control {
   }
   @media (min-width: @screen-sm-min) {
     display: none;
+  }
+}
+
+// Language flags (flag-icons by lipis) --------------------------------------
+
+.fi {
+  display: inline-block;
+  position: relative;
+  width: 1.333333em;
+  line-height: 1em;
+  background-size: cover;
+  background-position: 50%;
+  background-repeat: no-repeat;
+  &::before {
+    content: '\00a0';
+  }
+}
+.fi-gr {
+  background-image: url('/p/ext/flag-icons/flags/4x3/gr.svg');
+}
+.fi-gb {
+  background-image: url('/p/ext/flag-icons/flags/4x3/gb.svg');
+}
+
+.lang-switch {
+  float: left;
+  display: flex;
+  gap: 2px;
+  margin: 13px 0 0 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: @ui-hover;
+  a {
+    display: flex;
+    align-items: center;
+    padding: 3px 7px;
+    border-radius: 999px;
+    opacity: 0.45;
+    transition: opacity 0.12s, background 0.12s;
+    &:hover {
+      opacity: 0.8;
+    }
+    &.active {
+      opacity: 1;
+      background: #fff;
+      box-shadow: @ui-shadow;
+    }
+  }
+  .fi {
+    font-size: 15px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.08);
   }
 }

@@ -106,6 +106,20 @@ class AppTest(unittest.TestCase):
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_greek_by_default_and_english_on_request(self):
+    self.assertIn('Κανόνες', self.client.get('/rules/').get_data(as_text=True))
+    response = self.client.get('/lang/en/?next=/rules/')
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/rules/'))
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('lang="en"', page)
+    self.assertIn('On court', page)
+    self.client.get('/lang/el/')
+    self.assertIn('lang="el"', self.client.get('/').get_data(as_text=True))
+    # Never redirect off-site.
+    response = self.client.get('/lang/en/?next=https://example.com/x')
+    self.assertNotIn('example.com', response.headers['Location'])
+
   def test_every_simple_get_route_works(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     match_db = self.model.Match.query().get()

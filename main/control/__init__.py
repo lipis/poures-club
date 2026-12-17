@@ -17,3 +17,4 @@ from .match import *
 from .day import *
 from .elo import *
 from .progress import *
+from .lang import *

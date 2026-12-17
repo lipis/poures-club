@@ -7,27 +7,27 @@
       <a class="home-me-who" href="{{url_for('player_profile', username=me_db.username)}}">
         <img src="{{me_db.avatar_url_size(96)}}" alt="">
         <span>
-          <span class="hello">Γεια σου, {{me_db.nickname or me_db.name}}</span>
+          <span class="hello">{{_('Γεια σου, {name}', name=me_db.nickname or me_db.name)}}</span>
           <span class="stats">
             # if me_db.rank and me_db.rank < config.MAX_PLAYERS
-              <span class="stat"><b>#{{me_db.rank}}</b> θέση</span>
+              <span class="stat"><b>#{{me_db.rank}}</b> {{_('θέση')}}</span>
             # endif
             # if me_db.elo
               <span class="stat"><b>{{'%.0f' % me_db.elo}}</b> Elo</span>
             # endif
             # if me_db.streak
               <span class="stat {{'win' if me_db.streak > 0 else 'loss'}}">
-                <b>{{me_db.streak|abs}}</b> {{'σερί νίκες' if me_db.streak > 1 else 'νίκη' if me_db.streak == 1 else 'ήττα' if me_db.streak == -1 else 'σερί ήττες'}}
+                <b>{{me_db.streak|abs}}</b> {{_('σερί νίκες') if me_db.streak > 1 else _('νίκη') if me_db.streak == 1 else _('ήττα') if me_db.streak == -1 else _('σερί ήττες')}}
               </span>
             # endif
             # if days_seen is not none
               <span class="stat muted">
                 # if days_seen == 0
-                  έπαιξες σήμερα
+                  {{_('έπαιξες σήμερα')}}
                 # elif days_seen == 1
-                  έπαιξες χθες
+                  {{_('έπαιξες χθες')}}
                 # else
-                  τελ. ματς πριν {{days_seen}} μέρες
+                  {{_('τελ. ματς πριν {days} μέρες', days=days_seen)}}
                 # endif
               </span>
             # endif
@@ -36,7 +36,7 @@
       </a>
       # if player_dbs|length > 1
         <a class="btn btn-primary btn-lg home-log" href="{{url_for('match_submit')}}">
-          <span class="fa fa-plus"></span> Καταγραφή αγώνα
+          <span class="fa fa-plus"></span> {{_('Καταγραφή αγώνα')}}
         </a>
       # endif
     </section>
@@ -45,27 +45,27 @@
   <div class="row home-grid">
     <div class="col-md-6">
       <div class="home-section-title">
-        <h2>Βαθμολογία</h2>
-        <a href="{{url_for('progress')}}">Εξέλιξη <span class="fa fa-angle-right"></span></a>
+        <h2>{{_('Βαθμολογία')}}</h2>
+        <a href="{{url_for('progress')}}">{{_('Εξέλιξη')}} <span class="fa fa-angle-right"></span></a>
       </div>
       # include 'ranking.html'
     </div>
     <div class="col-md-6">
       <div class="home-section-title">
-        <h2>Αγώνες</h2>
+        <h2>{{_('Αγώνες')}}</h2>
         # if has_more
-          <a href="{{url_for('welcome', all=1)}}">Όλοι <span class="fa fa-angle-right"></span></a>
+          <a href="{{url_for('welcome', all=1)}}">{{_('Όλοι')}} <span class="fa fa-angle-right"></span></a>
         # endif
       </div>
       # include 'matches.html'
       # if has_more
-        <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}">Δες όλους τους αγώνες</a>
+        <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}">{{_('Δες όλους τους αγώνες')}}</a>
       # endif
     </div>
   </div>
 
   # if me_db and player_dbs|length > 1
-    <a class="home-fab" href="{{url_for('match_submit')}}" aria-label="Καταγραφή αγώνα">
+    <a class="home-fab" href="{{url_for('match_submit')}}" aria-label="{{_('Καταγραφή αγώνα')}}">
       <span class="fa fa-plus"></span>
     </a>
   # endif

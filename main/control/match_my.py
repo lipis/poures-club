@@ -9,6 +9,7 @@ import wtforms
 
 import auth
 import config
+from i18n import gettext as _
 import model
 import task
 import util
@@ -26,9 +27,9 @@ def can_change_match(match_db):
   if user_db.admin:
     return True, None
   if user_db.key not in (match_db.player1_key, match_db.player2_key, match_db.user_key):
-    return False, u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.'
+    return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if match_db.date < date.today():
-    return False, u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.'
+    return False, _(u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
   return True, None
 
 
@@ -130,21 +131,21 @@ def match_submit(match_id=0):
     form.player1_sets.data = form.player1_sets.data or 0
     form.player2_sets.data = form.player2_sets.data or 0
     if form.date.data > date.today():
-      form.date.errors.append("Can't add future dates")
+      form.date.errors.append(_('Δεν γίνεται μελλοντική ημερομηνία'))
     if form.player1_key.data == form.player2_key.data:
-      form.player2_key.errors.append('Choose a different player')
+      form.player2_key.errors.append(_('Διάλεξε διαφορετικό παίχτη'))
     if form.player1_sets.data == form.player2_sets.data == 0:
-      form.player2_sets.errors.append("Can't be 0 - 0")
+      form.player2_sets.errors.append(_('Δεν γίνεται 0 - 0'))
     if not form.errors:
       form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       form.populate_obj(match_db)
       match_db.put()
       task.task_calculate_day(match_db.date, old_date)
-      flask.flash(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.', category='success')
+      flask.flash(_(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
-  title = 'Register match'
+  title = u'Νέος αγώνας'
   if match_id:
     title = '%s vs %s' % (match_db.player1_key.get().nickname, match_db.player2_key.get().nickname,)
   return flask.render_template(
@@ -173,5 +174,5 @@ def match_delete(match_id):
     return flask.redirect(flask.url_for('welcome'))
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
-  flask.flash(u'Το ματς διαγράφτηκε.', category='success')
+  flask.flash(_(u'Το ματς διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('welcome'))
