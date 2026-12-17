@@ -1,11 +1,9 @@
 name: Deploy
 
 # Deploys main/ to App Engine (project poures-tour).
-# - Run it by hand from the Actions tab ("Run workflow"). By default the new
-#   version gets no traffic, so you can check it first and promote it in the
-#   Cloud Console (App Engine > Versions) or by re-running with promote ticked.
-# - Set the repository variable DEPLOY_ON_PUSH to "true" to also deploy and
-#   promote on every push to main.
+# - Every push to main deploys and promotes (sends all traffic to it).
+# - Run it by hand from the Actions tab ("Run workflow") to deploy any branch;
+#   by default that version gets no traffic until you promote it.
 # One-time Google Cloud setup: see "Deploy from GitHub" in README.md.
 
 on:
@@ -28,7 +26,6 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ON_PUSH == 'true'
     runs-on: ubuntu-latest
     environment: production
     steps:
