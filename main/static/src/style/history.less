@@ -86,6 +86,22 @@
   .story-card {
     margin-bottom: 18px;
     scroll-margin-top: 70px;
+    &.pending {
+      padding-top: 14px;
+      padding-bottom: 12px;
+      opacity: 0.55;
+      border-style: dashed;
+      box-shadow: none;
+      h2 {
+        margin-bottom: 2px;
+        font-size: 18px;
+      }
+      .soon {
+        margin: 0;
+        color: @oc-gray-6;
+        font-size: 14px;
+      }
+    }
   }
   .founders {
     display: flex;
@@ -118,6 +134,7 @@
   .clubs {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    align-items: start;
     gap: 10px;
   }
   .club {
@@ -127,9 +144,31 @@
     border-radius: 14px;
     background: @oc-gray-0;
     border: 1px solid @oc-gray-2;
-    &.club-tennis {
+    &.active {
       background: @oc-lime-0;
-      border-color: @oc-lime-3;
+      border-color: @oc-lime-4;
+      color: @oc-gray-9;
+      box-shadow: 0 6px 16px -8px fade(@oc-teal-9, 35%);
+      &:hover,
+      &:focus {
+        border-color: @oc-teal-6;
+        text-decoration: none;
+      }
+    }
+    &.pending {
+      padding: 8px 12px;
+      opacity: 0.5;
+      border-style: dashed;
+      .club-icon {
+        font-size: 20px;
+        filter: grayscale(1);
+      }
+      .club-name {
+        font-size: 14px;
+      }
+      .club-detail {
+        font-size: 12px;
+      }
     }
   }
   .club-icon {

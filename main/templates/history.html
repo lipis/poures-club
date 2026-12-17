@@ -28,9 +28,7 @@
         <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2001. Το τένις είναι το πιο καινούριο μας club.')}}</p>
         <nav class="history-toc">
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
-          # if founders
-            <a href="#founders">{{_('Οι ιδρυτές')}}</a>
-          # endif
+          <a href="#founders">{{_('Οι ιδρυτές')}}</a>
           <a href="#clubs">{{_('Τα club μας')}}</a>
           <a href="#tennis">🎾 {{_('Τένις')}}</a>
           <a href="#records">{{_('Ρεκόρ')}}</a>
@@ -43,9 +41,9 @@
         <p class="muted">{{_('Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.')}}</p>
       </section>
 
-      # if founders
-        <section class="story-card" id="founders">
-          <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
+      <section class="story-card{{' pending' if not founders}}" id="founders">
+        <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
+        # if founders
           <div class="founders">
             # for name, username in founders
               # set p = players_by_username.get(username) if username else none
@@ -59,20 +57,28 @@
               # endif
             # endfor
           </div>
-        </section>
-      # endif
+        # else
+          <p class="soon">{{_('Η ιστορία τους έρχεται σύντομα.')}}</p>
+        # endif
+      </section>
 
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>
         <div class="clubs">
-          # for icon, name, detail in clubs
-            <div class="club{{' club-tennis' if icon == '🎾'}}">
-              <span class="club-icon">{{icon}}</span>
-              <span class="club-name">{{_(name)}}</span>
-              # if detail
+          # for icon, name, detail, url in clubs
+            # if url
+              <a class="club active" href="{{url}}">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
                 <span class="club-detail">{{_(detail)}}</span>
-              # endif
-            </div>
+              </a>
+            # else
+              <div class="club pending">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
+              </div>
+            # endif
           # endfor
         </div>
       </section>

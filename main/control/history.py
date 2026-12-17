@@ -19,14 +19,15 @@ FOUNDED = 2001
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
 
-# Every Poures club: (icon, name, detail). Names and details are Greek
-# source text with English in i18n.EN.
+# Every Poures club: (icon, name, detail, anchor). Names and details are
+# Greek source text with English in i18n.EN. Clubs without an anchor have no
+# story on the page yet, so they are shown faded.
 CLUBS = [
-  (u'🎮', u'Warcraft III', u''),
-  (u'🏐', u'Beach volley', u''),
-  (u'🏀', u'3 on 3', u''),
-  (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games'),
-  (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo'),
+  (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'🎮', u'Warcraft III', u'', None),
+  (u'🏐', u'Beach volley', u'', None),
+  (u'🏀', u'3 on 3', u'', None),
+  (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
 ]
 
 
