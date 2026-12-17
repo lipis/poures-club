@@ -31,6 +31,7 @@ app.jinja_env.globals.update(
 )
 
 app.jinja_env.filters['date_text'] = i18n.format_date
+app.jinja_env.filters['num'] = i18n.format_number
 
 import auth
 import control

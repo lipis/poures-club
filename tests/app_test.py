@@ -92,6 +92,9 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     return response
 
+  def fresh(self, match_db):
+    return match_db.key.get(use_cache=False, use_memcache=False)
+
   def elos(self):
     return dict((u.username, round(u.elo, 3)) for u in self.model.User.query())
 
@@ -119,6 +122,21 @@ class AppTest(unittest.TestCase):
     # Never redirect off-site.
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
+
+  def test_numbers_follow_the_language(self):
+    import i18n
+    with self.app.test_request_context('/'):
+      self.assertEqual(i18n.format_number(1504.4), '1.504')
+      self.assertEqual(i18n.format_number(-21.44, 1), '-21,4')
+      self.assertEqual(i18n.format_number(-0.04, 1), '0,0')
+      self.assertEqual(i18n.format_number(1234567.891, 2), '1.234.567,89')
+    with self.app.test_request_context('/', headers={'Cookie': 'lang=en'}):
+      self.assertEqual(i18n.format_number(1504.4), '1,504')
+      self.assertEqual(i18n.format_number(21.44, 1), '21.4')
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.assertIn('1.515', self.client.get('/').get_data(as_text=True))
+    self.client.get('/lang/en/')
+    self.assertIn('1,515', self.client.get('/').get_data(as_text=True))
 
   def test_ranking_shows_recent_moves(self):
     from datetime import timedelta
@@ -218,6 +236,63 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.client.post('/%d/delete/' % match_db.key.id())
     self.assertIsNone(match_db.key.get())
+
+  def test_players_can_fix_matches_for_a_few_days(self):
+    today = date.today()
+    self.assertEqual(self.config.CONFIG_DB.edit_days, 3)
+    self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
+    match_db = self.model.Match.query().get()
+    # Bob played it two days ago: he can still fix it, and it's on his homepage.
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('home-mine', page)
+    self.assertIn('/%d/update/' % match_db.key.id(), page)
+    self.submit(self.bob, self.alice, self.bob, 1, 2, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_key, self.bob.key)  # winner goes first
+    self.assertLess(self.elos()['alice'], 1500)
+    # Carol didn't play it: no edit links for her.
+    self.login(self.carol)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('home-mine', page)
+    self.assertNotIn('/%d/update/' % match_db.key.id(), page)
+
+  def test_old_matches_are_locked_unless_just_logged(self):
+    today = date.today()
+    old_day = today - timedelta(days=10)
+    match_db = self.model.Match(
+      user_key=self.alice.key, player1_key=self.alice.key, player2_key=self.bob.key,
+      player1_sets=1, player2_sets=0, surface='hard', date=old_day)
+    match_db.put()
+    # Played 10 days ago but logged just now: still fixable.
+    self.submit(self.alice, self.alice, self.bob, 3, 0, day=old_day, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 3)
+    # Played and logged long ago: locked for players, open for admins.
+    from datetime import datetime
+    match_db = self.fresh(match_db)
+    match_db.created = datetime.now() - timedelta(days=10)
+    match_db.put()
+    self.submit(self.alice, self.alice, self.bob, 5, 0, day=old_day, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 3)
+    self.login(self.alice)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.assertIsNotNone(self.fresh(match_db))
+    self.submit(self.admin, self.alice, self.bob, 5, 0, day=old_day, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 5)
+
+  def test_edit_window_is_configurable(self):
+    yesterday = date.today() - timedelta(days=1)
+    from datetime import datetime
+    match_db = self.model.Match(
+      user_key=self.alice.key, player1_key=self.alice.key, player2_key=self.bob.key,
+      player1_sets=1, player2_sets=0, surface='hard', date=yesterday,
+      created=datetime.now() - timedelta(days=1))
+    match_db.put()
+    self.config.CONFIG_DB.edit_days = 1
+    self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 1)
+    self.config.CONFIG_DB.edit_days = 2
+    self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 4)
 
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
