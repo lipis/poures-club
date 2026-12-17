@@ -502,13 +502,14 @@ EN = {
   'Τελευταίος αγώνας': 'Last match',
   'Τελευταίοι {n} αγώνες': 'Last {n} matches',
   'Σύγκριση': 'Comparison',
-  'Νίκες σε αγώνες': 'Match wins',
-  'Ισοπαλίες': 'Draws',
   'Μεγαλύτερο σερί νικών': 'Longest winning streak',
   'Μεγαλύτερη νίκη': 'Biggest win',
-  'Elo μεταξύ τους': 'Elo won from each other',
   'Ανά χρονιά': 'By year',
   'Αντιστροφή': 'Swap',
+  'Αγώνες που κέρδισε': 'Matches won',
+  'Ισοπαλίες': 'Draws',
+  'Σετ που κέρδισε': 'Sets won',
+  'Elo από τον άλλον': 'Elo from each other',
 }
 
 

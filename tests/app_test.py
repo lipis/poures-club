@@ -347,6 +347,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Τρέχον σερί', page)
     self.assertIn('2 νίκες στη σειρά', page)
     self.assertIn('Μεγαλύτερη νίκη', page)
+    self.assertIn('Αγώνες που κέρδισε', page)
     self.assertEqual(page.count('<span class="h2h-form-tile'), 4)
     self.assertIn('Ανά χρονιά', page)
     self.assertIn('data-h2h-pick', page)
