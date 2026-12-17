@@ -35,6 +35,8 @@ class AppTest(unittest.TestCase):
     self.taskqueue = self.testbed.get_stub(testbed.TASKQUEUE_SERVICE_NAME)
     ndb.get_context().clear_cache()
 
+    import match_cache
+    match_cache._local.clear()
     import config
     import main
     import model
@@ -240,6 +242,33 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.elos()['alice'], 1515.0)
     self.assertEqual(self.model.Day.query().count(), 1)
+
+  def test_shared_match_cache_follows_changes(self):
+    import match_cache
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.assertEqual(len(match_cache.matches()), 1)
+    self.assertEqual(self.client.get('/alice/').status_code, 200)
+    self.assertEqual(self.client.get('/history/').status_code, 200)
+    # A new match shows up everywhere, without a stale copy.
+    self.submit(self.bob, self.bob, self.carol, 2, 1)
+    self.assertEqual(len(match_cache.matches()), 2)
+    self.assertIn('carol', self.client.get('/').get_data(as_text=True))
+    self.assertEqual([m.date for m in match_cache.player_matches(self.bob.key)], [date.today()] * 2)
+    # Elo updates written by the rating tasks reach the cache too.
+    stored = sorted((m.elo1_diff, m.elo2_diff) for m in self.model.Match.query())
+    self.assertEqual(sorted((m.elo1_diff, m.elo2_diff) for m in match_cache.matches()), stored)
+    # So does a delete.
+    match_db = self.model.Match.query(self.model.Match.player2_key == self.carol.key).get()
+    self.login(self.admin)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.run_tasks()
+    self.assertEqual(len(match_cache.matches()), 1)
+    self.assertEqual(match_cache.player_matches(self.carol.key), [])
+    # Also after memcache loses everything.
+    from google.appengine.api import memcache
+    memcache.flush_all()
+    self.assertEqual(self.client.get('/_ah/warmup').status_code, 200)
+    self.assertEqual(len(match_cache.matches()), 1)
 
   # Permissions ---------------------------------------------------------------
   def test_other_players_cannot_delete_or_edit(self):

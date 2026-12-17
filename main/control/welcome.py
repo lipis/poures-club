@@ -9,6 +9,7 @@ from google.appengine.ext import ndb
 
 import auth
 import config
+import match_cache
 import model
 import rating
 
@@ -46,8 +47,8 @@ def rank_moves(player_dbs, history):
 @app.route('/')
 def welcome():
   show_all = bool(flask.request.args.get('all'))
-  match_qry = model.Match.query().order(-model.Match.date, -model.Match.created)
-  match_dbs = match_qry.fetch(None if show_all else RECENT_MATCHES + 1)
+  # Newest first, from the shared copy of every match.
+  match_dbs = list(reversed(match_cache.matches()))
   has_more = not show_all and len(match_dbs) > RECENT_MATCHES
   match_dbs = match_dbs[:RECENT_MATCHES] if has_more else match_dbs
   # Warm the context cache so the template's key.get() calls are cheap.
@@ -170,5 +171,8 @@ def sitemap():
 ###############################################################################
 @app.route('/_ah/warmup')
 def warmup():
-  # TODO: put your warmup code here
+  # A new instance loads every match before it takes real traffic, so the
+  # first visitor doesn't wait for the datastore.
+  match_cache.rows()
+  importlib.import_module('control.progress').elo_history()
   return 'success'

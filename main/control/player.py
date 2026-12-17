@@ -2,7 +2,6 @@
 
 import copy
 from datetime import date
-from datetime import datetime
 import importlib
 
 from google.appengine.ext import ndb
@@ -16,6 +15,7 @@ import auth
 import cache
 import config
 import i18n
+import match_cache
 import model
 import task
 import util
@@ -56,14 +56,15 @@ TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 
 
 
 def player_achievements(user_db):
-  rows = [
-    (m.date, m.player1_key, m.player2_key, m.player1_sets, m.player2_sets,
-     m.elo1, m.elo2, m.elo1_diff, m.elo2_diff)
-    for m in sorted(model.Match.query(), key=match_order)]
-  no1 = model.User.query(model.User.rank == 1).get()
-  all_badges, all_stats = achievements.achievements(
-    rows, date.today().year, today=date.today(),
-    active_days=config.CONFIG_DB.days, current_no1=no1.key if no1 else None)
+  no1 = model.User.query(model.User.rank == 1).get(keys_only=True)
+  today = date.today()
+  active_days = config.CONFIG_DB.days
+  all_badges, all_stats = match_cache.cached(
+    'achievements',
+    lambda: achievements.achievements(
+      match_cache.rows(), today.year, today=today,
+      active_days=active_days, current_no1=no1),
+    extra=(today, active_days, no1))
   badges = []
   for badge in all_badges.get(user_db.key, []):
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
@@ -93,12 +94,9 @@ def player_profile(username):
   if not user_db:
     flask.abort(404)
 
-  match_qry = model.Match.query(ndb.OR(model.Match.player1_key == user_db.key, model.Match.player2_key == user_db.key))
-  match_qry = match_qry.order(-model.Match.date)
-
   # Newest first; matches of the same day in the order they were logged, the
   # same order the achievements use, so streak headers and badges agree.
-  match_dbs = sorted(match_qry.fetch(), key=match_order, reverse=True)
+  match_dbs = match_cache.player_matches(user_db.key)
 
   if user_db.sets_won + user_db.sets_lost == 0:
     task.calculate_sets(user_db)
@@ -139,8 +137,7 @@ def player_profile(username):
   )
 
 
-def match_order(match_db):
-  return (match_db.date, match_db.created or datetime.min)
+match_order = match_cache.match_order
 
 
 STREAK_HEADER_MIN = 7  # "more than 6" wins or losses in a row get a header
