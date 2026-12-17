@@ -15,34 +15,18 @@ from main import app
 
 
 ###############################################################################
-# Profile View
-###############################################################################
-@app.route('/profile/')
-@auth.login_required
-def profile():
-  user_db = auth.current_user_db()
-
-  return flask.render_template(
-    'profile/profile.html',
-    title='Το προφίλ μου',
-    html_class='profile-view',
-    user_db=user_db,
-  )
-
-
-###############################################################################
-# Profile Update
+# Profile: one page that shows your details and lets you change them
 ###############################################################################
 class ProfileUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Το πλήρες όνομά σου, στη σελίδα σου.',
+    description=u'Στη σελίδα σου.',
   )
   nickname = wtforms.StringField(
     u'Παρατσούκλι',
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Έτσι φαίνεσαι στην κατάταξη και στους αγώνες.',
+    description=u'Στην κατάταξη και στους αγώνες.',
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
@@ -53,7 +37,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.phone._verbose_name,
     [wtforms.validators.Optional()],
     filters=[util.phone_filter],
-    description=u'Το βλέπουν μόνο οι συνδεδεμένοι παίκτες, για να κλείνετε αγώνες.',
+    description=u'Μόνο για συνδεδεμένους παίκτες.',
   )
   username = wtforms.StringField(
     u'Διεύθυνση σελίδας',
@@ -63,9 +47,9 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   )
 
 
-@app.route('/profile/update/', methods=['GET', 'POST'])
+@app.route('/profile/', methods=['GET', 'POST'])
 @auth.login_required
-def profile_update():
+def profile():
   user_db = auth.current_user_db()
   form = ProfileUpdateForm(obj=user_db)
 
@@ -85,15 +69,25 @@ def profile_update():
         user_db.verified = False
         task.verify_email_notification(user_db)
       user_db.put()
+      flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
       return flask.redirect(flask.url_for('profile'))
 
   return flask.render_template(
-    'profile/profile_update.html',
-    title='Διόρθωση προφίλ',
-    html_class='profile-update',
+    'profile/profile.html',
+    title='Το προφίλ μου',
+    html_class='profile-view',
     form=form,
     user_db=user_db,
   )
+
+
+@app.route('/profile/update/', methods=['GET', 'POST'])
+@auth.login_required
+def profile_update():
+  # The old edit page: the profile page is the form now.
+  if flask.request.method == 'POST':
+    return profile()
+  return flask.redirect(flask.url_for('profile'))
 
 
 ###############################################################################

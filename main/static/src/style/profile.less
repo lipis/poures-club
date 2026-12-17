@@ -75,6 +75,18 @@
     b {
       color: @oc-gray-8;
     }
+    .fa {
+      margin-left: 2px;
+      color: @oc-teal-7;
+    }
+    &:hover,
+    &:focus {
+      color: @oc-teal-8;
+      text-decoration: none;
+      b {
+        color: @oc-teal-8;
+      }
+    }
   }
   .account-card-stats {
     display: flex;
@@ -96,10 +108,7 @@
     }
   }
   .photo-actions {
-    margin-top: 14px;
-  }
-  .account-card-public {
-    margin-top: 10px;
+    margin-top: 12px;
   }
   .account-card-note {
     margin: 12px 0 0;
@@ -133,19 +142,20 @@
     .account-card-nickname {
       font-size: 19px;
     }
+    .account-card-photo {
+      grid-row: ~"span 2";
+      align-self: start;
+    }
+    .photo-actions {
+      grid-column: 2;
+      justify-content: flex-start;
+      margin: 8px 0 0;
+    }
     .account-card-stats,
-    .photo-actions,
-    .account-card-public,
     .account-card-note {
       grid-column: ~"1 / -1";
     }
     .account-card-stats {
-      margin-top: 12px;
-    }
-    .account-card-public {
-      margin-top: 10px;
-    }
-    .photo-actions {
       margin-top: 12px;
     }
     .account-card-note {
@@ -155,8 +165,7 @@
   }
 }
 
-.account-main,
-.account-form {
+.account-main {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -240,89 +249,56 @@
 .account-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  padding: 4px 0 16px;
   .btn {
-    min-width: 120px;
+    min-width: 140px;
     height: 44px;
     font-weight: 600;
   }
-  // Phones: Save stays reachable above the tab bar.
   @media (max-width: @screen-xs-max) {
-    position: sticky;
-    bottom: calc(62px + env(safe-area-inset-bottom));
-    z-index: 3;
-    margin: 0 -15px;
-    padding: 12px 15px;
-    background: linear-gradient(fade(@oc-gray-1, 0%), @oc-gray-1 35%);
     .btn {
       flex: 1;
-      min-width: 0;
-    }
-    .btn-primary {
-      flex: 2;
     }
   }
 }
 
-// /profile/: rows with the details.
-.account-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  h2 {
-    margin: 0;
-    font-size: 18px;
-  }
-}
-
-.account-row-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid @oc-gray-2;
-  &:first-of-type {
-    border-top: 0;
-  }
-}
-
-.account-row-icon {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: @oc-gray-1;
-  color: @oc-gray-7;
-}
-
-.account-row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  small {
-    color: @oc-gray-6;
-    font-size: 12px;
-  }
-  > span {
-    color: @oc-gray-9;
-    font-size: 15px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-    &.text-muted {
-      color: @oc-gray-5;
-      font-weight: 400;
+// Two fields side by side on wider screens.
+.account-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+    // Nickname and name are short: they stay side by side on phones too.
+    &.account-pair-names {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 10px;
     }
   }
 }
 
+// Password and sign out: quiet links under the form.
 .account-links {
-  padding: 6px;
-  .account-item-end {
-    margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0 4px;
+  font-size: 14px;
+  a {
+    color: @oc-gray-7;
+    font-weight: 500;
+    &:hover,
+    &:focus {
+      color: @oc-gray-9;
+      text-decoration: none;
+    }
+  }
+  .account-signout {
+    color: @oc-red-7;
+    &:hover,
+    &:focus {
+      color: @oc-red-9;
+    }
   }
 }
 
@@ -346,6 +322,8 @@
     }
   }
   .photo-remove {
+    padding-right: 6px;
+    padding-left: 6px;
     color: @oc-gray-6;
     &:hover,
     &:focus {

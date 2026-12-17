@@ -545,10 +545,6 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/courts/').get_data(as_text=True)
     self.assertIn('Directions', page)
 
-
-if __name__ == '__main__':
-  unittest.main()
-
   # Photos ---------------------------------------------------------------------
   def _image(self, size=(1200, 800), fmt='JPEG', mode='RGB', exif_orientation=None):
     import io
@@ -631,7 +627,22 @@ if __name__ == '__main__':
     self.bob.key.delete()
     self.assertEqual(self.model.UserPhoto.query().count(), 0)
 
+  def test_profile_page_is_the_form(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="nickname"', page)
+    self.assertEqual(self.client.get('/profile/update/').status_code, 302)
+    response = self.client.post('/profile/', data={
+      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+    })
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
+
 
 def io_bytes(data):
   import io
   return io.BytesIO(data)
+
+
+if __name__ == '__main__':
+  unittest.main()

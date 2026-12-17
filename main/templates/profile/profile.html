@@ -1,50 +1,63 @@
 # extends 'profile/profile_base.html'
-
-# macro row(icon, label, value='', empty='')
-  <div class="account-row-item">
-    <span class="account-row-icon"><span class="fa fa-fw fa-{{icon}}"></span></span>
-    <span class="account-row-text">
-      <small>{{label}}</small>
-      # if value
-        <span>{{value}}{{caller() if caller}}</span>
-      # else
-        <span class="text-muted">{{empty or '—'}}</span>
-      # endif
-    </span>
-  </div>
-# endmacro
+# import 'macro/forms.html' as forms
 
 # block profile_content
-  <div class="account-panel">
-    <div class="account-panel-head">
-      <h2>{{_('Τα στοιχεία σου')}}</h2>
-      <a class="btn btn-primary btn-sm" href="{{url_for('profile_update')}}"><span class="fa fa-pencil"></span> {{_('Διόρθωση')}}</a>
+  <form class="account-panel account-form" method="POST" action="{{url_for('profile')}}" novalidate>
+    {{form.csrf_token}}
+    <div class="account-pair account-pair-names">
+      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
+      {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
     </div>
-    {{row('id-badge', _('Παρατσούκλι'), user_db.nickname)}}
-    {{row('user-o', _('Όνομα'), user_db.name)}}
-    # call row('envelope-o', 'Email', user_db.email, _('Δεν έχεις βάλει email'))
-      # if config.CONFIG_DB.verify_email and user_db.email
-        # if user_db.verified
-          <span class="account-pill ok">{{_('Επιβεβαιωμένο')}}</span>
-        # else
-          <span class="account-pill warn">{{_('Χωρίς επιβεβαίωση')}}</span>
+    <div class="account-pair">
+      <div class="form-group {{'has-error' if form.email.errors}}">
+        <label class="control-label" for="email">Email</label>
+        # if config.CONFIG_DB.verify_email and request.method == 'GET' and user_db.email
+          # if user_db.verified
+            <span class="account-pill ok">{{_('Επιβεβαιωμένο')}}</span>
+          # else
+            <span class="account-pill warn">{{_('Χωρίς επιβεβαίωση')}}</span>
+          # endif
         # endif
-      # endif
-    # endcall
-    {{row('phone', _('Τηλέφωνο'), user_db.phone, _('Πρόσθεσε τηλέφωνο για να σε βρίσκουν οι άλλοι παίκτες'))}}
-    {{row('link', _('Διεύθυνση σελίδας'), request.host + '/' + user_db.username)}}
-  </div>
+        {{form.email(class='form-control', type='email', autocomplete='email', inputmode='email')}}
+        {{forms.field_errors(form.email)}}
+        <p class="help-block">{{_('Κρυφό. Αν το αλλάξεις, θα σου έρθει email επιβεβαίωσης.')}}</p>
+      </div>
+      {{forms.input_field(form.phone, type='tel', autocomplete='tel', inputmode='tel')}}
+    </div>
+    {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
 
-  <div class="account-panel account-links">
+    <div class="account-actions">
+      <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+        <span class="fa fa-check"></span> {{_('Αποθήκευση')}}
+      </button>
+    </div>
+  </form>
+
+  <nav class="account-links">
     # if config.CONFIG_DB.has_email_authentication
-      <a class="account-item" href="{{url_for('profile_password')}}">
+      <a href="{{url_for('profile_password')}}">
         <span class="fa fa-fw fa-lock"></span>
         {{_('Αλλαγή κωδικού') if user_db.password_hash else _('Ορισμός κωδικού')}}
-        <span class="fa fa-angle-right account-item-end"></span>
       </a>
     # endif
-    <a class="account-item account-signout" href="{{url_for('signout')}}">
+    <a class="account-signout" href="{{url_for('signout')}}">
       <span class="fa fa-fw fa-sign-out"></span> {{_('Έξοδος')}}
     </a>
-  </div>
+  </nav>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  // Live preview: the card follows what you type.
+  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
+    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
+    if (!target) return;
+    var original = target.textContent;
+    input.addEventListener('input', function () {
+      target.textContent = input.value.trim() || original;
+    });
+  });
+})();
+</script>
 # endblock

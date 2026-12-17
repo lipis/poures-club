@@ -17,19 +17,16 @@
       <div class="account-card-text">
         <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname}}</strong>
         <span class="account-card-name" data-preview="name">{{user_db.name}}</span>
-        <span class="account-card-url">{{request.host}}/<b data-preview="username">{{user_db.username}}</b></span>
+        <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="{{_('Δημόσια σελίδα')}}">{{request.host}}/<b data-preview="username">{{user_db.username}}</b> <span class="fa fa-external-link"></span></a>
       </div>
+      # set photo_box = '#photo-box'
+      # include 'bit/photo_form.html'
       # if user_db.has_permission('player') and user_db.rank and user_db.rank < config.MAX_PLAYERS
         <div class="account-card-stats">
           <span><b>#{{user_db.rank}}</b> {{_('Κατάταξη')}}</span>
           <span><b>{{user_db.elo|num}}</b> Elo</span>
         </div>
       # endif
-      # set photo_box = '#photo-box'
-      # include 'bit/photo_form.html'
-      <a class="btn btn-default btn-block account-card-public" href="{{url_for('player_profile', username=user_db.username)}}">
-        <span class="fa fa-external-link"></span> {{_('Δημόσια σελίδα')}}
-      </a>
       # if not user_db.photo and not user_db.has_facebook()
         <p class="account-card-note">
           {{_('Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.')}}
