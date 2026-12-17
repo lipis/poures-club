@@ -1,19 +1,5 @@
 # extends 'base.html'
 
-# block head
-<style>
-  .rules-page h2 { font-size: 22px; margin: 28px 0 12px; }
-  .rules-page .lead-note { color: #666; }
-  .rules-page .rule-list { padding-left: 20px; }
-  .rules-page .rule-list li { margin-bottom: 8px; }
-  .rules-page .elo-table { max-width: 520px; }
-  .rules-page .elo-table td, .rules-page .elo-table th { text-align: right; }
-  .rules-page .elo-table td:first-child, .rules-page .elo-table th:first-child { text-align: left; }
-  .rules-page details { margin: 6px 0 0; }
-  .rules-page summary { cursor: pointer; color: #2780e3; }
-</style>
-# endblock
-
 # block content
   # if player_dbs
     # set total = player_dbs | count
@@ -23,10 +9,28 @@
   # endif
   <div class="row rules-page">
     <div class="col-md-8 col-md-offset-2">
-      <h1>📜 Κανόνες</h1>
-      <p class="lead-note">Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για το {{config.CONFIG_DB.brand_name}}.</p>
+      <header class="rules-hero">
+        <div class="rules-hero-kicker">{{config.CONFIG_DB.brand_name}} · Τένις</div>
+        <h1>Κανόνες</h1>
+        <p>Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.</p>
+        <nav class="rules-toc">
+          <a href="#court">🎾 Γήπεδο</a>
+          <a href="#record">📝 Καταγραφή</a>
+          <a href="#elo">📈 Elo</a>
+          <a href="#perks">🎁 Δωράκια</a>
+          <a href="#join">👋 Συμμετοχή</a>
+        </nav>
+      </header>
 
-      <h2>🎾 Στο γήπεδο</h2>
+      <section class="rules-section" id="court">
+        <div class="rules-head">
+          <span class="rules-num">01</span>
+          <span class="rules-icon">🎾</span>
+          <div>
+            <h2>Στο γήπεδο</h2>
+            <p>Πώς παίζουμε</p>
+          </div>
+        </div>
       <ol class="rule-list">
         <li>Κανονικά σετ στα <strong>6 games</strong> με διαφορά 2, και <strong>tie break στα 7</strong> στο 6-6.</li>
         <li>Πιστολιά για την αρχή: ο νικητής διαλέγει σερβίς ή υποδοχή, ο άλλος μεριά.</li>
@@ -40,14 +44,34 @@
         </ul>
       </details>
 
-      <h2>📝 Καταγραφή αγώνα</h2>
+      </section>
+
+      <section class="rules-section" id="record">
+        <div class="rules-head">
+          <span class="rules-num">02</span>
+          <span class="rules-icon">📝</span>
+          <div>
+            <h2>Καταγραφή αγώνα</h2>
+            <p>Μετά το τελευταίο σετ</p>
+          </div>
+        </div>
       <ol class="rule-list">
         <li>Μετά τον αγώνα, καταγράφουμε τα <strong>σετ</strong> που κέρδισε ο καθένας (π.χ. 2-1). Ισοπαλία (1-1) μετράει κανονικά.</li>
         <li>Τον αγώνα μπορούν να τον διορθώσουν ή να τον σβήσουν μόνο οι δύο παίχτες ή όποιος τον έγραψε, και μόνο <strong>την ίδια μέρα</strong>. Για παλιότερους αγώνες, μίλα με κάποιον admin.</li>
         <li>Η βαθμολογία ενημερώνεται μόνη της λίγα δευτερόλεπτα μετά.</li>
       </ol>
 
-      <h2>📈 Βαθμολογία (Elo)</h2>
+      </section>
+
+      <section class="rules-section" id="elo">
+        <div class="rules-head">
+          <span class="rules-num">03</span>
+          <span class="rules-icon">📈</span>
+          <div>
+            <h2>Βαθμολογία</h2>
+            <p>Πώς κινείται το Elo</p>
+          </div>
+        </div>
       <ol class="rule-list">
         <li>Κάθε νέος παίχτης ξεκινάει με <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
         <li>Κάθε <strong>σετ</strong> μετράει σαν ξεχωριστή νίκη ή ήττα. Ένα 2-1 δίνει δύο φορές τους πόντους της νίκης και μία φορά αυτούς της ήττας.</li>
@@ -56,7 +80,7 @@
         <li>Όποιος δεν έχει παίξει για <strong>{{config.CONFIG_DB.days}} μέρες</strong> πάει στους ανενεργούς, μέχρι να ξαναπαίξει. Το Elo του μένει ίδιο.</li>
       </ol>
 
-      <table class="table table-condensed elo-table">
+      <table class="table elo-table">
         <thead>
           <tr><th>Διαφορά Elo</th><th>Το φαβορί κερδίζει το σετ</th><th>Το φαβορί χάνει το σετ</th></tr>
         </thead>
@@ -71,21 +95,42 @@
         </tbody>
       </table>
       # if player_dbs
-        <p>
+        <p class="rules-text">
           Δες ζωντανά: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
           <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
           ή όλη την <a href="{{url_for('progress')}}">εξέλιξη</a>.
         </p>
       # endif
 
-      <h2>🎁 Δωράκια</h2>
+      </section>
+
+      <section class="rules-section" id="perks">
+        <div class="rules-head">
+          <span class="rules-num">04</span>
+          <span class="rules-icon">🎁</span>
+          <div>
+            <h2>Δωράκια</h2>
+            <p>Ποιος πληρώνει το γήπεδο</p>
+          </div>
+        </div>
       <ol class="rule-list">
         <li>Με <strong>4+ παίχτες</strong> τη μέρα, το <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} στο τέλος της μέρας δεν πληρώνει γήπεδο.</li>
         <li>Όταν παίζουν μόνο 2 σε ένα γήπεδο, το γήπεδο το πληρώνει ο <strong>νικητής</strong>. Κερδίζεις πόντους, χάνεις λεφτά.</li>
       </ol>
 
-      <h2>👋 Συμμετοχή</h2>
-      <p>Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
+      </section>
+
+      <section class="rules-section" id="join">
+        <div class="rules-head">
+          <span class="rules-num">05</span>
+          <span class="rules-icon">👋</span>
+          <div>
+            <h2>Συμμετοχή</h2>
+            <p>Θες να παίξεις;</p>
+          </div>
+        </div>
+        <p class="rules-text">Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
+      </section>
     </div>
   </div>
 # endblock
