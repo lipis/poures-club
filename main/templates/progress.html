@@ -32,7 +32,7 @@ container-fluid
   .progress-viz .legend { display: flex; flex-wrap: wrap; gap: 6px; }
   .progress-viz .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-    border: 1px solid #ddd; border-radius: 14px; background: #fff; cursor: pointer;
+    border: 1px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer;
     font-size: 13px; color: var(--text-primary); user-select: none;
   }
   .progress-viz .chip .swatch { width: 14px; height: 3px; border-radius: 2px; }
@@ -57,7 +57,7 @@ container-fluid
   .progress-viz .tooltip-box .date { color: var(--text-secondary); margin-bottom: 4px; }
   .progress-viz .tooltip-box .row-item { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
   .progress-viz .tooltip-box .row-item span.name { display: inline-flex; align-items: center; gap: 6px; }
-  .progress-viz .tooltip-box .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .progress-viz .tooltip-box .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
   .progress-viz details { margin-top: 20px; }
   .progress-viz table { max-width: 720px; }
 </style>
@@ -245,7 +245,7 @@ container-fluid
       });
       dPath += 'H' + x(end).toFixed(1);
       el('path', {'class': 'line' + (p.active ? '' : ' inactive'), d: dPath, stroke: p.color, 'data-player': p.username}, lines);
-      el('circle', {cx: x(end), cy: y(pts[pts.length - 1][1]), r: 4, fill: p.color, stroke: '#fff', 'stroke-width': 2, 'data-player': p.username}, lines);
+      el('rect', {x: x(end) - 4.5, y: y(pts[pts.length - 1][1]) - 4.5, width: 9, height: 9, rx: 2.5, fill: p.color, stroke: '#fff', 'stroke-width': 2, 'data-player': p.username}, lines);
       labels.push({p: p, x: x(end) + 8, y: y(pts[pts.length - 1][1])});
     });
 
@@ -288,7 +288,7 @@ container-fluid
       var v = eloAt(p, t);
       if (v === null || (!p.active && t > p.series[p.series.length - 1].t)) return;
       rows.push({p: p, v: v});
-      el('circle', {cx: g.x(t), cy: g.y(v), r: 4, fill: p.color, stroke: '#fff', 'stroke-width': 2}, dots);
+      el('rect', {x: g.x(t) - 4.5, y: g.y(v) - 4.5, width: 9, height: 9, rx: 2.5, fill: p.color, stroke: '#fff', 'stroke-width': 2}, dots);
       var dist = Math.abs(g.y(v) - py);
       if (dist < nearestDist) { nearestDist = dist; nearest = p.username; }
     });
