@@ -184,7 +184,7 @@ EN = {
   'Πρόσφατη πορεία': 'Recent form',
   'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.':
     "{name}'s Elo next to the players ranked closest to them.",
-  'Τελ. 15 μέρες': 'Last 15 days',
+  '1 μήνας': '1 month',
   '3 μήνες': '3 months',
   '6 μήνες': '6 months',
   '1 χρόνος': '1 year',
@@ -358,4 +358,17 @@ EN = {
   'Αποφάσεις': 'Calls',
   'Αποφάσεις στις γραμμές': 'Line calls',
   'Χωρίς διαιτητή, με τίμιο παιχνίδι': 'No umpire, fair play',
+  # Player page stats
+  'Κλήση': 'Call',
+  'Γνωστός ως': 'Known as',
+  'από {n} παίκτες': 'of {n} players',
+  'βαθμοί': 'points',
+  'κερδισμένα': 'won',
+  'Φόρμα': 'Form',
+  'νίκη στη σειρά': 'win in a row',
+  'νίκες στη σειρά': 'wins in a row',
+  'ήττα στη σειρά': 'loss in a row',
+  'ήττες στη σειρά': 'losses in a row',
+  'Τελευταίο ματς': 'Last match',
+  '{days} μέρες': '{days} days ago',
 }
