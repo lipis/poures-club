@@ -98,9 +98,10 @@ EN = {
   'ήττες': 'losses',
 
   'Σερί': 'Streak',
-  'Ρεκόρ': 'Best',
-  'ρεκόρ': 'career high',
-  'Ψηλότερο Elo όλων των εποχών': 'Career high Elo',
+  'Καλύτερη θέση που έφτασε ποτέ (career high)': 'Best ranking ever reached (career high)',
+  'Τώρα στο καλύτερό του': 'At their career high now',
+  'Πρώτη φορά: {date}': 'First reached: {date}',
+  'Νέα καλύτερη θέση': 'New career high',
   'Ν': 'W',
   'Η': 'L',
   'Διαφ.': 'Gap',

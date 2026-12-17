@@ -9,7 +9,7 @@
             <th class="col-streak">{{_('Σερί')}}</th>
             <th class="col-gap hidden-xs">{{_('Διαφ.')}}</th>
             <th class="col-elo">Elo</th>
-            <th class="col-peak" title="{{_('Ψηλότερο Elo όλων των εποχών')}}">{{_('Ρεκόρ')}}</th>
+            <th class="col-peak" title="{{_('Καλύτερη θέση που έφτασε ποτέ (career high)')}}">CH</th>
           </tr>
         </thead>
         <tbody>
@@ -51,6 +51,9 @@
                     {{player_db.nickname}}
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
+                  # if career_high.get(player_db.username, {}).get('new')
+                    <span class="new-ch" title="{{_('Νέα καλύτερη θέση')}}">NEW CH</span>
+                  # endif
                 </a>
               </td>
               <td class="streak-cell">
@@ -69,9 +72,9 @@
                 {{'%.0f' % player_db.elo}}
               </td>
               <td class="peak">
-                # set peak = peaks.get(player_db.username)
-                # if peak
-                  <span class="{{'at-peak' if peak <= player_db.elo + 0.5}}">{{'%.0f' % peak}}</span>
+                # set ch = career_high.get(player_db.username)
+                # if ch
+                  <span class="{{'at-peak' if ch.now}}" title="{{_('Τώρα στο καλύτερό του') if ch.now else _('Πρώτη φορά: {date}', date=ch.date)}}">{{ch.rank}}</span>
                 # endif
               </td>
             </tr>
