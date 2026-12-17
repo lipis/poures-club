@@ -2216,12 +2216,19 @@ textarea.form-control {
   }
 }
 
-// Head-to-head rows are thin and wide: no surface tint, a lighter court.
+// Head-to-head rows: no surface tint, and the court only at the right end,
+// fading in, so it stays away from the scores.
 .h2h-row.court-art {
   background-color: transparent;
   border-color: @oc-gray-2;
-  &::after,
+  &::after {
+    left: 62%;
+    opacity: 0.22;
+    background-position: center 55%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 45%);
+    mask-image: linear-gradient(to right, transparent 0, #000 45%);
+  }
   &.clay::after {
-    opacity: 0.1;
+    opacity: 0.24;
   }
 }
