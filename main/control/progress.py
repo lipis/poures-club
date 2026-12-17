@@ -30,8 +30,9 @@ def elo_history():
   return history
 
 
-@app.route('/progress/')
-def progress():
+def chart_players():
+  """Every player with Elo history, with a fixed colour slot (1-8) for the
+  active ones, in the order they joined, and 0 (gray) for inactive ones."""
   history = elo_history()
   player_dbs = model.User.query(model.User.permissions == 'player').fetch()
   # Colours follow the player, not the rank: active players get the palette
@@ -57,7 +58,26 @@ def progress():
     })
     if active:
       slot += 1
+  return players
 
+
+def nearest_players(players, user_db, count=2):
+  """The player plus up to `count` active players ranked right above and
+  right below them (by current Elo)."""
+  me = next((p for p in players if p['username'] == user_db.username), None)
+  if not me:
+    return []
+  others = sorted(
+    [p for p in players if p['active'] and p is not me],
+    key=lambda p: -p['elo'])
+  above = [p for p in others if p['elo'] >= me['elo']][-count:]
+  below = [p for p in others if p['elo'] < me['elo']][:count]
+  return above + [me] + below
+
+
+@app.route('/progress/')
+def progress():
+  players = chart_players()
   return flask.render_template(
     'progress.html',
     html_class='progress-page',
