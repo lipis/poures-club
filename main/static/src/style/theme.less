@@ -1,0 +1,735 @@
+// A light, card-based theme on top of Bootstrap 3 + Cosmo.
+// Imported last, so it only overrides; delete the import to get the old look.
+
+@ui-bg: #f4f5f7;
+@ui-card: #fff;
+@ui-border: #e4e7ec;
+@ui-border-strong: #d0d5dd;
+@ui-text: #101828;
+@ui-muted: #667085;
+@ui-subtle: #98a2b3;
+@ui-hover: #f2f4f7;
+@ui-accent: #1f6feb;
+@ui-radius: 14px;
+@ui-radius-sm: 10px;
+@ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+@ui-shadow-lg: 0 12px 32px -8px rgba(16, 24, 40, 0.18);
+@ui-win: #0f9d6e;
+@ui-loss: #d0365b;
+@ui-draw: #d97706;
+@ui-clay: #e8743b;
+@ui-hard: #3b82f6;
+
+// Base ----------------------------------------------------------------------
+
+html {
+  background: @ui-bg;
+}
+
+body {
+  background: @ui-bg;
+  color: @ui-text;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: @ui-accent;
+  &:hover,
+  &:focus {
+    color: darken(@ui-accent, 10%);
+  }
+}
+
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: @ui-text;
+}
+
+h2 {
+  font-size: 22px;
+  margin: 40px 0 16px;
+}
+
+.page-header {
+  border-bottom: 0;
+  margin: 24px 0 16px;
+  padding-bottom: 0;
+  h1 {
+    font-size: 30px;
+    margin: 0;
+  }
+}
+
+.elo,
+.score,
+.diff,
+.rank-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-muted {
+  color: @ui-muted;
+}
+
+// Top bar -------------------------------------------------------------------
+
+.navbar-default {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border: 0;
+  box-shadow: 0 1px 0 @ui-border;
+
+  .navbar-brand {
+    color: @ui-text;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    &:hover,
+    &:focus {
+      color: @ui-text;
+    }
+  }
+
+  .navbar-nav > li > a,
+  .navbar-nav .open .dropdown-menu > li > a {
+    color: @ui-muted;
+    font-weight: 500;
+    &:hover,
+    &:focus {
+      color: @ui-text;
+      background: transparent;
+    }
+  }
+
+  .navbar-nav > .open > a,
+  .navbar-nav > .open > a:hover,
+  .navbar-nav > .open > a:focus,
+  .navbar-nav > .active > a,
+  .navbar-nav > .active > a:hover,
+  .navbar-nav > .active > a:focus {
+    color: @ui-text;
+    background: @ui-hover;
+  }
+
+  .navbar-toggle {
+    border: 0;
+    &:hover,
+    &:focus {
+      background: @ui-hover;
+    }
+    .icon-bar {
+      background: @ui-text;
+      border-radius: 2px;
+    }
+  }
+
+  .navbar-collapse {
+    border-color: @ui-border;
+    box-shadow: none;
+  }
+}
+
+.dropdown-menu {
+  border: 1px solid @ui-border;
+  border-radius: @ui-radius-sm;
+  box-shadow: @ui-shadow-lg;
+  padding: 6px;
+  > li > a {
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  > li > a:hover,
+  > li > a:focus {
+    background: @ui-hover;
+    color: @ui-text;
+  }
+  .divider {
+    margin: 6px 0;
+    background: @ui-border;
+  }
+}
+
+// Section tabs (Βαθμολογία, Εξέλιξη, ...) ----------------------------------
+
+.navigation {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: 15px;
+  background: transparent;
+  border: 0;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > a {
+    flex: none;
+    padding: 8px 16px;
+    border-radius: 999px;
+    color: @ui-muted;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+    &:first-child {
+      margin-left: auto;
+    }
+    &:last-child {
+      margin-right: auto;
+    }
+    &:hover,
+    &:focus {
+      color: @ui-text;
+      background: darken(@ui-bg, 4%);
+    }
+    &.active {
+      color: #fff;
+      background: @ui-text;
+      font-weight: 600;
+    }
+    @media (max-width: @screen-xs-max) {
+      padding: 7px 13px;
+      font-size: 14px;
+    }
+  }
+
+  .separator {
+    display: none;
+  }
+}
+
+// Cards ---------------------------------------------------------------------
+
+.card-surface() {
+  background: @ui-card;
+  border: 1px solid @ui-border;
+  border-radius: @ui-radius;
+  box-shadow: @ui-shadow;
+}
+
+.panel,
+.well,
+.img-thumbnail {
+  .card-surface();
+}
+
+.panel-default > .panel-heading {
+  background: transparent;
+  border-color: @ui-border;
+  font-weight: 600;
+  border-radius: @ui-radius @ui-radius 0 0;
+}
+
+.panel-footer {
+  background: transparent;
+  border-color: @ui-border;
+  border-radius: 0 0 @ui-radius @ui-radius;
+}
+
+.img-thumbnail {
+  padding: 6px;
+}
+
+// Tables become cards: no vertical lines, quiet header, rounded corners.
+
+.table-bordered {
+  .card-surface();
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+
+  > thead > tr > th,
+  > thead > tr > td,
+  > tbody > tr > th,
+  > tbody > tr > td,
+  > tfoot > tr > th,
+  > tfoot > tr > td {
+    border: 0;
+    border-top: 1px solid @ui-border;
+  }
+
+  > thead:first-child > tr:first-child > th,
+  > thead:first-child > tr:first-child > td,
+  > tbody:first-child > tr:first-child > th,
+  > tbody:first-child > tr:first-child > td {
+    border-top: 0;
+  }
+}
+
+.table {
+  > thead > tr > th {
+    background: #f9fafb;
+    border-bottom: 1px solid @ui-border;
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) {
+  background: #fafbfc;
+}
+
+.table-hover > tbody > tr:hover {
+  background: @ui-hover;
+}
+
+// Buttons and forms ---------------------------------------------------------
+
+.btn {
+  border-radius: @ui-radius-sm;
+  font-weight: 600;
+  border-width: 1px;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.05s;
+  &:active {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+}
+
+.btn-lg {
+  border-radius: @ui-radius;
+  padding: 14px 20px;
+  font-size: 17px;
+}
+
+.btn-sm,
+.btn-xs {
+  border-radius: 8px;
+}
+
+.btn-primary {
+  background: @ui-accent;
+  border-color: @ui-accent;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1),
+    0 6px 16px -6px fade(@ui-accent, 60%);
+  &:hover,
+  &:focus,
+  &:active,
+  &.active {
+    background: darken(@ui-accent, 6%);
+    border-color: darken(@ui-accent, 6%);
+  }
+}
+
+.btn-default {
+  background: #fff;
+  border-color: @ui-border-strong;
+  color: @ui-text;
+  &:hover,
+  &:focus {
+    background: @ui-hover;
+    border-color: @ui-border-strong;
+  }
+}
+
+.form-control {
+  border-radius: @ui-radius-sm;
+  border-color: @ui-border-strong;
+  box-shadow: none;
+  height: 42px;
+  &:focus {
+    border-color: @ui-accent;
+    box-shadow: 0 0 0 4px fade(@ui-accent, 15%);
+  }
+}
+
+textarea.form-control {
+  height: auto;
+}
+
+.input-group .form-control:first-child {
+  border-radius: @ui-radius-sm 0 0 @ui-radius-sm;
+}
+
+.input-group-addon:last-child,
+.input-group-btn:last-child > .btn {
+  border-radius: 0 @ui-radius-sm @ui-radius-sm 0;
+}
+
+.alert {
+  border-radius: @ui-radius-sm;
+  border: 0;
+}
+
+.label,
+.badge {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+// Ranking -------------------------------------------------------------------
+
+.ranking {
+  font-size: 16px;
+  padding-top: 20px;
+
+  .ranking-table {
+    > tbody > tr > td {
+      padding: 12px 12px;
+    }
+    > thead > tr > th:nth-child(2) {
+      text-align: left;
+    }
+  }
+
+  .rank-badge {
+    display: inline-block;
+    min-width: 28px;
+    height: 28px;
+    line-height: 28px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: @ui-muted;
+    background: @ui-hover;
+    text-align: center;
+  }
+  .rank-1 {
+    color: #8a5a00;
+    background: #fde68a;
+  }
+  .rank-2 {
+    color: #475467;
+    background: #e4e7ec;
+  }
+  .rank-3 {
+    color: #8a3c14;
+    background: #fbd5bd;
+  }
+
+  .name {
+    a {
+      color: @ui-text;
+      &:hover {
+        color: @ui-accent;
+      }
+    }
+    img {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      margin-right: 6px;
+      object-fit: cover;
+      background: @ui-hover;
+    }
+    small {
+      color: @ui-subtle;
+    }
+    .diff {
+      line-height: 32px;
+      font-size: 12px;
+      opacity: 1;
+      color: @ui-subtle !important;
+    }
+    .streak {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 1;
+      vertical-align: 2px;
+      &.win {
+        background: fade(@ui-win, 12%);
+      }
+      &.loss {
+        background: fade(@ui-loss, 10%);
+      }
+    }
+  }
+
+  .elo {
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  th {
+    background: transparent;
+  }
+
+  .section > th {
+    background: #f9fafb;
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 8px 12px;
+  }
+
+  .inactive {
+    filter: none;
+    font-size: 14px;
+    td {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+    }
+    .name a,
+    .elo {
+      color: @ui-muted;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    img {
+      width: 24px;
+      height: 24px;
+      filter: grayscale(1);
+      opacity: 0.7;
+    }
+    .rank-badge {
+      background: transparent;
+      color: @ui-subtle;
+    }
+  }
+}
+
+.register {
+  margin: 8px 0 8px;
+}
+
+// Match list ----------------------------------------------------------------
+
+.match-list {
+  margin-top: 8px;
+}
+
+.match-date {
+  margin: 28px 4px 10px;
+  color: @ui-muted;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.match-card {
+  .card-surface();
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: @ui-hard;
+  }
+  &.clay::before {
+    background: @ui-clay;
+  }
+  &.hard,
+  &.clay {
+    background: @ui-card;
+    border-color: @ui-border;
+  }
+
+  .side {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .side-right {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 2px solid @ui-border;
+    padding: 0;
+    object-fit: cover;
+    background: @ui-hover;
+  }
+
+  .who {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .player {
+    font-size: 17px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .elo {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  .win .elo strong {
+    color: @ui-win;
+  }
+  .loss .elo strong {
+    color: @ui-loss;
+  }
+  .draw .elo strong {
+    color: @ui-draw;
+  }
+
+  .score {
+    flex: none;
+    min-width: 88px;
+    text-align: center;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    .vs {
+      color: @ui-subtle !important;
+      margin: 0 4px;
+      font-weight: 400;
+    }
+    .surface {
+      display: block;
+      margin-top: 6px;
+      color: @ui-subtle;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+  }
+
+  @media (max-width: @screen-xs-max) {
+    padding: 12px 12px 12px 14px;
+    gap: 6px;
+    .avatar {
+      display: none;
+    }
+    .player {
+      font-size: 15px;
+    }
+    .score {
+      min-width: 70px;
+      font-size: 22px;
+    }
+  }
+}
+
+// Win / loss colours, a little calmer than open-color 8.
+
+.win {
+  color: @ui-win !important;
+}
+.loss {
+  color: @ui-loss !important;
+}
+.draw {
+  color: @ui-draw !important;
+}
+.win-bg {
+  background-color: fade(@ui-win, 12%);
+  color: darken(@ui-win, 8%);
+  font-weight: 600;
+}
+.loss-bg {
+  background-color: fade(@ui-loss, 10%);
+  color: darken(@ui-loss, 5%);
+  font-weight: 600;
+}
+.draw-bg {
+  background-color: fade(@ui-draw, 12%);
+  color: darken(@ui-draw, 8%);
+  font-weight: 600;
+}
+.hard {
+  background-color: fade(@ui-hard, 8%);
+}
+.clay {
+  background-color: fade(@ui-clay, 10%);
+}
+
+.match-card .side.win,
+.match-card .side.loss,
+.match-card .side.draw {
+  color: @ui-text !important;
+}
+.match-card .side.win .avatar {
+  border-color: @ui-win;
+}
+.match-card .side.loss .avatar {
+  border-color: fade(@ui-loss, 50%);
+}
+.match-card .side.draw .avatar {
+  border-color: @ui-draw;
+}
+
+// Player page ---------------------------------------------------------------
+
+.player-view {
+  .player-info {
+    tr {
+      font-size: 16px;
+    }
+    th {
+      color: @ui-muted;
+      font-weight: 500;
+      background: transparent;
+    }
+    td {
+      font-weight: 600;
+    }
+    tr.win th,
+    tr.loss th {
+      color: inherit;
+    }
+  }
+  .results {
+    img {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      margin-right: 4px;
+    }
+  }
+}
+
+.row-link {
+  cursor: pointer;
+}
+
+// Footer --------------------------------------------------------------------
+
+.footer {
+  background: transparent;
+  border-top: 1px solid @ui-border;
+  color: @ui-subtle;
+  font-size: 13px;
+}

@@ -70,7 +70,7 @@ One-time Google Cloud setup (keyless, Workload Identity Federation):
     for ROLE in appengine.appAdmin storage.admin cloudbuild.builds.editor \
         artifactregistry.reader cloudscheduler.admin serviceusage.serviceUsageConsumer; do
       gcloud projects add-iam-policy-binding $PROJECT_ID \
-        --member=serviceAccount:$SA --role=roles/$ROLE
+        --member=serviceAccount:$SA --role=roles/$ROLE --condition=None
     done
     gcloud iam service-accounts add-iam-policy-binding \
       $PROJECT_ID@appspot.gserviceaccount.com --project=$PROJECT_ID \
