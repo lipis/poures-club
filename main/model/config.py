@@ -29,6 +29,7 @@ class Config(model.Base, model.ConfigAuth):
   k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
   days = ndb.IntegerProperty(default=60, verbose_name='Days active')
+  edit_days = ndb.IntegerProperty(default=3, verbose_name='Days players can fix their matches')
   # One-time Elo recalibration (Admin > Actions)
   elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')

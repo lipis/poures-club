@@ -176,7 +176,12 @@
               <img src="{{player_db.avatar_url_size(80)}}">
               {{player_db.nickname}}
             </td>
-            <td class="text-center text-nowrap">{{match_db.date|date_text('short')}}</td>
+            <td class="text-center text-nowrap">
+              {{match_db.date|date_text('short')}}
+              # if current_user.user_db and can_edit_match(match_db)
+                <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="fa fa-pencil"></span></a>
+              # endif
+            </td>
             <td class="{{match_db.surface}} text-center hidden-xs">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</td>
             <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">{{_('Δες')}}</a></td>
           </tr>

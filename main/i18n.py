@@ -144,6 +144,9 @@ EN = {
     'Only the players of a match can change it.',
   'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.':
     'This match is old. Ask an admin to change it.',
+  'Οι πρόσφατοι αγώνες σου': 'Your recent matches',
+  'Μπορείς να τους διορθώσεις μόνο σήμερα': 'You can fix them today only',
+  'Μπορείς να τους διορθώσεις για {days} μέρες': 'You can fix them for {days} days',
 
   # Player page
   'Κατάταξη': 'Rank',

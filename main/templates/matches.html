@@ -6,7 +6,8 @@
         # if ns.last_date != match_db.date
           <div class="match-date">{{match_db.date|date_text}}</div>
         # endif
-        <div class="match-card {{match_db.surface}}">
+        # set editable = current_user.user_db and can_edit_match(match_db)
+        <div class="match-card {{match_db.surface}}{{' editable' if editable}}">
           <a class="side side-left {{match_db.player1_result}}" href="{{url_for('player_profile', username=player1_db.username)}}">
             <img class="avatar" src="{{player1_db.avatar_url_size(80)}}" alt="">
             <span class="who">
@@ -19,13 +20,16 @@
           </a>
           <div class="score">
             <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span>
-            # if current_user.user_db and current_user.user_db.has_permission('player')
+            # if editable
               <a class="vs" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Επεξεργασία')}}">&ndash;</a>
             # else
               <span class="vs">&ndash;</span>
             # endif
             <span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
             <span class="surface">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
+            # if editable
+              <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}"><span class="fa fa-pencil"></span> {{_('Διόρθωση')}}</a>
+            # endif
           </div>
           <a class="side side-right {{match_db.player2_result}}" href="{{url_for('player_profile', username=player2_db.username)}}">
             <span class="who">
