@@ -315,6 +315,19 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.carol, 1, 0, day=date.today() - timedelta(days=20))
     self.assertEqual(self.client.get('/bob/').get_data(as_text=True).count('streak-head'), 1)
 
+  def test_h2h_highlights(self):
+    for days, sets in ((400, (2, 0)), (30, (2, 1)), (20, (0, 2)), (10, (1, 2))):
+      self.submit(self.alice, self.alice, self.bob, sets[0], sets[1], day=date.today() - timedelta(days=days))
+    self.run_tasks()
+    page = self.client.get('/alice/bob/').get_data(as_text=True)
+    self.assertIn('Τρέχον σερί', page)
+    self.assertIn('2 νίκες στη σειρά', page)
+    self.assertIn('Μεγαλύτερη νίκη', page)
+    self.assertEqual(page.count('<span class="h2h-form-tile'), 4)
+    self.assertIn('Ανά χρονιά', page)
+    never = self.client.get('/alice/carol/').get_data(as_text=True)
+    self.assertNotIn('Τρέχον σερί', never)
+
   def test_admin_elo_check(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.submit(self.bob, self.bob, self.carol, 1, 0)

@@ -11,6 +11,7 @@ import wtforms
 import auth
 import cache
 import config
+import h2h_stats
 import model
 import task
 import util
@@ -53,6 +54,16 @@ def h2h(username1, username2):
 
   match_dbs, player1_wins, player2_wins = h2h_record(player1_db, player2_db)
 
+  rows = []
+  for match_db in sorted(match_dbs, key=lambda m: (m.date, m.created)):
+    if match_db.player1_key == player1_db.key:
+      rows.append((match_db.date, match_db.player1_sets, match_db.player2_sets,
+                   match_db.elo1, match_db.elo2, match_db.elo1_diff, match_db.surface))
+    else:
+      rows.append((match_db.date, match_db.player2_sets, match_db.player1_sets,
+                   match_db.elo2, match_db.elo1, match_db.elo2_diff, match_db.surface))
+  stats = h2h_stats.h2h_stats(rows)
+
   player2_probability = util.elo_probability(player1_db.elo, player2_db.elo) * 100
 
   player1_elo_wins, _ = util.elo_diff(player1_db.elo, player2_db.elo, 1)
@@ -70,6 +81,8 @@ def h2h(username1, username2):
     player2_db=player2_db,
     never_met=(player1_wins + player2_wins == 0),
     match_dbs=match_dbs,
+    stats=stats,
+    cmp=lambda a, b: 1 if a > b else (2 if b > a else 0),
     player1_wins=player1_wins,
     player2_wins=player2_wins,
     player2_probability=player2_probability,
