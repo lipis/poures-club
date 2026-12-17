@@ -121,8 +121,8 @@
           # for example in elo_examples
             <tr>
               <td>{{_('ίδιο Elo') if example.gap == 0 else '+%d' % example.gap}}</td>
-              <td class="text-success">+{{'%.1f'|format(example.win)}}</td>
-              <td class="text-danger">{{'%.1f'|format(example.loss)}}</td>
+              <td class="text-success">+{{example.win|num(1)}}</td>
+              <td class="text-danger">{{example.loss|num(1)}}</td>
             </tr>
           # endfor
         </tbody>

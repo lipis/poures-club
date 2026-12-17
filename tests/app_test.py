@@ -123,6 +123,21 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
 
+  def test_numbers_follow_the_language(self):
+    import i18n
+    with self.app.test_request_context('/'):
+      self.assertEqual(i18n.format_number(1504.4), '1.504')
+      self.assertEqual(i18n.format_number(-21.44, 1), '-21,4')
+      self.assertEqual(i18n.format_number(-0.04, 1), '0,0')
+      self.assertEqual(i18n.format_number(1234567.891, 2), '1.234.567,89')
+    with self.app.test_request_context('/', headers={'Cookie': 'lang=en'}):
+      self.assertEqual(i18n.format_number(1504.4), '1,504')
+      self.assertEqual(i18n.format_number(21.44, 1), '21.4')
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.assertIn('1.515', self.client.get('/').get_data(as_text=True))
+    self.client.get('/lang/en/')
+    self.assertIn('1,515', self.client.get('/').get_data(as_text=True))
+
   def test_ranking_shows_recent_moves(self):
     from datetime import timedelta
     import importlib

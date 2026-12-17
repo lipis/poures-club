@@ -13,7 +13,7 @@
               <span class="stat"><b>#{{me_db.rank}}</b> {{_('θέση')}}</span>
             # endif
             # if me_db.elo
-              <span class="stat"><b>{{'%.0f' % me_db.elo}}</b> Elo</span>
+              <span class="stat"><b>{{me_db.elo|num}}</b> Elo</span>
             # endif
             # if career_high.get(me_db.username)
               <span class="stat"><b>#{{career_high[me_db.username].rank}}</b> career high</span>

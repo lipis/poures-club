@@ -30,7 +30,7 @@
           # if user_db.elo > 0
             <tr>
               <th class="col-xs-3">Elo</th>
-              <td class="col-xs-9">{{'%.0f' % user_db.elo}}</td>
+              <td class="col-xs-9">{{user_db.elo|num}}</td>
             </tr>
           # endif
           <tr>
@@ -41,7 +41,7 @@
           # if user_db.sets_total
             <tr class="win">
               <th class="col-xs-3">{{_('Νικες (σετ)')}}</th>
-              <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_total))}}%)</td>
+              <td class="col-xs-9">{{user_db.sets_won}} ({{(100 * user_db.sets_won / (user_db.sets_total))|num(1)}}%)</td>
             </tr>
             <tr class="loss">
               <th class="col-xs-3">{{_('Ήττες (σετ)')}}</th>
@@ -88,7 +88,7 @@
           <div><b>{{my_stats.matches}}</b><span>{{_('Αγώνες')}}</span></div>
           <div><b><span class="win">{{my_stats.wins}}</span>·<span class="draw">{{my_stats.draws}}</span>·<span class="loss">{{my_stats.losses}}</span></b><span>{{_('Ν·Ι·Η')}}</span></div>
           <div><b>{{my_stats.best_win_streak}}</b><span>{{_('Καλύτερο σερί')}}</span></div>
-          <div><b>{{'%.0f' % my_stats.peak_elo}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
+          <div><b>{{my_stats.peak_elo|num}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
           # if my_stats.rival
             <a class="badge-stat-link" href="{{url_for('h2h', username1=user_db.username, username2=my_stats.rival.username)}}" title="{{user_db.nickname}} vs {{my_stats.rival.nickname}}">
               <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="fa fa-angle-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
@@ -166,9 +166,9 @@
               # endif
             </td>
             # if elo_diff > 0
-              <td class="elo win">+{{'%0.1f' % elo_diff}}</td>
+              <td class="elo win">+{{elo_diff|num(1)}}</td>
             # elif elo_diff < 0
-              <td class="elo loss">{{'%0.1f' % elo_diff}}</td>
+              <td class="elo loss">{{elo_diff|num(1)}}</td>
             # else
               <td class="elo draw">0.0</td>
             # endif
@@ -195,6 +195,8 @@
   # if recent_players
 <script>
 (function () {
+  // Numbers in the page language: 1.504 in Greek, 1,504 in English.
+  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
   var PLAYERS = {{recent_players|tojson}};
   var ME = {{user_db.username|tojson}};
   var TODAY = Date.parse({{today|tojson}});
@@ -232,7 +234,7 @@
 
   legend.innerHTML = PLAYERS.map(function (p, i) {
     return '<span class="recent-chip' + (p.me ? ' me' : '') + '"><span class="sw" style="background:' + p.color + '"></span>' +
-      p.name + ' <b>' + Math.round(p.elo) + '</b></span>';
+      p.name + ' <b>' + NUM.format(p.elo) + '</b></span>';
   }).join('');
 
   var geo;
@@ -258,7 +260,7 @@
     var grid = el('g', {'class': 'grid'}, svg);
     for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       el('line', {x1: m.left, x2: m.left + w, y1: y(v), y2: y(v)}, grid);
-      el('text', {x: m.left - 8, y: y(v) + 4, 'text-anchor': 'end'}, grid).textContent = v;
+      el('text', {x: m.left - 8, y: y(v) + 4, 'text-anchor': 'end'}, grid).textContent = NUM.format(v);
     }
     var d = new Date(tMin); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
     var spanDays = (tMax - tMin) / DAY, every = spanDays > 900 ? 6 : spanDays > 400 ? 3 : spanDays > 200 ? 2 : 1;
@@ -314,7 +316,7 @@
       tip.innerHTML = '<div class="d">' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear() + '</div>' +
         rows.map(function (r) {
           return '<div class="r' + (r.p.me ? ' me' : '') + '"><span><i style="background:' + r.p.color + '"></i>' + r.p.name +
-            '</span><span>' + Math.round(r.v) + '</span></div>';
+            '</span><span>' + NUM.format(r.v) + '</span></div>';
         }).join('');
       tip.style.display = rows.length ? 'block' : 'none';
       var left = px + 14;

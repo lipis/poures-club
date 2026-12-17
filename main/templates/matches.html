@@ -13,8 +13,8 @@
             <span class="who">
               <span class="player">{{player1_db.nickname}}</span>
               <span class="elo">
-                {{'%.0f' % match_db.elo1}}
-                <strong>{{'+' if match_db.elo1_diff > 0}}{{'%.1f' % match_db.elo1_diff}}</strong>
+                {{match_db.elo1|num}}
+                <strong>{{'+' if match_db.elo1_diff > 0}}{{match_db.elo1_diff|num(1)}}</strong>
               </span>
             </span>
           </a>
@@ -35,8 +35,8 @@
             <span class="who">
               <span class="player">{{player2_db.nickname}}</span>
               <span class="elo">
-                {{'%.0f' % match_db.elo2}}
-                <strong>{{'+' if match_db.elo2_diff > 0}}{{'%.1f' % match_db.elo2_diff}}</strong>
+                {{match_db.elo2|num}}
+                <strong>{{'+' if match_db.elo2_diff > 0}}{{match_db.elo2_diff|num(1)}}</strong>
               </span>
             </span>
             <img class="avatar" src="{{player2_db.avatar_url_size(80)}}" alt="">
