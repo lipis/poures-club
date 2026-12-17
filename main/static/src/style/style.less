@@ -3,6 +3,10 @@
 
 @import '../../ext/bootswatch/cosmo/variables';
 @import '../../ext/bootswatch/cosmo/bootswatch';
+// The theme uses system fonts. Point Bootswatch's Google Fonts import at an
+// empty local file so the build never fetches it (a fetch timeout in CI used
+// to drop style.css from a deploy).
+@web-font-path: '../../../src/style/no-web-font.less';
 
 @import 'open-color';
 @import 'base';

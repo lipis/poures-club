@@ -44,7 +44,11 @@ jobs:
         run: yarn install --frozen-lockfile --ignore-scripts
 
       - name: Build assets
-        run: yarn gulp build
+        run: |
+          yarn gulp build
+          for f in main/static/min/style/style.css main/static/min/script/script.js main/static/min/script/ext.js; do
+            test -s "$f" || { echo "::error::missing $f"; exit 1; }
+          done
 
       - name: Python tests
         run: python run.py -t
