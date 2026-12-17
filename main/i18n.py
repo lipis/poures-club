@@ -179,8 +179,10 @@ EN = {
   'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.':
     'This match is old. Ask an admin to change it.',
   'Οι πρόσφατοι αγώνες σου': 'Your recent matches',
-  'Μπορείς να τους διορθώσεις μόνο σήμερα': 'You can fix them today only',
-  'Μπορείς να τους διορθώσεις για {days} μέρες': 'You can fix them for {days} days',
+  'Μπορείς να τους διορθώσεις μόνο τη μέρα του αγώνα':
+    'You can fix them on the match day only',
+  'Μπορείς να τους διορθώσεις για {days} μέρες από τον αγώνα':
+    'You can fix them for {days} days from the match',
 
   # Player page
   'Κατάταξη': 'Rank',
