@@ -28,6 +28,8 @@ from main import app
 ACHIEVEMENT_TEXT = {
   # kind: (title, detail); {n} is the value, {year}/{place} for year ends.
   'year': (u'No. {place} του {year}', u'Τέλος χρονιάς'),
+  'no1_now': (u'No. 1 τώρα', u'{n} μέρες στην κορυφή'),
+  'former_no1': (u'Πρώην No. 1', u'{n} μέρες στην κορυφή'),
   'win_streak': (u'Ρεκόρ σερί νικών', u'{n} νίκες στη σειρά'),
   'peak_elo': (u'Ψηλότερο Elo όλων', u'{n} Elo'),
   'most_wins': (u'Οι περισσότερες νίκες', u'{n} νίκες'),
@@ -39,6 +41,7 @@ ACHIEVEMENT_TEXT = {
   'matches': (u'{n}+ αγώνες', u'Ορόσημο'),
   'wins': (u'{n}+ νίκες', u'Ορόσημο'),
 }
+KIND_ORDER = {'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
 
 
@@ -47,7 +50,10 @@ def player_achievements(user_db):
     (m.date, m.player1_key, m.player2_key, m.player1_sets, m.player2_sets,
      m.elo1, m.elo2, m.elo1_diff, m.elo2_diff)
     for m in model.Match.query()]
-  all_badges, all_stats = achievements.achievements(rows, date.today().year)
+  no1 = model.User.query(model.User.rank == 1).get()
+  all_badges, all_stats = achievements.achievements(
+    rows, date.today().year, today=date.today(),
+    active_days=config.CONFIG_DB.days, current_no1=no1.key if no1 else None)
   badges = []
   for badge in all_badges.get(user_db.key, []):
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
@@ -58,7 +64,7 @@ def player_achievements(user_db):
       title=_(title, n=n, place=badge.get('place'), year=badge.get('year')),
       detail=_(detail, n=n),
     ))
-  badges.sort(key=lambda b: (TIER_ORDER[b['tier']], -(b.get('year') or 0)))
+  badges.sort(key=lambda b: (KIND_ORDER.get(b['kind'], 2), TIER_ORDER[b['tier']], -(b.get('year') or 0)))
 
   stats = all_stats.get(user_db.key)
   if stats and stats['opponents']:

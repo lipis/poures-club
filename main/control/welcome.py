@@ -20,14 +20,12 @@ RECENT_MATCHES = 30
 MOVES_DAYS = 30
 
 
-def rank_moves(player_dbs):
+def rank_moves(player_dbs, history):
   """How many places each active player moved in the last MOVES_DAYS days:
   {username: +2 (up) / -1 (down) / 0}, or 'new' if they had no rating then.
   Old ranks are among the same active players, so the numbers only show
   what the recent matches changed."""
   active = [p for p in player_dbs if p.rank and p.rank < config.MAX_PLAYERS]
-  # control.progress is shadowed by its view function in the package.
-  history = importlib.import_module('control.progress').elo_history()
   last_day = (date.today() - timedelta(MOVES_DAYS - 1)).isoformat()
   before = {}
   for player_db in active:
@@ -60,7 +58,13 @@ def welcome():
     if player_db.elo > 0:
       ranked_player_dbs.append(player_db)
 
-  moves = rank_moves(ranked_player_dbs)
+  # control.progress is shadowed by its view function in the package.
+  history = importlib.import_module('control.progress').elo_history()
+  moves = rank_moves(ranked_player_dbs, history)
+  # Career high: best end-of-day Elo, keyed by username.
+  peaks = {
+    p.username: max(elo for _, elo in history[p.key])
+    for p in ranked_player_dbs if history.get(p.key)}
 
   me_db = None
   user_db = auth.current_user_db()
@@ -78,6 +82,7 @@ def welcome():
     ranked_player_dbs=ranked_player_dbs,
     me_db=me_db,
     moves=moves,
+    peaks=peaks,
     days_seen=days_seen,
   )
 
