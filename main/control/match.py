@@ -8,6 +8,7 @@ import wtforms
 import auth
 import config
 import model
+import task
 import util
 
 from main import app
@@ -127,10 +128,12 @@ def admin_match_update(match_id=0):
     form.player2_key.data = match_db.player2_key.urlsafe() if match_db.player2_key else None
 
   if form.validate_on_submit():
+    old_date = match_db.date if match_db.key else None
     form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
     form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
     form.populate_obj(match_db)
     match_db.put()
+    task.task_calculate_day(match_db.date, old_date)
     return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
 
   return flask.render_template(
@@ -151,6 +154,9 @@ def admin_match_update(match_id=0):
 @auth.admin_required
 def admin_match_delete(match_id):
   match_db = model.Match.get_by_id(match_id)
+  if not match_db:
+    flask.abort(404)
   match_db.key.delete()
+  task.task_calculate_day(match_db.date)
   flask.flash('Match deleted.', category='success')
   return flask.redirect(flask.url_for('admin_match_list'))

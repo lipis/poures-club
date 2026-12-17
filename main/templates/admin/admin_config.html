@@ -13,6 +13,19 @@
         {{forms.number_field(form.k)}}
         {{forms.number_field(form.elo)}}
         {{forms.number_field(form.days)}}
+        <div class="form-group">
+          <label class="control-label">Elo recalibration</label>
+          <p class="form-control-static">
+            # if config_db.elo_recalculate_status == 'done'
+              <span class="label label-success">Done</span> {{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC
+            # elif config_db.elo_recalculate_status == 'running'
+              <span class="label label-warning">Running</span> since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC
+            # else
+              <span class="label label-default">Not run yet</span>
+            # endif
+            <a href="{{url_for('admin')}}">Run it from Admin &gt; Actions</a>
+          </p>
+        </div>
       </fieldset>
       <fieldset class="col-sm-6">
         {{forms.checkbox_field(form.notify_on_new_user)}}

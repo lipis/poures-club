@@ -41,7 +41,7 @@ class AdminEloListAPI(flask_restful.Resource):
     if elo_keys:
       elo_db_keys = [ndb.Key(urlsafe=k) for k in elo_keys]
       elo_dbs = ndb.get_multi(elo_db_keys)
-      return helpers.make_response(elo_dbs, model.elo.FIELDS)
+      return helpers.make_response(elo_dbs, model.Elo.FIELDS)
 
     elo_dbs, elo_cursor = model.Elo.get_dbs()
     return helpers.make_response(elo_dbs, model.Elo.FIELDS, elo_cursor)

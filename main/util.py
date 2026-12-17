@@ -15,6 +15,7 @@ from webargs.flaskparser import parser
 import flask
 
 import config
+import rating
 
 
 ###############################################################################
@@ -242,16 +243,8 @@ def phone_filter(phone):
 # Elo stuff - https://www.geeksforgeeks.org/elo-rating-algorithm/
 ###############################################################################
 def elo_probability(rating1, rating2):
-  return 1.0 / (1 + math.pow(10, (rating1 - rating2) / 400))
+  return rating.probability(rating1, rating2)
 
 
 def elo_diff(rating_1, rating_2, result):
-  probability_1 = elo_probability(rating_2, rating_1)
-  probability_2 = elo_probability(rating_1, rating_2)
-  if (result == 1):
-    elo1_diff = config.CONFIG_DB.k * (1 - probability_1)
-    elo2_diff = config.CONFIG_DB.k * (0 - probability_2)
-  else:
-    elo1_diff = config.CONFIG_DB.k * (0 - probability_1)
-    elo2_diff = config.CONFIG_DB.k * (1 - probability_2)
-  return elo1_diff, elo2_diff
+  return rating.set_diff(rating_1, rating_2, result, config.CONFIG_DB.k)

@@ -3,6 +3,7 @@
 import logging
 import sys
 from datetime import date
+from datetime import datetime
 from datetime import timedelta
 
 import flask
@@ -11,8 +12,9 @@ from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
 import config
-import util
 import model
+import rating
+import util
 
 
 ###############################################################################
@@ -164,126 +166,130 @@ def email_conflict_notification(email):
 ###############################################################################
 # Elo stuff
 ###############################################################################
-def task_calculate_day(day, old_date):
-  deferred.defer(calculate_day, day, old_date, _countdown=2)
+# Matches are the source of truth. Day and Elo entities are a cache of the
+# start-of-day rating of every player, rebuilt day by day from the earliest
+# date that changed up to the latest one. The rating maths lives in rating.py.
+def task_calculate_day(day, old_date=None):
+  """Recalculate from the earliest of day and old_date onwards.
+
+  Call it after a match is created (old_date=None), moved (old_date is the
+  previous date) or deleted (day is the date it had)."""
+  dates = [d for d in (day, old_date) if d]
+  if not dates:
+    return
+  deferred.defer(calculate_day, min(dates), _countdown=2)
 
 
-def calculate_day(day, old_date):
-  # delete the Day with no matches
-  if old_date:
-    match_keys = model.Match.query(model.Match.date == old_date).fetch(keys_only=True, limit=1)
-    if not match_keys:
-      day_dbs = model.Day.query(model.Day.date == old_date).fetch(keys_only=True)
-      ndb.delete_multi(day_dbs)
+def calculate_day(day, old_date=None):
+  # old_date is kept so that tasks queued by older versions still run.
+  if old_date and old_date < day:
+    day = old_date
 
   match_dbs = model.Match.query(model.Match.date == day).fetch()
+  day_dbs = model.Day.query(model.Day.date == day).fetch()
 
-  # if there are no matches on that day.. do nothing
   if not match_dbs:
+    # No matches left on this day: its Day (and Elo, see Day._pre_delete_hook)
+    # must go, but the following days still need to be recalculated.
+    for day_db in day_dbs:
+      day_db.key.delete()
+    calculate_next_day(day)
     return
 
-  # get all players of that day as a set of keys and their diffs
-  player_keys = set()
-  for match_db in match_dbs:
-    player_keys.add(match_db.player1_key)
-    player_keys.add(match_db.player2_key)
+  day_db = get_or_create_day(day, day_dbs)
 
-  # try to get at most 2 days. Day of the match and the previous one.
-  # if there are no day_dbs <= 1 that means that it should be the first day of the tour
-  day_dbs = model.Day.query(model.Day.date <= day).order(-model.Day.date).fetch(limit=2)
+  start_elos = {}
+  last_day_db = model.Day.query(model.Day.date < day).order(-model.Day.date).get()
+  if last_day_db:
+    for elo_db in model.Elo.query(model.Elo.day_key == last_day_db.key):
+      start_elos[elo_db.user_key] = elo_db.elo + elo_db.elo_diff
 
-  day_db = None
-  last_day = None
-  # if there are no day_dbs <= 1 that means that it should be the first day of the tour
+  results, day_elos = rating.rate_day(
+    start_elos,
+    [(m.player1_key, m.player2_key, m.player1_sets or 0, m.player2_sets or 0) for m in match_dbs],
+    config.CONFIG_DB.k,
+    config.CONFIG_DB.elo,
+  )
+  for match_db, (elo1, elo2, elo1_diff, elo2_diff) in zip(match_dbs, results):
+    match_db.elo1 = elo1
+    match_db.elo2 = elo2
+    match_db.elo1_diff = elo1_diff
+    match_db.elo2_diff = elo2_diff
+  ndb.put_multi(match_dbs)
 
-  if len(day_dbs) == 0:
-    # if no day_dbs that means it's the first entry
-    day_db = model.Day(date=day)
-    day_db.put()
-  else:
-    if day == day_dbs[0].date:
-      day_db = day_dbs[0]
-      if len(day_dbs) == 2:
-        last_day = day_dbs[1]
-    else:
-      last_day = day_dbs[0]
-      day_db = model.Day(date=day)
-      day_db.put()
+  # Elo entities get a stable id per day and player, so recalculating a day
+  # overwrites them instead of piling up duplicates.
+  elo_dbs = [
+    model.Elo(
+      id='%s:%s' % (day_db.key.id(), user_key.id()),
+      day_key=day_db.key,
+      user_key=user_key,
+      elo=start_elo,
+      elo_diff=elo_diff,
+    )
+    for user_key, (start_elo, elo_diff) in day_elos.items()
+  ]
+  keep_keys = set(elo_db.key for elo_db in elo_dbs)
+  stale_keys = [
+    key for key in model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
+    if key not in keep_keys
+  ]
+  ndb.delete_multi(stale_keys)
+  ndb.put_multi(elo_dbs)
 
-  last_elo_dbs = []
-  if last_day:
-    last_elo_dbs = model.Elo.query(model.Elo.day_key == last_day.key).fetch()
+  calculate_next_day(day, dict((key, elo + diff) for key, (elo, diff) in day_elos.items()))
 
-  # clear today's elos and prefill with last_day's
-  elo_dbs = model.Elo.query(model.Elo.day_key == day_db.key).fetch()
-  if elo_dbs:
-    elo_keys = model.Elo.query(model.Elo.day_key == day_db.key).fetch(keys_only=True)
-    ndb.delete_multi(elo_keys)
 
-  elo_dbs = []
-  for last_elo_db in last_elo_dbs:
-    elo_db = model.Elo(day_key=day_db.key, user_key=last_elo_db.user_key, elo=last_elo_db.elo + last_elo_db.elo_diff)
-    elo_db.put()
-    elo_dbs.append(elo_db)
+def get_or_create_day(day, day_dbs):
+  """One Day per date. Removes duplicates and creates new days atomically."""
+  day_dbs = sorted(day_dbs, key=lambda day_db: day_db.created)
+  if day_dbs:
+    for duplicate_db in day_dbs[1:]:
+      duplicate_db.key.delete()
+    return day_dbs[0]
+  # get_or_insert runs in a transaction, so two tasks for the same date can't
+  # both create a Day.
+  return model.Day.get_or_insert(day.isoformat(), date=day)
 
-  # add the missing players from today!
-  for player_key in player_keys:
-    found = False
-    for elo_db in elo_dbs:
-      if elo_db.user_key == player_key:
-        found = True
-        break
-    if not found:
-      elo_db = model.Elo(day_key=day_db.key, user_key=player_key, elo=config.CONFIG_DB.elo)
-      elo_db.put()
-      elo_dbs.append(elo_db)
 
-  # update Elos per game
-  for match_db in match_dbs:
-    for elo_db in elo_dbs:
-      if match_db.player1_key == elo_db.user_key:
-        match_db.elo1 = elo_db.elo
-        match_db.elo1_diff = 0
-      elif match_db.player2_key == elo_db.user_key:
-        match_db.elo2 = elo_db.elo
-        match_db.elo2_diff = 0
+def calculate_next_day(day, final_elos=None):
+  """Continue with the next date that has a match or a Day, or finish."""
+  next_match_db = model.Match.query(model.Match.date > day).order(model.Match.date).get()
+  next_day_db = model.Day.query(model.Day.date > day).order(model.Day.date).get()
+  next_dates = [db.date for db in (next_match_db, next_day_db) if db]
+  if next_dates:
+    deferred.defer(calculate_day, min(next_dates), _countdown=2)
+    return
+  update_player_elos(final_elos)
+  task_calculate_rank()
+  mark_recalculation_done()
 
-  for match_db in match_dbs:
-    if match_db.player1_sets > 0:
-      new_elo1_diff, new_elo2_diff = util.elo_diff(match_db.elo1, match_db.elo2, 1)
-      match_db.elo1_diff += new_elo1_diff * match_db.player1_sets
-      match_db.elo2_diff += new_elo2_diff * match_db.player1_sets
 
-    if match_db.player2_sets > 0:
-      new_elo1_diff, new_elo2_diff = util.elo_diff(match_db.elo1, match_db.elo2, 0)
-      match_db.elo1_diff += new_elo1_diff * match_db.player2_sets
-      match_db.elo2_diff += new_elo2_diff * match_db.player2_sets
-    match_db.put()
-    for elo_db in elo_dbs:
-      if elo_db.user_key == match_db.player1_key:
-        elo_db.elo_diff += match_db.elo1_diff
-        elo_db.put()
-      elif elo_db.user_key == match_db.player2_key:
-        elo_db.elo_diff += match_db.elo2_diff
-        elo_db.put()
+def mark_recalculation_done():
+  # Read the Config fresh: config.CONFIG_DB may be stale on this instance.
+  config_db = model.Config.get_master_db()
+  if config_db.elo_recalculate_status == 'running':
+    config_db.elo_recalculate_done = datetime.utcnow()
+    config_db.put()
 
-  # Update Ranking
-  # Calculate all the consecutive days otherwise calculate ranking
-  earliest_day = day if not old_date or old_date > day else old_date
-  future_day_dbs = model.Day.query(model.Day.date > earliest_day).fetch(limit=1)
-  if future_day_dbs:
-    for future_day_db in future_day_dbs:
-      task_calculate_day(future_day_db.date, None)
-  else:
-    player_dbs = model.User.query(model.User.permissions == 'player').fetch()
-    for elo_db in elo_dbs:
-      for player_db in player_dbs:
-        if player_db.key == elo_db.user_key:
-          player_db.elo = elo_db.elo + elo_db.elo_diff
-          player_db.put()
-          break
 
-    task_calculate_rank()
+def update_player_elos(final_elos=None):
+  if final_elos is None:
+    final_elos = {}
+    last_day_db = model.Day.query().order(-model.Day.date).get()
+    if last_day_db:
+      for elo_db in model.Elo.query(model.Elo.day_key == last_day_db.key):
+        final_elos[elo_db.user_key] = elo_db.elo + elo_db.elo_diff
+
+  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  changed_dbs = []
+  for player_db in player_dbs:
+    # A player with no matches left goes back to 0 (no games).
+    elo = final_elos.get(player_db.key, 0)
+    if player_db.elo != elo:
+      player_db.elo = elo
+      changed_dbs.append(player_db)
+  ndb.put_multi(changed_dbs)
 
 
 def task_calculate_rank():

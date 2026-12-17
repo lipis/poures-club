@@ -41,7 +41,7 @@ class AdminDayListAPI(flask_restful.Resource):
     if day_keys:
       day_db_keys = [ndb.Key(urlsafe=k) for k in day_keys]
       day_dbs = ndb.get_multi(day_db_keys)
-      return helpers.make_response(day_dbs, model.day.FIELDS)
+      return helpers.make_response(day_dbs, model.Day.FIELDS)
 
     day_dbs, day_cursor = model.Day.get_dbs()
     return helpers.make_response(day_dbs, model.Day.FIELDS, day_cursor)

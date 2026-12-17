@@ -41,7 +41,7 @@ class AdminCourtListAPI(flask_restful.Resource):
     if court_keys:
       court_db_keys = [ndb.Key(urlsafe=k) for k in court_keys]
       court_dbs = ndb.get_multi(court_db_keys)
-      return helpers.make_response(court_dbs, model.court.FIELDS)
+      return helpers.make_response(court_dbs, model.Court.FIELDS)
 
     court_dbs, court_cursor = model.Court.get_dbs()
     return helpers.make_response(court_dbs, model.Court.FIELDS, court_cursor)

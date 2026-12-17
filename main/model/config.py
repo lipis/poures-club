@@ -29,6 +29,17 @@ class Config(model.Base, model.ConfigAuth):
   k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
   days = ndb.IntegerProperty(default=60, verbose_name='Days active')
+  # One-time Elo recalibration (Admin > Actions)
+  elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
+  elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
+
+  @property
+  def elo_recalculate_status(self):
+    if not self.elo_recalculate_started:
+      return 'pending'
+    if self.elo_recalculate_done and self.elo_recalculate_done >= self.elo_recalculate_started:
+      return 'done'
+    return 'running'
 
   @property
   def has_anonymous_recaptcha(self):
