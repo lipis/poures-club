@@ -1,17 +1,36 @@
 <footer class="footer">
   <div class="container">
+    <div class="footer-row">
+      <a class="footer-brand" href="{{url_for('welcome')}}">
+        <img class="footer-logo" src="/p/img/logo.svg" alt="">
+        <span>
+          <strong>{{config.CONFIG_DB.brand_name}}</strong>
+          <small>&copy; {{datetime.today().year}}</small>
+        </span>
+      </a>
+      <p class="footer-love">
+        {{_('φτιαγμένο με')}} <span class="fa fa-heart" aria-label="{{_('αγάπη')}}"></span> {{_('από')}}
+        <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a>
+      </p>
+    </div>
+    <p class="footer-pitch">
+      <span class="fa fa-fw fa-lightbulb-o"></span>
+      <span>
+        <strong>{{_('Θέλεις το ίδιο για τη δική σου παρέα;')}}</strong>
+        {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
+      </span>
+    </p>
+    # if install_state().show
+    <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="fa fa-fw fa-mobile"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
+    # endif
     # if current_user.admin
-      <p>
+      <p class="footer-version">
         Version: {{config.CURRENT_VERSION_NAME}}
         (<time datetime="{{config.CURRENT_VERSION_DATE}}">{{config.CURRENT_VERSION_DATE}}</time>)
         # if api_url
-          | <a class='api-url' href="{{api_url}}{% if request.query_string %}?{{request.query_string}}{% endif %}" target="_blank" data-api-url="{{api_url}}">View in JSON</a>
+          &middot; <a class='api-url' href="{{api_url}}{% if request.query_string %}?{{request.query_string}}{% endif %}" target="_blank" data-api-url="{{api_url}}">View in JSON</a>
         # endif
       </p>
-    # endif
-    <p>&copy; {{datetime.today().year}} &mdash; {{config.CONFIG_DB.brand_name}} &middot; <span class="made-by">{{_('φτιαγμένο με')}} <span class="fa fa-heart" aria-label="{{_('αγάπη')}}"></span> {{_('από')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a></span></p>
-    # if install_state().show
-    <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="fa fa-fw fa-mobile"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
   </div>
 </footer>
