@@ -51,11 +51,10 @@ is stored in the app Config and shown on the Admin and App Config pages.
 ### Deploy from GitHub
 
 `.github/workflows/test.yml` runs the tests on every pull request.
-`.github/workflows/deploy.yml` deploys `main/` to App Engine. Run it from
-**Actions > Deploy > Run workflow**: by default the new version gets no
-traffic, so you can open its URL first and then promote it (tick **promote**,
-or use App Engine > Versions in the Cloud Console). To deploy and promote on
-every push to `main`, set the repository variable `DEPLOY_ON_PUSH` to `true`.
+`.github/workflows/deploy.yml` deploys `main/` to App Engine and promotes it
+on every push to `main`. You can also run it from **Actions > Deploy > Run
+workflow** for any branch: that version gets no traffic unless you tick
+**promote**.
 
 One-time Google Cloud setup (keyless, Workload Identity Federation):
 
