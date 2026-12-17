@@ -60,6 +60,7 @@ def player_profile(username):
     title=user_db.name,
     html_class='player-view',
     description=player_description(user_db),
+    og_image=flask.url_for('og_player', username=username, v=int(user_db.elo) + user_db.sets_won + user_db.sets_lost),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,
