@@ -39,45 +39,71 @@
     </div>
   </section>
 
-  <div class="vs">
-    {{vs_player()}}
-  </div>
+  <section class="h2h-section">
+    <h2 class="h2h-title">{{_('Το επόμενο σετ')}}</h2>
+    <div class="h2h-next">
+      {{next_set(player1_db, player2_db, player1_elo_wins, player1_db, player2_db)}}
+      {{next_set(player2_db, player1_db, player2_elo_wins, player1_db, player2_db)}}
+    </div>
+  </section>
 
   # if match_dbs
-    <h2>H2H results</h2>
-    <table class="table table-bordered table-hover results">
-      <thead>
-        <tr>
-          <th class="col-xs-2">Result</th>
-          <th class="col-xs-8">Winner</th>
-          <th class="col-xs-2">Date</th>
-        </tr>
-      </thead>
-      <tbody>
+    # set ns = namespace(clay1=0, clay2=0, hard1=0, hard2=0)
+    # for match_db in match_dbs
+      # set flip = match_db.player1_key != player1_db.key
+      # set s1 = match_db.player2_sets if flip else match_db.player1_sets
+      # set s2 = match_db.player1_sets if flip else match_db.player2_sets
+      # if match_db.surface == 'clay'
+        # set ns.clay1 = ns.clay1 + s1
+        # set ns.clay2 = ns.clay2 + s2
+      # else
+        # set ns.hard1 = ns.hard1 + s1
+        # set ns.hard2 = ns.hard2 + s2
+      # endif
+    # endfor
+    <section class="h2h-section">
+      <div class="h2h-title-row">
+        <h2 class="h2h-title">{{_('Αγώνες')}}</h2>
+        <div class="h2h-surfaces">
+          # if ns.clay1 + ns.clay2
+            <span class="h2h-surface clay">{{_('Χώμα')}} <b>{{ns.clay1}}&ndash;{{ns.clay2}}</b></span>
+          # endif
+          # if ns.hard1 + ns.hard2
+            <span class="h2h-surface hard">{{_('Σκληρό')}} <b>{{ns.hard1}}&ndash;{{ns.hard2}}</b></span>
+          # endif
+        </div>
+      </div>
+      <div class="h2h-list">
+        <div class="h2h-row h2h-head">
+          <span class="h2h-date"></span>
+          <span class="h2h-side"><img src="{{player1_db.avatar_url_size(80)}}" alt=""> {{player1_db.nickname}}</span>
+          <span class="h2h-score"></span>
+          <span class="h2h-side h2h-right"><img src="{{player2_db.avatar_url_size(80)}}" alt=""> {{player2_db.nickname}}</span>
+          <span class="h2h-end"></span>
+        </div>
         # for match_db in match_dbs
-          # set winner_db = match_db.player1_key.get()
-          # set result = match_db.player2_result if player1_db.key == match_db.player2_key else match_db.player1_result
-          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('player_profile', username=winner_db.username)}}">
-            <td class="score {{result}}-bg has-corner"><span class="surface-corner {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
-              # if result == 'win'
-                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-              # else
-                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-              # endif
-            </td>
-            <td>
-              # if result == 'draw'
-                &mdash;
-              # else
-                <img src="{{winner_db.avatar_url_size(80)}}">
-                {{winner_db.nickname}}
-              # endif
-            </td>
-            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-          </tr>
+          # set flip = match_db.player1_key != player1_db.key
+          # set s1 = match_db.player2_sets if flip else match_db.player1_sets
+          # set s2 = match_db.player1_sets if flip else match_db.player2_sets
+          # set d1 = match_db.elo2_diff if flip else match_db.elo1_diff
+          # set d2 = match_db.elo1_diff if flip else match_db.elo2_diff
+          # set r1 = 'win' if s1 > s2 else ('loss' if s1 < s2 else 'draw')
+          # set r2 = 'win' if s2 > s1 else ('loss' if s2 < s1 else 'draw')
+          <div class="h2h-row">
+            <span class="h2h-date">
+              {{match_db.date|date_text('short')}}
+              <span class="h2h-surface h2h-inline {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
+            </span>
+            <span class="h2h-side {{r1}}">{% if d1 %}{{'+' if d1 > 0}}{{d1|num(1)}}{% endif %}</span>
+            <span class="h2h-score">
+              <b class="{{r1}}">{{s1}}</b><span class="h2h-dash">&ndash;</span><b class="{{r2}}">{{s2}}</b>
+            </span>
+            <span class="h2h-side h2h-right {{r2}}">{% if d2 %}{{'+' if d2 > 0}}{{d2|num(1)}}{% endif %}</span>
+            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span></span>
+          </div>
         # endfor
-      </tbody>
-    </table>
+      </div>
+    </section>
   # endif
 # endblock
 
@@ -99,34 +125,23 @@
 # endmacro
 
 
-# macro vs_player()
-  <div class="title">Elo points in case of a win</div>
-  <div class="row">
-    <div class="col-xs-6 value">
-      {{player1_elo_wins|num(1)}}
+# macro next_set(winner_db, loser_db, gain, left_db, right_db)
+  <div class="h2h-case">
+    <div class="h2h-case-head">
+      <img src="{{winner_db.avatar_url_size(80)}}" alt="">
+      <span>{{_('{name} κερδίζει', name=winner_db.nickname)}}</span>
     </div>
-    <div class="col-xs-6 value">
-      {{player2_elo_wins|num(1)}}
-    </div>
-  </div>
-
-  <div class="title">If <strong>{{player1_db.nickname}}</strong> wins the next set</div>
-  <div class="row">
-    <div class="col-xs-6 value small win">
-      {{(player1_db.elo + player1_elo_wins)|num}}
-    </div>
-    <div class="col-xs-6 value small loss">
-      {{(player2_db.elo - player1_elo_wins)|num}}
-    </div>
-  </div>
-
-  <div class="title">If <strong>{{player2_db.nickname}}</strong> wins the next set</div>
-  <div class="row">
-    <div class="col-xs-6 value small loss">
-      {{(player1_db.elo - player2_elo_wins)|num}}
-    </div>
-    <div class="col-xs-6 value small win">
-      {{(player2_db.elo + player2_elo_wins)|num}}
-    </div>
+    <div class="h2h-gain">+{{gain|num(1)}} <small>Elo</small></div>
+    # for player_db in [left_db, right_db]
+      # set up = player_db.key == winner_db.key
+      <div class="h2h-move">
+        <span class="h2h-move-name">{{player_db.nickname}}</span>
+        <span class="h2h-move-elo">
+          {{player_db.elo|num}}
+          <span class="fa fa-long-arrow-right"></span>
+          <b class="{{'win' if up else 'loss'}}">{{(player_db.elo + gain if up else player_db.elo - gain)|num}}</b>
+        </span>
+      </div>
+    # endfor
   </div>
 # endmacro

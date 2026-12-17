@@ -218,6 +218,8 @@ EN = {
   '1 αγώνας': '1 match',
   'Δεν έχουν παίξει ακόμα': 'Not played yet',
   'Πιθανότητα για το επόμενο σετ': 'Chance to win the next set',
+  'Το επόμενο σετ': 'The next set',
+  '{name} κερδίζει': '{name} wins',
   '{n} νίκες στη σειρά': '{n} wins in a row',
   'Ψηλότερο Elo όλων': 'Highest Elo ever',
   '{n} Elo': '{n} Elo',
