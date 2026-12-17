@@ -1,4 +1,38 @@
-<meta property="og:title" content="{{title + ' | ' if title}}{{config.CONFIG_DB.brand_name}}">
-<meta name="description" property="og:description" content="{{description}}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="{{canonical_url or request.host_url}}">
+# set site_root = config.CANONICAL_ROOT if config.PRODUCTION else request.url_root.rstrip('/')
+# set page_url = canonical_url or site_root + request.path
+# set page_title = (title + ' | ' if title else '') + config.CONFIG_DB.brand_name
+# set page_description = description or config.DEFAULT_DESCRIPTION
+# set share_image = site_root + '/p/img/og.jpg'
+<link rel="canonical" href="{{page_url}}">
+<meta name="description" content="{{page_description}}">
+
+<meta property="og:site_name" content="{{config.CONFIG_DB.brand_name}}">
+<meta property="og:locale" content="el_GR">
+<meta property="og:type" content="{{og_type or 'website'}}">
+<meta property="og:url" content="{{page_url}}">
+<meta property="og:title" content="{{page_title}}">
+<meta property="og:description" content="{{page_description}}">
+<meta property="og:image" content="{{share_image}}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{config.CONFIG_DB.brand_name}}: μισό μπαλάκι τένις, μισή πατάτα">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{page_title}}">
+<meta name="twitter:description" content="{{page_description}}">
+<meta name="twitter:image" content="{{share_image}}">
+
+# if html_class == 'welcome'
+<script type="application/ld+json">
+{{ {
+  '@context': 'https://schema.org',
+  '@type': 'SportsOrganization',
+  'name': config.CONFIG_DB.brand_name,
+  'sport': 'Tennis',
+  'url': site_root + '/',
+  'logo': site_root + '/p/img/logo-512.png',
+  'description': page_description,
+} | tojson }}
+</script>
+# endif

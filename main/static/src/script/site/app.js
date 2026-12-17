@@ -1,5 +1,6 @@
 $(() => {
   initCommon();
+  initInstall();
 
   $('html.auth').each(() => {
     initAuth();

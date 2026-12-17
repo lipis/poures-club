@@ -19,6 +19,7 @@ def courts():
   return flask.render_template(
     'courts.html',
     title=u'Γήπεδα',
+    description=u'Τα γήπεδα όπου παίζει το %s.' % config.CONFIG_DB.brand_name,
     html_class='court',
     court_dbs=court_dbs,
   )

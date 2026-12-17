@@ -26,6 +26,7 @@ def welcome():
     'welcome.html',
     title="Tennis",
     html_class='welcome',
+    description=u'Η βαθμολογία Elo και οι τελευταίοι αγώνες του %s.' % config.CONFIG_DB.brand_name,
     match_dbs=match_dbs,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
@@ -50,9 +51,26 @@ def rules():
     'rules.html',
     title=u'Κανόνες',
     html_class='rules',
+    description=u'Πώς παίζεται το %s: αγώνες, σετ, Elo και κατάταξη.' % config.CONFIG_DB.brand_name,
     player_dbs=player_dbs,
     elo_examples=elo_examples,
   )
+
+
+###############################################################################
+# Robots and sitemap
+###############################################################################
+def site_root():
+  if config.PRODUCTION:
+    return config.CANONICAL_ROOT
+  return flask.request.url_root.rstrip('/')
+
+
+@app.route('/robots.txt')
+def robots():
+  response = flask.make_response(flask.render_template('robots.txt', root=site_root()))
+  response.headers['Content-Type'] = 'text/plain; charset=utf-8'
+  return response
 
 
 ###############################################################################
@@ -60,9 +78,12 @@ def rules():
 ###############################################################################
 @app.route('/sitemap.xml')
 def sitemap():
+  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   response = flask.make_response(flask.render_template(
     'sitemap.xml',
+    root=site_root(),
     lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
+    player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
   ))
   response.headers['Content-Type'] = 'application/xml'
   return response

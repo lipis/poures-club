@@ -82,6 +82,7 @@ def progress():
     'progress.html',
     html_class='progress-page',
     title=u'Εξέλιξη',
+    description=u'Η εξέλιξη του Elo κάθε παίκτη του %s στον χρόνο.' % config.CONFIG_DB.brand_name,
     players=players,
     today=date.today().isoformat(),
   )
