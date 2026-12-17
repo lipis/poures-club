@@ -490,3 +490,8 @@ EN = {
   'Elo μεταξύ τους': 'Elo won from each other',
   'Ανά χρονιά': 'By year',
 }
+
+
+def surface_name(surface):
+  """The court surface in the current language: hard, clay or grass."""
+  return gettext({'clay': u'Χώμα', 'grass': u'Γρασίδι'}.get(surface, u'Σκληρό'))

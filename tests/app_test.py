@@ -121,6 +121,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(checked(), 'clay')
     self.submit(self.alice, self.alice, self.bob, 2, 0, surface='hard')
     self.assertEqual(checked(), 'hard')
+    self.submit(self.alice, self.alice, self.bob, 2, 0, surface='grass')
+    self.assertEqual(checked(), 'grass')
+    self.assertEqual(self.model.Match.query(self.model.Match.surface == 'grass').count(), 1)
+    self.assertIn('Γρασίδι', self.client.get('/').get_data(as_text=True))
 
   def test_greek_by_default_and_english_on_request(self):
     self.assertIn('Κανόνες', self.client.get('/rules/').get_data(as_text=True))

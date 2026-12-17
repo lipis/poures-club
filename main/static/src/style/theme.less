@@ -18,6 +18,7 @@
 @ui-loss: @oc-pink-7;
 @ui-draw: @oc-yellow-9;
 @ui-clay: @oc-orange-7;
+@ui-grass: @oc-green-7;
 @ui-hard: @oc-blue-6;
 
 // Base ----------------------------------------------------------------------
@@ -537,6 +538,10 @@ textarea.form-control {
     background: mix(@ui-clay, @ui-card, 6%);
     border-color: mix(@ui-clay, @ui-border, 14%);
   }
+  &.grass {
+    background: mix(@ui-grass, @ui-card, 6%);
+    border-color: mix(@ui-grass, @ui-border, 14%);
+  }
 
   .side {
     flex: 1 1 0;
@@ -658,6 +663,9 @@ textarea.form-control {
 .clay {
   background-color: fade(@ui-clay, 10%);
 }
+.grass {
+  background-color: fade(@ui-grass, 10%);
+}
 
 .match-card .side.win,
 .match-card .side.loss,
@@ -697,6 +705,9 @@ textarea.form-control {
   &.clay {
     background: @ui-clay;
   }
+  &.grass {
+    background: @ui-grass;
+  }
 }
 
 .table > tbody > tr > td.has-corner {
@@ -718,6 +729,9 @@ textarea.form-control {
 }
 .table > tbody > tr.surface-row-clay > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
   background-color: mix(@ui-clay, @ui-card, 6%);
+}
+.table > tbody > tr.surface-row-grass > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
+  background-color: mix(@ui-grass, @ui-card, 6%);
 }
 
 // Long streaks on the player page: a small header above 7+ in a row ---------
@@ -1250,13 +1264,17 @@ textarea.form-control {
       opacity: 0;
     }
   }
-  &[data-surface='clay'] .log-board {
+  &[data-surface='clay'] .log-board,
+  &[data-surface='grass'] .log-board {
     &::before {
       opacity: 0;
     }
     &::after {
       opacity: 0.24;
     }
+  }
+  &[data-surface='grass'] .log-board::after {
+    background-image: url('/p/img/court-grass.svg');
   }
 
   .board-row {
@@ -1400,14 +1418,15 @@ textarea.form-control {
   }
   .log-surface {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     padding: 4px;
     border-radius: 10px;
     background: @ui-hover;
   }
   .seg,
   .seg.hard,
-  .seg.clay {
+  .seg.clay,
+  .seg.grass {
     margin: 0;
     background: transparent;
     cursor: pointer;
@@ -1438,6 +1457,9 @@ textarea.form-control {
     }
     &.clay input:checked + span {
       color: darken(@ui-clay, 10%);
+    }
+    &.grass input:checked + span {
+      color: darken(@ui-grass, 10%);
     }
   }
   .log-comments {
@@ -2060,6 +2082,9 @@ textarea.form-control {
     }
     &.clay {
       background: mix(@ui-clay, @ui-card, 6%);
+    }
+    &.grass {
+      background: mix(@ui-grass, @ui-card, 6%);
     }
     color: @ui-text;
     text-decoration: none;

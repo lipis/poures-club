@@ -12,7 +12,7 @@ import og_image
 
 from main import app
 
-SURFACES = {'clay': u'Χώμα', 'hard': u'Σκληρό'}
+SURFACES = {'clay': u'Χώμα', 'hard': u'Σκληρό', 'grass': u'Γρασίδι'}
 
 PAGES = {
   'rules': (u'Κανόνες', u'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),

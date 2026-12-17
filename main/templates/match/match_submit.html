@@ -68,7 +68,7 @@
 
       <div class="log-card log-extra">
         <div class="log-surface" role="radiogroup" aria-label="{{_('Επιφάνεια')}}">
-          # for value, label in [('hard', _('Σκληρό')), ('clay', _('Χώμα'))]
+          # for value, label in [('hard', _('Σκληρό')), ('clay', _('Χώμα')), ('grass', _('Γρασίδι'))]
             <label class="seg {{value}}">
               <input type="radio" name="surface" value="{{value}}" {{'checked' if (form.surface.data or 'hard') == value}}>
               <span>{{label}}</span>
