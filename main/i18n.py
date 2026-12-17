@@ -142,11 +142,19 @@ EN = {
   'Χώμα': 'Clay',
   'Σκληρό': 'Hard',
   'Γρασίδι': 'Grass',
+  'Κανένα γήπεδο με αυτά τα φίλτρα.': 'No courts match these filters.',
+  'Επί πληρωμή': 'Paid',
+  'Δωρεάν': 'Free',
+  'Δεν ξέρω': "Don't know",
+  'Χρέωση': 'Fee',
 
   # Log a match
   'Πότε;': 'When?',
   'Σήμερα': 'Today',
   'Χθες': 'Yesterday',
+  'Νωρίτερα': 'Earlier',
+  'Προηγούμενος μήνας': 'Previous month',
+  'Επόμενος μήνας': 'Next month',
   'Παίχτης 1': 'Player 1',
   'Παίχτης 2': 'Player 2',
   'Όλοι…': 'Everyone…',
@@ -488,3 +496,8 @@ EN = {
   'Ανά χρονιά': 'By year',
   'Αντιστροφή': 'Swap',
 }
+
+
+def surface_name(surface):
+  """The court surface in the current language: hard, clay or grass."""
+  return gettext({'clay': u'Χώμα', 'grass': u'Γρασίδι'}.get(surface, u'Σκληρό'))

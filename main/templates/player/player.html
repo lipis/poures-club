@@ -165,10 +165,10 @@
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
           # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
-          # set surface_name = _('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')
+          # set surface_label = surface_name(match_db.surface)
           <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">
-            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_name}}</span>{{result_gr}}</td>
-            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_name}}</span>
+            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span>{{result_gr}}</td>
+            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
               # else

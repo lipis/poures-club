@@ -15,6 +15,15 @@
         {{forms.number_field(form.clay)}}
         {{forms.number_field(form.grass)}}
         {{forms.number_field(form.hard)}}
+        <p class="court-form-label">{{_('Χρέωση')}}</p>
+        <div class="court-fee-seg" role="radiogroup" aria-label="{{_('Χρέωση')}}">
+          # for value, label in form.fee.choices
+            <label class="{{value or 'unknown'}}">
+              <input type="radio" name="fee" value="{{value}}" {{'checked' if (form.fee.data or '') == value}}>
+              <span>{{_(label)}}</span>
+            </label>
+          # endfor
+        </div>
         {{forms.textarea_field(form.comments)}}
         <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
           # if court_db.key

@@ -142,15 +142,15 @@ def match_submit(match_id=0):
       player1_sets=0,
       player2_sets=0,
     )
-    # Start from the last match the current player logged or played: same
-    # opponent and same surface is the usual case.
+    # The surface they picked last time they logged a match (hard if never),
+    # and the opponent from the last match they played.
+    match_db.surface = auth.current_user_db().last_surface or 'hard'
     me = auth.current_user_key()
     last_dbs = model.Match.query(
       ndb.OR(model.Match.player1_key == me, model.Match.player2_key == me),
     ).order(-model.Match.date).fetch(1)
     if last_dbs:
       last_db = last_dbs[0]
-      match_db.surface = last_db.surface
       match_db.player2_key = last_db.player2_key if last_db.player1_key == me else last_db.player1_key
 
   form = MatchUpdateForm(obj=match_db)
@@ -190,6 +190,8 @@ def match_submit(match_id=0):
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
       form.populate_obj(match_db)
       match_db.put()
+      if not match_id:
+        remember_surface(auth.current_user_key(), match_db.surface)
       task.task_calculate_day(match_db.date, old_date)
       flask.flash(_(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
@@ -206,6 +208,15 @@ def match_submit(match_id=0):
     player_choices=player_choices,
     today=date.today(),
   )
+
+
+@ndb.transactional()
+def remember_surface(user_key, surface):
+  # Read fresh in a transaction so a rating update isn't overwritten.
+  user_db = user_key.get()
+  if user_db and user_db.last_surface != surface:
+    user_db.last_surface = surface
+    user_db.put()
 
 
 ###############################################################################

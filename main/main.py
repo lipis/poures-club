@@ -25,6 +25,7 @@ app.jinja_env.globals.update(
   _=i18n.gettext,
   plural=i18n.plural,
   get_lang=i18n.get_lang,
+  surface_name=i18n.surface_name,
   months_short=i18n.months_short,
   splash_devices=og_image.SPLASH_DEVICES,
   is_iterable=util.is_iterable,
