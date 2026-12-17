@@ -41,7 +41,6 @@ def admin():
   active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
 
   recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(8)
-  recent_user_dbs = model.User.query().order(-model.User.created).fetch(5)
   last_match_db = model.Match.query().order(-model.Match.date).get()
   user_keys = set()
   for match_db in recent_match_dbs:
@@ -70,7 +69,6 @@ def admin():
     stats=stats,
     today=today,
     recent_match_dbs=recent_match_dbs,
-    recent_user_dbs=recent_user_dbs,
     users=users,
   )
 

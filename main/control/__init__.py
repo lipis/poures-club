@@ -6,7 +6,6 @@ from .admin import *
 from .error import *
 from .feedback import *
 from .profile import *
-from .test import *
 from .welcome import *
 from .match_my import *
 from .court_my import *
