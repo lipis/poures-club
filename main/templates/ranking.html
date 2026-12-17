@@ -74,12 +74,15 @@
         </tbody>
       </table>
     # else
-      <h1 class="text-center">
-        {{_('Καλώς ήρθες στο')}}<br>
-        <strong>{{config.CONFIG_DB.brand_name}} Tennis</strong>
-      </h1>
-      <p class="lead text-center">
-        {{_('Δεν υπάρχουν ακόμα αγώνες για βαθμολογία.')}}
-      </p>
+      <div class="empty-state">
+        <span class="empty-state-icon">🏆</span>
+        <h3>{{_('Το No. 1 είναι ελεύθερο')}}</h3>
+        <p>{{_('Η βαθμολογία ξεκινάει με τον πρώτο αγώνα. Όποιος κερδίσει πρώτος, κάθεται πρώτος στον θρόνο.')}}</p>
+        # if current_user.id and player_dbs|length > 1
+          <a class="btn btn-primary" href="{{url_for('match_submit')}}"><span class="fa fa-plus"></span> {{_('Καταγραφή αγώνα')}}</a>
+        # else
+          <a class="btn btn-default" href="{{url_for('rules')}}">{{_('Πώς παίζουμε')}} <span class="fa fa-angle-right"></span></a>
+        # endif
+      </div>
     # endif
   </div>
