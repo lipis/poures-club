@@ -529,4 +529,338 @@
       }
     }
   }
+
+  // Highlights, comparison and years ----------------------------------------
+
+  .h2h-highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .h2h-hl {
+    .card-surface();
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px 16px;
+  }
+
+  .h2h-hl-label {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    .fa {
+      margin-right: 4px;
+      color: @oc-orange-6;
+    }
+  }
+
+  .h2h-hl-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    img {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      object-fit: cover;
+    }
+    b {
+      min-width: 0;
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .h2h-hl-sub {
+    color: @ui-muted;
+    font-size: 13px;
+  }
+
+  .h2h-form {
+    .card-surface();
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 14px;
+    padding: 12px 16px;
+  }
+
+  .h2h-form-label {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .h2h-form-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .h2h-form-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 42px;
+    padding: 5px 0 4px;
+    border-radius: 8px;
+    background: @oc-teal-0;
+    box-shadow: inset 0 0 0 1px @oc-teal-2;
+    img,
+    i {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      object-fit: cover;
+    }
+    i {
+      display: block;
+      color: @oc-gray-6;
+      font-size: 18px;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 26px;
+      text-align: center;
+    }
+    small {
+      color: @ui-text;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    &.is-p2 {
+      background: @oc-orange-0;
+      box-shadow: inset 0 0 0 1px @oc-orange-2;
+    }
+    &.is-draw {
+      background: @oc-gray-1;
+      box-shadow: inset 0 0 0 1px @oc-gray-3;
+    }
+    &:last-child {
+      box-shadow: inset 0 0 0 2px @oc-gray-7;
+    }
+  }
+
+  .h2h-tape {
+    .card-surface();
+    overflow: hidden;
+  }
+
+  .h2h-tape-row {
+    display: grid;
+    grid-template-columns: 1fr minmax(140px, auto) 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    border-top: 1px solid @oc-gray-2;
+    font-variant-numeric: tabular-nums;
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  .h2h-tape-head {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    background: @oc-gray-0;
+    border-bottom: 1px solid @ui-border;
+    + .h2h-tape-row {
+      border-top: 0;
+    }
+    .h2h-tape-side {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      color: @ui-text;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    img {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      object-fit: cover;
+    }
+  }
+
+  .h2h-tape-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    color: @ui-muted;
+    b {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    small {
+      font-size: 12px;
+    }
+    &.h2h-right {
+      align-items: flex-end;
+      justify-content: flex-end;
+      text-align: right;
+    }
+    &.is-best b {
+      color: @ui-win;
+    }
+  }
+  .h2h-tape-head .h2h-tape-side.h2h-right {
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .h2h-tape-note {
+    display: block;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    background: @oc-gray-0;
+    color: @ui-muted;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .h2h-tape-label {
+    color: @ui-muted;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .h2h-years {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+
+  .h2h-year {
+    .card-surface();
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 6px 10px;
+    padding: 14px 16px;
+    .h2h-bar {
+      grid-column: ~"1 / -1";
+      height: 8px;
+    }
+    &.is-busiest {
+      box-shadow: inset 0 0 0 2px @oc-teal-3;
+    }
+  }
+
+  .h2h-year-name {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .h2h-year-score {
+    text-align: right;
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    b {
+      color: @oc-gray-5;
+      &.is-lead {
+        color: @ui-text;
+      }
+    }
+    .h2h-dash {
+      margin: 0 4px;
+    }
+  }
+
+  .h2h-year-sub {
+    grid-column: ~"1 / -1";
+    color: @ui-muted;
+    font-size: 12px;
+  }
+
+  @media (max-width: @screen-xs-max) {
+    .h2h-highlights {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .h2h-hl {
+      gap: 6px;
+      padding: 12px;
+    }
+    .h2h-hl-label {
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+    .h2h-hl-main {
+      gap: 8px;
+      img {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+      }
+      b {
+        font-size: 15px;
+      }
+    }
+    .h2h-hl-sub {
+      font-size: 12px;
+    }
+    .h2h-form {
+      margin-top: 10px;
+      padding: 12px;
+    }
+    .h2h-form-tiles {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+    .h2h-form-tile {
+      width: auto;
+      img,
+      i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        line-height: 22px;
+      }
+      small {
+        font-size: 10px;
+      }
+    }
+    .h2h-tape-row {
+      grid-template-columns: 1fr minmax(96px, auto) 1fr;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+    .h2h-tape-head .h2h-tape-side {
+      font-size: 13px;
+    }
+    .h2h-tape-side b {
+      font-size: 16px;
+    }
+    .h2h-tape-label {
+      font-size: 12px;
+    }
+    .h2h-years {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .h2h-year {
+      padding: 12px;
+    }
+  }
 }

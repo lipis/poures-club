@@ -39,6 +39,104 @@
     </div>
   </section>
 
+  # if stats.matches
+    # set p1 = stats.p1
+    # set p2 = stats.p2
+    # set db_of = {1: player1_db, 2: player2_db}
+    <section class="h2h-section">
+      <h2 class="h2h-title">{{_('Στιγμές')}}</h2>
+      <div class="h2h-highlights">
+        <div class="h2h-hl">
+          <span class="h2h-hl-label"><span class="fa fa-fire"></span> {{_('Τρέχον σερί')}}</span>
+          # if stats.streak_player
+            # set who = db_of[stats.streak_player]
+            <div class="h2h-hl-main">
+              <img src="{{who.avatar_url_size(80)}}" alt="">
+              <b>{{who.nickname}}</b>
+            </div>
+            <span class="h2h-hl-sub">{{_('1 νίκη') if stats.streak == 1 else _('{n} νίκες στη σειρά', n=stats.streak)}}</span>
+          # else
+            <div class="h2h-hl-main"><b>{{_('Ισοπαλία')}}</b></div>
+            <span class="h2h-hl-sub">{{_('στον τελευταίο αγώνα')}}</span>
+          # endif
+        </div>
+
+        # set best = 1 if p1.best_streak >= p2.best_streak else 2
+        # if p1.best_streak == p2.best_streak and p2.streak_date and (not p1.streak_date or p2.streak_date > p1.streak_date)
+          # set best = 2
+        # endif
+        # set best_st = stats['p%d' % best]
+        # if best_st.best_streak
+          <div class="h2h-hl">
+            <span class="h2h-hl-label"><span class="fa fa-trophy"></span> {{_('Μεγαλύτερο σερί')}}</span>
+            <div class="h2h-hl-main">
+              <img src="{{db_of[best].avatar_url_size(80)}}" alt="">
+              <b>{{db_of[best].nickname}}</b>
+            </div>
+            <span class="h2h-hl-sub">{{_('1 νίκη') if best_st.best_streak == 1 else _('{n} νίκες στη σειρά', n=best_st.best_streak)}} &middot; {{best_st.streak_date|date_text('short')}}</span>
+          </div>
+        # endif
+
+        {{meeting(_('Πρώτος αγώνας'), 'fa-flag-o', stats.first, db_of)}}
+        # if stats.matches > 1
+          {{meeting(_('Τελευταίος αγώνας'), 'fa-calendar-check-o', stats.last, db_of)}}
+        # endif
+      </div>
+
+      <div class="h2h-form">
+        <span class="h2h-form-label">{{_('Τελευταίοι {n} αγώνες', n=stats.form|length) if stats.form|length > 1 else _('Τελευταίος αγώνας')}}</span>
+        <div class="h2h-form-tiles">
+          # for r in stats.form
+            # set w = db_of.get(r.winner)
+            <span class="h2h-form-tile{{' is-draw' if not w}}{{' is-p2' if r.winner == 2}}" title="{{r.date|date_text}}">
+              # if w
+                <img src="{{w.avatar_url_size(80)}}" alt="{{w.nickname}}">
+              # else
+                <i>=</i>
+              # endif
+              <small>{{r.sets1}}&ndash;{{r.sets2}}</small>
+            </span>
+          # endfor
+        </div>
+      </div>
+    </section>
+
+    <section class="h2h-section">
+      <h2 class="h2h-title">{{_('Σύγκριση')}}</h2>
+      <div class="h2h-tape">
+        <div class="h2h-tape-row h2h-tape-head">
+          <span class="h2h-tape-side"><img src="{{player1_db.avatar_url_size(80)}}" alt=""> {{player1_db.nickname}}</span>
+          <span class="h2h-tape-label"></span>
+          <span class="h2h-tape-side h2h-right">{{player2_db.nickname}} <img src="{{player2_db.avatar_url_size(80)}}" alt=""></span>
+        </div>
+        {{tape(_('Νίκες σε αγώνες'), p1.wins, p2.wins, cmp(p1.wins, p2.wins))}}
+        # if stats.draws
+          <div class="h2h-tape-row h2h-tape-note">{{_('Ισοπαλίες')}}: <b>{{stats.draws}}</b></div>
+        # endif
+        {{tape(_('Σετ'), p1.sets, p2.sets, cmp(p1.sets, p2.sets), (p1.set_rate|num(0)) ~ '%', (p2.set_rate|num(0)) ~ '%')}}
+        {{tape(_('Μεγαλύτερο σερί νικών'), p1.best_streak, p2.best_streak, cmp(p1.best_streak, p2.best_streak))}}
+        {{tape(_('Μεγαλύτερη νίκη'),
+            (p1.biggest.sets ~ '–' ~ p1.biggest.against) if p1.biggest else '–',
+            (p2.biggest.sets ~ '–' ~ p2.biggest.against) if p2.biggest else '–',
+            cmp((p1.biggest.margin, p1.biggest.sets) if p1.biggest else (0, 0), (p2.biggest.margin, p2.biggest.sets) if p2.biggest else (0, 0)),
+            p1.biggest.date|date_text('short') if p1.biggest else '',
+            p2.biggest.date|date_text('short') if p2.biggest else '')}}
+        # if p1.upset or p2.upset
+          {{tape(_('Η μεγαλύτερη έκπληξη'),
+              _('{n} Elo', n=p1.upset.gap|num) if p1.upset else '–',
+              _('{n} Elo', n=p2.upset.gap|num) if p2.upset else '–',
+              cmp(p1.upset.gap if p1.upset else 0, p2.upset.gap if p2.upset else 0),
+              p1.upset.date|date_text('short') if p1.upset else '',
+              p2.upset.date|date_text('short') if p2.upset else '')}}
+        # endif
+        {{tape(_('Elo μεταξύ τους'),
+            ('+' if p1.elo > 0.05 else '') ~ p1.elo|num(1),
+            ('+' if p2.elo > 0.05 else '') ~ p2.elo|num(1),
+            cmp(p1.elo|round(1), p2.elo|round(1)))}}
+      </div>
+    </section>
+  # endif
+
   <section class="h2h-section">
     <h2 class="h2h-title">{{_('Το επόμενο σετ')}}</h2>
     <div class="h2h-next">
@@ -61,6 +159,28 @@
         # set ns.hard2 = ns.hard2 + s2
       # endif
     # endfor
+    # if stats.years|length > 1
+      <section class="h2h-section">
+        <h2 class="h2h-title">{{_('Ανά χρονιά')}}</h2>
+        <div class="h2h-years">
+          # for y in stats.years
+            # set lead = cmp(y.sets1, y.sets2)
+            <div class="h2h-year{{' is-busiest' if stats.busiest and y.year == stats.busiest.year}}">
+              <span class="h2h-year-name">{{y.year}}</span>
+              <span class="h2h-year-score">
+                <b class="{{'is-lead' if lead == 1}}">{{y.sets1}}</b><span class="h2h-dash">&ndash;</span><b class="{{'is-lead' if lead == 2}}">{{y.sets2}}</b>
+              </span>
+              <div class="h2h-bar">
+                # set total = (y.sets1 + y.sets2) or 1
+                <span class="{{'fav' if lead == 1}}" style="width: {{100.0 * y.sets1 / total}}%"></span>
+                <span class="{{'fav' if lead == 2}}" style="width: {{100.0 * y.sets2 / total}}%"></span>
+              </div>
+              <span class="h2h-year-sub">{{_('1 αγώνας') if y.matches == 1 else _('{n} αγώνες', n=y.matches)}}</span>
+            </div>
+          # endfor
+        </div>
+      </section>
+    # endif
     <section class="h2h-section">
       <div class="h2h-title-row">
         <h2 class="h2h-title">{{_('Αγώνες')}}</h2>
@@ -143,5 +263,32 @@
         </span>
       </div>
     # endfor
+  </div>
+# endmacro
+
+
+# macro tape(label, v1, v2, better, sub1='', sub2='')
+  # set better = better|int
+  <div class="h2h-tape-row">
+    <span class="h2h-tape-side{{' is-best' if better == 1}}"><b>{{v1}}</b>{% if sub1 %}<small>{{sub1}}</small>{% endif %}</span>
+    <span class="h2h-tape-label">{{label}}</span>
+    <span class="h2h-tape-side h2h-right{{' is-best' if better == 2}}"><b>{{v2}}</b>{% if sub2 %}<small>{{sub2}}</small>{% endif %}</span>
+  </div>
+# endmacro
+
+
+# macro meeting(label, icon, r, db_of)
+  # set w = db_of.get(r.winner)
+  <div class="h2h-hl">
+    <span class="h2h-hl-label"><span class="fa {{icon}}"></span> {{label}}</span>
+    <div class="h2h-hl-main">
+      # if w
+        <img src="{{w.avatar_url_size(80)}}" alt="">
+        <b>{{w.nickname}} {{r.sets1 if r.winner == 1 else r.sets2}}&ndash;{{r.sets2 if r.winner == 1 else r.sets1}}</b>
+      # else
+        <b>{{_('Ισοπαλία')}} {{r.sets1}}&ndash;{{r.sets2}}</b>
+      # endif
+    </div>
+    <span class="h2h-hl-sub">{{r.date|date_text}} &middot; {{_('Χώμα') if r.surface == 'clay' else _('Σκληρό')}}</span>
   </div>
 # endmacro
