@@ -295,6 +295,14 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 4)
 
+  def test_new_sign_ups_are_users_not_players(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_123', 'Dave', 'dave@example.com', 'dave@example.com', True)
+    self.assertFalse(user_db.has_permission('player'))
+    self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
+    self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
+
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.login(self.admin)
