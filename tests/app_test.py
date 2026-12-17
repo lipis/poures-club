@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 import sys
 import unittest
 import warnings
@@ -76,14 +77,14 @@ class AppTest(unittest.TestCase):
         deferred.run(task.payload)
     self.fail('tasks never finished')
 
-  def submit(self, user_db, player1, player2, sets1, sets2, day=None, match_id=None):
+  def submit(self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard'):
     self.login(user_db)
     url = '/%d/update/' % match_id if match_id else '/submit/'
     response = self.client.post(url, data={
       'date': (day or date.today()).isoformat(),
       'player1_key': player1.key.urlsafe(),
       'player2_key': player2.key.urlsafe(),
-      'surface': 'hard',
+      'surface': surface,
       'player1_sets': sets1,
       'player2_sets': sets2,
       'comments': '',
@@ -109,6 +110,17 @@ class AppTest(unittest.TestCase):
     for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/', '/admin/check/',
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
+
+  def test_new_match_remembers_last_surface(self):
+    def checked():
+      self.login(self.alice)
+      page = self.client.get('/submit/').get_data(as_text=True)
+      return re.search(r'name="surface" value="(\w+)" checked', page).group(1)
+    self.assertEqual(checked(), 'hard')
+    self.submit(self.alice, self.alice, self.bob, 2, 0, surface='clay')
+    self.assertEqual(checked(), 'clay')
+    self.submit(self.alice, self.alice, self.bob, 2, 0, surface='hard')
+    self.assertEqual(checked(), 'hard')
 
   def test_greek_by_default_and_english_on_request(self):
     self.assertIn('Κανόνες', self.client.get('/rules/').get_data(as_text=True))
