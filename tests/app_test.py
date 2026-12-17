@@ -389,8 +389,32 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/app/').get_data(as_text=True)
     self.assertIn('data-install-go', page)
     home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('install-chip', home)
     self.assertIn('apple-touch-startup-image', home)
+
+  def test_install_prompts_only_for_players_and_hide_for_30_days(self):
+    self.assertNotIn('install-chip', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn('id="install-sheet"', self.client.get('/').get_data(as_text=True))
+    self.login(self.alice)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('install-chip', home)
+    self.assertIn('data-auto="1"', home)
+
+    self.assertEqual(self.client.post('/app/state/', json={'state': 'hidden'}).status_code, 200)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('install-chip', home)
+    self.assertIn('data-auto="0"', home)
+    self.assertIn('install-footer', home)
+
+    alice = self.alice.key.get()
+    alice.app_hidden = date.today() - timedelta(days=30)
+    alice.put()
+    self.assertIn('install-chip', self.client.get('/').get_data(as_text=True))
+
+    self.client.post('/app/state/', json={'state': 'installed'})
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('install-chip', home)
+    self.assertNotIn('install-footer', home)
+    self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
 
 if __name__ == '__main__':

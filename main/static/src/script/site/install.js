@@ -6,12 +6,12 @@
 //   steps, with the Share button's place for Safari, Chrome or Firefox.
 // - In-app browsers (Instagram, Facebook, Gmail...) can't install: ask to open the
 //   page in Safari/Chrome and offer to copy the link.
-// - The sheet opens by itself once on phones (again 3 weeks after it was closed).
+// - Only signed-in players get the prompts (header button, sheet). Closing the sheet is
+//   saved on their account (POST /app/state/) and the prompts come back after 30 days;
+//   once the app is installed or opened as an app, they stop for good.
 // - When a new version is deployed, the open page offers "Reload".
 // Nothing install-related shows inside the installed app.
 window.initInstall = () => {
-  const DISMISS_KEY = 'install-dismissed';
-  const DISMISS_DAYS = 21;
   const nav = window.navigator;
   const ua = nav.userAgent;
   const html = document.documentElement;
@@ -79,15 +79,30 @@ window.initInstall = () => {
   html.classList.add('platform-' + platform);
   if (standalone) {
     html.classList.add('is-app');
+    // Opened from the home screen: remember it, so the prompts stop everywhere.
+    if (sheet && sheet.dataset.signedIn === '1') {
+      try {
+        if (!window.sessionStorage.getItem('app-installed-saved')) {
+          window.sessionStorage.setItem('app-installed-saved', '1');
+          window.fetch('/app/state/', {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'}, body: '{"state": "installed"}',
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
   }
 
-  const recentlyDismissed = () => {
-    try {
-      const at = parseInt(window.localStorage.getItem(DISMISS_KEY) || '0', 10);
-      return Date.now() - at < DISMISS_DAYS * 24 * 3600 * 1000;
-    } catch (e) {
-      return false;
-    }
+  const signedIn = !!sheet && sheet.dataset.signedIn === '1';
+  let autoOpen = !!sheet && sheet.dataset.auto === '1';
+  const saveState = (state) => {
+    if (!signedIn) return;
+    window.fetch('/app/state/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({state: state}),
+    }).catch(() => {});
   };
 
   const mode = () => {
@@ -123,8 +138,10 @@ window.initInstall = () => {
     if (!sheet) return;
     sheet.classList.remove('open');
     window.setTimeout(() => { sheet.hidden = true; }, 250);
-    if (remember) {
-      try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
+    if (remember && !installed) {
+      autoOpen = false;
+      html.classList.add('install-hidden');
+      saveState('hidden');
     }
   };
 
@@ -174,7 +191,7 @@ window.initInstall = () => {
     event.preventDefault();
     deferredPrompt = event;
     refreshPage();
-    if (isPhone && !standalone && !recentlyDismissed() && !html.classList.contains('app-page')) {
+    if (isPhone && !standalone && autoOpen && !html.classList.contains('app-page')) {
       window.setTimeout(show, 2500);
     }
   });
@@ -183,14 +200,14 @@ window.initInstall = () => {
     deferredPrompt = null;
     installed = true;
     html.classList.add('is-installed');
-    try { window.localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
+    saveState('installed');
     refreshPage();
     hide(false);
     showToast(strings.installed);
   });
 
   refreshPage();
-  if (!standalone && (isIOS || inApp) && isPhone && !recentlyDismissed() && !html.classList.contains('app-page')) {
+  if (!standalone && (isIOS || inApp) && isPhone && autoOpen && !html.classList.contains('app-page')) {
     window.setTimeout(show, 2500);
   }
 };

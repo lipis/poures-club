@@ -31,6 +31,10 @@ class User(model.Base):
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
   streak = ndb.IntegerProperty(default=0)
+  # Install-as-app prompts: when the player closed them, and when the app was
+  # first seen installed (control/pwa.py).
+  app_hidden = ndb.DateProperty()
+  app_installed = ndb.DateProperty()
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

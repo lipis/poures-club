@@ -8,7 +8,9 @@
 # set add_glyph
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
 # endset
+# if install_state().show or html_class == 'app-page'
 <div class="install-sheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden
+  data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}"
   data-hint-safari="{{_('στη γραμμή του Safari, κάτω ή πάνω')}}"
   data-hint-chrome="{{_('πάνω δεξιά, δίπλα στη διεύθυνση')}}"
   data-hint-firefox="{{_('στο μενού ☰ κάτω δεξιά')}}">
@@ -53,6 +55,7 @@
 
   <a class="install-more" href="{{url_for('pwa_install_page')}}">{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
 </div>
+# endif
 
 <div class="app-toast" id="app-toast" role="status" hidden>
   <span data-toast-text></span>
