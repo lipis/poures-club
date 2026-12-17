@@ -1,5 +1,314 @@
-.profile-update {
-  .img-thumbnail {
-    cursor: pointer;
+// Profile (/profile/) and profile edit (/profile/update/) ---------------------
+
+.account-page-header {
+  margin-bottom: 20px;
+}
+
+.account-subtitle {
+  margin: 6px 0 0;
+  color: @oc-gray-6;
+  font-size: 15px;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 960px;
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.account-card,
+.account-panel {
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+}
+
+// The card: how other players see you. Follows the form as you type.
+.account-card {
+  position: sticky;
+  top: 80px;
+  padding: 20px;
+  text-align: center;
+
+  .account-card-avatar {
+    display: block;
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 14px;
+    border-radius: 22px;
+    background: @oc-gray-2;
+    object-fit: cover;
+  }
+  .account-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .account-card-nickname {
+    color: @oc-gray-9;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .account-card-name {
+    color: @oc-gray-7;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .account-card-url {
+    margin-top: 4px;
+    color: @oc-gray-6;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    b {
+      color: @oc-gray-8;
+    }
+  }
+  .account-card-stats {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 0;
+    span {
+      flex: 1;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: @oc-gray-0;
+      color: @oc-gray-6;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    b {
+      display: block;
+      color: @oc-gray-9;
+      font-size: 18px;
+    }
+  }
+  .account-card-public {
+    margin-top: 14px;
+  }
+  .account-card-note {
+    margin: 12px 0 0;
+    color: @oc-gray-6;
+    font-size: 12px;
+    line-height: 1.45;
+    a {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+  }
+
+  // Phones: a compact row, avatar on the left.
+  @media (max-width: @screen-xs-max) {
+    position: static;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+    padding: 14px;
+    text-align: left;
+    .account-card-avatar {
+      width: 72px;
+      height: 72px;
+      margin: 0;
+      border-radius: 16px;
+    }
+    .account-card-nickname {
+      font-size: 19px;
+    }
+    .account-card-stats,
+    .account-card-public,
+    .account-card-note {
+      grid-column: ~"1 / -1";
+    }
+    .account-card-stats {
+      margin-top: 12px;
+    }
+    .account-card-public {
+      margin-top: 10px;
+    }
+    .account-card-note {
+      margin-top: 10px;
+      text-align: center;
+    }
+  }
+}
+
+.account-main,
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.account-panel {
+  margin: 0;
+  padding: 18px 20px 4px;
+  @media (max-width: @screen-xs-max) {
+    padding: 14px 14px 2px;
+  }
+  legend {
+    float: left; // keeps the legend inside the panel's padding
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    + * {
+      clear: both;
+    }
+  }
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .control-label {
+    margin-bottom: 6px;
+    color: @oc-gray-8;
+    font-weight: 600;
+  }
+  .form-control {
+    height: 44px;
+    font-size: 16px; // no zoom on iPhone
+  }
+  .input-group-addon {
+    border-radius: 10px 0 0 10px;
+    background: @oc-gray-0;
+    color: @oc-gray-6;
+    font-size: 14px;
+    @media (max-width: @screen-xs-max) {
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+  }
+  .input-group .form-control:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .help-block {
+    margin: 6px 0 0;
+    color: @oc-gray-6;
+    font-size: 13px;
+  }
+  .has-error .help-block {
+    color: @oc-red-7;
+  }
+}
+
+.account-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+  &.ok {
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+  }
+  &.warn {
+    background: @oc-yellow-0;
+    color: @oc-yellow-9;
+  }
+}
+
+.account-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  .btn {
+    min-width: 120px;
+    height: 44px;
+    font-weight: 600;
+  }
+  // Phones: Save stays reachable above the tab bar.
+  @media (max-width: @screen-xs-max) {
+    position: sticky;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    z-index: 3;
+    margin: 0 -15px;
+    padding: 12px 15px;
+    background: linear-gradient(fade(@oc-gray-1, 0%), @oc-gray-1 35%);
+    .btn {
+      flex: 1;
+      min-width: 0;
+    }
+    .btn-primary {
+      flex: 2;
+    }
+  }
+}
+
+// /profile/: rows with the details.
+.account-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+.account-row-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid @oc-gray-2;
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.account-row-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: @oc-gray-1;
+  color: @oc-gray-7;
+}
+
+.account-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  small {
+    color: @oc-gray-6;
+    font-size: 12px;
+  }
+  > span {
+    color: @oc-gray-9;
+    font-size: 15px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    &.text-muted {
+      color: @oc-gray-5;
+      font-weight: 400;
+    }
+  }
+}
+
+.account-links {
+  padding: 6px;
+  .account-item-end {
+    margin-left: auto;
   }
 }

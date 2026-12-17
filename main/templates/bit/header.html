@@ -1,28 +1,86 @@
-<header class="navbar navbar-default navbar-fixed-top">
-  <div class="container">
-    <div class="navbar-header">
-      <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
-        <span class="sr-only">Toggle navigation</span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-      </button>
-      <a class="navbar-brand" href="{{url_for('welcome')}}"><img class="navbar-logo" src="/p/img/logo.svg" alt="">{{config.CONFIG_DB.brand_name}}</a>
-      # if install_state().auto
-      <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="fa fa-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
-      # endif
-      <div class="lang-switch" role="group" aria-label="{{_('Γλώσσα')}}">
-        <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
-        <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
-      </div>
-    </div>
-    <nav class="collapse navbar-collapse">
-      <ul class="nav navbar-nav">
-        # include 'bit/contact_menu.html'
-      </ul>
-      <ul class="nav navbar-nav navbar-right">
-        # include 'bit/user_menu.html'
-      </ul>
+{%- set page = html_class or '' -%}
+{%- set sections = [
+  ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
+  ('progress', page == 'progress-page', 'Εξέλιξη', 'line-chart'),
+  ('history', page == 'history-page', 'Ιστορία', 'book'),
+  ('courts', page.startswith('court'), 'Γήπεδα', 'map-marker'),
+  ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
+] -%}
+# set signed_in = current_user.id > 0
+
+# macro lang_switch(extra_class='')
+  <div class="lang-switch {{extra_class}}" role="group" aria-label="{{_('Γλώσσα')}}">
+    <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
+    <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
+  </div>
+# endmacro
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="topbar-brand" href="{{url_for('welcome')}}">
+      <img class="topbar-logo" src="/p/img/logo.svg" alt="">
+      <span class="topbar-brand-name">{{config.CONFIG_DB.brand_name}}</span>
+    </a>
+
+    <nav class="topbar-nav" aria-label="{{_('Μενού')}}">
+      # for endpoint, active, label, icon in sections
+        <a class="{{'active' if active}}" href="{{url_for(endpoint)}}" {{'aria-current="page"'|safe if active}}>{{_(label)}}</a>
+      # endfor
     </nav>
+
+    <div class="topbar-actions">
+      # if install_state().auto
+        <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="fa fa-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
+      # endif
+
+      {{lang_switch('topbar-lang' + (' topbar-lang-wide' if signed_in else ''))}}
+
+      # if signed_in
+        # set me = current_user.user_db
+        <div class="dropdown account">
+          <button type="button" class="account-toggle dropdown-toggle {{'active' if 'profile' in page}}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="{{_('Ο λογαριασμός μου')}}">
+            <img class="account-avatar" src="{{me.avatar_url_size(64)}}" alt="">
+            <span class="account-name">{{me.nickname}}</span>
+            <span class="fa fa-angle-down account-caret"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-right account-menu">
+            <a class="account-head" href="{{url_for('player_profile', username=me.username)}}">
+              <img src="{{me.avatar_url_size(96)}}" alt="">
+              <span>
+                <strong>{{me.name}}</strong>
+                <small>{{request.host}}/{{me.username}}</small>
+              </span>
+            </a>
+            <a class="account-item" href="{{url_for('player_profile', username=me.username)}}"><span class="fa fa-fw fa-user-o"></span> {{_('Η σελίδα μου')}}</a>
+            <a class="account-item {{'active' if 'profile' in page}}" href="{{url_for('profile')}}"><span class="fa fa-fw fa-sliders"></span> {{_('Ρυθμίσεις προφίλ')}}</a>
+            # if install_state().show
+              <a class="account-item install-menu-item" href="{{url_for('pwa_install_page')}}" data-install-open><span class="fa fa-fw fa-download"></span> {{_('Εγκατάσταση εφαρμογής')}}</a>
+            # endif
+            # if config.CONFIG_DB.feedback_email
+              <a class="account-item" href="{{url_for('feedback')}}"><span class="fa fa-fw fa-comment-o"></span> Feedback</a>
+            # endif
+            # if current_user.admin
+              <a class="account-item" href="{{url_for('admin')}}"><span class="fa fa-fw fa-cog"></span> Admin</a>
+            # endif
+            <div class="account-row">
+              <span><span class="fa fa-fw fa-globe"></span> {{_('Γλώσσα')}}</span>
+              {{lang_switch()}}
+            </div>
+            <a class="account-item account-signout" href="{{url_for('signout')}}"><span class="fa fa-fw fa-sign-out"></span> {{_('Έξοδος')}}</a>
+          </div>
+        </div>
+      # else
+        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_gae')}}?remember=true"><span class="fa fa-sign-in"></span> {{_('Είσοδος')}}</a>
+      # endif
+    </div>
   </div>
 </header>
+
+<nav class="tabbar" aria-label="{{_('Μενού')}}">
+  # for endpoint, active, label, icon in sections
+    <a class="{{'active' if active}}" href="{{url_for(endpoint)}}" {{'aria-current="page"'|safe if active}}>
+      <span class="tabbar-icon"><span class="fa fa-{{icon}}"></span></span>
+      <span class="tabbar-label">{{_(label)}}</span>
+    </a>
+  # endfor
+</nav>

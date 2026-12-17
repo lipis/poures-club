@@ -78,73 +78,6 @@ h2 {
   color: @ui-muted;
 }
 
-// Top bar -------------------------------------------------------------------
-
-.navbar-default {
-  background: fade(@oc-white, 86%);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  backdrop-filter: saturate(180%) blur(14px);
-  border: 0;
-  box-shadow: 0 1px 0 @ui-border;
-
-  .navbar-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: @ui-text;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    &:hover,
-    &:focus {
-      color: @ui-text;
-    }
-  }
-
-  .navbar-logo {
-    width: 26px;
-    height: 26px;
-    flex: none;
-  }
-
-  .navbar-nav > li > a,
-  .navbar-nav .open .dropdown-menu > li > a {
-    color: @ui-muted;
-    font-weight: 500;
-    &:hover,
-    &:focus {
-      color: @ui-text;
-      background: transparent;
-    }
-  }
-
-  .navbar-nav > .open > a,
-  .navbar-nav > .open > a:hover,
-  .navbar-nav > .open > a:focus,
-  .navbar-nav > .active > a,
-  .navbar-nav > .active > a:hover,
-  .navbar-nav > .active > a:focus {
-    color: @ui-text;
-    background: @ui-hover;
-  }
-
-  .navbar-toggle {
-    border: 0;
-    &:hover,
-    &:focus {
-      background: @ui-hover;
-    }
-    .icon-bar {
-      background: @ui-text;
-      border-radius: 2px;
-    }
-  }
-
-  .navbar-collapse {
-    border-color: @ui-border;
-    box-shadow: none;
-  }
-}
-
 .dropdown-menu {
   border: 1px solid @ui-border;
   border-radius: @ui-radius-sm;
@@ -162,57 +95,6 @@ h2 {
   .divider {
     margin: 6px 0;
     background: @ui-border;
-  }
-}
-
-// Section tabs (Βαθμολογία, Εξέλιξη, ...) ----------------------------------
-
-.navigation {
-  display: flex;
-  gap: 4px;
-  padding: 10px 12px;
-  overflow-x: auto;
-  white-space: nowrap;
-  line-height: 1.2;
-  font-size: 15px;
-  background: transparent;
-  border: 0;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  > a {
-    flex: none;
-    padding: 8px 16px;
-    border-radius: 8px;
-    color: @ui-muted;
-    font-weight: 500;
-    transition: background 0.15s, color 0.15s;
-    &:first-child {
-      margin-left: auto;
-    }
-    &:last-child {
-      margin-right: auto;
-    }
-    &:hover,
-    &:focus {
-      color: @ui-text;
-      background: darken(@ui-bg, 4%);
-    }
-    &.active {
-      color: @oc-white;
-      background: @ui-text;
-      font-weight: 600;
-    }
-    @media (max-width: @screen-xs-max) {
-      padding: 7px 13px;
-      font-size: 14px;
-    }
-  }
-
-  .separator {
-    display: none;
   }
 }
 
@@ -1681,37 +1563,6 @@ textarea.form-control {
 }
 .fi-gb {
   background-image: url('/p/ext/flag-icons/flags/4x3/gb.svg');
-}
-
-.lang-switch {
-  float: left;
-  display: flex;
-  gap: 2px;
-  margin: 13px 0 0 4px;
-  padding: 3px;
-  border-radius: 8px;
-  background: @ui-hover;
-  a {
-    display: flex;
-    align-items: center;
-    padding: 3px 7px;
-    border-radius: 8px;
-    opacity: 0.45;
-    transition: opacity 0.12s, background 0.12s;
-    &:hover {
-      opacity: 0.8;
-    }
-    &.active {
-      opacity: 1;
-      background: @oc-white;
-      box-shadow: @ui-shadow;
-    }
-  }
-  .fi {
-    font-size: 15px;
-    border-radius: 3px;
-    box-shadow: 0 0 0 1px fade(@oc-gray-9, 8%);
-  }
 }
 
 // Achievements on the player page ---------------------------------------------

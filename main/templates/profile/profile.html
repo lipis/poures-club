@@ -1,21 +1,50 @@
 # extends 'profile/profile_base.html'
-# import 'macro/forms.html' as forms
-# import 'macro/utils.html' as utils
+
+# macro row(icon, label, value='', empty='')
+  <div class="account-row-item">
+    <span class="account-row-icon"><span class="fa fa-fw fa-{{icon}}"></span></span>
+    <span class="account-row-text">
+      <small>{{label}}</small>
+      # if value
+        <span>{{value}}{{caller() if caller}}</span>
+      # else
+        <span class="text-muted">{{empty or '—'}}</span>
+      # endif
+    </span>
+  </div>
+# endmacro
 
 # block profile_content
-  <h3 title="Nikcname"><span class="fa fa-address-card-o fa-fw"></span> {{user_db.nickname}}</h3>
-  <h3 title="Email">
-    <span class="fa fa-envelope-o fa-fw"></span> {{user_db.email}}
-    # if config.CONFIG_DB.verify_email and user_db.email and user_db.verified
-      <span class="fa fa-check fa-fw text-success" title="This email is verified"></span>
-    # elif config.CONFIG_DB.verify_email and user_db.email
-     <span class="fa fa-warning fa-fw text-warning" title="This email is not verified"></span>
+  <div class="account-panel">
+    <div class="account-panel-head">
+      <h2>{{_('Τα στοιχεία σου')}}</h2>
+      <a class="btn btn-primary btn-sm" href="{{url_for('profile_update')}}"><span class="fa fa-pencil"></span> {{_('Διόρθωση')}}</a>
+    </div>
+    {{row('id-badge', _('Παρατσούκλι'), user_db.nickname)}}
+    {{row('user-o', _('Όνομα'), user_db.name)}}
+    # call row('envelope-o', 'Email', user_db.email, _('Δεν έχεις βάλει email'))
+      # if config.CONFIG_DB.verify_email and user_db.email
+        # if user_db.verified
+          <span class="account-pill ok">{{_('Επιβεβαιωμένο')}}</span>
+        # else
+          <span class="account-pill warn">{{_('Χωρίς επιβεβαίωση')}}</span>
+        # endif
+      # endif
+    # endcall
+    {{row('phone', _('Τηλέφωνο'), user_db.phone, _('Πρόσθεσε τηλέφωνο για να σε βρίσκουν οι άλλοι παίκτες'))}}
+    {{row('link', _('Διεύθυνση σελίδας'), request.host + '/' + user_db.username)}}
+  </div>
+
+  <div class="account-panel account-links">
+    # if config.CONFIG_DB.has_email_authentication
+      <a class="account-item" href="{{url_for('profile_password')}}">
+        <span class="fa fa-fw fa-lock"></span>
+        {{_('Αλλαγή κωδικού') if user_db.password_hash else _('Ορισμός κωδικού')}}
+        <span class="fa fa-angle-right account-item-end"></span>
+      </a>
     # endif
-  </h3>
-  <h3 title="Phone"><span class="fa fa-phone fa-fw"></span> {{user_db.phone}}</h3>
-  <h3 title="Username"><span class="fa fa-at fa-fw"></span> {{user_db.username}}</h3>
-  <h3 title="Link">
-    <span class="fa fa-link fa-fw"></span>
-    <a href="{{url_for('player_profile', username=user_db.username)}}">{{request.host}}/<strong>{{current_user.user_db.username}}</strong></a>
-  </h3>
+    <a class="account-item account-signout" href="{{url_for('signout')}}">
+      <span class="fa fa-fw fa-sign-out"></span> {{_('Έξοδος')}}
+    </a>
+  </div>
 # endblock
