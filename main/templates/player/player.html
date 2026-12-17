@@ -146,19 +146,32 @@
           <th class="col-xs-1">Elo</th>
           <th class="col-xs-4">{{_('Αντίπαλος')}}</th>
           <th class="col-xs-1">{{_('Ημερομηνία')}}</th>
-          <th class="col-xs-1 hidden-xs">{{_('Επιφάνεια')}}</th>
           <th class="col-xs-1">H2H</th>
         </tr>
       </thead>
       <tbody>
         # for match_db in match_dbs
+          # set run = streaks.get(loop.index0)
+          # if run
+            <tr class="streak-head streak-{{run.result}}">
+              <td colspan="6">
+                <span class="streak-icon">{{'🔥' if run.result == 'win' else '🥶'}}</span>
+                <strong>{{_('{n} νίκες στη σειρά', n=run.count) if run.result == 'win' else _('{n} ήττες στη σειρά', n=run.count)}}</strong>
+                <span class="streak-meta">
+                  {{'+' if run.elo > 0}}{{run.elo|num(1)}} Elo
+                  · {{run.first|date_text('short')}} – {{run.last|date_text('short')}}
+                </span>
+              </td>
+            </tr>
+          # endif
           # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
           # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
-          <tr class="row-link" data-href="{{url_for('player_profile', username=player_db.username)}}">
-            <td class="{{result}}-bg text-center hidden-xs">{{result_gr}}</td>
-            <td class="score {{result}}-bg">
+          # set surface_name = _('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')
+          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('player_profile', username=player_db.username)}}">
+            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_name}}</span>{{result_gr}}</td>
+            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_name}}</span>
               # if result == 'win'
                 {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
               # else
@@ -182,7 +195,6 @@
                 <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="fa fa-pencil"></span></a>
               # endif
             </td>
-            <td class="{{match_db.surface}} text-center hidden-xs">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</td>
             <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">{{_('Δες')}}</a></td>
           </tr>
         # endfor

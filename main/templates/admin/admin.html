@@ -1,89 +1,240 @@
 # extends 'base.html'
 
 # block content
-  <div class="page-header">
+  <div class="page-header admin-head">
     <h1>{{title}}</h1>
-  </div>
-
-  <div class="row text-center">
-    {{admin_link('App Config', 'cog', url_for('admin_config'))}}
-    {{admin_link('Auth Config', 'lock', url_for('admin_auth'))}}
-    {{admin_link('Test', 'sliders', url_for('admin_test'))}}
-  </div>
-
-  <div class="page-header">
-    <h2>Models</h2>
-  </div>
-
-  <div class="row text-center">
-    {{admin_link('User List', 'group', url_for('user_list', order='-modified', active=True))}}
-    {{admin_link('Court', 'pagelines', url_for('admin_court_list'))}}
-    {{admin_link('Match', 'fighter-jet', url_for('admin_match_list'))}}
-    {{admin_link('Day', 'calendar', url_for('admin_day_list'))}}
-    {{admin_link('Elo', 'gift', url_for('admin_elo_list'))}}
-  </div>
-
-  <div class="page-header">
-    <h2>Actions</h2>
-  </div>
-
-  # set status = config_db.elo_recalculate_status
-  <div class="panel panel-default">
-    <div class="panel-body">
-      <form class="pull-right" action="{{url_for('admin_recalculate')}}" method="POST">
-        # if status == 'running'
-          <button class="btn btn-link btn-xs btn-confirm" data-message="It's still running. Restart it only if it looks stuck (over 30 minutes).">Restart</button>
-        # elif status == 'done'
-          <button class="btn btn-link btn-xs btn-confirm" data-message="Run the Elo recalculation again?">Run again</button>
-        # else
-          <button class="btn btn-primary btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?">
-            <span class="fa fa-refresh"></span> Run
-          </button>
-        # endif
-      </form>
-      <strong>One-time Elo recalibration</strong>
-      # if status == 'done'
-        <span class="label label-success"><span class="fa fa-check"></span> Done</span>
-        <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-      # elif status == 'running'
-        <span class="label label-warning">Running</span>
-        <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-      # else
-        <span class="label label-default">Not run yet</span>
+    <p class="text-muted">
+      {{config.APPLICATION_ID}}
+      <span class="sep">&middot;</span>
+      version {{config.CURRENT_VERSION_NAME}}
+      # if config.DEVELOPMENT
+        <span class="label label-warning">local</span>
       # endif
-      <p class="text-muted"><small>Rebuilds every Day, Elo and player rating from the matches, using the same Elo rules. Run it once after deploying the fixes.</small></p>
+    </p>
+  </div>
+
+  # if config_db.announcement_html
+    <div class="admin-announcement">
+      <span class="fa fa-bullhorn"></span>
+      <span>Announcement is live ({{config_db.announcement_type}}): <em>{{config_db.announcement_html|striptags|truncate(80)}}</em></span>
+      <a href="{{url_for('admin_config')}}">Edit</a>
+    </div>
+  # endif
+
+  <div class="admin-stats">
+    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', permissions='player', limit=-1), 'users')}}
+    {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
+    {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'line-chart')}}
+    # if stats.last_match
+      # set ago = (today - stats.last_match).days
+      {{stat('Last match', stats.last_match.strftime('%d %b'), 'today' if ago == 0 else 'yesterday' if ago == 1 else '%d days ago' % ago, url_for('admin_match_list', order='-date'), 'calendar-check-o')}}
+    # else
+      {{stat('Last match', '–', 'no matches yet', url_for('admin_match_list'), 'calendar-check-o')}}
+    # endif
+    {{stat('Match days', stats.days, 'dates with matches', url_for('admin_day_list'), 'calendar')}}
+    {{stat('Users', stats.users, '%d new in 30 days' % stats.new_users, url_for('user_list', order='-created'), 'user-circle-o')}}
+  </div>
+
+  <div class="row">
+    <div class="col-md-7">
+      <section class="admin-card">
+        <header>
+          <h2>Recent activity</h2>
+          <a href="{{url_for('admin_match_list')}}">All matches <span class="fa fa-angle-right"></span></a>
+        </header>
+        # if recent_match_dbs
+          <ul class="admin-activity">
+            # for match_db in recent_match_dbs
+              # set p1 = users.get(match_db.player1_key)
+              # set p2 = users.get(match_db.player2_key)
+              # set by = users.get(match_db.user_key)
+              # set by_other = match_db.user_key not in [match_db.player1_key, match_db.player2_key]
+              <li>
+                <a class="{{match_db.surface}}" href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+                  <span class="surface-corner {{match_db.surface}}">{{match_db.surface}}</span>
+                  <span class="when">
+                    <b>{{match_db.date.strftime('%d %b')}}</b>
+                  </span>
+                  <span class="who">
+                    <span class="winner">{{p1.name if p1 else '?'}}</span>
+                    <span class="score">{{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
+                    <span>{{p2.name if p2 else '?'}}</span>
+                    <small class="by {{'by-other' if by_other}}" title="{{'Logged by someone who did not play' if by_other}}">
+                      # if match_db.created and match_db.modified and (match_db.modified - match_db.created).total_seconds() > 60
+                        edited
+                      # else
+                        logged
+                      # endif
+                      {{match_db.modified.strftime('%d %b %H:%M')}} UTC
+                      # if by
+                        by {{by.name}}
+                      # endif
+                    </small>
+                  </span>
+                </a>
+              </li>
+            # endfor
+          </ul>
+        # else
+          <p class="text-muted empty">No matches yet.</p>
+        # endif
+      </section>
+    </div>
+
+    <div class="col-md-5">
+      <section class="admin-card">
+        <header>
+          <h2>Elo &amp; ranking</h2>
+          <a href="{{url_for('admin_config')}}">K {{config_db.k}} &middot; start {{config_db.elo}}</a>
+        </header>
+
+        <div class="admin-action">
+          <div class="what">
+            <strong>Elo check</strong>
+            <small class="text-muted">Replays every match and compares it with the stored Elo of matches, players and days. Read-only.</small>
+          </div>
+          <a class="btn btn-default btn-sm" href="{{url_for('admin_check')}}"><span class="fa fa-stethoscope"></span> Check</a>
+        </div>
+
+        # set status = config_db.elo_recalculate_status
+        <div class="admin-action">
+          <div class="what">
+            <strong>Elo recalibration</strong>
+            # if status == 'done'
+              <span class="admin-pill ok"><span class="fa fa-check"></span> Done</span>
+              <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+            # elif status == 'running'
+              <span class="admin-pill warn"><span class="fa fa-spinner fa-pulse"></span> Running</span>
+              <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+            # else
+              <span class="admin-pill">Not run yet</span>
+            # endif
+            <small class="text-muted">Rebuilds every Day, Elo and player rating from the matches.
+              # if status == 'pending'
+                Run it once after deploying the Elo fixes.
+              # endif
+            </small>
+          </div>
+          <form action="{{url_for('admin_recalculate')}}" method="POST">
+            # if status == 'running'
+              <button class="btn btn-default btn-sm btn-confirm" data-message="It's still running. Restart it only if it looks stuck (over 30 minutes).">Restart</button>
+            # elif status == 'done'
+              <button class="btn btn-default btn-sm btn-confirm" data-message="Run the Elo recalculation again?"><span class="fa fa-refresh"></span> Run again</button>
+            # else
+              <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="fa fa-refresh"></span> Run</button>
+            # endif
+          </form>
+        </div>
+
+        <div class="admin-action">
+          <div class="what">
+            <strong>Ranking</strong>
+            # if config_db.rank_calculated
+              <small class="text-muted">Updated {{config_db.rank_calculated.strftime('%Y-%m-%d %H:%M')}} UTC.</small>
+            # else
+              <small class="text-muted">Not updated since this was added.</small>
+            # endif
+            <small class="text-muted">The daily cron runs at 01:00 and marks players inactive after {{config_db.days}} days without a match.</small>
+          </div>
+          <form action="{{url_for('admin_rank')}}" method="POST">
+            <button class="btn btn-default btn-sm"><span class="fa fa-sort-amount-desc"></span> Run now</button>
+          </form>
+        </div>
+
+        <div class="admin-action">
+          <div class="what">
+            <strong>Match edit window</strong>
+            <small class="text-muted">
+              # if config_db.edit_days > 0
+                Players can fix or delete their matches for {{config_db.edit_days}} {{'day' if config_db.edit_days == 1 else 'days'}}.
+              # else
+                Off: only admins can fix matches.
+              # endif
+            </small>
+          </div>
+          <a class="btn btn-link btn-sm" href="{{url_for('admin_config')}}#edit_days">Change</a>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <header>
+          <h2>New users</h2>
+          <a href="{{url_for('user_list', order='-created')}}">All users <span class="fa fa-angle-right"></span></a>
+        </header>
+        <ul class="admin-users">
+          # for user_db in recent_user_dbs
+            <li>
+              <a href="{{url_for('user_update', user_id=user_db.key.id())}}">
+                <img src="{{user_db.avatar_url_size(64)}}" alt="" width="32" height="32">
+                <span class="name">{{user_db.name}}</span>
+                # if user_db.admin
+                  <span class="admin-pill">admin</span>
+                # endif
+                # if user_db.has_permission('player')
+                  <span class="admin-pill ok">player</span>
+                # else
+                  <span class="admin-pill warn" title="Not in the ranking until you give the player permission">no player</span>
+                # endif
+                <small class="text-muted">{{user_db.created.strftime('%d %b %Y')}}</small>
+              </a>
+            </li>
+          # endfor
+        </ul>
+      </section>
     </div>
   </div>
 
-  <div class="page-header">
-    <h2>
-      Google Cloud Platform
-      <small title="Application ID">({{config.APPLICATION_ID}})</small>
-    </h2>
+  <h2 class="admin-section">Manage</h2>
+  <div class="admin-links">
+    {{admin_link('App config', 'cog', url_for('admin_config'), 'Elo, edit window, announcement')}}
+    {{admin_link('Auth config', 'lock', url_for('admin_auth'), 'Google sign-in and others')}}
+    {{admin_link('Users', 'users', url_for('user_list', order='-modified', active=True), '%d users' % stats.users)}}
+    {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
+    {{admin_link('Days', 'calendar', url_for('admin_day_list'), '%d days' % stats.days)}}
+    {{admin_link('Elo', 'line-chart', url_for('admin_elo_list'), 'Per-day ratings')}}
+    {{admin_link('Courts', 'map-marker', url_for('admin_court_list'), '%d courts' % stats.courts)}}
+    {{admin_link('Test', 'sliders', url_for('admin_test'), 'UI components')}}
   </div>
 
-  <div class="row text-center">
+  <h2 class="admin-section">Google Cloud <small>{{config.APPLICATION_ID}}</small></h2>
+  <div class="admin-cloud">
     # if localhost
-      {{admin_link('Localhost', 'home', localhost, 'gae')}}
+      {{cloud_link('Localhost', 'home', localhost)}}
     # endif
-    {{admin_link('Dashboard', 'tachometer', 'https://console.cloud.google.com/home/dashboard?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Datastore', 'database', 'https://console.cloud.google.com/datastore/query?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Instances', 'bolt', 'https://console.cloud.google.com/appengine/instances?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Versions', 'history', 'https://console.cloud.google.com/appengine/versions?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Logs', 'bullhorn', 'https://console.cloud.google.com/logs?project=%s&amp;versionId=%s' % (config.APPLICATION_ID, config.CURRENT_VERSION_NAME), 'gae')}}
-    {{admin_link('APIs', 'wrench', 'https://console.developers.google.com/apis/library?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Settings', 'cogs', 'https://console.cloud.google.com/appengine/settings?project=%s' % config.APPLICATION_ID, 'gae')}}
-    {{admin_link('Billing', 'credit-card', 'https://console.cloud.google.com/billing', 'gae')}}
+    {{cloud_link('Dashboard', 'tachometer', 'https://console.cloud.google.com/home/dashboard?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Datastore', 'database', 'https://console.cloud.google.com/datastore/query?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Versions', 'history', 'https://console.cloud.google.com/appengine/versions?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Instances', 'bolt', 'https://console.cloud.google.com/appengine/instances?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Cron', 'clock-o', 'https://console.cloud.google.com/appengine/cronjobs?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Task queues', 'tasks', 'https://console.cloud.google.com/cloudtasks?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Logs', 'bullhorn', 'https://console.cloud.google.com/logs/query?project=%s' % config.APPLICATION_ID)}}
+    {{cloud_link('Billing', 'credit-card', 'https://console.cloud.google.com/billing?project=%s' % config.APPLICATION_ID)}}
   </div>
-
 # endblock
 
 
-# macro admin_link(title, icon, url, target='_self')
-  <div class="col-xs-6 col-sm-4 col-md-3 col-lg-2">
-    <a class="text-muted" href="{{url}}" target="{{target}}">
-      <h4><span class="fa fa-fw fa-3x fa-{{icon}}"></span></h4>
-      <h4 class="ellipsis">{{title}}</h4>
-    </a>
-  </div>
+# macro stat(label, value, note, url, icon)
+  <a class="admin-stat" href="{{url}}">
+    <span class="label-row"><span class="fa fa-fw fa-{{icon}}"></span> {{label}}</span>
+    <span class="value">{{value|num if value is number else value}}</span>
+    <span class="note">{{note}}</span>
+  </a>
+# endmacro
+
+
+# macro admin_link(title, icon, url, note)
+  <a class="admin-link" href="{{url}}">
+    <span class="icon"><span class="fa fa-fw fa-{{icon}}"></span></span>
+    <span class="text">
+      <b>{{title}}</b>
+      <small>{{note}}</small>
+    </span>
+  </a>
+# endmacro
+
+
+# macro cloud_link(title, icon, url)
+  <a class="admin-cloud-link" href="{{url}}" target="_blank" rel="noopener">
+    <span class="fa fa-fw fa-{{icon}}"></span> {{title}}
+  </a>
 # endmacro

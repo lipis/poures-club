@@ -2,6 +2,7 @@
 
 import copy
 from datetime import date
+from datetime import datetime
 import importlib
 
 from google.appengine.ext import ndb
@@ -58,7 +59,7 @@ def player_achievements(user_db):
   rows = [
     (m.date, m.player1_key, m.player2_key, m.player1_sets, m.player2_sets,
      m.elo1, m.elo2, m.elo1_diff, m.elo2_diff)
-    for m in model.Match.query()]
+    for m in sorted(model.Match.query(), key=match_order)]
   no1 = model.User.query(model.User.rank == 1).get()
   all_badges, all_stats = achievements.achievements(
     rows, date.today().year, today=date.today(),
@@ -95,7 +96,9 @@ def player_profile(username):
   match_qry = model.Match.query(ndb.OR(model.Match.player1_key == user_db.key, model.Match.player2_key == user_db.key))
   match_qry = match_qry.order(-model.Match.date)
 
-  match_dbs = match_qry.fetch()
+  # Newest first; matches of the same day in the order they were logged, the
+  # same order the achievements use, so streak headers and badges agree.
+  match_dbs = sorted(match_qry.fetch(), key=match_order, reverse=True)
 
   if user_db.sets_won + user_db.sets_lost == 0:
     task.calculate_sets(user_db)
@@ -111,6 +114,7 @@ def player_profile(username):
     progress_module.chart_players(), user_db)
 
   badges, my_stats = player_achievements(user_db)
+  streaks = streak_headers(user_db, match_dbs)
 
   return flask.render_template(
     'player/player.html',
@@ -124,5 +128,48 @@ def player_profile(username):
     recent_players=recent_players,
     badges=badges,
     my_stats=my_stats,
+    streaks=streaks,
     today=date.today().isoformat(),
   )
+
+
+def match_order(match_db):
+  return (match_db.date, match_db.created or datetime.min)
+
+
+STREAK_HEADER_MIN = 7  # "more than 6" wins or losses in a row get a header
+
+
+def streak_headers(user_db, match_dbs):
+  """{index of the first (latest) match of a run: run} for every run of
+  STREAK_HEADER_MIN or more wins or losses in a row. match_dbs is newest first."""
+  runs = {}
+  start = 0
+  while start < len(match_dbs):
+    result = player_result(user_db, match_dbs[start])
+    end = start
+    while end + 1 < len(match_dbs) and player_result(user_db, match_dbs[end + 1]) == result:
+      end += 1
+    count = end - start + 1
+    if result in ('win', 'loss') and count >= STREAK_HEADER_MIN:
+      runs[start] = dict(
+        result=result,
+        count=count,
+        elo=sum(player_elo_diff(user_db, m) for m in match_dbs[start:end + 1]),
+        first=match_dbs[end].date,
+        last=match_dbs[start].date,
+      )
+    start = end + 1
+  return runs
+
+
+def player_result(user_db, match_db):
+  if user_db.key == match_db.player2_key:
+    return match_db.player2_result
+  return match_db.player1_result
+
+
+def player_elo_diff(user_db, match_db):
+  if user_db.key == match_db.player2_key:
+    return match_db.elo2_diff or 0
+  return match_db.elo1_diff or 0

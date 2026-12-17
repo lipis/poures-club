@@ -21,11 +21,23 @@ from main import app
 @auth.admin_required
 def admin_day_list():
   day_dbs, day_cursor = model.Day.get_dbs()
+  # Players and matches of the days on this page, in one query.
+  day_matches = {}
+  if day_dbs:
+    dates = [day_db.date for day_db in day_dbs]
+    match_dbs = model.Match.query(model.Match.date >= min(dates), model.Match.date <= max(dates)).fetch()
+    for match_db in match_dbs:
+      day_matches.setdefault(match_db.date, []).append(match_db)
   return flask.render_template(
     'day/admin_day_list.html',
     html_class='admin-day-list',
-    title='Day List',
+    title='Days',
     day_dbs=day_dbs,
+    day_matches=day_matches,
+    day_players=dict(
+      (day, len(set(k for m in matches for k in (m.player1_key, m.player2_key))))
+      for day, matches in day_matches.items()
+    ),
     next_url=util.generate_next_url(day_cursor),
     api_url=flask.url_for('api.admin.day.list'),
   )

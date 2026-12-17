@@ -106,7 +106,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/').status_code, 200)
     self.assertEqual(self.client.get('/history/').status_code, 200)
     self.login(self.admin)
-    for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/',
+    for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/', '/admin/check/',
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
@@ -303,6 +303,45 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.model.Config.get_master_db().elo_recalculate_status, 'done')
     self.assertIn(b'Done', self.client.get('/admin/').data)
+
+  def test_long_streak_header(self):
+    for days in range(8, 0, -1):
+      self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=days))
+    self.submit(self.alice, self.alice, self.bob, 0, 1)
+    self.run_tasks()
+    page = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('8 νίκες στη σειρά', page)
+    self.assertNotIn('ήττες στη σειρά', page)  # a single loss gets no header
+    self.submit(self.alice, self.alice, self.carol, 1, 0, day=date.today() - timedelta(days=20))
+    self.assertEqual(self.client.get('/bob/').get_data(as_text=True).count('streak-head'), 1)
+
+  def test_admin_elo_check(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.submit(self.bob, self.bob, self.carol, 1, 0)
+    self.run_tasks()
+    self.login(self.admin)
+    self.assertIn(b'Everything adds up', self.client.get('/admin/check/').data)
+    # Tamper with a stored Elo: the check finds it, the recalibration fixes it.
+    alice = self.fresh(self.alice)
+    alice.elo += 50
+    alice.put()
+    match_db = self.model.Match.query().get()
+    match_db.elo1_diff += 5
+    match_db.put()
+    page = self.client.get('/admin/check/').get_data(as_text=True)
+    self.assertIn('2 issues found', page)
+    self.client.post('/admin/recalculate/')
+    self.run_tasks()
+    self.assertIn(b'Everything adds up', self.client.get('/admin/check/').data)
+
+  def test_admin_rank_now(self):
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.run_tasks()
+    self.login(self.admin)
+    self.assertEqual(self.client.post('/admin/rank/').status_code, 302)
+    self.run_tasks()
+    self.assertIsNotNone(self.model.Config.get_master_db().rank_calculated)
+    self.assertIn(b'Recent activity', self.client.get('/admin/').data)
 
 
   # Sharing, SEO and the app -------------------------------------------------
