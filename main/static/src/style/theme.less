@@ -2181,6 +2181,49 @@ textarea.form-control {
   }
 }
 
+// Faint angled court behind a match (cards, head-to-head rows), in the
+// surface's colours, like on the match form.
+.court-art {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.16;
+    background: center 62% / cover no-repeat;
+    pointer-events: none;
+  }
+  &.hard::after {
+    background-image: url('/p/img/court-hard.svg');
+  }
+  &.clay::after {
+    background-image: url('/p/img/court-clay.svg');
+    opacity: 0.18;
+  }
+  &.grass::after {
+    background-image: url('/p/img/court-grass.svg');
+  }
+}
+
+// Head-to-head rows: no surface tint, and the court only at the right end,
+// fading in, so it stays away from the scores.
+.h2h-row.court-art {
+  background-color: transparent;
+  border-color: @oc-gray-2;
+  &::after {
+    left: 62%;
+    opacity: 0.22;
+    background-position: center 55%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 45%);
+    mask-image: linear-gradient(to right, transparent 0, #000 45%);
+  }
+  &.clay::after {
+    opacity: 0.24;
+  }
+}
+
 // Homepage intro -------------------------------------------------------------
 
 .home-intro {

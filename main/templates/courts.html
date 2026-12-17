@@ -2,19 +2,9 @@
 
 # set surface_labels = {'clay': _('Χώμα'), 'hard': _('Σκληρό'), 'grass': _('Γρασίδι')}
 # set has_location = court_dbs|selectattr('location')|list|length > 0
-# set ns = namespace(surfaces=[], fees=[])
-# for court_db in court_dbs
-  # for surface, count in court_db.surfaces
-    # if surface not in ns.surfaces
-      # set ns.surfaces = ns.surfaces + [surface]
-    # endif
-  # endfor
-  # if court_db.fee and court_db.fee not in ns.fees
-    # set ns.fees = ns.fees + [court_db.fee]
-  # endif
-# endfor
-# set surface_filters = ['hard', 'clay', 'grass']|select('in', ns.surfaces)|list
-# set fee_filters = ['free', 'paid']|select('in', ns.fees)|list
+## Always offer every filter, even before any court has that value set.
+# set surface_filters = ['hard', 'clay', 'grass']
+# set fee_filters = ['free', 'paid']
 
 # block content
   <div class="courts-page">
@@ -39,7 +29,7 @@
       </div>
     </div>
 
-    # if court_dbs and (surface_filters|length > 1 or fee_filters)
+    # if court_dbs
       <div class="courts-filters" data-courts-filters>
         <div class="courts-filter-group" data-filter="surface">
           <button type="button" class="courts-filter active" data-value="">{{_('Όλα')}}</button>
