@@ -562,6 +562,104 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/courts/').get_data(as_text=True)
     self.assertIn('Directions', page)
 
+  # Photos ---------------------------------------------------------------------
+  def _image(self, size=(1200, 800), fmt='JPEG', mode='RGB', exif_orientation=None):
+    import io
+    from PIL import Image
+    image = Image.new(mode, size, (200, 30, 30) if mode == 'RGB' else (200, 30, 30, 0))
+    out = io.BytesIO()
+    kwargs = {}
+    if exif_orientation:
+      exif = Image.Exif()
+      exif[0x0112] = exif_orientation
+      kwargs['exif'] = exif
+    image.save(out, fmt, **kwargs)
+    out.seek(0)
+    return out
+
+  def test_photo_resize(self):
+    import io
+    import photo
+    from PIL import Image
+    data = photo.square_jpeg(self._image((4000, 3000)).getvalue())
+    image = Image.open(io.BytesIO(data))
+    self.assertEqual(image.size, (photo.SIZE, photo.SIZE))
+    self.assertEqual(image.format, 'JPEG')
+    self.assertFalse(image.info.get('exif'))
+    # Small photos are not blown up; transparency turns white.
+    data = photo.square_jpeg(self._image((100, 140), fmt='PNG', mode='RGBA').getvalue())
+    image = Image.open(io.BytesIO(data))
+    self.assertEqual(image.size, (100, 100))
+    self.assertEqual(image.getpixel((50, 50)), (255, 255, 255))
+    with self.assertRaises(photo.PhotoError):
+      photo.square_jpeg(b'not an image')
+
+  def test_photo_upload_replace_and_remove(self):
+    self.login(self.alice)
+    self.assertIn('gravatar.com', self.alice.avatar_url)
+    response = self.client.post('/profile/photo/', data={
+      'photo': (self._image(), 'me.jpg'), 'next': '/profile/update/',
+    }, content_type='multipart/form-data')
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/profile/update/'))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertTrue(alice.photo)
+    url = alice.avatar_url
+    self.assertEqual(url, '/photo/%d/%d.jpg' % (alice.key.id(), alice.photo))
+    served = self.client.get(url)
+    self.assertEqual(served.status_code, 200)
+    self.assertEqual(served.headers['Content-Type'], 'image/jpeg')
+    self.assertIn('immutable', served.headers['Cache-Control'])
+    self.assertIn(url, self.client.get('/profile/').get_data(as_text=True))
+
+    # A new upload replaces the old one: still one stored photo (#39).
+    response = self.client.post('/profile/photo/', data={'photo': (self._image((300, 300)), 'b.png')},
+                                content_type='multipart/form-data', headers={'X-Photo-Upload': '1'})
+    self.assertEqual(response.get_json(), {'next': '/profile/'})
+    self.assertEqual(self.model.UserPhoto.query().count(), 1)
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertNotEqual(alice.avatar_url, url)
+    self.assertEqual(self.client.get(url).status_code, 302)
+
+    # A bad file changes nothing.
+    response = self.client.post('/profile/photo/', data={'photo': (io_bytes(b'nope'), 'x.jpg')},
+                                content_type='multipart/form-data')
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).photo, alice.photo)
+
+    # Others can't change it; admins can.
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 403)
+    self.login(self.admin)
+    self.assertEqual(self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 302)
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.photo, 0)
+    self.assertIn('gravatar.com', alice.avatar_url)
+    self.assertEqual(self.model.UserPhoto.query().count(), 0)
+
+  def test_deleting_a_user_deletes_the_photo(self):
+    self.login(self.bob)
+    self.client.post('/profile/photo/', data={'photo': (self._image(), 'me.jpg')}, content_type='multipart/form-data')
+    self.assertEqual(self.model.UserPhoto.query().count(), 1)
+    self.bob.key.delete()
+    self.assertEqual(self.model.UserPhoto.query().count(), 0)
+
+  def test_profile_page_is_the_form(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="nickname"', page)
+    self.assertEqual(self.client.get('/profile/update/').status_code, 302)
+    response = self.client.post('/profile/', data={
+      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+    })
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
+
+
+def io_bytes(data):
+  import io
+  return io.BytesIO(data)
+
 
 if __name__ == '__main__':
   unittest.main()

@@ -37,11 +37,14 @@
   padding: 20px;
   text-align: center;
 
+  .account-card-photo {
+    margin: 0 auto 14px;
+    width: 112px;
+  }
   .account-card-avatar {
     display: block;
     width: 112px;
     height: 112px;
-    margin: 0 auto 14px;
     border-radius: 22px;
     background: @oc-gray-2;
     object-fit: cover;
@@ -72,6 +75,18 @@
     b {
       color: @oc-gray-8;
     }
+    .fa {
+      margin-left: 2px;
+      color: @oc-teal-7;
+    }
+    &:hover,
+    &:focus {
+      color: @oc-teal-8;
+      text-decoration: none;
+      b {
+        color: @oc-teal-8;
+      }
+    }
   }
   .account-card-stats {
     display: flex;
@@ -92,8 +107,8 @@
       font-size: 18px;
     }
   }
-  .account-card-public {
-    margin-top: 14px;
+  .photo-actions {
+    margin-top: 12px;
   }
   .account-card-note {
     margin: 12px 0 0;
@@ -115,25 +130,33 @@
     align-items: center;
     padding: 14px;
     text-align: left;
+    .account-card-photo {
+      width: 72px;
+      margin: 0;
+    }
     .account-card-avatar {
       width: 72px;
       height: 72px;
-      margin: 0;
       border-radius: 16px;
     }
     .account-card-nickname {
       font-size: 19px;
     }
+    .account-card-photo {
+      grid-row: ~"span 2";
+      align-self: start;
+    }
+    .photo-actions {
+      grid-column: 2;
+      justify-content: flex-start;
+      margin: 8px 0 0;
+    }
     .account-card-stats,
-    .account-card-public,
     .account-card-note {
       grid-column: ~"1 / -1";
     }
     .account-card-stats {
       margin-top: 12px;
-    }
-    .account-card-public {
-      margin-top: 10px;
     }
     .account-card-note {
       margin-top: 10px;
@@ -142,8 +165,7 @@
   }
 }
 
-.account-main,
-.account-form {
+.account-main {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -227,88 +249,228 @@
 .account-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  padding: 4px 0 16px;
   .btn {
-    min-width: 120px;
+    min-width: 140px;
     height: 44px;
     font-weight: 600;
   }
-  // Phones: Save stays reachable above the tab bar.
   @media (max-width: @screen-xs-max) {
-    position: sticky;
-    bottom: calc(62px + env(safe-area-inset-bottom));
-    z-index: 3;
-    margin: 0 -15px;
-    padding: 12px 15px;
-    background: linear-gradient(fade(@oc-gray-1, 0%), @oc-gray-1 35%);
     .btn {
       flex: 1;
-      min-width: 0;
-    }
-    .btn-primary {
-      flex: 2;
     }
   }
 }
 
-// /profile/: rows with the details.
-.account-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  h2 {
-    margin: 0;
-    font-size: 18px;
+// Two fields side by side on wider screens.
+.account-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+    // Nickname and name are short: they stay side by side on phones too.
+    &.account-pair-names {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 10px;
+    }
   }
 }
 
-.account-row-item {
+// Password and sign out: quiet links under the form.
+.account-links {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid @oc-gray-2;
-  &:first-of-type {
-    border-top: 0;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0 4px;
+  font-size: 14px;
+  a {
+    color: @oc-gray-7;
+    font-weight: 500;
+    &:hover,
+    &:focus {
+      color: @oc-gray-9;
+      text-decoration: none;
+    }
+  }
+  .account-signout {
+    color: @oc-red-7;
+    &:hover,
+    &:focus {
+      color: @oc-red-9;
+    }
   }
 }
 
-.account-row-icon {
+// Photo upload: buttons, and a progress bar over the photo while it uploads.
+.photo-actions {
   display: flex;
-  flex: none;
+  gap: 6px;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: @oc-gray-1;
-  color: @oc-gray-7;
-}
-
-.account-row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  small {
-    color: @oc-gray-6;
-    font-size: 12px;
+  form {
+    margin: 0;
   }
-  > span {
-    color: @oc-gray-9;
-    font-size: 15px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-    &.text-muted {
-      color: @oc-gray-5;
-      font-weight: 400;
+  .photo-pick {
+    margin: 0;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    &:focus-within {
+      outline: 2px solid @oc-teal-5;
+      outline-offset: 2px;
+    }
+  }
+  .photo-remove {
+    padding-right: 6px;
+    padding-left: 6px;
+    color: @oc-gray-6;
+    &:hover,
+    &:focus {
+      color: @oc-red-7;
     }
   }
 }
 
-.account-links {
-  padding: 6px;
-  .account-item-end {
-    margin-left: auto;
+.account-card-photo,
+.admin-photo-box {
+  position: relative;
+}
+
+.admin-photo-box {
+  display: inline-block;
+}
+
+.admin-photo {
+  margin: 8px 0 24px;
+  .photo-actions {
+    justify-content: flex-start;
+  }
+}
+
+.photo-progress {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: flex-end;
+  padding: 10px;
+  border-radius: 22px;
+  background: fade(@oc-gray-9, 45%);
+  .is-uploading > & {
+    display: flex;
+  }
+  span {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: @oc-lime-4;
+    flex: none;
+    transition: width 0.2s;
+  }
+  b {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    margin-top: -10px;
+    color: @oc-white;
+    font-size: 15px;
+    text-align: center;
+  }
+  @media (max-width: @screen-xs-max) {
+    padding: 7px;
+    border-radius: 16px;
+    span {
+      height: 4px;
+    }
+    b {
+      font-size: 13px;
+    }
+  }
+}
+
+// Crop window: a square (rounded like every avatar) to frame the photo.
+.photo-crop-open {
+  overflow: hidden;
+}
+
+.photo-crop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: fade(@oc-gray-9, 70%);
+}
+
+.photo-crop-dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  border-radius: 18px;
+  background: @oc-white;
+  box-shadow: 0 20px 50px fade(@oc-gray-9, 35%);
+  text-align: center;
+  outline: 0;
+  h3 {
+    margin: 0 0 4px;
+    color: @oc-gray-9;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  p {
+    margin: 0 0 14px;
+    color: @oc-gray-6;
+    font-size: 13px;
+  }
+}
+
+.photo-crop-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 22%;
+  background: @oc-gray-2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 0 0 1px fade(@oc-gray-9, 8%) inset;
+  &:active {
+    cursor: grabbing;
+  }
+  img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
+.photo-crop-zoom {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 4px 0;
+  color: @oc-gray-6;
+  input {
+    flex: 1;
+    accent-color: @oc-teal-7;
+  }
+}
+
+.photo-crop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  .btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
   }
 }

@@ -24,7 +24,5 @@ $(() => {
     }
   });
 
-  $('html.profile-update').each(() => {
-    initImageUpload();
-  });
+  initImageUpload();
 });

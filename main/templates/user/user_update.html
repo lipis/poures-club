@@ -36,7 +36,7 @@
       <div class="col-md-2 col-sm-6">
         <div class="form-group">
           <label class="control-label">Avatar</label>
-          <div>
+          <div class="admin-photo-box" id="admin-photo-box">
             <img class="img-thumbnail" src="{{user_db.avatar_url_size(170)}}" alt="Avatar of {{user_db.name}}">
           </div>
         </div>
@@ -85,4 +85,11 @@
       </div>
     </div>
   </form>
+  # if user_db.key
+    <div class="admin-photo">
+      <h4>Photo</h4>
+      # set photo_box = '#admin-photo-box'
+      # include 'bit/photo_form.html'
+    </div>
+  # endif
 # endblock

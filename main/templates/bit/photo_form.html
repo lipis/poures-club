@@ -1,0 +1,38 @@
+# set photo_db_form = photo_form()
+# set photo_user_arg = {} if user_db.key.id() == current_user.id else {'user_id': user_db.key.id()}
+<div class="photo-actions">
+  <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}">
+    {{photo_db_form.csrf_token}}
+    <input type="hidden" name="next" value="{{request.path}}">
+    <label class="btn btn-default btn-sm photo-pick">
+      <span class="fa fa-camera"></span>
+      <span data-photo-label>{{_('Άλλαξε φωτογραφία') if user_db.photo else _('Ανέβασε φωτογραφία')}}</span>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+    </label>
+    <template data-photo-crop>
+      <div class="photo-crop" role="dialog" aria-modal="true" aria-labelledby="photo-crop-title">
+        <div class="photo-crop-dialog" tabindex="-1">
+          <h3 id="photo-crop-title">{{_('Διάλεξε το κάδρο')}}</h3>
+          <p>{{_('Σύρε για να το μετακινήσεις, μεγέθυνε με τα δάχτυλα ή τη μπάρα.')}}</p>
+          <div class="photo-crop-stage" data-crop-stage><img alt="" draggable="false"></div>
+          <div class="photo-crop-zoom">
+            <span class="fa fa-search-minus" aria-hidden="true"></span>
+            <input type="range" min="1" max="4" step="0.01" value="1" aria-label="{{_('Μεγέθυνση')}}" data-crop-zoom>
+            <span class="fa fa-search-plus" aria-hidden="true"></span>
+          </div>
+          <div class="photo-crop-actions">
+            <button type="button" class="btn btn-default" data-crop-cancel>{{_('Ακύρωση')}}</button>
+            <button type="button" class="btn btn-primary" data-crop-save><span class="fa fa-check"></span> {{_('Αποθήκευση')}}</button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </form>
+  # if user_db.photo
+    <form method="POST" action="{{url_for('photo_remove', **photo_user_arg)}}">
+      {{photo_db_form.csrf_token}}
+      <input type="hidden" name="next" value="{{request.path}}">
+      <button type="submit" class="btn btn-link btn-sm photo-remove">{{_('Αφαίρεση')}}</button>
+    </form>
+  # endif
+</div>
