@@ -366,8 +366,22 @@ EN = {
   'Η πιο γεμάτη μέρα': 'Busiest day',
   'Η πιο γεμάτη χρονιά': 'Busiest year',
 
+  # Empty homepage
+  'Το No. 1 είναι ελεύθερο': 'No. 1 is up for grabs',
+  'Η βαθμολογία ξεκινάει με τον πρώτο αγώνα. Όποιος κερδίσει πρώτος, κάθεται πρώτος στον θρόνο.': 'The ranking starts with the first match. Win it and the throne is yours, for now.',
+  'Κανένας αγώνας ακόμα': 'No matches yet',
+  'Τα γήπεδα περιμένουν. Ο πρώτος αγώνας θα εμφανιστεί εδώ.': 'The courts are waiting. The first match will show up here.',
+
   # Footer
-  'φτιαγμένο από': 'made by',
+  'Παίζουμε για την πλάκα. Και για τη νίκη.': 'We play for fun. And for the win.',
+  'φτιαγμένο με': 'made with',
+  'αγάπη': 'love',
+  'από': 'by',
+  'Οι Poures λύνουν τις διαφορές τους εδώ και 25 χρόνια: από τα LAN του Warcraft III σε ένα ίντερνετ καφέ της Θεσσαλονίκης, στο πόκερ, στους μαραθώνιους και τώρα στο τένις. Το τένις είναι δύσκολο, αλλά εθιστικό. Εδώ η μπάλα στη γραμμή είναι μέσα, η αμφιβολία πάει στον αντίπαλο και, όταν παίζετε μόνο δύο, ο νικητής πληρώνει το γήπεδο. Χάνεις σετ, χάνεις Elo, κρατάς τα λεφτά σου.': "Poures have been settling scores for 25 years: from Warcraft III LAN nights in a Thessaloniki internet cafe to poker tables, marathons and now tennis. Tennis is hard, but dangerously addictive. Here a ball on the line is in, the benefit of the doubt goes to your opponent and, when it's just the two of you, the winner pays for the court. Lose a set, lose some Elo, keep your money.",
+  'Στο τέλος της μέρας είναι απλά ένα παιχνίδι. Αλλά η νίκη; Η νίκη είναι υπέροχο συναίσθημα.': "At the end of the day, it's just a game. But winning? Winning is a great feeling.",
+  'Θέλεις το ίδιο για τη δική σου παρέα;': 'Want the same for your own crew?',
+  'Στείλε στον': 'Ping',
+  'από τα γνωστά κανάλια, κάπως θα τον βρεις.': 'through the usual channels, you\'ll find a way.',
 
   # Install as an app
   'Εγκατάσταση εφαρμογής': 'Install the app',
@@ -488,13 +502,14 @@ EN = {
   'Τελευταίος αγώνας': 'Last match',
   'Τελευταίοι {n} αγώνες': 'Last {n} matches',
   'Σύγκριση': 'Comparison',
-  'Νίκες σε αγώνες': 'Match wins',
-  'Ισοπαλίες': 'Draws',
   'Μεγαλύτερο σερί νικών': 'Longest winning streak',
   'Μεγαλύτερη νίκη': 'Biggest win',
-  'Elo μεταξύ τους': 'Elo won from each other',
   'Ανά χρονιά': 'By year',
   'Αντιστροφή': 'Swap',
+  'Αγώνες που κέρδισε': 'Matches won',
+  'Ισοπαλίες': 'Draws',
+  'Σετ που κέρδισε': 'Sets won',
+  'Elo από τον άλλον': 'Elo from each other',
 }
 
 
