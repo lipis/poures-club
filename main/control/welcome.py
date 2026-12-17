@@ -1,13 +1,18 @@
 # coding: utf-8
 
+from datetime import date
+
 import flask
 from google.appengine.ext import ndb
 
+import auth
 import config
 import model
 import rating
 
 from main import app
+
+RECENT_MATCHES = 30
 
 
 ###############################################################################
@@ -15,20 +20,36 @@ from main import app
 ###############################################################################
 @app.route('/')
 def welcome():
-  match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
+  show_all = bool(flask.request.args.get('all'))
+  match_qry = model.Match.query().order(-model.Match.date, -model.Match.created)
+  match_dbs = match_qry.fetch(None if show_all else RECENT_MATCHES + 1)
+  has_more = not show_all and len(match_dbs) > RECENT_MATCHES
+  match_dbs = match_dbs[:RECENT_MATCHES] if has_more else match_dbs
+  # Warm the context cache so the template's key.get() calls are cheap.
+  ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
+
   player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   ranked_player_dbs = []
   for player_db in player_dbs:
     if player_db.elo > 0:
       ranked_player_dbs.append(player_db)
 
+  me_db = None
+  user_db = auth.current_user_db()
+  if user_db and user_db.has_permission('player'):
+    me_db = user_db
+  days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
+
   return flask.render_template(
     'welcome.html',
     title="Tennis",
     html_class='welcome',
     match_dbs=match_dbs,
+    has_more=has_more,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
+    me_db=me_db,
+    days_seen=days_seen,
   )
 
 
