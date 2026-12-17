@@ -1,24 +1,24 @@
 // A light, card-based theme on top of Bootstrap 3 + Cosmo.
 // Imported last, so it only overrides; delete the import to get the old look.
 
-@ui-bg: #f4f5f7;
-@ui-card: #fff;
-@ui-border: #e4e7ec;
-@ui-border-strong: #d0d5dd;
-@ui-text: #101828;
-@ui-muted: #667085;
-@ui-subtle: #98a2b3;
-@ui-hover: #f2f4f7;
-@ui-accent: #1f6feb;
+@ui-bg: @oc-gray-1;
+@ui-card: @oc-white;
+@ui-border: @oc-gray-3;
+@ui-border-strong: @oc-gray-4;
+@ui-text: @oc-gray-9;
+@ui-muted: @oc-gray-6;
+@ui-subtle: @oc-gray-5;
+@ui-hover: @oc-gray-1;
+@ui-accent: @oc-blue-7;
 @ui-radius: 14px;
 @ui-radius-sm: 10px;
-@ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
-@ui-shadow-lg: 0 12px 32px -8px rgba(16, 24, 40, 0.18);
-@ui-win: #0f9d6e;
-@ui-loss: #d0365b;
-@ui-draw: #d97706;
-@ui-clay: #e8743b;
-@ui-hard: #3b82f6;
+@ui-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+@ui-shadow-lg: 0 12px 32px -8px fade(@oc-gray-9, 18%);
+@ui-win: @oc-teal-7;
+@ui-loss: @oc-pink-7;
+@ui-draw: @oc-yellow-9;
+@ui-clay: @oc-orange-7;
+@ui-hard: @oc-blue-6;
 
 // Base ----------------------------------------------------------------------
 
@@ -81,7 +81,7 @@ h2 {
 // Top bar -------------------------------------------------------------------
 
 .navbar-default {
-  background: rgba(255, 255, 255, 0.86);
+  background: fade(@oc-white, 86%);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
   border: 0;
@@ -201,7 +201,7 @@ h2 {
       background: darken(@ui-bg, 4%);
     }
     &.active {
-      color: #fff;
+      color: @oc-white;
       background: @ui-text;
       font-weight: 600;
     }
@@ -276,7 +276,7 @@ h2 {
 
 .table {
   > thead > tr > th {
-    background: #f9fafb;
+    background: @oc-gray-0;
     border-bottom: 1px solid @ui-border;
     color: @ui-muted;
     font-size: 12px;
@@ -289,7 +289,7 @@ h2 {
 }
 
 .table-striped > tbody > tr:nth-of-type(odd) {
-  background: #fafbfc;
+  background: @oc-gray-0;
 }
 
 .table-hover > tbody > tr:hover {
@@ -323,7 +323,7 @@ h2 {
 .btn-primary {
   background: @ui-accent;
   border-color: @ui-accent;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1),
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 10%),
     0 6px 16px -6px fade(@ui-accent, 60%);
   &:hover,
   &:focus,
@@ -335,7 +335,7 @@ h2 {
 }
 
 .btn-default {
-  background: #fff;
+  background: @oc-white;
   border-color: @ui-border-strong;
   color: @ui-text;
   &:hover,
@@ -408,16 +408,16 @@ textarea.form-control {
     text-align: center;
   }
   .rank-1 {
-    color: #8a5a00;
-    background: #fde68a;
+    color: @oc-orange-9;
+    background: @oc-yellow-3;
   }
   .rank-2 {
-    color: #475467;
-    background: #e4e7ec;
+    color: @oc-gray-7;
+    background: @oc-gray-3;
   }
   .rank-3 {
-    color: #8a3c14;
-    background: #fbd5bd;
+    color: @oc-orange-9;
+    background: @oc-orange-2;
   }
 
   .name {
@@ -472,7 +472,7 @@ textarea.form-control {
   }
 
   .section > th {
-    background: #f9fafb;
+    background: @oc-gray-0;
     color: @ui-muted;
     font-size: 12px;
     font-weight: 600;
@@ -916,7 +916,7 @@ textarea.form-control {
     overflow: visible;
   }
   .grid line {
-    stroke: #eef0f3;
+    stroke: @oc-gray-2;
   }
   .grid text,
   .xt {
@@ -955,7 +955,7 @@ textarea.form-control {
     min-width: 150px;
     padding: 8px 10px;
     pointer-events: none;
-    background: #fff;
+    background: @oc-white;
     border: 1px solid @ui-border;
     border-radius: 10px;
     box-shadow: @ui-shadow-lg;
@@ -1022,7 +1022,7 @@ textarea.form-control {
     padding: 8px 14px;
     border: 1px solid @ui-border-strong;
     border-radius: 999px;
-    background: #fff;
+    background: @oc-white;
     color: @ui-text;
     font-size: 14px;
     font-weight: 600;
@@ -1034,7 +1034,7 @@ textarea.form-control {
     &.active {
       background: @ui-text;
       border-color: @ui-text;
-      color: #fff;
+      color: @oc-white;
     }
   }
 
@@ -1071,7 +1071,7 @@ textarea.form-control {
     padding: 10px 4px 8px;
     border: 2px solid transparent;
     border-radius: 14px;
-    background: #f7f8fa;
+    background: @oc-gray-0;
     cursor: pointer;
     font-weight: 600;
     transition: background 0.12s, border-color 0.12s, opacity 0.12s;
@@ -1234,7 +1234,7 @@ textarea.form-control {
       transition: background 0.12s, color 0.12s;
     }
     input:checked + span {
-      background: #fff;
+      background: @oc-white;
       color: @ui-text;
       box-shadow: @ui-shadow;
     }
@@ -1329,7 +1329,7 @@ textarea.form-control {
   gap: 16px;
   margin: 8px 0 8px;
   padding: 18px 20px;
-  background: linear-gradient(120deg, #fff 55%, fade(@ui-accent, 8%));
+  background: linear-gradient(120deg, @oc-white 55%, fade(@ui-accent, 8%));
 
   .home-me-who {
     display: flex;
@@ -1344,7 +1344,7 @@ textarea.form-control {
       border-radius: 16px;
       object-fit: cover;
       background: @ui-hover;
-      box-shadow: 0 0 0 3px #fff, 0 0 0 4px @ui-border;
+      box-shadow: 0 0 0 3px @oc-white, 0 0 0 4px @ui-border;
     }
   }
   .hello {
@@ -1463,12 +1463,12 @@ textarea.form-control {
   height: 58px;
   border-radius: 999px;
   background: @ui-accent;
-  color: #fff;
+  color: @oc-white;
   font-size: 22px;
   box-shadow: 0 10px 24px -6px fade(@ui-accent, 70%);
   &:hover,
   &:focus {
-    color: #fff;
+    color: @oc-white;
     background: darken(@ui-accent, 6%);
   }
   @media (min-width: @screen-sm-min) {
@@ -1517,14 +1517,14 @@ textarea.form-control {
     }
     &.active {
       opacity: 1;
-      background: #fff;
+      background: @oc-white;
       box-shadow: @ui-shadow;
     }
   }
   .fi {
     font-size: 15px;
     border-radius: 3px;
-    box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.08);
+    box-shadow: 0 0 0 1px fade(@oc-gray-9, 8%);
   }
 }
 
@@ -1551,7 +1551,7 @@ textarea.form-control {
     flex-direction: column;
     padding: 10px 12px;
     border-radius: 12px;
-    background: #f7f8fa;
+    background: @oc-gray-0;
     min-width: 0;
   }
   b {
@@ -1606,7 +1606,7 @@ textarea.form-control {
   padding: 12px 14px;
   border: 1px solid @ui-border;
   border-radius: 14px;
-  background: #fff;
+  background: @oc-white;
 
   .badge-icon {
     flex: none;
@@ -1634,18 +1634,18 @@ textarea.form-control {
   }
 
   &.tier-gold {
-    border-color: #f5d776;
-    background: linear-gradient(135deg, #fffbea, #fff);
+    border-color: @oc-yellow-4;
+    background: linear-gradient(135deg, @oc-yellow-0, @oc-white);
     .badge-icon {
-      background: linear-gradient(135deg, #fde68a, #fbbf24);
-      box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.6);
+      background: linear-gradient(135deg, @oc-yellow-3, @oc-yellow-5);
+      box-shadow: 0 6px 14px -6px fade(@oc-yellow-9, 60%);
     }
   }
   &.tier-silver .badge-icon {
-    background: linear-gradient(135deg, #f2f4f7, #d0d5dd);
+    background: linear-gradient(135deg, @oc-gray-1, @oc-gray-4);
   }
   &.tier-bronze .badge-icon {
-    background: linear-gradient(135deg, #fde3d0, #f4a77a);
+    background: linear-gradient(135deg, @oc-orange-1, @oc-orange-3);
   }
   &.tier-record .badge-icon {
     background: linear-gradient(
@@ -1655,6 +1655,6 @@ textarea.form-control {
     );
   }
   &.tier-fun .badge-icon {
-    background: linear-gradient(135deg, #fce7f3, #f9c5dc);
+    background: linear-gradient(135deg, @oc-pink-1, @oc-pink-2);
   }
 }

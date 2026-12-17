@@ -252,4 +252,21 @@ EN = {
 
   # Footer
   'φτιαγμένο από': 'made by',
+
+  # Install as an app
+  'Εγκατάσταση εφαρμογής': 'Install the app',
+  '{brand} στην οθόνη σου': '{brand} on your home screen',
+  'Βαθμολογία και αγώνες με ένα πάτημα, σε πλήρη οθόνη, σαν κανονική εφαρμογή.': 'Rankings and matches in one tap, full screen, like a regular app.',
+  'Εγκατάσταση': 'Install',
+  'Κλείσιμο': 'Close',
+  'Πάτα': 'Tap',
+  'Κοινοποίηση': 'Share',
+  'στη γραμμή του browser': 'in the browser toolbar',
+  'Επίλεξε': 'Choose',
+  'Προσθήκη στην οθόνη Αφετηρίας': 'Add to Home Screen',
+  'Προσθήκη': 'Add',
+  'πάνω δεξιά': 'at the top right',
+  'Από το μενού του browser επίλεξε': 'From the browser menu choose',
+  'ή': 'or',
+  'Προσθήκη στην αρχική οθόνη': 'Add to Home screen',
 }

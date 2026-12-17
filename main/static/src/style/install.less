@@ -9,11 +9,11 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 20px;
-  background: #fff;
-  border: 1px solid #e4e7ec;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
   border-radius: 22px;
-  box-shadow: 0 24px 48px -12px rgba(16, 24, 40, 0.28);
-  color: #101828;
+  box-shadow: 0 24px 48px -12px fade(@oc-gray-9, 28%);
+  color: @oc-gray-9;
   transform: translateY(24px);
   opacity: 0;
   transition: transform 0.25s ease, opacity 0.25s ease;
@@ -31,8 +31,8 @@
     height: 32px;
     border: 0;
     border-radius: 50%;
-    background: #f2f4f7;
-    color: #667085;
+    background: @oc-gray-1;
+    color: @oc-gray-6;
     font-size: 22px;
     line-height: 32px;
     padding: 0;
@@ -50,7 +50,7 @@
     width: 56px;
     height: 56px;
     border-radius: 14px;
-    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.2);
+    box-shadow: 0 1px 3px fade(@oc-gray-9, 20%);
   }
 
   .install-title {
@@ -63,7 +63,7 @@
     margin-top: 2px;
     font-size: 14px;
     line-height: 1.4;
-    color: #667085;
+    color: @oc-gray-6;
   }
 
   .install-mode {
@@ -83,19 +83,19 @@
     padding: 13px 16px;
     border: 0;
     border-radius: 999px;
-    background: #0b3d2e;
-    color: #fff;
+    background: @oc-teal-9;
+    color: @oc-white;
     font-size: 16px;
     font-weight: 700;
     &:hover,
     &:focus {
-      background: #12694a;
+      background: @oc-teal-7;
     }
   }
 
   .install-steps {
     padding: 12px 14px;
-    background: #f4f5f7;
+    background: @oc-gray-1;
     border-radius: 14px;
     font-size: 15px;
     line-height: 1.45;
@@ -116,8 +116,8 @@
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: #d9f84a;
-        color: #0b3d2e;
+        background: @oc-lime-4;
+        color: @oc-teal-9;
         font-size: 13px;
         font-weight: 800;
         line-height: 22px;
@@ -133,7 +133,7 @@
     margin: 0 2px;
     vertical-align: -4px;
     fill: none;
-    stroke: #1f6feb;
+    stroke: @oc-blue-7;
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -142,7 +142,7 @@
   .install-hint {
     display: block;
     font-size: 13px;
-    color: #667085;
+    color: @oc-gray-6;
   }
 }
 
