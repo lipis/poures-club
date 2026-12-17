@@ -1,0 +1,51 @@
+# coding: utf-8
+
+from datetime import date
+
+import flask
+
+import achievements
+import config
+import history as club_history
+import model
+
+from main import app
+
+
+# The club itself is much older than the ranking: it started in the summer
+# of 2002, the year Warcraft III came out.
+FOUNDED = 2002
+
+
+@app.route('/history/')
+def history():
+  match_dbs = model.Match.query().fetch()
+  match_dbs.sort(key=lambda m: (m.date, m.created))
+  rows = [
+    (m.date, m.player1_key, m.player2_key, m.player1_sets or 0, m.player2_sets or 0,
+     m.elo1 or 0, m.elo2 or 0, m.elo1_diff or 0, m.elo2_diff or 0)
+    for m in match_dbs]
+  today = date.today()
+  story = club_history.history(rows, today, config.CONFIG_DB.days)
+
+  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  players = {p.key: p for p in player_dbs}
+  # The ranking went live when the first players signed up.
+  launched = min([p.created for p in player_dbs], default=None)
+
+  # Days at No. 1, most first.
+  _, day_totals, day_start = achievements.player_stats(rows)
+  no1_days = achievements.days_at_no1(day_totals, day_start, today, config.CONFIG_DB.days)
+  no1_days = sorted(no1_days.items(), key=lambda item: -item[1])
+
+  return flask.render_template(
+    'history.html',
+    html_class='history-page',
+    title=u'Ιστορία',
+    story=story,
+    players=players,
+    launched=launched.date() if launched else None,
+    founded=FOUNDED,
+    no1_days=no1_days,
+    today=today,
+  )

@@ -283,6 +283,46 @@ EN = {
   '(προαιρετικό)': '(optional)',
   'Νικες (σετ)': 'Sets won',
 
+  # History page
+  'Ιστορία': 'History',
+  'Από το {year}': 'Since {year}',
+  'Η ιστορία μας': 'Our story',
+  'Το Poures Club ξεκίνησε το καλοκαίρι του 2002, τη χρονιά που κυκλοφόρησε το Warcraft III. Από το 2021 κρατάμε κάθε αγώνα.':
+    'Poures Club started in the summer of 2002, the year Warcraft III came out. Since 2021 we keep every match.',
+  'αγώνες': 'matches',
+  'σετ': 'sets',
+  'μέρες τένις': 'days of tennis',
+  'μέρες': 'days',
+  'τουρνουά': 'tournaments',
+  'παίχτες': 'players',
+  'Ρεκόρ': 'Records',
+  'Η αρχή': 'The beginning',
+  'Καλοκαίρι του 2002. Κυκλοφορεί το Warcraft III και γεννιέται το Poures Club.':
+    'Summer of 2002. Warcraft III comes out and Poures Club is born.',
+  'Για χρόνια παίζαμε χωρίς να κρατάμε σκορ. Αυτά τα χρόνια ζουν μόνο στις ιστορίες μας.':
+    'For years we played without keeping score. Those years live on only in our stories.',
+  'Το {year} μέχρι σήμερα': '{year} so far',
+  'Η χρονιά του {year}': 'The year {year}',
+  'Βαθμολογία στο τέλος της χρονιάς': 'Ranking at the end of the year',
+  'Βαθμολογία μέχρι σήμερα': 'Ranking so far',
+  'Μεγαλύτερο σερί': 'Longest streak',
+  '{n} Elo κάτω': '{n} Elo behind',
+  'Ο μεγαλύτερος αγώνας': 'Longest match',
+  'Ανοίγει το poures.club και ο πρώτος πίνακας βαθμολογίας.': 'poures.club opens with the first ranking table.',
+  'Η πρώτη μέρα με βαθμολογία': 'The first ranked day',
+  'Ο πρώτος αγώνας': 'The first match',
+  'Πρώτος αγώνας για': 'First match for',
+  'Ο αγώνας No. {n} του club': 'The club\'s match No. {n}',
+  'περνάει τον': 'passes',
+  'και γίνεται No. 1': 'and becomes No. 1',
+  'είναι το πρώτο No. 1': 'is the first No. 1',
+  'Ρεκόρ όλων των εποχών': 'All-time records',
+  'Η μεγαλύτερη κόντρα': 'Biggest rivalry',
+  'Όλοι οι αγώνες': 'All matches',
+  'Μέρες στο No. 1': 'Days at No. 1',
+  'Η πιο γεμάτη μέρα': 'Busiest day',
+  'Η πιο γεμάτη χρονιά': 'Busiest year',
+
   # Footer
   'φτιαγμένο από': 'made by',
 }
