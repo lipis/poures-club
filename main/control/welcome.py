@@ -27,6 +27,7 @@ def welcome():
     title="Tennis",
     html_class='welcome',
     description=u'Η βαθμολογία Elo και οι τελευταίοι αγώνες του %s.' % config.CONFIG_DB.brand_name,
+    og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
