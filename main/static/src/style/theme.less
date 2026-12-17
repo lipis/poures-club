@@ -1116,13 +1116,99 @@ textarea.form-control {
     .chip {
       flex: none;
     }
-    .log-date-input {
-      flex: 1;
-      min-width: 0;
-      height: 34px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 14px;
+    .chip-earlier {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      .fa {
+        color: @ui-muted;
+        font-size: 13px;
+      }
+      &.active .fa {
+        color: @oc-white;
+      }
+      &.open:not(.active) {
+        border-color: @oc-gray-9;
+      }
+    }
+  }
+
+  // Calendar for "Earlier"
+  .log-cal {
+    margin: -6px 0 16px;
+    padding: 12px;
+    border: 1px solid @ui-border;
+    border-radius: @ui-radius-sm;
+    background: @oc-gray-0;
+    animation: log-cal-in 0.14s ease-out;
+    &[hidden] {
+      display: none;
+    }
+  }
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .cal-title {
+    font-size: 15px;
+  }
+  .cal-nav {
+    width: 34px;
+    height: 34px;
+    border: 1px solid @ui-border;
+    border-radius: 8px;
+    background: @oc-white;
+    color: @ui-text;
+    font-size: 12px;
+    &:hover {
+      background: @ui-hover;
+    }
+    &[disabled] {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .cal-wd {
+    padding: 4px 0;
+    color: @ui-muted;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .cal-day {
+    height: 38px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: @ui-text;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    &:hover:not([disabled]) {
+      background: @oc-white;
+      border-color: @ui-border-strong;
+    }
+    &.today {
+      border-color: @oc-gray-5;
+    }
+    &.active,
+    &.active:hover {
+      background: @oc-gray-9;
+      border-color: @oc-gray-9;
+      color: @oc-white;
+    }
+    &[disabled] {
+      color: @oc-gray-4;
+      cursor: default;
     }
   }
 
@@ -1141,6 +1227,38 @@ textarea.form-control {
       text-align: center;
     }
   }
+  // A faint angled court behind the scoreboard, in the chosen surface's colours.
+  .log-board {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: url('/p/img/court-hard.svg') center 70% / cover no-repeat;
+      opacity: 0.22;
+      transition: opacity 0.3s;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+      pointer-events: none;
+    }
+    &::after {
+      background-image: url('/p/img/court-clay.svg');
+      opacity: 0;
+    }
+  }
+  &[data-surface='clay'] .log-board {
+    &::before {
+      opacity: 0;
+    }
+    &::after {
+      opacity: 0.24;
+    }
+  }
+
   .board-row {
     display: flex;
     align-items: center;
@@ -1148,7 +1266,7 @@ textarea.form-control {
     padding: 8px;
     border: 2px solid transparent;
     border-radius: 12px;
-    background: @oc-gray-0;
+    background: fade(@oc-white, 62%);
     transition: border-color 0.12s, background 0.12s;
     & + .board-row {
       margin-top: 8px;
@@ -2033,5 +2151,16 @@ textarea.form-control {
   color: @ui-subtle;
   &:hover {
     color: @ui-accent;
+  }
+}
+
+@keyframes log-cal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

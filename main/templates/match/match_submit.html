@@ -29,17 +29,22 @@
 
 # block content
   # set yesterday = today.fromordinal(today.toordinal() - 1)
-  <form method="POST" action="." novalidate class="log-match" id="log-match">
+  <form method="POST" action="." novalidate class="log-match" id="log-match" data-surface="{{form.surface.data or 'hard'}}">
     {{form.csrf_token}}
 
     <div class="log-main">
       <div class="log-card log-board">
+        # set date_value = form.date.data.strftime('%Y-%m-%d') if form.date.data else today.isoformat()
         <div class="log-dates">
           <button type="button" class="chip" data-date="{{today.isoformat()}}">{{_('Σήμερα')}}</button>
           <button type="button" class="chip" data-date="{{yesterday.isoformat()}}">{{_('Χθες')}}</button>
-          <input class="form-control log-date-input" type="date" name="date" max="{{today.isoformat()}}" aria-label="{{_('Ημερομηνία')}}"
-            value="{{form.date.data.strftime('%Y-%m-%d') if form.date.data else today.isoformat()}}">
+          <button type="button" class="chip chip-earlier" data-earlier aria-expanded="false" aria-controls="log-cal">
+            <span class="fa fa-calendar"></span> <span data-earlier-label>{{_('Νωρίτερα')}}</span>
+          </button>
+          <input type="hidden" name="date" value="{{date_value}}" data-today="{{today.isoformat()}}">
         </div>
+        <div class="log-cal" id="log-cal" hidden
+          data-prev-label="{{_('Προηγούμενος μήνας')}}" data-next-label="{{_('Επόμενος μήνας')}}"></div>
         # for error in form.date.errors
           <p class="help-block text-danger">{{error}}</p>
         # endfor
@@ -171,9 +176,72 @@
   });
   SIDES.forEach(function (side) { var t = tile(keyOf(side)); if (t && t.classList.contains('inactive')) picker.classList.add('show-all'); });
 
-  // Date chips
+  // Date: Today / Yesterday chips, and Earlier opens a month calendar.
+  var LANG = document.documentElement.lang || 'el';
+  var cal = form.querySelector('.log-cal');
+  var earlier = form.querySelector('[data-earlier]');
+  var earlierLabel = earlier.querySelector('[data-earlier-label]');
+  var EARLIER = earlierLabel.textContent;
+  var TODAY = dateInput.getAttribute('data-today');
+  var calMonth = null; // first day of the month on show
+
+  function parseISO(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fmt(d, opts) { try { return d.toLocaleDateString(LANG, opts); } catch (e) { return iso(d); } }
+  function quick(value) { var q = form.querySelector('[data-date="' + value + '"]'); return !!q; }
+
+  function openCal(open) {
+    cal.hidden = !open;
+    earlier.setAttribute('aria-expanded', open ? 'true' : 'false');
+    earlier.classList.toggle('open', open);
+    if (open) {
+      var d = parseISO(quick(dateInput.value) ? TODAY : dateInput.value);
+      calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+      drawCal();
+    }
+  }
+
+  function drawCal() {
+    var today = parseISO(TODAY);
+    var y = calMonth.getFullYear(), m = calMonth.getMonth();
+    var isCurrent = y === today.getFullYear() && m === today.getMonth();
+    var title = fmt(calMonth, {month: 'long', year: 'numeric'});
+    var html = '<div class="cal-head">' +
+      '<button type="button" class="cal-nav" data-cal-step="-1" aria-label="' + esc(cal.getAttribute('data-prev-label')) + '"><span class="fa fa-chevron-left"></span></button>' +
+      '<strong class="cal-title">' + esc(title.charAt(0).toUpperCase() + title.slice(1)) + '</strong>' +
+      '<button type="button" class="cal-nav" data-cal-step="1" aria-label="' + esc(cal.getAttribute('data-next-label')) + '"' + (isCurrent ? ' disabled' : '') + '><span class="fa fa-chevron-right"></span></button>' +
+      '</div><div class="cal-grid">';
+    // Weekday names, Monday first (2024-01-01 was a Monday).
+    for (var w = 0; w < 7; w++) html += '<span class="cal-wd">' + esc(fmt(new Date(2024, 0, 1 + w), {weekday: 'narrow'})) + '</span>';
+    var lead = (calMonth.getDay() + 6) % 7;
+    for (var i = 0; i < lead; i++) html += '<span></span>';
+    var days = new Date(y, m + 1, 0).getDate();
+    for (var day = 1; day <= days; day++) {
+      var d = new Date(y, m, day), v = iso(d);
+      var cls = 'cal-day' + (v === TODAY ? ' today' : '') + (v === dateInput.value ? ' active' : '');
+      html += '<button type="button" class="' + cls + '" data-cal-date="' + v + '"' + (d > today ? ' disabled' : '') +
+        ' aria-label="' + esc(fmt(d, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})) + '">' + day + '</button>';
+    }
+    cal.innerHTML = html + '</div>';
+  }
+
+  cal.addEventListener('click', function (e) {
+    var nav = e.target.closest('[data-cal-step]');
+    if (nav) {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + parseInt(nav.getAttribute('data-cal-step'), 10), 1);
+      drawCal();
+      return;
+    }
+    var day = e.target.closest('[data-cal-date]');
+    if (day && !day.disabled) {
+      dateInput.value = day.getAttribute('data-cal-date');
+      openCal(false);
+      update();
+    }
+  });
+  earlier.addEventListener('click', function () { openCal(cal.hidden); });
   form.querySelectorAll('[data-date]').forEach(function (b) {
-    b.addEventListener('click', function () { dateInput.value = b.getAttribute('data-date'); update(); });
+    b.addEventListener('click', function () { dateInput.value = b.getAttribute('data-date'); openCal(false); update(); });
   });
 
   // Score
@@ -199,6 +267,9 @@
     form.querySelectorAll('[data-date]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-date') === dateInput.value);
     });
+    var isEarlier = !quick(dateInput.value);
+    earlier.classList.toggle('active', isEarlier);
+    earlierLabel.textContent = isEarlier ? fmt(parseISO(dateInput.value), {weekday: 'short', day: 'numeric', month: 'short'}) : EARLIER;
     var s1 = parseInt(form.querySelector('input[name=player1_sets]').value, 10) || 0;
     var s2 = parseInt(form.querySelector('input[name=player2_sets]').value, 10) || 0;
     SIDES.forEach(function (side, i) {
@@ -220,6 +291,7 @@
     });
     var p1 = keyOf(SIDES[0]), p2 = keyOf(SIDES[1]);
     var surface = form.querySelector('input[name=surface]:checked');
+    if (surface) form.setAttribute('data-surface', surface.value);
     var ok = p1 && p2 && p1 !== p2 && !(s1 === 0 && s2 === 0);
     summary.innerHTML = p1 && p2
       ? '<strong>' + esc(nick(SIDES[0])) + '</strong> ' + s1 + '–' + s2 + ' <strong>' + esc(nick(SIDES[1])) + '</strong>' +
