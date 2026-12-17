@@ -90,7 +90,9 @@
           <div><b>{{my_stats.best_win_streak}}</b><span>{{_('Καλύτερο σερί')}}</span></div>
           <div><b>{{'%.0f' % my_stats.peak_elo}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
           # if my_stats.rival
-            <div><b><a href="{{url_for('player_profile', username=my_stats.rival.username)}}">{{my_stats.rival.nickname or my_stats.rival.name}}</a></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span></div>
+            <a class="badge-stat-link" href="{{url_for('h2h', username1=user_db.username, username2=my_stats.rival.username)}}" title="{{user_db.nickname}} vs {{my_stats.rival.nickname}}">
+              <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="fa fa-angle-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
+            </a>
           # endif
         </div>
       # endif

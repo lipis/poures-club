@@ -1579,6 +1579,23 @@ textarea.form-control {
   }
 }
 
+.badge-stats > .badge-stat-link {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: fade(@ui-accent, 8%);
+  min-width: 0;
+  transition: background 0.12s;
+  b {
+    color: @ui-accent;
+  }
+  &:hover,
+  &:focus {
+    background: fade(@ui-accent, 14%);
+  }
+}
+
 .badge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
