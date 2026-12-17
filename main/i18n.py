@@ -362,6 +362,8 @@ EN = {
   'φτιαγμένο με': 'made with',
   'αγάπη': 'love',
   'από': 'by',
+  'Οι Poures λύνουν τις διαφορές τους εδώ και 25 χρόνια: από τα LAN του Warcraft III σε ένα ίντερνετ καφέ της Θεσσαλονίκης, στο πόκερ, στους μαραθώνιους και τώρα στο τένις. Το τένις είναι δύσκολο, αλλά εθιστικό. Εδώ η μπάλα στη γραμμή είναι μέσα, η αμφιβολία πάει στον αντίπαλο και, όταν παίζετε μόνο δύο, ο νικητής πληρώνει το γήπεδο. Χάνεις σετ, χάνεις Elo, κρατάς τα λεφτά σου.': "Poures have been settling scores for 25 years: from Warcraft III LAN nights in a Thessaloniki internet cafe to poker tables, marathons and now tennis. Tennis is hard, but dangerously addictive. Here a ball on the line is in, the benefit of the doubt goes to your opponent and, when it's just the two of you, the winner pays for the court. Lose a set, lose some Elo, keep your money.",
+  'Στο τέλος της μέρας είναι απλά ένα παιχνίδι. Αλλά η νίκη; Η νίκη είναι υπέροχο συναίσθημα.': "At the end of the day, it's just a game. But winning? Winning is a great feeling.",
   'Θέλεις το ίδιο για τη δική σου παρέα;': 'Want the same for your own crew?',
   'Στείλε στον': 'Ping',
   'από τα γνωστά κανάλια, κάπως θα τον βρεις.': 'through the usual channels, you\'ll find a way.',
