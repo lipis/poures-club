@@ -23,7 +23,7 @@
           # endif
         # endif
         # set editable = current_user.user_db and can_edit_match(match_db)
-        <div class="match-card {{match_db.surface}}{{' editable' if editable}}">
+        <div class="match-card court-art {{match_db.surface}}{{' editable' if editable}}">
           <span class="surface-corner {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
           <a class="side side-left {{match_db.player1_result}}" href="{{url_for('player_profile', username=player1_db.username)}}">
             <img class="avatar" src="{{player1_db.avatar_url_size(80)}}" alt="">
