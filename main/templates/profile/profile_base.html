@@ -3,41 +3,40 @@
 # import 'macro/utils.html' as utils
 
 # block content
-  <div class="page-header">
-    <h1>
-      # if html_class == 'profile-view'
-        <div class="pull-right">
-          <div class="btn-group">
-            <a class="btn btn-default btn-xs" href="{{url_for('profile_update')}}">
-              <span class="fa fa-edit"></span>
-              {{_('Διόρθωση')}}
-            </a>
-            # if config.CONFIG_DB.has_email_authentication
-              <a class="btn btn-default btn-xs" href="{{url_for('profile_password')}}">
-                <span class="fa fa-lock fa-fw"></span>
-                # if not user_db.password_hash
-                  Set Password
-                # else
-                  Change Password
-                # endif
-              </a>
-            # endif
-          </div>
-        </div>
-      # endif
-
-      {{title}}
-    </h1>
+  <div class="page-header account-page-header">
+    <h1>{{_(title)}}</h1>
+    # block profile_subtitle
+    # endblock
   </div>
 
-  <div class="row">
-    <div class="col-xs-5 col-sm-4 col-md-3">
-      <img id="avatar" class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
-    </div>
+  <div class="account-layout">
+    <aside class="account-card" id="account-card">
+      <img class="account-card-avatar" src="{{user_db.avatar_url_size(256)}}" alt="">
+      <div class="account-card-text">
+        <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname}}</strong>
+        <span class="account-card-name" data-preview="name">{{user_db.name}}</span>
+        <span class="account-card-url">{{request.host}}/<b data-preview="username">{{user_db.username}}</b></span>
+      </div>
+      # if user_db.has_permission('player') and user_db.rank and user_db.rank < config.MAX_PLAYERS
+        <div class="account-card-stats">
+          <span><b>#{{user_db.rank}}</b> {{_('Κατάταξη')}}</span>
+          <span><b>{{user_db.elo|num}}</b> Elo</span>
+        </div>
+      # endif
+      <a class="btn btn-default btn-block account-card-public" href="{{url_for('player_profile', username=user_db.username)}}">
+        <span class="fa fa-external-link"></span> {{_('Δημόσια σελίδα')}}
+      </a>
+      # if not user_db.has_facebook()
+        <p class="account-card-note">
+          {{_('Η φωτογραφία έρχεται από το Gravatar, με το email σου.')}}
+          <a href="https://gravatar.com" target="_blank" rel="noopener">{{_('Άλλαξέ τη')}} <span class="fa fa-angle-right"></span></a>
+        </p>
+      # endif
+    </aside>
 
-    <div class="col-xs-12 col-sm-8 {% if html_class == 'profile-view' %} col-md-9 {% else %} col-md-6 {% endif %}">
+    <section class="account-main">
       # block profile_content
       # endblock
-    </div>
+    </section>
   </div>
 # endblock
