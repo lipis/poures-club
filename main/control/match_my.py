@@ -21,18 +21,22 @@ from main import app
 ###############################################################################
 # Helpers
 ###############################################################################
+def edit_days():
+  """Players can fix matches played up to this many days ago (0 = admins only)."""
+  return max(config.CONFIG_DB.match_edit_days or 0, 0)
+
+
 def edit_since():
-  """First day players can still fix their own matches: the last
-  CONFIG_DB.edit_days days, today included (1 = same day only)."""
-  return date.today() - timedelta(max(config.CONFIG_DB.edit_days or 0, 0) - 1)
+  """Oldest match date players can still fix: today minus edit_days(), so
+  with 2 a match played on Monday can be fixed until Wednesday."""
+  return date.today() - timedelta(edit_days())
 
 
 def is_recent(match_db, since=None):
-  """Played or logged within the edit window."""
+  """Played within the edit window. Matches older than that are admin only,
+  however recently they were logged."""
   since = since or edit_since()
-  if match_db.date and match_db.date >= since:
-    return True
-  return bool(match_db.created and match_db.created.date() >= since)
+  return bool(match_db.date and match_db.date >= since)
 
 
 def is_mine(match_db, user_key):
@@ -41,7 +45,7 @@ def is_mine(match_db, user_key):
 
 def can_change_match(match_db, user_db=None):
   """Admins can change any match. Players can change a match they played in
-  or logged, if it was played or logged in the last CONFIG_DB.edit_days days."""
+  or logged, if it was played at most CONFIG_DB.match_edit_days days ago."""
   user_db = user_db or auth.current_user_db()
   if not user_db or not user_db.key:
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
@@ -49,7 +53,7 @@ def can_change_match(match_db, user_db=None):
     return True, None
   if not user_db.has_permission('player') or not is_mine(match_db, user_db.key):
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
-  if config.CONFIG_DB.edit_days <= 0 or not is_recent(match_db):
+  if edit_days() <= 0 or not is_recent(match_db):
     return False, _(u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
   return True, None
 
@@ -61,25 +65,19 @@ def can_edit_match(match_db):
 
 def my_recent_matches(user_db):
   """Matches the player can still fix: played in or logged by them, and
-  played or logged in the edit window. Newest first."""
-  if not user_db or not user_db.key or config.CONFIG_DB.edit_days <= 0:
+  played in the edit window. Newest first."""
+  if not user_db or not user_db.key or edit_days() <= 0:
     return []
-  since = edit_since()
   me = user_db.key
-  by_date = model.Match.query(model.Match.date >= since).fetch()
-  by_created = model.Match.query(
-    model.Match.created >= datetime.combine(since, datetime.min.time())).fetch()
-  seen, match_dbs = set(), []
-  for match_db in by_date + by_created:
-    if match_db.key in seen or not is_mine(match_db, me):
-      continue
-    seen.add(match_db.key)
-    match_dbs.append(match_db)
+  match_dbs = [
+    match_db for match_db in model.Match.query(model.Match.date >= edit_since())
+    if is_mine(match_db, me)
+  ]
   match_dbs.sort(key=lambda m: (m.date, m.created or datetime.min), reverse=True)
   return match_dbs
 
 
-app.jinja_env.globals.update(can_edit_match=can_edit_match)
+app.jinja_env.globals.update(can_edit_match=can_edit_match, match_edit_days=edit_days)
 
 
 ###############################################################################

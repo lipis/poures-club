@@ -107,10 +107,10 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.DataRequired()])
   elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.DataRequired()])
   days = wtforms.IntegerField(model.Config.days._verbose_name, [wtforms.validators.DataRequired()])
-  edit_days = wtforms.IntegerField(
-    model.Config.edit_days._verbose_name,
+  match_edit_days = wtforms.IntegerField(
+    model.Config.match_edit_days._verbose_name,
     [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=365)],
-    description='Players can fix or delete a match they played or logged if it was played or logged in the last N days (1 = same day only, 0 = admins only).',
+    description='Players can fix or delete a match they played or logged if it was played at most N days ago (2 = until two days after, 0 = admins only). Older matches are admin only.',
   )
 
 

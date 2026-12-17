@@ -110,13 +110,13 @@
       # if get_lang() == 'en'
       <ol class="rule-list">
         <li>After the match, log the <strong>sets</strong> each player won (e.g. 2-1). A draw (1-1) counts as normal.</li>
-        <li>Only the two players or whoever logged it can fix or delete a match, for <strong>{{config.CONFIG_DB.edit_days}} {{'day' if config.CONFIG_DB.edit_days == 1 else 'days'}}</strong> after it was played or logged. Your recent matches are on the homepage with an Edit button. For older matches, ask an admin.</li>
+        <li>Only the two players or whoever logged it can fix or delete a match, for up to <strong>{{match_edit_days()}} {{'day' if match_edit_days() == 1 else 'days'}}</strong> after the day it was played. Your recent matches are on the homepage with an Edit button. Older matches can only be changed by an admin.</li>
         <li>The ranking updates by itself a few seconds later.</li>
       </ol>
       # else
       <ol class="rule-list">
         <li>Μετά τον αγώνα, καταγράφουμε τα <strong>σετ</strong> που κέρδισε ο καθένας (π.χ. 2-1). Ισοπαλία (1-1) μετράει κανονικά.</li>
-        <li>Τον αγώνα μπορούν να τον διορθώσουν ή να τον σβήσουν μόνο οι δύο παίχτες ή όποιος τον έγραψε, για <strong>{{config.CONFIG_DB.edit_days}} {{'μέρα' if config.CONFIG_DB.edit_days == 1 else 'μέρες'}}</strong> αφού παίχτηκε ή καταγράφηκε. Τους πρόσφατους αγώνες σου τους βρίσκεις στην αρχική με κουμπί Διόρθωση. Για παλιότερους αγώνες, μίλα με κάποιον admin.</li>
+        <li>Τον αγώνα μπορούν να τον διορθώσουν ή να τον σβήσουν μόνο οι δύο παίχτες ή όποιος τον έγραψε, έως και <strong>{{match_edit_days()}} {{'μέρα' if match_edit_days() == 1 else 'μέρες'}}</strong> μετά τη μέρα που παίχτηκε. Τους πρόσφατους αγώνες σου τους βρίσκεις στην αρχική με κουμπί Διόρθωση. Τους παλιότερους αγώνες τους αλλάζει μόνο κάποιος admin.</li>
         <li>Η βαθμολογία ενημερώνεται μόνη της λίγα δευτερόλεπτα μετά.</li>
       </ol>
       # endif

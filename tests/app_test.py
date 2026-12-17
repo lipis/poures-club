@@ -256,7 +256,7 @@ class AppTest(unittest.TestCase):
 
   def test_players_can_fix_matches_for_a_few_days(self):
     today = date.today()
-    self.assertEqual(self.config.CONFIG_DB.edit_days, 3)
+    self.assertEqual(self.config.CONFIG_DB.match_edit_days, 2)
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     match_db = self.model.Match.query().get()
     # Bob played it two days ago: he can still fix it, and it's on his homepage.
@@ -273,24 +273,18 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('home-mine', page)
     self.assertNotIn('/%d/update/' % match_db.key.id(), page)
 
-  def test_old_matches_are_locked_unless_just_logged(self):
+  def test_matches_older_than_two_days_are_admin_only(self):
     today = date.today()
-    old_day = today - timedelta(days=10)
+    old_day = today - timedelta(days=3)
     match_db = self.model.Match(
       user_key=self.alice.key, player1_key=self.alice.key, player2_key=self.bob.key,
       player1_sets=1, player2_sets=0, surface='hard', date=old_day)
     match_db.put()
-    # Played 10 days ago but logged just now: still fixable.
+    # Played 3 days ago, even if logged just now: locked for players.
     self.submit(self.alice, self.alice, self.bob, 3, 0, day=old_day, match_id=match_db.key.id())
-    self.assertEqual(self.fresh(match_db).player1_sets, 3)
-    # Played and logged long ago: locked for players, open for admins.
-    from datetime import datetime
-    match_db = self.fresh(match_db)
-    match_db.created = datetime.now() - timedelta(days=10)
-    match_db.put()
-    self.submit(self.alice, self.alice, self.bob, 5, 0, day=old_day, match_id=match_db.key.id())
-    self.assertEqual(self.fresh(match_db).player1_sets, 3)
+    self.assertEqual(self.fresh(match_db).player1_sets, 1)
     self.login(self.alice)
+    self.assertNotIn('home-mine', self.client.get('/').get_data(as_text=True))
     self.client.post('/%d/delete/' % match_db.key.id())
     self.assertIsNotNone(self.fresh(match_db))
     self.submit(self.admin, self.alice, self.bob, 5, 0, day=old_day, match_id=match_db.key.id())
@@ -304,10 +298,10 @@ class AppTest(unittest.TestCase):
       player1_sets=1, player2_sets=0, surface='hard', date=yesterday,
       created=datetime.now() - timedelta(days=1))
     match_db.put()
-    self.config.CONFIG_DB.edit_days = 1
+    self.config.CONFIG_DB.match_edit_days = 0
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 1)
-    self.config.CONFIG_DB.edit_days = 2
+    self.config.CONFIG_DB.match_edit_days = 1
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 4)
 

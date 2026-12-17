@@ -45,10 +45,10 @@
         <div class="home-mine-head">
           <h2>{{_('Οι πρόσφατοι αγώνες σου')}}</h2>
           <span class="hint">
-            # if config.CONFIG_DB.edit_days == 1
-              {{_('Μπορείς να τους διορθώσεις μόνο σήμερα')}}
+            # if match_edit_days() == 1
+              {{_('Μπορείς να τους διορθώσεις έως και μία μέρα μετά τον αγώνα')}}
             # else
-              {{_('Μπορείς να τους διορθώσεις για {days} μέρες', days=config.CONFIG_DB.edit_days)}}
+              {{_('Μπορείς να τους διορθώσεις έως και {days} μέρες μετά τον αγώνα', days=match_edit_days())}}
             # endif
           </span>
         </div>
