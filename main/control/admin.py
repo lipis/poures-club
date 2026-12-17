@@ -1,14 +1,17 @@
 # coding: utf-8
 
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
+from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
 import config
+import integrity
 import model
 import util
 import task
@@ -31,11 +34,55 @@ def admin():
     except:
       pass
 
+  today = date.today()
+  config_db = model.Config.get_master_db()
+  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  active_day = today - timedelta(config_db.days)
+  active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
+
+  recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(8)
+  recent_user_dbs = model.User.query().order(-model.User.created).fetch(5)
+  last_match_db = model.Match.query().order(-model.Match.date).get()
+  user_keys = set()
+  for match_db in recent_match_dbs:
+    user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+  users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
+
+  stats = dict(
+    players=len(player_dbs),
+    active_players=len(active_players),
+    users=model.User.query().count(),
+    new_users=model.User.query(model.User.created >= datetime.utcnow() - timedelta(days=30)).count(),
+    matches=model.Match.query().count(),
+    matches_year=model.Match.query(model.Match.date >= date(today.year, 1, 1)).count(),
+    matches_30=model.Match.query(model.Match.date >= today - timedelta(days=30)).count(),
+    days=model.Day.query().count(),
+    courts=model.Court.query().count(),
+    last_match=last_match_db.date if last_match_db else None,
+  )
+
   return flask.render_template(
     'admin/admin.html',
     title='Admin',
     html_class='admin',
     localhost=localhost,
+    config_db=config_db,
+    stats=stats,
+    today=today,
+    recent_match_dbs=recent_match_dbs,
+    recent_user_dbs=recent_user_dbs,
+    users=users,
+  )
+
+
+@app.route('/admin/check/')
+@auth.admin_required
+def admin_check():
+  return flask.render_template(
+    'admin/admin_check.html',
+    title='Elo check',
+    html_class='admin-elo-check',
+    result=integrity.check(),
     config_db=model.Config.get_master_db(),
   )
 
@@ -164,6 +211,15 @@ def admin_recalculate():
     task.update_player_elos({})
     task.mark_recalculation_done()
   flask.flash('Recalculation started. It takes a few minutes.', category='success')
+  return flask.redirect(flask.url_for('admin'))
+
+
+@app.route('/admin/rank/', methods=['POST'])
+@auth.admin_required
+def admin_rank():
+  """Run the daily ranking cron now."""
+  task.task_calculate_rank()
+  flask.flash('Ranking update started. It takes a few seconds.', category='success')
   return flask.redirect(flask.url_for('admin'))
 
 

@@ -1,0 +1,542 @@
+// Admin pages (English only). Open Color via the @ui-* theme variables.
+
+.admin-head {
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  .sep {
+    margin: 0 4px;
+  }
+}
+
+.admin-announcement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: @ui-radius-sm;
+  background: @oc-yellow-0;
+  border: 1px solid @oc-yellow-3;
+  color: @oc-yellow-9;
+  font-size: 13px;
+  > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// Stat tiles ----------------------------------------------------------------
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 20px;
+  @media (max-width: @screen-sm-max) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.admin-stat {
+  .card-surface();
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  color: @ui-text;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover,
+  &:focus {
+    color: @ui-text;
+    text-decoration: none;
+    border-color: @oc-blue-3;
+    box-shadow: @ui-shadow-lg;
+  }
+  .label-row {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    .fa {
+      color: @oc-blue-6;
+      margin-left: -2px;
+    }
+  }
+  .value {
+    margin: 4px 0 2px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    color: @ui-muted;
+    font-size: 12px;
+  }
+}
+
+// Cards ---------------------------------------------------------------------
+
+.admin-card {
+  .card-surface();
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -2px 0 10px;
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      .fa {
+        color: @oc-blue-6;
+      }
+    }
+    a {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+  .empty {
+    margin: 0;
+  }
+}
+
+.admin-section {
+  text-align: left;
+  font-size: 18px;
+  margin: 28px 0 12px;
+  small {
+    font-size: 13px;
+    font-weight: 400;
+    color: @ui-muted;
+  }
+}
+
+.admin-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: @oc-gray-2;
+  color: @oc-gray-7;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+  white-space: nowrap;
+  &.ok {
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+  }
+  &.warn {
+    background: @oc-yellow-1;
+    color: @oc-yellow-9;
+  }
+  &.tournament {
+    background: @oc-violet-0;
+    color: @oc-violet-7;
+    margin-left: 4px;
+  }
+}
+
+// Recent activity -------------------------------------------------------------
+
+.admin-activity {
+  list-style: none;
+  margin: 0 -18px -16px;
+  padding: 0;
+  li + li {
+    border-top: 1px solid @ui-border;
+  }
+  a {
+    display: flex;
+    gap: 14px;
+    padding: 10px 18px;
+    color: @ui-text;
+    &:hover,
+    &:focus {
+      background: @ui-hover;
+      text-decoration: none;
+    }
+  }
+  li:last-child a {
+    border-radius: 0 0 @ui-radius @ui-radius;
+  }
+  .when {
+    flex: none;
+    width: 58px;
+    display: flex;
+    flex-direction: column;
+    b {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    .winner {
+      font-weight: 700;
+    }
+    .score {
+      margin: 0 6px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: @ui-muted;
+    }
+  }
+  .by {
+    display: block;
+    color: @ui-muted;
+    font-size: 12px;
+    &.by-other {
+      color: @oc-orange-8;
+    }
+  }
+}
+
+.surface {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  &.surface-clay {
+    color: @ui-clay;
+  }
+  &.surface-hard {
+    color: @ui-hard;
+  }
+}
+
+// Actions -------------------------------------------------------------------
+
+.admin-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid @ui-border;
+  &:first-of-type {
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+    small {
+      display: block;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+// New users -------------------------------------------------------------------
+
+.admin-users {
+  list-style: none;
+  margin: 0 -18px -16px;
+  padding: 0;
+  li + li {
+    border-top: 1px solid @ui-border;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    color: @ui-text;
+    &:hover,
+    &:focus {
+      background: @ui-hover;
+      text-decoration: none;
+    }
+  }
+  img {
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    white-space: nowrap;
+  }
+}
+
+// Manage links --------------------------------------------------------------
+
+.admin-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  @media (max-width: @screen-sm-max) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.admin-link {
+  .card-surface();
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: @ui-text;
+  &:hover,
+  &:focus {
+    color: @ui-text;
+    text-decoration: none;
+    border-color: @oc-blue-3;
+  }
+  .icon {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: @oc-blue-0;
+    color: @oc-blue-7;
+    font-size: 17px;
+  }
+  .text {
+    min-width: 0;
+    b,
+    small {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    small {
+      color: @ui-muted;
+      font-size: 12px;
+    }
+  }
+}
+
+.admin-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-cloud-link {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid @ui-border;
+  background: @ui-card;
+  color: @oc-gray-7;
+  font-size: 13px;
+  &:hover,
+  &:focus {
+    color: @oc-blue-7;
+    border-color: @oc-blue-3;
+    text-decoration: none;
+  }
+  .fa {
+    color: @ui-subtle;
+  }
+}
+
+// Lists ---------------------------------------------------------------------
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.admin-legend {
+  color: @ui-muted;
+  font-size: 12px;
+}
+
+.by-other-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: @oc-orange-6;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+
+.admin-table {
+  > tbody > tr > td {
+    vertical-align: middle;
+  }
+  .row-link {
+    cursor: pointer;
+  }
+  .score {
+    margin: 0 8px;
+    font-weight: 700;
+    color: @ui-muted;
+    font-variant-numeric: tabular-nums;
+  }
+  .diff {
+    display: inline-block;
+    min-width: 48px;
+    &.up {
+      color: @ui-win;
+    }
+    &.down {
+      color: @ui-loss;
+    }
+  }
+  .by-other {
+    color: @oc-orange-8;
+  }
+  > tbody > tr.warning > td {
+    background: @oc-yellow-0;
+  }
+}
+
+.admin-table > thead > tr > th {
+  text-align: left;
+  &.text-right {
+    text-align: right;
+  }
+}
+
+.admin-match {
+  white-space: nowrap;
+  text-align: left;
+}
+
+.admin-player {
+  img {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    margin-right: 6px;
+    object-fit: cover;
+  }
+  &.winner {
+    font-weight: 700;
+  }
+}
+
+// Config --------------------------------------------------------------------
+
+.admin-config-form {
+  .admin-card .panel-group {
+    margin-bottom: 0;
+  }
+  .admin-card .admin-action {
+    border-top: 1px solid @ui-border;
+    padding-bottom: 0;
+  }
+}
+
+.admin-save {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0 16px;
+}
+
+// Elo check -----------------------------------------------------------------
+
+.admin-verdict {
+  .card-surface();
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  > .fa {
+    font-size: 28px;
+  }
+  > div {
+    flex: 1;
+    strong {
+      display: block;
+      font-size: 17px;
+    }
+  }
+  form {
+    margin: 0;
+  }
+  &.ok {
+    background: @oc-teal-0;
+    border-color: @oc-teal-2;
+    > .fa {
+      color: @oc-teal-7;
+    }
+  }
+  &.warn {
+    background: @oc-yellow-0;
+    border-color: @oc-yellow-3;
+    > .fa {
+      color: @oc-yellow-8;
+    }
+  }
+}
+
+.admin-checks {
+  .card-surface();
+  overflow: hidden;
+}
+
+.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  & + & {
+    border-top: 1px solid @ui-border;
+  }
+  .what {
+    font-weight: 600;
+  }
+  .note {
+    flex: 1;
+    color: @ui-muted;
+    font-size: 12px;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+  &.ok .fa {
+    color: @oc-teal-6;
+  }
+  &.warn {
+    background: @oc-yellow-0;
+    .fa,
+    b {
+      color: @oc-orange-8;
+    }
+  }
+  &.info .fa {
+    color: @ui-subtle;
+  }
+}
