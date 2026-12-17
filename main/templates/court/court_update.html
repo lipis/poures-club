@@ -8,8 +8,18 @@
       <form method="POST" action="." novalidate>
         {{form.csrf_token}}
         {{forms.text_field(form.name, autofocus=True)}}
-        {{forms.text_field(form.phone)}}
+        {{forms.text_field(form.address)}}
         {{forms.text_field(form.google_maps_link)}}
+        {{forms.text_field(form.location)}}
+        <div class="row">
+          <div class="col-sm-6">
+            {{forms.text_field(form.phone)}}
+          </div>
+          <div class="col-sm-6">
+            {{forms.text_field(form.booking_url)}}
+          </div>
+        </div>
+        <p class="court-form-label">{{_('Πόσα γήπεδα έχει από κάθε επιφάνεια')}}</p>
         <div class="row">
           <div class="col-xs-4">
             {{forms.number_field(form.clay)}}

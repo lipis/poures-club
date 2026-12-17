@@ -260,6 +260,25 @@ EN = {
   'Γήπεδο διαγράφτηκε.': 'The court was deleted.',
   'Τηλέφωνο': 'Phone',
   'Σχόλια': 'Comments',
+  'Διεύθυνση': 'Address',
+  'Σύνδεσμος Google Maps': 'Google Maps link',
+  'Συντεταγμένες': 'Coordinates',
+  'Σύνδεσμος κράτησης': 'Booking link',
+  'Οδός και περιοχή, π.χ. Κωνσταντινουπόλεως 12, Πυλαία.': 'Street and area, e.g. Konstantinoupoleos 12, Pylaia.',
+  'Η σελίδα ή η εφαρμογή όπου κλείνεις γήπεδο, αν υπάρχει.': 'The page or app where you book a court, if there is one.',
+  'Άνοιξε το γήπεδο στο Google Maps, πάτα Κοινοποίηση και επικόλλησε εδώ τον σύνδεσμο.':
+    'Open the court in Google Maps, tap Share and paste the link here.',
+  'Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.':
+    'Latitude, longitude, e.g. 40.5872, 22.9881. In Google Maps, long-press on the court and copy the numbers. They give exact directions and the distance.',
+  'Γράψε πλάτος και μήκος, π.χ. 40.5872, 22.9881': 'Enter latitude and longitude, e.g. 40.5872, 22.9881',
+  'Πόσα γήπεδα έχει από κάθε επιφάνεια': 'How many courts of each surface',
+  'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.': 'The courts where {brand} plays: directions, phones and surfaces.',
+  'γήπεδο': 'court',
+  'γήπεδα': 'courts',
+  'Κοντινότερα': 'Nearest',
+  'Δες το στον χάρτη': 'See it on the map',
+  'Οδηγίες': 'Directions',
+  'Κράτηση': 'Book',
 
   # Rules page (headings; the rule texts have their own English version)
   'Στο γήπεδο': 'On court',
@@ -360,6 +379,11 @@ EN = {
   'Χωρίς διαιτητή, με τίμιο παιχνίδι': 'No umpire, fair play',
   # Player page stats
   'Κλήση': 'Call',
+  'Διάλεξε παίχτη': 'Pick a player',
+  'Αλλαγή': 'Change',
+  'Παίχτες': 'Players',
+  'Διάλεξε τον Παίχτη 1': 'Pick player 1',
+  'Διάλεξε τον αντίπαλο': 'Pick the opponent',
   'Γνωστός ως': 'Known as',
   'από {n} παίκτες': 'of {n} players',
   'βαθμοί': 'points',
