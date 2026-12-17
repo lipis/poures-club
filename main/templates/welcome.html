@@ -15,8 +15,8 @@
             # if me_db.elo
               <span class="stat"><b>{{'%.0f' % me_db.elo}}</b> Elo</span>
             # endif
-            # if peaks.get(me_db.username)
-              <span class="stat"><b>{{'%.0f' % peaks[me_db.username]}}</b> {{_('ρεκόρ')}}</span>
+            # if career_high.get(me_db.username)
+              <span class="stat"><b>#{{career_high[me_db.username].rank}}</b> career high</span>
             # endif
             # if me_db.streak
               <span class="stat {{'win' if me_db.streak > 0 else 'loss'}}">
