@@ -245,10 +245,20 @@ def get_or_create_day(day, day_dbs):
     for duplicate_db in day_dbs[1:]:
       duplicate_db.key.delete()
     return day_dbs[0]
-  # get_or_insert runs in a transaction, so two tasks for the same date can't
-  # both create a Day. The id is the date as a number (20261217), which keeps
-  # the admin URLs (/admin/day/<int:day_id>/) working.
-  return model.Day.get_or_insert(int(day.strftime('%Y%m%d')), date=day)
+  return create_day(day)
+
+
+@ndb.transactional
+def create_day(day):
+  """Get or create the Day of a date in a transaction, so two tasks for the
+  same date can't both create one. The id is the date as a number (20261217),
+  which keeps the admin URLs (/admin/day/<int:day_id>/) working."""
+  day_key = ndb.Key(model.Day, int(day.strftime('%Y%m%d')))
+  day_db = day_key.get()
+  if not day_db:
+    day_db = model.Day(key=day_key, date=day)
+    day_db.put()
+  return day_db
 
 
 def calculate_next_day(day, final_elos=None):
