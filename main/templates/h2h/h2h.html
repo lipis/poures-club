@@ -116,11 +116,11 @@
           <span class="h2h-tape-label"></span>
           <span class="h2h-tape-side h2h-right">{{player2_db.nickname}} <img src="{{player2_db.avatar_url_size(80)}}" alt=""></span>
         </div>
-        {{tape(_('Νίκες σε αγώνες'), p1.wins, p2.wins, cmp(p1.wins, p2.wins))}}
+        {{tape(_('Αγώνες που κέρδισε'), p1.wins, p2.wins, cmp(p1.wins, p2.wins))}}
         # if stats.draws
           <div class="h2h-tape-row h2h-tape-note">{{_('Ισοπαλίες')}}: <b>{{stats.draws}}</b></div>
         # endif
-        {{tape(_('Σετ'), p1.sets, p2.sets, cmp(p1.sets, p2.sets), (p1.set_rate|num(0)) ~ '%', (p2.set_rate|num(0)) ~ '%')}}
+        {{tape(_('Σετ που κέρδισε'), p1.sets, p2.sets, cmp(p1.sets, p2.sets), (p1.set_rate|num(0)) ~ '%', (p2.set_rate|num(0)) ~ '%')}}
         {{tape(_('Μεγαλύτερο σερί νικών'), p1.best_streak, p2.best_streak, cmp(p1.best_streak, p2.best_streak))}}
         {{tape(_('Μεγαλύτερη νίκη'),
             (p1.biggest.sets ~ '–' ~ p1.biggest.against) if p1.biggest else '–',
@@ -136,7 +136,7 @@
               p1.upset.date|date_text('short') if p1.upset else '',
               p2.upset.date|date_text('short') if p2.upset else '')}}
         # endif
-        {{tape(_('Elo μεταξύ τους'),
+        {{tape(_('Elo από τον άλλον'),
             ('+' if p1.elo > 0.05 else '') ~ p1.elo|num(1),
             ('+' if p2.elo > 0.05 else '') ~ p2.elo|num(1),
             cmp(p1.elo|round(1), p2.elo|round(1)))}}
