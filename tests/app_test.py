@@ -132,7 +132,8 @@ class AppTest(unittest.TestCase):
     self.submit(self.carol, self.carol, self.bob, 3, 0)
     players = self.model.User.query(self.model.User.permissions == 'player').order(self.model.User.rank).fetch()
     players = [p for p in players if p.elo > 0]
-    moves = welcome.rank_moves(players)
+    history = importlib.import_module('control.progress').elo_history()
+    moves = welcome.rank_moves(players, history)
     self.assertGreater(moves['carol'], 0)
     self.assertLess(moves['alice'], 0)
     page = self.client.get('/').get_data(as_text=True)

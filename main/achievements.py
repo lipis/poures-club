@@ -88,7 +88,27 @@ def year_end_ranks(day_totals, day_start, before_year):
     for year, elos in per_year.items() if year < before_year}
 
 
-def achievements(rows, this_year):
+def days_at_no1(day_totals, day_start, today, active_days):
+  """{player: days at No. 1}. After every match day the leader is the
+  highest Elo among players who played in the last active_days days, and
+  they hold it until the next match day (or today)."""
+  last_elo, last_played = {}, {}
+  days = sorted(day_totals)
+  held = defaultdict(int)
+  for i, day in enumerate(days):
+    for player, total in day_totals[day].items():
+      last_elo[player] = day_start[day][player] + total
+      last_played[player] = day
+    active = [p for p in last_elo if (day - last_played[p]).days < active_days]
+    if not active:
+      continue
+    leader = max(active, key=lambda p: last_elo[p])
+    until = days[i + 1] if i + 1 < len(days) else today
+    held[leader] += max(1, (until - day).days)
+  return dict(held)
+
+
+def achievements(rows, this_year, today=None, active_days=None, current_no1=None):
   """{player: [achievement dicts]} plus the per-player stats.
 
   Each achievement: dict(kind, icon, title, detail, tier) where tier is
@@ -102,6 +122,14 @@ def achievements(rows, this_year):
         'kind': 'year', 'icon': ['🏆', '🥈', '🥉'][place],
         'place': place + 1, 'year': year,
         'tier': ['gold', 'silver', 'bronze'][place],
+      })
+
+  if today and active_days:
+    for player, days in days_at_no1(day_totals, day_start, today, active_days).items():
+      stats[player]['days_at_no1'] = days
+      result[player].append({
+        'kind': 'no1_now' if player == current_no1 else 'former_no1',
+        'icon': '👑', 'value': days, 'tier': 'gold' if player == current_no1 else 'record',
       })
 
   def record(key, kind, icon, tier, minimum=1):

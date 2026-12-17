@@ -9,6 +9,7 @@
             <th class="col-streak">{{_('Σερί')}}</th>
             <th class="col-gap hidden-xs">{{_('Διαφ.')}}</th>
             <th class="col-elo">Elo</th>
+            <th class="col-peak" title="{{_('Ψηλότερο Elo όλων των εποχών')}}">{{_('Ρεκόρ')}}</th>
           </tr>
         </thead>
         <tbody>
@@ -16,7 +17,7 @@
           # for player_db in ranked_player_dbs
             # if player_db.rank == config.MAX_PLAYERS
               <tr class="section">
-                <th colspan="6">{{_('Ανενεργοί')}}</th>
+                <th colspan="7">{{_('Ανενεργοί')}}</th>
               </tr>
             # endif
 
@@ -66,6 +67,12 @@
               </td>
               <td class="elo">
                 {{'%.0f' % player_db.elo}}
+              </td>
+              <td class="peak">
+                # set peak = peaks.get(player_db.username)
+                # if peak
+                  <span class="{{'at-peak' if peak <= player_db.elo + 0.5}}">{{'%.0f' % peak}}</span>
+                # endif
               </td>
             </tr>
             # set ns.last_elo = player_db.elo

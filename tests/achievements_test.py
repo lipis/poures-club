@@ -35,6 +35,19 @@ class AchievementsTest(unittest.TestCase):
     self.assertIn(('most_losses', None), kinds('b'))
     self.assertIn(('upset', None), kinds('b'))
 
+  def test_days_at_no1(self):
+    rows = [
+      match(date(2024, 1, 1), 'a', 'b', 1, 0),                         # a leads
+      match(date(2024, 1, 11), 'b', 'a', 2, 0, 1490, 1510, 40, -40),   # b leads
+    ]
+    badges, stats = achievements.achievements(
+      rows, 2024, today=date(2024, 1, 21), active_days=60, current_no1='b')
+    self.assertEqual(stats['a']['days_at_no1'], 10)
+    self.assertEqual(stats['b']['days_at_no1'], 10)
+    self.assertEqual(badges['a'][0]['kind'] if badges['a'][0]['kind'] == 'former_no1' else
+                     [x['kind'] for x in badges['a'] if x['kind'] == 'former_no1'][0], 'former_no1')
+    self.assertIn('no1_now', [x['kind'] for x in badges['b']])
+
   def test_milestones(self):
     rows = [match(date(2024, 1, d), 'a', 'b', 1, 0) for d in range(1, 11)]
     badges, _ = achievements.achievements(rows, 2030)
