@@ -643,22 +643,14 @@ textarea.form-control {
   padding: 14px 16px;
   overflow: hidden;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: @ui-hard;
+  padding-left: 34px;
+  &.hard {
+    background: mix(@ui-hard, @ui-card, 5%);
+    border-color: mix(@ui-hard, @ui-border, 12%);
   }
-  &.clay::before {
-    background: @ui-clay;
-  }
-  &.hard,
   &.clay {
-    background: @ui-card;
-    border-color: @ui-border;
+    background: mix(@ui-clay, @ui-card, 6%);
+    border-color: mix(@ui-clay, @ui-border, 14%);
   }
 
   .side {
@@ -731,19 +723,10 @@ textarea.form-control {
       margin: 0 4px;
       font-weight: 400;
     }
-    .surface {
-      display: block;
-      margin-top: 6px;
-      color: @ui-subtle;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
   }
 
   @media (max-width: @screen-xs-max) {
-    padding: 12px 12px 12px 14px;
+    padding: 12px 12px 12px 30px;
     gap: 6px;
     .avatar {
       display: none;
@@ -804,6 +787,52 @@ textarea.form-control {
 }
 .match-card .side.draw .avatar {
   border-color: @ui-draw;
+}
+
+// Surface ribbon: the court surface on a diagonal band in the top-left
+// corner of a match (cards, result rows, admin lists).
+
+.surface-corner {
+  position: absolute;
+  top: 11px;
+  left: -27px;
+  width: 92px;
+  transform: rotate(-45deg);
+  text-align: center;
+  color: @oc-white;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 14px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  background: @ui-hard;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 15%);
+  &.clay {
+    background: @ui-clay;
+  }
+}
+
+.table > tbody > tr > td.has-corner {
+  position: relative;
+  overflow: hidden;
+  padding-left: 34px;
+}
+
+@media (max-width: @screen-xs-max) {
+  .table > tbody > tr > td.has-corner-xs {
+    position: relative;
+    overflow: hidden;
+    padding-left: 34px;
+  }
+}
+
+.table > tbody > tr.surface-row-hard > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
+  background-color: mix(@ui-hard, @ui-card, 5%);
+}
+.table > tbody > tr.surface-row-clay > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
+  background-color: mix(@ui-clay, @ui-card, 6%);
 }
 
 // Player page ---------------------------------------------------------------
@@ -1739,11 +1768,25 @@ textarea.form-control {
       border-top: 1px solid @ui-border;
     }
   }
+  .home-mine-list {
+    margin: 0 -20px -10px;
+    li:last-child .home-mine-row {
+      border-radius: 0 0 @ui-radius @ui-radius;
+    }
+  }
   .home-mine-row {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 9px 0;
+    padding: 9px 20px 9px 36px;
+    &.hard {
+      background: mix(@ui-hard, @ui-card, 5%);
+    }
+    &.clay {
+      background: mix(@ui-clay, @ui-card, 6%);
+    }
     color: @ui-text;
     text-decoration: none;
     &:hover .edit {
@@ -1799,8 +1842,12 @@ textarea.form-control {
 
   @media (max-width: @screen-xs-max) {
     padding: 12px 14px 8px;
+    .home-mine-list {
+      margin: 0 -14px -8px;
+    }
     .home-mine-row {
       gap: 10px;
+      padding-right: 14px;
     }
     .when {
       width: auto;

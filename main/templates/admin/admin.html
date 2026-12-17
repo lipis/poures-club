@@ -50,10 +50,10 @@
               # set by = users.get(match_db.user_key)
               # set by_other = match_db.user_key not in [match_db.player1_key, match_db.player2_key]
               <li>
-                <a href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+                <a class="{{match_db.surface}}" href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+                  <span class="surface-corner {{match_db.surface}}">{{match_db.surface}}</span>
                   <span class="when">
                     <b>{{match_db.date.strftime('%d %b')}}</b>
-                    <small class="surface surface-{{match_db.surface}}">{{match_db.surface}}</small>
                   </span>
                   <span class="who">
                     <span class="winner">{{p1.name if p1 else '?'}}</span>

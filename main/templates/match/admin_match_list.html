@@ -28,7 +28,6 @@
         <tr class="text-nowrap">
           <th>{{utils.order_by_link('date', 'Date')}}</th>
           <th>Match</th>
-          <th>{{utils.order_by_link('surface', 'Surface')}}</th>
           <th class="text-right">{{utils.order_by_link('elo1', 'Elo before')}}</th>
           <th class="text-right">{{utils.order_by_link('elo1_diff', 'Elo diff')}}</th>
           <th>{{utils.order_by_link('user_key', 'Logged by')}}</th>
@@ -41,8 +40,9 @@
           # set p2 = users.get(match_db.player2_key)
           # set by = users.get(match_db.user_key)
           # set by_other = match_db.user_key not in [match_db.player1_key, match_db.player2_key]
-          <tr class="row-link" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
-            <td class="text-nowrap">
+          <tr class="row-link surface-row-{{match_db.surface}}" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+            <td class="text-nowrap has-corner">
+              <span class="surface-corner {{match_db.surface}}">{{match_db.surface}}</span>
               {{match_db.date.strftime('%Y-%m-%d')}}
               <small class="text-muted">{{match_db.date.strftime('%a')}}</small>
             </td>
@@ -54,7 +54,6 @@
                 <span class="fa fa-comment-o text-muted" title="{{match_db.comments}}"></span>
               # endif
             </td>
-            <td><span class="surface surface-{{match_db.surface}}">{{match_db.surface}}</span></td>
             <td class="text-right elo text-nowrap">{{match_db.elo1|round|int}} <span class="text-muted">/</span> {{match_db.elo2|round|int}}</td>
             <td class="text-right elo text-nowrap">
               <span class="diff {{'up' if match_db.elo1_diff > 0 else 'down' if match_db.elo1_diff < 0}}">{{'%+.1f' % match_db.elo1_diff}}</span>

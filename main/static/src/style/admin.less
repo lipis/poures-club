@@ -161,14 +161,22 @@
     border-top: 1px solid @ui-border;
   }
   a {
+    position: relative;
+    overflow: hidden;
     display: flex;
     gap: 14px;
-    padding: 10px 18px;
+    padding: 10px 18px 10px 36px;
     color: @ui-text;
+    &.hard {
+      background: mix(@ui-hard, @ui-card, 5%);
+    }
+    &.clay {
+      background: mix(@ui-clay, @ui-card, 6%);
+    }
     &:hover,
     &:focus {
-      background: @ui-hover;
       text-decoration: none;
+      filter: brightness(0.98);
     }
   }
   li:last-child a {
@@ -203,19 +211,6 @@
     &.by-other {
       color: @oc-orange-8;
     }
-  }
-}
-
-.surface {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: capitalize;
-  &.surface-clay {
-    color: @ui-clay;
-  }
-  &.surface-hard {
-    color: @ui-hard;
   }
 }
 
@@ -430,19 +425,6 @@
 .admin-match {
   white-space: nowrap;
   text-align: left;
-}
-
-.admin-player {
-  img {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-    margin-right: 6px;
-    object-fit: cover;
-  }
-  &.winner {
-    font-weight: 700;
-  }
 }
 
 // Config --------------------------------------------------------------------
