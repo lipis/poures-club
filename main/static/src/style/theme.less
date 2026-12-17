@@ -185,7 +185,7 @@ h2 {
   > a {
     flex: none;
     padding: 8px 16px;
-    border-radius: 999px;
+    border-radius: 8px;
     color: @ui-muted;
     font-weight: 500;
     transition: background 0.15s, color 0.15s;
@@ -376,7 +376,7 @@ textarea.form-control {
 
 .label,
 .badge {
-  border-radius: 999px;
+  border-radius: 8px;
   font-weight: 600;
 }
 
@@ -400,7 +400,7 @@ textarea.form-control {
     min-width: 28px;
     height: 28px;
     line-height: 28px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 700;
     color: @ui-muted;
@@ -448,7 +448,7 @@ textarea.form-control {
       display: inline-block;
       margin-left: 4px;
       padding: 1px 8px;
-      border-radius: 999px;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       opacity: 1;
@@ -555,7 +555,7 @@ textarea.form-control {
   }
   .streak-cell .streak {
     display: inline-block;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 700;
     &.win {
@@ -590,8 +590,11 @@ textarea.form-control {
     color: @ui-border-strong;
   }
   .move-new {
-    color: @ui-accent;
-    font-size: 9px;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: @ui-accent;
   }
   @media (max-width: @screen-xs-max) {
     > tbody > tr > td,
@@ -886,7 +889,7 @@ textarea.form-control {
     gap: 6px;
     padding: 3px 10px;
     border: 1px solid @ui-border;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 13px;
     color: @ui-muted;
     b {
@@ -977,7 +980,7 @@ textarea.form-control {
         width: 8px;
         height: 8px;
         margin-right: 6px;
-        border-radius: 50%;
+        border-radius: 2px;
       }
     }
   }
@@ -1021,7 +1024,7 @@ textarea.form-control {
   .chip {
     padding: 8px 14px;
     border: 1px solid @ui-border-strong;
-    border-radius: 999px;
+    border-radius: 8px;
     background: @oc-white;
     color: @ui-text;
     font-size: 14px;
@@ -1047,7 +1050,7 @@ textarea.form-control {
       width: auto;
       height: 34px;
       padding: 4px 12px;
-      border-radius: 999px;
+      border-radius: 8px;
       font-size: 14px;
     }
   }
@@ -1191,7 +1194,7 @@ textarea.form-control {
     width: 40px;
     height: 40px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 8px;
     background: @ui-hover;
     color: @ui-text;
     font-size: 22px;
@@ -1212,7 +1215,7 @@ textarea.form-control {
   .log-surface {
     display: inline-flex;
     padding: 4px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: @ui-hover;
   }
   .seg {
@@ -1227,7 +1230,7 @@ textarea.form-control {
     span {
       display: block;
       padding: 8px 22px;
-      border-radius: 999px;
+      border-radius: 8px;
       color: @ui-muted;
       font-weight: 600;
       background: transparent;
@@ -1361,7 +1364,7 @@ textarea.form-control {
   }
   .stat {
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: @ui-hover;
     color: @ui-muted;
     font-size: 13px;
@@ -1461,7 +1464,7 @@ textarea.form-control {
   justify-content: center;
   width: 58px;
   height: 58px;
-  border-radius: 999px;
+  border-radius: 18px;
   background: @ui-accent;
   color: @oc-white;
   font-size: 22px;
@@ -1503,13 +1506,13 @@ textarea.form-control {
   gap: 2px;
   margin: 13px 0 0 4px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: @ui-hover;
   a {
     display: flex;
     align-items: center;
     padding: 3px 7px;
-    border-radius: 999px;
+    border-radius: 8px;
     opacity: 0.45;
     transition: opacity 0.12s, background 0.12s;
     &:hover {
@@ -1787,7 +1790,7 @@ textarea.form-control {
   .edit {
     flex: none;
     padding: 4px 12px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: fade(@ui-accent, 10%);
     color: @ui-accent;
     font-size: 13px;
