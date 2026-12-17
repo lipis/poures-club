@@ -97,6 +97,16 @@ EN = {
   'ήττα': 'loss',
   'ήττες': 'losses',
 
+  'Σερί': 'Streak',
+  'Ν': 'W',
+  'Η': 'L',
+  'Διαφ.': 'Gap',
+  'Νέος': 'New',
+  'Ανέβηκε {n}': 'Up {n}',
+  'Έπεσε {n}': 'Down {n}',
+  'Αλλαγή θέσης': 'Position change',
+  'Αλλαγή θέσης τις τελευταίες 30 μέρες': 'Position change in the last 30 days',
+
   # Matches
   'Επεξεργασία': 'Edit',
   'Χώμα': 'Clay',
