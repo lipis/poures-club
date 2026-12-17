@@ -62,7 +62,7 @@
             # set result = 'win' if left_sets > right_sets else 'loss' if left_sets < right_sets else 'draw'
             <li>
               <a class="home-mine-row {{match_db.surface}}" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
-                <span class="surface-corner {{match_db.surface}}">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</span>
+                <span class="surface-corner {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
                 <span class="when">{{match_db.date|date_text('short')}}</span>
                 <span class="who">
                   # if match_db.player1_key != me_db.key and match_db.player2_key != me_db.key

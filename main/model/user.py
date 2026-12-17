@@ -31,6 +31,8 @@ class User(model.Base):
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
   streak = ndb.IntegerProperty(default=0)
+  # Surface picked on the last match this user logged: the default for the next.
+  last_surface = ndb.StringProperty(default='hard')
   # Install-as-app prompts: when the player closed them, and when the app was
   # first seen installed (control/pwa.py).
   app_hidden = ndb.DateProperty()

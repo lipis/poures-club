@@ -14,7 +14,7 @@ class Match(model.Base):
   date = ndb.DateProperty(required=True, verbose_name=u'Ημερομηνία')
   player1_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Παίχτης 1')
   player2_key = ndb.KeyProperty(kind=model.User, required=True, verbose_name=u'Παίχτης 2')
-  surface = ndb.StringProperty(default='hard', required=True, choices=['clay', 'hard'], verbose_name=u'Επιφάνεια')
+  surface = ndb.StringProperty(default='hard', required=True, choices=['hard', 'clay', 'grass'], verbose_name=u'Επιφάνεια')
   player1_sets = ndb.IntegerProperty(default=0, verbose_name=u'Παίχτης 1 σετ')
   player2_sets = ndb.IntegerProperty(default=0, verbose_name=u'Παίχτης 2 σετ')
   elo1 = ndb.FloatProperty(default=0)

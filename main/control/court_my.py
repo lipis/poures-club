@@ -33,6 +33,13 @@ def url_filter(value):
   return value
 
 
+def location_filter(value):
+  # The form is filled from the court, whose location is a GeoPt.
+  if value and hasattr(value, 'lat'):
+    return '%s, %s' % (value.lat, value.lon)
+  return value.strip() if value else ''
+
+
 class CourtUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.Court.name._verbose_name,
@@ -66,7 +73,7 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
     model.Court.location._verbose_name,
     [wtforms.validators.Optional()],
     description=u'Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.',
-    filters=[util.strip_filter],
+    filters=[location_filter],
   )
   clay = wtforms.IntegerField(
     model.Court.clay._verbose_name,
@@ -79,6 +86,11 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
   grass = wtforms.IntegerField(
     model.Court.grass._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=99)],
+  )
+  fee = wtforms.RadioField(
+    model.Court.fee._verbose_name,
+    choices=[('', u'Δεν ξέρω'), ('free', u'Δωρεάν'), ('paid', u'Επί πληρωμή')],
+    default='',
   )
   comments = wtforms.TextAreaField(
     model.Court.comments._verbose_name,

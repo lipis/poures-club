@@ -74,6 +74,11 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
     model.Court.hard._verbose_name,
     [wtforms.validators.Optional()],
   )
+  fee = wtforms.RadioField(
+    model.Court.fee._verbose_name,
+    choices=[('', u'Δεν ξέρω'), ('free', u'Δωρεάν'), ('paid', u'Επί πληρωμή')],
+    default='',
+  )
   comments = wtforms.TextAreaField(
     model.Court.comments._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
