@@ -1,6 +1,5 @@
 # coding: utf-8
 
-from collections import defaultdict
 from datetime import date
 from datetime import timedelta
 import importlib
@@ -20,28 +19,6 @@ RECENT_MATCHES = 30
 
 MOVES_DAYS = 30
 
-
-def career_highs(history, active_days):
-  """Best ranking position each player ever had, like the live tennis
-  rankings' "CH": after every match day, rank the players who played in the
-  last active_days days by Elo. {player_key: (best_rank, first_date)}"""
-  days = defaultdict(dict)
-  for key, points in history.items():
-    for day, elo in points:
-      days[day][key] = elo
-  last_elo, last_played, best = {}, {}, {}
-  for day in sorted(days):
-    for key, elo in days[day].items():
-      last_elo[key] = elo
-      last_played[key] = day
-    today = date.fromisoformat(day)
-    active = [
-      k for k in last_elo
-      if (today - date.fromisoformat(last_played[k])).days < active_days]
-    for rank, key in enumerate(sorted(active, key=lambda k: -last_elo[k]), 1):
-      if key not in best or rank < best[key][0]:
-        best[key] = (rank, day)
-  return best
 
 
 def rank_moves(player_dbs, history):
@@ -85,16 +62,6 @@ def welcome():
   # control.progress is shadowed by its view function in the package.
   history = importlib.import_module('control.progress').elo_history()
   moves = rank_moves(ranked_player_dbs, history)
-  # Career high ranking (CH), keyed by username; today's rank counts too.
-  highs = career_highs(history, config.CONFIG_DB.days)
-  career_high = {}
-  for p in ranked_player_dbs:
-    best = highs.get(p.key)
-    current = p.rank if p.rank and p.rank < config.MAX_PLAYERS else None
-    if current and (not best or current <= best[0]):
-      career_high[p.username] = {'rank': current, 'now': True, 'new': not best or current < best[0]}
-    elif best:
-      career_high[p.username] = {'rank': best[0], 'now': False, 'new': False, 'date': best[1]}
 
   me_db = None
   user_db = auth.current_user_db()
@@ -112,7 +79,6 @@ def welcome():
     ranked_player_dbs=ranked_player_dbs,
     me_db=me_db,
     moves=moves,
-    career_high=career_high,
     days_seen=days_seen,
   )
 

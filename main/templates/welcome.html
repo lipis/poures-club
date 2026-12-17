@@ -15,9 +15,6 @@
             # if me_db.elo
               <span class="stat"><b>{{'%.0f' % me_db.elo}}</b> Elo</span>
             # endif
-            # if career_high.get(me_db.username)
-              <span class="stat"><b>#{{career_high[me_db.username].rank}}</b> career high</span>
-            # endif
             # if me_db.streak
               <span class="stat {{'win' if me_db.streak > 0 else 'loss'}}">
                 <b>{{me_db.streak|abs}}</b> {{_('σερί νίκες') if me_db.streak > 1 else _('νίκη') if me_db.streak == 1 else _('ήττα') if me_db.streak == -1 else _('σερί ήττες')}}
