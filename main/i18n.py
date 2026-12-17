@@ -269,4 +269,9 @@ EN = {
   'Από το μενού του browser επίλεξε': 'From the browser menu choose',
   'ή': 'or',
   'Προσθήκη στην αρχική οθόνη': 'Add to Home screen',
+
+  # Rules: line calls
+  'Αποφάσεις': 'Calls',
+  'Αποφάσεις στις γραμμές': 'Line calls',
+  'Χωρίς διαιτητή, με τίμιο παιχνίδι': 'No umpire, fair play',
 }

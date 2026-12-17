@@ -15,6 +15,7 @@
         <p>{{_('Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.')}}</p>
         <nav class="rules-toc">
           <a href="#court">🎾 {{_('Γήπεδο')}}</a>
+          <a href="#calls">📣 {{_('Αποφάσεις')}}</a>
           <a href="#record">📝 {{_('Καταγραφή')}}</a>
           <a href="#elo">📈 Elo</a>
           <a href="#perks">🎁 {{_('Δωράκια')}}</a>
@@ -61,9 +62,45 @@
 
       </section>
 
-      <section class="rules-section" id="record">
+      <section class="rules-section" id="calls">
         <div class="rules-head">
           <span class="rules-num">02</span>
+          <span class="rules-icon">📣</span>
+          <div>
+            <h2>{{_('Αποφάσεις στις γραμμές')}}</h2>
+            <p>{{_('Χωρίς διαιτητή, με τίμιο παιχνίδι')}}</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li>Each player calls the lines <strong>on their own side</strong> of the net, serve included. You don't call your opponent's side.</li>
+        <li>If you're not sure, the ball is <strong>in</strong>. The doubt always goes to your opponent.</li>
+        <li>A ball that touches any part of the line is <strong>in</strong>.</li>
+        <li>Call <strong>"out"</strong> or <strong>"fault"</strong> right away, loud enough for your opponent, with a raised finger. A late call means the ball was good.</li>
+        <li>Your opponent can ask "are you sure?", but your call stands. If you call a ball out and then realise it was in, the point goes to your opponent.</li>
+        <li>On <strong>clay</strong> the mark decides. You can ask your opponent to show you the mark on their side.</li>
+        <li>You call your own faults: touching the net, the ball hitting you, a double bounce or a carry.</li>
+        <li>The <strong>server</strong> says the score before every first serve. If you disagree, go back to the last score you both agree on.</li>
+        <li>A ball rolling onto the court or anything else that gets in the way by accident: call <strong>"let"</strong> straight away and replay the point.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li>Ο καθένας αποφασίζει για τις γραμμές <strong>στη δική του μεριά</strong> του φιλέ, και στο σερβίς. Για τη μεριά του αντιπάλου δεν αποφασίζεις εσύ.</li>
+        <li>Αν δεν είσαι σίγουρος, η μπάλα είναι <strong>μέσα</strong>. Η αμφιβολία είναι πάντα υπέρ του αντιπάλου.</li>
+        <li>Μπάλα που ακουμπάει έστω και λίγο τη γραμμή είναι <strong>μέσα</strong>.</li>
+        <li>Φωνάζεις <strong>«άουτ»</strong> ή <strong>«φάουλ»</strong> αμέσως, δυνατά για να ακούσει ο αντίπαλος, με το δάχτυλο ψηλά. Καθυστερημένη φωνή σημαίνει ότι η μπάλα ήταν καλή.</li>
+        <li>Ο αντίπαλος μπορεί να ρωτήσει «είσαι σίγουρος;», αλλά η απόφασή σου μένει. Αν φωνάξεις άουτ και μετά καταλάβεις ότι ήταν μέσα, ο πόντος πάει στον αντίπαλο.</li>
+        <li>Στο <strong>χώμα</strong> αποφασίζει το σημάδι. Μπορείς να ζητήσεις από τον αντίπαλο να σου δείξει το σημάδι στη μεριά του.</li>
+        <li>Τα δικά σου λάθη τα λες μόνος σου: άγγιγμα στο φιλέ, μπάλα που σε βρήκε, διπλή αναπήδηση ή «κουβάλημα».</li>
+        <li>Ο <strong>σερβέρ</strong> λέει το σκορ πριν από κάθε πρώτο σερβίς. Αν διαφωνείτε, γυρνάτε στο τελευταίο σκορ που συμφωνείτε και οι δύο.</li>
+        <li>Μπάλα που κυλάει στο γήπεδο ή οτιδήποτε άλλο ενοχλεί κατά λάθος: φωνάζεις <strong>«λετ»</strong> αμέσως και ο πόντος ξαναπαίζεται.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="record">
+        <div class="rules-head">
+          <span class="rules-num">03</span>
           <span class="rules-icon">📝</span>
           <div>
             <h2>{{_('Καταγραφή αγώνα')}}</h2>
@@ -88,7 +125,7 @@
 
       <section class="rules-section" id="elo">
         <div class="rules-head">
-          <span class="rules-num">03</span>
+          <span class="rules-num">04</span>
           <span class="rules-icon">📈</span>
           <div>
             <h2>{{_('Βαθμολογία')}}</h2>
@@ -147,7 +184,7 @@
 
       <section class="rules-section" id="perks">
         <div class="rules-head">
-          <span class="rules-num">04</span>
+          <span class="rules-num">05</span>
           <span class="rules-icon">🎁</span>
           <div>
             <h2>{{_('Δωράκια')}}</h2>
@@ -170,7 +207,7 @@
 
       <section class="rules-section" id="join">
         <div class="rules-head">
-          <span class="rules-num">05</span>
+          <span class="rules-num">06</span>
           <span class="rules-icon">👋</span>
           <div>
             <h2>{{_('Συμμετοχή')}}</h2>
