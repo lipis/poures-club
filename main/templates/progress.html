@@ -95,9 +95,9 @@ container-fluid
           # set elos = player.points|map(attribute=1)|list
           <tr>
             <td><a href="{{player.url}}">{{player.name}}</a> <small class="text-muted">{{player.full_name}}{{' · ' + _('ανενεργός') if not player.active}}</small></td>
-            <td class="text-right">{{'%.0f'|format(player.elo)}}</td>
-            <td class="text-right">{{'%.0f'|format(elos|max)}}</td>
-            <td class="text-right">{{'%.0f'|format(elos|min)}}</td>
+            <td class="text-right">{{player.elo|num}}</td>
+            <td class="text-right">{{(elos|max)|num}}</td>
+            <td class="text-right">{{(elos|min)|num}}</td>
             <td class="text-right">{{player.points|length}}</td>
           </tr>
         # endfor
@@ -110,6 +110,8 @@ container-fluid
 # block scripts
 <script>
 (function () {
+  // Numbers in the page language: 1.504 in Greek, 1,504 in English.
+  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
   var PLAYERS = {{players|tojson}};
   var TODAY = {{today|tojson}};
   var DAY = 86400000;
@@ -169,7 +171,7 @@ container-fluid
         chip.type = 'button';
         chip.className = 'chip' + (p.active ? '' : ' inactive') + (state.hidden[p.username] ? ' off' : '');
         chip.innerHTML = '<span class="swatch" style="background:' + p.color + '"></span>' + p.name;
-        chip.title = p.full_name + ' · ' + Math.round(p.elo);
+        chip.title = p.full_name + ' · ' + NUM.format(p.elo);
         chip.onclick = function () { state.hidden[p.username] = !state.hidden[p.username]; render(); };
         chip.onmouseenter = function () { state.highlight = p.username; applyHighlight(); };
         chip.onmouseleave = function () { state.highlight = null; applyHighlight(); };
@@ -209,7 +211,7 @@ container-fluid
     for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       el('line', {x1: margin.left, x2: margin.left + w, y1: y(v), y2: y(v)}, grid);
       var label = el('text', {x: margin.left - 8, y: y(v) + 4, 'text-anchor': 'end'}, grid);
-      label.textContent = Math.round(v);
+      label.textContent = NUM.format(v);
     }
     el('line', {'class': 'baseline', x1: margin.left, x2: margin.left + w, y1: margin.top + h, y2: margin.top + h}, svg);
 
@@ -257,7 +259,7 @@ container-fluid
     }
     labels.forEach(function (l) {
       var t = el('text', {'class': 'end-label' + (l.p.active ? '' : ' inactive'), x: l.x, y: l.y + 4, 'data-player': l.p.username}, svg);
-      t.textContent = l.p.name + ' ' + Math.round(eloAt(l.p, tMax));
+      t.textContent = l.p.name + ' ' + NUM.format(eloAt(l.p, tMax));
     });
 
     // Hover layer
@@ -298,7 +300,7 @@ container-fluid
     tooltip.innerHTML = '<div class="date">' + fmtDate(t) + '</div>' + rows.map(function (r) {
       var strong = r.p.username === state.highlight;
       return '<div class="row-item"' + (strong ? ' style="font-weight:600"' : '') + '><span class="name"><span class="dot" style="background:' + r.p.color + '"></span>' +
-        r.p.name + (played[r.p.username] ? ' 🎾' : '') + '</span><span>' + Math.round(r.v) + '</span></div>';
+        r.p.name + (played[r.p.username] ? ' 🎾' : '') + '</span><span>' + NUM.format(r.v) + '</span></div>';
     }).join('');
     tooltip.style.display = rows.length ? 'block' : 'none';
     var left = px + 16;

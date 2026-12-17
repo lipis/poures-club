@@ -1658,3 +1658,177 @@ textarea.form-control {
     background: linear-gradient(135deg, @oc-pink-1, @oc-pink-2);
   }
 }
+
+// Tournament days in the match list ------------------------------------------
+
+.match-date.tournament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, @oc-yellow-1, @oc-orange-0);
+  border: 1px solid @oc-yellow-3;
+  color: @oc-gray-9;
+  text-transform: none;
+  letter-spacing: 0;
+
+  .t-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, @oc-yellow-3, @oc-yellow-5);
+    font-size: 22px;
+  }
+  .t-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .t-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .t-meta {
+    color: @oc-gray-7;
+    font-size: 13px;
+    font-weight: 500;
+    b {
+      color: @oc-gray-9;
+    }
+  }
+}
+.welcome .match-list > .match-date.tournament:first-child {
+  margin-top: 0;
+}
+
+// My recent matches (homepage) -----------------------------------------------
+
+.home-mine {
+  .card-surface();
+  margin: 0 0 8px;
+  padding: 14px 20px 10px;
+
+  .home-mine-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 6px;
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .hint {
+      color: @ui-subtle;
+      font-size: 12px;
+    }
+  }
+  .home-mine-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    li + li {
+      border-top: 1px solid @ui-border;
+    }
+  }
+  .home-mine-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    color: @ui-text;
+    text-decoration: none;
+    &:hover .edit {
+      background: @ui-accent;
+      color: #fff;
+    }
+  }
+  .when {
+    flex: none;
+    width: 72px;
+    white-space: nowrap;
+    color: @ui-muted;
+    font-size: 13px;
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    .muted {
+      color: @ui-subtle;
+      font-weight: 400;
+    }
+  }
+  .sets {
+    flex: none;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    &.win {
+      color: @ui-win;
+    }
+    &.loss {
+      color: @ui-loss;
+    }
+    &.draw {
+      color: @ui-draw;
+    }
+  }
+  .edit {
+    flex: none;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: fade(@ui-accent, 10%);
+    color: @ui-accent;
+    font-size: 13px;
+    font-weight: 600;
+    .fa {
+      margin-right: 4px;
+    }
+  }
+
+  @media (max-width: @screen-xs-max) {
+    padding: 12px 14px 8px;
+    .home-mine-row {
+      gap: 10px;
+    }
+    .when {
+      width: auto;
+      font-size: 12px;
+    }
+    .edit .label-text {
+      display: none;
+    }
+  }
+}
+
+.match-card .match-edit {
+  display: inline-block;
+  margin-top: 6px;
+  color: @ui-accent;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  .fa {
+    margin-right: 3px;
+  }
+}
+
+.result-edit {
+  margin-left: 6px;
+  color: @ui-subtle;
+  &:hover {
+    color: @ui-accent;
+  }
+}
