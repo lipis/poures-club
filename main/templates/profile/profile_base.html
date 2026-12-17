@@ -11,7 +11,9 @@
 
   <div class="account-layout">
     <aside class="account-card" id="account-card">
-      <img class="account-card-avatar" src="{{user_db.avatar_url_size(256)}}" alt="">
+      <div class="account-card-photo" id="photo-box">
+        <img class="account-card-avatar" src="{{user_db.avatar_url_size(256)}}" alt="">
+      </div>
       <div class="account-card-text">
         <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname}}</strong>
         <span class="account-card-name" data-preview="name">{{user_db.name}}</span>
@@ -23,13 +25,14 @@
           <span><b>{{user_db.elo|num}}</b> Elo</span>
         </div>
       # endif
+      # set photo_box = '#photo-box'
+      # include 'bit/photo_form.html'
       <a class="btn btn-default btn-block account-card-public" href="{{url_for('player_profile', username=user_db.username)}}">
         <span class="fa fa-external-link"></span> {{_('Δημόσια σελίδα')}}
       </a>
-      # if not user_db.has_facebook()
+      # if not user_db.photo and not user_db.has_facebook()
         <p class="account-card-note">
-          {{_('Η φωτογραφία έρχεται από το Gravatar, με το email σου.')}}
-          <a href="https://gravatar.com" target="_blank" rel="noopener">{{_('Άλλαξέ τη')}} <span class="fa fa-angle-right"></span></a>
+          {{_('Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.')}}
         </p>
       # endif
     </aside>

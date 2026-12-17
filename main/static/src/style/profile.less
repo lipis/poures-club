@@ -37,11 +37,14 @@
   padding: 20px;
   text-align: center;
 
+  .account-card-photo {
+    margin: 0 auto 14px;
+    width: 112px;
+  }
   .account-card-avatar {
     display: block;
     width: 112px;
     height: 112px;
-    margin: 0 auto 14px;
     border-radius: 22px;
     background: @oc-gray-2;
     object-fit: cover;
@@ -92,8 +95,11 @@
       font-size: 18px;
     }
   }
-  .account-card-public {
+  .photo-actions {
     margin-top: 14px;
+  }
+  .account-card-public {
+    margin-top: 10px;
   }
   .account-card-note {
     margin: 12px 0 0;
@@ -115,16 +121,20 @@
     align-items: center;
     padding: 14px;
     text-align: left;
+    .account-card-photo {
+      width: 72px;
+      margin: 0;
+    }
     .account-card-avatar {
       width: 72px;
       height: 72px;
-      margin: 0;
       border-radius: 16px;
     }
     .account-card-nickname {
       font-size: 19px;
     }
     .account-card-stats,
+    .photo-actions,
     .account-card-public,
     .account-card-note {
       grid-column: ~"1 / -1";
@@ -134,6 +144,9 @@
     }
     .account-card-public {
       margin-top: 10px;
+    }
+    .photo-actions {
+      margin-top: 12px;
     }
     .account-card-note {
       margin-top: 10px;
@@ -310,5 +323,90 @@
   padding: 6px;
   .account-item-end {
     margin-left: auto;
+  }
+}
+
+// Photo upload: buttons, and a progress bar over the photo while it uploads.
+.photo-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  form {
+    margin: 0;
+  }
+  .photo-pick {
+    margin: 0;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    &:focus-within {
+      outline: 2px solid @oc-teal-5;
+      outline-offset: 2px;
+    }
+  }
+  .photo-remove {
+    color: @oc-gray-6;
+    &:hover,
+    &:focus {
+      color: @oc-red-7;
+    }
+  }
+}
+
+.account-card-photo,
+.admin-photo-box {
+  position: relative;
+}
+
+.admin-photo-box {
+  display: inline-block;
+}
+
+.admin-photo {
+  margin: 8px 0 24px;
+  .photo-actions {
+    justify-content: flex-start;
+  }
+}
+
+.photo-progress {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: flex-end;
+  padding: 10px;
+  border-radius: 22px;
+  background: fade(@oc-gray-9, 45%);
+  .is-uploading > & {
+    display: flex;
+  }
+  span {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: @oc-lime-4;
+    flex: none;
+    transition: width 0.2s;
+  }
+  b {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    margin-top: -10px;
+    color: @oc-white;
+    font-size: 15px;
+    text-align: center;
+  }
+  @media (max-width: @screen-xs-max) {
+    padding: 7px;
+    border-radius: 16px;
+    span {
+      height: 4px;
+    }
+    b {
+      font-size: 13px;
+    }
   }
 }

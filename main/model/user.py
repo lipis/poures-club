@@ -37,6 +37,9 @@ class User(model.Base):
   # first seen installed (control/pwa.py).
   app_hidden = ndb.DateProperty()
   app_installed = ndb.DateProperty()
+  # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
+  # changes with every upload, so its URL can be cached for good.
+  photo = ndb.IntegerProperty(default=0)
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -48,6 +51,11 @@ class User(model.Base):
     return None
 
   def avatar_url_size(self, size=None):
+    if self.photo and self.key:
+      return '/photo/%d/%d.jpg' % (self.key.id(), self.photo)
+    return self.fallback_avatar_url(size)
+
+  def fallback_avatar_url(self, size=None):
     facebook_id = self.has_facebook()
     if facebook_id:
       return 'https://graph.facebook.com/%(id)s/picture%(size)s' % {
@@ -62,6 +70,10 @@ class User(model.Base):
     }
 
   avatar_url = property(avatar_url_size)
+
+  @classmethod
+  def _post_delete_hook(cls, key, future):
+    ndb.Key('UserPhoto', key.id()).delete()
 
   @ndb.ComputedProperty
   def sets_total(self):

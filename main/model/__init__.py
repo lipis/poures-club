@@ -8,3 +8,4 @@ from .court import Court
 from .match import Match
 from .day import Day
 from .elo import Elo
+from .user_photo import UserPhoto

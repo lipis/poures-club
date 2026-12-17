@@ -1,0 +1,20 @@
+# set photo_db_form = photo_form()
+# set photo_user_arg = {} if user_db.key.id() == current_user.id else {'user_id': user_db.key.id()}
+<div class="photo-actions">
+  <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}">
+    {{photo_db_form.csrf_token}}
+    <input type="hidden" name="next" value="{{request.path}}">
+    <label class="btn btn-default btn-sm photo-pick">
+      <span class="fa fa-camera"></span>
+      <span data-photo-label>{{_('Άλλαξε φωτογραφία') if user_db.photo else _('Ανέβασε φωτογραφία')}}</span>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+    </label>
+  </form>
+  # if user_db.photo
+    <form method="POST" action="{{url_for('photo_remove', **photo_user_arg)}}">
+      {{photo_db_form.csrf_token}}
+      <input type="hidden" name="next" value="{{request.path}}">
+      <button type="submit" class="btn btn-link btn-sm photo-remove">{{_('Αφαίρεση')}}</button>
+    </form>
+  # endif
+</div>
