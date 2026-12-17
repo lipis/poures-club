@@ -48,6 +48,59 @@ After the first deploy of the Elo fixes, run the one-time **Elo
 recalibration** from Admin > Actions. Its status (Not run yet, Running, Done)
 is stored in the app Config and shown on the Admin and App Config pages.
 
+### Deploy from GitHub
+
+`.github/workflows/test.yml` runs the tests on every pull request.
+`.github/workflows/deploy.yml` deploys `main/` to App Engine. Run it from
+**Actions > Deploy > Run workflow**: by default the new version gets no
+traffic, so you can open its URL first and then promote it (tick **promote**,
+or use App Engine > Versions in the Cloud Console). To deploy and promote on
+every push to `main`, set the repository variable `DEPLOY_ON_PUSH` to `true`.
+
+One-time Google Cloud setup (keyless, Workload Identity Federation):
+
+    PROJECT_ID=poures-tour
+    REPO=lipis/poures-club
+    SA=github-deploy@$PROJECT_ID.iam.gserviceaccount.com
+
+    gcloud services enable iamcredentials.googleapis.com cloudbuild.googleapis.com \
+      artifactregistry.googleapis.com appengine.googleapis.com --project=$PROJECT_ID
+
+    gcloud iam service-accounts create github-deploy --project=$PROJECT_ID
+
+    for ROLE in appengine.appAdmin storage.admin cloudbuild.builds.editor \
+        artifactregistry.reader cloudscheduler.admin serviceusage.serviceUsageConsumer; do
+      gcloud projects add-iam-policy-binding $PROJECT_ID \
+        --member=serviceAccount:$SA --role=roles/$ROLE
+    done
+    gcloud iam service-accounts add-iam-policy-binding \
+      $PROJECT_ID@appspot.gserviceaccount.com --project=$PROJECT_ID \
+      --member=serviceAccount:$SA --role=roles/iam.serviceAccountUser
+
+    gcloud iam workload-identity-pools create github \
+      --project=$PROJECT_ID --location=global --display-name="GitHub Actions"
+    gcloud iam workload-identity-pools providers create-oidc poures-club \
+      --project=$PROJECT_ID --location=global --workload-identity-pool=github \
+      --issuer-uri=https://token.actions.githubusercontent.com \
+      --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+      --attribute-condition="assertion.repository == '$REPO'"
+
+    POOL=$(gcloud iam workload-identity-pools describe github \
+      --project=$PROJECT_ID --location=global --format="value(name)")
+    gcloud iam service-accounts add-iam-policy-binding $SA --project=$PROJECT_ID \
+      --role=roles/iam.workloadIdentityUser \
+      --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$REPO"
+
+    gcloud iam workload-identity-pools providers describe poures-club \
+      --project=$PROJECT_ID --location=global --workload-identity-pool=github \
+      --format="value(name)"
+
+Then in GitHub, Settings > Secrets and variables > Actions > Variables, add
+`GCP_WORKLOAD_IDENTITY_PROVIDER` (the last command's output) and
+`GCP_SERVICE_ACCOUNT` (`github-deploy@poures-tour.iam.gserviceaccount.com`).
+The job runs in the `production` environment, so you can add required
+reviewers there under Settings > Environments.
+
 ## Elo
 
 Matches are the source of truth. `Day` and `Elo` entities are rebuilt from
