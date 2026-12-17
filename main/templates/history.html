@@ -181,13 +181,6 @@
               </div>
 
               <ul class="events">
-                # if loop.first and launched
-                  <li class="event launch">
-                    <span class="e-date">{{launched|date_text('short')}}</span>
-                    <span class="e-icon">🌐</span>
-                    <span class="e-text">{{_('Ανοίγει το poures.club και ο πρώτος πίνακας βαθμολογίας.')}}</span>
-                  </li>
-                # endif
                 # for e in y.events
                   <li class="event {{e.kind}}">
                     <span class="e-date">{{e.date|date_text('short')}}</span>
@@ -222,6 +215,13 @@
                     # endif
                   </li>
                 # endfor
+                # if loop.last and launched
+                  <li class="event launch">
+                    <span class="e-date">{{launched|date_text('short')}}</span>
+                    <span class="e-icon">🌐</span>
+                    <span class="e-text">{{_('Ανοίγει το poures.club και ο πρώτος πίνακας βαθμολογίας.')}}</span>
+                  </li>
+                # endif
               </ul>
             </div>
           </li>

@@ -35,7 +35,7 @@ class HistoryTest(unittest.TestCase):
     self.assertEqual(totals['tournaments'], 1)
 
   def test_years(self):
-    y2021, y2022 = self.story['years']
+    y2022, y2021 = self.story['years']
     self.assertEqual(y2021['year'], 2021)
     self.assertFalse(y2021['current'])
     self.assertTrue(y2022['current'])
@@ -45,8 +45,10 @@ class HistoryTest(unittest.TestCase):
     self.assertEqual(y2022['upset']['value'], 55)
 
   def test_events(self):
-    kinds = [(e['kind'], e.get('player')) for e in self.story['years'][0]['events']]
-    self.assertEqual(kinds[0][0], 'first_day')
+    events = self.story['years'][1]['events']
+    kinds = [(e['kind'], e.get('player')) for e in events]
+    self.assertEqual([k for k, _ in kinds[-3:]], ['first_day', 'first_match', 'new_no1'])  # day one last
+    self.assertEqual(events[0]['date'], date(2021, 4, 1))
     self.assertIn(('first_match', None), kinds)
     self.assertIn(('debut', 'c'), kinds)
     self.assertIn(('debut', 'd'), kinds)
