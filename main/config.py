@@ -57,3 +57,7 @@ RECAPTCHA_LIMIT = 8
 SIGNIN_RETRY_LIMIT = 4
 TAG_SEPARATOR = ' '
 MAX_PLAYERS = 1000
+
+# Public address used for canonical links, Open Graph and the sitemap.
+CANONICAL_ROOT = 'https://poures.club'
+DEFAULT_DESCRIPTION = u'Βαθμολογία Elo, αγώνες και κανόνες του Poures Club, του τένις κλαμπ για φίλους.'

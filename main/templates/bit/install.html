@@ -1,0 +1,33 @@
+## Install the site as an app: one tap where the browser supports it
+## (Android, desktop Chrome/Edge), Share > Add to Home Screen steps on iPhone/iPad.
+<div class="install-sheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden>
+  <button type="button" class="install-close" data-install-close aria-label="Κλείσιμο">&times;</button>
+  <div class="install-head">
+    <img class="install-icon" src="/p/img/apple-touch-icon.png" alt="" width="56" height="56">
+    <div>
+      <div class="install-title" id="install-title">{{config.CONFIG_DB.brand_name}} στην οθόνη σου</div>
+      <div class="install-text">Βαθμολογία και αγώνες με ένα πάτημα, σε πλήρη οθόνη, σαν κανονική εφαρμογή.</div>
+    </div>
+  </div>
+
+  <div class="install-mode" data-install-mode="prompt">
+    <button type="button" class="install-btn" data-install-go>Εγκατάσταση</button>
+  </div>
+
+  <ol class="install-mode install-steps" data-install-mode="ios">
+    <li>
+      Πάτα <b>Κοινοποίηση</b>
+      <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
+      <span class="install-hint">στη γραμμή του browser</span>
+    </li>
+    <li>
+      Επίλεξε <b>Προσθήκη στην οθόνη Αφετηρίας</b>
+      <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+    </li>
+    <li>Πάτα <b>Προσθήκη</b> πάνω δεξιά</li>
+  </ol>
+
+  <div class="install-mode install-steps" data-install-mode="manual">
+    Από το μενού του browser επίλεξε <b>Εγκατάσταση εφαρμογής</b> ή <b>Προσθήκη στην αρχική οθόνη</b>.
+  </div>
+</div>
