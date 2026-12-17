@@ -53,6 +53,26 @@ def welcome():
   # Warm the context cache so the template's key.get() calls are cheap.
   ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
 
+  # Days with more than two players are a tournament: count the players and
+  # find who gained the most Elo that day.
+  day_info = {}
+  for m in match_dbs:
+    info = day_info.setdefault(m.date, {'gains': {}})
+    for key, diff in ((m.player1_key, m.elo1_diff), (m.player2_key, m.elo2_diff)):
+      info['gains'][key] = info['gains'].get(key, 0) + (diff or 0)
+  for info in day_info.values():
+    gains = info.pop('gains')
+    info['players'] = len(gains)
+    info['tournament'] = len(gains) > 2
+    if info['tournament']:
+      best = max(gains, key=gains.get)
+      info['winner'] = best.get()
+      info['gain'] = gains[best]
+      info['matches'] = 0
+  for m in match_dbs:
+    if day_info[m.date]['tournament']:
+      day_info[m.date]['matches'] += 1
+
   player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   ranked_player_dbs = []
   for player_db in player_dbs:
@@ -68,6 +88,8 @@ def welcome():
   if user_db and user_db.has_permission('player'):
     me_db = user_db
   days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
+  my_recent_dbs = importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
+  ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
   return flask.render_template(
     'welcome.html',
@@ -77,11 +99,13 @@ def welcome():
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
+    day_info=day_info,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
     me_db=me_db,
     moves=moves,
     days_seen=days_seen,
+    my_recent_dbs=my_recent_dbs,
   )
 
 

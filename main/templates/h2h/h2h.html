@@ -33,10 +33,10 @@
   <div class="vs">
     <div class="probability">
       <div class="value {{'win-bg' if player1_probability > player2_probability else 'loss-bg'}}" style="width: {{player1_probability}}%">
-        {{'%.1f' % player1_probability}}%
+        {{player1_probability|num(1)}}%
       </div>
       <div class="value {{'win-bg' if player1_probability < player2_probability else 'loss-bg'}}" style="width: {{player2_probability}}%">
-        {{'%.1f' % player2_probability}}%
+        {{player2_probability|num(1)}}%
       </div>
     </div>
     <div class="row">
@@ -121,45 +121,45 @@
   <div class="title">Elo points</div>
   <div class="row">
     <div class="col-xs-4 col-xs-offset-1 value">
-      {{'%.0f' % player1_db.elo}}
+      {{player1_db.elo|num}}
     </div>
     <div class="col-xs-2 diff {{'loss' if elo_diff > 0 else 'win'}}">
       # if elo_diff|abs > 2
-        {{'+' if elo_diff > 0 else ''}}{{'%.0f' % elo_diff}}
+        {{'+' if elo_diff > 0 else ''}}{{elo_diff|num}}
       # endif
     </div>
     <div class="col-xs-4 value">
-      {{'%.0f' % player2_db.elo}}
+      {{player2_db.elo|num}}
     </div>
   </div>
 
   <div class="title">Elo points in case of a win</div>
   <div class="row">
     <div class="col-xs-6 value">
-      {{'%.1f' % player1_elo_wins}}
+      {{player1_elo_wins|num(1)}}
     </div>
     <div class="col-xs-6 value">
-      {{'%.1f' % player2_elo_wins}}
+      {{player2_elo_wins|num(1)}}
     </div>
   </div>
 
   <div class="title">If <strong>{{player1_db.nickname}}</strong> wins the next set</div>
   <div class="row">
     <div class="col-xs-6 value small win">
-      {{'%.0f' % (player1_db.elo + player1_elo_wins)}}
+      {{(player1_db.elo + player1_elo_wins)|num}}
     </div>
     <div class="col-xs-6 value small loss">
-      {{'%.0f' % (player2_db.elo - player1_elo_wins)}}
+      {{(player2_db.elo - player1_elo_wins)|num}}
     </div>
   </div>
 
   <div class="title">If <strong>{{player2_db.nickname}}</strong> wins the next set</div>
   <div class="row">
     <div class="col-xs-6 value small loss">
-      {{'%.0f' % (player1_db.elo - player2_elo_wins)}}
+      {{(player1_db.elo - player2_elo_wins)|num}}
     </div>
     <div class="col-xs-6 value small win">
-      {{'%.0f' % (player2_db.elo + player2_elo_wins)}}
+      {{(player2_db.elo + player2_elo_wins)|num}}
     </div>
   </div>
 # endmacro

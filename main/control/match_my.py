@@ -3,6 +3,7 @@
 from google.appengine.ext import ndb
 from datetime import datetime
 from datetime import date
+from datetime import timedelta
 import flask
 import flask_wtf
 import wtforms
@@ -20,17 +21,65 @@ from main import app
 ###############################################################################
 # Helpers
 ###############################################################################
-def can_change_match(match_db):
-  """Admins can change any match. Players can change a match only if they
-  played in it or registered it, and only on the day it was played."""
-  user_db = auth.current_user_db()
+def edit_since():
+  """First day players can still fix their own matches: the last
+  CONFIG_DB.edit_days days, today included (1 = same day only)."""
+  return date.today() - timedelta(max(config.CONFIG_DB.edit_days or 0, 0) - 1)
+
+
+def is_recent(match_db, since=None):
+  """Played or logged within the edit window."""
+  since = since or edit_since()
+  if match_db.date and match_db.date >= since:
+    return True
+  return bool(match_db.created and match_db.created.date() >= since)
+
+
+def is_mine(match_db, user_key):
+  return user_key in (match_db.player1_key, match_db.player2_key, match_db.user_key)
+
+
+def can_change_match(match_db, user_db=None):
+  """Admins can change any match. Players can change a match they played in
+  or logged, if it was played or logged in the last CONFIG_DB.edit_days days."""
+  user_db = user_db or auth.current_user_db()
+  if not user_db or not user_db.key:
+    return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if user_db.admin:
     return True, None
-  if user_db.key not in (match_db.player1_key, match_db.player2_key, match_db.user_key):
+  if not user_db.has_permission('player') or not is_mine(match_db, user_db.key):
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
-  if match_db.date < date.today():
+  if config.CONFIG_DB.edit_days <= 0 or not is_recent(match_db):
     return False, _(u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
   return True, None
+
+
+def can_edit_match(match_db):
+  """For templates: show the edit button only where it will work."""
+  return can_change_match(match_db)[0]
+
+
+def my_recent_matches(user_db):
+  """Matches the player can still fix: played in or logged by them, and
+  played or logged in the edit window. Newest first."""
+  if not user_db or not user_db.key or config.CONFIG_DB.edit_days <= 0:
+    return []
+  since = edit_since()
+  me = user_db.key
+  by_date = model.Match.query(model.Match.date >= since).fetch()
+  by_created = model.Match.query(
+    model.Match.created >= datetime.combine(since, datetime.min.time())).fetch()
+  seen, match_dbs = set(), []
+  for match_db in by_date + by_created:
+    if match_db.key in seen or not is_mine(match_db, me):
+      continue
+    seen.add(match_db.key)
+    match_dbs.append(match_db)
+  match_dbs.sort(key=lambda m: (m.date, m.created or datetime.min), reverse=True)
+  return match_dbs
+
+
+app.jinja_env.globals.update(can_edit_match=can_edit_match)
 
 
 ###############################################################################

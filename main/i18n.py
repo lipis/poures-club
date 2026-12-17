@@ -63,6 +63,32 @@ def format_date(value, style='long'):
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
 
 
+SEPARATORS = {
+  # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English.
+  'el': ('.', ','),
+  'en': (',', '.'),
+}
+
+
+def format_number(value, decimals=0):
+  """Number in the current language: 1.504 / 21,4 in Greek, 1,504 / 21.4
+  in English. Rounds like '%.Nf' and never shows -0."""
+  if value is None or value == '':
+    return ''
+  text = '%.*f' % (decimals, value)
+  if float(text) == 0:
+    text = text.lstrip('-')
+  sign = '-' if text.startswith('-') else ''
+  whole, _, frac = text.lstrip('-').partition('.')
+  thousands, decimal = SEPARATORS[get_lang()]
+  groups = []
+  while len(whole) > 3:
+    groups.insert(0, whole[-3:])
+    whole = whole[:-3]
+  groups.insert(0, whole)
+  return sign + thousands.join(groups) + (decimal + frac if frac else '')
+
+
 EN = {
   # Navigation and menus
   'Βαθμολογία': 'Ranking',
@@ -107,6 +133,10 @@ EN = {
   'Αλλαγή θέσης': 'Position change',
   'Αλλαγή θέσης τις τελευταίες 30 μέρες': 'Position change in the last 30 days',
 
+  'Τουρνουά': 'Tournament',
+  '{n} παίχτες': '{n} players',
+  'Νικητής ημέρας': 'Winner of the day',
+
   # Matches
   'Επεξεργασία': 'Edit',
   'Χώμα': 'Clay',
@@ -140,6 +170,9 @@ EN = {
     'Only the players of a match can change it.',
   'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.':
     'This match is old. Ask an admin to change it.',
+  'Οι πρόσφατοι αγώνες σου': 'Your recent matches',
+  'Μπορείς να τους διορθώσεις μόνο σήμερα': 'You can fix them today only',
+  'Μπορείς να τους διορθώσεις για {days} μέρες': 'You can fix them for {days} days',
 
   # Player page
   'Κατάταξη': 'Rank',
