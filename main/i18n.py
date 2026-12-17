@@ -358,6 +358,12 @@ EN = {
   'Η πιο γεμάτη μέρα': 'Busiest day',
   'Η πιο γεμάτη χρονιά': 'Busiest year',
 
+  # Empty homepage
+  'Το No. 1 είναι ελεύθερο': 'No. 1 is up for grabs',
+  'Η βαθμολογία ξεκινάει με τον πρώτο αγώνα. Όποιος κερδίσει πρώτος, κάθεται πρώτος στον θρόνο.': 'The ranking starts with the first match. Win it and the throne is yours, for now.',
+  'Κανένας αγώνας ακόμα': 'No matches yet',
+  'Τα γήπεδα περιμένουν. Ο πρώτος αγώνας θα εμφανιστεί εδώ.': 'The courts are waiting. The first match will show up here.',
+
   # Footer
   'Παίζουμε για την πλάκα. Και για τη νίκη.': 'We play for fun. And for the win.',
   'φτιαγμένο με': 'made with',

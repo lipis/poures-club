@@ -104,7 +104,15 @@
           <a href="{{url_for('welcome', all=1)}}">{{_('Όλοι')}} <span class="fa fa-angle-right"></span></a>
         # endif
       </div>
-      # include 'matches.html'
+      # if match_dbs
+        # include 'matches.html'
+      # else
+        <div class="empty-state">
+          <span class="empty-state-icon">🎾</span>
+          <h3>{{_('Κανένας αγώνας ακόμα')}}</h3>
+          <p>{{_('Τα γήπεδα περιμένουν. Ο πρώτος αγώνας θα εμφανιστεί εδώ.')}}</p>
+        </div>
+      # endif
       # if has_more
         <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}">{{_('Δες όλους τους αγώνες')}}</a>
       # endif

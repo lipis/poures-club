@@ -2081,3 +2081,43 @@ textarea.form-control {
     height: 44px;
   }
 }
+
+// Empty states ---------------------------------------------------------------
+
+.empty-state {
+  .card-surface();
+  padding: 36px 24px;
+  text-align: center;
+  border-style: dashed;
+  border-color: @oc-gray-4;
+  background: @oc-white;
+  box-shadow: none;
+
+  .empty-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: @oc-lime-1;
+    font-size: 28px;
+  }
+  h3 {
+    margin: 0 0 6px;
+    color: @oc-gray-9;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  p {
+    max-width: 340px;
+    margin: 0 auto;
+    color: @oc-gray-6;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .btn {
+    margin-top: 16px;
+  }
+}
