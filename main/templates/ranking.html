@@ -1,12 +1,14 @@
-<div class="row">
-  <div class="col-md-6 col-md-offset-3 ranking">
+<div class="ranking">
     # if ranked_player_dbs
       <table class="table table-bordered ranking-table">
         <thead>
           <tr>
-            <th class="col-xs-1">No.</th>
-            <th class="col-xs-9">Όνομα</th>
-            <th class="col-xs-2">Elo</th>
+            <th class="col-rank">No.</th>
+            <th class="col-move" title="{{_('Αλλαγή θέσης τις τελευταίες 30 μέρες')}}"><span class="sr-only">{{_('Αλλαγή θέσης')}}</span></th>
+            <th class="col-name">{{_('Όνομα')}}</th>
+            <th class="col-streak">{{_('Σερί')}}</th>
+            <th class="col-gap hidden-xs">{{_('Διαφ.')}}</th>
+            <th class="col-elo">Elo</th>
           </tr>
         </thead>
         <tbody>
@@ -14,7 +16,7 @@
           # for player_db in ranked_player_dbs
             # if player_db.rank == config.MAX_PLAYERS
               <tr class="section">
-                <th colspan="3">Ανενεργοί</th>
+                <th colspan="6">{{_('Ανενεργοί')}}</th>
               </tr>
             # endif
 
@@ -27,13 +29,19 @@
                   <span class="rank-badge">&ndash;</span>
                 # endif
               </td>
-              <td class="name">
-                # if active and ns.last_elo != 0
-                  <div class="diff loss">
-                    {{'%.0f' % (player_db.elo - ns.last_elo)}}
-                  </div>
+              <td class="move">
+                # set move = moves.get(player_db.username) if active else none
+                # if move == 'new'
+                  <span class="move-new" title="{{_('Νέος')}}">●</span>
+                # elif move and move > 0
+                  <span class="move-up" title="{{_('Ανέβηκε {n}', n=move)}}"><span class="fa fa-caret-up"></span>{{move}}</span>
+                # elif move and move < 0
+                  <span class="move-down" title="{{_('Έπεσε {n}', n=move|abs)}}"><span class="fa fa-caret-down"></span>{{move|abs}}</span>
+                # elif active
+                  <span class="move-same">&ndash;</span>
                 # endif
-
+              </td>
+              <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   <img src="{{player_db.avatar_url_size(80)}}">
                   # if player_db.key == current_user.user_db.key
@@ -42,16 +50,19 @@
                     {{player_db.nickname}}
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
-                  # if player_db.streak > 1
-                    <span class="streak win">{{player_db.streak}} νίκες</span>
-                  # elif player_db.streak == 1
-                    <span class="streak win">{{player_db.streak}} νίκη</span>
-                  # elif player_db.streak == -1
-                    <span class="streak loss">{{player_db.streak|abs}} ήττα</span>
-                  # elif player_db.streak < -1
-                    <span class="streak loss">{{player_db.streak|abs}} ήττες</span>
-                  # endif
                 </a>
+              </td>
+              <td class="streak-cell">
+                # if player_db.streak
+                  <span class="streak {{'win' if player_db.streak > 0 else 'loss'}}" title="{{player_db.streak|abs}} {{plural(player_db.streak, 'νίκη', 'νίκες') if player_db.streak > 0 else plural(player_db.streak, 'ήττα', 'ήττες')}}">
+                    {{player_db.streak|abs}}{{_('Ν') if player_db.streak > 0 else _('Η')}}
+                  </span>
+                # endif
+              </td>
+              <td class="gap hidden-xs">
+                # if active and ns.last_elo != 0
+                  {{'%.0f' % (player_db.elo - ns.last_elo)}}
+                # endif
               </td>
               <td class="elo">
                 {{'%.0f' % player_db.elo}}
@@ -63,12 +74,11 @@
       </table>
     # else
       <h1 class="text-center">
-        Welcome to<br>
+        {{_('Καλώς ήρθες στο')}}<br>
         <strong>{{config.CONFIG_DB.brand_name}} Tennis</strong>
       </h1>
       <p class="lead text-center">
-        There are no matches yet to show the rankings.
+        {{_('Δεν υπάρχουν ακόμα αγώνες για βαθμολογία.')}}
       </p>
     # endif
   </div>
-</div>

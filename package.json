@@ -3,6 +3,7 @@
   "dependencies": {
     "bootstrap": "3.4.1",
     "bootswatch": "3.4.1",
+    "flag-icons": "7.8.0",
     "font-awesome": "4.7.0",
     "jquery": "3.5.1",
     "moment": "2.27.0"

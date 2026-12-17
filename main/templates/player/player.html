@@ -8,7 +8,7 @@
   </div>
   <div class="row">
     <div class="col-xs-3">
-      <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="Avatar of {{user_db.name}}">
+      <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="">
       # if user_db.phone and current_user.id > 0
         <p class="player-phone">
           <a href="tel:{{user_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
@@ -21,7 +21,7 @@
         <tbody>
           # if user_db.rank and user_db.rank < config.MAX_PLAYERS
             <tr>
-              <th class="col-xs-3">Κατάταξη</th>
+              <th class="col-xs-3">{{_('Κατάταξη')}}</th>
               <td class="col-xs-9">
                 No. <strong>{{user_db.rank}}</strong>
               </td>
@@ -40,36 +40,36 @@
 
           # if user_db.sets_total
             <tr class="win">
-              <th class="col-xs-3">Νικες (σετ)</th>
+              <th class="col-xs-3">{{_('Νικες (σετ)')}}</th>
               <td class="col-xs-9">{{user_db.sets_won}} ({{'%.1f' % (100 * user_db.sets_won / (user_db.sets_total))}}%)</td>
             </tr>
             <tr class="loss">
-              <th class="col-xs-3">Ήττες (σετ)</th>
+              <th class="col-xs-3">{{_('Ήττες (σετ)')}}</th>
               <td class="col-xs-9">{{user_db.sets_lost}}</td>
             </tr>
             # if user_db.streak
               <tr >
-                <th class="col-xs-3">Σερί ματς</th>
+                <th class="col-xs-3">{{_('Σερί ματς')}}</th>
                 <td class="col-xs-9 {{'win' if user_db.streak > 0 else 'loss'}}">
                   {{user_db.streak| abs}}
                   # if user_db.streak > 1
-                    νίκες
+                    {{_('νίκες')}}
                   # elif user_db.streak == 1
-                    νίκη
+                    {{_('νίκη')}}
                   # elif user_db.streak == -1
-                    ήττα
+                    {{_('ήττα')}}
                   # else
-                    ήττες
+                    {{_('ήττες')}}
                   # endif
                 </td>
               </tr>
             # endif
             <tr>
-              <th class="col-xs-3">Τελ. μάτς</th>
+              <th class="col-xs-3">{{_('Τελ. μάτς')}}</th>
               <td class="col-xs-9">
-                {{user_db.seen.strftime('%d %b, %Y') if user_db.seen else '—'}}
+                {{user_db.seen|date_text if user_db.seen else '—'}}
                 # if days_seen > 2
-                  <small class="text-muted">({{days_seen}} ημέρες πριν)</small>
+                  <small class="text-muted">{{_('({days} ημέρες πριν)', days=days_seen)}}</small>
                 # endif
               </td>
             </tr>
@@ -80,39 +80,73 @@
   </div>
 
 
+  # if badges or my_stats
+    <section class="badges-card">
+      <h2>{{_('Διακρίσεις')}}</h2>
+      # if my_stats
+        <div class="badge-stats">
+          <div><b>{{my_stats.matches}}</b><span>{{_('Αγώνες')}}</span></div>
+          <div><b><span class="win">{{my_stats.wins}}</span>·<span class="draw">{{my_stats.draws}}</span>·<span class="loss">{{my_stats.losses}}</span></b><span>{{_('Ν·Ι·Η')}}</span></div>
+          <div><b>{{my_stats.best_win_streak}}</b><span>{{_('Καλύτερο σερί')}}</span></div>
+          <div><b>{{'%.0f' % my_stats.peak_elo}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
+          # if my_stats.rival
+            <a class="badge-stat-link" href="{{url_for('h2h', username1=user_db.username, username2=my_stats.rival.username)}}" title="{{user_db.nickname}} vs {{my_stats.rival.nickname}}">
+              <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="fa fa-angle-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
+            </a>
+          # endif
+        </div>
+      # endif
+      # if badges
+        <div class="badge-grid">
+          # for badge in badges
+            <div class="badge-tile tier-{{badge.tier}}">
+              <span class="badge-icon">{{badge.icon}}</span>
+              <span class="badge-text">
+                <span class="badge-title">{{badge.title}}</span>
+                <span class="badge-detail">{{badge.detail}}</span>
+              </span>
+            </div>
+          # endfor
+        </div>
+      # else
+        <p class="text-muted">{{_('Καμία διάκριση ακόμα. Ώρα για τένις!')}}</p>
+      # endif
+    </section>
+  # endif
+
   # if recent_players
     <section class="recent-chart" id="recent-chart">
       <div class="recent-head">
         <div>
-          <h2>Πρόσφατη πορεία</h2>
-          <p>Το Elo του {{user_db.nickname or user_db.name}} δίπλα στους πιο κοντινούς στη βαθμολογία.</p>
+          <h2>{{_('Πρόσφατη πορεία')}}</h2>
+          <p>{{_('Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.', name=user_db.nickname or user_db.name)}}</p>
         </div>
-        <div class="btn-group btn-group-sm recent-ranges" role="group" aria-label="Περίοδος">
-          <button type="button" class="btn btn-default active" data-range="0">Τελ. 15 μέρες</button>
-          <button type="button" class="btn btn-default" data-range="182">6 μήνες</button>
-          <button type="button" class="btn btn-default" data-range="365">1 χρόνος</button>
+        <div class="btn-group btn-group-sm recent-ranges" role="group" aria-label="{{_('Περίοδος')}}">
+          <button type="button" class="btn btn-default active" data-range="0">{{_('Τελ. 15 μέρες')}}</button>
+          <button type="button" class="btn btn-default" data-range="182">{{_('6 μήνες')}}</button>
+          <button type="button" class="btn btn-default" data-range="365">{{_('1 χρόνος')}}</button>
         </div>
       </div>
       <div class="recent-legend" id="recent-legend"></div>
       <div class="recent-plot" id="recent-plot">
-        <svg id="recent-svg" role="img" aria-label="Πρόσφατη πορεία Elo"></svg>
+        <svg id="recent-svg" role="img" aria-label="{{_('Πρόσφατη πορεία')}}"></svg>
         <div class="recent-tip" id="recent-tip"></div>
       </div>
     </section>
   # endif
 
   # if match_dbs
-    <h2>Αποτελέσματα</h2>
+    <h2>{{_('Αποτελέσματα')}}</h2>
 
     <table class="table table-bordered table-hover results">
       <thead>
         <tr>
-          <th class="col-xs-1 hidden-xs">Αποτέλεσμα</th>
-          <th class="col-xs-1">Σκορ</th>
+          <th class="col-xs-1 hidden-xs">{{_('Αποτέλεσμα')}}</th>
+          <th class="col-xs-1">{{_('Σκορ')}}</th>
           <th class="col-xs-1">Elo</th>
-          <th class="col-xs-4">Αντίπαλος</th>
-          <th class="col-xs-1">Ημερομηνία</th>
-          <th class="col-xs-1 hidden-xs">Επιφάνεια</th>
+          <th class="col-xs-4">{{_('Αντίπαλος')}}</th>
+          <th class="col-xs-1">{{_('Ημερομηνία')}}</th>
+          <th class="col-xs-1 hidden-xs">{{_('Επιφάνεια')}}</th>
           <th class="col-xs-1">H2H</th>
         </tr>
       </thead>
@@ -121,7 +155,7 @@
           # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
-          # set result_gr = 'Νίκη' if result == 'win' else 'Ήττα' if result == 'loss' else 'Ισοαπαλία'
+          # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
           <tr class="row-link" data-href="{{url_for('player_profile', username=player_db.username)}}">
             <td class="{{result}}-bg text-center hidden-xs">{{result_gr}}</td>
             <td class="score {{result}}-bg">
@@ -142,9 +176,9 @@
               <img src="{{player_db.avatar_url_size(80)}}">
               {{player_db.nickname}}
             </td>
-            <td class="text-center text-nowrap">{{match_db.date.strftime('%d %b %y')}}</td>
-            <td class="{{match_db.surface}} text-center hidden-xs">{{match_db.surface.title()}}</td>
-            <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">View</a></td>
+            <td class="text-center text-nowrap">{{match_db.date|date_text('short')}}</td>
+            <td class="{{match_db.surface}} text-center hidden-xs">{{_('Χώμα') if match_db.surface == 'clay' else _('Σκληρό')}}</td>
+            <td class="text-center not-link"><a href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">{{_('Δες')}}</a></td>
           </tr>
         # endfor
       </tbody>
@@ -161,7 +195,7 @@
   var TODAY = Date.parse({{today|tojson}});
   var DAY = 86400000, NS = 'http://www.w3.org/2000/svg';
   var COLORS = ['#98a2b3', '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
-  var MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
+  var MONTHS = {{months_short()|tojson}};
   var svg = document.getElementById('recent-svg'), plot = document.getElementById('recent-plot');
   var tip = document.getElementById('recent-tip'), legend = document.getElementById('recent-legend');
   var range = 0;

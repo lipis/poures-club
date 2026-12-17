@@ -18,3 +18,4 @@ from .day import *
 from .elo import *
 from .progress import *
 from .og import *
+from .lang import *

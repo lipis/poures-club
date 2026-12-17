@@ -106,6 +106,40 @@ class AppTest(unittest.TestCase):
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_greek_by_default_and_english_on_request(self):
+    self.assertIn('Κανόνες', self.client.get('/rules/').get_data(as_text=True))
+    response = self.client.get('/lang/en/?next=/rules/')
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/rules/'))
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('lang="en"', page)
+    self.assertIn('On court', page)
+    self.client.get('/lang/el/')
+    self.assertIn('lang="el"', self.client.get('/').get_data(as_text=True))
+    # Never redirect off-site.
+    response = self.client.get('/lang/en/?next=https://example.com/x')
+    self.assertNotIn('example.com', response.headers['Location'])
+
+  def test_ranking_shows_recent_moves(self):
+    from datetime import timedelta
+    import importlib
+    welcome = importlib.import_module('control.welcome')
+    old = date.today() - timedelta(60)
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=old)
+    self.submit(self.alice, self.alice, self.carol, 2, 0, day=old)
+    # Recently Carol beats both and climbs to No. 1.
+    self.submit(self.carol, self.carol, self.alice, 3, 0)
+    self.submit(self.carol, self.carol, self.bob, 3, 0)
+    players = self.model.User.query(self.model.User.permissions == 'player').order(self.model.User.rank).fetch()
+    players = [p for p in players if p.elo > 0]
+    history = importlib.import_module('control.progress').elo_history()
+    moves = welcome.rank_moves(players, history)
+    self.assertGreater(moves['carol'], 0)
+    self.assertLess(moves['alice'], 0)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('move-up', page)
+    self.assertIn('move-down', page)
+
   def test_every_simple_get_route_works(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     match_db = self.model.Match.query().get()
