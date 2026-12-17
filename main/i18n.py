@@ -359,6 +359,7 @@ EN = {
   'Η πιο γεμάτη χρονιά': 'Busiest year',
 
   # Footer
+  'Παίζουμε για την πλάκα. Και για τη νίκη.': 'We play for fun. And for the win.',
   'φτιαγμένο με': 'made with',
   'αγάπη': 'love',
   'από': 'by',
