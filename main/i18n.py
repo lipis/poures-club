@@ -432,8 +432,6 @@ EN = {
   'Αντιγραφή συνδέσμου': 'Copy link',
   'Έτοιμο! Θα το βρεις στην αρχική οθόνη σου.': "Done! You'll find it on your home screen.",
   'Όλοι οι τρόποι εγκατάστασης': 'All the ways to install',
-  'Ανανέωση': 'Reload',
-  'Υπάρχει νέα έκδοση του {brand}.': 'A new version of {brand} is ready.',
   'Το {brand} εγκαταστάθηκε 🎾': '{brand} is installed 🎾',
   'Εφαρμογή': 'App',
   'Βαθμολογία Elo, αγώνες και κανόνες του Poures Club.': 'Elo ranking, matches and rules of Poures Club.',

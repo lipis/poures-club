@@ -9,7 +9,9 @@
 // - Only signed-in players get the prompts (header button, sheet). Closing the sheet is
 //   saved on their account (POST /app/state/) and the prompts come back after 30 days;
 //   once the app is installed or opened as an app, they stop for good.
-// - When a new version is deployed, the open page offers "Reload".
+// - New versions apply on their own, with no prompt: the next page load is the new
+//   version, and an app left open in the background reloads when it comes back,
+//   unless the player has started filling in a form.
 // Nothing install-related shows inside the installed app.
 window.initInstall = () => {
   const nav = window.navigator;
@@ -28,50 +30,63 @@ window.initInstall = () => {
   let installed = standalone;
 
   // Toast ---------------------------------------------------------------------
-  const showToast = (text, action) => {
+  const showToast = (text) => {
     if (!toast) return;
     toast.querySelector('[data-toast-text]').textContent = text;
-    const button = toast.querySelector('[data-toast-action]');
-    button.hidden = !action;
-    button.onclick = action || null;
     toast.hidden = false;
     window.requestAnimationFrame(() => toast.classList.add('open'));
-    if (!action) {
-      window.setTimeout(() => {
-        toast.classList.remove('open');
-        window.setTimeout(() => { toast.hidden = true; }, 250);
-      }, 4000);
-    }
+    window.setTimeout(() => {
+      toast.classList.remove('open');
+      window.setTimeout(() => { toast.hidden = true; }, 250);
+    }, 4000);
   };
 
   // Service worker and updates -----------------------------------------------
+  // A new worker takes over by itself (sw.js). Links and the next app launch load
+  // the new version anyway; here we only catch the page that stays open: when it
+  // comes back to the screen after an update, reload it, unless the player has
+  // typed or picked something in a form on it (e.g. logging a match).
   if ('serviceWorker' in nav) {
-    const offerReload = (worker) => {
-      showToast(strings.update, () => worker.postMessage('skip-waiting'));
+    let controlled = !!nav.serviceWorker.controller;
+    let updated = false;
+    let editing = false;
+    // Typing, picking or tapping anything inside a form (the match form uses buttons).
+    const touched = (event) => {
+      if (event.target && event.target.closest && event.target.closest('form')) editing = true;
     };
-    let reloading = false;
+    ['input', 'change', 'click'].forEach((type) => document.addEventListener(type, touched, true));
+    document.addEventListener('submit', () => { editing = false; }, true);
+    let returnedAt = 0;
+    const reloadIfIdle = () => {
+      if (!editing) window.location.reload();
+    };
     nav.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
+      // The first install also claims the page: that is not an update.
+      if (!controlled) {
+        controlled = true;
+        return;
+      }
+      updated = true;
+      // The update was found just as the app came back: nobody has used it yet.
+      if (Date.now() - returnedAt < 10000) reloadIfIdle();
     });
-    window.addEventListener('load', () => {
+    const register = () => {
       nav.serviceWorker.register('/sw.js').then((registration) => {
-        // Only offer a reload when a previous version was running this page.
-        if (registration.waiting && nav.serviceWorker.controller) offerReload(registration.waiting);
-        registration.addEventListener('updatefound', () => {
-          const worker = registration.installing;
-          if (!worker) return;
-          worker.addEventListener('statechange', () => {
-            if (worker.state === 'installed' && nav.serviceWorker.controller) offerReload(worker);
-          });
-        });
         // Installed apps stay open for days: look for a new version when they come back.
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') registration.update().catch(() => {});
+          if (document.visibilityState !== 'visible') return;
+          if (updated) {
+            reloadIfIdle();
+            return;
+          }
+          returnedAt = Date.now();
+          registration.update().catch(() => {});
         });
       }).catch(() => {});
-    });
+    };
+    // Register after the page has loaded (this may run after 'load' already fired).
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
   }
 
   // Install --------------------------------------------------------------------
