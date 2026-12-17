@@ -429,7 +429,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(parse(''))
     self.assertIsNone(parse('hello'))
 
-  def test_courts_page_directions_and_match_counts(self):
+  def test_courts_page_directions(self):
     self.login(self.admin)
     response = self.client.post('/courts/add/', data={
       'name': 'Pylaia Tennis',
@@ -448,7 +448,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(court_db.location, ndb.GeoPt(40.5872, 22.9881))
     self.assertEqual(court_db.booking_url, 'https://book.example.com/pylaia')
     self.assertEqual(court_db.hard, 0)
-    self.assertEqual(court_db.only_surface, 'clay')
     self.assertEqual(court_db.tel, '2310123456')
 
     # Bad coordinates are an error, not a silent drop.
@@ -462,33 +461,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('https://www.google.com/maps/dir/?api=1&amp;destination=40.5872,22.9881', page)
     self.assertIn('tel:2310123456', page)
     self.assertIn('https://book.example.com/pylaia', page)
-    self.assertIn('court-stats-empty', page)
-
-    self.login(self.alice)
-    response = self.client.post('/submit/', data={
-      'date': date.today().isoformat(),
-      'player1_key': self.alice.key.urlsafe(),
-      'player2_key': self.bob.key.urlsafe(),
-      'court_key': court_db.key.urlsafe(),
-      'surface': 'clay',
-      'player1_sets': 2,
-      'player2_sets': 1,
-      'comments': '',
-    })
-    self.assertEqual(response.status_code, 302)
-    self.run_tasks()
-    self.assertEqual(self.model.Match.query().get().court_key, court_db.key)
-    # The next match starts from the same court.
-    form = self.client.get('/submit/').get_data(as_text=True)
-    self.assertIn('value="%s" data-surface="clay" checked' % court_db.key.urlsafe().decode(), form)
-
-    page = self.client.get('/courts/').get_data(as_text=True)
-    self.assertNotIn('court-stats-empty', page)
-    self.assertIn('<b>1</b><span>αγώνας</span>', page)
     self.client.get('/lang/en/')
     page = self.client.get('/courts/').get_data(as_text=True)
     self.assertIn('Directions', page)
-    self.assertIn('<b>1</b><span>match</span>', page)
 
 
 if __name__ == '__main__':

@@ -275,17 +275,10 @@ EN = {
   'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.': 'The courts where {brand} plays: directions, phones and surfaces.',
   'γήπεδο': 'court',
   'γήπεδα': 'courts',
-  'αγώνας': 'match',
-  'παίχτης': 'player',
-  'εδώ': 'here',
   'Κοντινότερα': 'Nearest',
   'Δες το στον χάρτη': 'See it on the map',
-  'δικοί σου': 'yours',
-  'τελευταίος': 'last',
-  'Δεν έχει καταγραφεί αγώνας εδώ ακόμα.': 'No match logged here yet.',
   'Οδηγίες': 'Directions',
   'Κράτηση': 'Book',
-  'Άλλο': 'Other',
 
   # Rules page (headings; the rule texts have their own English version)
   'Στο γήπεδο': 'On court',

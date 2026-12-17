@@ -11,9 +11,6 @@
         # if court_dbs
           <p class="courts-lead">
             {{court_dbs|length}} {{plural(court_dbs|length, 'γήπεδο', 'γήπεδα')}}
-            # if total_matches
-              · {{total_matches|num}} {{plural(total_matches, 'αγώνας', 'αγώνες')}} {{_('εδώ')}}
-            # endif
           </p>
         # endif
       </div>
@@ -32,7 +29,6 @@
     # if court_dbs
       <div class="courts-grid" data-courts>
         # for court_db in court_dbs
-          # set s = stats[court_db.key.id()]
           <article class="court-card"
             # if court_db.location
               data-lat="{{court_db.location.lat}}" data-lng="{{court_db.location.lon}}"
@@ -64,20 +60,6 @@
 
             # if court_db.comments
               <p class="court-comment">{{court_db.comments}}</p>
-            # endif
-
-            # if s.matches
-              <div class="court-stats">
-                <div><b>{{s.matches|num}}</b><span>{{plural(s.matches, 'αγώνας', 'αγώνες')}}</span></div>
-                # if current_user.id > 0
-                  <div><b>{{s.mine|num}}</b><span>{{_('δικοί σου')}}</span></div>
-                # else
-                  <div><b>{{s.players|num}}</b><span>{{plural(s.players, 'παίχτης', 'παίχτες')}}</span></div>
-                # endif
-                <div><b>{{s.last|date_text('short')}}</b><span>{{_('τελευταίος')}}</span></div>
-              </div>
-            # else
-              <p class="court-stats-empty">{{_('Δεν έχει καταγραφεί αγώνας εδώ ακόμα.')}}</p>
             # endif
 
             <div class="court-actions">

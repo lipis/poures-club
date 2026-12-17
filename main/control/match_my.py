@@ -105,11 +105,6 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     choices=[(c, c.title()) for c in model.Match.surface._choices],
   )
-  court_key = wtforms.SelectField(
-    model.Match.court_key._verbose_name,
-    [wtforms.validators.Optional()],
-    choices=[],
-  )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=9)],
@@ -156,7 +151,6 @@ def match_submit(match_id=0):
     if last_dbs:
       last_db = last_dbs[0]
       match_db.surface = last_db.surface
-      match_db.court_key = last_db.court_key
       match_db.player2_key = last_db.player2_key if last_db.player1_key == me else last_db.player1_key
 
   form = MatchUpdateForm(obj=match_db)
@@ -178,12 +172,9 @@ def match_submit(match_id=0):
   } for u in user_dbs]
   form.player1_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   form.player2_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
-  court_dbs, _cursor = model.Court.get_dbs(limit=-1, order='name')
-  form.court_key.choices = [('', '')] + [(c.key.urlsafe().decode(), c.name) for c in court_dbs]
   if flask.request.method == 'GET' and not form.errors:
     form.player1_key.data = match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
     form.player2_key.data = match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
-    form.court_key.data = match_db.court_key.urlsafe().decode() if match_db.court_key else ''
 
   if form.validate_on_submit():
     form.player1_sets.data = form.player1_sets.data or 0
@@ -197,7 +188,6 @@ def match_submit(match_id=0):
     if not form.errors:
       form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
       form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
-      form.court_key.data = ndb.Key(urlsafe=form.court_key.data) if form.court_key.data else None
       form.populate_obj(match_db)
       match_db.put()
       task.task_calculate_day(match_db.date, old_date)
@@ -214,7 +204,6 @@ def match_submit(match_id=0):
     form=form,
     match_db=match_db,
     player_choices=player_choices,
-    court_dbs=court_dbs,
     today=date.today(),
   )
 

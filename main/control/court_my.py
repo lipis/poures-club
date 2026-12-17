@@ -17,28 +17,12 @@ from main import app
 @app.route('/courts/')
 def courts():
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
-  me = auth.current_user_key()
-  stats = {}
-  total = 0
-  for court_db in court_dbs:
-    match_dbs = model.Match.query(model.Match.court_key == court_db.key).fetch()
-    total += len(match_dbs)
-    stats[court_db.key.id()] = {
-      'matches': len(match_dbs),
-      'mine': sum(1 for m in match_dbs if me and me in (m.player1_key, m.player2_key)),
-      'last': max([m.date for m in match_dbs]) if match_dbs else None,
-      'players': len({k for m in match_dbs for k in (m.player1_key, m.player2_key)}),
-    }
-  # Where we play most first, then by name.
-  court_dbs = sorted(court_dbs, key=lambda c: (-stats[c.key.id()]['matches'], c.name.lower()))
   return flask.render_template(
     'courts.html',
     title=u'Γήπεδα',
     description=i18n.gettext(u'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.', brand=config.CONFIG_DB.brand_name),
     html_class='court',
     court_dbs=court_dbs,
-    stats=stats,
-    total_matches=total,
   )
 
 

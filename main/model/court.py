@@ -69,12 +69,6 @@ class Court(model.Base):
     return [(s, getattr(self, s)) for s in SURFACES if getattr(self, s)]
 
   @property
-  def only_surface(self):
-    """The surface when all the courts here are one kind, for the match form."""
-    surfaces = self.surfaces
-    return surfaces[0][0] if len(surfaces) == 1 else None
-
-  @property
   def tel(self):
     return re.sub(r'[^\d+]', '', self.phone or '')
 

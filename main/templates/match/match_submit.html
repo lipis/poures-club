@@ -85,25 +85,6 @@
             # endfor
           </div>
 
-          # if court_dbs
-            <div class="log-step">
-              <div class="log-label">{{_('Γήπεδο')}}</div>
-              <div class="log-court">
-                # for court_db in court_dbs
-                  # set value = court_db.key.urlsafe().decode()
-                  <label class="seg">
-                    <input type="radio" name="court_key" value="{{value}}" data-surface="{{court_db.only_surface or ''}}" {{'checked' if form.court_key.data == value}}>
-                    <span>{{court_db.name}}</span>
-                  </label>
-                # endfor
-                <label class="seg">
-                  <input type="radio" name="court_key" value="" {{'checked' if not form.court_key.data}}>
-                  <span>{{_('Άλλο')}}</span>
-                </label>
-              </div>
-            </div>
-          # endif
-
           <div class="log-step">
             <div class="log-label">{{_('Επιφάνεια')}}</div>
             <div class="log-surface">
@@ -215,13 +196,6 @@
       : {{_('Διάλεξε δύο παίχτες')|tojson}};
     form.querySelector('button[type=submit]').disabled = !ok;
   }
-  // A court with one kind of surface picks that surface.
-  form.querySelectorAll('input[name=court_key]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      var surface = r.checked && form.querySelector('input[name=surface][value="' + r.getAttribute('data-surface') + '"]');
-      if (surface) surface.checked = true;
-    });
-  });
   form.addEventListener('change', update);
   form.addEventListener('input', update);
   update();

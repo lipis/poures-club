@@ -1,5 +1,5 @@
-// Courts page: one card per court with its surfaces, how much we play
-// there, and big buttons for directions, calling and booking.
+// Courts page: one card per court with its surfaces, notes and big
+// buttons for directions, calling and booking.
 
 .court-delete {
   margin-top: 32px;
@@ -181,41 +181,6 @@
     color: @oc-gray-7;
     font-size: 14px;
     line-height: 1.5;
-  }
-
-  .court-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-radius: 10px;
-    background: @oc-gray-0;
-    div {
-      display: flex;
-      flex-direction: column;
-      padding: 10px 12px;
-      & + div {
-        border-left: 1px solid @oc-gray-2;
-      }
-    }
-    b {
-      font-size: 18px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-      white-space: nowrap;
-    }
-    span {
-      color: @oc-gray-6;
-      font-size: 12px;
-    }
-  }
-
-  .court-stats-empty {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: @oc-gray-0;
-    color: @oc-gray-6;
-    font-size: 13px;
   }
 
   .court-actions {
