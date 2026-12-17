@@ -155,32 +155,6 @@
           <a class="btn btn-link btn-sm" href="{{url_for('admin_config')}}#edit_days">Change</a>
         </div>
       </section>
-
-      <section class="admin-card">
-        <header>
-          <h2>New users</h2>
-          <a href="{{url_for('user_list', order='-created')}}">All users <span class="fa fa-angle-right"></span></a>
-        </header>
-        <ul class="admin-users">
-          # for user_db in recent_user_dbs
-            <li>
-              <a href="{{url_for('user_update', user_id=user_db.key.id())}}">
-                <img src="{{user_db.avatar_url_size(64)}}" alt="" width="32" height="32">
-                <span class="name">{{user_db.name}}</span>
-                # if user_db.admin
-                  <span class="admin-pill">admin</span>
-                # endif
-                # if user_db.has_permission('player')
-                  <span class="admin-pill ok">player</span>
-                # else
-                  <span class="admin-pill warn" title="Not in the ranking until you give the player permission">no player</span>
-                # endif
-                <small class="text-muted">{{user_db.created.strftime('%d %b %Y')}}</small>
-              </a>
-            </li>
-          # endfor
-        </ul>
-      </section>
     </div>
   </div>
 
@@ -193,7 +167,6 @@
     {{admin_link('Days', 'calendar', url_for('admin_day_list'), '%d days' % stats.days)}}
     {{admin_link('Elo', 'line-chart', url_for('admin_elo_list'), 'Per-day ratings')}}
     {{admin_link('Courts', 'map-marker', url_for('admin_court_list'), '%d courts' % stats.courts)}}
-    {{admin_link('Test', 'sliders', url_for('admin_test'), 'UI components')}}
   </div>
 
   <h2 class="admin-section">Google Cloud <small>{{config.APPLICATION_ID}}</small></h2>
