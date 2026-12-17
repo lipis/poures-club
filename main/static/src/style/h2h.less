@@ -667,7 +667,7 @@
 
   .h2h-tape-row {
     display: grid;
-    grid-template-columns: 1fr minmax(140px, auto) 1fr;
+    grid-template-columns: minmax(64px, auto) 1fr minmax(64px, auto);
     align-items: center;
     gap: 12px;
     padding: 11px 18px;
@@ -714,6 +714,10 @@
     }
     small {
       font-size: 12px;
+      white-space: nowrap;
+    }
+    b {
+      white-space: nowrap;
     }
     &.h2h-right {
       align-items: flex-end;
@@ -740,10 +744,18 @@
   }
 
   .h2h-tape-label {
-    color: @ui-muted;
+    color: @ui-text;
     font-size: 13px;
     font-weight: 600;
     text-align: center;
+    small {
+      display: block;
+      margin-top: 2px;
+      color: @ui-muted;
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.3;
+    }
   }
 
   .h2h-years {
@@ -846,7 +858,7 @@
       }
     }
     .h2h-tape-row {
-      grid-template-columns: 1fr minmax(96px, auto) 1fr;
+      grid-template-columns: minmax(56px, auto) 1fr minmax(56px, auto);
       gap: 8px;
       padding: 10px 12px;
     }
@@ -858,6 +870,9 @@
     }
     .h2h-tape-label {
       font-size: 12px;
+      small {
+        font-size: 10px;
+      }
     }
     .h2h-years {
       grid-template-columns: 1fr 1fr;
