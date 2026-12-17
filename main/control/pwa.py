@@ -5,8 +5,11 @@ The manifest, the service worker, the iPhone launch screens and the install
 dialog's screenshot are all served by the app, so a deploy is all it takes.
 """
 
+from datetime import date
+
 import flask
 
+import auth
 import config
 import i18n
 import model
@@ -15,6 +18,41 @@ import og_image
 from main import app
 
 _ = i18n.gettext
+
+APP_HIDE_DAYS = 30
+
+
+def install_state():
+  """Who sees the install prompts. Only signed-in players who haven't installed
+  the app; after they close the prompt it stays away for APP_HIDE_DAYS."""
+  if not auth.is_logged_in():
+    return {'show': False, 'auto': False}
+  user_db = auth.current_user_db()
+  if not user_db or user_db.app_installed:
+    return {'show': False, 'auto': False}
+  hidden = user_db.app_hidden
+  return {'show': True, 'auto': not hidden or (date.today() - hidden).days >= APP_HIDE_DAYS}
+
+
+app.jinja_env.globals['install_state'] = install_state
+
+
+@app.route('/app/state/', methods=['POST'])
+@auth.login_required
+def pwa_install_state():
+  """The page reports {"state": "hidden"} when the player closes the prompt and
+  {"state": "installed"} once the app is installed or opened as an app."""
+  data = flask.request.get_json(silent=True) or {}
+  state = data.get('state')
+  if state not in ('hidden', 'installed'):
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  if state == 'hidden':
+    user_db.app_hidden = date.today()
+  elif not user_db.app_installed:
+    user_db.app_installed = date.today()
+  user_db.put()
+  return flask.jsonify({'state': state})
 
 
 def brand():
