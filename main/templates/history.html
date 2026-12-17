@@ -1,0 +1,294 @@
+# extends 'base.html'
+
+# macro who(key, avatar=true)
+  # set p = players.get(key)
+  # if p
+    <a class="h-player" href="{{url_for('player_profile', username=p.username)}}">
+      # if avatar
+        <img class="avatar" src="{{p.avatar_url_size(40)}}" alt="">
+      # endif
+      {{p.nickname or p.name}}</a>
+  # else
+    <span class="h-player">?</span>
+  # endif
+# endmacro
+
+# macro score(s)
+  <span class="h-score">{{s[0]}}&ndash;{{s[1]}}</span>
+# endmacro
+
+# block content
+  # set totals = story.totals
+  # set records = story.records
+  <div class="row history-page">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="history-hero">
+        <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
+        <h1>{{_('Η ιστορία μας')}}</h1>
+        <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2001. Το τένις είναι το πιο καινούριο μας club.')}}</p>
+        <nav class="history-toc">
+          <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
+          <a href="#founders">{{_('Οι ιδρυτές')}}</a>
+          <a href="#clubs">{{_('Τα club μας')}}</a>
+          <a href="#tennis">🎾 {{_('Τένις')}}</a>
+          <a href="#records">{{_('Ρεκόρ')}}</a>
+        </nav>
+      </header>
+
+      <section class="story-card" id="start">
+        <h2>🖥️ {{_('Πώς ξεκίνησαν όλα')}}</h2>
+        <p>{{_('Θεσσαλονίκη, 2001. Όλα ξεκίνησαν μέσα σε ένα internet café, την εποχή που η Blizzard έβγαζε το Warcraft III.')}}</p>
+        <p class="muted">{{_('Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.')}}</p>
+      </section>
+
+      <section class="story-card{{' pending' if not founders}}" id="founders">
+        <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
+        # if founders
+          <div class="founders">
+            # for name, username in founders
+              # set p = players_by_username.get(username) if username else none
+              # if p
+                <a class="founder" href="{{url_for('player_profile', username=p.username)}}">
+                  <img class="avatar" src="{{p.avatar_url_size(80)}}" alt="">
+                  <span>{{name}}</span>
+                </a>
+              # else
+                <span class="founder"><span class="founder-initial">{{name[:1]}}</span><span>{{name}}</span></span>
+              # endif
+            # endfor
+          </div>
+        # else
+          <p class="soon">{{_('Η ιστορία τους έρχεται σύντομα.')}}</p>
+        # endif
+      </section>
+
+      <section class="story-card" id="clubs">
+        <h2>🎲 {{_('Τα club μας')}}</h2>
+        <div class="clubs">
+          # for icon, name, detail, url in clubs
+            # if url
+              <a class="club active" href="{{url}}">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail)}}</span>
+              </a>
+            # else
+              <div class="club pending">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
+              </div>
+            # endif
+          # endfor
+        </div>
+      </section>
+
+      <section class="tennis-intro" id="tennis">
+        <h2>🎾 {{_('Τένις')}}</h2>
+        <p>{{_('Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.')}}</p>
+        <div class="history-totals">
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
+          <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+        </div>
+        <nav class="year-toc">
+          # for y in story.years
+            <a href="#y{{y.year}}">{{y.year}}</a>
+          # endfor
+        </nav>
+      </section>
+
+      <ol class="timeline">
+        # for y in story.years
+          <li class="year-block{{' current' if y.current}}" id="y{{y.year}}">
+            <div class="year-label">{{y.year}}</div>
+            <div class="year-card">
+              <div class="year-head">
+                <h2>
+                  # if y.current
+                    {{_('Το {year} μέχρι σήμερα', year=y.year)}}
+                  # else
+                    {{_('Η χρονιά του {year}', year=y.year)}}
+                  # endif
+                </h2>
+                <div class="year-stats">
+                  <span><b>{{y.matches|num}}</b> {{_('αγώνες')}}</span>
+                  <span><b>{{y.sets|num}}</b> {{_('σετ')}}</span>
+                  <span><b>{{y.days|num}}</b> {{_('μέρες')}}</span>
+                  # if y.tournaments
+                    <span><b>{{y.tournaments|num}}</b> {{_('τουρνουά')}}</span>
+                  # endif
+                  <span><b>{{y.players|num}}</b> {{_('παίχτες')}}</span>
+                </div>
+              </div>
+
+              # if y.podium
+                <div class="podium">
+                  # for place in y.podium
+                    <div class="podium-place place-{{loop.index}}">
+                      <span class="podium-medal">{{['🏆', '🥈', '🥉'][loop.index0]}}</span>
+                      {{who(place.player)}}
+                      <span class="podium-elo">{{place.elo|num}}</span>
+                    </div>
+                  # endfor
+                </div>
+                <div class="podium-note">
+                  {{_('Βαθμολογία στο τέλος της χρονιάς') if not y.current else _('Βαθμολογία μέχρι σήμερα')}}
+                </div>
+              # endif
+
+              <div class="highlights">
+                # if y.streak and y.streak.value > 1
+                  <div class="highlight">
+                    <span class="h-icon">🔥</span>
+                    <span class="h-title">{{_('Μεγαλύτερο σερί')}}</span>
+                    <span class="h-body">{{who(y.streak.player, false)}} · {{_('{n} νίκες στη σειρά', n=y.streak.value)}}</span>
+                  </div>
+                # endif
+                # if y.upset
+                  <div class="highlight">
+                    <span class="h-icon">🗡️</span>
+                    <span class="h-title">{{_('Η μεγαλύτερη έκπληξη')}}</span>
+                    <span class="h-body">{{who(y.upset.winner, false)}} {{score(y.upset.score)}} {{who(y.upset.loser, false)}} · {{_('{n} Elo κάτω', n=y.upset.value|num)}}</span>
+                    <span class="h-date">{{y.upset.date|date_text}}</span>
+                  </div>
+                # endif
+                # if y.longest and y.longest.value > 2
+                  <div class="highlight">
+                    <span class="h-icon">⏱️</span>
+                    <span class="h-title">{{_('Ο μεγαλύτερος αγώνας')}}</span>
+                    <span class="h-body">{{who(y.longest.winner, false)}} {{score(y.longest.score)}} {{who(y.longest.loser, false)}}</span>
+                    <span class="h-date">{{y.longest.date|date_text}}</span>
+                  </div>
+                # endif
+                # if y.best_day
+                  <div class="highlight">
+                    <span class="h-icon">🚀</span>
+                    <span class="h-title">{{_('Η καλύτερη μέρα')}}</span>
+                    <span class="h-body">{{who(y.best_day.player, false)}} · +{{y.best_day.value|num(1)}} Elo</span>
+                    <span class="h-date">{{y.best_day.date|date_text}}</span>
+                  </div>
+                # endif
+                # if y.most_matches
+                  <div class="highlight">
+                    <span class="h-icon">🏃</span>
+                    <span class="h-title">{{_('Οι περισσότεροι αγώνες')}}</span>
+                    <span class="h-body">{{who(y.most_matches, false)}} · {{_('{n} αγώνες', n=y.most_matches_value)}}</span>
+                  </div>
+                # endif
+              </div>
+
+              <ul class="events">
+                # if loop.first and launched
+                  <li class="event launch">
+                    <span class="e-date">{{launched|date_text('short')}}</span>
+                    <span class="e-icon">🌐</span>
+                    <span class="e-text">{{_('Ανοίγει το poures.club και ο πρώτος πίνακας βαθμολογίας.')}}</span>
+                  </li>
+                # endif
+                # for e in y.events
+                  <li class="event {{e.kind}}">
+                    <span class="e-date">{{e.date|date_text('short')}}</span>
+                    # if e.kind == 'first_day'
+                      <span class="e-icon">🎾</span>
+                      <span class="e-text">{{_('Η πρώτη μέρα με βαθμολογία')}}:
+                        # for p in e.players
+                          {{who(p, false)|trim}}{{',' if not loop.last}}
+                        # endfor
+                      </span>
+                    # elif e.kind == 'first_match'
+                      <span class="e-icon">1️⃣</span>
+                      <span class="e-text">{{_('Ο πρώτος αγώνας')}}: {{who(e.winner, false)}} {{score(e.score)}} {{who(e.loser, false)}}</span>
+                    # elif e.kind == 'debut'
+                      <span class="e-icon">👋</span>
+                      <span class="e-text">{{_('Πρώτος αγώνας για')}} {{who(e.player, false)}}</span>
+                    # elif e.kind == 'milestone'
+                      <span class="e-icon">🎉</span>
+                      <span class="e-text">{{_('Ο αγώνας No. {n} του club', n=e.value|num)}}: {{who(e.players[0], false)}} &ndash; {{who(e.players[1], false)}}</span>
+                    # elif e.kind == 'tournament'
+                      <span class="e-icon">🏆</span>
+                      <span class="e-text">{{_('Τουρνουά')}} · {{_('{n} παίχτες', n=e.players)}} · {{_('{n} αγώνες', n=e.matches)}} · {{_('Νικητής ημέρας')}}: {{who(e.winner, false)}} +{{e.gain|num(1)}}</span>
+                    # elif e.kind == 'new_no1'
+                      <span class="e-icon">👑</span>
+                      <span class="e-text">
+                        # if e.previous
+                          {{who(e.player, false)}} {{_('περνάει τον')}} {{who(e.previous, false)}} {{_('και γίνεται No. 1')}}
+                        # else
+                          {{who(e.player, false)}} {{_('είναι το πρώτο No. 1')}}
+                        # endif
+                      </span>
+                    # endif
+                  </li>
+                # endfor
+              </ul>
+            </div>
+          </li>
+        # endfor
+      </ol>
+
+      <section class="records-card" id="records">
+        <h2>📜 {{_('Ρεκόρ όλων των εποχών')}}</h2>
+        <div class="highlights">
+          # if records.rivalry
+            # set r = records.rivalry
+            <div class="highlight">
+              <span class="h-icon">⚔️</span>
+              <span class="h-title">{{_('Η μεγαλύτερη κόντρα')}}</span>
+              <span class="h-body">{{who(r.players[0], false)}} {{r.wins[0]}}&ndash;{{r.wins[1]}} {{who(r.players[1], false)}} · {{_('{n} αγώνες', n=r.value|num)}}</span>
+              # set p1 = players.get(r.players[0])
+              # set p2 = players.get(r.players[1])
+              # if p1 and p2
+                <a class="h-date" href="{{url_for('h2h', username1=p1.username, username2=p2.username)}}">{{_('Όλοι οι αγώνες')}} →</a>
+              # endif
+            </div>
+          # endif
+          # if no1_days
+            <div class="highlight">
+              <span class="h-icon">👑</span>
+              <span class="h-title">{{_('Μέρες στο No. 1')}}</span>
+              <span class="h-body">
+                # for key, days in no1_days
+                  {{who(key, false)}} {{days|num}}{{',' if not loop.last}}
+                # endfor
+              </span>
+            </div>
+          # endif
+          # if records.busiest_day
+            <div class="highlight">
+              <span class="h-icon">📅</span>
+              <span class="h-title">{{_('Η πιο γεμάτη μέρα')}}</span>
+              <span class="h-body">{{_('{n} αγώνες', n=records.busiest_day.value)}} · {{_('{n} παίχτες', n=records.busiest_day.players)}}</span>
+              <span class="h-date">{{records.busiest_day.date|date_text}}</span>
+            </div>
+          # endif
+          # if records.busiest_year
+            # set busy = story.years | selectattr('year', 'equalto', records.busiest_year) | first
+            <div class="highlight">
+              <span class="h-icon">📈</span>
+              <span class="h-title">{{_('Η πιο γεμάτη χρονιά')}}</span>
+              <span class="h-body">{{records.busiest_year}} · {{_('{n} αγώνες', n=busy.matches|num)}}</span>
+            </div>
+          # endif
+          # if records.longest
+            <div class="highlight">
+              <span class="h-icon">⏱️</span>
+              <span class="h-title">{{_('Ο μεγαλύτερος αγώνας')}}</span>
+              <span class="h-body">{{who(records.longest.winner, false)}} {{score(records.longest.score)}} {{who(records.longest.loser, false)}}</span>
+              <span class="h-date">{{records.longest.date|date_text}}</span>
+            </div>
+          # endif
+          # if records.upset
+            <div class="highlight">
+              <span class="h-icon">🗡️</span>
+              <span class="h-title">{{_('Η μεγαλύτερη έκπληξη')}}</span>
+              <span class="h-body">{{who(records.upset.winner, false)}} {{score(records.upset.score)}} {{who(records.upset.loser, false)}} · {{_('{n} Elo κάτω', n=records.upset.value|num)}}</span>
+              <span class="h-date">{{records.upset.date|date_text}}</span>
+            </div>
+          # endif
+        </div>
+      </section>
+    </div>
+  </div>
+# endblock
