@@ -1,0 +1,73 @@
+name: Deploy
+
+# Deploys main/ to App Engine (project poures-tour).
+# - Run it by hand from the Actions tab ("Run workflow"). By default the new
+#   version gets no traffic, so you can check it first and promote it in the
+#   Cloud Console (App Engine > Versions) or by re-running with promote ticked.
+# - Set the repository variable DEPLOY_ON_PUSH to "true" to also deploy and
+#   promote on every push to main.
+# One-time Google Cloud setup: see "Deploy from GitHub" in README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Send all traffic to the new version
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ON_PUSH == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+
+      - name: Install
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Build assets
+        run: yarn gulp build
+
+      - name: Python tests
+        run: python run.py -t
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy to App Engine
+        id: deploy
+        uses: google-github-actions/deploy-appengine@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID || 'poures-tour' }}
+          working_directory: main
+          deliverables: app.yaml cron.yaml index.yaml
+          promote: ${{ github.event_name == 'push' || inputs.promote }}
+
+      - name: Show version
+        run: |
+          echo "Deployed ${{ steps.deploy.outputs.version_url }}" >> "$GITHUB_STEP_SUMMARY"
+          curl -sSf -o /dev/null -w "Status %{http_code}\n" "${{ steps.deploy.outputs.version_url }}"
