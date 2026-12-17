@@ -299,6 +299,8 @@ EN = {
   'Σύντομα': 'Coming soon',
   'Τα club μας': 'Our clubs',
   'Πόκερ': 'Poker',
+  'Μαραθώνιος': 'Marathon',
+  'Ποδήλατο': 'Cycling',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
@@ -334,4 +336,26 @@ EN = {
 
   # Footer
   'φτιαγμένο από': 'made by',
+
+  # Install as an app
+  'Εγκατάσταση εφαρμογής': 'Install the app',
+  '{brand} στην οθόνη σου': '{brand} on your home screen',
+  'Βαθμολογία και αγώνες με ένα πάτημα, σε πλήρη οθόνη, σαν κανονική εφαρμογή.': 'Rankings and matches in one tap, full screen, like a regular app.',
+  'Εγκατάσταση': 'Install',
+  'Κλείσιμο': 'Close',
+  'Πάτα': 'Tap',
+  'Κοινοποίηση': 'Share',
+  'στη γραμμή του browser': 'in the browser toolbar',
+  'Επίλεξε': 'Choose',
+  'Προσθήκη στην οθόνη Αφετηρίας': 'Add to Home Screen',
+  'Προσθήκη': 'Add',
+  'πάνω δεξιά': 'at the top right',
+  'Από το μενού του browser επίλεξε': 'From the browser menu choose',
+  'ή': 'or',
+  'Προσθήκη στην αρχική οθόνη': 'Add to Home screen',
+
+  # Rules: line calls
+  'Αποφάσεις': 'Calls',
+  'Αποφάσεις στις γραμμές': 'Line calls',
+  'Χωρίς διαιτητή, με τίμιο παιχνίδι': 'No umpire, fair play',
 }

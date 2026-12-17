@@ -147,8 +147,8 @@ def create_app():
   return SharedDataMiddleware(LocalAppEngine(app.wsgi_app), {
     '/p': os.path.join(MAIN, 'static'),
     '/favicon.ico': os.path.join(MAIN, 'static', 'img', 'favicon.ico'),
-    '/robots.txt': os.path.join(MAIN, 'static', 'robots.txt'),
     '/manifest.json': os.path.join(MAIN, 'static', 'manifest.json'),
+    '/sw.js': os.path.join(MAIN, 'static', 'sw.js'),
   })
 
 

@@ -23,6 +23,14 @@ from i18n import gettext as _
 from main import app
 
 
+def player_description(user_db):
+  brand = config.CONFIG_DB.brand_name
+  if user_db.elo <= 0:
+    return u'%s στο %s.' % (user_db.name, brand)
+  return u'%s στο %s: θέση #%d, Elo %d, σετ %d-%d.' % (
+    user_db.name, brand, user_db.rank, round(user_db.elo), user_db.sets_won, user_db.sets_lost)
+
+
 ###############################################################################
 # Achievements
 ###############################################################################
@@ -108,6 +116,8 @@ def player_profile(username):
     'player/player.html',
     title=user_db.name,
     html_class='player-view',
+    description=player_description(user_db),
+    og_image=flask.url_for('og_player', username=username, v=int(user_db.elo) + user_db.sets_won + user_db.sets_lost),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,

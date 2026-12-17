@@ -305,5 +305,30 @@ class AppTest(unittest.TestCase):
     self.assertIn(b'Done', self.client.get('/admin/').data)
 
 
+  # Sharing, SEO and the app -------------------------------------------------
+  def test_share_images_and_meta(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    match_db = self.model.Match.query().get()
+    for url in ['/og/home.png', '/og/page/rules.png', '/og/page/default.png', '/og/player/alice.png',
+                '/og/h2h/alice/bob.png', '/og/match/%d.png' % match_db.key.id()]:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 200, url)
+      self.assertEqual(response.content_type, 'image/png', url)
+      self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+    self.assertEqual(self.client.get('/og/player/nobody.png').status_code, 404)
+    self.assertEqual(self.client.get('/og/page/nope.png').status_code, 404)
+
+    html = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('<link rel="canonical" href="http://localhost/alice/">', html)
+    self.assertIn('/og/player/alice.png?v=', html)
+    self.assertIn('twitter:card', html)
+    self.assertIn('/og/page/rules.png', self.client.get('/rules/').get_data(as_text=True))
+
+    sitemap = self.client.get('/sitemap.xml').get_data(as_text=True)
+    self.assertIn('http://localhost/alice/', sitemap)
+    self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
+
+
 if __name__ == '__main__':
   unittest.main()

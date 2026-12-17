@@ -43,6 +43,7 @@ def match_view(match_id):
     'match/match_view.html',
     html_class='match-view',
     title=match_db.surface,
+    og_image=flask.url_for('og_match', match_id=match_id, v=int(match_db.modified.strftime('%Y%m%d%H%M%S')) if match_db.modified else 0),
     match_db=match_db,
     api_url=flask.url_for('api.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''),
   )
