@@ -1,0 +1,446 @@
+// History page: a hero with the club totals, then one card per year on a
+// vertical timeline, and the all-time records at the end.
+
+.history-page {
+  padding-bottom: 32px;
+
+  .history-hero {
+    position: relative;
+    overflow: hidden;
+    margin: 12px 0 28px;
+    padding: 40px 32px 26px;
+    border-radius: 22px;
+    color: @oc-white;
+    background: radial-gradient(circle at 88% 18%, fade(@oc-lime-3, 55%) 0, fade(@oc-lime-3, 55%) 34px, transparent 35px),
+      linear-gradient(135deg, @oc-teal-8 0%, @oc-gray-9 100%);
+
+    h1 {
+      margin: 6px 0 10px;
+      color: @oc-white;
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    p {
+      max-width: 520px;
+      margin: 0 0 20px;
+      color: fade(@oc-white, 82%);
+      font-size: 17px;
+      line-height: 1.5;
+    }
+  }
+
+  .history-kicker {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: @oc-lime-3;
+    color: @oc-gray-9;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .history-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-bottom: 20px;
+    div {
+      display: flex;
+      flex-direction: column;
+    }
+    b {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    span {
+      color: fade(@oc-white, 75%);
+      font-size: 13px;
+    }
+  }
+
+  .history-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    a {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: fade(@oc-white, 14%);
+      color: @oc-white;
+      font-size: 14px;
+      font-weight: 600;
+      &:hover,
+      &:focus {
+        background: @oc-white;
+        color: @oc-gray-9;
+        text-decoration: none;
+      }
+    }
+  }
+
+  .story-card {
+    margin-bottom: 18px;
+    scroll-margin-top: 70px;
+    &.pending {
+      padding-top: 14px;
+      padding-bottom: 12px;
+      opacity: 0.55;
+      border-style: dashed;
+      box-shadow: none;
+      h2 {
+        margin-bottom: 2px;
+        font-size: 18px;
+      }
+      .soon {
+        margin: 0;
+        color: @oc-gray-6;
+        font-size: 14px;
+      }
+    }
+  }
+  .founders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .founder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 12px;
+    background: @oc-gray-0;
+    border: 1px solid @oc-gray-2;
+    color: @oc-gray-9;
+    font-weight: 700;
+    .avatar,
+    .founder-initial {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+    .founder-initial {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: @oc-lime-3;
+    }
+  }
+  .clubs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+  .club {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: @oc-gray-0;
+    border: 1px solid @oc-gray-2;
+    &.active {
+      background: @oc-lime-0;
+      border-color: @oc-lime-4;
+      color: @oc-gray-9;
+      box-shadow: 0 6px 16px -8px fade(@oc-teal-9, 35%);
+      &:hover,
+      &:focus {
+        border-color: @oc-teal-6;
+        text-decoration: none;
+      }
+    }
+    &.pending {
+      padding: 8px 12px;
+      opacity: 0.5;
+      border-style: dashed;
+      .club-icon {
+        font-size: 20px;
+        filter: grayscale(1);
+      }
+      .club-name {
+        font-size: 14px;
+      }
+      .club-detail {
+        font-size: 12px;
+      }
+    }
+  }
+  .club-icon {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+  .club-name {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .club-detail {
+    color: @oc-gray-6;
+    font-size: 13px;
+  }
+
+  .tennis-intro {
+    margin: 30px 0 22px;
+    padding: 24px 26px 20px;
+    border-radius: 20px;
+    color: @oc-white;
+    background: linear-gradient(135deg, @oc-teal-7 0%, @oc-teal-9 100%);
+    scroll-margin-top: 70px;
+    h2 {
+      margin: 0 0 6px;
+      color: @oc-white;
+      text-align: left;
+      font-size: 30px;
+      font-weight: 900;
+    }
+    p {
+      margin: 0 0 16px;
+      color: fade(@oc-white, 82%);
+      font-size: 16px;
+    }
+  }
+  .year-toc {
+    .history-toc;
+  }
+
+  // Timeline: a line down the left with the year on it.
+  .timeline {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 76px;
+    list-style: none;
+    &:before {
+      content: '';
+      position: absolute;
+      left: 31px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: @oc-gray-3;
+    }
+  }
+
+  .year-block {
+    position: relative;
+    margin-bottom: 22px;
+    scroll-margin-top: 70px;
+  }
+
+  .year-label {
+    position: absolute;
+    left: -76px;
+    top: 16px;
+    width: 64px;
+    padding: 4px 0;
+    border-radius: 999px;
+    background: @oc-teal-8;
+    color: @oc-white;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .founding .year-label {
+    background: @oc-lime-3;
+    color: @oc-gray-9;
+  }
+  .current .year-label {
+    background: @oc-yellow-4;
+    color: @oc-gray-9;
+  }
+
+  .year-card,
+  .story-card,
+  .records-card {
+    padding: 20px 22px 16px;
+    background: @oc-white;
+    border: 1px solid @oc-gray-2;
+    border-radius: 18px;
+    box-shadow: 0 1px 3px fade(@oc-gray-9, 6%);
+    h2 {
+      margin: 0 0 8px;
+      text-align: left;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .muted {
+      color: @oc-gray-6;
+    }
+  }
+  .records-card {
+    margin-top: 8px;
+    scroll-margin-top: 70px;
+  }
+
+  .year-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    color: @oc-gray-6;
+    font-size: 14px;
+    b {
+      color: @oc-gray-9;
+    }
+  }
+
+  .h-player {
+    font-weight: 700;
+    white-space: nowrap;
+    .avatar {
+      width: 24px;
+      height: 24px;
+      margin-right: 4px;
+      border-radius: 6px;
+      vertical-align: -6px;
+    }
+  }
+  .h-score {
+    font-weight: 700;
+    color: @oc-gray-7;
+    white-space: nowrap;
+  }
+
+  .podium {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+  }
+  .podium-place {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 12px;
+    background: @oc-gray-0;
+    border: 1px solid @oc-gray-2;
+    &.place-1 {
+      background: @oc-yellow-0;
+      border-color: @oc-yellow-3;
+    }
+  }
+  .podium-medal {
+    font-size: 20px;
+  }
+  .podium-elo {
+    color: @oc-gray-6;
+    font-size: 13px;
+  }
+  .podium-note {
+    margin-bottom: 12px;
+    color: @oc-gray-5;
+    font-size: 12px;
+  }
+
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .highlight {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    column-gap: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: @oc-gray-0;
+    font-size: 14px;
+    .h-icon {
+      grid-row: span 3;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+    .h-title {
+      color: @oc-gray-6;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .h-date {
+      color: @oc-gray-5;
+      font-size: 12px;
+    }
+  }
+
+  .events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid @oc-gray-2;
+  }
+  .event {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid @oc-gray-1;
+    font-size: 14px;
+    &:last-child {
+      border-bottom: 0;
+    }
+    .e-date {
+      flex: none;
+      width: 78px;
+      color: @oc-gray-6;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .e-icon {
+      flex: none;
+      width: 22px;
+      text-align: center;
+    }
+    &.new_no1,
+    &.first_match,
+    &.first_day,
+    &.launch,
+    &.milestone {
+      font-weight: 600;
+    }
+    &.tournament {
+      color: @oc-gray-7;
+    }
+  }
+
+  @media (max-width: @screen-xs-max) {
+    .history-hero {
+      padding: 28px 20px 20px;
+      background: linear-gradient(135deg, @oc-teal-8 0%, @oc-gray-9 100%);
+      h1 {
+        font-size: 40px;
+      }
+    }
+    .timeline {
+      padding-left: 0;
+      &:before {
+        display: none;
+      }
+    }
+    .year-label {
+      position: static;
+      display: inline-block;
+      width: auto;
+      margin-bottom: 8px;
+      padding: 4px 14px;
+    }
+    .year-card,
+    .story-card,
+    .records-card {
+      padding: 16px 14px 12px;
+    }
+    .event .e-date {
+      width: 64px;
+    }
+  }
+}

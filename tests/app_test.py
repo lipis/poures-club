@@ -100,10 +100,11 @@ class AppTest(unittest.TestCase):
 
   # Pages ---------------------------------------------------------------------
   def test_pages_render(self):
-    for url in ['/', '/rules/', '/courts/', '/signin/']:
+    for url in ['/', '/rules/', '/history/', '/courts/', '/signin/']:
       response = self.client.get(url)
       self.assertIn(response.status_code, (200, 302, 404), url)
     self.assertEqual(self.client.get('/').status_code, 200)
+    self.assertEqual(self.client.get('/history/').status_code, 200)
     self.login(self.admin)
     for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/', '/admin/check/',
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
