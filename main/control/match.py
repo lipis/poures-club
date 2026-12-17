@@ -58,11 +58,16 @@ def admin_match_list():
   match_dbs, match_cursor = model.Match.get_dbs(
     order=util.param('order') or '-modified',
   )
+  user_keys = set()
+  for match_db in match_dbs:
+    user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+  users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
   return flask.render_template(
     'match/admin_match_list.html',
     html_class='admin-match-list',
-    title='Match List',
+    title='Matches',
     match_dbs=match_dbs,
+    users=users,
     next_url=util.generate_next_url(match_cursor),
     api_url=flask.url_for('api.admin.match.list'),
   )

@@ -5,60 +5,69 @@
   {{utils.prefetch_link(next_url)}}
 # endblock
 
-# block admin_content
-  <div class="panel panel-default">
-    <div class="panel-body">
-      <a class="btn btn-sm btn-primary" href="{{url_for('admin_match_update')}}">
-        <span class="fa fa-plus"></span> New Match
-      </a>
+# block admin_header
+  <div class="admin-toolbar">
+    <a class="btn btn-sm btn-primary" href="{{url_for('admin_match_update')}}">
+      <span class="fa fa-plus"></span> New match
+    </a>
+    <div class="btn-group btn-group-sm">
+      <a class="btn btn-default {{'active' if request.args.get('order', '-modified') == '-modified'}}" href="{{url_for('admin_match_list', order='-modified')}}">Recently changed</a>
+      <a class="btn btn-default {{'active' if request.args.get('order') == '-date'}}" href="{{url_for('admin_match_list', order='-date')}}">Latest played</a>
     </div>
+    <span class="admin-legend"><span class="by-other-dot"></span> logged by someone who didn't play</span>
   </div>
+# endblock
 
+# block admin_content
+  # if not match_dbs
+    <p class="text-muted">No matches.</p>
+  # endif
   <div class="table-responsive {{'hide' if not match_dbs|count}}">
-    <table class="table table-striped table-bordered table-hover">
+    <table class="table table-bordered table-hover admin-table">
       <thead>
         <tr class="text-nowrap">
-          <th class="col-xs-1">{{utils.order_by_link('user_key', 'User Key')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('date', 'Date')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('player1_key', 'Player 1')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('player2_key', 'Player 2')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('surface', 'Surface')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('player1_sets', 'Player 1 Sets')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('player2_sets', 'Player 2 Sets')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('elo1', 'Elo1')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('elo2', 'Elo2')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('elo1_diff', 'Elo1 Diff')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('elo2_diff', 'Elo2 Diff')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('user_key', 'User')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
+          <th>{{utils.order_by_link('date', 'Date')}}</th>
+          <th>Match</th>
+          <th class="text-right">{{utils.order_by_link('elo1', 'Elo before')}}</th>
+          <th class="text-right">{{utils.order_by_link('elo1_diff', 'Elo diff')}}</th>
+          <th>{{utils.order_by_link('user_key', 'Logged by')}}</th>
+          <th>{{utils.order_by_link('modified', 'Modified')}} <small>/ {{utils.order_by_link('created', 'created')}}</small></th>
         </tr>
       </thead>
       <tbody>
         # for match_db in match_dbs
-          <tr class="row-link" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
-            <td>{{match_db.user_key.get().name if match_db.user_key else ''}}</td>
-            <td>{{match_db.date}}</td>
-            <td>{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
-            <td>{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
-            <td>{{match_db.surface}}</td>
-            <td class="text-right">{{match_db.player1_sets}}</td>
-            <td class="text-right">{{match_db.player2_sets}}</td>
-            <td class="text-right">{{match_db.elo1}}</td>
-            <td class="text-right">{{match_db.elo2}}</td>
-            <td class="text-right">{{match_db.elo1_diff}}</td>
-            <td class="text-right">{{match_db.elo2_diff}}</td>
-            <td>
-              # set user_db = match_db.user_key.get()
-              <img src="{{user_db.avatar_url_size(36)}}" width="18" height="18">
-              {{user_db.name}}
+          # set p1 = users.get(match_db.player1_key)
+          # set p2 = users.get(match_db.player2_key)
+          # set by = users.get(match_db.user_key)
+          # set by_other = match_db.user_key not in [match_db.player1_key, match_db.player2_key]
+          <tr class="row-link surface-row-{{match_db.surface}}" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
+            <td class="text-nowrap has-corner">
+              <span class="surface-corner {{match_db.surface}}">{{match_db.surface}}</span>
+              {{match_db.date.strftime('%Y-%m-%d')}}
+              <small class="text-muted">{{match_db.date.strftime('%a')}}</small>
             </td>
-            <td>
-              <time datetime="{{match_db.modified}}">
-                {{match_db.modified.strftime('%Y-%m-%d')}}
-              </time><br>
-              <time class="text-success small" datetime="{{match_db.created}}">
-                {{match_db.created.strftime('%Y-%m-%d')}}
-              </time>
+            <td class="admin-match">
+              {{player(p1, True)}}
+              <span class="score">{{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
+              {{player(p2)}}
+              # if match_db.comments
+                <span class="fa fa-comment-o text-muted" title="{{match_db.comments}}"></span>
+              # endif
+            </td>
+            <td class="text-right elo text-nowrap">{{match_db.elo1|round|int}} <span class="text-muted">/</span> {{match_db.elo2|round|int}}</td>
+            <td class="text-right elo text-nowrap">
+              <span class="diff {{'up' if match_db.elo1_diff > 0 else 'down' if match_db.elo1_diff < 0}}">{{'%+.1f' % match_db.elo1_diff}}</span>
+              <span class="diff {{'up' if match_db.elo2_diff > 0 else 'down' if match_db.elo2_diff < 0}}">{{'%+.1f' % match_db.elo2_diff}}</span>
+            </td>
+            <td class="text-nowrap {{'by-other' if by_other}}">
+              # if by_other
+                <span class="by-other-dot" title="Logged by someone who didn't play"></span>
+              # endif
+              {{by.name if by else '(deleted)'}}
+            </td>
+            <td class="text-nowrap">
+              <time datetime="{{match_db.modified}}">{{match_db.modified.strftime('%Y-%m-%d %H:%M')}}</time><br>
+              <small class="text-muted"><time datetime="{{match_db.created}}">{{match_db.created.strftime('%Y-%m-%d %H:%M')}}</time></small>
             </td>
           </tr>
         # endfor
@@ -68,3 +77,14 @@
 
   {{utils.next_link(next_url)}}
 # endblock
+
+
+# macro player(user_db, winner=False)
+  <span class="admin-player {{'winner' if winner}}">
+    # if user_db
+      <img src="{{user_db.avatar_url_size(48)}}" alt="" width="24" height="24">{{user_db.name}}
+    # else
+      <span class="text-muted">(deleted)</span>
+    # endif
+  </span>
+# endmacro
