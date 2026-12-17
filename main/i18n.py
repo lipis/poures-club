@@ -107,6 +107,10 @@ EN = {
   'Αλλαγή θέσης': 'Position change',
   'Αλλαγή θέσης τις τελευταίες 30 μέρες': 'Position change in the last 30 days',
 
+  'Τουρνουά': 'Tournament',
+  '{n} παίχτες': '{n} players',
+  'Νικητής ημέρας': 'Winner of the day',
+
   # Matches
   'Επεξεργασία': 'Edit',
   'Χώμα': 'Clay',
