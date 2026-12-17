@@ -4,7 +4,23 @@
         # set player1_db = match_db.player1_key.get()
         # set player2_db = match_db.player2_key.get()
         # if ns.last_date != match_db.date
-          <div class="match-date">{{match_db.date|date_text}}</div>
+          # set info = (day_info or {}).get(match_db.date, {})
+          # if info.tournament
+            <div class="match-date tournament">
+              <span class="t-icon">🏆</span>
+              <span class="t-text">
+                <span class="t-title">{{_('Τουρνουά')}} · {{match_db.date|date_text}}</span>
+                <span class="t-meta">
+                  {{_('{n} παίχτες', n=info.players)}} · {{_('{n} αγώνες', n=info.matches)}}
+                  # if info.winner
+                    · {{_('Νικητής ημέρας')}}: <b>{{info.winner.nickname or info.winner.name}}</b> {{'%+.1f' % info.gain}}
+                  # endif
+                </span>
+              </span>
+            </div>
+          # else
+            <div class="match-date">{{match_db.date|date_text}}</div>
+          # endif
         # endif
         <div class="match-card {{match_db.surface}}">
           <a class="side side-left {{match_db.player1_result}}" href="{{url_for('player_profile', username=player1_db.username)}}">

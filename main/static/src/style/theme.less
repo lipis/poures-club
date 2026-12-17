@@ -1649,3 +1649,51 @@ textarea.form-control {
     background: linear-gradient(135deg, #fce7f3, #f9c5dc);
   }
 }
+
+// Tournament days in the match list ------------------------------------------
+
+.match-date.tournament {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, @oc-yellow-1, @oc-orange-0);
+  border: 1px solid @oc-yellow-3;
+  color: @oc-gray-9;
+  text-transform: none;
+  letter-spacing: 0;
+
+  .t-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, @oc-yellow-3, @oc-yellow-5);
+    font-size: 22px;
+  }
+  .t-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .t-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .t-meta {
+    color: @oc-gray-7;
+    font-size: 13px;
+    font-weight: 500;
+    b {
+      color: @oc-gray-9;
+    }
+  }
+}
+.welcome .match-list > .match-date.tournament:first-child {
+  margin-top: 0;
+}
