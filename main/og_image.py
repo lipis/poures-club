@@ -89,7 +89,7 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
     font = _font('bold', 22)
     kicker = _caps(kicker)
     w = draw.textlength(kicker, font=font)
-    draw.rounded_rectangle([PAD, y, PAD + w + 36, y + 44], radius=22, fill=BALL)
+    draw.rounded_rectangle([PAD, y, PAD + w + 36, y + 44], radius=10, fill=BALL)
     draw.text((PAD + 18, y + 22), kicker, font=font, fill=COURT_DARK, anchor='lm')
     y += 72
 
@@ -111,7 +111,7 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
       w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 48
       if x + w > WIDTH - 40:
         break
-      draw.rounded_rectangle([x, top, x + w, top + 104], radius=20, fill=CHIP)
+      draw.rounded_rectangle([x, top, x + w, top + 104], radius=16, fill=CHIP)
       draw.text((x + 24, top + 22), label, font=label_font, fill=MUTED, anchor='lt')
       draw.text((x + 24, top + 50), value, font=value_font, fill=WHITE, anchor='lt')
       x += w + 16
