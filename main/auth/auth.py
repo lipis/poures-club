@@ -418,6 +418,10 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     new_username = '%s%d' % (username, n)
     n += 1
 
+  # New sign-ups are plain users, not players: an admin adds the 'player'
+  # permission later. They still start from the club's initial Elo.
+  props.setdefault('permissions', [])
+  props.setdefault('elo', float(config.CONFIG_DB.elo))
   user_db = model.User(
     name=name,
     nickname=name,
@@ -426,7 +430,6 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     token=util.uuid(),
-    permissions=['player'],
     **props
   )
   user_db.put()

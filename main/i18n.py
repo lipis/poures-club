@@ -494,6 +494,7 @@ EN = {
   'Μεγαλύτερη νίκη': 'Biggest win',
   'Elo μεταξύ τους': 'Elo won from each other',
   'Ανά χρονιά': 'By year',
+  'Αντιστροφή': 'Swap',
 }
 
 

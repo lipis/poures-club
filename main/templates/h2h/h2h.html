@@ -3,6 +3,13 @@
 # import 'macro/utils.html' as utils
 
 # block content
+  <form class="h2h-pick" action="{{url_for('h2h_pick')}}" method="get" data-h2h-pick>
+    {{pick_select('p1', player1_db, player2_db)}}
+    <a class="h2h-swap" href="{{url_for('h2h', username1=player2_db.username, username2=player1_db.username)}}" title="{{_('Αντιστροφή')}}" aria-label="{{_('Αντιστροφή')}}"><span class="fa fa-exchange"></span></a>
+    {{pick_select('p2', player2_db, player1_db)}}
+    <noscript><button class="btn btn-default btn-sm" type="submit">OK</button></noscript>
+  </form>
+
   <section class="h2h-hero">
     <div class="h2h-players">
       {{hero_player(player1_db, player1_wins > player2_wins)}}
@@ -297,4 +304,19 @@
     </div>
     <span class="h2h-hl-sub">{{r.date|date_text}} &middot; {{surface_name(r.surface)}}</span>
   </div>
+# endmacro
+
+
+# macro pick_select(name, selected_db, other_db)
+  <label class="h2h-pick-side">
+    <img src="{{selected_db.avatar_url_size(80)}}" alt="">
+    <select name="{{name}}" aria-label="{{_('Παίχτης')}}">
+      # for p in pick_dbs
+        # if p.key != other_db.key
+          <option value="{{p.username}}"{{' selected' if p.key == selected_db.key}}>{{p.nickname}}{{' (#%d)' % p.rank if p.rank < config.MAX_PLAYERS}}</option>
+        # endif
+      # endfor
+    </select>
+    <span class="fa fa-angle-down"></span>
+  </label>
 # endmacro

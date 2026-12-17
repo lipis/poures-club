@@ -311,6 +311,14 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 4)
 
+  def test_new_sign_ups_are_users_not_players(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_123', 'Dave', 'dave@example.com', 'dave@example.com', True)
+    self.assertFalse(user_db.has_permission('player'))
+    self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
+    self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
+
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.login(self.admin)
@@ -341,6 +349,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μεγαλύτερη νίκη', page)
     self.assertEqual(page.count('<span class="h2h-form-tile'), 4)
     self.assertIn('Ανά χρονιά', page)
+    self.assertIn('data-h2h-pick', page)
+    self.assertIn('href="/bob/alice/"', page)  # swap
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('class="score-h2h" href="/alice/bob/"', home)
+    self.assertIn('class="gap-h2h" href="/', home)
+    self.assertIn('data-href="/alice/bob/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/h2h/?p1=bob&p2=alice').headers['Location'].endswith('/bob/alice/'))
+    self.assertTrue(self.client.get('/h2h/').headers['Location'].endswith('/alice/bob/'))
     never = self.client.get('/alice/carol/').get_data(as_text=True)
     self.assertNotIn('Τρέχον σερί', never)
 

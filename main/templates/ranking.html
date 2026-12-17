@@ -12,7 +12,7 @@
           </tr>
         </thead>
         <tbody>
-          # set ns = namespace(last_elo=0)
+          # set ns = namespace(last_elo=0, last_db=none)
           # for player_db in ranked_player_dbs
             # if player_db.rank == config.MAX_PLAYERS
               <tr class="section">
@@ -60,8 +60,8 @@
                 # endif
               </td>
               <td class="gap hidden-xs">
-                # if active and ns.last_elo != 0
-                  {{(player_db.elo - ns.last_elo)|num}}
+                # if active and ns.last_elo != 0 and ns.last_db
+                  <a class="gap-h2h" href="{{url_for('h2h', username1=ns.last_db.username, username2=player_db.username)}}" title="{{ns.last_db.nickname}} vs {{player_db.nickname}}">{{(player_db.elo - ns.last_elo)|num}}</a>
                 # endif
               </td>
               <td class="elo">
@@ -69,6 +69,7 @@
               </td>
             </tr>
             # set ns.last_elo = player_db.elo
+            # set ns.last_db = player_db
           # endfor
         </tbody>
       </table>
