@@ -872,21 +872,131 @@ textarea.form-control {
 // Player page ---------------------------------------------------------------
 
 .player-view {
-  .player-info {
-    tr {
-      font-size: 16px;
+  .player-hero {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .player-hero-photo {
+    flex: 0 0 168px;
+    img {
+      display: block;
+      width: 100%;
+      border-radius: @ui-radius;
+      box-shadow: @ui-shadow;
     }
-    th {
-      color: @ui-muted;
-      font-weight: 500;
-      background: transparent;
+  }
+  .player-call {
+    display: block;
+    margin-top: 10px;
+  }
+  .player-stats {
+    flex: 1;
+    min-width: 0;
+  }
+  .player-nick {
+    margin: 0 0 10px;
+    color: @ui-muted;
+    strong {
+      color: @ui-text;
     }
-    td {
+  }
+  .player-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .player-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    background: @ui-card;
+    border: 1px solid @ui-border;
+    border-radius: @ui-radius-sm;
+    box-shadow: @ui-shadow;
+    min-width: 0;
+    b {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: @ui-text;
+      white-space: nowrap;
+    }
+  }
+  .stat-label {
+    color: @ui-muted;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stat-sub {
+    color: @ui-muted;
+    font-size: 13px;
+    .win {
+      color: @ui-win;
       font-weight: 600;
     }
-    tr.win th,
-    tr.loss th {
-      color: inherit;
+    .loss {
+      color: @ui-loss;
+      font-weight: 600;
+    }
+  }
+  .stat-rank {
+    background: @oc-blue-0;
+    border-color: @oc-blue-2;
+    b {
+      color: @oc-blue-8;
+    }
+  }
+  .stat-win {
+    background: @oc-teal-0;
+    border-color: @oc-teal-2;
+    b {
+      color: @oc-teal-8;
+    }
+  }
+  .stat-loss {
+    background: @oc-pink-0;
+    border-color: @oc-pink-2;
+    b {
+      color: @oc-pink-8;
+    }
+  }
+  .stat-bar {
+    display: block;
+    height: 6px;
+    margin: 4px 0 2px;
+    background: @oc-pink-2;
+    border-radius: 3px;
+    overflow: hidden;
+    > span {
+      display: block;
+      height: 100%;
+      background: @ui-win;
+      border-radius: 3px 0 0 3px;
+    }
+  }
+  @media (max-width: 767px) {
+    .player-hero {
+      gap: 12px;
+    }
+    .player-hero-photo {
+      flex-basis: 88px;
+    }
+    .player-stat-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .player-stat {
+      padding: 10px 12px;
+      b {
+        font-size: 22px;
+      }
     }
   }
   .results {

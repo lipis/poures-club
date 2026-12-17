@@ -6,79 +6,76 @@
   <div class="page-header">
     <h1>{{title}}</h1>
   </div>
-  <div class="row">
-    <div class="col-xs-3">
-      <img class="img-thumbnail" src="{{user_db.avatar_url_size(512)}}" alt="">
+  <section class="player-hero">
+    <div class="player-hero-photo">
+      <img src="{{user_db.avatar_url_size(512)}}" alt="">
       # if user_db.phone and current_user.id > 0
-        <p class="player-phone">
-          <a href="tel:{{user_db.phone}}"><span class="fa fa-2x fa-phone"></span></a>
-        </p>
+        <a class="btn btn-default btn-sm player-call" href="tel:{{user_db.phone}}"><span class="fa fa-phone"></span> {{_('Κλήση')}}</a>
       # endif
     </div>
 
-    <div class="col-xs-9">
-      <table class="table table-bordered player-info">
-        <tbody>
-          # if user_db.rank and user_db.rank < config.MAX_PLAYERS
-            <tr>
-              <th class="col-xs-3">{{_('Κατάταξη')}}</th>
-              <td class="col-xs-9">
-                No. <strong>{{user_db.rank}}</strong>
-              </td>
-            </tr>
-          # endif
-          # if user_db.elo > 0
-            <tr>
-              <th class="col-xs-3">Elo</th>
-              <td class="col-xs-9">{{user_db.elo|num}}</td>
-            </tr>
-          # endif
-          <tr>
-            <th class="col-xs-3">Nickname</th>
-            <td class="col-xs-9">{{user_db.nickname}}</td>
-          </tr>
-
-          # if user_db.sets_total
-            <tr class="win">
-              <th class="col-xs-3">{{_('Νικες (σετ)')}}</th>
-              <td class="col-xs-9">{{user_db.sets_won}} ({{(100 * user_db.sets_won / (user_db.sets_total))|num(1)}}%)</td>
-            </tr>
-            <tr class="loss">
-              <th class="col-xs-3">{{_('Ήττες (σετ)')}}</th>
-              <td class="col-xs-9">{{user_db.sets_lost}}</td>
-            </tr>
-            # if user_db.streak
-              <tr >
-                <th class="col-xs-3">{{_('Σερί ματς')}}</th>
-                <td class="col-xs-9 {{'win' if user_db.streak > 0 else 'loss'}}">
-                  {{user_db.streak| abs}}
-                  # if user_db.streak > 1
-                    {{_('νίκες')}}
-                  # elif user_db.streak == 1
-                    {{_('νίκη')}}
-                  # elif user_db.streak == -1
-                    {{_('ήττα')}}
-                  # else
-                    {{_('ήττες')}}
-                  # endif
-                </td>
-              </tr>
+    <div class="player-stats">
+      # if user_db.nickname and user_db.nickname != user_db.name
+        <p class="player-nick">{{_('Γνωστός ως')}} <strong>{{user_db.nickname}}</strong></p>
+      # endif
+      <div class="player-stat-grid">
+        # if user_db.rank and user_db.rank < config.MAX_PLAYERS
+          <div class="player-stat stat-rank">
+            <span class="stat-label">{{_('Κατάταξη')}}</span>
+            <b>#{{user_db.rank}}</b>
+            # if ranked_count
+              <span class="stat-sub">{{_('από {n} παίκτες', n=ranked_count)}}</span>
             # endif
-            <tr>
-              <th class="col-xs-3">{{_('Τελ. μάτς')}}</th>
-              <td class="col-xs-9">
-                {{user_db.seen|date_text if user_db.seen else '—'}}
-                # if days_seen > 2
-                  <small class="text-muted">{{_('({days} ημέρες πριν)', days=days_seen)}}</small>
-                # endif
-              </td>
-            </tr>
-          # endif
-        </tbody>
-      </table>
+          </div>
+        # endif
+        # if user_db.elo > 0
+          <div class="player-stat">
+            <span class="stat-label">Elo</span>
+            <b>{{user_db.elo|num}}</b>
+            <span class="stat-sub">{{_('βαθμοί')}}</span>
+          </div>
+        # endif
+        # if user_db.sets_total
+          # set won_pct = 100 * user_db.sets_won / user_db.sets_total
+          <div class="player-stat stat-sets">
+            <span class="stat-label">{{_('Σετ')}}</span>
+            <b>{{won_pct|num(0)}}%</b>
+            <span class="stat-bar" title="{{user_db.sets_won}} – {{user_db.sets_lost}}"><span style="width: {{'%.1f' % won_pct}}%"></span></span>
+            <span class="stat-sub"><span class="win">{{user_db.sets_won}}</span> – <span class="loss">{{user_db.sets_lost}}</span> {{_('κερδισμένα')}}</span>
+          </div>
+        # endif
+        # if user_db.streak
+          # set n = user_db.streak|abs
+          <div class="player-stat {{'stat-win' if user_db.streak > 0 else 'stat-loss'}}">
+            <span class="stat-label">{{_('Φόρμα')}}</span>
+            <b>{{'🔥' if user_db.streak > 0 else '🥶'}} {{n}}</b>
+            <span class="stat-sub">
+              # if user_db.streak > 0
+                {{_('νίκη στη σειρά') if n == 1 else _('νίκες στη σειρά')}}
+              # else
+                {{_('ήττα στη σειρά') if n == 1 else _('ήττες στη σειρά')}}
+              # endif
+            </span>
+          </div>
+        # endif
+        # if user_db.seen
+          <div class="player-stat">
+            <span class="stat-label">{{_('Τελευταίο ματς')}}</span>
+            <b>
+              # if days_seen == 0
+                {{_('Σήμερα')}}
+              # elif days_seen == 1
+                {{_('Χθες')}}
+              # else
+                {{_('{days} μέρες', days=days_seen)}}
+              # endif
+            </b>
+            <span class="stat-sub">{{user_db.seen|date_text('short')}}</span>
+          </div>
+        # endif
+      </div>
     </div>
-  </div>
-
+  </section>
 
   # if badges or my_stats
     <section class="badges-card">
@@ -122,8 +119,8 @@
           <p>{{_('Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.', name=user_db.nickname or user_db.name)}}</p>
         </div>
         <div class="btn-group btn-group-sm recent-ranges" role="group" aria-label="{{_('Περίοδος')}}">
-          <button type="button" class="btn btn-default active" data-range="0">{{_('Τελ. 15 μέρες')}}</button>
-          <button type="button" class="btn btn-default" data-range="182">{{_('6 μήνες')}}</button>
+          <button type="button" class="btn btn-default" data-range="30">{{_('1 μήνας')}}</button>
+          <button type="button" class="btn btn-default active" data-range="182">{{_('6 μήνες')}}</button>
           <button type="button" class="btn btn-default" data-range="365">{{_('1 χρόνος')}}</button>
         </div>
       </div>
@@ -217,14 +214,7 @@
   var MONTHS = {{months_short()|tojson}};
   var svg = document.getElementById('recent-svg'), plot = document.getElementById('recent-plot');
   var tip = document.getElementById('recent-tip'), legend = document.getElementById('recent-legend');
-  var range = 0;
-  // "Recent" = the player's last 15 match days, so the chart has something
-  // to show even after a long break.
-  function autoStart() {
-    var me = PLAYERS.filter(function (p) { return p.me; })[0];
-    var s = me.series[Math.max(0, me.series.length - 15)].t;
-    return Math.max(me.series[0].t, s - 7 * DAY);
-  }
+  var range = 182;
 
   PLAYERS.forEach(function (p) {
     p.me = p.username === ME;
@@ -255,7 +245,7 @@
     var W = plot.clientWidth, H = plot.clientHeight;
     var m = {top: 10, right: 64, bottom: 26, left: 44};
     var w = W - m.left - m.right, h = H - m.top - m.bottom;
-    var tMax = TODAY, tMin = range ? TODAY - range * DAY : autoStart();
+    var tMax = TODAY, tMin = TODAY - range * DAY;
     var lo = Infinity, hi = -Infinity;
     PLAYERS.forEach(function (p) {
       var s = eloAt(p, tMin);
