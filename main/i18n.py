@@ -287,8 +287,8 @@ EN = {
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
   'Η ιστορία μας': 'Our story',
-  'Το Poures Club ξεκίνησε το καλοκαίρι του 2002, τη χρονιά που κυκλοφόρησε το Warcraft III. Από το 2021 κρατάμε κάθε αγώνα.':
-    'Poures Club started in the summer of 2002, the year Warcraft III came out. Since 2021 we keep every match.',
+  'Το Poures Club ξεκίνησε το καλοκαίρι του 2002. Από το 2021 κρατάμε κάθε αγώνα.':
+    'Poures Club started in the summer of 2002. Since 2021 we keep every match.',
   'αγώνες': 'matches',
   'σετ': 'sets',
   'μέρες τένις': 'days of tennis',
@@ -297,8 +297,8 @@ EN = {
   'παίχτες': 'players',
   'Ρεκόρ': 'Records',
   'Η αρχή': 'The beginning',
-  'Καλοκαίρι του 2002. Κυκλοφορεί το Warcraft III και γεννιέται το Poures Club.':
-    'Summer of 2002. Warcraft III comes out and Poures Club is born.',
+  'Καλοκαίρι του 2002. Γεννιέται το Poures Club.':
+    'Summer of 2002. Poures Club is born.',
   'Για χρόνια παίζαμε χωρίς να κρατάμε σκορ. Αυτά τα χρόνια ζουν μόνο στις ιστορίες μας.':
     'For years we played without keeping score. Those years live on only in our stories.',
   'Το {year} μέχρι σήμερα': '{year} so far',

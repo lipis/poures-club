@@ -13,7 +13,7 @@ from main import app
 
 
 # The club itself is much older than the ranking: it started in the summer
-# of 2002, the year Warcraft III came out.
+# of 2002.
 FOUNDED = 2002
 
 
