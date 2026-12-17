@@ -1,0 +1,99 @@
+# coding: utf-8
+"""All matches, read from the datastore once and then kept in memory.
+
+The homepage, player pages, Progress and History all look at every match
+(Elo history, achievements, the club story). Reading ~500 matches from the
+datastore on each request was most of their time, so they share one cached
+copy here.
+
+A generation number in memcache says which copy is current. Every write or
+delete of a Match bumps it (see Match._post_put_hook), so the next request
+reads the matches again. Each instance keeps its copy, and what it computes
+from it, in memory for the current generation; memcache holds the copy too,
+so a new instance doesn't have to go to the datastore.
+
+The cached Match entities are shared between requests: read them, never
+change them. To edit a match, get it by its key.
+"""
+
+from datetime import datetime
+import logging
+import threading
+import time
+
+from google.appengine.api import memcache
+
+GENERATION_KEY = 'matches:generation'
+MATCHES_KEY = 'matches:%s'
+
+_lock = threading.Lock()
+_local = {}  # name -> (generation, extra, value)
+
+
+def generation():
+  gen = memcache.get(GENERATION_KEY)
+  if gen is None:
+    # Evicted or never set: start a new number that can't repeat an old one.
+    memcache.add(GENERATION_KEY, int(time.time() * 1000))
+    gen = memcache.get(GENERATION_KEY) or 0
+  return gen
+
+
+def invalidate():
+  """Call after any change to matches."""
+  if memcache.incr(GENERATION_KEY) is None:
+    memcache.set(GENERATION_KEY, int(time.time() * 1000))
+  with _lock:
+    _local.clear()
+
+
+def match_order(match_db):
+  return (match_db.date, match_db.created or datetime.min)
+
+
+def _load(gen):
+  import model
+  match_dbs = memcache.get(MATCHES_KEY % gen)
+  if match_dbs is None:
+    match_dbs = sorted(model.Match.query().fetch(), key=match_order)
+    try:
+      stored = memcache.set(MATCHES_KEY % gen, match_dbs, time=7 * 24 * 3600)
+    except Exception:
+      stored = False
+    if not stored:  # Too big for one memcache value: keep it per instance.
+      logging.warning('match cache: could not store %d matches in memcache', len(match_dbs))
+  return match_dbs
+
+
+def cached(name, compute, extra=None, gen=None):
+  """compute() once per generation (and `extra`, e.g. today's date)."""
+  gen = generation() if gen is None else gen
+  with _lock:
+    hit = _local.get(name)
+  if hit and hit[0] == gen and hit[1] == extra:
+    return hit[2]
+  value = compute()
+  with _lock:
+    _local[name] = (gen, extra, value)
+  return value
+
+
+def matches():
+  """Every match, oldest first (date, then when it was logged)."""
+  gen = generation()
+  return cached('matches', lambda: _load(gen), gen=gen)
+
+
+def rows():
+  """Every match as a tuple, oldest first, for achievements and history:
+  (date, player1_key, player2_key, player1_sets, player2_sets,
+   elo1, elo2, elo1_diff, elo2_diff)."""
+  return cached('rows', lambda: [
+    (m.date, m.player1_key, m.player2_key, m.player1_sets or 0, m.player2_sets or 0,
+     m.elo1 or 0, m.elo2 or 0, m.elo1_diff or 0, m.elo2_diff or 0)
+    for m in matches()])
+
+
+def player_matches(player_key):
+  """A player's matches, newest first."""
+  return [m for m in reversed(matches()) if player_key in (m.player1_key, m.player2_key)]
