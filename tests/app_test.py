@@ -417,5 +417,54 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
 
+  # Courts --------------------------------------------------------------------
+  def test_parse_location(self):
+    parse = self.model.court.parse_location
+    self.assertEqual(parse('40.5872, 22.9881'), ndb.GeoPt(40.5872, 22.9881))
+    self.assertEqual(parse('https://www.google.com/maps/place/X/@40.6,22.9,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.5872!4d22.9881'),
+                     ndb.GeoPt(40.5872, 22.9881))
+    self.assertEqual(parse('https://maps.google.com/?q=40.61,22.95'), ndb.GeoPt(40.61, 22.95))
+    self.assertEqual(parse('https://www.google.com/maps/@40.6,22.9,15z'), ndb.GeoPt(40.6, 22.9))
+    self.assertIsNone(parse('https://maps.app.goo.gl/abcdef'))
+    self.assertIsNone(parse(''))
+    self.assertIsNone(parse('hello'))
+
+  def test_courts_page_directions(self):
+    self.login(self.admin)
+    response = self.client.post('/courts/add/', data={
+      'name': 'Pylaia Tennis',
+      'address': 'Pylaia',
+      'phone': '2310 123 456',
+      'booking_url': 'book.example.com/pylaia',
+      'google_maps_link': 'https://www.google.com/maps/place/P/@40.6,22.9,17z/data=!3d40.5872!4d22.9881',
+      'location': '',
+      'clay': '3',
+      'hard': '',
+      'grass': '',
+      'comments': 'Lights until 23:00',
+    })
+    self.assertEqual(response.status_code, 302)
+    court_db = self.model.Court.query().get()
+    self.assertEqual(court_db.location, ndb.GeoPt(40.5872, 22.9881))
+    self.assertEqual(court_db.booking_url, 'https://book.example.com/pylaia')
+    self.assertEqual(court_db.hard, 0)
+    self.assertEqual(court_db.tel, '2310123456')
+
+    # Bad coordinates are an error, not a silent drop.
+    response = self.client.post('/courts/%d/update/' % court_db.key.id(), data={
+      'name': 'Pylaia Tennis', 'google_maps_link': 'https://maps.app.goo.gl/x', 'location': 'near the lake',
+    })
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual(court_db.key.get(use_cache=False, use_memcache=False).name, 'Pylaia Tennis')
+
+    page = self.client.get('/courts/').get_data(as_text=True)
+    self.assertIn('https://www.google.com/maps/dir/?api=1&amp;destination=40.5872,22.9881', page)
+    self.assertIn('tel:2310123456', page)
+    self.assertIn('https://book.example.com/pylaia', page)
+    self.client.get('/lang/en/')
+    page = self.client.get('/courts/').get_data(as_text=True)
+    self.assertIn('Directions', page)
+
+
 if __name__ == '__main__':
   unittest.main()
