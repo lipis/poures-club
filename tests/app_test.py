@@ -369,5 +369,29 @@ class AppTest(unittest.TestCase):
     self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
 
 
+  def test_install_as_app(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    manifest = self.client.get('/manifest.json')
+    self.assertEqual(manifest.status_code, 200)
+    data = manifest.get_json()
+    self.assertEqual(data['display'], 'standalone')
+    self.assertTrue(any(i['purpose'] == 'maskable' for i in data['icons']))
+    self.assertTrue(data['shortcuts'] and data['screenshots'])
+    worker = self.client.get('/sw.js')
+    self.assertEqual(worker.status_code, 200)
+    self.assertIn('no-cache', worker.headers['Cache-Control'])
+    self.assertIn(self.config.CURRENT_VERSION_ID, worker.get_data(as_text=True))
+    for url in ['/og/splash/1290x2796.png', '/og/screenshot/ranking.png']:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 200, url)
+      self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+    self.assertEqual(self.client.get('/og/splash/100x100.png').status_code, 404)
+    page = self.client.get('/app/').get_data(as_text=True)
+    self.assertIn('data-install-go', page)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('install-chip', home)
+    self.assertIn('apple-touch-startup-image', home)
+
+
 if __name__ == '__main__':
   unittest.main()

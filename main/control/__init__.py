@@ -18,5 +18,6 @@ from .day import *
 from .elo import *
 from .progress import *
 from .og import *
+from .pwa import *
 from .history import *
 from .lang import *
