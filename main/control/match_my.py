@@ -22,14 +22,14 @@ from main import app
 # Helpers
 ###############################################################################
 def edit_days():
-  """Players can fix matches played up to this many days ago (0 = admins only)."""
-  return max(config.CONFIG_DB.match_edit_days or 0, 0)
+  """Days players can fix their matches, the match day included (0 = admins only)."""
+  return max(config.CONFIG_DB.edit_days or 0, 0)
 
 
 def edit_since():
-  """Oldest match date players can still fix: today minus edit_days(), so
-  with 2 a match played on Monday can be fixed until Wednesday."""
-  return date.today() - timedelta(edit_days())
+  """Oldest match date players can still fix: with 3, a match played on
+  Monday can be fixed until Wednesday. Older ones are admin only."""
+  return date.today() - timedelta(edit_days() - 1)
 
 
 def is_recent(match_db, since=None):
@@ -45,7 +45,7 @@ def is_mine(match_db, user_key):
 
 def can_change_match(match_db, user_db=None):
   """Admins can change any match. Players can change a match they played in
-  or logged, if it was played at most CONFIG_DB.match_edit_days days ago."""
+  or logged, if it was played in the last CONFIG_DB.edit_days days."""
   user_db = user_db or auth.current_user_db()
   if not user_db or not user_db.key:
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
@@ -77,7 +77,7 @@ def my_recent_matches(user_db):
   return match_dbs
 
 
-app.jinja_env.globals.update(can_edit_match=can_edit_match, match_edit_days=edit_days)
+app.jinja_env.globals.update(can_edit_match=can_edit_match, edit_days=edit_days)
 
 
 ###############################################################################

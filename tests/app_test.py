@@ -256,7 +256,7 @@ class AppTest(unittest.TestCase):
 
   def test_players_can_fix_matches_for_a_few_days(self):
     today = date.today()
-    self.assertEqual(self.config.CONFIG_DB.match_edit_days, 2)
+    self.assertEqual(self.config.CONFIG_DB.edit_days, 3)
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     match_db = self.model.Match.query().get()
     # Bob played it two days ago: he can still fix it, and it's on his homepage.
@@ -298,10 +298,10 @@ class AppTest(unittest.TestCase):
       player1_sets=1, player2_sets=0, surface='hard', date=yesterday,
       created=datetime.now() - timedelta(days=1))
     match_db.put()
-    self.config.CONFIG_DB.match_edit_days = 0
+    self.config.CONFIG_DB.edit_days = 1
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 1)
-    self.config.CONFIG_DB.match_edit_days = 1
+    self.config.CONFIG_DB.edit_days = 2
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 4)
 

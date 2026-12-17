@@ -145,14 +145,14 @@
           <div class="what">
             <strong>Match edit window</strong>
             <small class="text-muted">
-              # if config_db.match_edit_days > 0
-                Players can fix or delete matches up to {{config_db.match_edit_days}} {{'day' if config_db.match_edit_days == 1 else 'days'}} old. Older ones are admin only.
+              # if config_db.edit_days > 0
+                Players can fix or delete their matches for {{config_db.edit_days}} {{'day' if config_db.edit_days == 1 else 'days'}}, the match day included. Older ones are admin only.
               # else
                 Off: only admins can fix matches.
               # endif
             </small>
           </div>
-          <a class="btn btn-link btn-sm" href="{{url_for('admin_config')}}#match_edit_days">Change</a>
+          <a class="btn btn-link btn-sm" href="{{url_for('admin_config')}}#edit_days">Change</a>
         </div>
       </section>
     </div>
