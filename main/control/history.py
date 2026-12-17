@@ -28,6 +28,8 @@ CLUBS = [
   (u'🏐', u'Beach volley', u'', None),
   (u'🏀', u'3 on 3', u'', None),
   (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
+  (u'🏃', u'Μαραθώνιος', u'', None),
+  (u'🚴', u'Ποδήλατο', u'', None),
 ]
 
 

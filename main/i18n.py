@@ -299,6 +299,8 @@ EN = {
   'Σύντομα': 'Coming soon',
   'Τα club μας': 'Our clubs',
   'Πόκερ': 'Poker',
+  'Μαραθώνιος': 'Marathon',
+  'Ποδήλατο': 'Cycling',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
