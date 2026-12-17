@@ -1,0 +1,334 @@
+# extends 'base.html'
+
+# block container_class
+container-fluid
+# endblock
+
+# block head
+<style>
+  .progress-viz {
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ececec;
+    --axis: #c8c8c8;
+    --inactive: #b4b4b4;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --series-7: #6a4ce2;
+    --series-8: #ec4647;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    padding: 8px 4px 24px;
+  }
+  .progress-viz h1 { margin: 8px 0 4px; font-size: 26px; }
+  .progress-viz .lead-note { color: var(--text-secondary); margin-bottom: 16px; }
+  .progress-viz .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+  .progress-viz .ranges .btn { min-width: 64px; }
+  .progress-viz .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+  .progress-viz .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border: 1px solid #ddd; border-radius: 14px; background: #fff; cursor: pointer;
+    font-size: 13px; color: var(--text-primary); user-select: none;
+  }
+  .progress-viz .chip .swatch { width: 14px; height: 3px; border-radius: 2px; }
+  .progress-viz .chip.off { opacity: .4; }
+  .progress-viz .chip.inactive .swatch { background: var(--inactive) !important; }
+  .progress-viz .chart { position: relative; width: 100%; height: 62vh; min-height: 420px; }
+  .progress-viz svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .progress-viz .axis text { fill: var(--text-secondary); font-size: 12px; }
+  .progress-viz .grid line { stroke: var(--grid); }
+  .progress-viz .baseline { stroke: var(--axis); }
+  .progress-viz .line { fill: none; stroke-width: 2px; stroke-linejoin: round; transition: opacity .15s; }
+  .progress-viz .line.inactive { stroke: var(--inactive); stroke-width: 1.5px; }
+  .progress-viz .dimmed { opacity: .12; }
+  .progress-viz .end-label { font-size: 13px; font-weight: 600; fill: var(--text-primary); }
+  .progress-viz .end-label.inactive { font-weight: 400; fill: var(--text-secondary); }
+  .progress-viz .crosshair { stroke: var(--text-secondary); stroke-dasharray: 3 3; }
+  .progress-viz .tooltip-box {
+    position: absolute; pointer-events: none; background: #fff; border: 1px solid #ddd;
+    border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 8px 10px;
+    font-size: 13px; min-width: 170px; display: none; z-index: 5;
+  }
+  .progress-viz .tooltip-box .date { color: var(--text-secondary); margin-bottom: 4px; }
+  .progress-viz .tooltip-box .row-item { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .progress-viz .tooltip-box .row-item span.name { display: inline-flex; align-items: center; gap: 6px; }
+  .progress-viz .tooltip-box .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .progress-viz details { margin-top: 20px; }
+  .progress-viz table { max-width: 720px; }
+</style>
+# endblock
+
+# block content
+<div class="progress-viz" id="progress-viz">
+  <h1>📈 Εξέλιξη Elo</h1>
+  <p class="lead-note">Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι πάνω από το γράφημα για λεπτομέρειες.</p>
+
+  <div class="controls">
+    <div class="btn-group btn-group-sm ranges" role="group" aria-label="Περίοδος">
+      <button type="button" class="btn btn-default" data-range="0">Όλα</button>
+      <button type="button" class="btn btn-default" data-range="730">2 χρόνια</button>
+      <button type="button" class="btn btn-default active" data-range="365">1 χρόνος</button>
+      <button type="button" class="btn btn-default" data-range="182">6 μήνες</button>
+    </div>
+    <label class="checkbox-inline">
+      <input type="checkbox" id="show-inactive"> Ανενεργοί
+    </label>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="chart" id="chart">
+    <svg id="svg" role="img" aria-label="Εξέλιξη Elo ανά παίχτη"></svg>
+    <div class="tooltip-box" id="tooltip"></div>
+  </div>
+
+  <details>
+    <summary>Πίνακας</summary>
+    <table class="table table-condensed table-striped">
+      <thead><tr><th>Παίχτης</th><th class="text-right">Elo τώρα</th><th class="text-right">Ψηλότερο</th><th class="text-right">Χαμηλότερο</th><th class="text-right">Μέρες αγώνων</th></tr></thead>
+      <tbody>
+        # for player in players|sort(attribute='elo', reverse=True)
+          # set elos = player.points|map(attribute=1)|list
+          <tr>
+            <td><a href="{{player.url}}">{{player.name}}</a> <small class="text-muted">{{player.full_name}}{{' · ανενεργός' if not player.active}}</small></td>
+            <td class="text-right">{{'%.0f'|format(player.elo)}}</td>
+            <td class="text-right">{{'%.0f'|format(elos|max)}}</td>
+            <td class="text-right">{{'%.0f'|format(elos|min)}}</td>
+            <td class="text-right">{{player.points|length}}</td>
+          </tr>
+        # endfor
+      </tbody>
+    </table>
+  </details>
+</div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  var PLAYERS = {{players|tojson}};
+  var TODAY = {{today|tojson}};
+  var DAY = 86400000;
+  var root = document.getElementById('progress-viz');
+  var svg = document.getElementById('svg');
+  var chart = document.getElementById('chart');
+  var tooltip = document.getElementById('tooltip');
+  var legend = document.getElementById('legend');
+  var NS = 'http://www.w3.org/2000/svg';
+  var styles = getComputedStyle(root);
+  var state = {range: 365, showInactive: false, hidden: {}, highlight: null};
+  var MONTHS = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
+
+  PLAYERS.forEach(function (p) {
+    p.color = p.slot ? styles.getPropertyValue('--series-' + p.slot).trim() : styles.getPropertyValue('--inactive').trim();
+    p.series = p.points.map(function (pt) { return {t: Date.parse(pt[0]), elo: pt[1]}; });
+  });
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(NS, name);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function visiblePlayers() {
+    return PLAYERS.filter(function (p) {
+      return (p.active || state.showInactive) && !state.hidden[p.username];
+    });
+  }
+
+  // Elo of a player at time t (ratings only change on days they play).
+  function eloAt(p, t) {
+    var value = null;
+    for (var i = 0; i < p.series.length && p.series[i].t <= t; i++) value = p.series[i].elo;
+    return value;
+  }
+
+  function fmtDate(t) {
+    var d = new Date(t);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+
+  function niceStep(span, count) {
+    var raw = span / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var steps = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < steps.length; i++) if (raw <= steps[i] * mag) return steps[i] * mag;
+    return 10 * mag;
+  }
+
+  function renderLegend() {
+    legend.innerHTML = '';
+    PLAYERS.filter(function (p) { return p.active || state.showInactive; })
+      .slice().sort(function (a, b) { return b.elo - a.elo; })
+      .forEach(function (p) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip' + (p.active ? '' : ' inactive') + (state.hidden[p.username] ? ' off' : '');
+        chip.innerHTML = '<span class="swatch" style="background:' + p.color + '"></span>' + p.name;
+        chip.title = p.full_name + ' · ' + Math.round(p.elo);
+        chip.onclick = function () { state.hidden[p.username] = !state.hidden[p.username]; render(); };
+        chip.onmouseenter = function () { state.highlight = p.username; applyHighlight(); };
+        chip.onmouseleave = function () { state.highlight = null; applyHighlight(); };
+        legend.appendChild(chip);
+      });
+  }
+
+  var geometry = null;
+
+  function render() {
+    renderLegend();
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var width = chart.clientWidth, height = chart.clientHeight;
+    var margin = {top: 12, right: 110, bottom: 28, left: 48};
+    var w = width - margin.left - margin.right, h = height - margin.top - margin.bottom;
+    var players = visiblePlayers();
+    var tMax = Date.parse(TODAY);
+    var tMin = state.range ? tMax - state.range * DAY : Math.min.apply(null, PLAYERS.map(function (p) { return p.series[0].t; }));
+
+    // y domain from what is on screen (including the value carried into the range).
+    var lo = Infinity, hi = -Infinity;
+    players.forEach(function (p) {
+      var start = eloAt(p, tMin);
+      if (start !== null) { lo = Math.min(lo, start); hi = Math.max(hi, start); }
+      p.series.forEach(function (pt) { if (pt.t >= tMin) { lo = Math.min(lo, pt.elo); hi = Math.max(hi, pt.elo); } });
+    });
+    if (!isFinite(lo)) { lo = 1400; hi = 1600; }
+    var pad = Math.max(20, (hi - lo) * 0.06);
+    lo -= pad; hi += pad;
+    var x = function (t) { return margin.left + (t - tMin) / (tMax - tMin) * w; };
+    var y = function (v) { return margin.top + (hi - v) / (hi - lo) * h; };
+    geometry = {x: x, tMin: tMin, tMax: tMax, margin: margin, w: w, h: h, players: players, y: y};
+
+    // Grid + y axis
+    var grid = el('g', {'class': 'grid axis'}, svg);
+    var step = niceStep(hi - lo, Math.max(3, Math.round(h / 70)));
+    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      el('line', {x1: margin.left, x2: margin.left + w, y1: y(v), y2: y(v)}, grid);
+      var label = el('text', {x: margin.left - 8, y: y(v) + 4, 'text-anchor': 'end'}, grid);
+      label.textContent = Math.round(v);
+    }
+    el('line', {'class': 'baseline', x1: margin.left, x2: margin.left + w, y1: margin.top + h, y2: margin.top + h}, svg);
+
+    // x axis: months or years depending on the span
+    var xaxis = el('g', {'class': 'axis'}, svg);
+    var spanDays = (tMax - tMin) / DAY;
+    var monthStep = spanDays > 1100 ? 12 : spanDays > 500 ? 3 : 1;
+    var d = new Date(tMin); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+    while (d.getTime() <= tMax) {
+      if (d.getUTCMonth() % monthStep === 0) {
+        var tick = el('text', {x: x(d.getTime()), y: margin.top + h + 18, 'text-anchor': 'middle'}, xaxis);
+        tick.textContent = monthStep === 12 || d.getUTCMonth() === 0 ? (monthStep === 12 ? d.getUTCFullYear() : MONTHS[0] + ' ' + d.getUTCFullYear()) : MONTHS[d.getUTCMonth()];
+      }
+      d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+    }
+
+    // Lines (step after: a rating holds until the next day the player plays).
+    var lines = el('g', {}, svg);
+    var labels = [];
+    // inactive first so coloured lines draw on top
+    players.slice().sort(function (a, b) { return (a.active ? 1 : 0) - (b.active ? 1 : 0); }).forEach(function (p) {
+      var pts = [];
+      var start = eloAt(p, tMin);
+      if (start !== null) pts.push([tMin, start]);
+      p.series.forEach(function (pt) { if (pt.t > tMin) pts.push([pt.t, pt.elo]); });
+      if (!pts.length) return;
+      var end = p.active ? tMax : pts[pts.length - 1][0];
+      var dPath = '';
+      pts.forEach(function (pt, i) {
+        dPath += (i === 0 ? 'M' : 'H' + x(pt[0]).toFixed(1) + 'V') + (i === 0 ? x(pt[0]).toFixed(1) + ',' + y(pt[1]).toFixed(1) : y(pt[1]).toFixed(1));
+      });
+      dPath += 'H' + x(end).toFixed(1);
+      el('path', {'class': 'line' + (p.active ? '' : ' inactive'), d: dPath, stroke: p.color, 'data-player': p.username}, lines);
+      el('circle', {cx: x(end), cy: y(pts[pts.length - 1][1]), r: 4, fill: p.color, stroke: '#fff', 'stroke-width': 2, 'data-player': p.username}, lines);
+      labels.push({p: p, x: x(end) + 8, y: y(pts[pts.length - 1][1])});
+    });
+
+    // Direct labels at the line ends, nudged apart so they never overlap.
+    labels.sort(function (a, b) { return a.y - b.y; });
+    for (var pass = 0; pass < 20; pass++) {
+      for (var i = 1; i < labels.length; i++) {
+        var gap = labels[i].y - labels[i - 1].y;
+        if (gap < 15) { var push = (15 - gap) / 2; labels[i].y += push; labels[i - 1].y -= push; }
+      }
+    }
+    labels.forEach(function (l) {
+      var t = el('text', {'class': 'end-label' + (l.p.active ? '' : ' inactive'), x: l.x, y: l.y + 4, 'data-player': l.p.username}, svg);
+      t.textContent = l.p.name + ' ' + Math.round(eloAt(l.p, tMax));
+    });
+
+    // Hover layer
+    var cross = el('line', {'class': 'crosshair', y1: margin.top, y2: margin.top + h, visibility: 'hidden'}, svg);
+    var dots = el('g', {}, svg);
+    var hit = el('rect', {x: margin.left, y: margin.top, width: w, height: h, fill: 'transparent'}, svg);
+    hit.addEventListener('mousemove', function (e) { hover(e, cross, dots); });
+    hit.addEventListener('mouseleave', function () {
+      cross.setAttribute('visibility', 'hidden'); tooltip.style.display = 'none';
+      while (dots.firstChild) dots.removeChild(dots.firstChild);
+      state.highlight = null; applyHighlight();
+    });
+    applyHighlight();
+  }
+
+  function hover(e, cross, dots) {
+    var g = geometry, rect = svg.getBoundingClientRect();
+    var px = e.clientX - rect.left, py = e.clientY - rect.top;
+    var t = g.tMin + (px - g.margin.left) / g.w * (g.tMax - g.tMin);
+    t = Math.floor(t / DAY) * DAY;
+    cross.setAttribute('x1', g.x(t)); cross.setAttribute('x2', g.x(t));
+    cross.setAttribute('visibility', 'visible');
+    while (dots.firstChild) dots.removeChild(dots.firstChild);
+    var rows = [], nearest = null, nearestDist = Infinity;
+    g.players.forEach(function (p) {
+      var v = eloAt(p, t);
+      if (v === null || (!p.active && t > p.series[p.series.length - 1].t)) return;
+      rows.push({p: p, v: v});
+      el('circle', {cx: g.x(t), cy: g.y(v), r: 4, fill: p.color, stroke: '#fff', 'stroke-width': 2}, dots);
+      var dist = Math.abs(g.y(v) - py);
+      if (dist < nearestDist) { nearestDist = dist; nearest = p.username; }
+    });
+    state.highlight = nearestDist < 24 ? nearest : null;
+    applyHighlight();
+    rows.sort(function (a, b) { return b.v - a.v; });
+    var played = {};
+    g.players.forEach(function (p) { p.series.forEach(function (pt) { if (pt.t === t) played[p.username] = true; }); });
+    tooltip.innerHTML = '<div class="date">' + fmtDate(t) + '</div>' + rows.map(function (r) {
+      var strong = r.p.username === state.highlight;
+      return '<div class="row-item"' + (strong ? ' style="font-weight:600"' : '') + '><span class="name"><span class="dot" style="background:' + r.p.color + '"></span>' +
+        r.p.name + (played[r.p.username] ? ' 🎾' : '') + '</span><span>' + Math.round(r.v) + '</span></div>';
+    }).join('');
+    tooltip.style.display = rows.length ? 'block' : 'none';
+    var left = px + 16;
+    if (left + tooltip.offsetWidth > chart.clientWidth) left = px - tooltip.offsetWidth - 16;
+    tooltip.style.left = left + 'px';
+    tooltip.style.top = Math.max(0, Math.min(py - 20, chart.clientHeight - tooltip.offsetHeight)) + 'px';
+  }
+
+  function applyHighlight() {
+    var nodes = svg.querySelectorAll('[data-player]');
+    for (var i = 0; i < nodes.length; i++) {
+      var on = !state.highlight || nodes[i].getAttribute('data-player') === state.highlight;
+      nodes[i].classList.toggle('dimmed', !on);
+    }
+  }
+
+  document.querySelectorAll('.ranges .btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.ranges .btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.range = parseInt(btn.getAttribute('data-range'), 10);
+      render();
+    });
+  });
+  document.getElementById('show-inactive').addEventListener('change', function (e) {
+    state.showInactive = e.target.checked; render();
+  });
+  var resizeTimer;
+  window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 100); });
+  render();
+})();
+</script>
+# endblock
