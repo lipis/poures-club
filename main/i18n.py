@@ -98,10 +98,6 @@ EN = {
   'ήττες': 'losses',
 
   'Σερί': 'Streak',
-  'Καλύτερη θέση που έφτασε ποτέ (career high)': 'Best ranking ever reached (career high)',
-  'Τώρα στο καλύτερό του': 'At their career high now',
-  'Πρώτη φορά: {date}': 'First reached: {date}',
-  'Νέα καλύτερη θέση': 'New career high',
   'Ν': 'W',
   'Η': 'L',
   'Διαφ.': 'Gap',
