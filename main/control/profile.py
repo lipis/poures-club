@@ -6,6 +6,7 @@ import wtforms
 
 import auth
 import config
+import i18n
 import model
 import util
 import task
@@ -23,7 +24,7 @@ def profile():
 
   return flask.render_template(
     'profile/profile.html',
-    title=user_db.name,
+    title='Το προφίλ μου',
     html_class='profile-view',
     user_db=user_db,
   )
@@ -36,10 +37,12 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    description=u'Το πλήρες όνομά σου, στη σελίδα σου.',
   )
   nickname = wtforms.StringField(
-    model.User.nickname._verbose_name,
+    u'Παρατσούκλι',
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    description=u'Έτσι φαίνεσαι στην κατάταξη και στους αγώνες.',
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
@@ -50,11 +53,13 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.phone._verbose_name,
     [wtforms.validators.Optional()],
     filters=[util.phone_filter],
+    description=u'Το βλέπουν μόνο οι συνδεδεμένοι παίκτες, για να κλείνετε αγώνες.',
   )
   username = wtforms.StringField(
-    model.User.username._verbose_name,
+    u'Διεύθυνση σελίδας',
     [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
+    description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
 
 
@@ -67,11 +72,11 @@ def profile_update():
   if form.validate_on_submit():
     email = form.email.data
     if email and not user_db.is_email_available(email, user_db.key):
-      form.email.errors.append('This email is already taken.')
+      form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
     if not util.is_valid_username(form.username.data):
-      form.username.errors.append('This username is invalid.')
+      form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif not model.User.is_username_available(form.username.data, user_db.key):
-      form.username.errors.append('This username is already taken.')
+      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
       send_verification = not user_db.token or user_db.email != email
@@ -84,7 +89,7 @@ def profile_update():
 
   return flask.render_template(
     'profile/profile_update.html',
-    title=user_db.name,
+    title='Διόρθωση προφίλ',
     html_class='profile-update',
     form=form,
     user_db=user_db,
@@ -135,7 +140,7 @@ def profile_password():
 
   return flask.render_template(
     'profile/profile_password.html',
-    title=user_db.name,
+    title='Κωδικός πρόσβασης',
     html_class='profile-password',
     form=form,
     user_db=user_db,
