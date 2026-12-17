@@ -1,7 +1,7 @@
 # coding: utf-8
 """Share images (Open Graph / Twitter cards) drawn on request from live data.
 
-Every card is 1200x630: court-green background, the logo, a yellow kicker
+Every card is 1200x630, in Open Color: teal court background, the logo, a yellow kicker
 pill, a big title and up to four stat chips. Nothing is pre-rendered, so new
 players, matches and Elo changes show up without a deploy.
 """
@@ -16,11 +16,11 @@ from PIL import Image, ImageDraw, ImageFont
 WIDTH, HEIGHT = 1200, 630
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'og')
 
-COURT_LIGHT = (18, 105, 74)
-COURT_DARK = (11, 61, 46)
-BALL = (217, 248, 74)
-WHITE = (255, 255, 255)
-MUTED = (190, 214, 203)
+COURT_LIGHT = (12, 166, 120)  # oc-teal-7
+COURT_DARK = (8, 127, 91)  # oc-teal-9
+BALL = (169, 227, 75)  # oc-lime-4
+WHITE = (255, 255, 255)  # oc-white
+MUTED = (195, 250, 232)  # oc-teal-1
 CHIP = (255, 255, 255, 28)
 LINE = (255, 255, 255, 34)
 

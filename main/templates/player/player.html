@@ -194,7 +194,7 @@
   var ME = {{user_db.username|tojson}};
   var TODAY = Date.parse({{today|tojson}});
   var DAY = 86400000, NS = 'http://www.w3.org/2000/svg';
-  var COLORS = ['#98a2b3', '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  var COLORS = ['#adb5bd', '#1c7ed6', '#f76707', '#12b886', '#f59f00', '#f06595', '#2f9e44', '#7950f2', '#fa5252'];
   var MONTHS = {{months_short()|tojson}};
   var svg = document.getElementById('recent-svg'), plot = document.getElementById('recent-plot');
   var tip = document.getElementById('recent-tip'), legend = document.getElementById('recent-legend');
@@ -209,7 +209,7 @@
 
   PLAYERS.forEach(function (p) {
     p.me = p.username === ME;
-    p.color = p.me ? '#101828' : COLORS[p.slot];
+    p.color = p.me ? '#212529' : COLORS[p.slot];
     p.series = p.points.map(function (pt) { return {t: Date.parse(pt[0]), elo: pt[1]}; });
   });
 
