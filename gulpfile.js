@@ -66,6 +66,16 @@ gulp.task('script:dev', () => {
 
 /*** Style ***/
 
+// Bootswatch imports Google Fonts at build time; the theme uses system fonts,
+// and a fetch timeout in CI used to drop style.css from a deploy. Strip it.
+const noWebFont = {
+  install(less, pluginManager) {
+    pluginManager.addPreProcessor({
+      process: src => src.replace(/@import url\("@\{web-font-path\}"\);/g, ''),
+    });
+  },
+};
+
 gulp.task('style', () => {
   return gulp
     .src(config.style)
@@ -74,7 +84,7 @@ gulp.task('style', () => {
         errorHandler: util.onError,
       }),
     )
-    .pipe($.less())
+    .pipe($.less({plugins: [noWebFont]}))
     .pipe(
       $.cssnano({
         discardComments: {
@@ -100,7 +110,7 @@ gulp.task('style:dev', () => {
       }),
     )
     .pipe($.sourcemaps.init())
-    .pipe($.less())
+    .pipe($.less({plugins: [noWebFont]}))
     .pipe(
       $.autoprefixer({
         map: true,
