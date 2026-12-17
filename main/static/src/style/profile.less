@@ -388,3 +388,89 @@
     }
   }
 }
+
+// Crop window: a square (rounded like every avatar) to frame the photo.
+.photo-crop-open {
+  overflow: hidden;
+}
+
+.photo-crop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: fade(@oc-gray-9, 70%);
+}
+
+.photo-crop-dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  border-radius: 18px;
+  background: @oc-white;
+  box-shadow: 0 20px 50px fade(@oc-gray-9, 35%);
+  text-align: center;
+  outline: 0;
+  h3 {
+    margin: 0 0 4px;
+    color: @oc-gray-9;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  p {
+    margin: 0 0 14px;
+    color: @oc-gray-6;
+    font-size: 13px;
+  }
+}
+
+.photo-crop-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 22%;
+  background: @oc-gray-2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 0 0 1px fade(@oc-gray-9, 8%) inset;
+  &:active {
+    cursor: grabbing;
+  }
+  img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
+.photo-crop-zoom {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 4px 0;
+  color: @oc-gray-6;
+  input {
+    flex: 1;
+    accent-color: @oc-teal-7;
+  }
+}
+
+.photo-crop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  .btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+}
