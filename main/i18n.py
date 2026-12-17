@@ -359,7 +359,9 @@ EN = {
   'Η πιο γεμάτη χρονιά': 'Busiest year',
 
   # Footer
-  'φτιαγμένο από': 'made by',
+  'φτιαγμένο με': 'made with',
+  'αγάπη': 'love',
+  'από': 'by',
 
   # Install as an app
   'Εγκατάσταση εφαρμογής': 'Install the app',

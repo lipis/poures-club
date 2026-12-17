@@ -9,7 +9,7 @@
         # endif
       </p>
     # endif
-    <p>&copy; {{datetime.today().year}} &mdash; {{config.CONFIG_DB.brand_name}} &middot; {{_('φτιαγμένο από')}} <a href="https://lipis.dev" target="_blank" rel="noopener">lipis.dev</a></p>
+    <p>&copy; {{datetime.today().year}} &mdash; {{config.CONFIG_DB.brand_name}} &middot; <span class="made-by">{{_('φτιαγμένο με')}} <span class="fa fa-heart" aria-label="{{_('αγάπη')}}"></span> {{_('από')}} <a href="https://lipis.dev" target="_blank" rel="noopener">lipis.dev</a></span></p>
     # if install_state().show
     <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="fa fa-fw fa-mobile"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
