@@ -288,7 +288,7 @@
       el('path', {'class': 'ln' + (p.me ? ' me' : ''), d: path, stroke: p.color}, svg);
       if (p.me) {
         pts.slice(s !== null ? 1 : 0).forEach(function (pt) {
-          el('circle', {cx: x(pt[0]), cy: y(pt[1]), r: 3, fill: p.color, stroke: '#fff', 'stroke-width': 1.5}, svg);
+          el('rect', {x: x(pt[0]) - 3.5, y: y(pt[1]) - 3.5, width: 7, height: 7, rx: 2, fill: p.color, stroke: '#fff', 'stroke-width': 1.5}, svg);
         });
       }
       labels.push({p: p, y: y(pts[pts.length - 1][1])});
