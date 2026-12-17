@@ -379,6 +379,11 @@ EN = {
   'Χωρίς διαιτητή, με τίμιο παιχνίδι': 'No umpire, fair play',
   # Player page stats
   'Κλήση': 'Call',
+  'Διάλεξε παίχτη': 'Pick a player',
+  'Αλλαγή': 'Change',
+  'Παίχτες': 'Players',
+  'Διάλεξε τον Παίχτη 1': 'Pick player 1',
+  'Διάλεξε τον αντίπαλο': 'Pick the opponent',
   'Γνωστός ως': 'Known as',
   'από {n} παίκτες': 'of {n} players',
   'βαθμοί': 'points',
