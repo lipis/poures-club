@@ -1,13 +1,43 @@
 # coding: utf-8
 
+from datetime import date
+from datetime import timedelta
+import importlib
+
 import flask
 from google.appengine.ext import ndb
 
+import auth
 import config
 import model
 import rating
 
 from main import app
+
+RECENT_MATCHES = 30
+
+
+MOVES_DAYS = 30
+
+
+
+def rank_moves(player_dbs, history):
+  """How many places each active player moved in the last MOVES_DAYS days:
+  {username: +2 (up) / -1 (down) / 0}, or 'new' if they had no rating then.
+  Old ranks are among the same active players, so the numbers only show
+  what the recent matches changed."""
+  active = [p for p in player_dbs if p.rank and p.rank < config.MAX_PLAYERS]
+  last_day = (date.today() - timedelta(MOVES_DAYS - 1)).isoformat()
+  before = {}
+  for player_db in active:
+    elos = [elo for day, elo in history.get(player_db.key, []) if day < last_day]
+    if elos:
+      before[player_db.key] = elos[-1]
+  old_rank = {
+    key: i + 1 for i, key in enumerate(sorted(before, key=lambda k: -before[k]))}
+  return {
+    p.username: (old_rank[p.key] - p.rank if p.key in old_rank else 'new')
+    for p in active}
 
 
 ###############################################################################
@@ -15,22 +45,43 @@ from main import app
 ###############################################################################
 @app.route('/')
 def welcome():
-  match_dbs, match_cursor = model.Match.get_dbs(limit=-1)
+  show_all = bool(flask.request.args.get('all'))
+  match_qry = model.Match.query().order(-model.Match.date, -model.Match.created)
+  match_dbs = match_qry.fetch(None if show_all else RECENT_MATCHES + 1)
+  has_more = not show_all and len(match_dbs) > RECENT_MATCHES
+  match_dbs = match_dbs[:RECENT_MATCHES] if has_more else match_dbs
+  # Warm the context cache so the template's key.get() calls are cheap.
+  ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
+
   player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
   ranked_player_dbs = []
   for player_db in player_dbs:
     if player_db.elo > 0:
       ranked_player_dbs.append(player_db)
 
+  # control.progress is shadowed by its view function in the package.
+  history = importlib.import_module('control.progress').elo_history()
+  moves = rank_moves(ranked_player_dbs, history)
+
+  me_db = None
+  user_db = auth.current_user_db()
+  if user_db and user_db.has_permission('player'):
+    me_db = user_db
+  days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
+
   return flask.render_template(
     'welcome.html',
-    title="Tennis",
+    title=u'Τένις',
     html_class='welcome',
     description=u'Η βαθμολογία Elo και οι τελευταίοι αγώνες του %s.' % config.CONFIG_DB.brand_name,
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
+    has_more=has_more,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
+    me_db=me_db,
+    moves=moves,
+    days_seen=days_seen,
   )
 
 

@@ -6,17 +6,17 @@
       <b class="caret"></b>
     </a>
     <ul class="dropdown-menu">
-      <li><a href="{{url_for('profile')}}"><span class="fa fa-fw fa-user"></span> Προφιλ</a></li>
+      <li><a href="{{url_for('profile')}}"><span class="fa fa-fw fa-user"></span> {{_('Προφιλ')}}</a></li>
       # if current_user.admin
         <li class="divider"></li>
         <li><a href="{{url_for('admin')}}"><span class="fa fa-fw fa-cog"></span> Admin</a></li>
         <li class="divider"></li>
       # endif
-      <li><a href="{{url_for('signout')}}"><span class="fa fa-fw fa-sign-out"></span> Έξοδος</a></li>
+      <li><a href="{{url_for('signout')}}"><span class="fa fa-fw fa-sign-out"></span> {{_('Έξοδος')}}</a></li>
     </ul>
   </li>
 # else
   <li class="{{'active' if html_class.find('auth') != -1}}">
-    <a href="{{url_for('signin_gae')}}"><span class="fa fa-fw fa-sign-in"></span> Είσοδος</a>
+    <a href="{{url_for('signin_gae')}}"><span class="fa fa-fw fa-sign-in"></span> {{_('Είσοδος')}}</a>
   </li>
 # endif

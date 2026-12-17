@@ -8,7 +8,6 @@
   python3 run.py -c      check that the tools are installed
 
 gulp calls this for you (`yarn install` runs `-d`, `gulp` runs `-s`).
-The Python 2.7 version of this script is kept in legacy/python27/run.py.
 """
 
 import argparse

@@ -6,6 +6,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import i18n
 import config
 import model
 import util
@@ -97,5 +98,5 @@ def court_update(court_id=0):
 def court_delete(court_id):
   court_db = model.Court.get_by_id(court_id)
   court_db.key.delete()
-  flask.flash(u'Γήπεδο διαγράφτηκε.', category='success')
+  flask.flash(i18n.gettext(u'Γήπεδο διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('courts'))

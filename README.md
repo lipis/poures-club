@@ -2,12 +2,13 @@
 
 For local tennis clubs with Elo ranking. Live at https://poures.club.
 
-This project is based on [gae-init](https://github.com/gae-init/gae-init)
-(6.2.1). It ran on the App Engine Python 2.7 runtime from 2021 until Google
-blocked Python 2.7 deploys on 31 January 2026. It now runs on Python 3.12 with
-the App Engine bundled services, so the datastore models, deferred tasks and
-Google sign-in work exactly as before. The Python 2.7 setup is kept in
-[`legacy/python27/`](legacy/python27/) for reference.
+Built by [lipis.dev](https://lipis.dev) on
+[gae-init](https://lipis.dev/gae-init) (6.2.1). It ran on the App Engine
+Python 2.7 runtime from 2021 until Google blocked Python 2.7 deploys on
+31 January 2026, and now runs on Python 3.12 with the App Engine bundled
+services, so the datastore models, deferred tasks and Google sign-in work
+exactly as before. The Python 2.7 setup lives in the git history (before the
+Python 3 move) if you ever need it.
 
 ## Requirements
 

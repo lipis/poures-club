@@ -10,7 +10,7 @@
           <div class="btn-group">
             <a class="btn btn-default btn-xs" href="{{url_for('profile_update')}}">
               <span class="fa fa-edit"></span>
-              Διόρθωση
+              {{_('Διόρθωση')}}
             </a>
             # if config.CONFIG_DB.has_email_authentication
               <a class="btn btn-default btn-xs" href="{{url_for('profile_password')}}">

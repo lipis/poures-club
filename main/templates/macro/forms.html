@@ -14,14 +14,14 @@
 
 # macro field_optional(field)
   # if not field.flags.required
-    <small class="text-muted">(optional)</small>
+    <small class="text-muted">{{_('(προαιρετικό)')}}</small>
   # endif
 # endmacro
 
 
 # macro input_field(field, prefix='', suffix='')
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(class='control-label')}}
+    {{field.label(_(field.label.text), class='control-label')}}
     {{field_optional(field)}}
     # if prefix or suffix
       <div class="input-group">
@@ -54,7 +54,7 @@
 
 # macro password_visible_field(field, size='')
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(class='control-label')}}
+    {{field.label(_(field.label.text), class='control-label')}}
     {{field_optional(field)}}
     <div class="input-group {{'input-group-%s' % size if size}}">
       {{field(class='form-control', type='password', autocomplete='off', **kwargs)}}
@@ -102,7 +102,7 @@
 
 # macro textarea_field(field, rows=4)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(class='control-label')}}
+    {{field.label(_(field.label.text), class='control-label')}}
     {{field_optional(field)}}
     {{field(class='form-control', rows=rows, **kwargs)}}
     {{field_errors(field)}}
@@ -114,7 +114,7 @@
 # macro checkbox_field(field)
   <div class="checkbox {{'has-error' if field.errors}}">
     <label class="{{'text-muted' if 'disabled' in kwargs}}">
-      {{field(**kwargs)}} {{field.label.text}}
+      {{field(**kwargs)}} {{_(field.label.text)}}
     </label>
     {{field_errors(field)}}
     {{field_description(field)}}
@@ -124,7 +124,7 @@
 
 # macro list_input_field(field, type)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(class='control-label')}}
+    {{field.label(_(field.label.text), class='control-label')}}
     {{field_optional(field)}}
     {{field_description(field)}}
     # for key, value in field.choices

@@ -6,6 +6,7 @@ from google.appengine.api import wrap_wsgi_app
 import flask
 
 import config
+import i18n
 import util
 
 class GaeRequest(flask.Request):
@@ -20,10 +21,16 @@ app.jinja_env.line_comment_prefix = '##'
 app.jinja_env.globals.update(
   check_form_fields=util.check_form_fields,
   datetime=datetime,
+  _=i18n.gettext,
+  plural=i18n.plural,
+  get_lang=i18n.get_lang,
+  months_short=i18n.months_short,
   is_iterable=util.is_iterable,
   slugify=util.slugify,
   update_query_argument=util.update_query_argument,
 )
+
+app.jinja_env.filters['date_text'] = i18n.format_date
 
 import auth
 import control
