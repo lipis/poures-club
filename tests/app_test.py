@@ -1,0 +1,199 @@
+# coding: utf-8
+"""End-to-end tests on Python 3 with the App Engine datastore stubs.
+
+  pip install -r test-requirements.txt
+  python -m unittest discover -s tests -p '*_test.py'
+"""
+
+import os
+import sys
+import unittest
+import warnings
+from datetime import date
+from datetime import timedelta
+
+warnings.simplefilter('ignore')
+os.environ['POURES_TESTING'] = '1'
+os.environ.setdefault('GOOGLE_CLOUD_PROJECT', 'poures-test')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+from google.appengine.ext import deferred  # noqa: E402
+from google.appengine.ext import ndb  # noqa: E402
+from google.appengine.ext import testbed  # noqa: E402
+
+
+class AppTest(unittest.TestCase):
+  def setUp(self):
+    self.testbed = testbed.Testbed()
+    self.testbed.activate()
+    self.testbed.init_datastore_v3_stub()
+    self.testbed.init_memcache_stub()
+    self.testbed.init_taskqueue_stub(root_path=os.path.join(os.path.dirname(__file__), '..', 'main'))
+    self.testbed.init_mail_stub()
+    self.testbed.init_user_stub()
+    self.taskqueue = self.testbed.get_stub(testbed.TASKQUEUE_SERVICE_NAME)
+    ndb.get_context().clear_cache()
+
+    import config
+    import main
+    import model
+    self.config = config
+    self.model = model
+    config.CONFIG_DB_LOADED = False
+    self.app = main.app
+    self.app.config['WTF_CSRF_ENABLED'] = False
+    self.client = self.app.test_client()
+    main.load_config_db()
+
+    self.admin = self.make_user('admin', admin=True)
+    self.alice = self.make_user('alice')
+    self.bob = self.make_user('bob')
+    self.carol = self.make_user('carol')
+
+  def tearDown(self):
+    self.testbed.deactivate()
+
+  def make_user(self, username, admin=False):
+    user_db = self.model.User(
+      name=username.title(), nickname=username.title(), username=username, email='%s@example.com' % username,
+      admin=admin, active=True, verified=True, permissions=['player'],
+    )
+    user_db.put()
+    return user_db
+
+  def login(self, user_db):
+    with self.client.session_transaction() as session:
+      session['_user_id'] = user_db.key.urlsafe()
+      session['_fresh'] = True
+
+  def run_tasks(self):
+    for _ in range(500):
+      tasks = self.taskqueue.get_filtered_tasks()
+      if not tasks:
+        return
+      self.taskqueue.FlushQueue('default')
+      for task in tasks:
+        deferred.run(task.payload)
+    self.fail('tasks never finished')
+
+  def submit(self, user_db, player1, player2, sets1, sets2, day=None, match_id=None):
+    self.login(user_db)
+    url = '/%d/update/' % match_id if match_id else '/submit/'
+    response = self.client.post(url, data={
+      'date': (day or date.today()).isoformat(),
+      'player1_key': player1.key.urlsafe(),
+      'player2_key': player2.key.urlsafe(),
+      'surface': 'hard',
+      'player1_sets': sets1,
+      'player2_sets': sets2,
+      'comments': '',
+    })
+    self.assertIn(response.status_code, (200, 302))
+    self.run_tasks()
+    return response
+
+  def elos(self):
+    return dict((u.username, round(u.elo, 3)) for u in self.model.User.query())
+
+  # Pages ---------------------------------------------------------------------
+  def test_pages_render(self):
+    for url in ['/', '/rules/', '/courts/', '/signin/']:
+      response = self.client.get(url)
+      self.assertIn(response.status_code, (200, 302, 404), url)
+    self.assertEqual(self.client.get('/').status_code, 200)
+    self.login(self.admin)
+    for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/',
+                '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
+      self.assertEqual(self.client.get(url).status_code, 200, url)
+
+  def test_every_simple_get_route_works(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    match_db = self.model.Match.query().get()
+    self.login(self.admin)
+    skip = ('/signout/', '/signin/', '/_ah/', '/api/auth/callback/', '/admin/cron/')
+    ids = {'match_id': match_db.key.id(), 'user_id': self.alice.key.id(),
+           'match_key': match_db.key.urlsafe().decode(), 'user_key': self.alice.key.urlsafe().decode(),
+           'username': 'alice'}
+    checked = 0
+    for rule in self.app.url_map.iter_rules():
+      if 'GET' not in rule.methods or rule.rule.startswith(skip) or rule.endpoint == 'static':
+        continue
+      if rule.arguments - set(ids):
+        continue
+      url = rule.rule
+      for name in rule.arguments:
+        url = url.replace('<int:%s>' % name, str(ids[name])).replace('<string:%s>' % name, str(ids[name])).replace('<%s>' % name, str(ids[name]))
+      response = self.client.get(url)
+      self.assertLess(response.status_code, 500, url)
+      checked += 1
+    self.assertGreater(checked, 30)
+
+  # Elo -----------------------------------------------------------------------
+  def test_matches_rate_like_before(self):
+    yesterday = date.today() - timedelta(days=1)
+    self.submit(self.admin, self.alice, self.bob, 1, 0, day=yesterday)
+    self.submit(self.alice, self.alice, self.carol, 2, 1)
+    elos = self.elos()
+    self.assertEqual(elos['bob'], 1485.0)
+    self.assertEqual(self.model.Day.query().count(), 2)
+    self.assertEqual(self.model.Elo.query().count(), 2 + 3)
+    match_dbs = self.model.Match.query(self.model.Match.date == date.today()).fetch()
+    self.assertEqual(match_dbs[0].elo1, 1515.0)
+
+  def test_moving_a_match_recalculates_both_days(self):
+    today = date.today()
+    self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
+    self.submit(self.alice, self.alice, self.carol, 1, 0, day=today - timedelta(days=2))
+    self.submit(self.alice, self.bob, self.carol, 1, 0, day=today - timedelta(days=1))
+    match_db = self.model.Match.query(self.model.Match.player2_key == self.carol.key,
+                                      self.model.Match.player1_key == self.alice.key).get()
+    self.login(self.admin)
+    self.submit(self.admin, self.alice, self.carol, 1, 0, day=today, match_id=match_db.key.id())
+    # Same result as entering the matches on their final dates from scratch.
+    from rating import replay
+    rated, final = replay([
+      dict(date=1, player1='alice', player2='bob', sets1=1, sets2=0),
+      dict(date=2, player1='bob', player2='carol', sets1=1, sets2=0),
+      dict(date=3, player1='alice', player2='carol', sets1=1, sets2=0),
+    ], 30, 1500)
+    elos = self.elos()
+    for name in ('alice', 'bob', 'carol'):
+      self.assertAlmostEqual(elos[name], final[name], places=3)
+    self.assertEqual(self.model.Day.query().count(), 3)
+
+  def test_deleting_the_only_match_of_a_day_updates_later_days(self):
+    today = date.today()
+    self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=1))
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    match_db = self.model.Match.query(self.model.Match.date < today).get()
+    self.login(self.admin)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.run_tasks()
+    self.assertEqual(self.elos()['alice'], 1515.0)
+    self.assertEqual(self.model.Day.query().count(), 1)
+
+  # Permissions ---------------------------------------------------------------
+  def test_other_players_cannot_delete_or_edit(self):
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    match_db = self.model.Match.query().get()
+    self.login(self.carol)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.assertIsNotNone(match_db.key.get())
+    self.submit(self.carol, self.carol, self.bob, 3, 0, match_id=match_db.key.id())
+    self.assertEqual(match_db.key.get().player1_key, self.alice.key)
+    self.login(self.bob)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.assertIsNone(match_db.key.get())
+
+  def test_recalibration_flag(self):
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.login(self.admin)
+    self.client.post('/admin/recalculate/')
+    self.assertEqual(self.model.Config.get_master_db().elo_recalculate_status, 'running')
+    self.run_tasks()
+    self.assertEqual(self.model.Config.get_master_db().elo_recalculate_status, 'done')
+    self.assertIn(b'Done', self.client.get('/admin/').data)
+
+
+if __name__ == '__main__':
+  unittest.main()

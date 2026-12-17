@@ -1,6 +1,6 @@
 # coding: utf-8
 
-import urllib
+from urllib.parse import quote
 
 from flask_restful import fields
 from flask_restful.fields import *
@@ -8,7 +8,7 @@ from flask_restful.fields import *
 
 class BlobKey(fields.Raw):
   def format(self, value):
-    return urllib.quote(str(value))
+    return quote(str(value))
 
 
 class Blob(fields.Raw):
@@ -44,4 +44,4 @@ class Integer(fields.Integer):
 
 class Key(fields.Raw):
   def format(self, value):
-    return value.urlsafe()
+    return value.urlsafe().decode()

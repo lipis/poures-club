@@ -1,95 +1,41 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # coding: utf-8
+"""gae-init's run.py, brought to Python 3.
 
-from datetime import datetime
-from distutils import spawn
+  python3 run.py -d      create temp/venv and install the Python packages
+  python3 run.py -s      start the local server (devserver.py) on :8080
+  python3 run.py -t      run the tests
+  python3 run.py -c      check that the tools are installed
+
+gulp calls this for you (`yarn install` runs `-d`, `gulp` runs `-s`).
+The Python 2.7 version of this script is kept in legacy/python27/run.py.
+"""
+
 import argparse
-import json
 import os
 import platform
 import shutil
-import socket
+import subprocess
 import sys
-import urllib
-import urllib2
+import venv
+from datetime import datetime
 
-__version__ = '6.2.1'
+__version__ = '7.0.0'  # gae-init 6.2.1 + Python 3 (poures.club)
 
+PYTHON_VERSION = (3, 12)
 
-###############################################################################
-# Options
-###############################################################################
-PARSER = argparse.ArgumentParser()
-PARSER.add_argument(
-  '-d', '--dependencies', dest='install_dependencies', action='store_true',
-  help='install virtualenv and python dependencies',
-)
-PARSER.add_argument(
-  '-s', '--start', dest='start', action='store_true',
-  help='starts the dev_appserver.py with storage_path pointing to temp',
-)
-PARSER.add_argument(
-  '-o', '--host', dest='host', action='store', default='127.0.0.1',
-  help='the host to start the dev_appserver.py',
-)
-PARSER.add_argument(
-  '-p', '--port', dest='port', action='store', default='8080',
-  help='the port to start the dev_appserver.py',
-)
-PARSER.add_argument(
-  '--appserver-args', dest='args', nargs=argparse.REMAINDER, default=[],
-  help='all following args are passed to dev_appserver.py',
-)
-PARSER.add_argument(
-  '-v', '--version', dest='show_version', action='store_true',
-  help='Show gae-init version',
-)
-ARGS = PARSER.parse_args()
-
-
-###############################################################################
-# Globals
-###############################################################################
-BAD_ENDINGS = ['pyc', 'pyo', '~']
-GAE_PATH = ''
-IS_WINDOWS = platform.system() == 'Windows'
-
-
-###############################################################################
-# Directories
-###############################################################################
-DIR_MAIN = 'main'
-DIR_TEMP = 'temp'
+DIR_ROOT = os.path.dirname(os.path.abspath(__file__))
+DIR_MAIN = os.path.join(DIR_ROOT, 'main')
+DIR_TEMP = os.path.join(DIR_ROOT, 'temp')
 DIR_VENV = os.path.join(DIR_TEMP, 'venv')
-
-DIR_LIB = os.path.join(DIR_MAIN, 'lib')
-DIR_LIBX = os.path.join(DIR_MAIN, 'libx')
-DIR_LIB_DEV = os.path.join(DIR_MAIN, 'libdev')
-
-FILE_REQUIREMENTS = os.path.join(DIR_MAIN, 'requirements.txt')
-FILE_DEV_REQUIREMENTS = os.path.join(DIR_MAIN, 'requirements-dev.txt')
-FILE_PIP_GUARD = os.path.join(DIR_TEMP, 'pip.guard')
-FILE_PIP_DEV_GUARD = os.path.join(DIR_TEMP, 'pip-dev.guard')
-
-FILE_VENV = os.path.join(DIR_VENV, 'Scripts', 'activate.bat') \
-  if IS_WINDOWS \
-  else os.path.join(DIR_VENV, 'bin', 'activate')
-
 DIR_STORAGE = os.path.join(DIR_TEMP, 'storage')
-FILE_UPDATE = os.path.join(DIR_TEMP, 'update.json')
+FILE_REQUIREMENTS = os.path.join(DIR_MAIN, 'requirements.txt')
+FILE_TEST_REQUIREMENTS = os.path.join(DIR_ROOT, 'test-requirements.txt')
+FILE_PIP_GUARD = os.path.join(DIR_TEMP, 'pip.guard')
+IS_WINDOWS = platform.system() == 'Windows'
+VENV_PYTHON = os.path.join(DIR_VENV, 'Scripts' if IS_WINDOWS else 'bin', 'python')
 
 
-###############################################################################
-# Other global variables
-###############################################################################
-CORE_VERSION_URL = 'https://gae-init.appspot.com/_s/version/'
-INTERNET_TEST_URL = 'https://www.google.com'
-REQUIREMENTS_URL = 'http://docs.gae-init.appspot.com/requirement/'
-TRAVIS = 'TRAVIS' in os.environ
-
-###############################################################################
-# Helpers
-###############################################################################
 def print_out(script, filename=''):
   timestamp = datetime.now().strftime('%H:%M:%S')
   if not filename:
@@ -98,264 +44,98 @@ def print_out(script, filename=''):
   print('[%s] %12s %s' % (timestamp, script, filename))
 
 
-def make_dirs(directory):
-  if not os.path.exists(directory):
-    os.makedirs(directory)
-
-
-def listdir(directory, split_ext=False):
-  try:
-    if split_ext:
-      return [os.path.splitext(dir_)[0] for dir_ in os.listdir(directory)]
-    return os.listdir(directory)
-  except OSError:
-    return []
-
-
-def site_packages_path():
-  if IS_WINDOWS:
-    return os.path.join(DIR_VENV, 'Lib', 'site-packages')
-  py_version = 'python%s.%s' % sys.version_info[:2]
-  return os.path.join(DIR_VENV, 'lib', py_version, 'site-packages')
-
-
-def create_virtualenv():
-  if not os.path.exists(FILE_VENV):
-    os.system('virtualenv -p python2 %s' % DIR_VENV)
-    os.system('echo %s >> %s' % (
-      'set PYTHONPATH=' if IS_WINDOWS else 'unset PYTHONPATH', FILE_VENV
-    ))
-    pth_file = os.path.join(site_packages_path(), 'gae.pth')
-    echo_to = 'echo %s >> {pth}'.format(pth=pth_file)
-    os.system(echo_to % find_gae_path())
-    os.system(echo_to % os.path.abspath(DIR_LIBX))
-  return True
-
-
-def exec_pip_commands(command):
-  script = []
-  if create_virtualenv():
-    activate_cmd = 'call %s' if IS_WINDOWS else 'source %s'
-    activate_cmd %= FILE_VENV
-    script.append(activate_cmd)
-
-  script.append('echo %s' % command)
-  script.append('%s SKIP_GOOGLEAPICLIENT_COMPAT_CHECK=1' %
-                ('set' if IS_WINDOWS else 'export'))
-  script.append(command)
-  script = '&'.join(script) if IS_WINDOWS else \
-      '/bin/bash -c "%s"' % ';'.join(script)
-  return os.system(script)
-
-
-def make_guard(fname, cmd, spec):
-  with open(fname, 'w') as guard:
-    guard.write('Prevents %s execution if newer than %s' % (cmd, spec))
-
-
-def guard_is_newer(guard, watched):
-  if os.path.exists(guard):
-    return os.path.getmtime(guard) > os.path.getmtime(watched)
-  return False
-
-
-def check_if_pip_should_run():
-  return not (guard_is_newer(FILE_PIP_GUARD, FILE_REQUIREMENTS) and
-              guard_is_newer(FILE_PIP_DEV_GUARD, FILE_DEV_REQUIREMENTS))
-
-
-def install_py_libs():
-  return_code = 0
-  if not check_if_pip_should_run() and os.path.exists(DIR_LIB):
-    return return_code
-
-  make_guard_flag = True
-  if TRAVIS:
-    return_code += exec_pip_commands('pip install -v --upgrade -t %s -r %s' % (DIR_LIB_DEV, FILE_DEV_REQUIREMENTS))
-    return_code += exec_pip_commands('pip install -v --upgrade -t %s -r %s' % (DIR_LIB, FILE_REQUIREMENTS))
-  else:
-    return_code = exec_pip_commands('pip install -q -r %s' % FILE_DEV_REQUIREMENTS)
-    return_code += exec_pip_commands('pip install --upgrade -t %s -r %s' % (DIR_LIB_DEV, FILE_DEV_REQUIREMENTS))
-    return_code += exec_pip_commands('pip install -q -r %s' % FILE_REQUIREMENTS)
-    return_code += exec_pip_commands('pip install --upgrade -t %s -r %s' % (DIR_LIB, FILE_REQUIREMENTS))
-  if return_code:
-    print('ERROR running pip install')
-    make_guard_flag = False
-
-  if make_guard_flag:
-    make_guard(FILE_PIP_GUARD, 'pip', FILE_REQUIREMENTS)
-    make_guard(FILE_PIP_DEV_GUARD, 'pip', FILE_DEV_REQUIREMENTS)
-  return return_code
+def guard_is_newer(guard, *watched):
+  if not os.path.exists(guard):
+    return False
+  return all(os.path.getmtime(guard) > os.path.getmtime(w) for w in watched)
 
 
 def install_dependencies():
-  make_dirs(DIR_TEMP)
-  return install_py_libs()
+  if guard_is_newer(FILE_PIP_GUARD, FILE_REQUIREMENTS, FILE_TEST_REQUIREMENTS) \
+      and os.path.exists(VENV_PYTHON):
+    return 0
+  if sys.version_info[:2] < PYTHON_VERSION:
+    print_out('WARNING', 'App Engine runs Python %d.%d; you have %d.%d' % (
+      PYTHON_VERSION + sys.version_info[:2]))
+  if not os.path.exists(VENV_PYTHON):
+    print_out('VENV', DIR_VENV)
+    venv.create(DIR_VENV, with_pip=True)
+  print_out('PIP', FILE_TEST_REQUIREMENTS)
+  code = subprocess.call([
+    VENV_PYTHON, '-m', 'pip', 'install', '-q', '-r', FILE_TEST_REQUIREMENTS,
+  ])
+  if code:
+    print_out('ERROR', 'pip install failed')
+    return code
+  os.makedirs(DIR_TEMP, exist_ok=True)
+  with open(FILE_PIP_GUARD, 'w') as guard:
+    guard.write('Prevents pip from running again until requirements change')
+  return 0
 
 
-def check_for_update():
-  if os.path.exists(FILE_UPDATE):
-    mtime = os.path.getmtime(FILE_UPDATE)
-    last = datetime.utcfromtimestamp(mtime).strftime('%Y-%m-%d')
-    today = datetime.utcnow().strftime('%Y-%m-%d')
-    if last == today:
-      return
-  try:
-    with open(FILE_UPDATE, 'a'):
-      os.utime(FILE_UPDATE, None)
-    request = urllib2.Request(
-      CORE_VERSION_URL,
-      urllib.urlencode({'version': __version__}),
-    )
-    response = urllib2.urlopen(request)
-    with open(FILE_UPDATE, 'w') as update_json:
-      update_json.write(response.read())
-  except (urllib2.HTTPError, urllib2.URLError):
-    pass
+def run_start(host, port):
+  os.makedirs(DIR_STORAGE, exist_ok=True)
+  print_out('START', 'http://%s:%s/' % (host, port))
+  return subprocess.call([
+    VENV_PYTHON, os.path.join(DIR_ROOT, 'devserver.py'),
+    '--host', host, '--port', str(port),
+  ])
 
 
-def print_out_update(force_show=False):
-  try:
-    import pip
-    SemVer = pip.util.version.SemanticVersion
-  except AttributeError:
-    import pip._vendor.distlib.version
-    SemVer = pip._vendor.distlib.version.SemanticVersion
-
-  try:
-    with open(FILE_UPDATE, 'r') as update_json:
-      data = json.load(update_json)
-    if SemVer(__version__) < SemVer(data['version']) or force_show:
-      print_out('UPDATE')
-      print_out(data['version'], 'Latest version of gae-init')
-      print_out(__version__, 'Your version is a bit behind')
-      print_out('CHANGESET', data['changeset'])
-  except (ValueError, KeyError):
-    os.remove(FILE_UPDATE)
-  except IOError:
-    pass
+def run_tests():
+  return subprocess.call([
+    VENV_PYTHON, '-W', 'ignore', '-m', 'unittest', 'discover',
+    '-s', os.path.join(DIR_ROOT, 'tests'), '-p', '*_test.py',
+  ])
 
 
-###############################################################################
-# Doctor
-###############################################################################
-def internet_on():
-  try:
-    urllib2.urlopen(INTERNET_TEST_URL, timeout=2)
-    return True
-  except (urllib2.URLError, socket.timeout):
-    return False
+def doctor():
+  checks = [
+    ('Python %d.%d+' % PYTHON_VERSION, sys.version_info[:2] >= PYTHON_VERSION),
+    ('Git', bool(shutil.which('git'))),
+    ('Node.js', bool(shutil.which('node'))),
+    ('gcloud (for deploys)', bool(shutil.which('gcloud'))),
+  ]
+  for name, ok in checks:
+    print_out('OK' if ok else 'NOT FOUND', name)
+  return 0 if all(ok for _, ok in checks[:3]) else 1
 
 
-def check_requirement(check_func):
-  result, name, help_url_id = check_func()
-  if not result:
-    print_out('NOT FOUND', name)
-    if help_url_id:
-      print('Please see %s%s' % (REQUIREMENTS_URL, help_url_id))
-    return False
-  return True
+def main():
+  parser = argparse.ArgumentParser(description='Poures Club (gae-init) helper')
+  parser.add_argument('-d', '--dependencies', action='store_true',
+                      help='create temp/venv and install python dependencies')
+  parser.add_argument('-s', '--start', action='store_true',
+                      help='start the local server with App Engine API stubs')
+  parser.add_argument('-o', '--host', default='127.0.0.1',
+                      help='host of the local server')
+  parser.add_argument('-p', '--port', default='8080',
+                      help='port of the local server')
+  parser.add_argument('-t', '--test', action='store_true', help='run the tests')
+  parser.add_argument('-c', '--check', action='store_true',
+                      help='check that the required tools are installed')
+  parser.add_argument('-v', '--version', action='store_true',
+                      help='show the gae-init version')
+  # Accepted for compatibility with the old gulp tasks; ignored.
+  parser.add_argument('--appserver-args', nargs=argparse.REMAINDER, default=[])
+  args = parser.parse_args()
 
-
-def find_gae_path():
-  global GAE_PATH
-  if GAE_PATH:
-    return GAE_PATH
-  if IS_WINDOWS:
-    gae_path = None
-    for path in os.environ['PATH'].split(os.pathsep):
-      if os.path.isfile(os.path.join(path, 'dev_appserver.py')):
-        gae_path = path
-  else:
-    gae_path = spawn.find_executable('dev_appserver.py')
-    if gae_path:
-      gae_path = os.path.dirname(os.path.realpath(gae_path))
-  if not gae_path:
-    return ''
-  gcloud_exec = 'gcloud.cmd' if IS_WINDOWS else 'gcloud'
-  if not os.path.isfile(os.path.join(gae_path, gcloud_exec)):
-    GAE_PATH = gae_path
-  else:
-    gae_path = os.path.join(gae_path, '..', 'platform', 'google_appengine')
-    if os.path.exists(gae_path):
-      GAE_PATH = os.path.realpath(gae_path)
-  return GAE_PATH
-
-
-def check_internet():
-  return internet_on(), 'Internet', ''
-
-
-def check_gae():
-  return bool(find_gae_path()), 'Google App Engine SDK', '#gae'
-
-
-def check_git():
-  return bool(spawn.find_executable('git')), 'Git', '#git'
-
-
-def check_nodejs():
-  return bool(spawn.find_executable('node')), 'Node.js', '#nodejs'
-
-
-def check_pip():
-  return bool(spawn.find_executable('pip')), 'pip', '#pip'
-
-
-def check_virtualenv():
-  return bool(spawn.find_executable('virtualenv')), 'virtualenv', '#virtualenv'
-
-
-def doctor_says_ok():
-  checkers = [check_gae, check_git, check_nodejs, check_pip, check_virtualenv]
-  if False in [check_requirement(check) for check in checkers]:
-    sys.exit(1)
-  return check_requirement(check_internet)
-
-
-###############################################################################
-# Main
-###############################################################################
-def run_start():
-  make_dirs(DIR_STORAGE)
-  port = int(ARGS.port)
-  run_command = ' '.join(map(str, [
-    'dev_appserver.py',
-    DIR_MAIN,
-    '--host %s' % ARGS.host,
-    '--port %s' % port,
-    '--admin_port %s' % (port + 1),
-    '--storage_path=%s' % DIR_STORAGE,
-    '--skip_sdk_update_check',
-  ] + ARGS.args))
-  os.system(run_command)
-
-
-def run():
-  return_code = 0
-  if len(sys.argv) == 1 or (ARGS.args and not ARGS.start):
-    PARSER.print_help()
-    sys.exit(1)
-
-  os.chdir(os.path.dirname(os.path.realpath(__file__)))
-
-  if doctor_says_ok():
-    return_code |= install_dependencies()
-    check_for_update()
-
-  if ARGS.show_version:
-    print_out_update(force_show=True)
-  else:
-    print_out_update()
-
-  if ARGS.start:
-    run_start()
-
-  if ARGS.install_dependencies:
-    return_code |= install_dependencies()
-
-  sys.exit(return_code)
+  if args.version:
+    print_out('VERSION', __version__)
+    return 0
+  if args.check:
+    return doctor()
+  code = 0
+  if args.dependencies or args.start or args.test:
+    code = install_dependencies()
+  if not code and args.test:
+    code = run_tests()
+  if not code and args.start:
+    code = run_start(args.host, args.port)
+  if not any([args.dependencies, args.start, args.test]):
+    parser.print_help()
+  return code
 
 
 if __name__ == '__main__':
-  run()
+  sys.exit(main())

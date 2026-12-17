@@ -54,17 +54,20 @@ class FlaskUser(AnonymousUser):
     self.admin = user_db.admin
 
   def key(self):
-    return self.user_db.key.urlsafe()
+    return self.user_db.key.urlsafe().decode()
 
   def get_id(self):
-    return self.user_db.key.urlsafe()
+    return self.user_db.key.urlsafe().decode()
 
+  @property
   def is_authenticated(self):
     return True
 
+  @property
   def is_active(self):
     return self.user_db.active
 
+  @property
   def is_anonymous(self):
     return False
 
@@ -185,16 +188,16 @@ def permission_required(permission=None, methods=None):
 class SignInForm(flask_wtf.FlaskForm):
   email = wtforms.StringField(
     'Email',
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
     filters=[util.email_filter],
   )
   password = wtforms.StringField(
     'Password',
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
   )
   remember = wtforms.BooleanField(
     'Keep me signed in',
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   recaptcha = flask_wtf.RecaptchaField()
   next_url = wtforms.HiddenField()
@@ -239,7 +242,7 @@ def signin():
 class SignUpForm(flask_wtf.FlaskForm):
   email = wtforms.StringField(
     'Email',
-    [wtforms.validators.required(), wtforms.validators.email()],
+    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   recaptcha = flask_wtf.RecaptchaField()
@@ -312,10 +315,35 @@ def urls_for_oauth(next_url):
   }
 
 
+class LazyOAuthApp(object):
+  """Registers the OAuth client on first use.
+
+  The client id and secret live in the datastore Config, which can only be
+  read during a request on Python 3. Values given as callables are resolved
+  then, and the client is rebuilt whenever the Config is reloaded."""
+
+  def __init__(self, service_config, name):
+    self._service_config = service_config
+    self._name = name
+    self._config_db = None
+    self._client = None
+
+  def _get_client(self):
+    if self._client is None or self._config_db is not config.CONFIG_DB:
+      resolved = dict(
+        (key, value() if callable(value) else value)
+        for key, value in self._service_config.items()
+      )
+      self._client = OAuth(app).register(self._name, overwrite=True, **resolved)
+      self._config_db = config.CONFIG_DB
+    return self._client
+
+  def __getattr__(self, attr):
+    return getattr(self._get_client(), attr)
+
+
 def create_oauth_app(service_config, name):
-  service_oauth = OAuth(app)
-  service_app = service_oauth.register(name, **service_config)
-  return service_app
+  return LazyOAuthApp(service_config, name)
 
 
 def decorator_order_guard(f, decorator_name):
@@ -380,7 +408,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
       task.new_user_notification(user_db)
       return user_db
 
-  if isinstance(username, str):
+  if isinstance(username, bytes):
     username = username.decode('utf-8')
   username = unidecode.unidecode(username.split('@')[0].lower()).strip()
   username = re.sub(r'[\W_]+', '.', username)

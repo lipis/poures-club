@@ -39,34 +39,34 @@ def admin_court_list():
 class CourtUpdateAdminForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.Court.name._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
   phone = wtforms.StringField(
     model.Court.phone._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
   google_maps_link = wtforms.StringField(
     model.Court.google_maps_link._verbose_name,
-    [wtforms.validators.required(), wtforms.validators.length(max=500)],
+    [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
   clay = wtforms.IntegerField(
     model.Court.clay._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   grass = wtforms.IntegerField(
     model.Court.grass._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   hard = wtforms.IntegerField(
     model.Court.hard._verbose_name,
-    [wtforms.validators.optional()],
+    [wtforms.validators.Optional()],
   )
   comments = wtforms.TextAreaField(
     model.Court.comments._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
 
@@ -97,7 +97,7 @@ def admin_court_update(court_id=0):
     form=form,
     court_db=court_db,
     back_url_for='admin_court_list',
-    api_url=flask.url_for('api.admin.court', court_key=court_db.key.urlsafe() if court_db.key else ''),
+    api_url=flask.url_for('api.admin.court', court_key=court_db.key.urlsafe().decode() if court_db.key else ''),
   )
 
 

@@ -15,8 +15,8 @@ facebook_config = dict(
   access_token_url='https://graph.facebook.com/v4.0/oauth/access_token',
   api_base_url='https://graph.facebook.com/v4.0/',
   authorize_url='https://www.facebook.com/v4.0/dialog/oauth',
-  client_id=config.CONFIG_DB.facebook_app_id,
-  client_secret=config.CONFIG_DB.facebook_app_secret,
+  client_id=lambda: config.CONFIG_DB.facebook_app_id,
+  client_secret=lambda: config.CONFIG_DB.facebook_app_secret,
   request_token_params={'scope': 'email'},
 )
 

@@ -98,10 +98,10 @@
       </thead>
       <tbody>
         # for user_db in user_dbs
-          <tr id="{{user_db.key.urlsafe()}}" class="row-link {{'text-muted' if not user_db.active}}" data-href="{{url_for('user_update', user_id=user_db.key.id())}}">
+          <tr id="{{user_db.key.urlsafe().decode()}}" class="row-link {{'text-muted' if not user_db.active}}" data-href="{{url_for('user_update', user_id=user_db.key.id())}}">
             <td class="name">
               <label class="not-link">
-                <input type="checkbox" name="user_db" value="{{user_db.key.urlsafe()}}">
+                <input type="checkbox" name="user_db" value="{{user_db.key.urlsafe().decode()}}">
                 <img src="{{user_db.avatar_url_size(80)}}" alt="Avatar of {{user_db.name}}">
               </label>
               <span>{{user_db.name}} <small>({{user_db.nickname}})</small></span>

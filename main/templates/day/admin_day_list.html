@@ -25,7 +25,7 @@
       </thead>
       <tbody>
         # for day_db in day_dbs
-          <tr class="row-link" id="{{day_db.key.urlsafe()}}" data-href="{{url_for('admin_day_update', day_id=day_db.key.id())}}">
+          <tr class="row-link" id="{{day_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_day_update', day_id=day_db.key.id())}}">
             <td>{{day_db.date}}</td>
             <td>{{day_db.notes}}</td>
             <td>

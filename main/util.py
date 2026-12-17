@@ -1,17 +1,15 @@
 # coding: utf-8
 
 import math
-from urlparse import urlparse
+from urllib.parse import urlencode
+from urllib.parse import urlparse
 from uuid import uuid4
 import hashlib
 import re
 import unicodedata
-import urllib
 
 from google.appengine.datastore.datastore_query import Cursor
 from google.appengine.ext import ndb
-from webargs import fields as wf
-from webargs.flaskparser import parser
 import flask
 
 import config
@@ -21,21 +19,49 @@ import rating
 ###############################################################################
 # Request Parameters
 ###############################################################################
+_TRUE_VALUES = ('true', '1', 'yes', 'on', 'y', 't')
+_FALSE_VALUES = ('false', '0', 'no', 'off', 'n', 'f')
+
+
+def _request_value(name):
+  """A request argument from the query string, the form or a JSON body."""
+  request = flask.request
+  if name in request.args:
+    return request.args.get(name)
+  if name in request.form:
+    return request.form.get(name)
+  json_body = request.get_json(silent=True) if request.is_json else None
+  if isinstance(json_body, dict):
+    return json_body.get(name)
+  return None
+
+
 def param(name, cast=None):
-  def switch(case):
-    return {
-      int: wf.Int(missing=None),
-      float: wf.Float(missing=None),
-      bool: wf.Bool(missing=None),
-      list: wf.DelimitedList(wf.Str(), delimiter=',', missing=[]),
-    }.get(case)
+  value = _request_value(name)
+  if cast is list:
+    if value is None or value == '':
+      return []
+    if isinstance(value, list):
+      return [str(v) for v in value]
+    return [v for v in str(value).split(',')]
+  if value is None:
+    return None
   if cast is None or cast is ndb.Key:
-    cast_ = wf.Str(missing=None)
-  else:
-    cast_ = switch(cast) or cast
-  args = parser.parse({name: cast_})
-  value = args[name]
-  return ndb.Key(urlsafe=value) if cast is ndb.Key and value else value
+    value = str(value)
+    return ndb.Key(urlsafe=value) if cast is ndb.Key and value else value
+  if cast is bool:
+    if isinstance(value, bool):
+      return value
+    value = str(value).strip().lower()
+    if value in _TRUE_VALUES:
+      return True
+    if value in _FALSE_VALUES:
+      return False
+    flask.abort(422)
+  try:
+    return cast(value)
+  except (TypeError, ValueError):
+    flask.abort(422)
 
 
 def is_trusted_url(next_url):
@@ -50,10 +76,7 @@ def is_trusted_url(next_url):
 
 
 def get_next_url(next_url=''):
-  args = parser.parse({
-    'next': wf.Str(missing=None), 'next_url': wf.Str(missing=None)
-  })
-  next_url = next_url or args['next'] or args['next_url']
+  next_url = next_url or param('next') or param('next_url')
   if next_url:
     do_not_redirect_urls = [flask.url_for(u) for u in [
       'signin', 'signup', 'user_forgot', 'user_reset',
@@ -84,7 +107,7 @@ def get_dbs(
         if prev_cursor:
           query_prev = query_prev.order(-model_class._properties[o])
 
-  for prop, value in filters.iteritems():
+  for prop, value in filters.items():
     if value is None:
       continue
     for val in value if isinstance(value, list) else [value]:
@@ -100,13 +123,13 @@ def get_dbs(
   model_dbs, next_cursor, more = query.fetch_page(
     limit, start_cursor=cursor, keys_only=keys_only,
   )
-  next_cursor = next_cursor.to_websafe_string() if more else None
+  next_cursor = next_cursor.to_websafe_string().decode() if more else None
   if not prev_cursor:
     return list(model_dbs), {'next': next_cursor, 'prev': None}
   model_dbs_prev, prev_cursor, prev_more = query_prev.fetch_page(
     limit, start_cursor=cursor.reversed() if cursor else None, keys_only=True
   )
-  prev_cursor = prev_cursor.reversed().to_websafe_string() \
+  prev_cursor = prev_cursor.reversed().to_websafe_string().decode() \
       if prev_cursor and cursor else None
   return list(model_dbs), {'next': next_cursor, 'prev': prev_cursor}
 
@@ -119,10 +142,10 @@ def get_keys(*arg, **kwargs):
 # JSON Response Helpers
 ###############################################################################
 def jsonpify(*args, **kwargs):
-  params = parser.parse({'callback': wf.Str(missing=None)})
-  if params['callback']:
+  callback = param('callback')
+  if callback:
     content = '%s(%s)' % (
-      params['callback'], flask.jsonify(*args, **kwargs).data,
+      callback, flask.jsonify(*args, **kwargs).data,
     )
     mimetype = 'application/javascript'
     return flask.current_app.response_class(content, mimetype=mimetype)
@@ -154,7 +177,7 @@ def generate_next_url(next_cursor, base_url=None, cursor_name='cursor'):
   base_url = base_url or flask.request.base_url
   args = flask.request.args.to_dict()
   args[cursor_name] = next_cursor
-  return '%s?%s' % (base_url, urllib.urlencode(args))
+  return '%s?%s' % (base_url, urlencode(args))
 
 
 def uuid():
@@ -166,10 +189,10 @@ _slugify_hyphenate_re = re.compile(r'[-\s]+')
 
 
 def slugify(text):
-  if not isinstance(text, unicode):
-    text = unicode(text)
-  text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore')
-  text = unicode(_slugify_strip_re.sub('', text).strip().lower())
+  if not isinstance(text, str):
+    text = str(text)
+  text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('ascii')
+  text = str(_slugify_strip_re.sub('', text).strip().lower())
   return _slugify_hyphenate_re.sub('-', text)
 
 
@@ -187,10 +210,10 @@ def create_name_from_email(email):
 def password_hash(user_db, password):
   m = hashlib.sha256()
   m.update(user_db.key.urlsafe())
-  m.update(user_db.created.isoformat())
-  m.update(m.hexdigest())
+  m.update(user_db.created.isoformat().encode('ascii'))
+  m.update(m.hexdigest().encode('ascii'))
   m.update(password.encode('utf-8'))
-  m.update(config.CONFIG_DB.salt)
+  m.update(config.CONFIG_DB.salt.encode('utf-8'))
   return m.hexdigest()
 
 
@@ -220,8 +243,8 @@ def update_query_argument(name, value=None, ignore='cursor', is_list=False):
 
 def parse_tags(tags, separator=None):
   if not is_iterable(tags):
-    tags = unicode(tags.strip()).split(separator or config.TAG_SEPARATOR)
-  return filter(None, sorted(list(set(tags))))
+    tags = str(tags.strip()).split(separator or config.TAG_SEPARATOR)
+  return [tag for tag in sorted(set(tags)) if tag]
 
 
 ###############################################################################

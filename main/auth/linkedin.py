@@ -18,8 +18,8 @@ linkedin_config = dict(
   access_token_url='https://www.linkedin.com/uas/oauth2/accessToken',
   api_base_url='https://api.linkedin.com/v2/',
   authorize_url='https://www.linkedin.com/uas/oauth2/authorization',
-  client_id=config.CONFIG_DB.linkedin_api_key,
-  client_secret=config.CONFIG_DB.linkedin_secret_key,
+  client_id=lambda: config.CONFIG_DB.linkedin_api_key,
+  client_secret=lambda: config.CONFIG_DB.linkedin_secret_key,
   client_kwargs={
     'scope': 'r_liteprofile r_emailaddress',
     'state': util.uuid(),

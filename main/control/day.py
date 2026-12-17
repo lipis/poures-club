@@ -38,11 +38,11 @@ def admin_day_list():
 class DayUpdateAdminForm(flask_wtf.FlaskForm):
   date = wtforms.DateField(
     model.Day.date._verbose_name,
-    [wtforms.validators.required()],
+    [wtforms.validators.DataRequired()],
   )
   notes = wtforms.TextAreaField(
     model.Day.notes._verbose_name,
-    [wtforms.validators.optional(), wtforms.validators.length(max=500)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
     filters=[util.strip_filter],
   )
 
@@ -73,7 +73,7 @@ def admin_day_update(day_id=0):
     form=form,
     day_db=day_db,
     back_url_for='admin_day_list',
-    api_url=flask.url_for('api.admin.day', day_key=day_db.key.urlsafe() if day_db.key else ''),
+    api_url=flask.url_for('api.admin.day', day_key=day_db.key.urlsafe().decode() if day_db.key else ''),
   )
 
 
