@@ -222,7 +222,7 @@
           # set d2 = match_db.elo1_diff if flip else match_db.elo2_diff
           # set r1 = 'win' if s1 > s2 else ('loss' if s1 < s2 else 'draw')
           # set r2 = 'win' if s2 > s1 else ('loss' if s2 < s1 else 'draw')
-          <div class="h2h-row court-art {{match_db.surface}}">
+          <a class="h2h-row h2h-row-link court-art {{match_db.surface}}" href="{{url_for('match_view', match_id=match_db.key.id())}}">
             <span class="h2h-date">
               {{match_db.date|date_text('short')}}
               <span class="h2h-surface h2h-inline {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
@@ -232,8 +232,8 @@
               <b class="{{r1}}">{{s1}}</b><span class="h2h-dash">&ndash;</span><b class="{{r2}}">{{s2}}</b>
             </span>
             <span class="h2h-side h2h-right {{r2}}">{% if d2 %}{{'+' if d2 > 0}}{{d2|num(1)}}{% endif %}</span>
-            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span></span>
-          </div>
+            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span> <span class="fa fa-angle-right h2h-go"></span></span>
+          </a>
         # endfor
       </div>
     </section>

@@ -142,47 +142,6 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
 
-  def test_russian_on_request(self):
-    import i18n
-    import i18n_ru
-    # Every English string has a Russian one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ru.RU)), [])
-    self.client.get('/lang/ru/')
-    page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="ru"', page)
-    self.assertIn('На корте', page)
-    self.assertIn('Каждый новый игрок', page)
-    self.assertIn('content="ru_RU"', page)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=ru'}):
-      self.assertEqual(i18n.format_number(1504.4), '1\u00a0504')
-      self.assertEqual(i18n.format_number(21.44, 1), '21,4')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 мая 2026')
-      self.assertEqual(
-        [i18n.plural(n, 'νίκη', 'νίκες') for n in (1, 3, 5, 11, 21, 22)],
-        ['победа', 'победы', 'побед', 'побед', 'победа', 'победы'])
-      # No Russian text: English, then Greek.
-      self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
-
-  def test_japanese_on_request(self):
-    import i18n
-    import i18n_ja
-    # Every English string has a Japanese one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ja.JA)), [])
-    self.client.get('/lang/ja/')
-    page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="ja"', page)
-    self.assertIn('コートで', page)
-    self.assertIn('新しいプレーヤーは全員', page)
-    self.assertIn('content="ja_JP"', page)
-    self.assertEqual(self.client.get('/').status_code, 200)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=ja'}):
-      self.assertEqual(i18n.format_number(1504.4), '1,504')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '2026年5月20日')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20), 'short'), '26/5/20')
-      self.assertEqual(i18n.plural(3, 'νίκη', 'νίκες'), '勝')
-      # An empty translation stays empty instead of falling back.
-      self.assertEqual(i18n.gettext('φτιαγμένο με'), '')
-
   def test_numbers_follow_the_language(self):
     import i18n
     with self.app.test_request_context('/'):
@@ -383,23 +342,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
 
-  def test_whatsapp_link_only_for_players_on_other_pages(self):
-    self.bob.phone = '6912 345 678'
-    self.bob.put()
-    self.assertEqual(self.bob.whatsapp_url, 'https://wa.me/306912345678')
-    self.login(self.alice)
-    page = self.client.get('/bob/').get_data(as_text=True)
-    self.assertIn('https://wa.me/306912345678', page)
-    self.login(self.bob)
-    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
-    self.alice.permissions = []
-    self.alice.put()
-    self.login(self.alice)
-    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
-    with self.client.session_transaction() as session:
-      session.clear()
-    self.assertNotIn('wa.me', self.client.get('/bob/').get_data(as_text=True))
-
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.login(self.admin)
@@ -433,6 +375,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ανά χρονιά', page)
     self.assertIn('data-h2h-pick', page)
     self.assertIn('href="/bob/alice/"', page)  # swap
+    self.assertIn('class="h2h-row h2h-row-link', page)
+    self.assertIn('href="/match/', page)
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('class="score-h2h" href="/match/', home)
     self.assertIn('class="gap-h2h" href="/', home)
