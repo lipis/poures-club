@@ -8,11 +8,8 @@
 <meta name="description" content="{{page_description}}">
 
 <meta property="og:site_name" content="{{config.CONFIG_DB.brand_name}}">
-{% set og_locales = {'el': 'el_GR', 'en': 'en_US', 'ru': 'ru_RU'} %}
-<meta property="og:locale" content="{{og_locales[get_lang()]}}">
-{% for code, locale in og_locales.items() if code != get_lang() %}
-<meta property="og:locale:alternate" content="{{locale}}">
-{% endfor %}
+<meta property="og:locale" content="{{'en_US' if get_lang() == 'en' else 'el_GR'}}">
+<meta property="og:locale:alternate" content="{{'el_GR' if get_lang() == 'en' else 'en_US'}}">
 <meta property="og:type" content="{{og_type or 'website'}}">
 <meta property="og:url" content="{{page_url}}">
 <meta property="og:title" content="{{page_title}}">

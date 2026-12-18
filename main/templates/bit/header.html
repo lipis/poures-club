@@ -12,11 +12,10 @@
   <div class="lang-switch {{extra_class}}" role="group" aria-label="{{_('Γλώσσα')}}">
     <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
     <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
-    <a class="{{'active' if get_lang() == 'ru'}}" href="{{url_for('set_language', code='ru', next=request.full_path)}}" title="Русский" hreflang="ru"><span class="fi fi-ru"></span></a>
   </div>
 # endmacro
 
-<header class="topbar">
+<header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}">
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
       <img class="topbar-logo" src="/p/img/logo.svg" alt="">
@@ -37,7 +36,11 @@
         <a class="install-chip" href="{{url_for('pwa_install_page')}}" data-install-open title="{{_('Εγκατάσταση εφαρμογής')}}"><span class="bi bi-download"></span><span class="install-chip-text">{{_('Εφαρμογή')}}</span></a>
       # endif
 
-      {{lang_switch('topbar-lang' + (' topbar-lang-wide' if signed_in else ''))}}
+      {{lang_switch('topbar-lang')}}
+      # if not signed_in
+        # set other = 'en' if get_lang() == 'el' else 'el'
+        <a class="lang-toggle" href="{{url_for('set_language', code=other, next=request.full_path)}}" hreflang="{{other}}" title="{{'English' if other == 'en' else 'Ελληνικά'}}"><span class="fi fi-{{'gb' if other == 'en' else 'gr'}}"></span><span class="lang-toggle-code">{{'EN' if other == 'en' else 'ΕΛ'}}</span></a>
+      # endif
 
       # if signed_in
         # set me = current_user.user_db
