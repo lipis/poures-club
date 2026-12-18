@@ -1,15 +1,18 @@
 # coding: utf-8
-"""Two languages, Greek (the source text) and English.
+"""Three languages: Greek (the source text), English and Russian.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below. A string with no English entry is shown in Greek, so a missing
+from EN below, the Russian from i18n_ru.RU. A string with no translation
+falls back to English (for Russian) and then Greek, so a missing
 translation never breaks a page. The language comes from the `lang` cookie
 (set by the flags in the header, /lang/<code>/), else Greek.
 """
 
 import flask
 
-LANGUAGES = ('el', 'en')
+import i18n_ru
+
+LANGUAGES = ('el', 'en', 'ru')
 DEFAULT = 'el'
 COOKIE = 'lang'
 
@@ -18,10 +21,13 @@ MONTHS = {
          'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
   'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July',
          'August', 'September', 'October', 'November', 'December'],
+  'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля',
+         'августа', 'сентября', 'октября', 'ноября', 'декабря'],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
 }
 
 
@@ -43,14 +49,25 @@ def months_short():
 
 
 def gettext(text, **kwargs):
-  if get_lang() == 'en':
+  lang = get_lang()
+  if lang == 'ru':
+    text = i18n_ru.RU.get(text) or EN.get(text, text)
+  elif lang == 'en':
     text = EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
 
 
 def plural(count, one, many):
-  """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins')."""
-  return gettext(one if abs(count or 0) == 1 else many)
+  """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins', or 'победы')."""
+  n = abs(count or 0)
+  if get_lang() == 'ru' and many in i18n_ru.PLURALS:
+    forms = i18n_ru.PLURALS[many]
+    if n % 10 == 1 and n % 100 != 11:
+      return forms[0]
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+      return forms[1]
+    return forms[2]
+  return gettext(one if n == 1 else many)
 
 
 def format_date(value, style='long'):
@@ -64,9 +81,11 @@ def format_date(value, style='long'):
 
 
 SEPARATORS = {
-  # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English.
+  # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English,
+  # 1 504,5 in Russian (a no-break space).
   'el': ('.', ','),
   'en': (',', '.'),
+  'ru': (u'\u00a0', ','),
 }
 
 
