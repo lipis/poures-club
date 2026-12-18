@@ -455,6 +455,45 @@ class AppTest(unittest.TestCase):
     self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
 
 
+  def test_share_titles_descriptions_and_photo_cards(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    match_db = self.model.Match.query().get()
+
+    def meta(html, prop):
+      found = re.search(r'<meta (?:property|name)="%s" content="([^"]*)"' % re.escape(prop), html)
+      return found.group(1) if found else None
+
+    html = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('#1', meta(html, 'og:title'))
+    self.assertIn('Elo', meta(html, 'og:description'))
+    self.assertEqual(meta(html, 'og:type'), 'profile')
+    self.assertEqual(meta(html, 'profile:username'), 'alice')
+
+    html = self.client.get('/alice/bob/').get_data(as_text=True)
+    self.assertIn('2-1', meta(html, 'og:title'))
+    self.assertIn('%', meta(html, 'og:description'))
+
+    html = self.client.get('/match/%d/' % match_db.key.id()).get_data(as_text=True)
+    self.assertIn('2-1', meta(html, 'og:title'))
+    self.assertNotIn('hard', meta(html, 'og:title'))
+
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(meta(html, 'og:locale'), 'el_GR')
+    self.assertTrue(meta(html, 'og:image:alt'))
+
+    # A new photo changes the share image URL, so chat apps fetch the new card.
+    before = re.search(r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)).group(0)
+    self.login(self.alice)
+    self.client.post('/profile/photo/', data={'photo': (self._image(), 'me.jpg')}, content_type='multipart/form-data')
+    after = re.search(r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)).group(0)
+    self.assertNotEqual(before, after)
+    for url in ['/og/player/alice.png', '/og/h2h/alice/bob.png', '/og/h2h/alice/carol.png',
+                '/og/match/%d.png' % match_db.key.id()]:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 200, url)
+      self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+
   def test_install_as_app(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     manifest = self.client.get('/manifest.json')
