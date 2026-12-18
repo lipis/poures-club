@@ -625,6 +625,17 @@ EN = {
   'Ξέχασες τον κωδικό;': 'Forgot password?',
   'Έχεις ήδη λογαριασμό;': 'Already have an account?',
   'Εγγραφή': 'Sign up',
+  # Player page of someone with no matches yet
+  'Καλώς ήρθες στους Πουρές!': 'Welcome to Poures!',
+  'Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'No matches yet. Until then, have a look around the club.',
+  '{name} δεν έχει αγώνες ακόμα': '{name} has no matches yet',
+  'Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'Until then, have a look around the club.',
+  'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.': "Who's on top right now and the latest matches.",
+  'Το Elo όλων μέρα με τη μέρα.': "Everyone's Elo, day by day.",
+  'Οι Πουρές από το 2001 και τα ρεκόρ του κλαμπ.': 'Poures since 2001 and the club records.',
+  'Πού παίζουμε, με οδηγίες και κρατήσεις.': 'Where we play, with directions and booking.',
+  'Πώς μετράνε οι αγώνες και οι βαθμοί.': 'How matches and points are counted.',
+  'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.': 'Pick two players and see who wins.',
 }
 
 

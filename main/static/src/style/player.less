@@ -95,3 +95,91 @@
     text-align: center;
   }
 }
+
+// Player page of someone with no matches yet: a short tour of the club.
+.club-tour {
+  text-align: left;
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid @oc-gray-3;
+  border-radius: 16px;
+  background: @oc-white;
+
+  .club-tour-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 16px;
+    h2 {
+      margin: 0 0 4px;
+      text-align: left;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0;
+      color: @oc-gray-6;
+    }
+  }
+  .club-tour-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: @oc-lime-1;
+    font-size: 26px;
+    transform: rotate(-6deg);
+  }
+  .club-tour-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    @media (min-width: 600px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (min-width: 992px) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .club-tour-tile {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid @oc-gray-3;
+    border-radius: 12px;
+    color: @oc-gray-8;
+    text-decoration: none;
+    transition: border-color .15s, background .15s;
+    > .bi:first-child {
+      flex: none;
+      color: @oc-teal-7;
+      font-size: 20px;
+    }
+    &:hover,
+    &:focus {
+      border-color: @oc-teal-4;
+      background: @oc-teal-0;
+    }
+  }
+  .club-tour-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    b {
+      color: @oc-gray-9;
+    }
+    span {
+      color: @oc-gray-6;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+  }
+  .club-tour-go {
+    color: @oc-gray-5;
+  }
+}
