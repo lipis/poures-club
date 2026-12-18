@@ -496,6 +496,26 @@ class AppTest(unittest.TestCase):
     self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
 
 
+  def test_year_in_review(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.submit(self.bob, self.bob, self.carol, 2, 0)
+    self.run_tasks()
+    year = date.today().year
+    self.login(self.alice)
+    html = self.client.get('/%d/' % year).get_data(as_text=True)
+    self.assertIn('Ανασκόπηση %d' % year, html)
+    self.assertIn('id="p-alice"', html)
+    self.assertIn('href="#p-alice"', html)  # "Your year" jumps to your card
+    self.assertIn('/og/review/%d.png' % year, html)
+    self.assertIn('/%d/' % year, self.client.get('/history/').get_data(as_text=True))
+    response = self.client.get('/og/review/%d.png' % year)
+    self.assertEqual(response.status_code, 200)
+    self.assertTrue(response.data.startswith(b'\x89PNG'))
+    self.assertEqual(self.client.get('/%d/' % (year - 30)).status_code, 404)
+    self.assertEqual(self.client.get('/og/review/%d.png' % (year - 30)).status_code, 404)
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('Awards of the year', self.client.get('/%d/' % year).get_data(as_text=True))
+
   def test_share_titles_descriptions_and_photo_cards(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()

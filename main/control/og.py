@@ -162,3 +162,24 @@ def og_match(match_id):
     below=u'%s · %s' % (SURFACES.get(match_db.surface, match_db.surface), match_db.date.strftime('%d/%m/%Y')),
     kicker=u'Αγώνας', brand=brand(),
   ), 86400)
+
+
+@app.route('/og/review/<int:year>.png')
+def og_review(year):
+  story = importlib.import_module('control.review').review_of(year)
+  if not story:
+    flask.abort(404)
+  top = [st['player'] for st in story['players'][:3]]
+  player_dbs = dict(zip(top, ndb.get_multi(top)))
+  podium = []
+  for st in story['players'][:3]:
+    user_db = player_dbs.get(st['player'])
+    podium.append(dict(name=user_db.nickname if user_db else '?', photo=photo_of(user_db),
+                       line=u'Elo %s' % number(st['end_elo'])))
+  totals = story['totals']
+  return png(og_image.year_card(
+    year, podium,
+    stats=[(u'Αγώνες', number(totals['matches'])), (u'Σετ', number(totals['sets'])), (u'Παίχτες', number(totals['players']))],
+    subtitle=u'Η χρονιά μας στο τένις',
+    kicker=u'Ανασκόπηση', brand=brand(),
+  ), 3600)

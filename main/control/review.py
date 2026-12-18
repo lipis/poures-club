@@ -1,0 +1,59 @@
+# coding: utf-8
+"""Year in review: /2026/ and its share image (review.py does the counting)."""
+
+from datetime import date
+
+import flask
+
+import auth
+import config
+import i18n
+import match_cache
+import model
+import review
+
+from main import app
+
+
+def years_played():
+  return match_cache.cached('review:years', lambda: sorted({row[0].year for row in match_cache.rows()}))
+
+
+def review_of(year):
+  return match_cache.cached('review:%d' % year, lambda: review.year_review(match_cache.rows(), year))
+
+
+def share_text(story, players):
+  totals = story['totals']
+  champion = players.get(story['awards']['champion']['player'])
+  return i18n.gettext(
+    u'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.',
+    year=story['year'], brand=config.CONFIG_DB.brand_name, matches=i18n.format_number(totals['matches']),
+    sets=i18n.format_number(totals['sets']), players=totals['players'],
+    name=champion.nickname if champion else '?')
+
+
+@app.route('/<int(min=2000, max=2100):year>/')
+def year_review(year):
+  story = review_of(year)
+  if not story:
+    flask.abort(404)
+  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  players = {p.key: p for p in player_dbs}
+  me = auth.current_user_key()
+  mine = next((st for st in story['players'] if st['player'] == me), None)
+  brand = config.CONFIG_DB.brand_name
+  return flask.render_template(
+    'review.html',
+    html_class='year-review',
+    title=i18n.gettext(u'Ανασκόπηση {year}', year=year),
+    share_title=i18n.gettext(u'Ανασκόπηση {year}', year=year) + u' | ' + brand,
+    description=share_text(story, players),
+    og_image=flask.url_for('og_review', year=year, v=match_cache.generation()),
+    og_image_alt=i18n.gettext(u'Ανασκόπηση {year}', year=year),
+    story=story,
+    players=players,
+    mine=mine,
+    years=years_played(),
+    current=year == date.today().year,
+  )

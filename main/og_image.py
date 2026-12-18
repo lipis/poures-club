@@ -329,6 +329,55 @@ def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odd
   return _png(img)
 
 
+# Year in review ---------------------------------------------------------------
+
+def year_card(year, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures Club'):
+  """Share image of a year in review: the year in big lime digits, the top
+  three of the year on a podium and the club's numbers as chips.
+
+  podium: up to three dicts with name, photo and line (e.g. 'Elo 1.612'),
+  first place first.
+  """
+  img = _background().copy()
+  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  _header(img, draw, brand, kicker)
+
+  draw.text((PAD - 6, 118), str(year), font=_font('bold', 190), fill=BALL, anchor='lt')
+  y = 330
+  if subtitle:
+    text, font = _fit(draw, subtitle, 'medium', 32, 520, min_size=22)
+    draw.text((PAD, y), text, font=font, fill=WHITE, anchor='lt')
+
+  if stats:
+    x, top = PAD, HEIGHT - 72 - 100
+    for label, value in stats[:3]:
+      value_font = _font('bold', 38)
+      label_font = _font('medium', 20)
+      w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 40
+      draw.rounded_rectangle([x, top, x + w, top + 100], radius=16, fill=CHIP)
+      draw.text((x + 20, top + 20), label, font=label_font, fill=MUTED, anchor='lt')
+      draw.text((x + 20, top + 48), value, font=value_font, fill=WHITE, anchor='lt')
+      x += w + 12
+
+  # Podium: second on the left, first in the middle (bigger, higher), third on the right.
+  places = [(1, 140, 712, 200), (0, 165, 892, 140), (2, 140, 1072, 230)]
+  for index, size, cx, top in places:
+    if index >= len(podium):
+      continue
+    player = podium[index]
+    _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top, border=6)
+    _pill(draw, cx - size // 2 + 10, top + size - 28, u'#%d' % (index + 1), _font('bold', 26), BALL, COURT_DARK, height=42, pad=12)
+    text, font = _fit(draw, player.get('name') or u'?', 'bold', 28, 165, min_size=18)
+    draw.text((cx, top + size + 22), text, font=font, fill=WHITE, anchor='mt')
+    if player.get('line'):
+      text, font = _fit(draw, player['line'], 'medium', 22, 165, min_size=16)
+      draw.text((cx, top + size + 60), text, font=font, fill=MUTED, anchor='mt')
+
+  img.alpha_composite(overlay)
+  return _png(img)
+
+
 # iPhone launch screens -------------------------------------------------------
 # (css width, css height, device pixel ratio), portrait. iOS only uses a launch
 # image whose pixel size matches the device exactly.

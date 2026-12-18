@@ -1,0 +1,234 @@
+# extends 'base.html'
+
+# macro who(key, avatar=false, size=40)
+  # set p = players.get(key)
+  # if p
+    <a class="yr-player" href="{{url_for('player_profile', username=p.username)}}">
+      # if avatar
+        <img class="avatar" src="{{p.avatar_url_size(size)}}" alt="">
+      # endif
+      <span>{{p.nickname or p.name}}</span></a>
+  # else
+    <span class="yr-player">?</span>
+  # endif
+# endmacro
+
+# macro score(s)
+  <span class="yr-score">{{s[0]}}&ndash;{{s[1]}}</span>
+# endmacro
+
+# macro signed(value, decimals=0)
+  # set rounded = value|round(decimals)
+  <span class="yr-delta {{'up' if rounded > 0 else ('down' if rounded < 0 else '')}}">{{'+' if rounded > 0}}{{value|num(decimals)}}</span>
+# endmacro
+
+# macro award(icon, name, key, detail, extra='')
+  <div class="yr-award">
+    <span class="yr-award-icon">{{icon}}</span>
+    <div class="yr-award-body">
+      <div class="yr-award-name">{{name}}</div>
+      <div class="yr-award-who">{{who(key, true, 64)}}</div>
+      <div class="yr-award-detail">{{detail}}{{extra}}</div>
+    </div>
+  </div>
+# endmacro
+
+# block content
+  # set totals = story.totals
+  # set a = story.awards
+  # set year = story.year
+  # set share_url = request.url_root.rstrip('/') + request.path
+  # set share_title = _('Ανασκόπηση {year}', year=year) + ' | ' + config.CONFIG_DB.brand_name
+  <div class="row year-review">
+    <div class="col-md-10 col-md-offset-1">
+      <header class="yr-hero">
+        <div class="yr-kicker">{{_('Ανασκόπηση χρονιάς')}}</div>
+        <h1>{{year}}</h1>
+        <p>{{_('Η χρονιά μας στο τένις: βραβεία, μονομαχίες και η χρονιά κάθε παίχτη.')}}</p>
+        <div class="yr-totals">
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
+          # if totals.tournaments
+            <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
+          # endif
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+          # if totals.new_players
+            <div><b>{{totals.new_players|num}}</b><span>{{_('νέοι παίχτες')}}</span></div>
+          # endif
+        </div>
+        <div class="yr-actions">
+          # if mine
+            <a class="btn yr-btn-me" href="#p-{{players[mine.player].username}}">⭐ {{_('Η χρονιά σου')}}</a>
+          # endif
+          <button type="button" class="btn yr-btn yr-share" data-share-url="{{share_url}}" data-share-title="{{share_title}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
+            <span class="fa fa-share-alt"></span> <span data-share-label>{{_('Κοινοποίηση')}}</span>
+          </button>
+          <a class="btn yr-btn" href="https://wa.me/?text={{(share_title + ' ' + share_url)|urlencode}}" target="_blank" rel="noopener">
+            <span class="fa fa-whatsapp"></span> WhatsApp
+          </a>
+        </div>
+        # if current
+          <p class="yr-live">{{_('Η χρονιά δεν έχει τελειώσει ακόμα: η σελίδα αλλάζει με κάθε νέο αγώνα.')}}</p>
+        # endif
+      </header>
+
+      <section class="yr-card">
+        <h2>📅 {{_('Αγώνες ανά μήνα')}}</h2>
+        # set peak = story.months|max
+        <div class="yr-months" role="img" aria-label="{{_('Αγώνες ανά μήνα')}}">
+          # for count in story.months
+            <div class="yr-month{{' peak' if count == peak and count}}" title="{{months_short()[loop.index0]}}: {{_('{n} αγώνες', n=count)}}">
+              <span class="yr-month-track">
+                <span class="yr-month-value">{{count if count else ''}}</span>
+                <span class="yr-month-bar" style="height: {{(100 * count / peak)|round(1) if peak else 0}}%"></span>
+              </span>
+              <span class="yr-month-name">{{months_short()[loop.index0]}}</span>
+            </div>
+          # endfor
+        </div>
+      </section>
+
+      <section class="yr-card">
+        <h2>🏆 {{_('Τα βραβεία της χρονιάς')}}</h2>
+        <div class="yr-awards">
+          {{award('👑', _('Πρωταθλητής της χρονιάς'), a.champion.player, _('Elo {elo} μέχρι σήμερα', elo=a.champion.value|num) if current else _('Elo {elo} στο τέλος της χρονιάς', elo=a.champion.value|num))}}
+          # if a.climber
+            {{award('🚀', _('Ο πύραυλος'), a.climber.player, _('+{n} Elo μέσα στη χρονιά', n=a.climber.value|num))}}
+          # endif
+          # if a.iron
+            {{award('🦾', _('Σιδερένιος'), a.iron.player, _('{n} αγώνες', n=a.iron.value|num))}}
+          # endif
+          # if a.streak
+            {{award('🔥', _('Ασταμάτητος'), a.streak.player, _('{n} νίκες στη σειρά', n=a.streak.value))}}
+          # endif
+          # if a.upset
+            {{award('🗡️', _('Γιγαντοφόνος'), a.upset.winner, _('{n} Elo κάτω', n=a.upset.value|num), ' · ' ~ a.upset.score[0] ~ '–' ~ a.upset.score[1] ~ ' ' ~ ('vs {name}').format(name=(players.get(a.upset.loser).nickname if players.get(a.upset.loser) else '?')))}}
+          # endif
+          # if a.best_day
+            {{award('📈', _('Η μέρα της χρονιάς'), a.best_day.player, _('+{n} Elo σε μία μέρα', n=a.best_day.value|num(1)), ' · ' ~ a.best_day.date|date_text)}}
+          # endif
+          # if a.longest
+            {{award('⏱️', _('Μαραθώνιος'), a.longest.winner, _('{n} σετ σε έναν αγώνα', n=a.longest.value), ' · ' ~ a.longest.score[0] ~ '–' ~ a.longest.score[1] ~ ' ' ~ ('vs {name}').format(name=(players.get(a.longest.loser).nickname if players.get(a.longest.loser) else '?')))}}
+          # endif
+          # if a.social
+            {{award('🤝', _('Κοινωνικός'), a.social.player, _('{n} διαφορετικοί αντίπαλοι', n=a.social.value))}}
+          # endif
+        </div>
+        # if a.busiest_day
+          <p class="yr-note">🎉 {{_('Η πιο γεμάτη μέρα')}}: <b>{{a.busiest_day.date|date_text}}</b> · {{_('{n} αγώνες', n=a.busiest_day.value)}} · {{_('{n} παίχτες', n=a.busiest_day.players)}}</p>
+        # endif
+      </section>
+
+      # if story.rivalries
+        <section class="yr-card">
+          <h2>⚔️ {{_('Οι μονομαχίες της χρονιάς')}}</h2>
+          <div class="yr-rivalries">
+            # for r in story.rivalries
+              # set p1 = players.get(r.players[0])
+              # set p2 = players.get(r.players[1])
+              <a class="yr-rivalry" {% if p1 and p2 %}href="{{url_for('h2h', username1=p1.username, username2=p2.username)}}"{% endif %}>
+                <span class="yr-rival">
+                  # if p1
+                    <img class="avatar" src="{{p1.avatar_url_size(56)}}" alt=""><span>{{p1.nickname}}</span>
+                  # endif
+                </span>
+                <span class="yr-rival-score">
+                  <b>{{r.wins[0]}}&ndash;{{r.wins[1]}}</b>
+                  <small>{{_('{n} αγώνες', n=r.matches)}}</small>
+                </span>
+                <span class="yr-rival right">
+                  # if p2
+                    <span>{{p2.nickname}}</span><img class="avatar" src="{{p2.avatar_url_size(56)}}" alt="">
+                  # endif
+                </span>
+              </a>
+            # endfor
+          </div>
+        </section>
+      # endif
+
+      <section class="yr-card">
+        <h2>🎾 {{_('Η χρονιά κάθε παίχτη')}}</h2>
+        <div class="yr-players">
+          # for st in story.players
+            # set p = players.get(st.player)
+            # if p
+              <article class="yr-p{{' me' if mine and mine.player == st.player}}" id="p-{{p.username}}">
+                <header class="yr-p-head">
+                  <span class="yr-p-rank">#{{loop.index}}</span>
+                  <a href="{{url_for('player_profile', username=p.username)}}"><img class="avatar" src="{{p.avatar_url_size(112)}}" alt=""></a>
+                  <div class="yr-p-name">
+                    <a href="{{url_for('player_profile', username=p.username)}}">{{p.nickname or p.name}}</a>
+                    <div class="yr-p-tags">
+                      # if mine and mine.player == st.player
+                        <span class="yr-tag me">⭐ {{_('Η χρονιά σου')}}</span>
+                      # endif
+                      # if st.debut
+                        <span class="yr-tag new">🌱 {{_('Πρώτη χρονιά')}}</span>
+                      # endif
+                    </div>
+                  </div>
+                  <div class="yr-p-elo">
+                    <b>{{st.end_elo|num}}</b>
+                    {{signed(st.change)}}
+                  </div>
+                </header>
+                <div class="yr-p-stats">
+                  <div><b>{{st.matches}}</b><span>{{_('αγώνες')}}</span></div>
+                  <div><b>{{st.wins}}&ndash;{{st.losses}}</b><span>{{_('νίκες')}}&ndash;{{_('ήττες')}}</span></div>
+                  <div><b>{{st.win_rate|num}}%</b><span>{{_('ποσοστό νικών')}}</span></div>
+                  <div><b>{{st.sets_won}}&ndash;{{st.sets_lost}}</b><span>{{_('σετ')}}</span></div>
+                </div>
+                <ul class="yr-p-facts">
+                  # if st.best_win
+                    # set o = players.get(st.best_win.opponent)
+                    <li><span>{{_('Καλύτερη νίκη')}}</span><b>{{score(st.best_win.score)}} {{('vs {name}').format(name=(o.nickname if o else '?'))}} <small>Elo {{st.best_win.elo|num}}</small></b></li>
+                  # endif
+                  # if st.best_streak > 1
+                    <li><span>{{_('Καλύτερο σερί')}}</span><b>{{_('{n} νίκες στη σειρά', n=st.best_streak)}}</b></li>
+                  # endif
+                  # if st.best_day and st.best_day.value > 0
+                    <li><span>{{_('Καλύτερη μέρα')}}</span><b>+{{st.best_day.value|num(1)}} Elo <small>{{st.best_day.date|date_text}}</small></b></li>
+                  # endif
+                  # set r = players.get(st.rival.player)
+                  <li><span>{{_('Αντίπαλος της χρονιάς')}}</span><b>{{r.nickname if r else '?'}} <small>{{_('{n} αγώνες', n=st.rival.matches)}} · {{st.rival.wins}} {{plural(st.rival.wins, 'νίκη', 'νίκες')}}</small></b></li>
+                  <li><span>{{_('Ψηλότερο Elo')}}</span><b>{{st.peak_elo|num}}</b></li>
+                </ul>
+              </article>
+            # endif
+          # endfor
+        </div>
+      </section>
+
+      # if years|length > 1
+        <nav class="yr-years">
+          <span>{{_('Άλλες χρονιές')}}</span>
+          # for y in years|reverse
+            <a href="{{url_for('year_review', year=y)}}" class="{{'active' if y == year}}">{{y}}</a>
+          # endfor
+          <a href="{{url_for('history')}}#y{{year}}">{{_('Ιστορία')}}</a>
+        </nav>
+      # endif
+    </div>
+  </div>
+<script>
+(function () {
+  var button = document.querySelector('.yr-share');
+  if (!button) return;
+  button.addEventListener('click', function () {
+    var url = button.getAttribute('data-share-url');
+    var title = button.getAttribute('data-share-title');
+    if (navigator.share) {
+      navigator.share({title: title, url: url}).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        button.querySelector('[data-share-label]').textContent = button.getAttribute('data-copied');
+      });
+    }
+  });
+})();
+</script>
+# endblock
