@@ -8,7 +8,7 @@
 <meta name="description" content="{{page_description}}">
 
 <meta property="og:site_name" content="{{config.CONFIG_DB.brand_name}}">
-{% set og_locales = {'el': 'el_GR', 'en': 'en_US', 'ru': 'ru_RU'} %}
+{% set og_locales = {'el': 'el_GR', 'en': 'en_US', 'ru': 'ru_RU', 'ka': 'ka_GE'} %}
 <meta property="og:locale" content="{{og_locales[get_lang()]}}">
 {% for code, locale in og_locales.items() if code != get_lang() %}
 <meta property="og:locale:alternate" content="{{locale}}">

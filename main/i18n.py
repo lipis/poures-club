@@ -1,18 +1,20 @@
 # coding: utf-8
-"""Three languages: Greek (the source text), English and Russian.
+"""Four languages: Greek (the source text), English, Russian and Georgian.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below, the Russian from i18n_ru.RU. A string with no translation
-falls back to English (for Russian) and then Greek, so a missing
+from EN below, the Russian from i18n_ru.RU, the Georgian from i18n_ka.KA. A
+string with no translation falls back to English (for Russian and Georgian)
+and then Greek, so a missing
 translation never breaks a page. The language comes from the `lang` cookie
 (set by the flags in the header, /lang/<code>/), else Greek.
 """
 
 import flask
 
+import i18n_ka
 import i18n_ru
 
-LANGUAGES = ('el', 'en', 'ru')
+LANGUAGES = ('el', 'en', 'ru', 'ka')
 DEFAULT = 'el'
 COOKIE = 'lang'
 
@@ -23,11 +25,14 @@ MONTHS = {
          'August', 'September', 'October', 'November', 'December'],
   'ru': ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля',
          'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  'ka': ['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი',
+         'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+  'ka': ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ'],
 }
 
 
@@ -52,6 +57,8 @@ def gettext(text, **kwargs):
   lang = get_lang()
   if lang == 'ru':
     text = i18n_ru.RU.get(text) or EN.get(text, text)
+  elif lang == 'ka':
+    text = i18n_ka.KA.get(text) or EN.get(text, text)
   elif lang == 'en':
     text = EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
@@ -60,6 +67,9 @@ def gettext(text, **kwargs):
 def plural(count, one, many):
   """plural(3, 'νίκη', 'νίκες') -> 'νίκες' (or 'wins', or 'победы')."""
   n = abs(count or 0)
+  if get_lang() == 'ka':
+    # Georgian keeps the noun singular after a number: 3 მოგება.
+    return gettext(one)
   if get_lang() == 'ru' and many in i18n_ru.PLURALS:
     forms = i18n_ru.PLURALS[many]
     if n % 10 == 1 and n % 100 != 11:
@@ -77,15 +87,18 @@ def format_date(value, style='long'):
   lang = get_lang()
   if style == 'short':
     return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
+  if lang == 'ka':
+    return '%d %s, %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
 
 
 SEPARATORS = {
   # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English,
-  # 1 504,5 in Russian (a no-break space).
+  # 1 504,5 in Russian and Georgian (a no-break space).
   'el': ('.', ','),
   'en': (',', '.'),
   'ru': (u'\u00a0', ','),
+  'ka': (u'\u00a0', ','),
 }
 
 

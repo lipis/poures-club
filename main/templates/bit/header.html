@@ -13,10 +13,11 @@
     <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
     <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
     <a class="{{'active' if get_lang() == 'ru'}}" href="{{url_for('set_language', code='ru', next=request.full_path)}}" title="Русский" hreflang="ru"><span class="fi fi-ru"></span></a>
+    <a class="{{'active' if get_lang() == 'ka'}}" href="{{url_for('set_language', code='ka', next=request.full_path)}}" title="ქართული" hreflang="ka"><span class="fi fi-ge"></span></a>
   </div>
 # endmacro
 
-<header class="topbar">
+<header class="topbar {{'' if signed_in else 'topbar-guest'}}">
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
       <img class="topbar-logo" src="/p/img/logo.svg" alt="">

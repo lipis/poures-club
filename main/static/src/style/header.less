@@ -431,3 +431,20 @@ body {
     bottom: calc(@tabbar-height + 16px + env(safe-area-inset-bottom));
   }
 }
+
+// Visitors on phones get the flags in the bar too, so the brand name and the
+// What's new text step aside to keep everything on one line.
+@media (max-width: @screen-xs-max) {
+  .topbar-guest {
+    .topbar-brand-name,
+    .whats-new-text {
+      display: none;
+    }
+    .whats-new-chip {
+      padding: 0 10px;
+    }
+    .lang-switch a {
+      padding: 4px 5px;
+    }
+  }
+}
