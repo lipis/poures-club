@@ -67,7 +67,6 @@ def records(rows, today, active_days):
 
   sets_won = defaultdict(int)
   sweeps = defaultdict(int)
-  first_day, last_day = {}, {}
   player_days = defaultdict(set)
   player_year = defaultdict(int)  # (player, year) -> matches
   player_day = defaultdict(int)  # (player, date) -> matches
@@ -87,8 +86,6 @@ def records(rows, today, active_days):
     month_matches[(day.year, day.month)] += 1
     for me, mine in ((p1, s1), (p2, s2)):
       sets_won[me] += mine
-      first_day.setdefault(me, day)
-      last_day[me] = day
       player_days[me].add(day)
       day_players[day].add(me)
       player_year[(me, day.year)] += 1
@@ -146,7 +143,6 @@ def records(rows, today, active_days):
     _record('sweeps', u'🧹', 'sweeps', _top([{'players': [p], 'value': n} for p, n in sweeps.items()])),
     _record('best_day', u'🚀', 'elo_plus', best_per_player(all_best_days), decimals=1),
     _record('days_played', u'📆', 'days_played', _top([{'players': [p], 'value': len(d)} for p, d in player_days.items()])),
-    _record('career', u'🗓️', 'days', _top([{'players': [p], 'value': (last_day[p] - first_day[p]).days, 'date': first_day[p], 'until': last_day[p]} for p in first_day])),
     _record('year_matches', u'📊', 'matches', _top([{'players': [p], 'value': n, 'year': y} for (p, y), n in player_year.items()])),
     _record('day_matches', u'⚡', 'matches', _top([{'players': [p], 'value': n, 'date': d} for (p, d), n in player_day.items()])),
     _record('opponents', u'🤝', 'opponents', _top(per_player(lambda p, st: {'value': len(st['opponents'])}))),
