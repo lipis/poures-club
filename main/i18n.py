@@ -1,15 +1,18 @@
 # coding: utf-8
-"""Two languages, Greek (the source text) and English.
+"""Three languages: Greek (the source text), English and Spanish.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below. A string with no English entry is shown in Greek, so a missing
+from EN below, the Spanish from i18n_es.ES. A string with no translation
+falls back to English (for Spanish) and then Greek, so a missing
 translation never breaks a page. The language comes from the `lang` cookie
 (set by the flags in the header, /lang/<code>/), else Greek.
 """
 
 import flask
 
-LANGUAGES = ('el', 'en')
+import i18n_es
+
+LANGUAGES = ('el', 'en', 'es')
 DEFAULT = 'el'
 COOKIE = 'lang'
 
@@ -18,10 +21,13 @@ MONTHS = {
          'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
   'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July',
          'August', 'September', 'October', 'November', 'December'],
+  'es': ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+         'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
 }
 
 
@@ -43,7 +49,10 @@ def months_short():
 
 
 def gettext(text, **kwargs):
-  if get_lang() == 'en':
+  lang = get_lang()
+  if lang == 'es':
+    text = i18n_es.ES.get(text) or EN.get(text, text)
+  elif lang == 'en':
     text = EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
 
@@ -60,13 +69,17 @@ def format_date(value, style='long'):
   lang = get_lang()
   if style == 'short':
     return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
+  if lang == 'es':
+    return '%d de %s de %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
 
 
 SEPARATORS = {
-  # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English.
+  # (thousands, decimal), as in CLDR: 1.504,5 in Greek and Spanish, 1,504.5 in
+  # English.
   'el': ('.', ','),
   'en': (',', '.'),
+  'es': ('.', ','),
 }
 
 
