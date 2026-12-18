@@ -28,7 +28,7 @@
 
     <div class="account-actions">
       <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
-        <span class="fa fa-check"></span> {{_('Αποθήκευση')}}
+        <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}
       </button>
     </div>
   </form>
@@ -36,12 +36,12 @@
   <nav class="account-links">
     # if config.CONFIG_DB.has_email_authentication
       <a href="{{url_for('profile_password')}}">
-        <span class="fa fa-fw fa-lock"></span>
+        <span class="bi bi-fw bi-lock-fill"></span>
         {{_('Αλλαγή κωδικού') if user_db.password_hash else _('Ορισμός κωδικού')}}
       </a>
     # endif
     <a class="account-signout" href="{{url_for('signout')}}">
-      <span class="fa fa-fw fa-sign-out"></span> {{_('Έξοδος')}}
+      <span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}
     </a>
   </nav>
 # endblock

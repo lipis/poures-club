@@ -40,10 +40,10 @@
               <span class="score-sets">
                 <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span><span class="vs">&ndash;</span><span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
               </span>
-              <span class="score-hint">{{_('Αγώνας')}} <span class="fa fa-angle-right"></span></span>
+              <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
             </a>
             # if editable
-              <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}"><span class="fa fa-pencil"></span> {{_('Διόρθωση')}}</a>
+              <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}"><span class="bi bi-pencil"></span> {{_('Διόρθωση')}}</a>
             # endif
           </div>
           <a class="side side-right {{match_db.player2_result}}" href="{{url_for('player_profile', username=player2_db.username)}}">

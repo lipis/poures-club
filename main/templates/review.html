@@ -63,10 +63,10 @@
             <a class="btn yr-btn-me" href="#p-{{players[mine.player].username}}">⭐ {{_('Η χρονιά σου')}}</a>
           # endif
           <button type="button" class="btn yr-btn yr-share" data-share-url="{{share_url}}" data-share-title="{{share_title}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
-            <span class="fa fa-share-alt"></span> <span data-share-label>{{_('Κοινοποίηση')}}</span>
+            <span class="bi bi-share"></span> <span data-share-label>{{_('Κοινοποίηση')}}</span>
           </button>
           <a class="btn yr-btn" href="https://wa.me/?text={{(share_title + ' ' + share_url)|urlencode}}" target="_blank" rel="noopener">
-            <span class="fa fa-whatsapp"></span> WhatsApp
+            <span class="bi bi-whatsapp"></span> WhatsApp
           </a>
         </div>
         # if current

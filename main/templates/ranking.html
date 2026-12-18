@@ -34,9 +34,9 @@
                 # if move == 'new'
                   <span class="move-new" title="{{_('Νέος')}}"></span>
                 # elif move and move > 0
-                  <span class="move-up" title="{{_('Ανέβηκε {n}', n=move)}}"><span class="fa fa-caret-up"></span>{{move}}</span>
+                  <span class="move-up" title="{{_('Ανέβηκε {n}', n=move)}}"><span class="bi bi-caret-up-fill"></span>{{move}}</span>
                 # elif move and move < 0
-                  <span class="move-down" title="{{_('Έπεσε {n}', n=move|abs)}}"><span class="fa fa-caret-down"></span>{{move|abs}}</span>
+                  <span class="move-down" title="{{_('Έπεσε {n}', n=move|abs)}}"><span class="bi bi-caret-down-fill"></span>{{move|abs}}</span>
                 # elif active
                   <span class="move-same">&ndash;</span>
                 # endif
@@ -79,9 +79,9 @@
         <h3>{{_('Το No. 1 είναι ελεύθερο')}}</h3>
         <p>{{_('Η βαθμολογία ξεκινάει με τον πρώτο αγώνα. Όποιος κερδίσει πρώτος, κάθεται πρώτος στον θρόνο.')}}</p>
         # if current_user.id and player_dbs|length > 1
-          <a class="btn btn-primary" href="{{url_for('match_submit')}}"><span class="fa fa-plus"></span> {{_('Καταγραφή αγώνα')}}</a>
+          <a class="btn btn-primary" href="{{url_for('match_submit')}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
         # else
-          <a class="btn btn-default" href="{{url_for('rules')}}">{{_('Πώς παίζουμε')}} <span class="fa fa-angle-right"></span></a>
+          <a class="btn btn-default" href="{{url_for('rules')}}">{{_('Πώς παίζουμε')}} <span class="bi bi-chevron-right"></span></a>
         # endif
       </div>
     # endif

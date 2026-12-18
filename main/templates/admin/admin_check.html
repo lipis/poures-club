@@ -13,7 +13,7 @@
 # block admin_content
   # if result.ok
     <div class="admin-verdict ok">
-      <span class="fa fa-check-circle"></span>
+      <span class="bi bi-check-square-fill"></span>
       <div>
         <strong>Everything adds up.</strong>
         <span>{{result.match_count|num}} matches, {{result.player_count}} players and {{result.day_count}} days match the replay.</span>
@@ -21,7 +21,7 @@
     </div>
   # else
     <div class="admin-verdict warn">
-      <span class="fa fa-exclamation-triangle"></span>
+      <span class="bi bi-exclamation-triangle"></span>
       <div>
         <strong>{{result.issues}} {{'issue' if result.issues == 1 else 'issues'}} found.</strong>
         <span>
@@ -32,7 +32,7 @@
         </span>
       </div>
       <form action="{{url_for('admin_recalculate')}}" method="POST">
-        <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="fa fa-refresh"></span> Recalibrate</button>
+        <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="bi bi-arrow-clockwise"></span> Recalibrate</button>
       </form>
     </div>
   # endif
@@ -45,7 +45,7 @@
     {{check_row('Dates with more than one Day', result.duplicate_days|count, '')}}
     {{check_row('Odd matches', result.odd_count, 'same player twice, no sets, deleted or non-player')}}
     <div class="admin-check info">
-      <span class="fa fa-fw fa-info-circle"></span>
+      <span class="bi bi-fw bi-info-square"></span>
       <span class="what">Logged by someone who didn't play</span>
       <span class="note">Not an error</span>
       <b>{{result.logged_by_other}}</b>
@@ -134,7 +134,7 @@
 
 # macro check_row(label, count, note)
   <div class="admin-check {{'ok' if count == 0 else 'warn'}}">
-    <span class="fa fa-fw fa-{{'check-circle' if count == 0 else 'exclamation-circle'}}"></span>
+    <span class="bi bi-fw bi-{{'check-square-fill' if count == 0 else 'exclamation-square-fill'}}"></span>
     <span class="what">{{label}}</span>
     <span class="note">{{note}}</span>
     <b>{{count}}</b>

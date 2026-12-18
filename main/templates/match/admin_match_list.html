@@ -8,7 +8,7 @@
 # block admin_header
   <div class="admin-toolbar">
     <a class="btn btn-sm btn-primary" href="{{url_for('admin_match_update')}}">
-      <span class="fa fa-plus"></span> New match
+      <span class="bi bi-plus-lg"></span> New match
     </a>
     <div class="btn-group btn-group-sm">
       <a class="btn btn-default {{'active' if request.args.get('order', '-modified') == '-modified'}}" href="{{url_for('admin_match_list', order='-modified')}}">Recently changed</a>
@@ -51,7 +51,7 @@
               <span class="score">{{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
               {{player(p2)}}
               # if match_db.comments
-                <span class="fa fa-comment-o text-muted" title="{{match_db.comments}}"></span>
+                <span class="bi bi-chat text-muted" title="{{match_db.comments}}"></span>
               # endif
             </td>
             <td class="text-right elo text-nowrap">{{match_db.elo1|round|int}} <span class="text-muted">/</span> {{match_db.elo2|round|int}}</td>

@@ -21,14 +21,14 @@
         # endif
 
         <div class="auth-providers">
-          {{utils.signin_button('Google', 'google', 'fa-google', gae_signin_url)}}
-          {{utils.signin_button('Facebook', 'facebook', 'fa-facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
-          {{utils.signin_button('Twitter', 'twitter', 'fa-twitter', twitter_signin_url) if config.CONFIG_DB.has_twitter}}
-          {{utils.signin_button('Bitbucket', 'bitbucket', 'fa-bitbucket', bitbucket_signin_url) if config.CONFIG_DB.has_bitbucket}}
-          {{utils.signin_button('GitHub', 'github', 'fa-github', github_signin_url) if config.CONFIG_DB.has_github}}
-          {{utils.signin_button('Google OAuth', 'google', 'fa-google', google_signin_url) if config.CONFIG_DB.has_google}}
-          {{utils.signin_button('LinkedIn', 'linkedin', 'fa-linkedin', linkedin_signin_url) if config.CONFIG_DB.has_linkedin}}
-          {{utils.signin_button('Microsoft', 'microsoft', 'fa-windows', microsoft_signin_url) if config.CONFIG_DB.has_microsoft}}
+          {{utils.signin_button('Google', 'google', 'bi-google', gae_signin_url)}}
+          {{utils.signin_button('Facebook', 'facebook', 'bi-facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
+          {{utils.signin_button('Twitter', 'twitter', 'bi-twitter-x', twitter_signin_url) if config.CONFIG_DB.has_twitter}}
+          {{utils.signin_button('Bitbucket', 'bitbucket', 'bi-git', bitbucket_signin_url) if config.CONFIG_DB.has_bitbucket}}
+          {{utils.signin_button('GitHub', 'github', 'bi-github', github_signin_url) if config.CONFIG_DB.has_github}}
+          {{utils.signin_button('Google OAuth', 'google', 'bi-google', google_signin_url) if config.CONFIG_DB.has_google}}
+          {{utils.signin_button('LinkedIn', 'linkedin', 'bi-linkedin', linkedin_signin_url) if config.CONFIG_DB.has_linkedin}}
+          {{utils.signin_button('Microsoft', 'microsoft', 'bi-windows', microsoft_signin_url) if config.CONFIG_DB.has_microsoft}}
         </div>
 
         <label class="auth-remember remember">
@@ -38,7 +38,7 @@
         </label>
       </div>
       <p class="auth-note">
-        <span class="fa fa-lock"></span>
+        <span class="bi bi-lock-fill"></span>
         {{_('Δεν δημοσιεύουμε τίποτα για λογαριασμό σου.')}}
       </p>
     # else

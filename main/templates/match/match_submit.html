@@ -10,7 +10,7 @@
         # if player
           <img src="{{player.avatar}}" alt="">
         # else
-          <span class="fa fa-user"></span>
+          <span class="bi bi-person"></span>
         # endif
       </span>
       <span class="board-name">
@@ -39,7 +39,7 @@
           <button type="button" class="chip" data-date="{{today.isoformat()}}">{{_('Σήμερα')}}</button>
           <button type="button" class="chip" data-date="{{yesterday.isoformat()}}">{{_('Χθες')}}</button>
           <button type="button" class="chip chip-earlier" data-earlier aria-expanded="false" aria-controls="log-cal">
-            <span class="fa fa-calendar"></span> <span data-earlier-label>{{_('Νωρίτερα')}}</span>
+            <span class="bi bi-calendar3"></span> <span data-earlier-label>{{_('Νωρίτερα')}}</span>
           </button>
           <input type="hidden" name="date" value="{{date_value}}" data-today="{{today.isoformat()}}">
         </div>
@@ -76,7 +76,7 @@
           # endfor
         </div>
         <details class="log-comments" {{'open' if form.comments.data}}>
-          <summary><span class="fa fa-comment-o"></span> {{_('Σχόλιο (προαιρετικό)')}}</summary>
+          <summary><span class="bi bi-chat"></span> {{_('Σχόλιο (προαιρετικό)')}}</summary>
           <textarea class="form-control" name="comments" rows="2" maxlength="500">{{form.comments.data or ''}}</textarea>
         </details>
       </div>
@@ -149,7 +149,7 @@
     row.querySelector('input[type=hidden]').value = key || '';
     var t = tile(key);
     row.querySelector('[data-nick]').textContent = t ? t.getAttribute('data-nick') : PLACEHOLDER;
-    row.querySelector('.board-avatar').innerHTML = t ? '<img src="' + t.getAttribute('data-avatar') + '" alt="">' : '<span class="fa fa-user"></span>';
+    row.querySelector('.board-avatar').innerHTML = t ? '<img src="' + t.getAttribute('data-avatar') + '" alt="">' : '<span class="bi bi-person"></span>';
     if (t && t.classList.contains('inactive')) picker.classList.add('show-all');
   }
 
@@ -207,9 +207,9 @@
     var isCurrent = y === today.getFullYear() && m === today.getMonth();
     var title = fmt(calMonth, {month: 'long', year: 'numeric'});
     var html = '<div class="cal-head">' +
-      '<button type="button" class="cal-nav" data-cal-step="-1" aria-label="' + esc(cal.getAttribute('data-prev-label')) + '"><span class="fa fa-chevron-left"></span></button>' +
+      '<button type="button" class="cal-nav" data-cal-step="-1" aria-label="' + esc(cal.getAttribute('data-prev-label')) + '"><span class="bi bi-chevron-left"></span></button>' +
       '<strong class="cal-title">' + esc(title.charAt(0).toUpperCase() + title.slice(1)) + '</strong>' +
-      '<button type="button" class="cal-nav" data-cal-step="1" aria-label="' + esc(cal.getAttribute('data-next-label')) + '"' + (isCurrent ? ' disabled' : '') + '><span class="fa fa-chevron-right"></span></button>' +
+      '<button type="button" class="cal-nav" data-cal-step="1" aria-label="' + esc(cal.getAttribute('data-next-label')) + '"' + (isCurrent ? ' disabled' : '') + '><span class="bi bi-chevron-right"></span></button>' +
       '</div><div class="cal-grid">';
     // Weekday names, Monday first (2024-01-01 was a Monday).
     for (var w = 0; w < 7; w++) html += '<span class="cal-wd">' + esc(fmt(new Date(2024, 0, 1 + w), {weekday: 'narrow'})) + '</span>';

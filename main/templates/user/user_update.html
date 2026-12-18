@@ -8,7 +8,7 @@
       {{utils.back_link('Back to user list', 'user_list', order='-modified', active=user_db.active)}}
       {{title}}
       # if current_user.user_db.key == user_db.key
-        <small><span class="fa fa-hand-o-left" title="You"></span></small>
+        <small><span class="bi bi-arrow-left-short" title="You"></span></small>
       # endif
     </h1>
   </div>
@@ -50,7 +50,7 @@
           <table class="table table-bordered table-hover {{'hide' if not (user_db.password_hash or user_db.auth_ids)}}">
             <thead>
               <tr>
-                <th><span class="fa fa-key"></span></th>
+                <th><span class="bi bi-key"></span></th>
                 <th class="col-xs-12">Auth ID</th>
               </tr>
             </thead>
