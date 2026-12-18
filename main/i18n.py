@@ -335,6 +335,8 @@ EN = {
   'Πόκερ': 'Poker',
   'Μαραθώνιος': 'Marathon',
   'Ποδήλατο': 'Cycling',
+  'Τα πάντα': 'Everything',
+  'Ό,τι παίζεται, από το 2001': 'Whatever there is to play, since 2001',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
