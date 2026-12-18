@@ -38,7 +38,7 @@ a {
   color: @ui-accent;
   &:hover,
   &:focus {
-    color: darken(@ui-accent, 10%);
+    color: @oc-blue-9;
   }
 }
 
@@ -212,8 +212,8 @@ h2 {
   &:focus,
   &:active,
   &.active {
-    background: darken(@ui-accent, 6%);
-    border-color: darken(@ui-accent, 6%);
+    background: @oc-blue-8;
+    border-color: @oc-blue-8;
   }
 }
 
@@ -222,9 +222,21 @@ h2 {
   border-color: @ui-border-strong;
   color: @ui-text;
   &:hover,
-  &:focus {
+  &:focus,
+  &:active {
     background: @ui-hover;
     border-color: @ui-border-strong;
+    color: @ui-text;
+  }
+  // Selected toggle (range and filter buttons): dark, also on hover.
+  &.active,
+  &.active:hover,
+  &.active:focus,
+  .open > &.dropdown-toggle {
+    background: @oc-gray-9;
+    border-color: @oc-gray-9;
+    color: @oc-white;
+    box-shadow: none;
   }
 }
 
@@ -531,16 +543,16 @@ textarea.form-control {
 
   padding-left: 34px;
   &.hard {
-    background: mix(@ui-hard, @ui-card, 5%);
-    border-color: mix(@ui-hard, @ui-border, 12%);
+    background: fade(@ui-hard, 5%);
+    border-color: @oc-blue-1;
   }
   &.clay {
-    background: mix(@ui-clay, @ui-card, 6%);
-    border-color: mix(@ui-clay, @ui-border, 14%);
+    background: fade(@ui-clay, 6%);
+    border-color: @oc-orange-1;
   }
   &.grass {
-    background: mix(@ui-grass, @ui-card, 6%);
-    border-color: mix(@ui-grass, @ui-border, 14%);
+    background: fade(@ui-grass, 6%);
+    border-color: @oc-green-1;
   }
 
   .side {
@@ -644,17 +656,17 @@ textarea.form-control {
 }
 .win-bg {
   background-color: fade(@ui-win, 12%);
-  color: darken(@ui-win, 8%);
+  color: @oc-teal-9;
   font-weight: 600;
 }
 .loss-bg {
   background-color: fade(@ui-loss, 10%);
-  color: darken(@ui-loss, 5%);
+  color: @oc-pink-8;
   font-weight: 600;
 }
 .draw-bg {
   background-color: fade(@ui-draw, 12%);
-  color: darken(@ui-draw, 8%);
+  color: @oc-yellow-9;
   font-weight: 600;
 }
 .hard {
@@ -725,13 +737,13 @@ textarea.form-control {
 }
 
 .table > tbody > tr.surface-row-hard > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
-  background-color: mix(@ui-hard, @ui-card, 5%);
+  background-color: fade(@ui-hard, 5%);
 }
 .table > tbody > tr.surface-row-clay > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
-  background-color: mix(@ui-clay, @ui-card, 6%);
+  background-color: fade(@ui-clay, 6%);
 }
 .table > tbody > tr.surface-row-grass > td:not(.win-bg):not(.loss-bg):not(.draw-bg) {
-  background-color: mix(@ui-grass, @ui-card, 6%);
+  background-color: fade(@ui-grass, 6%);
 }
 
 // Long streaks on the player page: a small header above 7+ in a row ---------
@@ -1431,6 +1443,9 @@ textarea.form-control {
       text-align: center;
       transition: background 0.12s, color 0.12s;
     }
+    &:hover span {
+      color: @ui-text;
+    }
     input:checked + span {
       background: @oc-white;
       color: @ui-text;
@@ -1440,13 +1455,13 @@ textarea.form-control {
       outline: 2px solid @ui-accent;
     }
     &.hard input:checked + span {
-      color: darken(@ui-hard, 10%);
+      color: @oc-blue-8;
     }
     &.clay input:checked + span {
-      color: darken(@ui-clay, 10%);
+      color: @oc-orange-9;
     }
     &.grass input:checked + span {
-      color: darken(@ui-grass, 10%);
+      color: @oc-green-9;
     }
   }
   .log-comments {
@@ -1812,7 +1827,7 @@ textarea.form-control {
   &:hover,
   &:focus {
     color: @oc-white;
-    background: darken(@ui-accent, 6%);
+    background: @oc-blue-8;
   }
   @media (min-width: @screen-sm-min) {
     display: none;
@@ -2065,13 +2080,13 @@ textarea.form-control {
     gap: 12px;
     padding: 9px 20px 9px 36px;
     &.hard {
-      background: mix(@ui-hard, @ui-card, 5%);
+      background: fade(@ui-hard, 5%);
     }
     &.clay {
-      background: mix(@ui-clay, @ui-card, 6%);
+      background: fade(@ui-clay, 6%);
     }
     &.grass {
-      background: mix(@ui-grass, @ui-card, 6%);
+      background: fade(@ui-grass, 6%);
     }
     color: @ui-text;
     text-decoration: none;
