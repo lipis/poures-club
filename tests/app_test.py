@@ -266,6 +266,20 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.elos()['alice'], 1515.0)
     self.assertEqual(self.model.Day.query().count(), 1)
 
+  def test_records_page(self):
+    self.assertEqual(self.client.get('/records/').status_code, 200)  # no matches yet
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=3))
+    self.submit(self.bob, self.bob, self.carol, 3, 2)
+    self.run_tasks()
+    page = self.client.get('/records/').get_data(as_text=True)
+    for key in ('no1_days', 'matches', 'upset', 'longest', 'rivalry', 'busiest_day', 'losses'):
+      self.assertIn('id="%s"' % key, page)
+    match_db = self.model.Match.query(self.model.Match.player1_sets == 3).get()
+    self.assertIn('/match/%d/' % match_db.key.id(), page)  # the longest match links to its page
+    self.assertIn('href="/records/"', self.client.get('/history/').get_data(as_text=True))
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
+
   def test_shared_match_cache_follows_changes(self):
     import match_cache
     self.submit(self.alice, self.alice, self.bob, 2, 0)
