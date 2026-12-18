@@ -767,9 +767,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="nickname"', page)
     self.assertEqual(self.client.get('/profile/update/').status_code, 302)
     response = self.client.post('/profile/', data={
-      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice.a',
     })
     self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
 
