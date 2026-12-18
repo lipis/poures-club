@@ -153,43 +153,117 @@
     }
   }
 
-  // Matches per month: one teal bar per month, the busiest in lime.
+  // Matches per month: a rounded teal bar per month on a faint track, the
+  // busiest in lime, a dashed average line and a tooltip on hover or tap.
   .yr-months {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     gap: 6px;
   }
+  .yr-avg {
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    height: 150px;
+    pointer-events: none;
+    z-index: 1;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: var(--avg);
+      border-top: 2px dashed fade(@oc-gray-7, 45%);
+    }
+    span {
+      position: absolute;
+      right: 0;
+      bottom: var(--avg);
+      margin-bottom: 4px;
+      padding: 1px 6px;
+      background: @oc-gray-8;
+      border-radius: 5px;
+      color: @oc-white;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 16px;
+    }
+  }
   .yr-month {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: stretch;
     min-width: 0;
     text-align: center;
-    &:hover .yr-month-bar {
-      background: @oc-teal-8;
+    outline: none;
+    cursor: default;
+    &:hover,
+    &:focus-visible {
+      .yr-month-bar {
+        background: @oc-teal-8;
+      }
+      .yr-month-tip {
+        opacity: 1;
+        transform: translate(var(--tx), 0);
+      }
+      .yr-month-track {
+        background: @oc-gray-1;
+      }
+    }
+    &:focus-visible .yr-month-track {
+      box-shadow: 0 0 0 2px @oc-teal-5;
     }
     &.peak .yr-month-bar {
       background: @oc-lime-5;
     }
+    &.peak:hover .yr-month-bar,
+    &.peak:focus-visible .yr-month-bar {
+      background: @oc-lime-6;
+    }
+    &.empty .yr-month-value {
+      color: @oc-gray-4;
+    }
+    &.future {
+      .yr-month-track {
+        background: none;
+        border: 1px dashed @oc-gray-3;
+      }
+      .yr-month-name {
+        color: @oc-gray-4;
+      }
+    }
   }
   .yr-month-track {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    height: 150px;
-    padding-top: 18px;
+    height: 170px;
+    padding: 20px 4px 0;
+    background: @oc-gray-0;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .yr-month-value,
+  .yr-month-bar {
+    position: relative;
+    z-index: 2;
   }
   .yr-month-value {
-    color: @oc-gray-7;
+    color: @oc-gray-8;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 18px;
+    font-variant-numeric: tabular-nums;
   }
   .yr-month-bar {
     display: block;
-    min-height: 2px;
-    border-radius: 4px 4px 0 0;
+    min-height: 3px;
+    border-radius: 6px 6px 2px 2px;
     background: @oc-teal-6;
     flex-shrink: 0;
     transition: background 0.15s;
@@ -197,10 +271,43 @@
   .yr-month-name {
     padding-top: 6px;
     overflow: hidden;
-    border-top: 1px solid @oc-gray-3;
     color: @oc-gray-6;
     font-size: 12px;
+    font-weight: 600;
     white-space: nowrap;
+  }
+  .yr-month-tip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 4px;
+    padding: 6px 10px;
+    background: @oc-gray-9;
+    border-radius: 8px;
+    color: @oc-gray-3;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    --tx: -50%;
+    transform: translate(var(--tx), 4px);
+    transition: opacity 0.15s, transform 0.15s;
+    b {
+      color: @oc-white;
+    }
+  }
+  .yr-month:nth-child(-n+3) .yr-month-tip {
+    left: 0;
+    --tx: 0;
+  }
+  .yr-month:nth-last-child(-n+2) .yr-month-tip {
+    left: auto;
+    right: 0;
+    --tx: 0;
   }
 
   .yr-awards {
@@ -486,6 +593,11 @@
       gap: 3px;
     }
     .yr-month-track {
+      height: 140px;
+      padding: 20px 1px 0;
+      border-radius: 6px;
+    }
+    .yr-avg {
       height: 120px;
     }
     .yr-month-name,

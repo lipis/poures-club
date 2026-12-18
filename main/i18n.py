@@ -251,8 +251,8 @@ EN = {
 
   # Progress page
   'Εξέλιξη Elo': 'Elo progress',
-  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι πάνω από το γράφημα για λεπτομέρειες.':
-    'Each player\'s rating at the end of every day they played. Hover over the chart for details.',
+  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι ή το δάχτυλο πάνω από το γράφημα για λεπτομέρειες.':
+    'Each player\'s rating at the end of every day they played. Hover or drag a finger over the chart for details.',
   'Πίνακας': 'Table',
   'Παίχτης': 'Player',
   'Elo τώρα': 'Elo now',
@@ -557,6 +557,7 @@ EN = {
   'Η χρονιά σου': 'Your year',
   'Η χρονιά δεν έχει τελειώσει ακόμα: η σελίδα αλλάζει με κάθε νέο αγώνα.': 'The year isn\'t over yet: this page updates with every new match.',
   'Αγώνες ανά μήνα': 'Matches per month',
+  'μ.ο. {n}': 'avg {n}',
   'Τα βραβεία της χρονιάς': 'Awards of the year',
   'Πρωταθλητής της χρονιάς': 'Player of the year',
   'Elo {elo} μέχρι σήμερα': 'Elo {elo} so far',
