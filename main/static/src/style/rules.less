@@ -146,6 +146,12 @@
     user-select: none;
   }
 
+  // Title above the giant number, so the number never covers it.
+  .rules-head > :not(.rules-num) {
+    position: relative;
+    z-index: 1;
+  }
+
   .rules-icon {
     flex: none;
     display: flex;
@@ -258,8 +264,9 @@
       font-size: 23px;
     }
     .rules-num {
-      font-size: 96px;
-      top: -26px;
+      font-size: 80px;
+      top: -20px;
+      opacity: 0.7;
     }
   }
 }

@@ -886,20 +886,77 @@ textarea.form-control {
     }
   }
   @media (max-width: 767px) {
+    // Phones: photo and nickname on one row, the stats full width below.
     .player-hero {
-      gap: 12px;
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 12px 14px;
+      align-items: center;
     }
-    .player-hero-photo {
-      flex-basis: 88px;
+    .player-stats {
+      display: contents;
+    }
+    .player-nick {
+      margin: 0;
+      font-size: 15px;
     }
     .player-stat-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-column: ~"1 / -1";
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
     .player-stat {
-      padding: 10px 12px;
+      padding: 10px;
       b {
-        font-size: 22px;
+        font-size: 20px;
+      }
+      .stat-label {
+        font-size: 11px;
+      }
+      .stat-sub {
+        font-size: 12px;
+      }
+    }
+    // Results: no H2H column (the whole row opens it), tighter cells.
+    .results {
+      > thead > tr > th,
+      > tbody > tr > td {
+        padding: 9px 6px;
+      }
+      > tbody > tr > td.score {
+        padding-left: 34px;
+        text-align: left;
+      }
+      > tbody > tr > td.name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 359px) {
+        font-size: 13px;
+        > thead > tr > th,
+        > tbody > tr > td {
+          padding: 8px 4px;
+        }
+        > tbody > tr > td.name {
+          max-width: 80px;
+        }
+        > tbody > tr > td.score {
+          padding-left: 32px;
+        }
+      }
+      img {
+        width: 22px;
+        height: 22px;
+        @media (max-width: 399px) {
+          display: none;
+        }
+      }
+    }
+    .result-date {
+      font-size: 13px;
+      @media (max-width: 359px) {
+        white-space: normal;
       }
     }
   }
@@ -1529,8 +1586,8 @@ textarea.form-control {
       bottom: 0;
       z-index: 3;
       margin: 0 -15px;
-      padding: 10px 15px calc(10px + env(safe-area-inset-bottom));
-      background: linear-gradient(fade(@ui-bg, 0%), @ui-bg 28%);
+      padding: 18px 15px calc(10px + env(safe-area-inset-bottom));
+      background: linear-gradient(fade(@ui-bg, 0%), @ui-bg 16px);
     }
     .match-delete {
       order: 5;
@@ -2081,10 +2138,56 @@ textarea.form-control {
   .bi {
     margin-right: 3px;
   }
+  @media (max-width: @screen-xs-max) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 32px;
+    margin-top: 4px;
+    border-radius: 8px;
+    background: fade(@ui-accent, 10%);
+    font-size: 15px;
+    .bi {
+      margin: 0;
+    }
+    .match-edit-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+  }
+}
+.match-card.editable .score {
+  @media (max-width: @screen-xs-max) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+// Player results: the score opens the match page, the rest of the row H2H.
+.results a.score-link {
+  display: inline-block;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: underline dotted fade(@oc-gray-9, 30%);
+  text-underline-offset: 4px;
+  &:hover,
+  &:focus {
+    background: fade(@oc-gray-9, 7%);
+    text-decoration: none;
+  }
 }
 
 .result-edit {
-  margin-left: 6px;
+  display: inline-block;
+  margin: -10px -8px -10px 0;
+  padding: 10px 8px;
   color: @ui-subtle;
   &:hover {
     color: @ui-accent;
