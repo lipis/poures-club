@@ -163,6 +163,26 @@ class AppTest(unittest.TestCase):
       # No Russian text: English, then Greek.
       self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
 
+  def test_japanese_on_request(self):
+    import i18n
+    import i18n_ja
+    # Every English string has a Japanese one too.
+    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ja.JA)), [])
+    self.client.get('/lang/ja/')
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('lang="ja"', page)
+    self.assertIn('コートで', page)
+    self.assertIn('新しいプレーヤーは全員', page)
+    self.assertIn('content="ja_JP"', page)
+    self.assertEqual(self.client.get('/').status_code, 200)
+    with self.app.test_request_context('/', headers={'Cookie': 'lang=ja'}):
+      self.assertEqual(i18n.format_number(1504.4), '1,504')
+      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '2026年5月20日')
+      self.assertEqual(i18n.format_date(date(2026, 5, 20), 'short'), '26/5/20')
+      self.assertEqual(i18n.plural(3, 'νίκη', 'νίκες'), '勝')
+      # An empty translation stays empty instead of falling back.
+      self.assertEqual(i18n.gettext('φτιαγμένο με'), '')
+
   def test_numbers_follow_the_language(self):
     import i18n
     with self.app.test_request_context('/'):
