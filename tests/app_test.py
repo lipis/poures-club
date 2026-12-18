@@ -413,6 +413,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ανά χρονιά', page)
     self.assertIn('data-h2h-pick', page)
     self.assertIn('href="/bob/alice/"', page)  # swap
+    self.assertIn('class="h2h-row h2h-row-link', page)
+    self.assertIn('href="/match/', page)
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('class="score-h2h" href="/match/', home)
     self.assertIn('class="gap-h2h" href="/', home)
