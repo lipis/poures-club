@@ -3,6 +3,7 @@
 and serve. The image itself lives in model.UserPhoto, resized by photo.py."""
 
 import time
+from datetime import date
 
 import flask
 import flask_wtf
@@ -23,6 +24,35 @@ class PhotoForm(flask_wtf.FlaskForm):
 
 
 app.jinja_env.globals['photo_form'] = PhotoForm
+
+PHOTO_NUDGE_DAYS = 30
+
+
+def photo_nudge(user_db):
+  """The homepage "add your photo" card: for players without an uploaded photo.
+  After they close it, it stays away for PHOTO_NUDGE_DAYS."""
+  if not user_db or user_db.photo:
+    return False
+  hidden = user_db.photo_hidden
+  return not hidden or (date.today() - hidden).days >= PHOTO_NUDGE_DAYS
+
+
+app.jinja_env.globals['photo_nudge'] = photo_nudge
+
+
+@app.route('/profile/photo/later/', methods=['POST'])
+@auth.login_required
+def photo_later():
+  """The player closed the "add your photo" card."""
+  form = PhotoForm()
+  if not form.validate_on_submit():
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  user_db.photo_hidden = date.today()
+  user_db.put()
+  if flask.request.headers.get('X-Photo-Upload'):
+    return flask.jsonify(hidden=True)
+  return flask.redirect(flask.url_for('welcome'))
 
 
 def _user_for_photo(user_id):

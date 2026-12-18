@@ -499,6 +499,29 @@ class AppTest(unittest.TestCase):
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
 
+  def test_whats_new(self):
+    from datetime import date
+    import importlib
+    whats_new = importlib.import_module('control.whats_new')
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    page = self.client.get('/whats-new/').get_data(as_text=True)
+    self.assertIn('/match/', page)
+    self.assertIn('/courts/', page)
+    self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
+    self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
+    self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
+    original = whats_new.show_whats_new
+    try:
+      self.app.jinja_env.globals['show_whats_new'] = lambda: True
+      self.assertIn('whats-new-chip', self.client.get('/').get_data(as_text=True))
+      self.app.jinja_env.globals['show_whats_new'] = lambda: False
+      self.assertNotIn('whats-new-chip', self.client.get('/').get_data(as_text=True))
+    finally:
+      self.app.jinja_env.globals['show_whats_new'] = original
+    self.client.get('/lang/en/')
+    page = self.client.get('/whats-new/').get_data(as_text=True)
+    self.assertIn('A page for every match', page)
+
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
     self.submit(self.carol, self.alice, self.bob, 1, 2)
