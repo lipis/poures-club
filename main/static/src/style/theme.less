@@ -2168,6 +2168,22 @@ textarea.form-control {
   }
 }
 
+// Player results: the score opens the match page, the rest of the row H2H.
+.results a.score-link {
+  display: inline-block;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: underline dotted fade(@oc-gray-9, 30%);
+  text-underline-offset: 4px;
+  &:hover,
+  &:focus {
+    background: fade(@oc-gray-9, 7%);
+    text-decoration: none;
+  }
+}
+
 .result-edit {
   display: inline-block;
   margin: -10px -8px -10px 0;
