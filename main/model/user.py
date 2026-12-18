@@ -40,6 +40,8 @@ class User(model.Base):
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)
+  # When the player closed the homepage "add your photo" card (control/photo.py).
+  photo_hidden = ndb.DateProperty()
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
