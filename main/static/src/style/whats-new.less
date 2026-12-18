@@ -54,8 +54,7 @@
     padding: 36px 32px 30px;
     border-radius: 22px;
     color: @oc-white;
-    background: radial-gradient(circle at 90% 20%, fade(@oc-lime-3, 55%) 0, fade(@oc-lime-3, 55%) 34px, transparent 35px),
-      linear-gradient(135deg, @oc-teal-8 0%, @oc-gray-9 100%);
+    background: linear-gradient(135deg, @oc-teal-8 0%, @oc-gray-9 100%);
     h1 {
       margin: 8px 0 10px;
       text-align: left;
@@ -71,6 +70,21 @@
       color: fade(@oc-white, 82%);
       font-size: 17px;
       line-height: 1.5;
+    }
+  }
+
+  .wn-logo {
+    position: absolute;
+    top: 24px;
+    right: 28px;
+    width: 88px;
+    height: 88px;
+    filter: drop-shadow(0 6px 14px fade(@oc-gray-9, 35%));
+    @media (max-width: @screen-xs-max) {
+      top: 20px;
+      right: 18px;
+      width: 56px;
+      height: 56px;
     }
   }
 
