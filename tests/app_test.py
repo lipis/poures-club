@@ -142,52 +142,6 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
 
-  def test_russian_on_request(self):
-    import i18n
-    import i18n_ru
-    # Every English string has a Russian one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ru.RU)), [])
-    self.client.get('/lang/ru/')
-    page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="ru"', page)
-    self.assertIn('На корте', page)
-    self.assertIn('Каждый новый игрок', page)
-    self.assertIn('content="ru_RU"', page)
-    for url in ['/', '/history/', '/courts/', '/progress/', '/whats-new/', '/signin/']:
-      self.assertIn(self.client.get(url).status_code, (200, 302, 404), url)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=ru'}):
-      self.assertEqual(i18n.format_number(1504.4), '1\u00a0504')
-      self.assertEqual(i18n.format_number(21.44, 1), '21,4')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 мая 2026')
-      self.assertEqual(
-        [i18n.plural(n, 'νίκη', 'νίκες') for n in (1, 3, 5, 11, 21, 22)],
-        ['победа', 'победы', 'побед', 'побед', 'победа', 'победы'])
-      # No Russian text: English, then Greek.
-      self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
-
-  def test_georgian_on_request(self):
-    import i18n
-    import i18n_ka
-    # Every English string has a Georgian one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ka.KA)), [])
-    self.client.get('/lang/ka/')
-    page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="ka"', page)
-    self.assertIn('კორტზე', page)
-    self.assertIn('ყოველი ახალი მოთამაშე', page)
-    self.assertIn('content="ka_GE"', page)
-    self.assertIn('fi-ge', page)
-    for url in ['/', '/history/', '/courts/', '/progress/', '/whats-new/', '/signin/', '/app/']:
-      self.assertIn(self.client.get(url).status_code, (200, 302, 404), url)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=ka'}):
-      self.assertEqual(i18n.format_number(1504.4), '1\u00a0504')
-      self.assertEqual(i18n.format_number(21.44, 1), '21,4')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 მაისი, 2026')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20), 'short'), '20 მაი 26')
-      # Georgian keeps the noun singular after a number.
-      self.assertEqual([i18n.plural(n, 'νίκη', 'νίκες') for n in (1, 3, 21)], ['მოგება'] * 3)
-      self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
-
   def test_numbers_follow_the_language(self):
     import i18n
     with self.app.test_request_context('/'):

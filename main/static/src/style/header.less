@@ -143,8 +143,65 @@ body {
   }
 }
 
+// Phones: members switch language from the account menu; visitors get one
+// chip with the other language's flag. What's new shrinks to its sparkle.
+.lang-toggle {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: @oc-gray-1;
+  color: @oc-gray-8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px @oc-gray-3;
+  &:hover,
+  &:focus {
+    background: @oc-gray-2;
+    color: @oc-gray-9;
+    text-decoration: none;
+  }
+  .fi {
+    font-size: 15px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px fade(@oc-gray-9, 8%);
+  }
+}
+
 @media (max-width: @screen-xs-max) {
-  .topbar-lang-wide {
+  .topbar-inner {
+    gap: 8px;
+  }
+  .topbar-brand {
+    gap: 7px;
+    margin-right: 0;
+    font-size: 16px;
+  }
+  .topbar-lang {
+    display: none;
+  }
+  .lang-toggle {
+    display: flex;
+  }
+  .topbar .whats-new-chip {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+    .whats-new-text {
+      display: none;
+    }
+  }
+  .topbar-signin {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 379px) {
+  .topbar-guest .topbar-brand-name {
     display: none;
   }
 }
@@ -429,22 +486,5 @@ body {
 @media (max-width: @screen-xs-max) {
   .home-fab {
     bottom: calc(@tabbar-height + 16px + env(safe-area-inset-bottom));
-  }
-}
-
-// Visitors on phones get the flags in the bar too, so the brand name and the
-// What's new text step aside to keep everything on one line.
-@media (max-width: @screen-xs-max) {
-  .topbar-guest {
-    .topbar-brand-name,
-    .whats-new-text {
-      display: none;
-    }
-    .whats-new-chip {
-      padding: 0 10px;
-    }
-    .lang-switch a {
-      padding: 4px 5px;
-    }
   }
 }
