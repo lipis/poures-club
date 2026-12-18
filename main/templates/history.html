@@ -114,6 +114,7 @@
                   # endif
                 </h2>
                 <div class="year-stats">
+                  <a class="year-review-link" href="{{url_for('year_review', year=y.year)}}">✨ {{_('Ανασκόπηση {year}', year=y.year)}} &rarr;</a>
                   <span><b>{{y.matches|num}}</b> {{_('αγώνες')}}</span>
                   <span><b>{{y.sets|num}}</b> {{_('σετ')}}</span>
                   <span><b>{{y.days|num}}</b> {{_('μέρες')}}</span>

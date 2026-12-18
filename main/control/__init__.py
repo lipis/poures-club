@@ -21,4 +21,5 @@ from .pwa import *
 from .history import *
 from .lang import *
 from .photo import *
+from .review import *
 from .whats_new import *
