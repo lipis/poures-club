@@ -3,7 +3,6 @@
 from __future__ import absolute_import
 
 import hashlib
-import re
 
 from google.appengine.ext import ndb
 
@@ -41,6 +40,8 @@ class User(model.Base):
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)
+  # When the player closed the homepage "add your photo" card (control/photo.py).
+  photo_hidden = ndb.DateProperty()
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -75,12 +76,6 @@ class User(model.Base):
   @classmethod
   def _post_delete_hook(cls, key, future):
     ndb.Key('UserPhoto', key.id()).delete()
-
-  @property
-  def whatsapp_url(self):
-    """wa.me link straight to a chat with this player (needs a full number)."""
-    digits = re.sub(r'\D', '', util.phone_filter(self.phone or ''))
-    return 'https://wa.me/%s' % digits if digits else ''
 
   @ndb.ComputedProperty
   def sets_total(self):

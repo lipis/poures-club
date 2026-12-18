@@ -9,9 +9,6 @@
   <section class="player-hero">
     <div class="player-hero-photo">
       <img src="{{user_db.avatar_url_size(512)}}" alt="">
-      # if user_db.whatsapp_url and current_user.id != user_db.key.id() and current_user.has_permission('player')
-        <a class="btn btn-sm player-whatsapp" href="{{user_db.whatsapp_url}}" target="_blank" rel="noopener"><span class="fa fa-whatsapp"></span> WhatsApp</a>
-      # endif
     </div>
 
     <div class="player-stats">

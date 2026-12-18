@@ -308,6 +308,21 @@
         margin-right: 4px;
       }
     }
+    // Bootswatch's btn-default hover turns the text white on light grey.
+    .btn-default {
+      background: @oc-white;
+      border-color: @ui-border-strong;
+      color: @ui-text;
+      &:hover,
+      &:focus,
+      &:active,
+      &:active:focus {
+        background: @oc-gray-1;
+        border-color: @oc-gray-5;
+        color: @ui-text;
+        box-shadow: none;
+      }
+    }
     .mp-share.done {
       border-color: @oc-teal-6;
       color: @oc-teal-8;

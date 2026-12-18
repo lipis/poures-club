@@ -250,3 +250,28 @@ window.initImageUpload = () => {
     });
   });
 };
+
+// "Add your photo" card on the homepage: "Later" hides it without a reload.
+window.initPhotoNudge = () => {
+  document.querySelectorAll('[data-photo-later]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (!window.fetch || !window.FormData) {
+        return;
+      }
+      event.preventDefault();
+      const card = form.closest('[data-photo-nudge]');
+      if (card) {
+        card.classList.add('is-leaving');
+        window.setTimeout(() => card.remove(), 250);
+      }
+      window
+        .fetch(form.action, {
+          body: new FormData(form),
+          credentials: 'same-origin',
+          headers: {'X-Photo-Upload': '1'},
+          method: 'POST',
+        })
+        .catch(() => {});
+    });
+  });
+};

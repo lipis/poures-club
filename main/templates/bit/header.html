@@ -12,8 +12,6 @@
   <div class="lang-switch {{extra_class}}" role="group" aria-label="{{_('Γλώσσα')}}">
     <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
     <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
-    <a class="{{'active' if get_lang() == 'ru'}}" href="{{url_for('set_language', code='ru', next=request.full_path)}}" title="Русский" hreflang="ru"><span class="fi fi-ru"></span></a>
-    <a class="{{'active' if get_lang() == 'ja'}}" href="{{url_for('set_language', code='ja', next=request.full_path)}}" title="日本語" hreflang="ja"><span class="fi fi-jp"></span></a>
   </div>
 # endmacro
 
