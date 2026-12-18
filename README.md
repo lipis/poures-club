@@ -1,14 +1,20 @@
-# Poures Tennis Tour
+# Poures Club
 
-For local tennis clubs with Elo ranking. Live at https://poures.club.
+Elo ranking, match log and head-to-heads for the Poures Club tennis crew.
+Live at https://poures.club.
 
-Built by [lipis.dev](https://lipis.dev) on
-[gae-init](https://lipis.dev/gae-init) (6.2.1). It ran on the App Engine
-Python 2.7 runtime from 2021 until Google blocked Python 2.7 deploys on
-31 January 2026, and now runs on Python 3.12 with the App Engine bundled
-services, so the datastore models, deferred tasks and Google sign-in work
-exactly as before. The Python 2.7 setup lives in the git history (before the
-Python 3 move) if you ever need it.
+Poures started around 2001 in an internet cafe in Thessaloniki and has had
+many "clubs" since: Warcraft III, beach volley, poker, running, biking and,
+since March 2021, tennis. This repo is the tennis app.
+
+Made by [Lipis](https://lipis.dev).
+
+> **Still running on [gae-init](https://lipis.dev/gae-init)** (6.2.1), the
+> Flask + Google App Engine starter. It ran on the App Engine Python 2.7
+> runtime from 2021 until Google blocked Python 2.7 deploys on 31 January
+> 2026, and now runs on Python 3.12 with the App Engine bundled services, so
+> the datastore models, deferred tasks and Google sign-in work as before. The
+> Python 2.7 setup lives in the git history if you ever need it.
 
 ## Requirements
 
@@ -109,7 +115,10 @@ them, from the earliest changed date onwards, whenever a match is created,
 edited, moved or deleted. The maths lives in `main/rating.py` and runs
 without App Engine. `/progress/` shows every player's Elo over time.
 
-## JSON links
+## JSON export (admins only)
 
 - https://poures.club/api/v1/admin/match/?limit=-1
 - https://poures.club/api/v1/admin/user/?limit=-1
+
+Exports contain players' emails and phone numbers. Save them under `data/`,
+which is git-ignored, and never commit them.

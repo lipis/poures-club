@@ -24,12 +24,39 @@ from i18n import gettext as _
 from main import app
 
 
-def player_description(user_db):
+def display_name(user_db):
+  """Name (nickname), or just the name when they're the same."""
+  if not user_db.nickname or user_db.nickname.lower() == user_db.name.lower():
+    return user_db.name
+  return u'%s (%s)' % (user_db.name, user_db.nickname)
+
+
+def player_description(user_db, match_dbs=None):
   brand = config.CONFIG_DB.brand_name
   if user_db.elo <= 0:
-    return u'%s στο %s.' % (user_db.name, brand)
-  return u'%s στο %s: θέση #%d, Elo %d, σετ %d-%d.' % (
-    user_db.name, brand, user_db.rank, round(user_db.elo), user_db.sets_won, user_db.sets_lost)
+    return _(u'{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
+  text = _(u'{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
+           name=display_name(user_db), brand=brand, rank=user_db.rank,
+           elo=i18n.format_number(user_db.elo), won=user_db.sets_won, lost=user_db.sets_lost)
+  if user_db.streak >= 2:
+    text += u' ' + _(u'Σερί {n} νικών.', n=user_db.streak)
+  if match_dbs:
+    text += u' ' + _(u'Τελευταίος αγώνας: {date}.', date=i18n.format_date(match_dbs[0].date))
+  return text
+
+
+def player_share_title(user_db):
+  brand = config.CONFIG_DB.brand_name
+  if user_db.elo <= 0:
+    return u'%s | %s' % (user_db.name, brand)
+  return _(u'{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.rank, brand=brand)
+
+
+def share_version(*user_dbs):
+  """Changes whenever a share image of these players would look different,
+  so chat apps fetch the new picture instead of their cached one."""
+  return '-'.join('%d.%d.%d.%d' % (round(u.elo), u.sets_won + u.sets_lost, u.streak, u.photo % 100000)
+                  for u in user_dbs if u)
 
 
 ###############################################################################
@@ -123,8 +150,11 @@ def player_profile(username):
     'player/player.html',
     title=user_db.name,
     html_class='player-view',
-    description=player_description(user_db),
-    og_image=flask.url_for('og_player', username=username, v=int(user_db.elo) + user_db.sets_won + user_db.sets_lost),
+    description=player_description(user_db, match_dbs),
+    share_title=player_share_title(user_db),
+    og_type='profile',
+    og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
+    og_image_alt=_(u'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,

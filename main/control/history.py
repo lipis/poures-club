@@ -6,6 +6,7 @@ import flask
 
 import achievements
 import config
+import i18n
 import history as club_history
 import match_cache
 import model
@@ -59,6 +60,7 @@ def history():
     'history.html',
     html_class='history-page',
     title=u'Ιστορία',
+    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2001, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
     story=story,
     players=players,
     launched=launched.date() if launched else None,

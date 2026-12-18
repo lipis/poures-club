@@ -4,9 +4,13 @@
     # include 'bit/meta.html'
     <title>
       # block title
-        {{_(title) + ' |' if title}}
+        # if share_title and not title
+          {{share_title}}
+        # else
+          {{_(title) + ' |' if title}}
+          {{config.CONFIG_DB.brand_name}}
+        # endif
       # endblock
-      {{config.CONFIG_DB.brand_name}}
     </title>
     # include 'bit/graph.html'
     # include 'bit/style.html'

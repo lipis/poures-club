@@ -9,6 +9,7 @@ from google.appengine.ext import ndb
 
 import auth
 import config
+import i18n
 import match_cache
 import model
 import rating
@@ -94,9 +95,9 @@ def welcome():
 
   return flask.render_template(
     'welcome.html',
-    title=u'Τένις',
     html_class='welcome',
-    description=u'Η βαθμολογία Elo και οι τελευταίοι αγώνες του %s.' % config.CONFIG_DB.brand_name,
+    share_title=i18n.gettext(u'{brand}: βαθμολογία Elo στο τένις', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες του {brand}, του τένις κλαμπ για φίλους.', brand=config.CONFIG_DB.brand_name),
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
@@ -128,7 +129,7 @@ def rules():
     'rules.html',
     title=u'Κανόνες',
     html_class='rules',
-    description=u'Πώς παίζεται το %s: αγώνες, σετ, Elo και κατάταξη.' % config.CONFIG_DB.brand_name,
+    description=i18n.gettext(u'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name),
     player_dbs=player_dbs,
     elo_examples=elo_examples,
   )

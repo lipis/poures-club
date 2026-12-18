@@ -537,6 +537,24 @@ EN = {
   'Ισοπαλίες': 'Draws',
   'Σετ που κέρδισε': 'Sets won',
   'Elo από τον άλλον': 'Elo from each other',
+  # Link previews (titles, descriptions, share images)
+  '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.': '{name} at {brand}, the tennis club with an Elo ranking.',
+  '{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.': '{name} at {brand}: #{rank} in the ranking, Elo {elo}, sets {won}-{lost}.',
+  'Σερί {n} νικών.': '{n} wins in a row.',
+  'Τελευταίος αγώνας: {date}.': 'Last match: {date}.',
+  '{name} · #{rank} στο {brand}': '{name} · #{rank} at {brand}',
+  'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.': 'Card of {name}: rank, Elo, sets and recent matches.',
+  '{a} και {b} πρόσωπο με πρόσωπο: σετ και πιθανότητες για το επόμενο σετ.': '{a} and {b} face to face: sets and the odds for the next set.',
+  '{a} εναντίον {b} στο {brand}: {w1}-{w2} σε σετ, σε {matches}. Τελευταίος αγώνας: {date}.': '{a} vs {b} at {brand}: {w1}-{w2} in sets, in {matches}. Last match: {date}.',
+  '{a} εναντίον {b} στο {brand}: δεν έχουν παίξει ακόμα μεταξύ τους.': "{a} vs {b} at {brand}: they haven't played each other yet.",
+  'Επόμενο σετ: {a} {p1}%, {b} {p2}%.': 'Next set: {a} {p1}%, {b} {p2}%.',
+  '1 αγώνα': '1 match',
+  '{title}, σε {surface} στις {date}. Elo: {a} {d1}, {b} {d2}.': '{title}, on {surface} on {date}. Elo: {a} {d1}, {b} {d2}.',
+  'Η ιστορία του {brand}: οι Πουρέδες από το 2001, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.': 'The story of {brand}: the Poures since 2001, their clubs and the tennis years with records and No. 1s.',
+  '{brand}: βαθμολογία Elo στο τένις': '{brand}: tennis Elo ranking',
+  'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες του {brand}, του τένις κλαμπ για φίλους.': 'The Elo ranking, latest matches and head-to-heads of {brand}, the tennis club for friends.',
+  'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.': 'How {brand} works: matches, sets, Elo and ranking.',
+  'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.': "Every {brand} player's Elo over time.",
 }
 
 
