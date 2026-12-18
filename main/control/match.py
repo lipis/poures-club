@@ -10,6 +10,7 @@ import importlib
 import auth
 import config
 import i18n
+import match_cache
 import model
 import task
 import util
@@ -41,9 +42,10 @@ def match_view(match_id):
   match_db = model.Match.get_by_id(match_id)
   if not match_db:
     flask.abort(404)
-  player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
-  name1 = player1_db.nickname if player1_db else '?'
-  name2 = player2_db.nickname if player2_db else '?'
+  player1_db, player2_db, logger_db = ndb.get_multi([match_db.player1_key, match_db.player2_key, match_db.user_key])
+  if not player1_db or not player2_db:
+    flask.abort(404)
+  name1, name2 = player1_db.nickname, player2_db.nickname
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
   title = u'%s %d-%d %s' % (name1, sets1, sets2, name2)
   description = i18n.gettext(
@@ -51,9 +53,19 @@ def match_view(match_id):
     surface=i18n.surface_name(match_db.surface).lower(), date=i18n.format_date(match_db.date),
     a=name1, b=name2, d1='%+d' % round(match_db.elo1_diff), d2='%+d' % round(match_db.elo2_diff))
 
+  # Their rivalry: which meeting this was, and the set score up to today.
+  h2h_dbs, wins1, wins2 = importlib.import_module('control.h2h').h2h_record(player1_db, player2_db)
+  meetings = sorted(h2h_dbs, key=lambda m: (m.date, m.created))
+  meeting = next((i + 1 for i, m in enumerate(meetings) if m.key == match_db.key), 0)
+
+  # The rest of that day's matches, in the order they were played.
+  same_day_dbs = [m for m in match_cache.matches() if m.date == match_db.date and m.key != match_db.key]
+  same_day_dbs.reverse()
+  ndb.get_multi({k for m in same_day_dbs for k in (m.player1_key, m.player2_key) if k})
+
   return flask.render_template(
     'match/match_view.html',
-    html_class='match-view',
+    html_class='match-page',
     title=title,
     description=description,
     og_image=flask.url_for('og_match', match_id=match_id, v='%s-%s' % (
@@ -61,7 +73,15 @@ def match_view(match_id):
       importlib.import_module('control.player').share_version(player1_db, player2_db))),
     og_image_alt=title,
     match_db=match_db,
-    api_url=flask.url_for('api.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''),
+    player1_db=player1_db,
+    player2_db=player2_db,
+    logger_db=logger_db if logger_db and logger_db.key not in (player1_db.key, player2_db.key) else None,
+    wins1=wins1,
+    wins2=wins2,
+    meeting=meeting,
+    meetings=len(meetings),
+    match_dbs=same_day_dbs,
+    share_url=(config.CANONICAL_ROOT if config.PRODUCTION else flask.request.url_root.rstrip('/')) + flask.request.path,
   )
 
 

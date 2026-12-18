@@ -1,66 +1,111 @@
 # extends 'base.html'
-# import 'macro/forms.html' as forms
-# import 'macro/utils.html' as utils
 
+# macro board_row(player_db, sets, result, elo, diff)
+  <a class="mp-row {{result}}" href="{{url_for('player_profile', username=player_db.username)}}">
+    <span class="mp-avatar">
+      <img src="{{player_db.avatar_url_size(112)}}" alt="">
+      # if player_db.rank < config.MAX_PLAYERS
+        <span class="mp-rank">#{{player_db.rank}}</span>
+      # endif
+    </span>
+    <span class="mp-who">
+      <span class="mp-nick">
+        {{player_db.nickname}}
+        # if result == 'win'
+          <span class="mp-win-tag">{{_('Νίκη')}}</span>
+        # endif
+      </span>
+      <span class="mp-elo">
+        {{elo|num}} <span class="fa fa-long-arrow-right"></span> {{(elo + diff)|num}}
+        <b class="{{'up' if diff > 0 else 'down' if diff < 0}}">{{'+' if diff > 0}}{{diff|num(1)}}</b>
+      </span>
+    </span>
+    <span class="mp-sets">{{sets}}</span>
+  </a>
+# endmacro
 
 # block content
-  <div class="page-header">
-    <h1>
-      {{utils.back_link('Back', 'match_list')}}
-      {{title}}
-    </h1>
-  </div>
-  <div class="row">
-    <div class="col-md-6">
-      <table class="table table-bordered table-striped">
-        <tbody>
-          <tr>
-            <th class="text-nowrap col-xs-1">Date</th>
-            <td class="col-xs-11">{{match_db.date}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Player 1</th>
-            <td class="col-xs-11">{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Player 2</th>
-            <td class="col-xs-11">{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Surface</th>
-            <td class="col-xs-11">{{surface_name(match_db.surface)}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Player 1 Sets</th>
-            <td class="col-xs-11">{{match_db.player1_sets}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Player 2 Sets</th>
-            <td class="col-xs-11">{{match_db.player2_sets}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Elo1</th>
-            <td class="col-xs-11">{{match_db.elo1}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Elo2</th>
-            <td class="col-xs-11">{{match_db.elo2}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Elo1 Diff</th>
-            <td class="col-xs-11">{{match_db.elo1_diff}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Elo2 Diff</th>
-            <td class="col-xs-11">{{match_db.elo2_diff}}</td>
-          </tr>
-          <tr>
-            <th class="text-nowrap col-xs-1">Comments</th>
-            <td class="col-xs-11">{{match_db.comments}}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div class="mp" data-surface="{{match_db.surface}}">
+    <section class="mp-card mp-board">
+      <div class="mp-meta">
+        <span class="mp-date"><span class="fa fa-calendar"></span> {{match_db.date|date_text}}</span>
+        <span class="mp-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
+      </div>
+      <div class="mp-head">
+        <span>{{_('Παίχτες')}}</span>
+        <span>{{_('Σετ')}}</span>
+      </div>
+      {{board_row(player1_db, match_db.player1_sets, match_db.player1_result, match_db.elo1, match_db.elo1_diff)}}
+      {{board_row(player2_db, match_db.player2_sets, match_db.player2_result, match_db.elo2, match_db.elo2_diff)}}
+      # if match_db.comments
+        <p class="mp-comment"><span class="fa fa-comment-o"></span> {{match_db.comments}}</p>
+      # endif
+    </section>
 
+    <a class="mp-card mp-rivalry" href="{{url_for('h2h', username1=player1_db.username, username2=player2_db.username)}}">
+      <span class="mp-rivalry-text">
+        <span class="mp-label">{{_('Μεταξύ τους')}}</span>
+        <span class="mp-rivalry-line">
+          # if meetings > 1
+            {{_('Αγώνας {n} από {total}', n=meeting, total=meetings)}}
+          # else
+            {{_('Ο πρώτος τους αγώνας')}}
+          # endif
+        </span>
+      </span>
+      <span class="mp-rivalry-score">
+        <b class="{{'ahead' if wins1 > wins2}}">{{wins1}}</b><span>&ndash;</span><b class="{{'ahead' if wins2 > wins1}}">{{wins2}}</b>
+        <small>{{_('σετ')}}</small>
+      </span>
+      <span class="mp-rivalry-go">H2H <span class="fa fa-angle-right"></span></span>
+    </a>
+
+    <div class="mp-actions">
+      <button type="button" class="btn btn-default mp-share" data-share-url="{{share_url}}" data-share-title="{{title}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
+        <span class="fa fa-share-alt"></span> <span data-share-label>{{_('Κοινοποίηση')}}</span>
+      </button>
+      <a class="btn btn-default mp-whatsapp" href="https://wa.me/?text={{(title + ' ' + share_url)|urlencode}}" target="_blank" rel="noopener">
+        <span class="fa fa-whatsapp"></span> WhatsApp
+      </a>
+      # if current_user.user_db and can_edit_match(match_db)
+        <a class="btn btn-default mp-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
+          <span class="fa fa-pencil"></span> {{_('Διόρθωση')}}
+        </a>
+      # endif
+    </div>
+
+    # if match_dbs
+      <section class="mp-day">
+        <h2 class="mp-title">{{_('Την ίδια μέρα')}}</h2>
+        # include 'matches.html'
+      </section>
+    # endif
+
+    # if logger_db
+      <p class="mp-logged"><span class="fa fa-pencil-square-o"></span> {{_('Καταγραφή: {name}', name=logger_db.nickname)}}</p>
+    # endif
+  </div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  var button = document.querySelector('.mp-share');
+  if (!button) return;
+  button.addEventListener('click', function () {
+    var url = button.getAttribute('data-share-url');
+    var title = button.getAttribute('data-share-title');
+    if (navigator.share) {
+      navigator.share({title: title, url: url}).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        button.querySelector('[data-share-label]').textContent = button.getAttribute('data-copied');
+        button.classList.add('done');
+      });
+    }
+  });
+})();
+</script>
 # endblock

@@ -555,6 +555,13 @@ EN = {
   'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες του {brand}, του τένις κλαμπ για φίλους.': 'The Elo ranking, latest matches and head-to-heads of {brand}, the tennis club for friends.',
   'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.': 'How {brand} works: matches, sets, Elo and ranking.',
   'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.': "Every {brand} player's Elo over time.",
+  # Match page
+  'Μεταξύ τους': 'Between them',
+  'Αγώνας {n} από {total}': 'Match {n} of {total}',
+  'Ο πρώτος τους αγώνας': 'Their first match',
+  'Ο σύνδεσμος αντιγράφηκε': 'Link copied',
+  'Την ίδια μέρα': 'Same day',
+  'Καταγραφή: {name}': 'Logged by {name}',
 }
 
 
