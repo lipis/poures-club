@@ -130,11 +130,22 @@
       background: @oc-lime-3;
     }
   }
+  .club-group {
+    margin: 16px 0 8px;
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
   .clubs {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     align-items: start;
     gap: 10px;
+    & + .clubs {
+      margin-top: 16px;
+    }
   }
   .club {
     display: flex;
