@@ -356,6 +356,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
 
+  def test_new_sign_ups_land_on_their_page(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_456', 'Erin', 'erin@example.com', 'erin@example.com', True)
+      response = auth.signin_user_db(user_db)
+      self.assertTrue(response.headers['Location'].endswith('/erin/'))
+      # Signing in again goes back to where they were.
+      response = auth.signin_user_db(user_db)
+      self.assertFalse(response.headers['Location'].endswith('/erin/'))
+
+  def test_club_tour_for_players_without_matches(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_789', 'Finn', 'finn@example.com', 'finn@example.com', True)
+    self.login(user_db)
+    page = self.client.get('/finn/').get_data(as_text=True)
+    self.assertIn('club-tour', page)
+    self.assertIn('Καλώς ήρθες στους Πουρές!', page)
+    self.assertIn('/courts/', page)
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.run_tasks()
+    self.assertNotIn('club-tour', self.client.get('/alice/').get_data(as_text=True))
+
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.login(self.admin)
@@ -758,9 +781,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="nickname"', page)
     self.assertEqual(self.client.get('/profile/update/').status_code, 302)
     response = self.client.post('/profile/', data={
-      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice.a',
     })
     self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
 

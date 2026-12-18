@@ -55,7 +55,7 @@
             </span>
           </div>
         # endif
-        # if user_db.seen
+        # if user_db.seen and match_dbs
           <div class="player-stat">
             <span class="stat-label">{{_('Τελευταίο ματς')}}</span>
             <b>
@@ -126,6 +126,44 @@
       <div class="chart-plot recent-plot" id="recent-plot">
         <svg role="img" aria-label="{{_('Πρόσφατη πορεία')}}"></svg>
         <div class="chart-tip"></div>
+      </div>
+    </section>
+  # endif
+
+  # if not match_dbs
+    # set is_me = current_user.id == user_db.key.id()
+    # set tour = [
+      ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
+      ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2001 και τα ρεκόρ του κλαμπ.'),
+      ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
+      ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
+      ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),
+    ]
+    <section class="club-tour">
+      <div class="club-tour-head">
+        <span class="club-tour-icon" aria-hidden="true">🎾</span>
+        <div>
+          # if is_me
+            <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
+            <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # else
+            <h2>{{_('{name} δεν έχει αγώνες ακόμα', name=user_db.nickname or user_db.name)}}</h2>
+            <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # endif
+        </div>
+      </div>
+      <div class="club-tour-grid">
+        # for endpoint, icon, label, text in tour
+          <a class="club-tour-tile" href="{{url_for(endpoint)}}">
+            <span class="bi bi-{{icon}}"></span>
+            <span class="club-tour-text">
+              <b>{{_(label)}}</b>
+              <span>{{_(text)}}</span>
+            </span>
+            <span class="bi bi-chevron-right club-tour-go"></span>
+          </a>
+        # endfor
       </div>
     </section>
   # endif

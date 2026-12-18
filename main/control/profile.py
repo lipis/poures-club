@@ -70,7 +70,8 @@ def profile():
         task.verify_email_notification(user_db)
       user_db.put()
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
-      return flask.redirect(flask.url_for('profile'))
+      # Show them their page with the changes, not the form again.
+      return flask.redirect(flask.url_for('player_profile', username=user_db.username))
 
   return flask.render_template(
     'profile/profile.html',
