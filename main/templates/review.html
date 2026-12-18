@@ -118,7 +118,7 @@
             {{award('🔥', _('Ασταμάτητος'), a.streak.player, _('{n} νίκες στη σειρά', n=a.streak.value))}}
           # endif
           # if a.upset
-            {{award('🗡️', _('Γιγαντοφόνος'), a.upset.winner, _('{n} Elo κάτω', n=a.upset.value|num), ' · ' ~ a.upset.score[0] ~ '–' ~ a.upset.score[1] ~ ' ' ~ ('vs {name}').format(name=(players.get(a.upset.loser).nickname if players.get(a.upset.loser) else '?')))}}
+            {{award('🗡️', _('Φονιάς γιγάντων'), a.upset.winner, _('{n} Elo κάτω', n=a.upset.value|num), ' · ' ~ a.upset.score[0] ~ '–' ~ a.upset.score[1] ~ ' ' ~ ('vs {name}').format(name=(players.get(a.upset.loser).nickname if players.get(a.upset.loser) else '?')))}}
           # endif
           # if a.best_day
             {{award('📈', _('Η μέρα της χρονιάς'), a.best_day.player, _('+{n} Elo σε μία μέρα', n=a.best_day.value|num(1)), ' · ' ~ a.best_day.date|date_text)}}

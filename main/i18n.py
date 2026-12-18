@@ -567,7 +567,7 @@ EN = {
   'Σιδερένιος': 'Iron man',
   'Ασταμάτητος': 'Unstoppable',
   '{n} νίκες στη σειρά': '{n} wins in a row',
-  'Γιγαντοφόνος': 'Giant killer',
+  'Φονιάς γιγάντων': 'Giant killer',
   'Η μέρα της χρονιάς': 'Day of the year',
   '+{n} Elo σε μία μέρα': '+{n} Elo in one day',
   '{n} σετ σε έναν αγώνα': '{n} sets in one match',
