@@ -1,21 +1,21 @@
 // A light, card-based theme on top of Bootstrap 3 + Cosmo.
 // Imported last, so it only overrides; delete the import to get the old look.
 
-@ui-bg: @oc-pink-0;
+@ui-bg: @oc-gray-1;
 @ui-card: @oc-white;
-@ui-border: @oc-pink-1;
+@ui-border: @oc-gray-3;
 @ui-border-strong: @oc-gray-4;
 @ui-text: @oc-gray-9;
 @ui-muted: @oc-gray-6;
 @ui-subtle: @oc-gray-5;
-@ui-hover: @oc-pink-0;
-@ui-accent: @oc-pink-7;
+@ui-hover: @oc-gray-1;
+@ui-accent: @oc-blue-7;
 @ui-radius: 14px;
 @ui-radius-sm: 10px;
 @ui-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
 @ui-shadow-lg: 0 12px 32px -8px fade(@oc-gray-9, 18%);
 @ui-win: @oc-teal-7;
-@ui-loss: @oc-red-7;
+@ui-loss: @oc-pink-7;
 @ui-draw: @oc-yellow-9;
 @ui-clay: @oc-orange-7;
 @ui-grass: @oc-green-7;
@@ -758,10 +758,10 @@ textarea.form-control {
   }
 }
 .table > tbody > tr.streak-loss > td {
-  background: @oc-red-0;
-  border-top-color: @oc-red-3;
+  background: @oc-pink-0;
+  border-top-color: @oc-pink-3;
   strong {
-    color: @oc-red-8;
+    color: @oc-pink-8;
   }
 }
 
@@ -851,10 +851,10 @@ textarea.form-control {
     }
   }
   .stat-rank {
-    background: @oc-pink-0;
-    border-color: @oc-pink-2;
+    background: @oc-blue-0;
+    border-color: @oc-blue-2;
     b {
-      color: @oc-pink-8;
+      color: @oc-blue-8;
     }
   }
   .stat-win {
@@ -865,17 +865,17 @@ textarea.form-control {
     }
   }
   .stat-loss {
-    background: @oc-red-0;
-    border-color: @oc-red-2;
+    background: @oc-pink-0;
+    border-color: @oc-pink-2;
     b {
-      color: @oc-red-8;
+      color: @oc-pink-8;
     }
   }
   .stat-bar {
     display: block;
     height: 6px;
     margin: 4px 0 2px;
-    background: @oc-red-2;
+    background: @oc-pink-2;
     border-radius: 3px;
     overflow: hidden;
     > span {
@@ -1115,8 +1115,8 @@ textarea.form-control {
     &.active,
     &.active:hover,
     &.active:focus {
-      background: @oc-pink-7;
-      border-color: @oc-pink-7;
+      background: @oc-gray-9;
+      border-color: @oc-gray-9;
       color: @oc-white;
     }
   }
@@ -1141,7 +1141,7 @@ textarea.form-control {
         color: @oc-white;
       }
       &.open:not(.active) {
-        border-color: @oc-pink-7;
+        border-color: @oc-gray-9;
       }
     }
   }
@@ -1215,8 +1215,8 @@ textarea.form-control {
     }
     &.active,
     &.active:hover {
-      background: @oc-pink-7;
-      border-color: @oc-pink-7;
+      background: @oc-gray-9;
+      border-color: @oc-gray-9;
       color: @oc-white;
     }
     &[disabled] {
@@ -1289,8 +1289,8 @@ textarea.form-control {
       margin-top: 8px;
     }
     &.picking {
-      border-color: @oc-pink-5;
-      background: @oc-pink-0;
+      border-color: @oc-blue-5;
+      background: @oc-blue-0;
     }
     &.winner {
       .board-nick {
@@ -1350,7 +1350,7 @@ textarea.form-control {
     line-height: 1.25;
   }
   .board-change {
-    color: @oc-pink-7;
+    color: @oc-blue-7;
     font-size: 12px;
     font-weight: 600;
   }
@@ -1545,10 +1545,10 @@ textarea.form-control {
       background: @oc-white;
     }
     &.chosen-active {
-      border-color: @oc-pink-5;
-      background: @oc-pink-0;
+      border-color: @oc-blue-5;
+      background: @oc-blue-0;
       .side-tag {
-        background: @oc-pink-6;
+        background: @oc-blue-6;
       }
     }
   }

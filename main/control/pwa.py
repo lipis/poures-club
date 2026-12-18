@@ -81,7 +81,7 @@ def pwa_manifest():
     'display': 'standalone',
     'display_override': ['standalone', 'minimal-ui'],
     'orientation': 'portrait',
-    'background_color': '#fff0f6',
+    'background_color': '#f1f3f5',
     'theme_color': '#ffffff',
     'categories': ['sports'],
     'prefer_related_applications': False,
