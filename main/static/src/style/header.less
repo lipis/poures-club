@@ -188,20 +188,24 @@ body {
     display: flex;
   }
   .topbar .whats-new-chip {
-    width: 36px;
-    justify-content: center;
-    padding: 0;
-    .whats-new-text {
-      display: none;
-    }
+    padding: 0 10px;
   }
   .topbar-signin {
     padding: 0 12px;
   }
 }
 
-@media (max-width: 379px) {
+// What's new keeps its label on phones, so the brand name steps aside: always
+// for visitors (who also have the language chip and Sign in), and on narrow
+// phones for members.
+@media (max-width: @screen-xs-max) {
   .topbar-guest .topbar-brand-name {
+    display: none;
+  }
+}
+
+@media (max-width: 399px) {
+  .topbar-brand-name {
     display: none;
   }
 }
@@ -486,5 +490,20 @@ body {
 @media (max-width: @screen-xs-max) {
   .home-fab {
     bottom: calc(@tabbar-height + 16px + env(safe-area-inset-bottom));
+  }
+}
+
+// Smallest phones (320px): the language chip keeps its flag only.
+@media (max-width: 359px) {
+  .lang-toggle-code {
+    display: none;
+  }
+  .topbar-inner {
+    gap: 6px;
+  }
+  .topbar .whats-new-chip,
+  .topbar-signin {
+    padding: 0 8px;
+    font-size: 13px;
   }
 }
