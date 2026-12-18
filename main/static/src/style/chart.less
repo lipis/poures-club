@@ -20,6 +20,10 @@
   button {
     flex: 0 0 auto;
     padding: 5px 12px;
+    // Easier to hit with a thumb.
+    @media (max-width: @screen-xs-max) {
+      min-height: 36px;
+    }
     background: transparent;
     border: 0;
     border-radius: 7px;

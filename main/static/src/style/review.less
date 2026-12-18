@@ -417,10 +417,11 @@
 
   .yr-players {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: ~"repeat(auto-fill, minmax(min(300px, 100%), 1fr))";
     gap: 12px;
   }
   .yr-p {
+    min-width: 0;
     padding: 16px;
     border: 1px solid @oc-gray-2;
     border-radius: 16px;
@@ -497,7 +498,7 @@
   }
   .yr-p-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     margin: 14px 0 10px;
     div {
@@ -516,6 +517,17 @@
     span {
       color: @oc-gray-6;
       font-size: 11px;
+    }
+  }
+  @media (max-width: 359px) {
+    .yr-p {
+      padding: 12px;
+    }
+    .yr-p-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .yr-p-facts li > span {
+      flex-shrink: 1;
     }
   }
   .yr-p.me .yr-p-stats div {
