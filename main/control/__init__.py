@@ -19,6 +19,7 @@ from .progress import *
 from .og import *
 from .pwa import *
 from .history import *
+from .records import *
 from .lang import *
 from .photo import *
 from .review import *

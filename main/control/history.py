@@ -4,7 +4,6 @@ from datetime import date
 
 import flask
 
-import achievements
 import config
 import i18n
 import history as club_history
@@ -36,21 +35,13 @@ CLUBS = [
 ]
 
 
-def club_story(today, active_days):
-  """The club story and days at No. 1 (most first), from every match."""
-  rows = match_cache.rows()
-  story = club_history.history(rows, today, active_days)
-  _, day_totals, day_start = achievements.player_stats(rows)
-  no1_days = achievements.days_at_no1(day_totals, day_start, today, active_days)
-  return story, sorted(no1_days.items(), key=lambda item: -item[1])
-
-
 @app.route('/history/')
 def history():
   today = date.today()
   active_days = config.CONFIG_DB.days
-  story, no1_days = match_cache.cached(
-    'history', lambda: club_story(today, active_days), extra=(today, active_days))
+  story = match_cache.cached(
+    'history', lambda: club_history.history(match_cache.rows(), today, active_days),
+    extra=(today, active_days))
 
   player_dbs = model.User.query(model.User.permissions == 'player').fetch()
   players = {p.key: p for p in player_dbs}
@@ -69,6 +60,5 @@ def history():
     founders=FOUNDERS,
     clubs=CLUBS,
     players_by_username={p.username: p for p in player_dbs},
-    no1_days=no1_days,
     today=today,
   )

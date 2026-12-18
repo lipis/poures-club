@@ -34,14 +34,12 @@ def _new_year(year):
 
 def history(rows, today, active_days):
   """dict(years=[...] newest first, each with its events newest first,
-  records={...}, totals={...})."""
+  totals={...}). The all-time records are in records.py."""
   years = {}
   first_seen = {}
   elos = {}  # player -> Elo after their last match day
   year_elos = defaultdict(dict)  # year -> player -> Elo at the end of their last day that year
-  pairs = defaultdict(lambda: [0, defaultdict(int)])  # pair -> [matches, wins per player]
   streaks = defaultdict(int)  # player -> current win streak
-  busiest = None
   leader = None
   last_played = {}
   number = 0
@@ -69,10 +67,7 @@ def history(rows, today, active_days):
           first_seen[p] = day
           debuts.append(p)
       winner, loser = _winner(row)
-      pair = tuple(sorted((p1, p2), key=str))
-      pairs[pair][0] += 1
       if winner is not None:
-        pairs[pair][1][winner] += 1
         streaks[winner] += 1
         streaks[loser] = 0
         if not y['streak'] or streaks[winner] > y['streak']['value']:
@@ -106,8 +101,6 @@ def history(rows, today, active_days):
       if len(gains) >= BIG_TOURNAMENT:
         y['events'].append({'kind': 'tournament', 'date': day, 'players': len(gains),
                             'matches': len(day_rows), 'winner': best, 'gain': gains[best]})
-    if busiest is None or len(day_rows) > busiest['value']:
-      busiest = {'date': day, 'value': len(day_rows), 'players': len(gains)}
 
     for p, gain in gains.items():
       elos[p] = start[p] + gain
@@ -137,12 +130,6 @@ def history(rows, today, active_days):
     y['events'].sort(key=lambda e: (-e['date'].toordinal(), EVENT_ORDER[e['kind']]))
     result.append(y)
 
-  rivalry = None
-  if pairs:
-    pair = max(pairs, key=lambda k: pairs[k][0])
-    count, wins = pairs[pair]
-    rivalry = {'players': list(pair), 'value': count,
-               'wins': [wins.get(pair[0], 0), wins.get(pair[1], 0)]}
   totals = {
     'matches': number,
     'sets': sum(y['sets'] for y in result),
@@ -152,14 +139,7 @@ def history(rows, today, active_days):
     'first_date': min(by_day) if by_day else None,
     'years': len(result),
   }
-  records = {
-    'busiest_day': busiest,
-    'busiest_year': max(result, key=lambda y: y['matches'])['year'] if result else None,
-    'rivalry': rivalry,
-    'longest': max([y['longest'] for y in result if y['longest']], key=lambda r: r['value'], default=None),
-    'upset': max([y['upset'] for y in result if y['upset']], key=lambda r: r['value'], default=None),
-  }
-  return {'years': result[::-1], 'totals': totals, 'records': records}
+  return {'years': result[::-1], 'totals': totals}
 
 
 EVENT_ORDER = {

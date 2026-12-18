@@ -19,7 +19,6 @@
 
 # block content
   # set totals = story.totals
-  # set records = story.records
   <div class="row history-page">
     <div class="col-md-8 col-md-offset-2">
       <header class="history-hero">
@@ -32,7 +31,7 @@
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
           <a href="#clubs">{{_('Τα club μας')}}</a>
           <a href="#tennis">🎾 {{_('Τένις')}}</a>
-          <a href="#records">{{_('Ρεκόρ')}}</a>
+          <a href="{{url_for('records')}}">🏅 {{_('Ρεκόρ')}}</a>
         </nav>
       </header>
 
@@ -230,67 +229,14 @@
         # endfor
       </ol>
 
-      <section class="records-card" id="records">
-        <h2>📜 {{_('Ρεκόρ όλων των εποχών')}}</h2>
-        <div class="highlights">
-          # if records.rivalry
-            # set r = records.rivalry
-            <div class="highlight">
-              <span class="h-icon">⚔️</span>
-              <span class="h-title">{{_('Η μεγαλύτερη κόντρα')}}</span>
-              <span class="h-body">{{who(r.players[0], false)}} {{r.wins[0]}}&ndash;{{r.wins[1]}} {{who(r.players[1], false)}} · {{_('{n} αγώνες', n=r.value|num)}}</span>
-              # set p1 = players.get(r.players[0])
-              # set p2 = players.get(r.players[1])
-              # if p1 and p2
-                <a class="h-date" href="{{url_for('h2h', username1=p1.username, username2=p2.username)}}">{{_('Όλοι οι αγώνες')}} →</a>
-              # endif
-            </div>
-          # endif
-          # if no1_days
-            <div class="highlight">
-              <span class="h-icon">👑</span>
-              <span class="h-title">{{_('Μέρες στο No. 1')}}</span>
-              <span class="h-body">
-                # for key, days in no1_days
-                  {{who(key, false)}} {{days|num}}{{',' if not loop.last}}
-                # endfor
-              </span>
-            </div>
-          # endif
-          # if records.busiest_day
-            <div class="highlight">
-              <span class="h-icon">📅</span>
-              <span class="h-title">{{_('Η πιο γεμάτη μέρα')}}</span>
-              <span class="h-body">{{_('{n} αγώνες', n=records.busiest_day.value)}} · {{_('{n} παίχτες', n=records.busiest_day.players)}}</span>
-              <span class="h-date">{{records.busiest_day.date|date_text}}</span>
-            </div>
-          # endif
-          # if records.busiest_year
-            # set busy = story.years | selectattr('year', 'equalto', records.busiest_year) | first
-            <div class="highlight">
-              <span class="h-icon">📈</span>
-              <span class="h-title">{{_('Η πιο γεμάτη χρονιά')}}</span>
-              <span class="h-body">{{records.busiest_year}} · {{_('{n} αγώνες', n=busy.matches|num)}}</span>
-            </div>
-          # endif
-          # if records.longest
-            <div class="highlight">
-              <span class="h-icon">⏱️</span>
-              <span class="h-title">{{_('Ο μεγαλύτερος αγώνας')}}</span>
-              <span class="h-body">{{who(records.longest.winner, false)}} {{score(records.longest.score)}} {{who(records.longest.loser, false)}}</span>
-              <span class="h-date">{{records.longest.date|date_text}}</span>
-            </div>
-          # endif
-          # if records.upset
-            <div class="highlight">
-              <span class="h-icon">🗡️</span>
-              <span class="h-title">{{_('Η μεγαλύτερη έκπληξη')}}</span>
-              <span class="h-body">{{who(records.upset.winner, false)}} {{score(records.upset.score)}} {{who(records.upset.loser, false)}} · {{_('{n} Elo κάτω', n=records.upset.value|num)}}</span>
-              <span class="h-date">{{records.upset.date|date_text}}</span>
-            </div>
-          # endif
-        </div>
-      </section>
+      <a class="records-card records-link" id="records" href="{{url_for('records')}}">
+        <span class="records-link-art" aria-hidden="true">🏅</span>
+        <span class="records-link-text">
+          <b>{{_('Ρεκόρ όλων των εποχών')}}</b>
+          <span>{{_('Όλα τα ρεκόρ του club σε μία σελίδα, με βάθρο για το καθένα. Αλλάζουν με κάθε νέο αγώνα.')}}</span>
+        </span>
+        <span class="bi bi-arrow-right" aria-hidden="true"></span>
+      </a>
     </div>
   </div>
 # endblock
