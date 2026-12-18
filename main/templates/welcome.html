@@ -40,6 +40,9 @@
         </a>
       # endif
     </section>
+    # if photo_nudge(me_db)
+      # include 'bit/photo_nudge.html'
+    # endif
     # if my_recent_dbs
       <section class="home-mine">
         <div class="home-mine-head">

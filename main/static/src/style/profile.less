@@ -474,3 +474,114 @@
     font-weight: 600;
   }
 }
+
+// Homepage "add your photo" card (bit/photo_nudge.html).
+.photo-nudge {
+  .card-surface();
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 8px;
+  padding: 16px 20px;
+  background: linear-gradient(120deg, @oc-white 50%, fade(@oc-lime-4, 18%));
+  transition: opacity 0.25s, transform 0.25s;
+  &.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  .photo-nudge-photo {
+    position: relative;
+    flex: none;
+    img {
+      display: block;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      object-fit: cover;
+      background: @oc-gray-1;
+      opacity: 0.85;
+      outline: 2px dashed @oc-gray-4;
+      outline-offset: 3px;
+    }
+  }
+  .photo-nudge-badge {
+    position: absolute;
+    right: -8px;
+    bottom: -8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: @oc-teal-9;
+    color: @oc-white;
+    font-size: 12px;
+    box-shadow: 0 0 0 3px @oc-white;
+  }
+  .photo-progress {
+    border-radius: 18px;
+    padding: 6px;
+    b {
+      font-size: 12px;
+    }
+  }
+
+  .photo-nudge-text {
+    flex: 1;
+    min-width: 0;
+    h2 {
+      margin: 0 0 2px;
+      text-align: left;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    p {
+      margin: 0 0 10px;
+      color: @oc-gray-7;
+    }
+  }
+  .photo-nudge-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    form {
+      margin: 0;
+    }
+    .photo-actions {
+      justify-content: flex-start;
+    }
+    .photo-pick {
+      color: @oc-white;
+      background: @oc-teal-8;
+      border-color: @oc-teal-8;
+      &:hover {
+        background: @oc-teal-9;
+        border-color: @oc-teal-9;
+      }
+    }
+  }
+  .photo-nudge-later {
+    color: @oc-gray-6;
+    font-weight: 600;
+    &:hover,
+    &:focus {
+      color: @oc-gray-8;
+      text-decoration: none;
+    }
+  }
+
+  @media (max-width: @screen-xs-max) {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    .photo-nudge-photo img {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+    }
+  }
+}
