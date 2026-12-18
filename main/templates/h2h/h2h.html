@@ -5,7 +5,7 @@
 # block content
   <form class="h2h-pick" action="{{url_for('h2h_pick')}}" method="get" data-h2h-pick>
     {{pick_select('p1', player1_db, player2_db)}}
-    <a class="h2h-swap" href="{{url_for('h2h', username1=player2_db.username, username2=player1_db.username)}}" title="{{_('Αντιστροφή')}}" aria-label="{{_('Αντιστροφή')}}"><span class="fa fa-exchange"></span></a>
+    <a class="h2h-swap" href="{{url_for('h2h', username1=player2_db.username, username2=player1_db.username)}}" title="{{_('Αντιστροφή')}}" aria-label="{{_('Αντιστροφή')}}"><span class="bi bi-arrow-left-right"></span></a>
     {{pick_select('p2', player2_db, player1_db)}}
     <noscript><button class="btn btn-default btn-sm" type="submit">OK</button></noscript>
   </form>
@@ -54,7 +54,7 @@
       <h2 class="h2h-title">{{_('Στιγμές')}}</h2>
       <div class="h2h-highlights">
         <div class="h2h-hl">
-          <span class="h2h-hl-label"><span class="fa fa-fire"></span> {{_('Τρέχον σερί')}}</span>
+          <span class="h2h-hl-label"><span class="bi bi-fire"></span> {{_('Τρέχον σερί')}}</span>
           # if stats.streak_player
             # set who = db_of[stats.streak_player]
             <div class="h2h-hl-main">
@@ -75,7 +75,7 @@
         # set best_st = stats['p%d' % best]
         # if best_st.best_streak
           <div class="h2h-hl">
-            <span class="h2h-hl-label"><span class="fa fa-trophy"></span> {{_('Μεγαλύτερο σερί')}}</span>
+            <span class="h2h-hl-label"><span class="bi bi-trophy-fill"></span> {{_('Μεγαλύτερο σερί')}}</span>
             <div class="h2h-hl-main">
               <img src="{{db_of[best].avatar_url_size(80)}}" alt="">
               <b>{{db_of[best].nickname}}</b>
@@ -84,9 +84,9 @@
           </div>
         # endif
 
-        {{meeting(_('Πρώτος αγώνας'), 'fa-flag-o', stats.first, db_of)}}
+        {{meeting(_('Πρώτος αγώνας'), 'bi-flag', stats.first, db_of)}}
         # if stats.matches > 1
-          {{meeting(_('Τελευταίος αγώνας'), 'fa-calendar-check-o', stats.last, db_of)}}
+          {{meeting(_('Τελευταίος αγώνας'), 'bi-calendar-check', stats.last, db_of)}}
         # endif
       </div>
 
@@ -232,7 +232,7 @@
               <b class="{{r1}}">{{s1}}</b><span class="h2h-dash">&ndash;</span><b class="{{r2}}">{{s2}}</b>
             </span>
             <span class="h2h-side h2h-right {{r2}}">{% if d2 %}{{'+' if d2 > 0}}{{d2|num(1)}}{% endif %}</span>
-            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span> <span class="fa fa-angle-right h2h-go"></span></span>
+            <span class="h2h-end"><span class="h2h-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span> <span class="bi bi-chevron-right h2h-go"></span></span>
           </a>
         # endfor
       </div>
@@ -271,7 +271,7 @@
         <span class="h2h-move-name">{{player_db.nickname}}</span>
         <span class="h2h-move-elo">
           {{player_db.elo|num}}
-          <span class="fa fa-long-arrow-right"></span>
+          <span class="bi bi-arrow-right"></span>
           <b class="{{'win' if up else 'loss'}}">{{(player_db.elo + gain if up else player_db.elo - gain)|num}}</b>
         </span>
       </div>
@@ -293,7 +293,7 @@
 # macro meeting(label, icon, r, db_of)
   # set w = db_of.get(r.winner)
   <div class="h2h-hl">
-    <span class="h2h-hl-label"><span class="fa {{icon}}"></span> {{label}}</span>
+    <span class="h2h-hl-label"><span class="bi {{icon}}"></span> {{label}}</span>
     <div class="h2h-hl-main">
       # if w
         <img src="{{w.avatar_url_size(80)}}" alt="">
@@ -317,6 +317,6 @@
         # endif
       # endfor
     </select>
-    <span class="fa fa-angle-down"></span>
+    <span class="bi bi-chevron-down"></span>
   </label>
 # endmacro

@@ -9,7 +9,7 @@
   <div class="panel panel-default">
     <div class="panel-body">
       <a class="btn btn-sm btn-primary" href="{{url_for('user_update')}}">
-        <span class="fa fa-fw fa-user-plus"></span> New User
+        <span class="bi bi-fw bi-person-plus"></span> New User
       </a>
 
       <div class="btn-group btn-group-sm">
@@ -23,20 +23,20 @@
 
       <div class="btn-group btn-group-sm">
         <button type="button" class="btn btn-danger" disabled>Admins</button>
-        {{utils.filter_by_link('admin', True, 'thumbs-o-up')}}
-        {{utils.filter_by_link('admin', False, 'thumbs-o-down')}}
+        {{utils.filter_by_link('admin', True, 'hand-thumbs-up')}}
+        {{utils.filter_by_link('admin', False, 'hand-thumbs-down')}}
       </div>
 
       <div class="btn-group btn-group-sm">
         <button type="button" class="btn btn-success" disabled>Verified</button>
-        {{utils.filter_by_link('verified', True, 'thumbs-o-up')}}
-        {{utils.filter_by_link('verified', False, 'thumbs-o-down')}}
+        {{utils.filter_by_link('verified', True, 'hand-thumbs-up')}}
+        {{utils.filter_by_link('verified', False, 'hand-thumbs-down')}}
       </div>
 
       <div class="btn-group btn-group-sm">
         <button type="button" class="btn btn-info" disabled>Active</button>
-        {{utils.filter_by_link('active', True, 'thumbs-o-up')}}
-        {{utils.filter_by_link('active', False, 'thumbs-o-down')}}
+        {{utils.filter_by_link('active', True, 'hand-thumbs-up')}}
+        {{utils.filter_by_link('active', False, 'hand-thumbs-down')}}
       </div>
 
 
@@ -46,7 +46,7 @@
           {{utils.filter_by_link('permissions', permission, is_list=True)}}
         # endfor
         # if request.args.get('permissions')
-          <a href="{{update_query_argument('permissions', ignore='cursor')}}" class="btn btn-default" title="Clear all permissions"><span class="fa fa-times"></span></a>
+          <a href="{{update_query_argument('permissions', ignore='cursor')}}" class="btn btn-default" title="Clear all permissions"><span class="bi bi-x-lg"></span></a>
         # endif
       </div>
 
@@ -64,13 +64,13 @@
                 data-error="Something went wrong while deleting. Please try again."
                 href="#"
               >
-              <span class="fa fa-fw fa-trash-o"></span>
+              <span class="bi bi-fw bi-trash"></span>
               Delete Selected
             </a>
           </li>
           <li>
             <a id="user-merge" data-user-merge-url="{{url_for('user_merge')}}" href="#">
-              <span class="fa fa-fw fa-code-fork"></span>
+              <span class="bi bi-fw bi-diagram-2"></span>
               Merge Selected
             </a>
           </li>
@@ -93,7 +93,7 @@
           <th class="col-xs-2">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
           <th class="col-xs-2">{{utils.order_by_link('elo', 'Elo')}}</th>
           <th class="col-xs-2">Permissions</th>
-          <th class="text-center" title="Accounts"><span class="fa fa-key"></span></th>
+          <th class="text-center" title="Accounts"><span class="bi bi-key"></span></th>
         </tr>
       </thead>
       <tbody>
@@ -106,13 +106,13 @@
               </label>
               <span>{{user_db.name}} <small>({{user_db.nickname}})</small></span>
               # if current_user.id == user_db.key.id()
-                <span class="fa fa-hand-o-left" title="You"></span>
+                <span class="bi bi-arrow-left-short" title="You"></span>
               # endif
             </td>
             <td class="text-nowrap">
               {{user_db.email}}
               # if user_db.email and user_db.verified
-                <span class="fa fa-check text-success" title="Verified"></span>
+                <span class="bi bi-check-lg text-success" title="Verified"></span>
               # endif
               <br>
               <span class="text-success small">{{user_db.username}}</span>
@@ -130,10 +130,10 @@
             </td>
             <td class="not-link">
               # if user_db.admin
-                <a href="{{update_query_argument('admin', True)}}" class="label label-danger"><span class="fa fa-cog"></span> admin</a>
+                <a href="{{update_query_argument('admin', True)}}" class="label label-danger"><span class="bi bi-gear"></span> admin</a>
               # endif
               # if not user_db.active
-                <a href="{{update_query_argument('active', False)}}" class="label label-default"><span class="fa fa-ban"></span> inactive</a>
+                <a href="{{update_query_argument('active', False)}}" class="label label-default"><span class="bi bi-slash-square"></span> inactive</a>
               # endif
               # for permission in user_db.permissions
                 <a href="{{update_query_argument('permissions', permission)}}" class="label label-info">{{permission}}</a>

@@ -1,0 +1,21 @@
+// Bootstrap Icons (https://icons.getbootstrap.com), used as <span class="bi bi-…">.
+// The icon font comes from bootstrap-icons.css (imported in style.less); these
+// are the two helpers the old Font Awesome classes gave us.
+
+// Fixed width, so icons in a list line up.
+.bi-fw {
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+}
+
+.bi-spin {
+  display: inline-block;
+  animation: bi-spin 1s linear infinite;
+}
+
+@keyframes bi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

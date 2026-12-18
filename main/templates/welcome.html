@@ -36,7 +36,7 @@
       </a>
       # if player_dbs|length > 1
         <a class="btn btn-primary btn-lg home-log" href="{{url_for('match_submit')}}">
-          <span class="fa fa-plus"></span> {{_('Καταγραφή αγώνα')}}
+          <span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}
         </a>
       # endif
     </section>
@@ -74,7 +74,7 @@
                   <span class="muted">vs</span> {{right_db.nickname}}
                 </span>
                 <span class="sets {{result}}">{{left_sets}}&ndash;{{right_sets}}</span>
-                <span class="edit"><span class="fa fa-pencil"></span> <span class="label-text">{{_('Διόρθωση')}}</span></span>
+                <span class="edit"><span class="bi bi-pencil"></span> <span class="label-text">{{_('Διόρθωση')}}</span></span>
               </a>
             </li>
           # endfor
@@ -87,7 +87,7 @@
     <div class="col-md-6">
       <div class="home-section-title">
         <h2>{{_('Βαθμολογία')}}</h2>
-        <a href="{{url_for('progress')}}">{{_('Εξέλιξη')}} <span class="fa fa-angle-right"></span></a>
+        <a href="{{url_for('progress')}}">{{_('Εξέλιξη')}} <span class="bi bi-chevron-right"></span></a>
       </div>
       # include 'ranking.html'
     </div>
@@ -95,7 +95,7 @@
       <div class="home-section-title">
         <h2>{{_('Αγώνες')}}</h2>
         # if has_more
-          <a href="{{url_for('welcome', all=1)}}">{{_('Όλοι')}} <span class="fa fa-angle-right"></span></a>
+          <a href="{{url_for('welcome', all=1)}}">{{_('Όλοι')}} <span class="bi bi-chevron-right"></span></a>
         # endif
       </div>
       # if match_dbs
@@ -115,7 +115,7 @@
 
   # if me_db and player_dbs|length > 1
     <a class="home-fab" href="{{url_for('match_submit')}}" aria-label="{{_('Καταγραφή αγώνα')}}">
-      <span class="fa fa-plus"></span>
+      <span class="bi bi-plus-lg"></span>
     </a>
   # endif
 # endblock

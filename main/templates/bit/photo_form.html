@@ -5,7 +5,7 @@
     {{photo_db_form.csrf_token}}
     <input type="hidden" name="next" value="{{request.path}}">
     <label class="btn btn-default btn-sm photo-pick">
-      <span class="fa fa-camera"></span>
+      <span class="bi bi-camera-fill"></span>
       <span data-photo-label>{{_('Άλλαξε φωτογραφία') if user_db.photo else _('Ανέβασε φωτογραφία')}}</span>
       <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
     </label>
@@ -16,13 +16,13 @@
           <p>{{_('Σύρε για να το μετακινήσεις, μεγέθυνε με τα δάχτυλα ή τη μπάρα.')}}</p>
           <div class="photo-crop-stage" data-crop-stage><img alt="" draggable="false"></div>
           <div class="photo-crop-zoom">
-            <span class="fa fa-search-minus" aria-hidden="true"></span>
+            <span class="bi bi-zoom-out" aria-hidden="true"></span>
             <input type="range" min="1" max="4" step="0.01" value="1" aria-label="{{_('Μεγέθυνση')}}" data-crop-zoom>
-            <span class="fa fa-search-plus" aria-hidden="true"></span>
+            <span class="bi bi-zoom-in" aria-hidden="true"></span>
           </div>
           <div class="photo-crop-actions">
             <button type="button" class="btn btn-default" data-crop-cancel>{{_('Ακύρωση')}}</button>
-            <button type="button" class="btn btn-primary" data-crop-save><span class="fa fa-check"></span> {{_('Αποθήκευση')}}</button>
+            <button type="button" class="btn btn-primary" data-crop-save><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
           </div>
         </div>
       </div>

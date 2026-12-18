@@ -611,6 +611,19 @@ EN = {
   'Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.': 'Add {brand} to your home screen and open it like an app.',
   'Από το internet café του 2001 μέχρι σήμερα, με όλα τα ρεκόρ του τένις.': 'From the 2001 internet café to today, with every tennis record.',
   'Διάβασε την ιστορία': 'Read the story',
+
+  # Sign in
+  'Μπες για να καταγράφεις αγώνες και να βλέπεις το Elo σου.': 'Sign in to log your matches and follow your Elo.',
+  'Συνέχεια με {brand}': 'Continue with {brand}',
+  'Να με θυμάσαι σε αυτή τη συσκευή': 'Keep me signed in on this device',
+  'Δεν δημοσιεύουμε τίποτα για λογαριασμό σου.': 'We never post anything on your behalf.',
+  'Είσαι ήδη μέσα': "You're already in",
+  'Έχεις συνδεθεί ως {name}. Για να μπεις με άλλο λογαριασμό, αποσυνδέσου πρώτα.': "You're signed in as {name}. To use another account, sign out first.",
+  'Στην αρχική': 'Go home',
+  'Νέος λογαριασμός': 'New account',
+  'Ξέχασες τον κωδικό;': 'Forgot password?',
+  'Έχεις ήδη λογαριασμό;': 'Already have an account?',
+  'Εγγραφή': 'Sign up',
 }
 
 

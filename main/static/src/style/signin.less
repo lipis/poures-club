@@ -1,121 +1,272 @@
-@height-base: @line-height-computed + @padding-base-vertical * 2;
-@height-lg: floor(@font-size-large * @line-height-base) +
-  @padding-large-vertical * 2;
-@height-sm: floor(@font-size-small * 1.5) + @padding-small-vertical * 2;
-@height-xs: floor(@font-size-small * 1.2) + @padding-small-vertical + 1;
+// Sign in / sign up: one card with the logo, the provider buttons and a
+// "keep me signed in" switch. Open Color only, rounded rectangles.
 
-.btn-social {
-  position: relative;
-  padding-left: @height-base + @padding-base-horizontal;
-  text-align: left;
-  white-space: nowrap;
+.auth-page {
+  max-width: 420px;
+  margin: 40px auto 24px;
+  @media (max-width: @screen-xs-max) {
+    margin-top: 16px;
+  }
+}
+
+.auth-card {
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%),
+    0 16px 40px -16px fade(@oc-gray-9, 18%);
+  padding: 32px 28px 24px;
+  @media (max-width: @screen-xs-max) {
+    padding: 26px 18px 20px;
+  }
+}
+
+.auth-head {
+  text-align: center;
+  margin-bottom: 24px;
+  h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: @oc-gray-9;
+  }
+  p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: @oc-gray-6;
+  }
+}
+
+.auth-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  transform: rotate(-6deg);
+  box-shadow: 0 8px 20px -10px fade(@oc-gray-9, 45%);
+}
+
+// Provider buttons ------------------------------------------------------------
+
+.auth-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-provider {
+  --brand: @oc-gray-9;
+  --brand-tint: @oc-gray-1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  background: @oc-white;
+  color: @oc-gray-9;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s,
+    transform 0.05s;
+  &:hover,
+  &:focus {
+    color: @oc-gray-9;
+    text-decoration: none;
+    background: @oc-gray-0;
+    border-color: @oc-gray-5;
+    box-shadow: 0 6px 16px -10px fade(@oc-gray-9, 40%);
+  }
+  &:focus-visible {
+    outline: none;
+    border-color: @oc-blue-6;
+    box-shadow: 0 0 0 4px fade(@oc-blue-6, 18%);
+  }
+  &:active {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+  &:hover .auth-provider-go,
+  &:focus .auth-provider-go {
+    color: @oc-gray-9;
+    transform: translateX(3px);
+  }
+}
+
+.auth-provider-icon {
+  display: flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-size: 19px;
+}
+
+.auth-provider-text {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  :first-child {
+}
+
+.auth-provider-go {
+  color: @oc-gray-5;
+  font-size: 14px;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.auth-google {
+  --brand: @oc-red-7;
+  --brand-tint: @oc-red-0;
+}
+.auth-facebook {
+  --brand: @oc-indigo-7;
+  --brand-tint: @oc-indigo-0;
+}
+.auth-twitter {
+  --brand: @oc-cyan-7;
+  --brand-tint: @oc-cyan-0;
+}
+.auth-bitbucket {
+  --brand: @oc-blue-8;
+  --brand-tint: @oc-blue-0;
+}
+.auth-github {
+  --brand: @oc-gray-9;
+  --brand-tint: @oc-gray-1;
+}
+.auth-linkedin {
+  --brand: @oc-blue-7;
+  --brand-tint: @oc-blue-0;
+}
+.auth-microsoft {
+  --brand: @oc-teal-7;
+  --brand-tint: @oc-teal-0;
+}
+
+// "or" divider and the email form ---------------------------------------------
+
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: @oc-gray-5;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: @oc-gray-3;
+  }
+}
+
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  a {
+    color: @oc-blue-7;
+    font-weight: 600;
+    &:hover,
+    &:focus {
+      color: @oc-blue-9;
+    }
+  }
+  a:only-child {
+    margin: 0 auto;
+  }
+}
+
+// Keep me signed in: a rounded-rectangle switch -------------------------------
+
+.auth-remember {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: @oc-gray-0;
+  color: @oc-gray-8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  input {
     position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: @height-base;
-    line-height: @height-base + 2;
-    font-size: 1.6em;
-    text-align: center;
-    border-right: 1px solid fade(@oc-black, 20%);
+    opacity: 0;
+    pointer-events: none;
   }
-  &.btn-lg {
-    padding-left: @height-lg + @padding-large-horizontal;
-    :first-child {
-      line-height: @height-lg;
-      width: @height-lg;
-      font-size: 1.8em;
-    }
-  }
-  &.btn-sm {
-    padding-left: @height-sm + @padding-small-horizontal;
-    :first-child {
-      line-height: @height-sm;
-      width: @height-sm;
-      font-size: 1.4em;
-    }
-  }
-  &.btn-xs {
-    padding-left: @height-xs + @padding-small-horizontal;
-    :first-child {
-      line-height: @height-xs;
-      width: @height-xs;
-      font-size: 1.2em;
-    }
+  &:hover {
+    background: @oc-gray-1;
   }
 }
 
-.btn-social-icon {
-  .btn-social;
-  height: @height-base + 2;
-  width: @height-base + 2;
-  padding-left: 0;
-  padding-right: 0;
-  :first-child {
-    border: none;
-    text-align: center;
-    width: 100% !important;
+.auth-switch {
+  position: relative;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 24px;
+  border-radius: 7px;
+  background: @oc-gray-4;
+  transition: background 0.15s;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: @oc-white;
+    box-shadow: 0 1px 2px fade(@oc-gray-9, 25%);
+    transition: transform 0.15s;
   }
-  &.btn-lg {
-    height: @height-lg;
-    width: @height-lg;
-    padding-left: 0;
-    padding-right: 0;
+  input:checked + & {
+    background: @oc-teal-7;
   }
-  &.btn-sm {
-    height: @height-sm + 2;
-    width: @height-sm + 2;
-    padding-left: 0;
-    padding-right: 0;
+  input:checked + &::after {
+    transform: translateX(16px);
   }
-  &.btn-xs {
-    height: @height-xs + 2;
-    width: @height-xs + 2;
-    padding-left: 0;
-    padding-right: 0;
-  }
-}
-
-.btn-social(@color-bg, @color: @oc-white) {
-  background-color: @color-bg;
-  .button-variant(@color, @color-bg, fade(@oc-black, 20%));
-}
-
-.auth {
-  .btn-social-icon {
-    margin-top: 2px;
-    margin-bottom: 2px;
+  input:focus-visible + & {
+    box-shadow: 0 0 0 4px fade(@oc-teal-7, 20%);
   }
 }
 
-.remember {
-  .text-center;
-  label {
-    display: inline-block;
+.auth-note {
+  margin: 14px 0 0;
+  text-align: center;
+  color: @oc-gray-6;
+  font-size: 13px;
+  .bi {
+    margin-right: 4px;
   }
 }
 
-.btn-bitbucket {
-  .btn-social(@oc-blue-9);
-}
-.btn-facebook {
-  .btn-social(@oc-indigo-9);
-}
-.btn-github {
-  .btn-social(@oc-gray-8);
-}
-.btn-google {
-  .btn-social(@oc-red-8);
-}
-.btn-linkedin {
-  .btn-social(@oc-blue-8);
-}
-.btn-microsoft {
-  .btn-social(@oc-indigo-5);
-}
-.btn-twitter {
-  .btn-social(@oc-blue-4);
+// Already signed in -----------------------------------------------------------
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  .btn-block + .btn-block {
+    margin-top: 0;
+  }
 }

@@ -9,19 +9,19 @@
         </span>
       </a>
       <p class="footer-love">
-        {{_('φτιαγμένο με')}} <span class="fa fa-heart" aria-label="{{_('αγάπη')}}"></span> {{_('από')}}
+        {{_('φτιαγμένο με')}} <span class="bi bi-heart-fill" aria-label="{{_('αγάπη')}}"></span> {{_('από')}}
         <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a>
       </p>
     </div>
     <p class="footer-pitch">
-      <span class="fa fa-fw fa-lightbulb-o"></span>
+      <span class="bi bi-fw bi-lightbulb"></span>
       <span>
         <strong>{{_('Θέλεις το ίδιο για τη δική σου παρέα;')}}</strong>
         {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
       </span>
     </p>
     # if install_state().show
-    <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="fa fa-fw fa-mobile"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
+    <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="bi bi-fw bi-phone"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
     # if current_user.admin
       <p class="footer-version">

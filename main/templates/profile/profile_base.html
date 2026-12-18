@@ -17,7 +17,7 @@
       <div class="account-card-text">
         <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname}}</strong>
         <span class="account-card-name" data-preview="name">{{user_db.name}}</span>
-        <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="{{_('Δημόσια σελίδα')}}">{{request.host}}/<b data-preview="username">{{user_db.username}}</b> <span class="fa fa-external-link"></span></a>
+        <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="{{_('Δημόσια σελίδα')}}">{{request.host}}/<b data-preview="username">{{user_db.username}}</b> <span class="bi bi-box-arrow-up-right"></span></a>
       </div>
       # set photo_box = '#photo-box'
       # include 'bit/photo_form.html'

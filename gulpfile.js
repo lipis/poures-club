@@ -171,8 +171,8 @@ gulp.task('pip', () => {
 // with the same layout, so the LESS imports and script paths stay the same.
 const EXT_FILES = {
   bootstrap: ['less/**', 'fonts/*', 'js/*'],
+  'bootstrap-icons': ['font/bootstrap-icons.css', 'font/fonts/*'],
   bootswatch: ['**/*.less'],
-  'font-awesome': ['less/*', 'fonts/*'],
   jquery: ['dist/jquery.js'],
   moment: ['moment.js'],
   'flag-icons': ['flags/4x3/gr.svg', 'flags/4x3/gb.svg'],
@@ -188,8 +188,30 @@ gulp.task('copy_bower_files', () => {
   return gulp
     .src(globs, {base: paths.dep.node_modules, encoding: false})
     .pipe(fixBootswatchWebFont())
+    .pipe(fixBootstrapIconsFontPath())
     .pipe(gulp.dest(paths.static.ext));
 });
+
+// bootstrap-icons.css points at ./fonts/, relative to itself. It is imported
+// into style.css, which lives elsewhere, so make the font URLs absolute.
+function fixBootstrapIconsFontPath() {
+  const {Transform} = require('stream');
+  return new Transform({
+    objectMode: true,
+    transform(file, encoding, callback) {
+      if (file.isBuffer() && /bootstrap-icons\.css$/.test(file.path)) {
+        const css = file.contents
+          .toString()
+          .replace(
+            /url\("\.\/fonts\//g,
+            'url("/p/ext/bootstrap-icons/font/fonts/',
+          );
+        file.contents = Buffer.from(css);
+      }
+      callback(null, file);
+    },
+  });
+}
 
 // bootswatch 3.4.1 on npm imports its web font through a mixin that LESS 3
 // rejects (the bower release 3.4.1+1 had the fix). Inline the import instead.

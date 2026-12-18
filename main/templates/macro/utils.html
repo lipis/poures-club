@@ -1,10 +1,10 @@
 # macro order_by_link(property, title, ignore='cursor', hash=None)
   # if request.args.get('order') == property
     <a href="{{update_query_argument('order', '-' + property, ignore)}}{{'#%s' % hash if hash}}" rel="nofollow">{{title}}</a>
-    <span class="fa fa-sort-up text-muted"></span>
+    <span class="bi bi-caret-up-fill text-muted"></span>
   # elif request.args.get('order') == '-' + property
     <a href="{{update_query_argument('order', property, ignore)}}{{'#%s' % hash if hash}}" rel="nofollow">{{title}}</a>
-    <span class="fa fa-sort-down text-muted"></span>
+    <span class="bi bi-caret-down-fill text-muted"></span>
   #else
     <a href="{{update_query_argument('order', property, ignore)}}{{'#%s' % hash if hash}}" rel="nofollow">{{title}}</a>
   #endif
@@ -16,7 +16,7 @@
   <a href="{{update_query_argument(property, None if request.args.get(property) == value else value, ignore, is_list)}}{{'#%s' % hash if hash}}"
      class="btn btn-default {{'active' if value in request.args.get(property, '').split(',')}}" rel="nofollow">
     # if icon
-      <span class="fa fa-fw fa-{{icon}}"></span>
+      <span class="bi bi-fw bi-{{icon}}"></span>
     # elif label
       {{label|safe}}
     # else
@@ -28,7 +28,7 @@
 
 # macro back_link(title, route)
   <small>
-    <a href="{{url_for(route, **kwargs)}}" class="text-muted" title="{{title}}"><span class="fa fa-fw fa-chevron-left"></span></a>
+    <a href="{{url_for(route, **kwargs)}}" class="text-muted" title="{{title}}"><span class="bi bi-fw bi-chevron-left"></span></a>
   </small>
 # endmacro
 
@@ -37,10 +37,10 @@
   # if next_url or prev_url
     <ul class="pager">
       # if prev_url
-        <li><a href="{{prev_url}}" rel="nofollow"><span class="fa fa-long-arrow-left"></span> {{prev_caption|safe if prev_caption else 'Prev Page'}}</a></li>
+        <li><a href="{{prev_url}}" rel="nofollow"><span class="bi bi-arrow-left"></span> {{prev_caption|safe if prev_caption else 'Prev Page'}}</a></li>
       # endif
       # if next_url
-        <li><a href="{{next_url}}" rel="nofollow">{{next_caption|safe if next_caption else 'Next Page'}} <span class="fa fa-long-arrow-right"></span> </a></li>
+        <li><a href="{{next_url}}" rel="nofollow">{{next_caption|safe if next_caption else 'Next Page'}} <span class="bi bi-arrow-right"></span> </a></li>
       # endif
     </ul>
   # endif
@@ -55,36 +55,36 @@
 # endmacro
 
 
-# macro signin_button(brand, class_btn, class_icon, url, is_icon=False)
-  # set caption = 'Sign in with %s' % brand
-  <a class="btn btn-lg {{'btn-social-icon' if is_icon else 'btn-block btn-social'}} {{class_btn}}" href="{{url}}" title="{{caption if is_icon}}" rel="nofollow">
-    <span class="fa {{class_icon}}"></span>
-    {{caption if not is_icon}}
+# macro signin_button(brand, class_btn, class_icon, url)
+  <a class="auth-provider auth-{{class_btn}}" href="{{url}}" rel="nofollow">
+    <span class="auth-provider-icon"><span class="bi {{class_icon}}"></span></span>
+    <span class="auth-provider-text">{{_('Συνέχεια με {brand}', brand=brand)}}</span>
+    <span class="auth-provider-go bi bi-arrow-right" aria-hidden="true"></span>
   </a>
 # endmacro
 
 
 # macro auth_icon(auth_id)
   # if auth_id == 'email_auth'
-    <span class="fa fa-fw fa-lock" title="Password"></span>
+    <span class="bi bi-fw bi-lock-fill" title="Password"></span>
   # elif auth_id.startswith('bitbucket')
-    <span class="fa fa-fw fa-bitbucket" title="Bitbucket"></span>
+    <span class="bi bi-fw bi-git" title="Bitbucket"></span>
   # elif auth_id.startswith('facebook')
-    <span class="fa fa-fw fa-facebook" title="Facebook"></span>
+    <span class="bi bi-fw bi-facebook" title="Facebook"></span>
   # elif auth_id.startswith('github')
-    <span class="fa fa-fw fa-github" title="GitHub"></span>
+    <span class="bi bi-fw bi-github" title="GitHub"></span>
   # elif auth_id.startswith('google')
-    <span class="fa fa-fw fa-google" title="Google"></span>
+    <span class="bi bi-fw bi-google" title="Google"></span>
   # elif auth_id.startswith('federated')
-    <span class="fa fa-fw fa-google" title="Google App Engine"></span>
+    <span class="bi bi-fw bi-google" title="Google App Engine"></span>
   # elif auth_id.startswith('linkedin')
-    <span class="fa fa-fw fa-linkedin" title="LinkedIn"></span>
+    <span class="bi bi-fw bi-linkedin" title="LinkedIn"></span>
   # elif auth_id.startswith('microsoft')
-    <span class="fa fa-fw fa-windows" title="Microsoft"></span>
+    <span class="bi bi-fw bi-windows" title="Microsoft"></span>
   # elif auth_id.startswith('twitter')
-    <span class="fa fa-fw fa-twitter" title="Twitter"></span>
+    <span class="bi bi-fw bi-twitter-x" title="Twitter"></span>
   # else
-    <span class="fa fa-fw fa-question" title="Unknown"></span>
+    <span class="bi bi-fw bi-question-lg" title="Unknown"></span>
   # endif
 # endmacro
 
@@ -102,7 +102,7 @@
     # if not max or loop.index0 < max
       {{auth_icon(auth_id)}}
     # elif max and loop.index0 == max
-      <span class="fa fa-fw fa-ellipsis-h" title="{{'%d more' % more}}"></span>
+      <span class="bi bi-fw bi-three-dots" title="{{'%d more' % more}}"></span>
     # endif
   # endfor
 # endmacro

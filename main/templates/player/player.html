@@ -85,7 +85,7 @@
           <div><b>{{my_stats.peak_elo|num}}</b><span>{{_('Ψηλότερο Elo')}}</span></div>
           # if my_stats.rival
             <a class="badge-stat-link" href="{{url_for('h2h', username1=user_db.username, username2=my_stats.rival.username)}}" title="{{user_db.nickname}} vs {{my_stats.rival.nickname}}">
-              <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="fa fa-angle-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
+              <b>vs {{my_stats.rival.nickname or my_stats.rival.name}} <span class="bi bi-chevron-right"></span></b><span>{{_('Συχνότερος αντίπαλος ({n})', n=my_stats.rival_matches)}}</span>
             </a>
           # endif
         </div>
@@ -188,10 +188,10 @@
             <td class="text-center text-nowrap">
               {{match_db.date|date_text('short')}}
               # if current_user.user_db and can_edit_match(match_db)
-                <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="fa fa-pencil"></span></a>
+                <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
               # endif
             </td>
-            <td class="text-center"><span class="h2h-go">H2H <span class="fa fa-angle-right"></span></span></td>
+            <td class="text-center"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
           </tr>
         # endfor
       </tbody>
