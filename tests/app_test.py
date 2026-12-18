@@ -137,6 +137,11 @@ class AppTest(unittest.TestCase):
     old.FREEZE_DATE = date(2026, 11, 10)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2026, 11, 5))
     self.submit(self.alice, self.bob, self.carol, 2, 0, day=date(2026, 11, 15))
+    from datetime import datetime
+    for match_db in self.model.Match.query():  # logged on the day it was played
+      match_db.created = datetime.combine(match_db.date, datetime.min.time()) + timedelta(hours=18)
+      match_db.put()
+    self.submit(self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9))  # logged after the freeze
     old.today = lambda: date(2026, 11, 20)
     page = self.old_get('/').get_data(as_text=True)
     self.assertIn('πάγωσαν', page)
@@ -145,6 +150,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.old_get('/bob/carol/').status_code, 404)
     bob = old.data()['players']['bob']
     self.assertEqual((bob.sets_won, bob.sets_lost, bob.streak), (0, 2, -1))
+    self.assertEqual(old.data()['players']['alice'].sets_won, 2)
 
   # Pages ---------------------------------------------------------------------
   def test_pages_render(self):
