@@ -132,8 +132,16 @@
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.06em;
-    color: transparent;
-    -webkit-text-stroke: 2px @oc-gray-3;
+    // Outline drawn with a ring of shadows around a card-coloured fill.
+    // -webkit-text-stroke traced the font's overlapping contours, which
+    // showed up as a small star inside the "2".
+    color: @oc-white;
+    text-shadow: 2px 0 @oc-gray-3, -2px 0 @oc-gray-3, 0 2px @oc-gray-3,
+      0 -2px @oc-gray-3, 1.4px 1.4px @oc-gray-3, -1.4px 1.4px @oc-gray-3,
+      1.4px -1.4px @oc-gray-3, -1.4px -1.4px @oc-gray-3,
+      1.8px 0.8px @oc-gray-3, -1.8px 0.8px @oc-gray-3, 1.8px -0.8px @oc-gray-3,
+      -1.8px -0.8px @oc-gray-3, 0.8px 1.8px @oc-gray-3, -0.8px 1.8px @oc-gray-3,
+      0.8px -1.8px @oc-gray-3, -0.8px -1.8px @oc-gray-3;
     pointer-events: none;
     user-select: none;
   }
