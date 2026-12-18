@@ -33,19 +33,6 @@
       linear-gradient(135deg, @court 0%, @court-dark 100%);
     box-shadow: 0 20px 40px -18px fade(@court-dark, 70%);
 
-    // The ball, as a rounded square like the rest of the UI.
-    &::after {
-      content: '';
-      position: absolute;
-      top: 18px;
-      right: 40px;
-      width: 68px;
-      height: 68px;
-      border-radius: 18px;
-      background: fade(@ball, 55%);
-      transform: rotate(12deg);
-      pointer-events: none;
-    }
 
     h1 {
       margin: 6px 0 10px;
