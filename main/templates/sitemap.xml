@@ -23,6 +23,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>{{root}}{{url_for('records')}}</loc>
+    <lastmod>{{lastmod}}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>{{root}}{{url_for('whats_new')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>
