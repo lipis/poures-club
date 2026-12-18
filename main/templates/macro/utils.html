@@ -55,11 +55,11 @@
 # endmacro
 
 
-# macro signin_button(brand, class_btn, class_icon, url, is_icon=False)
-  # set caption = 'Sign in with %s' % brand
-  <a class="btn btn-lg {{'btn-social-icon' if is_icon else 'btn-block btn-social'}} {{class_btn}}" href="{{url}}" title="{{caption if is_icon}}" rel="nofollow">
-    <span class="fa {{class_icon}}"></span>
-    {{caption if not is_icon}}
+# macro signin_button(brand, class_btn, class_icon, url)
+  <a class="auth-provider auth-{{class_btn}}" href="{{url}}" rel="nofollow">
+    <span class="auth-provider-icon"><span class="fa {{class_icon}}"></span></span>
+    <span class="auth-provider-text">{{_('Συνέχεια με {brand}', brand=brand)}}</span>
+    <span class="auth-provider-go fa fa-arrow-right" aria-hidden="true"></span>
   </a>
 # endmacro
 

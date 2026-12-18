@@ -227,7 +227,7 @@ def signin():
 
   return flask.render_template(
     'auth/auth.html',
-    title='Sign in',
+    title='Είσοδος',
     html_class='auth',
     next_url=next_url,
     form=form,
@@ -275,13 +275,14 @@ def signup():
   if form and form.errors:
     cache.bump_auth_attempt()
 
-  title = 'Sign up' if config.CONFIG_DB.has_email_authentication else 'Sign in'
+  title = 'Εγγραφή' if config.CONFIG_DB.has_email_authentication else 'Είσοδος'
   return flask.render_template(
     'auth/auth.html',
     title=title,
     html_class='auth',
     next_url=next_url,
     form=form,
+    form_type='signup' if config.CONFIG_DB.has_email_authentication else '',
     **urls_for_oauth(next_url)
   )
 

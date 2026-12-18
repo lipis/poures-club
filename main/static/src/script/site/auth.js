@@ -1,17 +1,10 @@
 window.initAuth = () => {
+  // "Keep me signed in" adds remember=true to every provider link.
   $('.remember').change(() => {
-    let href;
-    const buttons = $('.btn-social')
-      .toArray()
-      .concat($('.btn-social-icon').toArray());
     const remember = $('.remember input').is(':checked');
-    for (const button of buttons) {
-      href = $(button).prop('href');
-      if (remember) {
-        $(button).prop('href', `${href}&remember=true`);
-      } else {
-        $(button).prop('href', href.replace('&remember=true', ''));
-      }
+    for (const button of $('.auth-provider').toArray()) {
+      const href = $(button).prop('href').replace('&remember=true', '');
+      $(button).prop('href', remember ? `${href}&remember=true` : href);
     }
   });
   $('.remember').change();
