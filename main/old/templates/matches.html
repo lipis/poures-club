@@ -1,0 +1,51 @@
+<div class="row">
+  <div class="col-md-8 col-md-offset-2">
+    <table class="table table-bordered match">
+      <tbody>
+        # set ns = namespace(last_date=null)
+        # for match_db in match_dbs
+
+          # if ns.last_date != match_db.date
+            <tr><td class="date" colspan="5">{{match_db.date|date_text}}</td></tr>
+          # endif
+          <tr class="{{match_db.surface}}">
+            <td class="col-xs-1 hidden-xs text-center">
+              <a class="{{match_db.player1_result}}" href="{{url_for('player_profile', username=match_db.player1.username)}}">
+                <img class="avatar" src="{{match_db.player1.avatar_url_size(64)}}">
+              </a>
+            </td>
+            <td class="col-xs-3 text-center">
+              <a class="{{match_db.player1_result}}" href="{{url_for('player_profile', username=match_db.player1.username)}}">
+                <div class="player">{{match_db.player1.nickname}}</div>
+                <div class="elo">
+                  {{'%.0f' % match_db.elo1}}
+                  <strong>({{'+' if match_db.elo1_diff > 0}}{{'%.1f' % match_db.elo1_diff}})</strong>
+                </div>
+              </a>
+            </td>
+            <td class="col-xs-4 score">
+              <span class="{{match_db.player1_result}}">{{match_db.player1_sets}}</span>
+                <span class="vs">&mdash;</span>
+              <span class="{{match_db.player2_result}}">{{match_db.player2_sets}}</span>
+            </td>
+            <td class="col-xs-3 text-center">
+              <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2.username)}}">
+                <div class="player">{{match_db.player2.nickname}}</div>
+                <div class="elo">
+                  {{'%.0f' % match_db.elo2}}
+                  <strong>({{'+' if match_db.elo2_diff > 0}}{{'%.1f' % match_db.elo2_diff}})</strong>
+                </div>
+              </a>
+            </td>
+            <td class="col-xs-1 hidden-xs text-center">
+              <a class="{{match_db.player2_result}}" href="{{url_for('player_profile', username=match_db.player2.username)}}">
+                <img class="avatar" src="{{match_db.player2.avatar_url_size(128)}}">
+              </a>
+            </td>
+          </tr>
+          # set ns.last_date = match_db.date
+        # endfor
+      </tbody>
+    </table>
+  </div>
+</div>
