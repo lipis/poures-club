@@ -335,6 +335,7 @@ EN = {
   'Πόκερ': 'Poker',
   'Μαραθώνιος': 'Marathon',
   'Ποδήλατο': 'Cycling',
+  'Σκάκι': 'Chess',
   'Τα πάντα': 'Everything',
   'Ό,τι παίζεται, από το 2001': 'Whatever there is to play, since 2001',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
