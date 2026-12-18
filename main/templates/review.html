@@ -77,14 +77,28 @@
       <section class="yr-card">
         <h2>📅 {{_('Αγώνες ανά μήνα')}}</h2>
         # set peak = story.months|max
+        # set month_now = datetime.now().month if current else 12
+        # set played_months = story.months[:month_now]
+        # set average = (played_months|sum / month_now) if month_now else 0
         <div class="yr-months" role="img" aria-label="{{_('Αγώνες ανά μήνα')}}">
+          # if peak
+            <div class="yr-avg" style="--avg: {{(100 * average / peak)|round(1)}}%">
+              <span>{{_('μ.ο. {n}', n=average|num(1))}}</span>
+            </div>
+          # endif
           # for count in story.months
-            <div class="yr-month{{' peak' if count == peak and count}}" title="{{months_short()[loop.index0]}}: {{_('{n} αγώνες', n=count)}}">
+            # set future = loop.index > month_now
+            # set label = months_short()[loop.index0] + ' ' + story.year|string
+            <div class="yr-month{{' peak' if count == peak and count}}{{' future' if future}}{{' empty' if not count and not future}}" tabindex="0"
+              aria-label="{{label}}: {{_('{n} αγώνες', n=count)}}">
               <span class="yr-month-track">
-                <span class="yr-month-value">{{count if count else ''}}</span>
+                <span class="yr-month-value">{{count if count else ('' if future else '0')}}</span>
                 <span class="yr-month-bar" style="height: {{(100 * count / peak)|round(1) if peak else 0}}%"></span>
               </span>
               <span class="yr-month-name">{{months_short()[loop.index0]}}</span>
+              # if not future
+                <span class="yr-month-tip"><b>{{label}}</b>{{_('1 αγώνας') if count == 1 else _('{n} αγώνες', n=count)}}</span>
+              # endif
             </div>
           # endfor
         </div>
