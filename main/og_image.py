@@ -11,7 +11,7 @@ import io
 import os
 import unicodedata
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 WIDTH, HEIGHT = 1200, 630
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'og')
@@ -120,6 +120,213 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
   out = io.BytesIO()
   img.convert('RGB').save(out, 'PNG', optimize=True)
   return out.getvalue()
+
+
+# Players: photo cards for profiles, head-to-heads and matches ---------------
+
+LOSS = (255, 135, 135)  # oc-red-4
+SHADOW = (0, 0, 0, 60)
+# Tiles for players without a photo, picked by name (oc-*-6).
+TILE_COLORS = [
+  (76, 110, 245),  # indigo
+  (190, 75, 219),  # grape
+  (253, 126, 20),  # orange
+  (21, 170, 191),  # cyan
+  (230, 73, 128),  # pink
+  (121, 80, 242),  # violet
+  (250, 82, 82),  # red
+  (34, 139, 230),  # blue
+]
+
+
+def initials(name):
+  parts = [p for p in (name or u'').split() if p]
+  if not parts:
+    return u'?'
+  if len(parts) == 1:
+    return parts[0][:2].upper()
+  return (parts[0][0] + parts[-1][0]).upper()
+
+
+def _rounded_mask(size, radius):
+  # Drawn at 4x and scaled down for smooth corners.
+  big = Image.new('L', (size * 4, size * 4), 0)
+  ImageDraw.Draw(big).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=radius * 4, fill=255)
+  return big.resize((size, size), Image.LANCZOS)
+
+
+def avatar(size, photo=None, name=u'', radius=None):
+  """A rounded-square player picture: the uploaded photo, else initials on a colour tile."""
+  radius = radius if radius is not None else size // 6
+  tile = None
+  if photo:
+    try:
+      tile = Image.open(io.BytesIO(photo)).convert('RGB')
+      tile = ImageOps.fit(tile, (size, size), Image.LANCZOS, centering=(0.5, 0.4))
+    except Exception:
+      tile = None
+  if tile is None:
+    color = TILE_COLORS[sum(ord(c) for c in (name or u'?')) % len(TILE_COLORS)]
+    tile = Image.new('RGB', (size, size), color)
+    draw = ImageDraw.Draw(tile)
+    draw.text((size // 2, size // 2), initials(name), font=_font('bold', int(size * 0.38)), fill=WHITE, anchor='mm')
+  out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+  out.paste(tile, (0, 0), _rounded_mask(size, radius))
+  return out
+
+
+def _framed(img, picture, x, y, border=8):
+  """Pastes a rounded picture with a white frame and a soft shadow."""
+  size = picture.width
+  radius = size // 6 + border
+  shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  ImageDraw.Draw(shadow).rounded_rectangle(
+    [x - border + 6, y - border + 14, x + size + border + 6, y + size + border + 14], radius=radius, fill=SHADOW)
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(14)))
+  frame = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  ImageDraw.Draw(frame).rounded_rectangle(
+    [x - border, y - border, x + size + border, y + size + border], radius=radius, fill=WHITE)
+  img.alpha_composite(frame)
+  img.alpha_composite(picture, (x, y))
+
+
+def _pill(draw, x, y, text, font, fill, color, anchor='l', height=None, pad=18):
+  height = height or int(font.size * 1.9)
+  w = draw.textlength(text, font=font) + pad * 2
+  left = x if anchor == 'l' else (x - w if anchor == 'r' else x - w / 2)
+  draw.rounded_rectangle([left, y, left + w, y + height], radius=height // 4, fill=fill)
+  draw.text((left + w / 2, y + height / 2), text, font=font, fill=color, anchor='mm')
+  return w
+
+
+def _header(img, draw, brand, kicker=u'', center=False):
+  img.alpha_composite(_logo(56), (PAD, 44))
+  draw.text((PAD + 72, 72), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
+  if kicker:
+    font = _font('bold', 22)
+    _pill(draw, WIDTH - PAD, 50, _caps(kicker), font, BALL, COURT_DARK, anchor='r', height=44)
+
+
+def _png(img):
+  out = io.BytesIO()
+  img.convert('RGB').save(out, 'PNG', optimize=True)
+  return out.getvalue()
+
+
+def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None, subtitle=u'',
+                kicker=u'', form_label=u'', brand=u'Poures Club'):
+  """Share image of a player's page: big framed photo with the rank on it, the
+  name, stat chips and the recent form as win/loss tiles.
+
+  form: newest first list of (won, score text), e.g. [(True, '2-1'), ...].
+  """
+  img = _background().copy()
+  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  _header(img, draw, brand, kicker)
+
+  size = 380
+  px, py = PAD, 150
+  _framed(img, avatar(size, photo, name), px, py)
+  if rank:
+    _pill(draw, px + 24, py + size - 40, u'#%d' % rank, _font('bold', 44), BALL, COURT_DARK, height=76, pad=22)
+
+  x = px + size + 70
+  text_width = WIDTH - x - PAD
+  y = 160
+  text, font = _fit(draw, name, 'bold', 76, text_width, min_size=40)
+  draw.text((x, y), text, font=font, fill=WHITE, anchor='lt')
+  y += font.size + 16
+  line = u' · '.join(t for t in (nickname if nickname and nickname != name else u'', subtitle) if t)
+  if line:
+    text, font = _fit(draw, line, 'medium', 30, text_width, min_size=22)
+    draw.text((x, y), text, font=font, fill=MUTED, anchor='lt')
+    y += font.size + 30
+  else:
+    y += 14
+
+  if stats:
+    cx = x
+    for label, value in stats[:4]:
+      value_font = _font('bold', 38)
+      label_font = _font('medium', 20)
+      w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 40
+      if cx + w > WIDTH - PAD + 10:
+        break
+      draw.rounded_rectangle([cx, y, cx + w, y + 96], radius=16, fill=CHIP)
+      draw.text((cx + 20, y + 20), label, font=label_font, fill=MUTED, anchor='lt')
+      draw.text((cx + 20, y + 46), value, font=value_font, fill=WHITE, anchor='lt')
+      cx += w + 12
+    y += 96 + 30
+
+  if form:
+    if form_label:
+      draw.text((x, y), _caps(form_label), font=_font('bold', 18), fill=MUTED, anchor='lt')
+      y += 32
+    tile, gap = 60, 10
+    count = min(len(form), (text_width + gap) // (tile + gap))
+    # Oldest on the left, so the newest match is the last tile, like reading a scoreline.
+    for i, (won, score) in enumerate(reversed(form[:count])):
+      left = x + i * (tile + gap)
+      draw.rounded_rectangle([left, y, left + tile, y + tile], radius=12, fill=BALL if won else LOSS)
+      draw.text((left + tile / 2, y + tile / 2), score, font=_font('bold', 22), fill=COURT_DARK if won else (201, 42, 42), anchor='mm')
+
+  img.alpha_composite(overlay)
+  return _png(img)
+
+
+def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odds=None, odds_label=u'', brand=u'Poures Club'):
+  """Two players face to face: framed photos, names under them and a big middle
+  text (VS, or the set score). left/right are dicts with name, photo, line
+  (rank and Elo) and optional won (True/False) to dim the loser's name.
+
+  odds: (left %, right %) of winning the next set, drawn as a split bar.
+  """
+  img = _background().copy()
+  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  _header(img, draw, brand, kicker)
+
+  size = 250
+  top = 138
+  centers = (PAD + 160, WIDTH - PAD - 160)
+  for player, cx in zip((left, right), centers):
+    _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top)
+    text, font = _fit(draw, player.get('name') or u'?', 'bold', 44, 360, min_size=28)
+    draw.text((cx, top + size + 28), text, font=font, fill=WHITE, anchor='mt')
+    if player.get('line'):
+      text, font = _fit(draw, player['line'], 'medium', 26, 360, min_size=20)
+      draw.text((cx, top + size + 84), text, font=font, fill=MUTED, anchor='mt')
+    if player.get('won'):
+      _pill(draw, cx + size // 2 - 8, top - 22, u'\u2713', _font('bold', 30), BALL, COURT_DARK, anchor='r', height=48, pad=14)
+
+  mid = WIDTH // 2
+  if tag:
+    _pill(draw, mid, top - 4, tag, _font('bold', 30), BALL, COURT_DARK, anchor='c', height=52, pad=20)
+  font = _font('bold', 120 if len(middle) <= 5 else 92)
+  draw.text((mid, top + size // 2 - 6), middle, font=font, fill=WHITE, anchor='mm')
+  if below:
+    text, font = _fit(draw, below, 'medium', 28, 380, min_size=20)
+    draw.text((mid, top + size // 2 + 76), text, font=font, fill=MUTED, anchor='mt')
+
+  if odds:
+    bar_left, bar_right = PAD, WIDTH - PAD
+    y = HEIGHT - 88
+    if odds_label:
+      draw.text((mid, y - 16), _caps(odds_label), font=_font('bold', 18), fill=MUTED, anchor='mb')
+    split = bar_left + (bar_right - bar_left) * max(0.0, min(100.0, odds[0])) / 100.0
+    draw.rounded_rectangle([bar_left, y, bar_right, y + 40], radius=10, fill=CHIP)
+    lead_left = odds[0] >= odds[1]
+    draw.rounded_rectangle([bar_left, y, split, y + 40], radius=10, fill=BALL if lead_left else (255, 255, 255, 90))
+    draw.rounded_rectangle([split, y, bar_right, y + 40], radius=10, fill=(255, 255, 255, 90) if lead_left else BALL)
+    draw.text((bar_left + 16, y + 20), u'%d%%' % round(odds[0]), font=_font('bold', 24), fill=COURT_DARK, anchor='lm')
+    draw.text((bar_right - 16, y + 20), u'%d%%' % round(odds[1]), font=_font('bold', 24), fill=COURT_DARK, anchor='rm')
+  elif footer:
+    text, font = _fit(draw, footer, 'medium', 28, WIDTH - PAD * 2, min_size=20)
+    draw.text((mid, HEIGHT - 60), text, font=font, fill=MUTED, anchor='mm')
+
+  img.alpha_composite(overlay)
+  return _png(img)
 
 
 # iPhone launch screens -------------------------------------------------------

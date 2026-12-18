@@ -5,8 +5,11 @@ import flask
 import flask_wtf
 import wtforms
 
+import importlib
+
 import auth
 import config
+import i18n
 import model
 import task
 import util
@@ -38,12 +41,25 @@ def match_view(match_id):
   match_db = model.Match.get_by_id(match_id)
   if not match_db:
     flask.abort(404)
+  player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
+  name1 = player1_db.nickname if player1_db else '?'
+  name2 = player2_db.nickname if player2_db else '?'
+  sets1, sets2 = match_db.player1_sets, match_db.player2_sets
+  title = u'%s %d-%d %s' % (name1, sets1, sets2, name2)
+  description = i18n.gettext(
+    u'{title}, σε {surface} στις {date}. Elo: {a} {d1}, {b} {d2}.', title=title,
+    surface=i18n.surface_name(match_db.surface).lower(), date=i18n.format_date(match_db.date),
+    a=name1, b=name2, d1='%+d' % round(match_db.elo1_diff), d2='%+d' % round(match_db.elo2_diff))
 
   return flask.render_template(
     'match/match_view.html',
     html_class='match-view',
-    title=match_db.surface,
-    og_image=flask.url_for('og_match', match_id=match_id, v=int(match_db.modified.strftime('%Y%m%d%H%M%S')) if match_db.modified else 0),
+    title=title,
+    description=description,
+    og_image=flask.url_for('og_match', match_id=match_id, v='%s-%s' % (
+      match_db.modified.strftime('%Y%m%d%H%M%S') if match_db.modified else 0,
+      importlib.import_module('control.player').share_version(player1_db, player2_db))),
+    og_image_alt=title,
     match_db=match_db,
     api_url=flask.url_for('api.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''),
   )
