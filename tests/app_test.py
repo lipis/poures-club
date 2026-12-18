@@ -393,7 +393,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-h2h-pick', page)
     self.assertIn('href="/bob/alice/"', page)  # swap
     home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('class="score-h2h" href="/alice/bob/"', home)
+    self.assertIn('class="score-h2h" href="/match/', home)
     self.assertIn('class="gap-h2h" href="/', home)
     self.assertIn('data-href="/alice/bob/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertTrue(self.client.get('/h2h/?p1=bob&p2=alice').headers['Location'].endswith('/bob/alice/'))
@@ -493,6 +493,33 @@ class AppTest(unittest.TestCase):
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+
+  def test_match_page(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
+    self.submit(self.carol, self.alice, self.bob, 1, 2)
+    self.submit(self.alice, self.alice, self.carol, 2, 0)
+    self.run_tasks()
+    first = self.model.Match.query(self.model.Match.player1_sets == 2, self.model.Match.surface == 'clay').get()
+    url = '/match/%d/' % first.key.id()
+    self.assertIn(url, self.client.get('/').get_data(as_text=True))
+    html = self.client.get(url).get_data(as_text=True)
+    self.assertIn('mp-board', html)
+    self.assertIn('data-surface="clay"', html)
+    self.assertIn('Αγώνας 1 από 2', html)
+    self.assertIn('/alice/bob/', html)
+    self.assertIn('Την ίδια μέρα', html)
+    self.assertIn('wa.me', html)
+    # Only the people who can edit it see Edit.
+    with self.client.session_transaction() as session:
+      session.clear()
+    html = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('/%d/update/' % first.key.id(), html)
+    self.login(self.alice)
+    self.assertIn('/%d/update/' % first.key.id(), self.client.get(url).get_data(as_text=True))
+    # Logged by someone who didn't play: say who.
+    second = self.model.Match.query(self.model.Match.user_key == self.carol.key).get()
+    self.assertIn('Καταγραφή: carol', self.client.get('/match/%d/' % second.key.id()).get_data(as_text=True).replace('Carol', 'carol'))
+    self.assertEqual(self.client.get('/match/999999/').status_code, 404)
 
   def test_install_as_app(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
