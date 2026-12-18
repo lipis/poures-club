@@ -46,10 +46,13 @@
     "yarn": "1.22.10"
   },
   "license": "MIT",
-  "name": "gae-init",
+  "name": "poures-club",
+  "description": "Poures Club: Elo ranking for our tennis crew, built on gae-init",
+  "homepage": "https://poures.club",
+  "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/gae-init"
+    "url": "https://github.com/lipis/poures-club"
   },
   "lint-staged": {
     "*.js": [
