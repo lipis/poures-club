@@ -142,26 +142,27 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
 
-  def test_spanish_on_request(self):
+  def test_russian_on_request(self):
     import i18n
-    import i18n_es
-    # Every English string has a Spanish one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_es.ES)), [])
-    self.client.get('/lang/es/')
+    import i18n_ru
+    # Every English string has a Russian one too.
+    self.assertEqual(sorted(set(i18n.EN) - set(i18n_ru.RU)), [])
+    self.client.get('/lang/ru/')
     page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="es"', page)
-    self.assertIn('En la pista', page)
-    self.assertIn('Cada jugador nuevo', page)
-    self.assertIn('content="es_ES"', page)
-    for url in ['/', '/history/', '/courts/', '/progress/', '/new/', '/signin/']:
+    self.assertIn('lang="ru"', page)
+    self.assertIn('На корте', page)
+    self.assertIn('Каждый новый игрок', page)
+    self.assertIn('content="ru_RU"', page)
+    for url in ['/', '/history/', '/courts/', '/progress/', '/whats-new/', '/signin/']:
       self.assertIn(self.client.get(url).status_code, (200, 302, 404), url)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=es'}):
-      self.assertEqual(i18n.format_number(1504.4), '1.504')
+    with self.app.test_request_context('/', headers={'Cookie': 'lang=ru'}):
+      self.assertEqual(i18n.format_number(1504.4), '1\u00a0504')
       self.assertEqual(i18n.format_number(21.44, 1), '21,4')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 de mayo de 2026')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20), 'short'), '20 may 26')
-      self.assertEqual(i18n.plural(3, 'νίκη', 'νίκες'), 'victorias')
-      # No Spanish text: English, then Greek.
+      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 мая 2026')
+      self.assertEqual(
+        [i18n.plural(n, 'νίκη', 'νίκες') for n in (1, 3, 5, 11, 21, 22)],
+        ['победа', 'победы', 'побед', 'побед', 'победа', 'победы'])
+      # No Russian text: English, then Greek.
       self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
 
   def test_numbers_follow_the_language(self):

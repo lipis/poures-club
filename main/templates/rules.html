@@ -46,17 +46,17 @@
           <li>Tie break: the next server serves 1 point, then 2 each, change ends every 6 points, first to 7 by 2 wins.</li>
         </ul>
       </details>
-      # elif get_lang() == 'es'
+      # elif get_lang() == 'ru'
       <ol class="rule-list">
-        <li>Sets normales a <strong>6 juegos</strong> con diferencia de 2, y <strong>tie break a 7</strong> con 6-6.</li>
-        <li>Para empezar se gira la raqueta: el ganador elige sacar o restar, el otro elige lado.</li>
+        <li>Обычные сеты до <strong>6 геймов</strong> с разницей в 2, при 6-6 <strong>тай-брейк до 7</strong>.</li>
+        <li>В начале крутим ракетку: победитель выбирает подачу или приём, другой выбирает сторону.</li>
       </ol>
       <details>
-        <summary>Recordatorio: saque, cambio de lado, tie break</summary>
+        <summary>Напоминание: подача, смена сторон, тай-брейк</summary>
         <ul class="rule-list">
-          <li>Se saca desde el <strong>lado de iguales</strong> (derecha) cuando la suma de puntos es par (0-0, 15-15, 30-0, iguales) y desde el <strong>lado de ventaja</strong> (izquierda) cuando es impar.</li>
-          <li>Se cambia de lado cuando la suma de juegos es impar (1-0, 2-1, 3-2…).</li>
-          <li>Tie break: el siguiente en sacar saca 1 punto, luego 2 cada uno, cambio de lado cada 6 puntos, gana el primero en llegar a 7 con diferencia de 2.</li>
+          <li>Подача с <strong>deuce court</strong> (справа), когда сумма очков чётная (0-0, 15-15, 30-0, ровно), и с <strong>ad court</strong> (слева), когда нечётная.</li>
+          <li>Стороны меняем, когда сумма геймов нечётная (1-0, 2-1, 3-2…).</li>
+          <li>Тай-брейк: следующий подающий подаёт 1 очко, потом по 2 каждый, смена сторон каждые 6 очков, побеждает тот, кто первым наберёт 7 с разницей в 2.</li>
         </ul>
       </details>
       # else
@@ -97,17 +97,17 @@
         <li>The <strong>server</strong> says the score before every first serve. If you disagree, go back to the last score you both agree on.</li>
         <li>A ball rolling onto the court or anything else that gets in the way by accident: call <strong>"let"</strong> straight away and replay the point.</li>
       </ol>
-      # elif get_lang() == 'es'
+      # elif get_lang() == 'ru'
       <ol class="rule-list">
-        <li>Cada jugador canta las líneas <strong>de su propio lado</strong> de la red, saque incluido. No cantas las del lado de tu rival.</li>
-        <li>Si no estás seguro, la bola es <strong>buena</strong>. La duda siempre favorece a tu rival.</li>
-        <li>Una bola que toca cualquier parte de la línea es <strong>buena</strong>.</li>
-        <li>Canta <strong>"out"</strong> o <strong>"falta"</strong> enseguida, lo bastante alto para tu rival, con el dedo levantado. Si cantas tarde, la bola fue buena.</li>
-        <li>Tu rival puede preguntar "¿seguro?", pero tu decisión se mantiene. Si cantas out y luego te das cuenta de que fue buena, el punto es para tu rival.</li>
-        <li>En <strong>tierra</strong> decide la marca. Puedes pedirle a tu rival que te enseñe la marca en su lado.</li>
-        <li>Tus propias faltas las cantas tú: tocar la red, que la bola te toque, doble bote o doble golpe.</li>
-        <li>El que <strong>saca</strong> dice el marcador antes de cada primer saque. Si no estáis de acuerdo, volved al último marcador en el que coincidíais los dos.</li>
-        <li>Si entra una bola rodando en la pista o algo molesta sin querer: canta <strong>"let"</strong> enseguida y se repite el punto.</li>
+        <li>Каждый игрок решает по линиям <strong>на своей половине</strong> корта, включая подачу. Половину соперника ты не судишь.</li>
+        <li>Если не уверен, мяч <strong>в корте</strong>. Сомнение всегда в пользу соперника.</li>
+        <li>Мяч, коснувшийся любой части линии, <strong>в корте</strong>.</li>
+        <li>Говори <strong>«аут»</strong> или <strong>«ошибка»</strong> сразу, достаточно громко для соперника, и подними палец. Запоздалое решение значит, что мяч был хорошим.</li>
+        <li>Соперник может спросить «ты уверен?», но твоё решение остаётся в силе. Если ты объявил аут, а потом понял, что мяч был в корте, очко получает соперник.</li>
+        <li>На <strong>грунте</strong> решает след. Можно попросить соперника показать след на его половине.</li>
+        <li>Свои ошибки объявляешь сам: касание сетки, мяч попал в тебя, двойной отскок или двойной удар.</li>
+        <li><strong>Подающий</strong> называет счёт перед каждой первой подачей. Если вы не согласны, вернитесь к последнему счёту, с которым согласны оба.</li>
+        <li>Мяч закатился на корт или что-то ещё случайно помешало: сразу говори <strong>«лет»</strong> и переиграйте очко.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -139,11 +139,11 @@
         <li>Only the two players or whoever logged it can fix or delete a match, for <strong>{{edit_days()}} {{'day' if edit_days() == 1 else 'days'}}</strong>, counting the day it was played. Your recent matches are on the homepage with an Edit button. Older matches can only be changed by an admin.</li>
         <li>The ranking updates by itself a few seconds later.</li>
       </ol>
-      # elif get_lang() == 'es'
+      # elif get_lang() == 'ru'
       <ol class="rule-list">
-        <li>Después del partido, anota los <strong>sets</strong> que ganó cada uno (p. ej. 2-1). Un empate (1-1) cuenta normal.</li>
-        <li>Solo los dos jugadores o quien lo anotó pueden corregir o borrar un partido, durante <strong>{{edit_days()}} {{'día' if edit_days() == 1 else 'días'}}</strong>, contando el día en que se jugó. Tus últimos partidos están en la portada con un botón Editar. Los más antiguos solo los puede cambiar un admin.</li>
-        <li>El ranking se actualiza solo unos segundos después.</li>
+        <li>После матча записываем <strong>сеты</strong>, которые выиграл каждый (например 2-1). Ничья (1-1) считается как обычно.</li>
+        <li>Исправить или удалить матч могут только двое игроков или тот, кто его записал, в течение <strong>{{edit_days()}} дн.</strong>, считая день матча. Твои последние матчи есть на главной с кнопкой «Изменить». Более старые матчи может изменить только админ.</li>
+        <li>Рейтинг обновляется сам через несколько секунд.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -172,13 +172,13 @@
         <li>All matches of a day are rated with the Elo everyone had <strong>at the start of the day</strong>, so the order of matches doesn't matter.</li>
         <li>Anyone who hasn't played for <strong>{{config.CONFIG_DB.days}} days</strong> becomes inactive until they play again. Their Elo stays the same.</li>
       </ol>
-      # elif get_lang() == 'es'
+      # elif get_lang() == 'ru'
       <ol class="rule-list">
-        <li>Cada jugador nuevo empieza con <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
-        <li>Cada <strong>set</strong> cuenta como una victoria o derrota aparte. Un 2-1 da los puntos de victoria dos veces y los de derrota una.</li>
-        <li>Cuanto más favorito eres, menos ganas y más pierdes. Victoria y derrota en un set siempre suman <strong>{{config.CONFIG_DB.k}} puntos</strong>.</li>
-        <li>Todos los partidos de un día se calculan con el Elo que cada uno tenía <strong>al empezar el día</strong>, así que el orden de los partidos no importa.</li>
-        <li>Quien no juega durante <strong>{{config.CONFIG_DB.days}} días</strong> pasa a inactivo hasta que vuelva a jugar. Su Elo no cambia.</li>
+        <li>Каждый новый игрок начинает с <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
+        <li>Каждый <strong>сет</strong> считается отдельной победой или поражением. Счёт 2-1 даёт очки за победу дважды и за поражение один раз.</li>
+        <li>Чем больше ты фаворит, тем меньше получаешь за победу и тем больше теряешь за поражение. Победа и поражение в одном сете всегда дают в сумме <strong>{{config.CONFIG_DB.k}} очков</strong>.</li>
+        <li>Все матчи дня считаются по Elo, который у всех был <strong>в начале дня</strong>, так что порядок матчей не важен.</li>
+        <li>Кто не играл <strong>{{config.CONFIG_DB.days}} дн.</strong>, становится неактивным, пока снова не сыграет. Его Elo не меняется.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -211,11 +211,11 @@
           <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
           or the whole <a href="{{url_for('progress')}}">progress</a>.
         </p>
-        # elif get_lang() == 'es'
+        # elif get_lang() == 'ru'
         <p class="rules-text">
-          Míralo en directo: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
+          Посмотри вживую: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
           <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>
-          o toda la <a href="{{url_for('progress')}}">evolución</a>.
+          или весь <a href="{{url_for('progress')}}">прогресс</a>.
         </p>
         # else
         <p class="rules-text">
@@ -242,10 +242,10 @@
         <li>With <strong>4+ players</strong> on a day, whoever is <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} at the end of the day doesn't pay for the court.</li>
         <li>When only 2 play on a court, the <strong>winner</strong> pays for it. You win points, you lose money.</li>
       </ol>
-      # elif get_lang() == 'es'
+      # elif get_lang() == 'ru'
       <ol class="rule-list">
-        <li>Con <strong>4+ jugadores</strong> en un día, quien sea el <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} al final del día no paga la pista.</li>
-        <li>Cuando solo juegan 2 en una pista, la paga el <strong>ganador</strong>. Ganas puntos, pierdes dinero.</li>
+        <li>Если за день играют <strong>4+ игрока</strong>, тот, кто в конце дня <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %}, не платит за корт.</li>
+        <li>Когда на корте играют только двое, корт оплачивает <strong>победитель</strong>. Очки выигрываешь, деньги проигрываешь.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -267,8 +267,8 @@
         </div>
         # if get_lang() == 'en'
         <p class="rules-text">To join {{config.CONFIG_DB.brand_name}}, ask <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</p>
-        # elif get_lang() == 'es'
-        <p class="rules-text">Para unirte a {{config.CONFIG_DB.brand_name}}, pregúntale a <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</p>
+        # elif get_lang() == 'ru'
+        <p class="rules-text">Чтобы вступить в {{config.CONFIG_DB.brand_name}}, спроси <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</p>
         # else
         <p class="rules-text">Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
         # endif
