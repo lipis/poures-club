@@ -373,8 +373,8 @@ EN = {
   '{n} παρτίδες': '{n} games',
   'ρεκόρ {elo}': 'best {elo}',
   'Πρόκληση στο chess.com': 'Challenge on chess.com',
-  'Υπολογίζεται όπως στο τένις, μόνο από τις παρτίδες μιας κίνησης τη μέρα μεταξύ μας: κάθε παρτίδα μετράει, η ισοπαλία μισή νίκη. Όλοι ξεκινάνε από {start}.':
-    'Worked out like tennis, only from our daily games against each other: every game counts, a draw is half a win. Everyone starts at {start}.',
+  'Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Μετράνε οι daily παρτίδες μεταξύ μας (μέρες ανά κίνηση) και η ισοπαλία είναι μισή νίκη. Όλοι ξεκινάνε από {start}.':
+    'Elo moves after every single game, in the order they finished. Our daily games against each other count (days per move), and a draw is half a win. Everyone starts at {start}.',
   'Η πρόκληση ανοίγει το chess.com: διάλεξε 3 μέρες ανά κίνηση.': 'Challenge opens chess.com: pick 3 days per move.',
   'Λύπης': 'Lipis',
   'Σταύρος': 'Stavros',
