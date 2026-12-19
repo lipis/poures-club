@@ -9,6 +9,8 @@ import os
 import re
 from datetime import date
 
+import requests
+
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
 # (chess.com username as shown on chess.com, name), names are Greek source
@@ -40,6 +42,33 @@ def parse(text):
   if current:
     games.append(current)
   return games
+
+
+PROFILE_API = 'https://api.chess.com/pub/player/%s'
+MEMBER_URL = re.compile(r'/member/([^/?#]+)$')
+
+
+def lookup(username, timeout=5):
+  """The username spelled as on chess.com, or None if there is no such player.
+
+  When chess.com can't be reached, the name comes back as typed.
+  """
+  try:
+    response = requests.get(PROFILE_API % username.lower(), timeout=timeout,
+                            headers={'User-Agent': 'poures.club'})
+  except requests.RequestException:
+    return username
+  if response.status_code in (404, 410):
+    return None
+  if response.status_code != 200:
+    return username
+  try:
+    match = MEMBER_URL.search(response.json().get('url') or '')
+  except ValueError:
+    return username
+  if match and match.group(1).lower() == username.lower():
+    return match.group(1)
+  return username
 
 
 def updated():

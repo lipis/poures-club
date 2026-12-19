@@ -553,6 +553,7 @@ EN = {
   'το όνομά σου': 'your username',
   'Δεν μοιάζει με όνομα του chess.com.': "That doesn't look like a chess.com username.",
   'Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.': 'Another member already put this username.',
+  'Δεν βρήκαμε αυτό το όνομα στο chess.com.': "We couldn't find this username on chess.com.",
   'Βάλε το όνομά σου στο chess.com στο προφίλ σου': 'Add your chess.com username to your profile',
   'και θα μπουν κι οι δικές σου παρτίδες.': 'and your games will be here too.',
   'Έλεγξε την ημερομηνία.': 'Check the date.',

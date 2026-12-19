@@ -954,6 +954,12 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
 
   def test_chess_username_on_profile(self):
+    from unittest import mock
+    import chess_club
+    spelled = {'trooper8': 'trooper8', 'bobplays': 'BobPlays'}
+    lookup = mock.patch.object(chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower()))
+    lookup.start()
+    self.addCleanup(lookup.stop)
     fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
     self.login(self.alice)
     data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
@@ -964,7 +970,7 @@ class AppTest(unittest.TestCase):
     # A pasted profile link becomes the username; it matches trooper8's games.
     response = self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8'))
     self.assertEqual(response.status_code, 302)
-    self.assertEqual(fresh(self.alice).chess, 'Trooper8')
+    self.assertEqual(fresh(self.alice).chess, 'trooper8')  # spelled as on chess.com
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertNotIn('chess-ask', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
@@ -975,8 +981,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='trooper8')).status_code, 200)
     self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='no spaces!')).status_code, 200)
     self.assertEqual(fresh(self.bob).chess, '')
+    # Names chess.com doesn't know are refused.
+    self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='nobody_here')).status_code, 200)
     # A new member is listed (and their games fetched next time) before any game.
-    self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='@BobPlays'))
+    self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='@bobplays'))
+    self.assertEqual(fresh(self.bob).chess, 'BobPlays')
     self.assertIn('bobplays', self.client.get('/history/chess/usernames.json').get_json())
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertIn('href="https://www.chess.com/member/BobPlays"', page)

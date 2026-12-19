@@ -79,6 +79,23 @@ class ChessClubTest(unittest.TestCase):
     # Without games, no row.
     self.assertNotIn('chris-top', [r['username'] for r in chess_club.table(chess_club.summary([]), players)])
 
+  def test_lookup_keeps_the_chess_com_spelling(self):
+    from unittest import mock
+    import requests
+
+    def answer(status, url=''):
+      response = mock.Mock(status_code=status)
+      response.json.return_value = {'url': url}
+      return mock.patch.object(requests, 'get', return_value=response)
+    with answer(200, 'https://www.chess.com/member/Chris-Top'):
+      self.assertEqual(chess_club.lookup('chris-top'), 'Chris-Top')
+    with answer(404):
+      self.assertIsNone(chess_club.lookup('nobody'))
+    with answer(503):
+      self.assertEqual(chess_club.lookup('chris-top'), 'chris-top')
+    with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
+      self.assertEqual(chess_club.lookup('Chris-top'), 'Chris-top')
+
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load()
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())

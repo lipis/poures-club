@@ -9,6 +9,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import chess_club
 import cache
 import clubs
 import config
@@ -104,6 +105,14 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     UserUpdateForm._permission_choices.add(permission)
 
 
+def chess_spelling(form):
+  """Check the username on chess.com and keep their spelling; False if missing."""
+  spelled = chess_club.lookup(form.chess.data)
+  if spelled:
+    form.chess.data = spelled
+  return bool(spelled)
+
+
 @app.route('/admin/user/create/', methods=['GET', 'POST'])
 @app.route('/admin/user/<int:user_id>/update/', methods=['GET', 'POST'])
 @auth.admin_required
@@ -126,6 +135,8 @@ def user_update(user_id=0):
       form.chess.errors.append('Not a chess.com username.')
     elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
       form.chess.errors.append('Another member already has this chess.com username.')
+    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form):
+      form.chess.errors.append('No such player on chess.com.')
     elif not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
     elif model.User.is_username_reserved(form.username.data):

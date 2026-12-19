@@ -7,6 +7,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import chess_club
 import clubs
 import config
 import i18n
@@ -80,6 +81,13 @@ def profile():
       form.chess.errors.append(i18n.gettext('Δεν μοιάζει με όνομα του chess.com.'))
     elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
       form.chess.errors.append(i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.'))
+    elif form.chess.data and form.chess.data != user_db.chess:
+      # Check it on chess.com and keep their spelling (e.g. Chris-Top).
+      spelled = chess_club.lookup(form.chess.data)
+      if spelled:
+        form.chess.data = spelled
+      else:
+        form.chess.errors.append(i18n.gettext('Δεν βρήκαμε αυτό το όνομα στο chess.com.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif model.User.is_username_reserved(form.username.data):
