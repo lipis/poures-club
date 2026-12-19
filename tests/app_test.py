@@ -2419,6 +2419,7 @@ class AppTest(unittest.TestCase):
       response = self.client.post('/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'})
       self.assertEqual(response.status_code, 302)
       self.assertIn('#mail-%s' % key, response.headers['Location'])
+      self.assertIn('mail=%s' % key, response.headers['Location'])
     self.run_tasks()
     messages = self.sent_mail()
     self.assertEqual(len(messages), 5)
@@ -2607,6 +2608,24 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.client.get('/admin/emails/').get_data(as_text=True)
     self.assertIn('Welcome, to who came up with the name', page)
+
+  def test_admin_emails_list_in_groups_and_one_open(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.admin)
+    page = self.client.get('/admin/emails/').get_data(as_text=True)
+    # Groups on the left, in order: Tennis, Members, Admin.
+    self.assertLess(page.index('<h3>Tennis'), page.index('<h3>Members'))
+    self.assertLess(page.index('<h3>Members'), page.index('<h3>Admin'))
+    # The first email is open, the rest wait.
+    self.assertIn('class="mail-item active" data-mail="match"', page)
+    self.assertIn('id="mail-match" data-mail="match">', page)
+    self.assertIn('id="mail-weekly" data-mail="weekly" hidden>', page)
+    # ?mail= opens another one; an unknown key falls back to the first.
+    page = self.client.get('/admin/emails/?mail=verify').get_data(as_text=True)
+    self.assertIn('id="mail-verify" data-mail="verify">', page)
+    self.assertIn('id="mail-match" data-mail="match" hidden>', page)
+    page = self.client.get('/admin/emails/?mail=nope').get_data(as_text=True)
+    self.assertIn('id="mail-match" data-mail="match">', page)
   def test_main_activity_leads_the_club_lists(self):
     import clubs
     self.assertEqual(clubs.main(), 'tennis')

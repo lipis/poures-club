@@ -5,100 +5,243 @@
     Every email the site sends, rendered with real club data the way Gmail shows it. Nothing is sent or saved,
     unless you press <strong>Send to me</strong>{% if me_db.email %} (to {{me_db.email}}){% endif %}.
   </p>
-  <div class="mail-switches">
-    <div class="btn-group btn-group-sm">
-      # for code, name in [('el', 'Ελληνικά'), ('en', 'English')]
-        <a class="btn btn-{{'primary' if lang == code else 'default'}}" href="{{url_for('admin_emails', lang=code, device=device)}}">{{name}}</a>
-      # endfor
-    </div>
-    <div class="btn-group btn-group-sm">
-      # for code, icon, name in [('desktop', 'laptop', 'Desktop'), ('phone', 'phone', 'Phone')]
-        <a class="btn btn-{{'primary' if device == code else 'default'}}" href="{{url_for('admin_emails', lang=lang, device=code)}}"><span class="bi bi-{{icon}}"></span> {{name}}</a>
-      # endfor
-    </div>
-  </div>
-  <nav class="mail-index">
-    # for preview in previews
-      <a href="#mail-{{preview.key}}">{{preview.title}}</a>
-    # endfor
-  </nav>
 # endblock
 
 # block admin_content
   # set sender_name = sender.split(' <')[0]
   # set sender_address = sender.split(' <')[1].rstrip('>') if ' <' in sender else sender
-  # for preview in previews
-    <section class="mail-preview" id="mail-{{preview.key}}">
-      <header class="mail-preview-head">
-        <div>
-          <h2>{{preview.title}}</h2>
-          <small class="text-muted">{{preview.when}}{% if preview.note %} &middot; {{preview.note}}{% endif %}</small>
-        </div>
-        # if me_db.email
-          <form method="POST" action="{{url_for('admin_emails_send')}}">
-            {{form.csrf_token}}
-            <input type="hidden" name="key" value="{{preview.key}}">
-            <input type="hidden" name="lang" value="{{lang}}">
-            <input type="hidden" name="device" value="{{device}}">
-            <button type="submit" class="btn btn-default btn-sm btn-loading" title="Send to {{me_db.email}}">
-              <span class="bi bi-send"></span> Send to me
-            </button>
-          </form>
-        # endif
-      </header>
-      <div class="gmail gmail-{{device}}">
-        <div class="gmail-subject">
-          {{preview.subject}}
-          <span class="gmail-label">Inbox</span>
-        </div>
-        <div class="gmail-from">
-          <span class="gmail-avatar">{{sender_name[:1]}}</span>
-          <div class="gmail-who">
-            <div><strong>{{sender_name}}</strong> <span class="gmail-address">&lt;{{sender_address}}&gt;</span></div>
-            <div class="gmail-to">to {{preview.to}}</div>
+  <div class="mail-split" id="mail-app" data-lang="{{lang}}" data-device="{{device}}">
+    <nav class="mail-list" aria-label="Emails">
+      # for group in groups
+        # set items = previews|selectattr('group', 'equalto', group)|list
+        # if items
+          <div class="mail-group">
+            <h3>{{group}} <span>{{items|length}}</span></h3>
+            # for preview in items
+              <a class="mail-item{% if preview.key == current %} active{% endif %}" data-mail="{{preview.key}}"
+                 href="{{url_for('admin_emails', lang=lang, device=device, mail=preview.key)}}"
+                 {% if preview.key == current %}aria-current="true"{% endif %}>
+                <strong>{{preview.title}}</strong>
+                <span class="mail-item-subject">{{preview.subject}}</span>
+                <small>{{preview.when}}</small>
+              </a>
+            # endfor
           </div>
-          <span class="gmail-time">09:00</span>
-        </div>
-        # if preview.html
-          <iframe class="gmail-body" title="{{preview.title}}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-                  srcdoc="{{preview.html.replace('<head>', '<head><base target="_blank">', 1)}}" scrolling="no"></iframe>
-          <details class="gmail-text">
-            <summary>Plain-text version</summary>
-            <pre>{{preview.text}}</pre>
-          </details>
-        # else
-          <pre class="gmail-plain">{{preview.text}}</pre>
         # endif
+      # endfor
+    </nav>
+
+    <div class="mail-pane">
+      <div class="mail-switches">
+        <div class="btn-group btn-group-sm" data-switch="lang">
+          # for code, name in [('el', 'Ελληνικά'), ('en', 'English')]
+            <a class="btn btn-{{'primary' if lang == code else 'default'}}" data-value="{{code}}"
+               href="{{url_for('admin_emails', lang=code, device=device, mail=current)}}">{{name}}</a>
+          # endfor
+        </div>
+        <div class="btn-group btn-group-sm" data-switch="device">
+          # for code, icon, name in [('desktop', 'laptop', 'Desktop'), ('phone', 'phone', 'Phone')]
+            <a class="btn btn-{{'primary' if device == code else 'default'}}" data-value="{{code}}"
+               href="{{url_for('admin_emails', lang=lang, device=code, mail=current)}}"><span class="bi bi-{{icon}}"></span> {{name}}</a>
+          # endfor
+        </div>
       </div>
-    </section>
-  # endfor
+
+      # for preview in previews
+        <section class="mail-preview" id="mail-{{preview.key}}" data-mail="{{preview.key}}"{% if preview.key != current %} hidden{% endif %}>
+          <header class="mail-preview-head">
+            <div>
+              <h2>{{preview.title}}</h2>
+              <small class="text-muted">{{preview.when}}{% if preview.note %} &middot; {{preview.note}}{% endif %}</small>
+            </div>
+            # if me_db.email
+              <form method="POST" action="{{url_for('admin_emails_send')}}">
+                {{form.csrf_token}}
+                <input type="hidden" name="key" value="{{preview.key}}">
+                <input type="hidden" name="lang" value="{{lang}}">
+                <input type="hidden" name="device" value="{{device}}">
+                <button type="submit" class="btn btn-default btn-sm btn-loading" title="Send to {{me_db.email}}">
+                  <span class="bi bi-send"></span> Send to me
+                </button>
+              </form>
+            # endif
+          </header>
+          <div class="gmail gmail-{{device}}">
+            <div class="gmail-subject">
+              {{preview.subject}}
+              <span class="gmail-label">Inbox</span>
+            </div>
+            <div class="gmail-from">
+              <span class="gmail-avatar">{{sender_name[:1]}}</span>
+              <div class="gmail-who">
+                <div><strong>{{sender_name}}</strong> <span class="gmail-address">&lt;{{sender_address}}&gt;</span></div>
+                <div class="gmail-to">to {{preview.to}}</div>
+              </div>
+              <span class="gmail-time">09:00</span>
+            </div>
+            # if preview.html
+              <iframe class="gmail-body" title="{{preview.title}}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                      srcdoc="{{preview.html.replace('<head>', '<head><base target="_blank">', 1)}}" scrolling="no"></iframe>
+              <details class="gmail-text">
+                <summary>Plain-text version</summary>
+                <pre>{{preview.text}}</pre>
+              </details>
+            # else
+              <pre class="gmail-plain">{{preview.text}}</pre>
+            # endif
+          </div>
+        </section>
+      # endfor
+    </div>
+  </div>
 # endblock
 
 # block scripts
 <script>
 (function () {
-  // Fit each email's frame to its content, like Gmail does.
+  var app = document.getElementById('mail-app');
+  if (!app) { return; }
+  var state = {lang: app.dataset.lang, device: app.dataset.device, mail: null};
+
+  function all(selector, root) {
+    return Array.prototype.slice.call((root || app).querySelectorAll(selector));
+  }
+
+  // Fit an email's frame to its content, like Gmail does.
   function fit(frame) {
     try {
       var doc = frame.contentDocument;
-      if (doc && doc.documentElement) {
+      if (doc && doc.documentElement && frame.offsetParent) {
+        frame.style.height = '0';
         frame.style.height = doc.documentElement.scrollHeight + 'px';
       }
     } catch (e) {}
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.gmail-body'), function (frame) {
-    frame.addEventListener('load', function () {
-      fit(frame);
-      Array.prototype.forEach.call(frame.contentDocument.images, function (img) {
-        img.addEventListener('load', function () { fit(frame); });
-        img.addEventListener('error', function () { fit(frame); });
-      });
+
+  function fitShown() {
+    all('.mail-preview:not([hidden]) .gmail-body').forEach(fit);
+  }
+
+  function url(changes) {
+    var params = new URLSearchParams();
+    params.set('lang', changes.lang || state.lang);
+    params.set('device', changes.device || state.device);
+    if (changes.mail || state.mail) { params.set('mail', changes.mail || state.mail); }
+    return location.pathname + '?' + params.toString();
+  }
+
+  function syncLinks() {
+    all('[data-switch] a').forEach(function (link) {
+      var change = {};
+      change[link.parentNode.dataset.switch] = link.dataset.value;
+      link.href = url(change);
+      var on = state[link.parentNode.dataset.switch] === link.dataset.value;
+      link.classList.toggle('btn-primary', on);
+      link.classList.toggle('btn-default', !on);
     });
-    fit(frame);
+    all('.mail-item').forEach(function (item) {
+      item.href = url({mail: item.dataset.mail});
+    });
+    all('input[name="device"]').forEach(function (input) { input.value = state.device; });
+    history.replaceState(null, '', url({}));
+  }
+
+  function show(key) {
+    var section = app.querySelector('.mail-preview[data-mail="' + key + '"]');
+    if (!section) { return; }
+    state.mail = key;
+    all('.mail-preview').forEach(function (s) { s.hidden = s !== section; });
+    all('.mail-item').forEach(function (item) {
+      var on = item.dataset.mail === key;
+      item.classList.toggle('active', on);
+      if (on) { item.setAttribute('aria-current', 'true'); } else { item.removeAttribute('aria-current'); }
+    });
+    syncLinks();
+    fitShown();
+    // Keep the pane in view when the email starts above the fold.
+    var top = app.getBoundingClientRect().top;
+    if (top < 0) { window.scrollBy(0, top - 80); }
+  }
+
+  function setDevice(device) {
+    state.device = device;
+    all('.gmail').forEach(function (box) {
+      box.classList.toggle('gmail-phone', device === 'phone');
+      box.classList.toggle('gmail-desktop', device !== 'phone');
+    });
+    syncLinks();
+    fitShown();
+  }
+
+  // A language needs the emails rendered again: swap them in, stay put.
+  function setLang(lang, href) {
+    app.classList.add('mail-loading');
+    fetch(href, {credentials: 'same-origin'}).then(function (response) {
+      return response.text();
+    }).then(function (html) {
+      var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('mail-app');
+      if (!fresh) { location.href = href; return; }
+      app.innerHTML = fresh.innerHTML;
+      state.lang = lang;
+      app.dataset.lang = lang;
+      app.classList.remove('mail-loading');
+      wireFrames();
+      show(state.mail);
+    }).catch(function () { location.href = href; });
+  }
+
+  function wireFrames() {
+    all('.gmail-body').forEach(function (frame) {
+      frame.addEventListener('load', function () {
+        fit(frame);
+        Array.prototype.forEach.call(frame.contentDocument.images, function (img) {
+          img.addEventListener('load', function () { fit(frame); });
+          img.addEventListener('error', function () { fit(frame); });
+        });
+      });
+      fit(frame);
+    });
+  }
+
+  app.addEventListener('click', function (event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) { return; }
+    var item = event.target.closest('.mail-item');
+    if (item) {
+      event.preventDefault();
+      show(item.dataset.mail);
+      return;
+    }
+    var link = event.target.closest('[data-switch] a');
+    if (link) {
+      event.preventDefault();
+      var kind = link.parentNode.dataset.switch;
+      if (state[kind] === link.dataset.value) { return; }
+      if (kind === 'device') { setDevice(link.dataset.value); } else { setLang(link.dataset.value, link.href); }
+    }
   });
-  window.addEventListener('resize', function () {
-    Array.prototype.forEach.call(document.querySelectorAll('.gmail-body'), fit);
+
+  // j and k walk the list like an inbox, and so do the arrows in the list.
+  document.addEventListener('keydown', function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) { return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { return; }
+    var inList = !!document.activeElement.closest('.mail-list');
+    var step = {j: 1, k: -1}[event.key] || (inList && {ArrowDown: 1, ArrowUp: -1}[event.key]);
+    if (!step) { return; }
+    var keys = all('.mail-item').map(function (item) { return item.dataset.mail; });
+    var next = keys[keys.indexOf(state.mail) + step];
+    if (next) {
+      event.preventDefault();
+      show(next);
+      var item = app.querySelector('.mail-item[data-mail="' + next + '"]');
+      if (item) { item.focus({preventScroll: true}); }
+    }
   });
+
+  window.addEventListener('resize', fitShown);
+  wireFrames();
+  var fromHash = location.hash.indexOf('#mail-') === 0 && location.hash.slice(6);
+  var current = app.querySelector('.mail-item.active');
+  show(fromHash || (current && current.dataset.mail));
 })();
 </script>
 # endblock
