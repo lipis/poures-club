@@ -45,13 +45,17 @@
         <p class="muted">{{_('Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.')}}</p>
       </section>
 
-      <section class="story-card pending" id="founders">
+      <section class="story-card{{' founders-card' if founders else ' pending'}}" id="founders">
         <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
         # if founders
+          <p class="founders-kicker">Dec · {{_('Ναυαρίνου')}} · {{founded}}</p>
           <div class="founders">
             # for p in founders
               <a class="founder" href="{{url_for('player_profile', username=p.username)}}" title="{{p.name}}">
-                <img class="avatar" src="{{p.avatar_url_size(80)}}" alt="" loading="lazy">
+                <span class="founder-photo">
+                  <img class="avatar" src="{{p.avatar_url_size(120)}}" alt="" loading="lazy">
+                  <span class="founder-stamp">&rsquo;{{(founded|string)[-2:]}}</span>
+                </span>
                 <span class="founder-name-short">{{p.nickname or p.name}}</span>
               </a>
             # endfor

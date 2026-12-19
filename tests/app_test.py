@@ -218,7 +218,7 @@ class AppTest(unittest.TestCase):
     self.bob.put()
     page = self.client.get('/history/').get_data(as_text=True)
     box = page[page.index('id="founders"'):page.index('id="clubs"')]
-    self.assertIn('story-card pending', page[page.index('id="founders"') - 60:page.index('id="founders"')])
+    self.assertIn('founders-card', page[page.index('id="founders"') - 60:page.index('id="founders"')])
     self.assertLess(box.index('/alice/'), box.index('/carol/'))
     self.assertNotIn('/bob/', box)
 

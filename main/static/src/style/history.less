@@ -102,48 +102,118 @@
       }
     }
   }
-  // The founders, by username: faded with the rest of the box until their
-  // story is written. Wraps on phones, one row on desktop (Lipis).
+  // The founders, by username, as faded polaroids from summer 2002 taped to
+  // the card: sepia until you touch one, with the old camera's orange date
+  // stamp. Wraps on phones, one row on desktop (Lipis).
+  .founders-card {
+    background: @oc-yellow-0;
+    border-color: @oc-yellow-2;
+    .soon {
+      margin: 6px 0 0;
+      color: @oc-gray-6;
+      font-size: 14px;
+    }
+  }
+  .founders-kicker {
+    margin: -4px 0 14px;
+    color: @oc-orange-8;
+    font-family: @font-family-monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
   .founders {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-    gap: 8px;
-    margin: 10px 0 8px;
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 14px 10px;
+    padding: 6px 2px 4px;
     @media (min-width: @screen-sm-min) {
       display: flex;
+      gap: 6px;
       .founder {
         flex: 1 1 0;
       }
     }
   }
   .founder {
+    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    align-items: stretch;
     min-width: 0;
+    padding: 4px 4px 0;
+    background: @oc-white;
+    border-radius: 2px;
+    box-shadow: 0 2px 6px fade(@oc-gray-9, 22%);
     color: @oc-gray-8;
-    font-size: 12px;
-    font-weight: 700;
+    transform: rotate(-3deg);
+    transition: transform 0.2s, box-shadow 0.2s;
+    &:nth-child(2n) {
+      transform: rotate(2.5deg);
+    }
+    &:nth-child(3n) {
+      transform: rotate(-1deg);
+    }
+    &:nth-child(5n) {
+      transform: rotate(3.5deg);
+    }
+    // A strip of tape holding it to the card.
+    &::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      z-index: 1;
+      width: 40%;
+      height: 10px;
+      margin-left: -20%;
+      background: fade(@oc-yellow-2, 75%);
+      box-shadow: 0 1px 1px fade(@oc-gray-9, 8%);
+    }
     &:hover,
     &:focus {
+      z-index: 2;
       color: @oc-gray-9;
       text-decoration: none;
+      transform: rotate(0) scale(1.08);
+      box-shadow: 0 8px 18px fade(@oc-gray-9, 28%);
+      .avatar {
+        filter: none;
+      }
     }
+  }
+  .founder-photo {
+    position: relative;
+    display: block;
     .avatar {
+      display: block;
       width: 100%;
-      max-width: 56px;
       height: auto;
       aspect-ratio: 1;
-      border-radius: 10px;
+      border-radius: 0;
       object-fit: cover;
+      filter: sepia(0.75) saturate(0.7) contrast(0.9) brightness(1.06);
+      transition: filter 0.3s;
     }
-    .founder-name-short {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  }
+  .founder-stamp {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    color: @oc-orange-5;
+    font-family: @font-family-monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-shadow: 0 0 2px fade(@oc-orange-9, 60%);
+  }
+  .founder-name-short {
+    padding: 3px 0 5px;
+    overflow: hidden;
+    font-family: 'Segoe Print', 'Bradley Hand', 'Marker Felt', cursive;
+    font-size: 12px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .club-group {
     margin: 16px 0 8px;
