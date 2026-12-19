@@ -911,6 +911,28 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
     self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
 
+  def test_page_address_cannot_be_a_site_page(self):
+    self.login(self.alice)
+    for username in ('history', 'admin', 'old', 'p', 'h2h', 'whats-new', 'sw.js', '2024', '123'):
+      response = self.client.post('/profile/', data={
+        'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': username,
+      })
+      self.assertEqual(response.status_code, 200, username)
+      self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).username, 'alice', username)
+    self.assertTrue(self.model.User.is_username_available('history.buff'))
+    self.login(self.admin)
+    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'records', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'permissions': ['player'],
+    })
+    self.assertIn('This is the address of a site page.', response.get_data(as_text=True))
+
+  def test_new_usernames_avoid_site_pages(self):
+    import auth
+    with self.app.test_request_context():
+      self.assertEqual(auth.create_user_db('x1', 'History', 'history@example.com').username, 'history1')
+      self.assertEqual(auth.create_user_db('x2', 'N', '2001@example.com').username, 'player.2001')
+
 
 def io_bytes(data):
   import io

@@ -4,6 +4,7 @@ from __future__ import absolute_import
 
 import hashlib
 
+import flask
 from google.appengine.ext import ndb
 
 from api import fields
@@ -110,8 +111,30 @@ class User(model.Base):
       **kwargs
     )
 
+  # Player pages live at /<username>/, so a username can't be the first part
+  # of any other page's address. Most come from the app's own routes; these
+  # are served before Flask sees them (app.yaml, the old site).
+  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico'}
+  _route_usernames = None
+
+  @classmethod
+  def is_username_reserved(cls, username):
+    username = (username or '').lower()
+    # /<number>/ is a match page and /<year>/ a year in review.
+    if not username or username.isdigit():
+      return True
+    if cls._route_usernames is None:
+      cls._route_usernames = set(
+        rule.rule.strip('/').split('/')[0].lower()
+        for rule in flask.current_app.url_map.iter_rules()
+        if '<' not in rule.rule.strip('/').split('/')[0]
+      )
+    return username in cls.RESERVED_USERNAMES or username in cls._route_usernames
+
   @classmethod
   def is_username_available(cls, username, self_key=None):
+    if cls.is_username_reserved(username):
+      return False
     if self_key is None:
       return cls.get_by('username', username) is None
     user_keys, _ = util.get_keys(cls.query(), username=username, limit=2)

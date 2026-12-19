@@ -364,6 +364,7 @@ EN = {
 
   # Profile tags
   'Ιδρυτής': 'Founder',
+  'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
   'Τα club σου': 'Your clubs',
   'Διάλεξε όσα παίζεις με την παρέα.': 'Pick the ones you play with the crew.',
   'Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.': 'Tennis is added for you, since you are on the ranking.',

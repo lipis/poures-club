@@ -412,7 +412,10 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   if isinstance(username, bytes):
     username = username.decode('utf-8')
   username = unidecode.unidecode(username.split('@')[0].lower()).strip()
-  username = re.sub(r'[\W_]+', '.', username)
+  username = re.sub(r'[\W_]+', '.', username).strip('.') or 'player'
+  if username.isdigit():
+    # /<number>/ is a match page, so page addresses need a letter.
+    username = 'player.' + username
   new_username = username
   n = 1
   while not model.User.is_username_available(new_username):
