@@ -2159,19 +2159,15 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('Welcome the founders', page)
     self.assertIn('Send the welcome to 2', page)
-    # Add founders by email: a new account for a stranger, the tag for a member.
-    self.client.post('/admin/founders/', data={'action': 'add', 'emails': 'New.Guy@Example.com\ndave@example.com, junk'})
-    new = self.model.User.query(self.model.User.email == 'new.guy@example.com').get()
-    self.assertTrue(new.founder and new.verified and not new.auth_ids and new.active)
-    self.assertEqual(new.username, 'new.guy')
-    self.assertTrue(self.model.User.query(self.model.User.username == 'dave').get().founder)
-    self.assertIn('new.guy@example.com', self.model.Config.get_master_db().founder_emails)
+    # The admin tags another member as a founder the usual way.
+    dave.founder = True
+    dave.put()
     self.assertEqual(self.sent_mail(), [])
 
     self.client.post('/admin/founders/', data={'action': 'send'})
     self.run_tasks()
     sent = {m.to.split('<')[-1].rstrip('>'): m for m in self.sent_mail()}
-    self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com', 'new.guy@example.com'])
+    self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com'])
     self.assertEqual(sent['alice@example.com'].subject, 'poures-test got its name from you')
     carol = sent['carol@example.com']
     self.assertIn(u'Καλώς ήρθες στο', carol.subject)
@@ -2183,7 +2179,7 @@ class AppTest(unittest.TestCase):
     # Once per founder.
     self.client.post('/admin/founders/', data={'action': 'send'})
     self.run_tasks()
-    self.assertEqual(len(self.sent_mail()), 4)
+    self.assertEqual(len(self.sent_mail()), 3)
 
   def test_founder_landing_on_the_homepage(self):
     from datetime import datetime

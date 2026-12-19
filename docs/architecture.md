@@ -59,8 +59,8 @@ every request made pages slow.
   emails listed in Admin > Config. Never put emails in code.
 - A brand-new club's first admin sets the site up, then brings in the crew
   from the Admin home card "Welcome the founders" (`control/founders.py`):
-  add founders by email (accounts ready before they sign in) and send each
-  one welcome email, once. It links to the homepage (`/?welcome=1`), where a
+  the admin adds members the usual way, tags the founders, and sends each
+  founder one welcome email, once. It links to the homepage (`/?welcome=1`), where a
   card follows their flags: sign in, add a mobile, then a one-time welcome
   (`founder_landing()`). Founders are not admins.
 - Removing a player only takes them off the ranking. Their matches, Elo,
