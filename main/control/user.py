@@ -46,6 +46,7 @@ def user_list():
     main_chips=main_chips,
     attention_chips=attention_chips,
     sorts=member_views.SORTS,
+    group_label=member_views.group_label if order == 'smart' else None,
     query=util.param('email') or '',
   )
 
@@ -230,7 +231,7 @@ def user_update(user_id=0):
       if was_player != is_player:
         task.task_calculate_rank()
       return flask.redirect(flask.url_for(
-        'user_list', order='-modified',
+        'user_list',
       ))
 
   return flask.render_template(

@@ -26,12 +26,25 @@ ATTENTION = [
 ]
 
 SORTS = [
-  ('-modified', 'Last changed'),
+  ('smart', 'Smart'),
   ('name', 'Name'),
   ('-elo', 'Elo'),
   ('-created', 'Newest'),
+  ('-modified', 'Last changed'),
 ]
-DEFAULT_SORT = '-modified'
+# The default keeps everyone in a fixed spot: who they are in the club
+# decides the group, not who was edited last.
+DEFAULT_SORT = 'smart'
+
+# Smart order groups, top to bottom. Inactive wins over everything, then
+# prospects, then founders, then the rest of the tennis ranking.
+GROUPS = [
+  ('founders', 'Founders'),
+  ('players', 'Players'),
+  ('members', 'Members'),
+  ('prospects', 'Prospects'),
+  ('inactive', 'Inactive'),
+]
 
 _TESTS = dict((key, test) for key, _, _, test in MAIN + ATTENTION)
 
@@ -78,9 +91,43 @@ def chips(user_dbs):
 
 
 _OLD = datetime.datetime(1970, 1, 1)
+_GROUP_INDEX = dict((key, i) for i, (key, _) in enumerate(GROUPS))
+_GROUP_LABEL = dict(GROUPS)
+
+
+def group_of(u):
+  """The Smart order group key for a member."""
+  if not u.active:
+    return 'inactive'
+  if u.prospect:
+    return 'prospects'
+  if u.founder:
+    return 'founders'
+  if u.is_player:
+    return 'players'
+  return 'members'
+
+
+def group_label(u):
+  return _GROUP_LABEL[group_of(u)]
+
+
+def _name(u):
+  return (u.nickname or u.name or '').lower()
+
+
+def _smart_key(u):
+  """Group, then players by ranking (rank, then Elo), then by name."""
+  if u.is_player:
+    within = (0, getattr(u, 'rank', None) or 1000, -(u.elo or 0))
+  else:
+    within = (1, 0, 0)
+  return (_GROUP_INDEX[group_of(u)],) + within + (_name(u),)
 
 
 def _sort_key(order):
+  if order == 'smart':
+    return _smart_key
   if order == 'name':
     return lambda u: ((u.nickname or u.name or '').lower(), (u.name or '').lower())
   if order == '-elo':
@@ -99,4 +146,4 @@ def apply(user_dbs, view, order):
     players = [u for u in user_dbs if u.is_player]
     others = [u for u in user_dbs if not u.is_player]
     return sorted(players, key=_sort_key(order)) + sorted(others, key=_sort_key('name'))
-  return sorted(user_dbs, key=_sort_key(order), reverse=order.startswith('-') and order != '-elo')
+  return sorted(user_dbs, key=_sort_key(order), reverse=order in ('-created', '-modified'))

@@ -334,7 +334,7 @@
   <div class="admin-groups">
     <section class="admin-group">
       <h3>People</h3>
-      {{admin_link('Members', 'people', url_for('user_list', order='-modified'), '%d members' % stats.users)}}
+      {{admin_link('Members', 'people', url_for('user_list'), '%d members' % stats.users)}}
       {{admin_link('Players', 'person-check', url_for('user_list', clubs='tennis'), '%d on the ranking' % stats.players)}}
       {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
     </section>

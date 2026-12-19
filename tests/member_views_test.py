@@ -21,6 +21,7 @@ class U(object):
     self.prospect = kw.get('prospect', False)
     self.is_player = kw.get('player', False)
     self.elo = kw.get('elo', 0)
+    self.rank = kw.get('rank', 1000)
     self.created = kw.get('created', datetime.datetime(2025, 1, 1))
     self.modified = kw.get('modified', datetime.datetime(2025, 1, 1))
 
@@ -62,6 +63,30 @@ class MemberViewsTest(unittest.TestCase):
     # Elo: players first by rating, then everyone else by name.
     self.assertEqual(names(member_views.apply(self.users, 'all', '-elo')), ['alice', 'Bob', 'Carol', 'Dan'])
     self.assertEqual(names(member_views.apply(self.users, 'tennis', 'bogus')), ['Bob', 'alice'])
+
+  def test_smart_is_the_default_and_groups(self):
+    names = lambda us: [u.nickname for u in us]
+    users = [
+      U('Zed', player=True, elo=1400, rank=3),
+      U('Eve', prospect=True, player=True, elo=1000, rank=5),
+      U('Bob', player=True, founder=True, elo=1500, rank=2),
+      U('Old', player=True, active=False, elo=1700, rank=1000),
+      U('amy'),
+      U('alice', player=True, admin=True, elo=1600, rank=1, modified=datetime.datetime(2026, 6, 1)),
+      U('Abe', founder=True),
+      U('Kim', player=True, elo=1300, rank=4),
+    ]
+    self.assertEqual(member_views.pick_sort(None), 'smart')
+    ordered = member_views.apply(users, 'all', None)
+    # Founders (players by rank first), ranked players, members, prospects, inactive.
+    self.assertEqual(names(ordered), ['Bob', 'Abe', 'alice', 'Zed', 'Kim', 'amy', 'Eve', 'Old'])
+    self.assertEqual(
+      [member_views.group_label(u) for u in ordered],
+      ['Founders', 'Founders', 'Players', 'Players', 'Players', 'Members', 'Prospects', 'Inactive'],
+    )
+    # Editing someone does not move them.
+    users[1].modified = datetime.datetime(2027, 1, 1)
+    self.assertEqual(names(member_views.apply(users, 'all', 'smart')), names(ordered))
 
 
 if __name__ == '__main__':

@@ -64,7 +64,12 @@
       <span id="ul-total" data-total="{{user_dbs|count}}">{{user_dbs|count}} {{'member' if user_dbs|count == 1 else 'members'}}</span>
     </div>
     <ul class="ul-list" id="ul-list">
+      # set last_group = namespace(label=None)
       # for user_db in user_dbs
+        # if group_label and group_label(user_db) != last_group.label
+          # set last_group.label = group_label(user_db)
+          <li class="ul-group" aria-hidden="true">{{last_group.label}}</li>
+        # endif
         # set key = user_db.key.urlsafe().decode()
         # set ranked = user_db.is_player and user_db.rank and user_db.rank < config.MAX_PLAYERS
         <li class="ul-row {{'is-inactive' if not user_db.active}}" id="{{key}}" data-search="{{[user_db.name, user_db.nickname, user_db.username, user_db.email]|join(' ')|lower}}">
@@ -156,6 +161,7 @@
   // Quick search over the members on this page.
   var input = document.getElementById('ul-search');
   var rows = document.querySelectorAll('#ul-list .ul-row');
+  var groups = document.querySelectorAll('#ul-list .ul-group');
   var none = document.getElementById('ul-none');
   var total = document.getElementById('ul-total');
   if (!input) return;
@@ -166,6 +172,16 @@
       var hit = !q || row.dataset.search.indexOf(q) !== -1;
       row.hidden = !hit;
       if (hit) shown += 1;
+    });
+    // A group heading hides when none of its members match.
+    groups.forEach(function (group) {
+      var next = group.nextElementSibling;
+      var any = false;
+      while (next && !next.classList.contains('ul-group')) {
+        if (!next.hidden) any = true;
+        next = next.nextElementSibling;
+      }
+      group.hidden = !any;
     });
     if (none) none.hidden = shown > 0;
     if (total) {

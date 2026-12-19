@@ -2,7 +2,7 @@
 ## (label, icon, endpoint, url args, endpoints that light it up)
 # set admin_groups = [
     ('People', [
-      ('Members', 'people', 'user_list', {'order': '-modified'}, ['user_list', 'user_update', 'user_merge']),
+      ('Members', 'people', 'user_list', {}, ['user_list', 'user_update', 'user_merge']),
     ]),
     ('Tennis', [
       ('Matches', 'trophy', 'admin_match_list', {}, ['admin_match_list', 'admin_match_update']),
