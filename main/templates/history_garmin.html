@@ -61,11 +61,18 @@
         </section>
       # endif
 
-      # if hidden or unlinked
+      # if hidden or pending or unlinked
         <section class="garmin-waiting">
           # if hidden
             <p><span class="bi bi-eye-slash"></span> {{_('Κρυφά ρεκόρ')}}:
               # for member in hidden
+                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+              # endfor
+            </p>
+          # endif
+          # if pending
+            <p><span class="bi bi-hourglass-split"></span> {{_('Περιμένουν το επόμενο τράβηγμα από το Garmin')}}:
+              # for member in pending
                 <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
               # endfor
             </p>

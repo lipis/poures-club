@@ -55,8 +55,12 @@ class GarminClubTest(unittest.TestCase):
     cycling = {board['key']: board for board in garmin_club.rankings(garmin_club.CYCLING, members, data)}
     self.assertEqual([row['member'] for row in cycling['climb']['rows']], ['ann'])
     # No public records: not in the ranking, listed as hidden.
+    data['people']['d'] = {}
+    members.append(('e', 'eve'))
     self.assertEqual(garmin_club.hidden(garmin_club.MARATHON, members, data), ['dan'])
     self.assertEqual(garmin_club.hidden(garmin_club.CYCLING, members, data), ['bob', 'cat', 'dan'])
+    # Not pulled yet: waiting, not hidden.
+    self.assertEqual(garmin_club.pending(members, data), ['eve'])
 
   def test_ids(self):
     self.assertEqual(garmin_club.ids([('B', 1), ('a', 2), ('', 3), ('b', 4)]), ['a', 'b'])

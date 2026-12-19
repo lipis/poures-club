@@ -178,15 +178,24 @@ def rankings(club, members, data=None):
   return boards
 
 
+def pending(members, data=None):
+  """Members whose Garmin id isn't in the snapshot yet: they put it on
+  their profile after the last pull."""
+  data = load() if data is None else data
+  people = data.get('people') or {}
+  return [member for garmin_id, member in members if (garmin_id or '').lower() not in people]
+
+
 def hidden(club, members, data=None):
-  """Members with a Garmin id but no shared record of this club: their
-  records are private, or the snapshot is older than their id."""
+  """Members who were pulled but have no shared record of this club: their
+  records are private (or they have none yet)."""
   data = load() if data is None else data
   people = data.get('people') or {}
   types = [str(type_id) for type_id, _, _, _ in RECORDS[club]]
   return [
     member for garmin_id, member in members
-    if not any(t in (people.get((garmin_id or '').lower()) or {}) for t in types)
+    if (garmin_id or '').lower() in people
+    and not any(t in people[(garmin_id or '').lower()] for t in types)
   ]
 
 
