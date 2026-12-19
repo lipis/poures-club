@@ -11,7 +11,6 @@ import wtforms
 
 import auth
 import chess_club
-import cache
 import clubs
 import countries
 import config
@@ -287,7 +286,6 @@ class UserForgotForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
-  recaptcha = flask_wtf.RecaptchaField()
 
 
 @app.route('/user/forgot/', methods=['GET', 'POST'])
@@ -295,9 +293,8 @@ def user_forgot(token=None):
   if not config.CONFIG_DB.has_email_authentication:
     flask.abort(418)
 
-  form = auth.form_with_recaptcha(UserForgotForm(obj=auth.current_user_db()))
+  form = UserForgotForm(obj=auth.current_user_db())
   if form.validate_on_submit():
-    cache.bump_auth_attempt()
     email = form.email.data
     user_dbs, cursors = util.get_dbs(
       model.User.query(), email=email, active=True, limit=2,
@@ -315,9 +312,6 @@ def user_forgot(token=None):
         account. Our support team is already informed and we will get back to
         you as soon as possible.'''
       )
-
-  if form.errors:
-    cache.bump_auth_attempt()
 
   return flask.render_template(
     'user/user_forgot.html',

@@ -23,7 +23,6 @@ class FeedbackForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
-  recaptcha = flask_wtf.RecaptchaField()
 
 
 @app.route('/feedback/', methods=['GET', 'POST'])
@@ -32,8 +31,6 @@ def feedback():
     return flask.abort(418)
 
   form = FeedbackForm(obj=auth.current_user_db())
-  if not config.CONFIG_DB.has_anonymous_recaptcha or auth.is_logged_in():
-    del form.recaptcha
   if form.validate_on_submit():
     kwargs = {'reply_to': form.email.data} if form.email.data else {}
     admin_mail.send(admin_mail.feedback(form.message.data, form.email.data, auth.current_user_db()), **kwargs)

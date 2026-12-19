@@ -100,8 +100,6 @@ def load_config_db():
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,
-    RECAPTCHA_PUBLIC_KEY=config.RECAPTCHA_PUBLIC_KEY,
-    RECAPTCHA_PRIVATE_KEY=config.RECAPTCHA_PRIVATE_KEY,
   )
   app.secret_key = config.SECRET_KEY
   if config.TRUSTED_HOSTS:

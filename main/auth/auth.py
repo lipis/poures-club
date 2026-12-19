@@ -13,7 +13,6 @@ import wtforms
 from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
-import cache
 import config
 import model
 import task
@@ -223,7 +222,6 @@ class SignInForm(flask_wtf.FlaskForm):
     'Keep me signed in',
     [wtforms.validators.Optional()],
   )
-  recaptcha = flask_wtf.RecaptchaField()
   next_url = wtforms.HiddenField()
 
 
@@ -232,12 +230,11 @@ def signin():
   next_url = util.get_next_url()
   form = None
   if config.CONFIG_DB.has_email_authentication:
-    form = form_with_recaptcha(SignInForm())
+    form = SignInForm()
     save_request_params()
     if form.validate_on_submit():
       result = get_user_db_from_email(form.email.data, form.password.data)
       if result:
-        cache.reset_auth_attempt()
         return signin_user_db(result)
       if result is None:
         form.email.errors.append('Email or Password do not match')
@@ -245,9 +242,6 @@ def signin():
         return flask.redirect(flask.url_for('welcome'))
     if not form.errors:
       form.next_url.data = next_url
-
-  if form and form.errors:
-    cache.bump_auth_attempt()
 
   return flask.render_template(
     'auth/auth.html',
@@ -269,7 +263,6 @@ class SignUpForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
-  recaptcha = flask_wtf.RecaptchaField()
 
 
 @app.route('/signup/', methods=['GET', 'POST'])
@@ -277,7 +270,7 @@ def signup():
   next_url = util.get_next_url()
   form = None
   if config.CONFIG_DB.has_email_authentication:
-    form = form_with_recaptcha(SignUpForm())
+    form = SignUpForm()
     save_request_params()
     if form.validate_on_submit():
       user_db = model.User.get_by('email', form.email.data)
@@ -293,11 +286,7 @@ def signup():
         )
         user_db.put()
         task.activate_user_notification(user_db)
-        cache.bump_auth_attempt()
         return flask.redirect(flask.url_for('welcome'))
-
-  if form and form.errors:
-    cache.bump_auth_attempt()
 
   title = 'Εγγραφή' if config.CONFIG_DB.has_email_authentication else 'Είσοδος'
   return flask.render_template(
@@ -407,11 +396,6 @@ def signin_oauth(oauth_app, scheme=None):
     return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
 
 
-def form_with_recaptcha(form):
-  should_have_recaptcha = cache.get_auth_attempt() >= config.RECAPTCHA_LIMIT
-  if not (should_have_recaptcha and config.CONFIG_DB.has_recaptcha):
-    del form.recaptcha
-  return form
 
 
 ###############################################################################

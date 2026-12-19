@@ -13,7 +13,6 @@ import wtforms
 import achievements
 import auth
 import challenges
-import cache
 import clubs
 import config
 import i18n

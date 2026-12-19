@@ -10,7 +10,6 @@ import flask_wtf
 import wtforms
 
 import auth
-import cache
 import config
 import h2h_stats
 import i18n

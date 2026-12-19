@@ -163,7 +163,6 @@ def admin_check():
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):
   analytics_id = wtforms.StringField(model.Config.analytics_id._verbose_name, filters=[util.strip_filter])
-  anonymous_recaptcha = wtforms.BooleanField(model.Config.anonymous_recaptcha._verbose_name)
   brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
   email_authentication = wtforms.BooleanField(model.Config.email_authentication._verbose_name)
@@ -171,7 +170,12 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     model.Config.founder_emails._verbose_name,
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
   )
-  feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
+  feedback_email = wtforms.StringField(
+    model.Config.feedback_email._verbose_name,
+    [wtforms.validators.Optional(), wtforms.validators.Email()],
+    filters=[util.email_filter],
+    description='Feedback and admin emails land here. Leave it empty and nothing is sent.',
+  )
   founded = wtforms.DateField(
     model.Config.founded._verbose_name,
     [wtforms.validators.DataRequired()],
@@ -185,8 +189,6 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='What the club is mainly about. It leads every list of clubs and picks the app store category. The ranking and share images stay tennis.',
   )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
-  recaptcha_private_key = wtforms.StringField(model.Config.recaptcha_private_key._verbose_name, filters=[util.strip_filter])
-  recaptcha_public_key = wtforms.StringField(model.Config.recaptcha_public_key._verbose_name, filters=[util.strip_filter])
   salt = wtforms.StringField(model.Config.salt._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   trusted_hosts = wtforms.StringField(model.Config.trusted_hosts._verbose_name, [wtforms.validators.Optional()], description='Comma separated: 127.0.0.1, example.com, etc')
   verify_email = wtforms.BooleanField(model.Config.verify_email._verbose_name)

@@ -156,20 +156,6 @@
 # endmacro
 
 
-# macro recaptcha_field(field)
-  # if field
-    <div class="form-group recaptcha {{'has-error' if field.errors}}">
-      {{field.widget.server}}
-      {{field.widget.script_url}}
-      {{field.widget.frame_url}}
-      {{field}}
-      {{field_errors(field)}}
-      {{field_description(field)}}
-    </div>
-  # endif
-# endmacro
-
-
 ## prompt= adds a ready-made prompt an admin can copy into their AI agent.
 # macro panel_fields(name, fields, help, prompt=None, mark=None)
   <div class="panel panel-default">
