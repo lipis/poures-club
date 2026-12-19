@@ -904,8 +904,14 @@ class AppTest(unittest.TestCase):
     self.assertFalse(alice.founder)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('account-card-tags', page)
-    # Not shown anywhere public yet.
-    self.assertNotIn('account-card-tags', self.client.get('/alice/').get_data(as_text=True))
+    # And on their public page.
+    public = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('player-tags', public)
+    self.assertIn('Σκάκι', public)
+    # Each tag links to its club: its own page, or the clubs on History.
+    self.assertIn('href="/history/chess/"', public)
+    self.assertIn('href="/history/#tennis"', public)
+    self.assertIn('href="/history/#clubs"', public)
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -931,6 +937,28 @@ class AppTest(unittest.TestCase):
     import importlib
     importlib.import_module('control.admin').tag_founders(['carol@example.com'])
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+
+  def test_founder_page(self):
+    dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True)
+    dan.put()
+    page = self.client.get('/dan/').get_data(as_text=True)
+    self.assertIn('founder-card', page)
+    self.assertIn('%d χρόνια' % (date.today().year - 2002), page)
+    self.assertNotIn('class="club-tour"', page)
+    self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
+    # A member who never played isn't "retired", even with the starting Elo.
+    dan.elo = 1500.0
+    dan.put()
+    self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
+
+  def test_unverified_founder_email_is_not_enough(self):
+    # Bob types a founder's email on his profile: it isn't verified, so no tag.
+    self.bob.email = 'carol.founder@example.com'
+    self.bob.verified = False
+    self.bob.put()
+    import importlib
+    importlib.import_module('control.admin').tag_founders(['carol.founder@example.com'])
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
 
   def test_admin_config_founder_emails(self):

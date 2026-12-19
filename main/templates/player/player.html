@@ -7,7 +7,7 @@
   <div class="page-header">
     <h1>
       {{title}}
-      # if user_db.elo > 0 and 'player' not in user_db.permissions
+      # if user_db.sets_total and 'player' not in user_db.permissions
         <span class="player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
       # endif
     </h1>
@@ -40,6 +40,8 @@
       # if user_db.nickname and user_db.nickname != user_db.name
         <p class="player-nick">{{_('Γνωστός ως')}} <strong>{{user_db.nickname}}</strong></p>
       # endif
+      # set tags_class = 'player-tags'
+      # include 'bit/user_tags.html'
       <div class="player-stat-grid">
         # if user_db.rank and user_db.rank < config.MAX_PLAYERS
           <div class="player-stat stat-rank">
@@ -99,6 +101,18 @@
     </div>
   </section>
 
+  # if user_db.founder
+    <section class="founder-card">
+      <span class="founder-card-art" aria-hidden="true">🥔</span>
+      <div class="founder-card-text">
+        <span class="founder-card-kicker">{{_('{n} χρόνια', n=founder_years)}}</span>
+        <h2>{{_('Ιδρυτής των Πουρών')}}</h2>
+        <p>{{_('Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.')}}</p>
+        <a href="{{url_for('history')}}#founders">{{_('Η ιστορία μας')}} <span class="bi bi-chevron-right"></span></a>
+      </div>
+    </section>
+  # endif
+
   # if badges or my_stats
     <section class="badges-card">
       <h2>{{_('Διακρίσεις')}}</h2>
@@ -155,12 +169,12 @@
     </section>
   # endif
 
-  # if not match_dbs
+  # if not match_dbs and not user_db.founder
     # set is_me = current_user.id == user_db.key.id()
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
-      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2001 και τα ρεκόρ του κλαμπ.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2002 και τα ρεκόρ του κλαμπ.'),
       ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
       ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
       ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),

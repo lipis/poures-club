@@ -66,7 +66,8 @@ class User(model.Base):
     return [club for club in clubs.CLUBS if club[0] in keys]
 
   def is_founder_email(self, emails):
-    return bool(self.email) and self.email.lower() in (emails or [])
+    # Only a verified email counts: anyone can type any email on their profile.
+    return bool(self.email and self.verified) and self.email.lower() in (emails or [])
 
   def has_facebook(self):
     for auth_id in self.auth_ids:

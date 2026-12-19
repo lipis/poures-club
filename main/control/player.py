@@ -116,6 +116,11 @@ def player_achievements(user_db):
 ###############################################################################
 # Profile View
 ###############################################################################
+def founder_years(today):
+  """Poures started at Dec when Warcraft III came out, summer 2002."""
+  return today.year - 2002
+
+
 @app.route('/<username>/')
 def player_profile(username):
   user_db = model.User.get_by('username', username)
@@ -155,6 +160,7 @@ def player_profile(username):
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
+    founder_years=founder_years(date.today()),
     html_class='player-view',
     description=player_description(user_db, match_dbs),
     share_title=player_share_title(user_db),
