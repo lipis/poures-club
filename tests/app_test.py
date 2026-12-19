@@ -787,7 +787,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('/match/', page)
     self.assertIn('/courts/', page)
     self.assertIn('href="/history/#founders"', page)
-    self.assertLess(page.index('/history/#founders'), page.index('href="/old/"'))  # old site stays last
+    self.assertLess(page.index('href="/old/"'), page.index('class="wn-review"'))  # old site comes first
     self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))

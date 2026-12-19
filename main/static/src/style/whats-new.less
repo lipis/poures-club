@@ -134,6 +134,12 @@
     }
   }
 
+  // The old version card sits alone at the top, full width.
+  .wn-list.wn-old {
+    grid-template-columns: ~"minmax(0, 1fr)";
+    margin-bottom: 16px;
+  }
+
   .wn-card {
     display: flex;
     gap: 14px;
