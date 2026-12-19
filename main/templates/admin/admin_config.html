@@ -42,8 +42,37 @@
             <a href="{{url_for('admin_announcement_list')}}"><span class="bi bi-megaphone"></span> Announcements</a>
           </header>
           {{forms.text_field(form.brand_name)}}
+          {{forms.select_field(form.main_club)}}
           {{forms.date_field(form.founded)}}
           {{forms.email_field(form.feedback_email)}}
+        </section>
+
+        <section class="admin-card admin-logo" id="logo">
+          <header><h2><span class="bi bi-fw bi-image"></span> Logo</h2></header>
+          <div class="admin-logo-row">
+            <div class="admin-logo-preview">
+              <img src="{{logo_url('logo', 192)}}" alt="" width="64" height="64">
+              <img class="admin-logo-icon" src="{{logo_url('icon', 180)}}" alt="" width="64" height="64">
+            </div>
+            <div class="admin-logo-form">
+              <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/gif" form="logo-form">
+              <div class="admin-logo-actions">
+                <button type="submit" class="btn btn-default btn-sm" form="logo-form" formnovalidate><span class="bi bi-upload"></span> Upload</button>
+                # if config_db.logo_version
+                  <button type="submit" class="btn btn-link btn-sm" form="logo-form" name="remove" value="1" formnovalidate>Back to the Poures logo</button>
+                # endif
+              </div>
+            </div>
+          </div>
+          <p class="help-block">
+            The header, footer, favicon, app icons, iPhone launch screens, emails and share images all use it.
+            # if config_db.logo_version
+              This is the club's own logo.
+            # else
+              This is the Poures logo; upload the club's own to change it.
+            # endif
+            A square PNG with a transparent background works best. On the app icon a logo with see-through edges sits on teal.
+          </p>
         </section>
 
         <section class="admin-card">
@@ -89,5 +118,8 @@
       </button>
       <a class="btn btn-link" href="{{url_for('admin')}}">Cancel</a>
     </div>
+  </form>
+  <form id="logo-form" method="POST" action="{{url_for('admin_config_logo')}}" enctype="multipart/form-data">
+    {{logo_form().csrf_token}}
   </form>
 # endblock

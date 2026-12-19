@@ -5,25 +5,54 @@ Keys are stored on User.clubs, so never rename one. Names are Greek source
 text with English in i18n.EN, the same as the History page clubs.
 """
 
+import sys
+
 TENNIS = 'tennis'
 CHESS = 'chess'
 AGENTS = 'agents'
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
+# Tennis first, chess second (Lipis, 2026-12-19); the club's main activity
+# (Config.main_club) always moves to the front, see ordered().
 CLUBS = [
   (TENNIS, u'tennis', u'Τένις'),
+  (CHESS, u'chess', u'Σκάκι'),
   ('padel', u'padel', u'Padel'),
   ('beach-volley', u'beach-volley', u'Beach volley'),
   ('3on3', u'3on3', u'3 on 3'),
   ('marathon', u'marathon', u'Μαραθώνιος'),
   ('cycling', u'cycling', u'Ποδήλατο'),
   ('warcraft3', u'warcraft', u'Warcraft III'),
-  (CHESS, u'chess', u'Σκάκι'),
   ('poker', u'poker', u'Πόκερ'),
   (AGENTS, u'agents', u'Agents'),
 ]
 
 KEYS = [key for key, _, _ in CLUBS]
+DEFAULT_MAIN = TENNIS
+
+
+def main():
+  """The club's main activity (Admin > Config), tennis until set otherwise."""
+  # Never import config from here: plain modules (and their tests) use this too.
+  config = sys.modules.get('config')
+  loaded = config is not None and getattr(config, 'CONFIG_DB_LOADED', False)
+  key = getattr(config.CONFIG_DB, 'main_club', None) if loaded else None
+  return key if key in KEYS else DEFAULT_MAIN
+
+
+def main_club():
+  """(key, icon, name) of the main activity."""
+  key = main()
+  return next(club for club in CLUBS if club[0] == key)
+
+
+def ordered(items, main_key=None, key=lambda item: item[0]):
+  """items (club keys or tuples that start with one) in club order, the main
+  activity first. Unknown keys keep their place after the known ones."""
+  main_key = main_key or main()
+  rank = dict((k, i + 1) for i, k in enumerate(KEYS))
+  rank[main_key] = 0
+  return sorted(items, key=lambda item: rank.get(key(item), len(KEYS) + 1))
 
 
 def clean(keys, owns=()):
@@ -44,8 +73,13 @@ def owners(user_dbs):
   return found
 
 
+def all_clubs():
+  """CLUBS with the main activity first."""
+  return ordered(CLUBS)
+
+
 def choices():
-  return [(key, name) for key, _, name in CLUBS]
+  return [(key, name) for key, _, name in all_clubs()]
 
 
 def founder_emails(text):

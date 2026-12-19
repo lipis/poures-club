@@ -14,6 +14,7 @@ import announce
 import auth
 import clubs
 import config
+import i18n
 import integrity
 import match_cache
 import match_split
@@ -177,6 +178,12 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
   )
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
+  main_club = wtforms.SelectField(
+    model.Config.main_club._verbose_name,
+    [wtforms.validators.InputRequired()],
+    choices=[(key, i18n.EN.get(name, name)) for key, _, name in clubs.CLUBS],
+    description='What the club is mainly about. It leads every list of clubs and picks the app store category. The ranking and share images stay tennis.',
+  )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
   recaptcha_private_key = wtforms.StringField(model.Config.recaptcha_private_key._verbose_name, filters=[util.strip_filter])
   recaptcha_public_key = wtforms.StringField(model.Config.recaptcha_public_key._verbose_name, filters=[util.strip_filter])

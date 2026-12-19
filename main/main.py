@@ -6,6 +6,7 @@ from google.appengine.api import wrap_wsgi_app
 import flask
 import markupsafe
 
+import clubs
 import config
 import i18n
 import og_image
@@ -34,6 +35,7 @@ app.jinja_env.globals.update(
   months_short=i18n.months_short,
   splash_devices=og_image.SPLASH_DEVICES,
   is_iterable=util.is_iterable,
+  main_club=clubs.main_club,
   slugify=util.slugify,
   update_query_argument=util.update_query_argument,
 )

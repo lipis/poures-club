@@ -147,13 +147,13 @@ class User(model.Base):
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = self.club_tags_keys()
-    return [club for club in clubs.CLUBS if club[0] in keys]
+    return [club for club in clubs.all_clubs() if club[0] in keys]
 
   @property
   def owned_clubs(self):
     """[(key, icon, name)] of the clubs this member owns."""
     keys = clubs.clean(self.owns)
-    return [club for club in clubs.CLUBS if club[0] in keys]
+    return [club for club in clubs.all_clubs() if club[0] in keys]
 
   @property
   def managed_clubs(self):

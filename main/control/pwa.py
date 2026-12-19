@@ -10,12 +10,14 @@ from datetime import date
 import flask
 
 import auth
+import clubs
 import config
 import i18n
 import model
 import og_image
 
 from main import app
+from .logo import logo_url
 
 _ = i18n.gettext
 
@@ -66,10 +68,23 @@ def png(data, max_age):
   return response
 
 
+# App store categories for the main activity (Admin > Config).
+MIND_GAMES = ('chess', 'poker', 'warcraft3')
+
+
+def categories():
+  main = clubs.main()
+  if main in MIND_GAMES:
+    return ['games', 'sports']
+  if main == clubs.AGENTS:
+    return ['productivity']
+  return ['sports']
+
+
 @app.route('/manifest.json')
 def pwa_manifest():
   version = config.CURRENT_VERSION_ID
-  icon = '/p/img/icon-192.png?%s' % version
+  icon = logo_url('icon', 192)
   manifest = {
     'id': '/',
     'name': brand(),
@@ -83,16 +98,17 @@ def pwa_manifest():
     'orientation': 'portrait',
     'background_color': '#f1f3f5',
     'theme_color': '#ffffff',
-    'categories': ['sports'],
+    'categories': categories(),
     'prefer_related_applications': False,
     'launch_handler': {'client_mode': 'navigate-existing'},
     'icons': [
-      {'src': '/p/img/logo-192.png?%s' % version, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-      {'src': '/p/img/logo-512.png?%s' % version, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-      {'src': '/p/img/icon-192.png?%s' % version, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
-      {'src': '/p/img/icon-512.png?%s' % version, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-      {'src': '/p/img/logo.svg?%s' % version, 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
-    ],
+      {'src': logo_url('logo', 192), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+      {'src': logo_url('logo', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+      {'src': logo_url('icon', 192), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+      {'src': logo_url('icon', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+    ] + ([] if config.CONFIG_DB.logo_version else [
+      {'src': logo_url(), 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
+    ]),
     'shortcuts': [
       {'name': _('Νέος αγώνας'), 'short_name': _('Αγώνας'), 'url': '/submit/?utm_source=app-shortcut',
        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
