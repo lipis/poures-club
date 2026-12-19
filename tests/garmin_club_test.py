@@ -35,7 +35,9 @@ class GarminClubTest(unittest.TestCase):
     data = garmin_club.snapshot({'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]}, today=date(2026, 12, 19))
     self.assertEqual(data['updated'], '2026-12-19')
     self.assertEqual(list(data['people']), ['mcjojos'])
-    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run'}})
+    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run', 'race': False}})
+    race = dict(pr(6, 10736.3), eventType='race')
+    self.assertTrue(garmin_club.snapshot({'x': [race]})['people']['x']['6']['race'])
 
   def test_rankings(self):
     data = garmin_club.snapshot({
@@ -55,8 +57,24 @@ class GarminClubTest(unittest.TestCase):
     cycling = {board['key']: board for board in garmin_club.rankings(garmin_club.CYCLING, members, data)}
     self.assertEqual([row['member'] for row in cycling['climb']['rows']], ['ann'])
     # No public records: not in the ranking, listed as hidden.
+    data['people']['d'] = {}
+    members.append(('e', 'eve'))
     self.assertEqual(garmin_club.hidden(garmin_club.MARATHON, members, data), ['dan'])
     self.assertEqual(garmin_club.hidden(garmin_club.CYCLING, members, data), ['bob', 'cat', 'dan'])
+    # Not pulled yet: waiting, not hidden.
+    self.assertEqual(garmin_club.pending(members, data), ['eve'])
+
+  def test_stats(self):
+    record = {'value': 10736.3, 'distance': 42239.7, 'duration': 10736.3, 'hr': 183}
+    self.assertEqual(garmin_club.stats(6, record), [
+      ('stopwatch', '4:14/km'), ('heart-pulse', '183')])
+    # Farthest: the pace of the whole activity.
+    self.assertEqual(garmin_club.stats(7, {'value': 84442, 'distance': 84442, 'duration': 30000})[0], ('stopwatch', '5:55/km'))
+    # Cycling: speed.
+    self.assertEqual(garmin_club.stats(11, {'value': 4720})[0], ('speedometer2', '30.5 km/h'))
+    self.assertEqual(garmin_club.stats(9, {'value': 609}), [])
+    data = garmin_club.snapshot({'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]})
+    self.assertEqual(data['people']['x']['6']['hr'], 183.0)
 
   def test_ids(self):
     self.assertEqual(garmin_club.ids([('B', 1), ('a', 2), ('', 3), ('b', 4)]), ['a', 'b'])

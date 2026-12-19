@@ -1262,6 +1262,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
     self.assertEqual(self.client.get('/history/garmin/ids.json').get_json(), ['mcjojos'])
+    # Someone not pulled yet is waiting, not hidden.
+    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
+    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    self.assertIn('Περιμένουν το επόμενο τράβηγμα', page)
+    self.assertNotIn('Κρυφά ρεκόρ', page)
     # Cycling has no public record of theirs: hidden, not ranked.
     self.client.post('/profile/', data=dict(data, clubs=['marathon', 'cycling'], garmin='MCJojos'))
     page = self.client.get('/history/cycling/').get_data(as_text=True)
@@ -1454,6 +1459,26 @@ class AppTest(unittest.TestCase):
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
+
+  def test_admin_edit_from_player_page_goes_back_there(self):
+    self.assertNotIn('/admin/user/', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertNotIn('/admin/user/', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.admin)
+    url = '/admin/user/%d/update/?back=player' % self.bob.key.id()
+    self.assertIn(url, self.client.get('/bob/').get_data(as_text=True))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('name="back" value="player"', page)
+    self.assertIn('href="/bob/">Cancel', page)
+    data = {
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bobby', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'clubs': ['tennis'], 'back': 'player',
+    }
+    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data=data)
+    self.assertTrue(response.headers['Location'].endswith('/bobby/'))
+    del data['back']
+    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data=data)
+    self.assertTrue(response.headers['Location'].endswith('/admin/user/'))
 
   def test_admin_sets_wc3_race_only_with_warcraft(self):
     self.login(self.admin)
