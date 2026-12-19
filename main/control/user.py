@@ -88,6 +88,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
+  prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
     description='Tennis is added for everyone on the ranking.',
@@ -179,6 +180,9 @@ def user_update(user_id=0):
         user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
         user_db.rank = config.MAX_PLAYERS ** 2
       user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
+      if user_db.founder or (is_player and not was_player):
+        # Founders and new players on the ranking are in for good.
+        user_db.prospect = False
       user_db.country = countries.clean(user_db.country)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
