@@ -53,6 +53,9 @@ class User(model.Base):
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
+  # chess.com username of a chess club member, as they typed it; matched in
+  # lower case with the games on /history/chess/ (chess_club.py).
+  chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')
@@ -165,6 +168,15 @@ class User(model.Base):
       return cls.get_by('username', username) is None
     user_keys, _ = util.get_keys(cls.query(), username=username, limit=2)
     return not user_keys or self_key in user_keys and not user_keys[1:]
+
+  @classmethod
+  def is_chess_available(cls, username, self_key=None):
+    """No other chess club member has put this chess.com username (any case)."""
+    username = username.lower()
+    return not any(
+      db.key != self_key and (db.chess or '').lower() == username
+      for db in cls.query(cls.clubs == clubs.CHESS)
+    )
 
   @classmethod
   def is_email_available(cls, email, self_key=None):

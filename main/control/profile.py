@@ -54,6 +54,11 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
   )
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
+  chess = wtforms.StringField(
+    model.User.chess._verbose_name,
+    [wtforms.validators.Optional()], filters=[util.chess_filter],
+    description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
+  )
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
   email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
@@ -71,6 +76,10 @@ def profile():
       form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append(i18n.gettext('Έλεγξε την ημερομηνία.'))
+    if form.chess.data and not util.is_valid_chess(form.chess.data):
+      form.chess.errors.append(i18n.gettext('Δεν μοιάζει με όνομα του chess.com.'))
+    elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
+      form.chess.errors.append(i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif model.User.is_username_reserved(form.username.data):
@@ -85,6 +94,8 @@ def profile():
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
+      if clubs.CHESS not in user_db.clubs:
+        user_db.chess = ''
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -101,6 +112,7 @@ def profile():
     user_db=user_db,
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
+    chess=clubs.CHESS,
     today=datetime.date.today(),
   )
 

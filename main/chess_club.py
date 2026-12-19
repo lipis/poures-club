@@ -48,9 +48,35 @@ def game_date(game):
     return None
 
 
-def summary(games):
-  """Totals and the head-to-head counts: h2h[a][b] = [wins, draws, losses]."""
-  names = [username.lower() for username, _ in PLAYERS]
+def handles(members=()):
+  """[(handle, name, member)] of everyone in the chess club: the PLAYERS list
+  plus members who put their chess.com username on their profile. A member
+  whose username is on PLAYERS is matched to it (name stays the PLAYERS one);
+  members are anything with .chess and .nickname (model.User)."""
+  by_name = {}
+  for member in members:
+    username = (getattr(member, 'chess', '') or '').strip()
+    if username and username.lower() not in by_name:
+      by_name[username.lower()] = member
+  result = []
+  for handle, name in PLAYERS:
+    result.append((handle, name, by_name.pop(handle.lower(), None)))
+  for username, member in sorted(by_name.items()):
+    result.append((member.chess.strip(), None, member))
+  return result
+
+
+def usernames(members=()):
+  """Lower-case chess.com usernames to download games for."""
+  return sorted(set(handle.lower() for handle, _, _ in handles(members)))
+
+
+def summary(games, names=None):
+  """Totals and the head-to-head counts: h2h[a][b] = [wins, draws, losses].
+
+  names are the lower-case usernames to count (PLAYERS by default).
+  """
+  names = names or [username.lower() for username, _ in PLAYERS]
   h2h = {a: {b: [0, 0, 0] for b in names if b != a} for a in names}
   dates = []
   count = 0
@@ -82,32 +108,45 @@ def summary(games):
   }
 
 
-_summary = None
+_games = None
+_summaries = {}
 
 
-def load():
-  global _summary
-  if _summary is None:
+def load(names=None):
+  """The summary of the repo PGN, parsed once per instance."""
+  global _games
+  if _games is None:
     with open(PGN_PATH, encoding='utf-8') as pgn:
-      _summary = summary(parse(pgn.read()))
-  return _summary
+      _games = parse(pgn.read())
+  key = tuple(sorted(names or [username.lower() for username, _ in PLAYERS]))
+  if key not in _summaries:
+    _summaries[key] = summary(_games, list(key))
+  return _summaries[key]
 
 
-def table(stats=None):
+def table(stats=None, players=None):
   """Rows for the head-to-head table, best score first.
 
-  Each row: username, name, cells (one per column, None on the diagonal),
-  total (wins, draws, losses) and the score in percent (a draw is half).
+  players is handles() (PLAYERS by default); anyone without a game yet is
+  left out. Each row: username, handle, name (None for a member who is not on
+  PLAYERS: show their nickname), member, cells (one per column, None on the
+  diagonal), total (wins, draws, losses) and the score in percent (a draw is
+  half).
   """
-  h2h = (stats or load())['h2h']
+  players = players or handles()
+  h2h = (stats or load([handle.lower() for handle, _, _ in players]))['h2h']
   rows = []
-  for handle, name in PLAYERS:
+  for handle, name, member in players:
     username = handle.lower()
+    if username not in h2h:
+      continue
     results = h2h[username].values()
     total = tuple(sum(r[i] for r in results) for i in range(3))
     games = sum(total)
+    if not games:
+      continue
     score = 100.0 * (total[0] + total[1] / 2.0) / games if games else 0
-    rows.append({'username': username, 'handle': handle, 'name': name, 'total': total, 'score': score})
+    rows.append({'username': username, 'handle': handle, 'name': name, 'member': member, 'total': total, 'score': score})
   rows.sort(key=lambda r: -r['score'])
   order = [r['username'] for r in rows]
   for row in rows:

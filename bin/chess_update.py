@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Refresh main/chess/games.pgn: every finished chess.com game between Poures.
 
-Downloads the monthly archives of every player in main/chess_club.py from the
-chess.com public API and keeps the games where both players are Poures, oldest
-first. Run it from time to time and commit the PGN:
+Downloads the monthly archives of every player in main/chess_club.py, plus
+every member who put a chess.com username on their profile (the list at
+https://poures.club/history/chess/usernames.json), from the chess.com public
+API and keeps the games where both players are Poures, oldest first. Run it
+from time to time and commit the PGN:
 
   python3 bin/chess_update.py
+
+If the site can't be reached, pass the members' usernames yourself:
+
+  python3 bin/chess_update.py newname othername
 """
 
 import json
@@ -20,6 +26,7 @@ import chess_club  # noqa: E402
 
 API = 'https://api.chess.com/pub/player/%s/games/archives'
 HEADERS = {'User-Agent': 'poures.club chess update'}
+MEMBERS = 'https://poures.club/history/chess/usernames.json'
 
 
 def get(url):
@@ -34,8 +41,19 @@ def get(url):
       time.sleep(2 * (attempt + 1))
 
 
-def main():
+def members():
+  """Usernames members put on their profile, or none if the site is out of reach."""
+  try:
+    return get(MEMBERS)
+  except Exception as error:
+    print('no member list from', MEMBERS, error)
+    return []
+
+
+def main(extra=()):
   players = {username.lower() for username, _ in chess_club.PLAYERS}
+  players.update(name.lower() for name in members())
+  players.update(name.lower().lstrip('@') for name in extra)
   games = {}
   for username in sorted(players):
     archives = get(API % username)['archives']
@@ -54,4 +72,4 @@ def main():
 
 
 if __name__ == '__main__':
-  main()
+  main(sys.argv[1:])

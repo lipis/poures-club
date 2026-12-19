@@ -61,6 +61,24 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(lipis['total'], (0, 1, 1))
     self.assertEqual(lipis['score'], 25)
 
+  def test_members_match_players_and_add_new_ones(self):
+    class Member(object):
+      def __init__(self, nickname, chess):
+        self.nickname, self.chess = nickname, chess
+    kostas, nikos = Member('Kostas', 'TROOPER8'), Member('Nikos', 'stranger')
+    players = chess_club.handles([kostas, nikos, Member('Copy', 'trooper8')])
+    self.assertEqual(players[2], ('trooper8', u'Κώστας', kostas))
+    self.assertEqual(players[-1], ('stranger', None, nikos))
+    self.assertIn('stranger', chess_club.usernames([nikos]))
+    names = [handle.lower() for handle, _, _ in players]
+    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names), players)
+    stranger = [r for r in rows if r['username'] == 'stranger'][0]
+    self.assertEqual((stranger['member'], stranger['total']), (nikos, (0, 0, 1)))
+    trooper = [r for r in rows if r['username'] == 'trooper8'][0]
+    self.assertIs(trooper['member'], kostas)
+    # Without games, no row.
+    self.assertNotIn('chris-top', [r['username'] for r in chess_club.table(chess_club.summary([]), players)])
+
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load()
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())
