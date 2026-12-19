@@ -366,7 +366,7 @@ EN = {
   'Ιδρυτής': 'Founder',
   'Ιδρυτής των Πουρών': 'Poures founder',
   '{n} χρόνια': '{n} years',
-  'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, τη μέρα που κυκλοφόρησε το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, on the day Warcraft III came out. The whole crew was there, for a couple of days straight.',
+  'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, τη μέρα που κυκλοφόρησε το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, on the day Warcraft III came out.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
