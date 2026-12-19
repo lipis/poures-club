@@ -68,13 +68,13 @@
           # for icon, name, detail, url in clubs
             # if url
               <a class="club active" href="{{url}}">
-                <span class="club-icon">{{icon}}</span>
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
                 <span class="club-detail">{{_(detail)}}</span>
               </a>
             # else
               <div class="club pending">
-                <span class="club-icon">{{icon}}</span>
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
                 <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
               </div>
