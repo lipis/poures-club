@@ -9,6 +9,7 @@ from google.appengine.ext import ndb
 
 import auth
 import challenges
+import chess_club
 import config
 import i18n
 import match_cache
@@ -154,6 +155,8 @@ def rules():
     description=i18n.gettext(u'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name),
     player_dbs=player_dbs,
     elo_examples=elo_examples,
+    chess_start=chess_club.ELO_START,
+    chess_k=chess_club.ELO_K,
   )
 
 
