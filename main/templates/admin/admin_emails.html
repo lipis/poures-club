@@ -1,0 +1,90 @@
+# extends 'admin/admin_base.html'
+
+# block admin_header
+  <p class="text-muted">
+    Every email the site sends, rendered with real club data the way Gmail shows it. Nothing is sent or saved.
+  </p>
+  <div class="mail-switches">
+    <div class="btn-group btn-group-sm">
+      # for code, name in [('el', 'Ελληνικά'), ('en', 'English')]
+        <a class="btn btn-{{'primary' if lang == code else 'default'}}" href="{{url_for('admin_emails', lang=code, device=device)}}">{{name}}</a>
+      # endfor
+    </div>
+    <div class="btn-group btn-group-sm">
+      # for code, icon, name in [('desktop', 'laptop', 'Desktop'), ('phone', 'phone', 'Phone')]
+        <a class="btn btn-{{'primary' if device == code else 'default'}}" href="{{url_for('admin_emails', lang=lang, device=code)}}"><span class="bi bi-{{icon}}"></span> {{name}}</a>
+      # endfor
+    </div>
+  </div>
+  <nav class="mail-index">
+    # for preview in previews
+      <a href="#mail-{{preview.key}}">{{preview.title}}</a>
+    # endfor
+  </nav>
+# endblock
+
+# block admin_content
+  # set sender_name = sender.split(' <')[0]
+  # set sender_address = sender.split(' <')[1].rstrip('>') if ' <' in sender else sender
+  # for preview in previews
+    <section class="mail-preview" id="mail-{{preview.key}}">
+      <header class="mail-preview-head">
+        <h2>{{preview.title}}</h2>
+        <small class="text-muted">{{preview.when}}{% if preview.note %} &middot; {{preview.note}}{% endif %}</small>
+      </header>
+      <div class="gmail gmail-{{device}}">
+        <div class="gmail-subject">
+          {{preview.subject}}
+          <span class="gmail-label">Inbox</span>
+        </div>
+        <div class="gmail-from">
+          <span class="gmail-avatar">{{sender_name[:1]}}</span>
+          <div class="gmail-who">
+            <div><strong>{{sender_name}}</strong> <span class="gmail-address">&lt;{{sender_address}}&gt;</span></div>
+            <div class="gmail-to">to {{preview.to}}</div>
+          </div>
+          <span class="gmail-time">09:00</span>
+        </div>
+        # if preview.html
+          <iframe class="gmail-body" title="{{preview.title}}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                  srcdoc="{{preview.html.replace('<head>', '<head><base target="_blank">', 1)}}" scrolling="no"></iframe>
+          <details class="gmail-text">
+            <summary>Plain-text version</summary>
+            <pre>{{preview.text}}</pre>
+          </details>
+        # else
+          <pre class="gmail-plain">{{preview.text}}</pre>
+        # endif
+      </div>
+    </section>
+  # endfor
+# endblock
+
+# block scripts
+<script>
+(function () {
+  // Fit each email's frame to its content, like Gmail does.
+  function fit(frame) {
+    try {
+      var doc = frame.contentDocument;
+      if (doc && doc.documentElement) {
+        frame.style.height = doc.documentElement.scrollHeight + 'px';
+      }
+    } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.gmail-body'), function (frame) {
+    frame.addEventListener('load', function () {
+      fit(frame);
+      Array.prototype.forEach.call(frame.contentDocument.images, function (img) {
+        img.addEventListener('load', function () { fit(frame); });
+        img.addEventListener('error', function () { fit(frame); });
+      });
+    });
+    fit(frame);
+  });
+  window.addEventListener('resize', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.gmail-body'), fit);
+  });
+})();
+</script>
+# endblock

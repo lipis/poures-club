@@ -56,11 +56,16 @@ def wants(user_db, kind):
   return user_db.email_weekly is not False
 
 
+# Admin > Emails renders every email in a chosen language (preview()).
+_preview_lang = None
+
+
 def render(user_db, kind, template, **context):
   """(html, text) of mail/<template>.html and .txt in the member's language."""
   from main import app
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
-    flask.g.lang = user_db.lang if user_db.lang in i18n.LANGUAGES else i18n.DEFAULT
+    lang = _preview_lang or user_db.lang
+    flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
     context.update(
       user_db=user_db,
       brand=config.CONFIG_DB.brand_name,
@@ -100,48 +105,54 @@ def match_logged(match_key):
   if not match_db:
     return  # deleted in the meantime
   logger_db = match_db.user_key.get()
-  players = [
-    (match_db.player1_key, match_db.player2_key, match_db.elo1, match_db.elo1_diff),
-    (match_db.player2_key, match_db.player1_key, match_db.elo2, match_db.elo2_diff),
-  ]
   if match_db.user_key not in (match_db.player1_key, match_db.player2_key):
     return  # an admin logged it for others: no emails for admin work
-  for me_key, opponent_key, elo, elo_diff in players:
+  for me_key, opponent_key in ((match_db.player1_key, match_db.player2_key), (match_db.player2_key, match_db.player1_key)):
     if me_key == match_db.user_key:
       continue  # they logged it themselves
     user_db, opponent_db = ndb.get_multi([me_key, opponent_key])
     if not wants(user_db, 'match'):
       continue
-    won = (me_key == match_db.player1_key) == (match_db.player1_sets > match_db.player2_sets)
-    draw = match_db.player1_sets == match_db.player2_sets
-    my_sets = match_db.player1_sets if me_key == match_db.player1_key else match_db.player2_sets
-    their_sets = match_db.player2_sets if me_key == match_db.player1_key else match_db.player1_sets
-    edit_until = match_db.date + timedelta(max(config.CONFIG_DB.edit_days, 1) - 1)
-    rated = bool(elo or elo_diff)
-
-    def subject():
-      return i18n.gettext(
-        u'{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
-        logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
-        me=user_db.nickname, opponent=opponent_db.nickname, a=my_sets, b=their_sets,
-      )
-
-    subject, html, text = render(
-      user_db, 'match', 'match_logged',
-      subject=subject,
-      match_db=match_db,
-      logger_db=logger_db,
-      opponent_db=opponent_db,
-      result='draw' if draw else ('win' if won else 'loss'),
-      my_sets=my_sets,
-      their_sets=their_sets,
-      rated=rated,
-      elo_before=elo,
-      elo_diff=elo_diff,
-      can_fix=config.CONFIG_DB.edit_days > 0 and edit_until >= date.today(),
-      edit_until=edit_until,
-    )
+    subject, html, text = match_logged_email(match_db, logger_db, user_db, opponent_db)
     send(user_db, subject, html, text)
+
+
+def match_logged_email(match_db, logger_db, user_db, opponent_db):
+  """(subject, html, text) of the match-logged email to user_db."""
+  me_key = user_db.key
+  if me_key == match_db.player1_key:
+    elo, elo_diff = match_db.elo1, match_db.elo1_diff
+  else:
+    elo, elo_diff = match_db.elo2, match_db.elo2_diff
+  won = (me_key == match_db.player1_key) == (match_db.player1_sets > match_db.player2_sets)
+  draw = match_db.player1_sets == match_db.player2_sets
+  my_sets = match_db.player1_sets if me_key == match_db.player1_key else match_db.player2_sets
+  their_sets = match_db.player2_sets if me_key == match_db.player1_key else match_db.player1_sets
+  edit_until = match_db.date + timedelta(max(config.CONFIG_DB.edit_days, 1) - 1)
+  rated = bool(elo or elo_diff)
+
+  def subject():
+    return i18n.gettext(
+      u'{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
+      logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
+      me=user_db.nickname, opponent=opponent_db.nickname, a=my_sets, b=their_sets,
+    )
+
+  return render(
+    user_db, 'match', 'match_logged',
+    subject=subject,
+    match_db=match_db,
+    logger_db=logger_db,
+    opponent_db=opponent_db,
+    result='draw' if draw else ('win' if won else 'loss'),
+    my_sets=my_sets,
+    their_sets=their_sets,
+    rated=rated,
+    elo_before=elo,
+    elo_diff=elo_diff,
+    can_fix=config.CONFIG_DB.edit_days > 0 and edit_until >= date.today(),
+    edit_until=edit_until,
+  )
 
 
 ###############################################################################
@@ -200,6 +211,13 @@ def weekly(user_key, start, end):
   user_db = user_key.get()
   if not is_quiet(user_db, start) or not wants(user_db, 'weekly'):
     return
+  subject, html, text = weekly_email(user_db, start, end)
+  send(user_db, subject, html, text)
+
+
+def weekly_email(user_db, start, end):
+  """(subject, html, text) of the two-week ranking email to user_db."""
+  user_key = user_db.key
   import importlib
   welcome = importlib.import_module('control.welcome')
   ranked_dbs = model.User.query(ndb.AND(
@@ -223,7 +241,7 @@ def weekly(user_key, start, end):
       u'Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
     )
 
-  subject, html, text = render(
+  return render(
     user_db, 'weekly', 'weekly',
     subject=subject,
     start=start,
@@ -237,7 +255,6 @@ def weekly(user_key, start, end):
     my_count=len(my_dbs),
     my_week=my_week,
   )
-  send(user_db, subject, html, text)
 
 
 ###############################################################################
@@ -265,6 +282,14 @@ def challenge(challenge_key):
     user_db, other_db = challenger_db, challenged_db
   if not wants(user_db, 'challenge'):
     return
+  subject, html, text = challenge_email(challenge_db, user_db, other_db)
+  send(user_db, subject, html, text)
+
+
+def challenge_email(challenge_db, user_db, other_db):
+  """(subject, html, text) of a challenge email: the challenged player
+  while it's open, the challenger once it's answered."""
+  import challenges
   together = [m for m in match_cache.player_matches(user_db.key) if other_db.key in (m.player1_key, m.player2_key)]
   emoji, reason_text = challenges.reason(challenge_db.reason)
 
@@ -276,7 +301,7 @@ def challenge(challenge_key):
     return i18n.gettext(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji,
                         reason=i18n.gettext(reason_text))
 
-  subject, html, text = render(
+  return render(
     user_db, 'challenge', 'challenge',
     subject=subject,
     challenge_db=challenge_db,
@@ -287,7 +312,6 @@ def challenge(challenge_key):
     reason_text=reason_text,
     expires=challenges.expires(challenge_db),
   )
-  send(user_db, subject, html, text)
 
 
 ###############################################################################
@@ -323,15 +347,20 @@ def queue_birthdays(today=None):
 
 def send_birthdays(found):
   ensure_config()
+  found = [(day, key.get()) for day, key in found]
+  subject, body = birthdays_text([(day, db) for day, db in found if db])
+  if body:
+    task.send_mail_notification(subject, body)
+
+
+def birthdays_text(found):
+  """(subject, body) of the admins' birthday email for [(day, user_db)]."""
   lines = []
-  for day, user_key in found:
-    user_db = user_key.get()
-    if not user_db:
-      continue
+  for day, user_db in found:
     age = day.year - user_db.birthday.year
     lines.append('- %s: %s (%s), turns %d' % (day.strftime('%a %d %b'), user_db.name, user_db.nickname, age))
   if not lines:
-    return
+    return None, None
   body = '\n'.join([
     'Birthdays next week. Time to arrange a few birthday sets!',
     '',
@@ -339,20 +368,23 @@ def send_birthdays(found):
     '',
     'Private: only admins get this email. Birthdays are on %s/admin/' % config.CANONICAL_ROOT,
   ])
-  subject = 'Birthdays next week: %s' % ', '.join(
-    key.get().nickname for _, key in found if key.get())
-  task.send_mail_notification(subject, body)
+  subject = 'Birthdays next week: %s' % ', '.join(user_db.nickname for _, user_db in found)
+  return subject, body
 
 
 ###############################################################################
 # Confirm your email (sent on request, so not gated by wants())
 ###############################################################################
-def send_verify(user_db):
-  """The link that confirms the member's email, in their language."""
-  subject, html, text = render(
+def verify_email(user_db):
+  return render(
     user_db, None, 'verify',
     subject=lambda: i18n.gettext(u'Επιβεβαίωσε το email σου'),
   )
+
+
+def send_verify(user_db):
+  """The link that confirms the member's email, in their language."""
+  subject, html, text = verify_email(user_db)
   task.send_mail_notification(
     subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
     brand_prefix=False, html=html,

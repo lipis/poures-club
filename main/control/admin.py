@@ -207,6 +207,26 @@ def admin_config():
   )
 
 
+@app.route('/admin/emails/')
+@auth.admin_required
+def admin_emails():
+  """Every email the site sends, as it would look in Gmail, with real data."""
+  import i18n
+  import mail_preview
+  lang = flask.request.args.get('lang')
+  lang = lang if lang in i18n.LANGUAGES else 'el'
+  device = 'phone' if flask.request.args.get('device') == 'phone' else 'desktop'
+  return flask.render_template(
+    'admin/admin_emails.html',
+    title='Emails',
+    html_class='admin-emails',
+    previews=mail_preview.previews(auth.current_user_db(), lang),
+    lang=lang,
+    device=device,
+    sender=task.mail_sender(),
+  )
+
+
 @app.route('/admin/mail/test/', methods=['POST'])
 @auth.admin_required
 def admin_mail_test():
@@ -215,12 +235,7 @@ def admin_mail_test():
   if not config.CONFIG_DB.feedback_email:
     flask.flash('Set the feedback email first.', category='danger')
     return flask.redirect(flask.url_for('admin_config'))
-  task.send_mail_notification(
-    'Test email',
-    'This is a test email from %s.\n\nIf you got it, emails work.\n\n%s' % (
-      config.CONFIG_DB.brand_name, flask.url_for('admin_config', _external=True),
-    ),
-  )
+  task.send_mail_notification('Test email', task.test_body())
   flask.flash('Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success')
   return flask.redirect(flask.url_for('admin_config'))
 

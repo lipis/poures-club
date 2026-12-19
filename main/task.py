@@ -75,14 +75,23 @@ def send_mail(sender, to, subject, body, **kwargs):
 def new_user_notification(user_db):
   if not config.CONFIG_DB.notify_on_new_user:
     return
-  body = 'name: %s\nusername: %s\nemail: %s\n%s\n%s' % (
+  send_mail_notification('New user: %s' % user_db.name, new_user_body(user_db))
+
+
+def new_user_body(user_db):
+  return 'name: %s\nusername: %s\nemail: %s\n%s\n%s' % (
     user_db.name,
     user_db.username,
     user_db.email,
     ''.join([': '.join(('%s\n' % a).split('_')) for a in user_db.auth_ids]),
     flask.url_for('user_update', user_id=user_db.key.id(), _external=True),
   )
-  send_mail_notification('New user: %s' % user_db.name, body)
+
+
+def test_body():
+  return 'This is a test email from %s.\n\nIf you got it, emails work.\n\n%s' % (
+    config.CONFIG_DB.brand_name, flask.url_for('admin_config', _external=True),
+  )
 
 
 ###############################################################################
