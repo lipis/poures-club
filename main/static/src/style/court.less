@@ -53,56 +53,140 @@
     color: @oc-teal-9;
   }
 
+  // Filters: one segmented tray per question (surface, cost). The picked
+  // option is a white tile in the tray; each option shows how many courts
+  // it would leave, with the other tray kept.
   .courts-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    margin: -4px 0 18px;
+    gap: 10px;
+    margin: -4px 0 20px;
   }
-  .courts-filter-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .courts-seg {
+    display: inline-flex;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    overflow-x: auto;
+    border-radius: 11px;
+    background: fade(@oc-gray-9, 6%);
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
   .courts-filter {
-    padding: 7px 14px;
-    border: 1px solid @oc-gray-4;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 0;
     border-radius: 8px;
-    background: @oc-white;
-    color: @oc-gray-9;
+    background: transparent;
+    color: @oc-gray-7;
     font-size: 14px;
     font-weight: 600;
     line-height: 1.2;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
     &:hover {
-      background: @oc-gray-1;
+      color: @oc-gray-9;
+      background: fade(@oc-white, 50%);
+    }
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      box-shadow: 0 0 0 3px fade(@oc-teal-5, 35%);
     }
     &.active,
     &.active:hover {
-      border-color: @oc-gray-9;
-      background: @oc-gray-9;
-      color: @oc-white;
+      background: @oc-white;
+      color: @oc-gray-9;
+      box-shadow: 0 1px 2px fade(@oc-gray-9, 10%), 0 1px 3px fade(@oc-gray-9, 8%);
     }
-    &.hard.active {
-      border-color: @oc-blue-7;
-      background: @oc-blue-7;
+    &.empty {
+      color: @oc-gray-5;
     }
-    &.clay.active {
-      border-color: @oc-orange-7;
-      background: @oc-orange-7;
+    .bi {
+      font-size: 13px;
     }
-    &.grass.active {
-      border-color: @oc-green-7;
-      background: @oc-green-7;
+    &.fee-free .bi {
+      color: @oc-teal-7;
     }
-    &.fee-free.active {
-      border-color: @oc-teal-7;
-      background: @oc-teal-7;
+    &.fee-paid .bi {
+      color: @oc-gray-6;
     }
   }
+  .courts-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: @oc-gray-5;
+  }
+  .courts-filter-n {
+    min-width: 20px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: fade(@oc-gray-9, 6%);
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .courts-filter.active .courts-filter-n {
+    background: @oc-gray-9;
+    color: @oc-white;
+  }
+  .courts-filter.hard {
+    .courts-swatch { background: @oc-blue-6; }
+    &.active .courts-filter-n { background: @oc-blue-7; }
+  }
+  .courts-filter.clay {
+    .courts-swatch { background: @oc-orange-6; }
+    &.active .courts-filter-n { background: @oc-orange-7; }
+  }
+  .courts-filter.grass {
+    .courts-swatch { background: @oc-green-6; }
+    &.active .courts-filter-n { background: @oc-green-7; }
+  }
+  .courts-filter.fee-free.active .courts-filter-n {
+    background: @oc-teal-7;
+  }
   .courts-none {
-    padding: 24px 0;
+    padding: 28px 0;
     color: @oc-gray-6;
     text-align: center;
+    p {
+      margin: 0 0 12px;
+    }
+    .btn {
+      border-radius: 10px;
+      font-weight: 600;
+    }
+  }
+
+  // Phones: each tray is a full-width row, so four surfaces fit at 320px.
+  @media (max-width: @screen-xs-max) {
+    .courts-filters {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .courts-seg {
+      display: flex;
+    }
+    .courts-filter {
+      flex: 1 1 auto;
+      gap: 5px;
+      padding: 9px 6px;
+      font-size: 13px;
+    }
+    // The page lead already says how many courts are showing.
+    .courts-filter-n {
+      display: none;
+    }
   }
 
   .courts-grid {

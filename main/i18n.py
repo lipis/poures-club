@@ -154,6 +154,8 @@ EN = {
   'Σκληρό': 'Hard',
   'Γρασίδι': 'Grass',
   'Κανένα γήπεδο με αυτά τα φίλτρα.': 'No courts match these filters.',
+  'Καθαρισμός φίλτρων': 'Clear filters',
+  'Κόστος': 'Cost',
   'Επί πληρωμή': 'Paid',
   'Δωρεάν': 'Free',
   'Δεν ξέρω': "Don't know",
