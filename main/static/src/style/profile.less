@@ -408,6 +408,108 @@
 }
 
 
+// Phone notifications (site/push.js sets data-state: ios, denied, off, on; .busy).
+.account-push {
+  legend {
+    margin-bottom: 8px;
+    border: 0;
+    font-size: inherit;
+  }
+  .push-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid @oc-gray-3;
+    border-radius: 12px;
+    background: @oc-gray-0;
+  }
+  .push-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: @oc-gray-6;
+    background: @oc-gray-2;
+  }
+  .push-text {
+    flex: 1;
+    min-width: 0;
+    b {
+      font-weight: 600;
+    }
+    small {
+      margin-top: 2px;
+      color: @oc-gray-6;
+      line-height: 1.4;
+    }
+  }
+  @media (max-width: @screen-xs-max) {
+    .push-row {
+      flex-wrap: wrap;
+    }
+    .push-text {
+      flex-basis: calc(~'100% - 52px');
+    }
+    .push-toggle {
+      width: 100%;
+    }
+  }
+  .push-toggle {
+    flex: none;
+    border-radius: 8px;
+    font-weight: 600;
+    color: @oc-white;
+    background: @oc-teal-7;
+    border-color: @oc-teal-7;
+  }
+  .push-on, .push-off, .push-ios, .push-denied, .push-busy, .push-bell-on {
+    display: none;
+  }
+  &[data-state='off'] .push-off,
+  &[data-state='on'] .push-on,
+  &[data-state='ios'] .push-ios,
+  &[data-state='denied'] .push-denied {
+    display: block;
+  }
+  .push-toggle .push-off, .push-toggle .push-on, .push-toggle .push-busy {
+    display: none;
+  }
+  &[data-state='off'] .push-toggle .push-off,
+  &[data-state='on'] .push-toggle .push-on {
+    display: inline;
+  }
+  &.busy .push-toggle {
+    .push-on, .push-off { display: none; }
+    .push-busy { display: inline; }
+  }
+  &[data-state='on'] {
+    .push-row {
+      border-color: fade(@oc-teal-7, 30%);
+      background: fade(@oc-teal-0, 60%);
+    }
+    .push-icon {
+      color: @oc-teal-7;
+      background: fade(@oc-teal-7, 12%);
+    }
+    .push-bell-on { display: inline; }
+    .push-bell-off { display: none; }
+    .push-toggle {
+      color: @oc-gray-7;
+      background: @oc-white;
+      border-color: @oc-gray-4;
+    }
+  }
+  &[data-state='ios'] .push-toggle,
+  &[data-state='denied'] .push-toggle {
+    display: none;
+  }
+}
+
 .account-emails {
   legend {
     margin-bottom: 8px;

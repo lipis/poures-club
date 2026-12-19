@@ -133,7 +133,8 @@ def pwa_manifest():
 
 @app.route('/sw.js')
 def pwa_service_worker():
-  response = flask.make_response(flask.render_template('sw.js', version=config.CURRENT_VERSION_ID))
+  response = flask.make_response(flask.render_template(
+    'sw.js', version=config.CURRENT_VERSION_ID, logo_png=logo_url('icon', 192)))
   response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
   response.headers['Cache-Control'] = 'no-cache'
   response.headers['Service-Worker-Allowed'] = '/'

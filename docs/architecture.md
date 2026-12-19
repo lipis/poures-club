@@ -15,6 +15,7 @@
       i18n.py             Greek/English strings, dates and numbers
       rating.py           Elo maths, no App Engine imports
       task.py             deferred tasks: day-by-day Elo, rank, mail
+      push.py             phone notifications (Web Push) for challenges and matches
       match_cache.py      all matches cached in memory + memcache
       records.py achievements.py h2h_stats.py history.py review.py
       og_image.py og/     share images drawn with Pillow at request time
@@ -67,6 +68,12 @@ every request made pages slow.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.
+- Phone notifications (`push.py`): players turn them on per device on
+  `/profile/` (`site/push.js`, `POST /app/push/`, `model.PushSubscription`);
+  `sw.js` shows them. The VAPID key pair is made on first use and kept in the
+  Config, so there's nothing to set up. Challenges and match-logged messages
+  try the phone first, and the email only goes when no device took it.
+  iPhones get them only from the Home Screen app (iOS 16.4+).
 
 ## The old site
 

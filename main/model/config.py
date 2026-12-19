@@ -50,6 +50,11 @@ class Config(model.Base, model.ConfigAuth):
   # The club's main activity: a key from clubs.CLUBS. It leads every list of
   # clubs. Tennis until further notice (Lipis, 2026-12-19).
   main_club = ndb.StringProperty(default='tennis', verbose_name='Main activity')
+  # Phone notifications (push.py): the club's own VAPID key pair, made on the
+  # first use so nothing has to be set up and none is in git. Private: kept
+  # out of FIELDS.
+  push_public_key = ndb.StringProperty(default='', indexed=False)
+  push_private_key = ndb.StringProperty(default='', indexed=False)
 
   @property
   def elo_recalculate_status(self):

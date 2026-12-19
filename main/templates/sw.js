@@ -51,3 +51,36 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// Phone notifications (push.py): {"title", "body", "url", "tag"} from the server.
+// A newer one with the same tag replaces the old one.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = {title: event.data ? event.data.text() : ''};
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'Poures Club', {
+    body: data.body || '',
+    tag: data.tag || undefined,
+    icon: {{logo_png|tojson}},
+    data: {url: data.url || '/'},
+  }));
+});
+
+// A tap opens the page, in an open window of the site if there is one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({type: 'window', includeUncontrolled: true}).then((windows) => {
+      for (const client of windows) {
+        if (new URL(client.url).origin === self.location.origin && 'navigate' in client) {
+          return client.focus().then(() => client.navigate(url));
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});

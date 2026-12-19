@@ -26,4 +26,5 @@ $(() => {
 
   initImageUpload();
   initPhotoNudge();
+  initPush();
 });
