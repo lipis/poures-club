@@ -6,7 +6,7 @@
   # set is_me = current_user.user_db.key == user_db.key
   <div class="page-header account-page-header">
     <h1>
-      {{utils.back_link('Back to user list', 'user_list', order='-modified')}}
+      {{utils.back_link('Back to user list', 'user_list')}}
       {{title}}
       # if is_me
         <span class="account-pill ok">You</span>
@@ -230,7 +230,7 @@
         </fieldset>
 
         <div class="account-actions">
-          <a class="btn btn-default" href="{{url_for('user_list', order='-modified')}}">Cancel</a>
+          <a class="btn btn-default" href="{{url_for('user_list')}}">Cancel</a>
           <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
             <span class="bi bi-check-lg"></span> {{'Save' if user_db.key else 'Create'}}
           </button>
