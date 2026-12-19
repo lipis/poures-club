@@ -165,6 +165,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/old/submit/').status_code, 405)
     self.assertEqual(self.old_get('/admin/config/').status_code, 404)
     self.assertEqual(self.client.get('/old').status_code, 301)
+    # Each old page links to the same page on the new site.
+    for url in ('/', '/rules/', '/courts/', '/alice/', '/alice/bob/'):
+      self.assertIn('href="%s">\n          Δες αυτή τη σελίδα' % url, self.old_get(url).get_data(as_text=True), url)
+      self.assertEqual(self.client.get(url).status_code, 200, url)
+    self.assertNotIn('Δες αυτή τη σελίδα', self.old_get('/nobody/').get_data(as_text=True))
     self.assertIn('noindex', page)
     # The live site is untouched.
     self.assertNotIn('παλιά έκδοση', self.client.get('/').get_data(as_text=True))
