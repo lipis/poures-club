@@ -244,6 +244,10 @@ class AppTest(unittest.TestCase):
 
   def test_greek_by_default_and_english_on_request(self):
     self.assertIn('Κανόνες', self.client.get('/rules/').get_data(as_text=True))
+    # /progress/ is gone: old links and app shortcuts go to the ranking.
+    progress = self.client.get('/progress/')
+    self.assertEqual(progress.status_code, 301)
+    self.assertTrue(progress.headers['Location'].endswith('/'))
     response = self.client.get('/lang/en/?next=/rules/')
     self.assertEqual(response.status_code, 302)
     self.assertTrue(response.headers['Location'].endswith('/rules/'))

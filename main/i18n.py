@@ -103,7 +103,6 @@ def format_number(value, decimals=0):
 EN = {
   # Navigation and menus
   'Βαθμολογία': 'Ranking',
-  'Εξέλιξη': 'Progress',
   'Γήπεδα': 'Courts',
   'Κανόνες': 'Rules',
   'Είσοδος': 'Sign in',
@@ -202,14 +201,6 @@ EN = {
   'Σερί ματς': 'Streak',
   'Τελ. μάτς': 'Last match',
   '({days} ημέρες πριν)': '({days} days ago)',
-  'Πρόσφατη πορεία': 'Recent form',
-  'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.':
-    "{name}'s Elo next to the players ranked closest to them.",
-  '1 μήνας': '1 month',
-  '3 μήνες': '3 months',
-  '6 μήνες': '6 months',
-  '1 χρόνος': '1 year',
-  '2 χρόνια': '2 years',
   'Όλα': 'All',
   'Αποτελέσματα': 'Results',
   'Αποτέλεσμα': 'Result',
@@ -220,7 +211,6 @@ EN = {
   'Ήττα': 'Loss',
   'Ισοπαλία': 'Draw',
   'Δες': 'View',
-  'Περίοδος': 'Period',
 
   # Achievements
   'Διακρίσεις': 'Achievements',
@@ -260,18 +250,7 @@ EN = {
   '{n}+ νίκες': '{n}+ wins',
   'Ορόσημο': 'Milestone',
 
-  # Progress page
-  'Εξέλιξη Elo': 'Elo progress',
-  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι ή το δάχτυλο πάνω από το γράφημα για λεπτομέρειες.':
-    'Each player\'s rating at the end of every day they played. Hover or drag a finger over the chart for details.',
-  'Πίνακας': 'Table',
   'Παίχτης': 'Player',
-  'Elo τώρα': 'Elo now',
-  'Ψηλότερο': 'Highest',
-  'Χαμηλότερο': 'Lowest',
-  'Μέρες αγώνων': 'Match days',
-  'ανενεργός': 'inactive',
-  'Εξέλιξη Elo ανά παίχτη': 'Elo progress per player',
 
   # Courts
   'Γήπεδο': 'Court',
@@ -671,7 +650,6 @@ EN = {
   '{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.': '{name}, a Poures member on {brand}. Clubs: {clubs}.',
   'Η κάρτα του {name} και τα club του.': 'Card of {name} and their clubs.',
   'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.': 'How {brand} works: matches, sets, Elo and ranking.',
-  'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.': "Every {brand} player's Elo over time.",
   # Match page
   'Μεταξύ τους': 'Between them',
   'Αγώνας {n} από {total}': 'Match {n} of {total}',
@@ -761,7 +739,6 @@ EN = {
   'Ρίξε μια ματιά στο κλαμπ.': 'Have a look around the club.',
   '{name}, μέλος των Πουρών στο {brand}.': '{name}, a Poures member on {brand}.',
   'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.': "Who's on top right now and the latest matches.",
-  'Το Elo όλων μέρα με τη μέρα.': "Everyone's Elo, day by day.",
   'Οι Πουρές από το {year} και τα ρεκόρ του κλαμπ.': 'Poures since {year} and the club records.',
   'Πού παίζουμε, με οδηγίες και κρατήσεις.': 'Where we play, with directions and booking.',
   'Πώς μετράνε οι αγώνες και οι βαθμοί.': 'How matches and points are counted.',

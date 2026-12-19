@@ -1,7 +1,6 @@
 {%- set page = html_class or '' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
-  ('progress', page == 'progress-page', 'Εξέλιξη', 'graph-up'),
   ('history', page in ('history-page', 'records-page'), 'Ιστορία', 'book'),
   ('courts', page.startswith('court'), 'Γήπεδα', 'geo-alt'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
