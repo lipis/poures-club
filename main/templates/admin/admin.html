@@ -219,13 +219,7 @@
         # endif
         <form method="POST" action="{{url_for('admin_founders')}}">
           {{fc.form.csrf_token}}
-          <div class="form-group">
-            <label class="control-label" for="founder-emails">Add founders by email</label>
-            <textarea class="form-control" id="founder-emails" name="emails" rows="3" placeholder="one@example.com&#10;two@example.com"></textarea>
-            <p class="help-block">One per line. Anyone not on the site yet gets a founder account, ready for them. Private: also goes on the founder list in Config.</p>
-          </div>
           <div class="af-buttons">
-            <button class="btn btn-default btn-sm" name="action" value="add"><span class="bi bi-person-plus"></span> Add</button>
             <button class="btn btn-primary btn-sm btn-confirm" name="action" value="send" data-message="Send the welcome email to the founders who haven't had it?">
               <span class="bi bi-envelope-paper"></span> Send the welcome{{' to %d' % fc.to_send|length if fc.to_send}}
             </button>
