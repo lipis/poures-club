@@ -856,12 +856,22 @@ class AppTest(unittest.TestCase):
     return out
 
   def test_check_nudge_asks_for_email_and_clubs(self):
+    # Photo and phone first: no email/clubs card while either is missing.
     self.login(self.alice)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('check-nudge', page)
+    self.assertIn('action="/profile/phone/"', page)
+    self.alice.phone = '+306941234567'
+    self.alice.put()
+    self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
+    for user_db in (self.alice, self.bob):
+      user_db.photo = 1
+      user_db.phone = '+306941234567'
+      user_db.put()
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('check-nudge', page)
     self.assertIn('action="/profile/check/"', page)
     self.assertIn('value="alice@example.com"', page)
-    # One card at a time: the photo/phone card waits.
     self.assertNotIn('action="/profile/phone/"', page)
 
     # A new email and clubs; tennis can't be dropped here; nothing is emailed.
@@ -873,9 +883,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(alice.checked, date.today())
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertNotIn('check-nudge', page)
-    self.assertIn('action="/profile/phone/"', page)
+    self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
 
     # Someone else's email isn't taken.
     self.login(self.bob)
@@ -893,9 +901,6 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
 
   def test_profile_nudge_asks_for_photo_and_whatsapp(self):
-    for user_db in (self.alice,):
-      user_db.checked = date.today()
-      user_db.put()
     self.login(self.alice)
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('profile-nudge', page)
@@ -921,8 +926,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo'])
 
     # Members who aren't on the ranking get the card too.
-    member = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True,
-                             checked=date.today())
+    member = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True)
     member.put()
     self.login(member)
     self.assertIn('profile-nudge', self.client.get('/').get_data(as_text=True))

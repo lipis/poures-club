@@ -155,13 +155,16 @@ class CheckForm(flask_wtf.FlaskForm):
 
 def check_nudge(user_db, today=None):
   """True when the homepage should ask the member to check their email and
-  clubs: never checked, or not for CHECK_DAYS. It shares "Later" with the
-  photo/phone card (User.photo_hidden), and comes first."""
+  clubs: never checked, or not for CHECK_DAYS. Only once the photo and the
+  phone are in (Lipis): the photo/phone card goes first, and they share
+  "Later" (User.photo_hidden)."""
   if not user_db or not user_db.active:
     return False
   today = today or datetime.date.today()
   hidden = user_db.photo_hidden
   if hidden and (today - hidden).days < 7:
+    return False
+  if not user_db.photo or not util.whatsapp_url(user_db.phone):
     return False
   return not user_db.checked or (today - user_db.checked).days >= CHECK_DAYS
 
