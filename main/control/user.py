@@ -94,7 +94,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
-    description='Tennis and the ranking go together: unticking Tennis takes a player off the ranking (matches and Elo stay).',
+    description='Tennis is the ranking: tick it to put them on, untick it to take them off (matches and Elo stay).',
   )
   chess = wtforms.StringField(
     'chess.com username', [wtforms.validators.Optional()], filters=[util.chess_filter],
@@ -195,18 +195,15 @@ def user_update(user_id=0):
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append('This username is already taken.')
     else:
-      was_player = 'player' in user_db.permissions
-      had_tennis = clubs.TENNIS in user_db.club_tags_keys()
+      was_player = user_db.is_player
       form.populate_obj(user_db)
       user_db.owns = clubs.clean(user_db.owns)
-      is_player = 'player' in user_db.permissions
-      dropped_tennis = had_tennis and clubs.TENNIS not in (form.clubs.data or [])
-      if (was_player and not is_player) or (is_player and dropped_tennis):
-        # A player is tied to Tennis (Lipis): untick either and they're off
-        # the ranking, with their matches and Elo kept.
+      user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
+      # Tennis is the ranking: ticking it puts them on, unticking takes them
+      # off (their matches and Elo stay).
+      is_player = user_db.is_player
+      if was_player and not is_player:
         user_db.take_off_ranking()
-        is_player = False
-      user_db.clubs = clubs.clean(user_db.clubs, player=is_player, owns=user_db.owns)
       if user_db.founder or (is_player and not was_player):
         # Founders and new players on the ranking are in for good.
         user_db.prospect = False

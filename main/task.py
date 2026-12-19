@@ -313,7 +313,7 @@ def update_player_elos(final_elos=None):
       for elo_db in model.Elo.query(model.Elo.day_key == last_day_db.key):
         final_elos[elo_db.user_key] = elo_db.elo + elo_db.elo_diff
 
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   changed_dbs = []
   for player_db in player_dbs:
     # A player with no matches left goes back to 0 (no games).
@@ -329,7 +329,7 @@ def task_calculate_rank():
 
 
 def calculate_rank():
-  player_dbs = model.User.query(model.User.permissions == 'player').order(-model.User.elo).fetch()
+  player_dbs = sorted(model.User.players(), key=lambda u: -u.elo)
   rank = 1
   rank_inactive = config.MAX_PLAYERS
   active_day = date.today() - timedelta(config.CONFIG_DB.days)

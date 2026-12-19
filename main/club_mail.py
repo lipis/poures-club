@@ -171,7 +171,7 @@ def queue_weekly(today=None, force=False):
   if not model.Match.query(model.Match.date >= week[0], model.Match.date <= week[1]).get(keys_only=True):
     return 0
   count = 0
-  for user_db in model.User.query(model.User.permissions == 'player'):
+  for user_db in model.User.players():
     if is_quiet(user_db, week[0]) and wants(user_db, 'weekly'):
       deferred.defer(weekly, user_db.key, week[0], week[1])
       count += 1
@@ -220,9 +220,7 @@ def weekly_email(user_db, start, end):
   user_key = user_db.key
   import importlib
   welcome = importlib.import_module('control.welcome')
-  ranked_dbs = model.User.query(ndb.AND(
-    model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS,
-  )).order(model.User.rank).fetch()
+  ranked_dbs = model.User.ranked()
   history = importlib.import_module('control.progress').elo_history()
   moves = welcome.rank_moves(ranked_dbs, history, since=start)
 

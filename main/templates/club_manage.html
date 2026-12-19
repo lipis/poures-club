@@ -49,7 +49,7 @@
           <h1>{{_(name)}}</h1>
           <p>
             # if tennis
-              {{_('Πρόσθεσε ή βγάλε μέλη, βάλε παίχτες στη βαθμολογία ή απόσυρέ τους. Οι αγώνες και τα Elo τους μένουν.')}}
+              {{_('Όποιος είναι στο Τένις είναι στη βαθμολογία. Βάλε ή βγάλε παίχτες: οι αγώνες και τα Elo τους μένουν.')}}
             # else
               {{_('Πρόσθεσε ή βγάλε μέλη από το club.')}}
             # endif
@@ -57,62 +57,40 @@
         </div>
       </header>
 
-      # if tennis
-        <section class="cm-card">
-          <h2>{{_('Θέλουν να παίξουν')}} <span class="cm-count">{{wants|length}}</span></h2>
-          # if wants
-            <ul class="cm-list">
-              # for db in wants
-                # call row(db)
-                  {{welcome(db)}}
-                  {{action(db, 'player', _('Στη βαθμολογία'), 'trophy', 'primary')}}
-                  # if not owner_db or owner_db.key != db.key
-                    {{action(db, 'remove', _('Βγάλε'), 'x-lg')}}
-                  # endif
-                # endcall
-              # endfor
-            </ul>
-          # else
-            <p class="cm-empty">{{_('Κανείς αυτή τη στιγμή.')}}</p>
-          # endif
-        </section>
-        <section class="cm-card">
-          <h2>{{_('Στη βαθμολογία')}} <span class="cm-count">{{players|length}}</span></h2>
+      <section class="cm-card">
+        <h2>{{_('Στη βαθμολογία') if tennis else _('Μέλη')}} <span class="cm-count">{{members|length}}</span></h2>
+        # if members
           <ul class="cm-list">
-            # for db in players
+            # for db in members
               # call row(db)
                 {{welcome(db)}}
-                {{action(db, 'retire', _('Απόσυρση'), 'box-arrow-right')}}
+                # if not owner_db or owner_db.key != db.key
+                  # if tennis
+                    {{action(db, 'remove', _('Εκτός βαθμολογίας'), 'box-arrow-right')}}
+                  # else
+                    {{action(db, 'remove', _('Βγάλε'), 'x-lg')}}
+                  # endif
+                # endif
               # endcall
             # endfor
           </ul>
-        </section>
-      # else
-        <section class="cm-card">
-          <h2>{{_('Μέλη')}} <span class="cm-count">{{others|length}}</span></h2>
-          # if others
-            <ul class="cm-list">
-              # for db in others
-                # call row(db)
-                  # if not owner_db or owner_db.key != db.key
-                    {{action(db, 'remove', _('Βγάλε'), 'x-lg')}}
-                  # endif
-                # endcall
-              # endfor
-            </ul>
-          # else
-            <p class="cm-empty">{{_('Κανείς ακόμα.')}}</p>
-          # endif
-        </section>
-      # endif
+        # else
+          <p class="cm-empty">{{_('Κανείς ακόμα.')}}</p>
+        # endif
+      </section>
 
       <section class="cm-card">
-        <h2>{{_('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
+        <h2>{{_('Πρόσθεσε στη βαθμολογία') if tennis else _('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
         # if outside
           <ul class="cm-list">
             # for db in outside
               # call row(db)
-                {{action(db, 'add', _('Πρόσθεσε'), 'plus-lg')}}
+                {{welcome(db)}}
+                # if tennis
+                  {{action(db, 'add', _('Στη βαθμολογία'), 'trophy', 'primary')}}
+                # else
+                  {{action(db, 'add', _('Πρόσθεσε'), 'plus-lg')}}
+                # endif
               # endcall
             # endfor
           </ul>

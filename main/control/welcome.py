@@ -77,7 +77,7 @@ def welcome():
     if day_info[m.date]['tournament']:
       day_info[m.date]['matches'] += 1
 
-  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
+  player_dbs = model.User.by_rank()
   ranked_player_dbs = []
   for player_db in player_dbs:
     if player_db.elo > 0:
@@ -89,7 +89,7 @@ def welcome():
 
   me_db = None
   user_db = auth.current_user_db()
-  if user_db and user_db.has_permission('player'):
+  if user_db and (user_db.admin or user_db.is_player):
     me_db = user_db
   days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
   my_recent_dbs = importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
@@ -131,7 +131,7 @@ def welcome():
 ###############################################################################
 @app.route('/rules/')
 def rules():
-  player_dbs = model.User.query(ndb.AND(model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS)).order(model.User.rank).fetch()
+  player_dbs = model.User.ranked()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
   k = config.CONFIG_DB.k
   # Points per set for the favourite (higher Elo) at a few rating gaps.
@@ -171,7 +171,7 @@ def robots():
 ###############################################################################
 @app.route('/sitemap.xml')
 def sitemap():
-  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch()
+  player_dbs = model.User.by_rank()
   response = flask.make_response(flask.render_template(
     'sitemap.xml',
     root=site_root(),

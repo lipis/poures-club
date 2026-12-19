@@ -162,11 +162,7 @@ def player_profile(username):
       progress_module.chart_players(), user_db)
 
     badges, my_stats = player_achievements(user_db)
-    ranked_count = model.User.query(ndb.AND(
-      model.User.permissions == 'player',
-      model.User.rank < config.MAX_PLAYERS,
-      model.User.rank > 0,
-    )).count()
+    ranked_count = len([u for u in model.User.ranked() if u.rank > 0])
     streaks = streak_headers(user_db, match_dbs)
     if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
       challenge = importlib.import_module('control.challenge').challenge_state(

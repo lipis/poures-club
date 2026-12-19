@@ -6,7 +6,7 @@
 # endblock
 
 # macro view_chip(label, icon, args)
-  # set on = request.args.get('admin') == args.get('admin') and request.args.get('active') == args.get('active') and request.args.get('verified') == args.get('verified') and request.args.get('permissions') == args.get('permissions')
+  # set on = request.args.get('admin') == args.get('admin') and request.args.get('active') == args.get('active') and request.args.get('verified') == args.get('verified') and request.args.get('clubs') == args.get('clubs')
   <a class="ul-chip {{'is-on' if on}}" href="{{url_for('user_list', order=request.args.get('order', 'name'), **args)}}" rel="nofollow">
     <span class="bi bi-{{icon}}"></span> {{label}}
   </a>
@@ -33,7 +33,7 @@
     </div>
     <nav class="ul-chips" aria-label="Show">
       {{view_chip('Everyone', 'people', {})}}
-      {{view_chip('Players', 'trophy', {'permissions': 'player'})}}
+      {{view_chip('Tennis', 'trophy', {'clubs': 'tennis'})}}
       {{view_chip('Admins', 'shield-lock', {'admin': 'True'})}}
       {{view_chip('Not verified', 'envelope-exclamation', {'verified': 'False'})}}
       {{view_chip('Inactive', 'slash-circle', {'active': 'False'})}}
@@ -61,7 +61,7 @@
     <ul class="ul-list" id="ul-list">
       # for user_db in user_dbs
         # set key = user_db.key.urlsafe().decode()
-        # set ranked = 'player' in user_db.permissions and user_db.rank and user_db.rank < config.MAX_PLAYERS
+        # set ranked = user_db.is_player and user_db.rank and user_db.rank < config.MAX_PLAYERS
         <li class="ul-row {{'is-inactive' if not user_db.active}}" id="{{key}}" data-search="{{[user_db.name, user_db.nickname, user_db.username, user_db.email]|join(' ')|lower}}">
           <label class="ul-check"><input type="checkbox" name="user_db" value="{{key}}" aria-label="Select {{user_db.nickname or user_db.name}}"></label>
           <a class="ul-link" href="{{url_for('user_update', user_id=user_db.key.id())}}">
@@ -106,7 +106,7 @@
             <span class="ul-meta">
               # if ranked
                 <span class="ul-elo"><b>{{user_db.elo|num}}</b> #{{user_db.rank}}</span>
-              # elif 'player' in user_db.permissions
+              # elif user_db.is_player
                 <span class="ul-elo"><b>{{user_db.elo|num}}</b> Elo</span>
               # endif
               <span class="ul-seen" title="Last changed {{user_db.modified.strftime('%Y-%m-%d %H:%M')}}">

@@ -103,9 +103,12 @@ def profile():
       # Only a new address needs confirming (saving the profile used to
       # un-verify everyone who had no token, e.g. Google sign-ins).
       send_verification = (user_db.email or '').lower() != (email or '').lower()
+      was_player = user_db.is_player
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions, owns=user_db.owns)
+      # Tennis is the ranking: only the admin or the Tennis owner changes it.
+      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
+      user_db.clubs = clubs.clean(keys, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''

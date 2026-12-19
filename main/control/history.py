@@ -46,7 +46,7 @@ def history():
     'history', lambda: club_history.history(match_cache.rows(), today, active_days),
     extra=(today, active_days))
 
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   players = {p.key: p for p in player_dbs}
   # The ranking went live when the first players signed up.
   launched = min([p.created for p in player_dbs], default=None)
