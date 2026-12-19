@@ -153,6 +153,17 @@ class User(model.Base):
     return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
+  def managed_clubs(self):
+    """[(key, icon, name, owner)] of the clubs this member can manage.
+
+    Owners manage the clubs they own; the admin manages every club, so the
+    admin's menu lists the clubs they are in too and walks the same flow.
+    """
+    owned = set(clubs.clean(self.owns))
+    keys = owned | (set(self.club_tags_keys()) if self.admin else set())
+    return [club + (club[0] in owned,) for club in clubs.CLUBS if club[0] in keys]
+
+  @property
   def plays_tennis(self):
     """In the Tennis club (on the ranking) or has played a set."""
     return self.is_player or bool(self.sets_won or self.sets_lost)
