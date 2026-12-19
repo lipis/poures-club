@@ -1,5 +1,7 @@
 # set club_tags = user_db.club_tags
-# if user_db.founder or user_db.prospect or user_db.named_poures or club_tags
+# set owned_clubs = user_db.owned_clubs
+# set owned_keys = owned_clubs|map(attribute=0)|list
+# if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess')}
   <ul class="user-tags {{tags_class}}">
@@ -12,7 +14,10 @@
     # if user_db.prospect
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>
     # endif
-    # for key, icon, name in club_tags
+    # for key, icon, name in owned_clubs
+      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, history_url + '#clubs')}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
+    # endfor
+    # for key, icon, name in club_tags if key not in owned_keys
       <li><a href="{{club_links.get(key, history_url + '#clubs')}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a></li>
     # endfor
   </ul>

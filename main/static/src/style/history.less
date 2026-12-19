@@ -184,6 +184,23 @@
     color: @oc-gray-6;
     font-size: 13px;
   }
+  // The club's owner, under its line; still readable on faded cards.
+  .club-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 6px;
+    color: @oc-violet-8;
+    font-size: 13px;
+    font-weight: 700;
+    .bi {
+      color: @oc-violet-6;
+    }
+  }
+  .club.pending:has(.club-owner) {
+    opacity: 0.75;
+  }
 
   .tennis-intro {
     margin: 30px 0 22px;
