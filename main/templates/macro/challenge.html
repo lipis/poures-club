@@ -14,6 +14,19 @@
 # endmacro
 
 
+## Title over "your challenges": who challenged whom.
+# macro mine_title(challenge_dbs, me_db)
+  # set got = challenge_dbs|selectattr('challenged_key', 'equalto', me_db.key)|list|length
+  # if got == challenge_dbs|length
+    {{_('Σε προκάλεσαν')}}
+  # elif got == 0
+    {{_('Προκάλεσες')}}
+  # else
+    {{_('Οι προκλήσεις σου')}}
+  # endif
+# endmacro
+
+
 ## When the two last played, for the "who to challenge" list.
 # macro played_hint(count, last)
   # if not count
