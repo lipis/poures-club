@@ -8,6 +8,7 @@ import wtforms
 
 import auth
 import chess_club
+import races
 import clubs
 import countries
 import i18n
@@ -68,6 +69,9 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
     description=u'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
   )
+  race = wtforms.RadioField(
+    model.User.race._verbose_name, choices=races.choices(), validate_choice=False,
+  )
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
   email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
@@ -123,6 +127,7 @@ def profile():
         user_db.chess = ''
       if clubs.AGENTS not in user_db.clubs:
         user_db.weapon = ''
+      user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -141,6 +146,8 @@ def profile():
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     agents=clubs.AGENTS,
+    warcraft=clubs.WARCRAFT,
+    races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),
     email_fields=[form[f] for f in clubs.emails_for(user_db.club_tags_keys())],

@@ -79,6 +79,18 @@
       <div class="account-agents" id="agents-box" {{'hidden' if not agents_on}}>
         {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
       </div>
+      <fieldset class="form-group account-race" id="race-box" {{'hidden' if warcraft not in picked}}>
+        <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
+        <div class="club-picks">
+          # for key, icon, name, colour in races
+            <label class="club-pick race-pick race-{{key}}">
+              <input type="radio" name="race" value="{{key}}" {{'checked' if form.race.data == key}}>
+              <span><span class="bi bi-{{icon}}"></span> {{name}}</span>
+            </label>
+          # endfor
+        </div>
+        <p class="help-block">{{_('Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.')}}</p>
+      </fieldset>
     </fieldset>
 
     # if email_fields
@@ -126,6 +138,13 @@
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked;
       if (chessPick.checked) chessBox.querySelector('input').focus();
+    });
+  }
+  var warcraftPick = document.querySelector('.club-pick input[value="{{warcraft}}"]');
+  var raceBox = document.getElementById("race-box");
+  if (warcraftPick && raceBox) {
+    warcraftPick.addEventListener('change', function () {
+      raceBox.hidden = !warcraftPick.checked;
     });
   }
   // Live preview: the card follows what you type.

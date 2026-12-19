@@ -13,6 +13,7 @@ from api import fields
 import model
 import clubs
 import countries
+import races
 import util
 import config
 
@@ -70,6 +71,9 @@ class User(model.Base):
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
+  # Warcraft III club members: their race (races.RACES key, '' for none),
+  # picked on their profile or by the admin.
+  race = ndb.StringProperty(default='', verbose_name=u'Η φυλή σου στο Warcraft III')
   # The founders' welcome (Admin home, control/founders.py): when the email
   # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
@@ -151,6 +155,12 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = self.club_tags_keys()
     return [club for club in clubs.all_clubs() if club[0] in keys]
+
+  @property
+  def wc3_race(self):
+    """(key, icon, name, colour) of their Warcraft III race, or None."""
+    allowed = races.can_have(self.club_tags_keys())
+    return races.get(races.clean(self.race, allowed))
 
   @property
   def owned_clubs(self):

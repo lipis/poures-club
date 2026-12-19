@@ -80,6 +80,10 @@
                 # if user_db.founder
                   <span class="ul-badge founder" title="Founder"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder</span>
                 # endif
+                # set race = user_db.wc3_race
+                # if race
+                  <span class="ul-badge race-{{race[0]}}" title="Warcraft III race"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</span>
+                # endif
                 # if user_db.named_poures
                   <span class="ul-badge named" title="Came up with the name"><span class="bi bi-lightbulb"></span> Named it</span>
                 # endif

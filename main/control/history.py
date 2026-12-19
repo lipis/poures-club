@@ -12,6 +12,7 @@ import i18n
 import history as club_history
 import match_cache
 import model
+import races
 
 from main import app
 
@@ -34,7 +35,7 @@ CLUBS = [
   (u'3on3', u'3 on 3', u'', None),
   (u'marathon', u'Μαραθώνιος', u'', None),
   (u'cycling', u'Ποδήλατο', u'', None),
-  (u'warcraft', u'Warcraft III', u'', None),
+  (u'warcraft', u'Warcraft III', u'Εκεί που ξεκίνησαν όλα, το {year}', '/history/warcraft3/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
   (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
   (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
@@ -160,6 +161,39 @@ def history_chess_pgn():
   response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
   response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
   return response
+
+
+def warcraft_members():
+  return [db for db in model.User.query(model.User.clubs == club_keys.WARCRAFT) if db.active]
+
+
+def warcraft_cards(member_dbs):
+  """[(member, race or None)]: one gamer card per member, by race in game
+  order and then by name; members with no race yet (the tavern) last."""
+  order = {key: i for i, key in enumerate(races.KEYS)}
+  cards = [(db, db.wc3_race) for db in member_dbs]
+  return sorted(cards, key=lambda card: (
+    order.get(card[1][0], 0) if card[1] else len(order),
+    (card[0].nickname or card[0].name or '').lower(),
+  ))
+
+
+@app.route('/history/warcraft3/')
+def history_warcraft():
+  """The Warcraft III club, where it all started: the founders by race."""
+  member_dbs = warcraft_members()
+  cards = warcraft_cards(member_dbs)
+  return flask.render_template(
+    'history_warcraft.html',
+    html_class='history-page',
+    title=u'Warcraft III',
+    share_title=i18n.gettext(u'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.', year=config.CONFIG_DB.founded_year),
+    members=member_dbs,
+    cards=cards,
+    founded=config.CONFIG_DB.founded_year,
+    owner=club_owners().get(u'warcraft'),
+  )
 
 
 @app.route('/history/agents/')

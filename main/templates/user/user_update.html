@@ -174,6 +174,18 @@
             <div class="account-agents" id="agents-box" {{'hidden' if agents not in picked and not form.weapon.data}}>
               {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
             </div>
+            <fieldset class="form-group user-edit-race" id="race-box" {{'hidden' if warcraft not in picked}}>
+              <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> Warcraft III race</legend>
+              <div class="club-picks">
+                # for key, icon, name, colour in races
+                  <label class="club-pick race-pick race-{{key}}">
+                    <input type="radio" name="race" value="{{key}}" {{'checked' if form.race.data == key}}>
+                    <span><span class="bi bi-{{icon}}"></span> {{name}}</span>
+                  </label>
+                # endfor
+              </div>
+              <p class="help-block">Warcraft III club only. Members can pick it on their profile too.</p>
+            </fieldset>
           </fieldset>
         </fieldset>
 
@@ -231,18 +243,26 @@
 <script>
 (function () {
   // The chess.com username shows once Chess is picked.
-  var chessPick = document.querySelector('.account-clubs .club-pick input[value="{{chess}}"]');
+  var chessPick = document.querySelector('.account-clubs .club-pick input[name="clubs"][value="{{chess}}"]');
   var chessBox = document.getElementById('chess-box');
   if (chessPick && chessBox) {
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
     });
   }
-  var agentsPick = document.querySelector('.account-clubs .club-pick input[value="{{agents}}"]');
+  var agentsPick = document.querySelector('.account-clubs .club-pick input[name="clubs"][value="{{agents}}"]');
   var agentsBox = document.getElementById('agents-box');
   if (agentsPick && agentsBox) {
     agentsPick.addEventListener('change', function () {
       agentsBox.hidden = !agentsPick.checked && !agentsBox.querySelector('input').value;
+    });
+  }
+  // The Warcraft III race shows once Warcraft III is picked.
+  var warcraftPick = document.querySelector('.account-clubs input[name="clubs"][value="{{warcraft}}"]');
+  var raceBox = document.getElementById('race-box');
+  if (warcraftPick && raceBox) {
+    warcraftPick.addEventListener('change', function () {
+      raceBox.hidden = !warcraftPick.checked;
     });
   }
   // Live preview: the card follows what you type.
