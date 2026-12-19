@@ -3,6 +3,7 @@
 # import 'macro/challenge.html' as ch with context
 
 # block content
+  # set nudge_missing = profile_nudge(nudge_db)
   # if me_db
     <section class="home-me">
       <a class="home-me-who" href="{{url_for('player_profile', username=me_db.username)}}">
@@ -86,8 +87,8 @@
         <a class="ch-more" href="{{url_for('challenge_list')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
       </section>
     # endif
-    # if photo_nudge(me_db)
-      # include 'bit/photo_nudge.html'
+    # if nudge_missing
+      # include 'bit/profile_nudge.html'
     # endif
     # if my_recent_dbs
       <section class="home-mine">
@@ -127,6 +128,8 @@
         </ul>
       </section>
     # endif
+  # elif nudge_missing
+    # include 'bit/profile_nudge.html'
   # endif
 
   <div class="row home-grid">

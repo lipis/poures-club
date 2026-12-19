@@ -70,6 +70,19 @@ class AppTest(unittest.TestCase):
     user_db.put()
     return user_db
 
+  def make_chess_members(self, skip=()):
+    """The six who play each other on chess.com, as chess club members."""
+    out = {}
+    for handle, name in [('Lipis', 'Lipis'), ('samanat', 'Stavros'), ('trooper8', 'Kostas'),
+                         ('Chris-Top', 'Christos'), ('itsouk', 'Ioannis'), ('Dr_S_prime', 'Stefanos')]:
+      if handle.lower() in skip:
+        continue
+      user_db = self.model.User(name=name, nickname=name, username='chess-' + handle.lower().replace('_', '-'),
+                                active=True, clubs=['chess'], chess=handle)
+      user_db.put()
+      out[handle.lower()] = user_db
+    return out
+
   def login(self, user_db):
     with self.client.session_transaction() as session:
       session['_user_id'] = user_db.key.urlsafe()
@@ -352,6 +365,23 @@ class AppTest(unittest.TestCase):
     self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
 
   def test_chess_page(self):
+    self.make_chess_members()
+    # A seventh player is only in the Elo ranking, not in the head-to-head.
+    import chess_club
+    from unittest import mock
+    extra = [{'White': 'seventh', 'Black': 'lipis', 'Result': '1-0', 'EndDate': '2026.01.01', 'TimeControl': '1/259200'}]
+    self.model.User(name='Seven', nickname='Seven', username='seven', active=True, clubs=['chess'], chess='seventh').put()
+    chess_club.load()
+    mock.patch.object(chess_club, '_games', chess_club._games + extra).start()
+    self.addCleanup(mock.patch.stopall)
+    chess_club._summaries.clear()
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('Seven', page)
+    self.assertEqual(page.count('class="chess-col"'), 6)
+    self.assertIn(u'Οι 6 πρώτοι στο Elo.', page)
+    self.assertIn('<b>7</b>', page)
+    mock.patch.stopall()
+    chess_club._summaries.clear()
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertIn('chess-h2h', page)
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
@@ -366,6 +396,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
     self.assertIn('As of ', page)  # when the games were last refreshed
     self.assertIn('Latest games', page)
+    self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
 
   def test_shared_match_cache_follows_changes(self):
@@ -819,6 +850,57 @@ class AppTest(unittest.TestCase):
     out.seek(0)
     return out
 
+  def test_profile_nudge_asks_for_photo_and_whatsapp(self):
+    self.login(self.alice)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('profile-nudge', page)
+    self.assertIn('action="/profile/phone/"', page)
+    self.assertIn('Συμπλήρωσε το προφίλ σου', page)
+
+    # A bad number isn't saved; a Greek mobile gets +30.
+    self.client.post('/profile/phone/', data={'phone': 'call me'})
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).phone, '')
+    self.client.post('/profile/phone/', data={'phone': '694 123 4567'})
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.phone, '+306941234567')
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('action="/profile/phone/"', page)
+    self.assertIn('Βάλε τη φωτογραφία σου', page)
+
+    # "Later" hides it for a week, then it's back while the photo's missing.
+    self.client.post('/profile/photo/later/')
+    self.assertNotIn('profile-nudge', self.client.get('/').get_data(as_text=True))
+    import importlib
+    photo_control = importlib.import_module('control.photo')
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo'])
+
+    # Members who aren't on the ranking get the card too.
+    member = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True)
+    member.put()
+    self.login(member)
+    self.assertIn('profile-nudge', self.client.get('/').get_data(as_text=True))
+
+  def test_whatsapp_only_for_club_members(self):
+    import util
+    self.assertEqual(util.whatsapp_url('+30 694 123 4567'), 'https://wa.me/306941234567')
+    self.assertEqual(util.whatsapp_url('0044 7700 900123'), 'https://wa.me/447700900123')
+    self.assertEqual(util.whatsapp_url('2310123456'), 'https://wa.me/302310123456')
+    self.assertEqual(util.whatsapp_url('12'), '')
+    self.bob.phone = '+306941234567'
+    self.bob.put()
+    link = 'https://wa.me/306941234567'
+
+    self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
+    stranger = self.model.User(name='Eve', nickname='Eve', username='eve', email='eve@example.com', active=True)
+    stranger.put()
+    self.login(stranger)
+    self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertIn(link, self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.bob)  # not on your own page
+    self.assertNotIn(link, self.client.get('/bob/').get_data(as_text=True))
+
   def test_photo_resize(self):
     import io
     import photo
@@ -987,6 +1069,7 @@ class AppTest(unittest.TestCase):
     lookup = mock.patch.object(chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower()))
     lookup.start()
     self.addCleanup(lookup.stop)
+    self.make_chess_members(skip=('trooper8',))
     fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
     self.login(self.alice)
     data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
@@ -1087,6 +1170,69 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_players_cannot_give_themselves_the_name_badge(self):
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'named_poures': 'y',
+    })
+    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).named_poures)
+
+  def test_name_badge_belongs_to_one_member(self):
+    self.login(self.admin)
+
+    def give(user_db, name):
+      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
+        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
+        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'named_poures': 'y',
+      })
+
+    give(self.bob, 'Bob')
+    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('tag-named', page)
+    self.assertIn('Σκέφτηκε το «Πούρες»', page)
+    self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('Bob has it now', self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True))
+
+    # Giving it to Carol takes it off Bob: one member only.
+    give(self.carol, 'Carol')
+    self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertEqual(self.model.User.query(self.model.User.named_poures == True).count(), 1)
+
+  def test_new_members_start_as_prospects(self):
+    import auth
+    with self.app.test_request_context('/'):
+      eve = auth.create_user_db('google_eve', 'Eve', 'eve@example.com', 'eve@example.com', verified=True)
+    self.assertTrue(eve.prospect)
+    page = self.client.get('/%s/' % eve.username).get_data(as_text=True)
+    self.assertIn('prospect-card', page)
+    self.assertIn('Υποψήφιος', page)
+    self.assertIn('ανοιχτή θέση', page)
+    self.assertNotIn('prospect-card', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_prospect_goes_when_they_become_a_player(self):
+    self.carol.prospect = True
+    self.carol.permissions = []
+    self.carol.put()
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.carol.key.id(), data={
+      'name': 'Carol', 'nickname': 'Carol', 'username': self.carol.username, 'email': self.carol.email or '',
+      'phone': '', 'active': 'y', 'verified': 'y', 'prospect': 'y', 'permissions': ['player'],
+    })
+    self.assertFalse(self.carol.key.get(use_cache=False, use_memcache=False).prospect)
+
+  def test_admin_lifts_prospect(self):
+    self.bob.prospect = True
+    self.bob.put()
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'permissions': ['player'],
+    })
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).prospect)
+
   def test_founder_emails_tag_members(self):
     import clubs
     self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])
@@ -1114,13 +1260,36 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % (date.today().year - 2002), page)
+    self.assertIn('%d χρόνια' % self.model.Config.get_master_db().founded_years(date.today()), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
     dan.elo = 1500.0
     dan.put()
     self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
+
+  def test_non_tennis_member_page_hides_tennis(self):
+    erin = self.model.User(name='Erin', nickname='Erin', username='erin', email='erin@example.com',
+                           active=True, verified=True, clubs=['chess', 'poker'], elo=1500.0)
+    erin.put()
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('player-tags', page)
+    self.assertNotIn('player-stat-grid', page)
+    self.assertNotIn('class="club-tour"', page)
+    self.assertNotIn('badges-card', page)
+    self.assertNotIn('recent-chart', page)
+    self.assertIn('μέλος των Πουρών', page)
+    # Their own page still has the club tour, without "no matches yet".
+    self.login(erin)
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('class="club-tour"', page)
+    self.assertNotIn('Δεν έχεις αγώνες ακόμα', page)
+    # Ticking Tennis brings the tennis bits back.
+    erin.clubs = ['tennis', 'chess']
+    erin.put()
+    self.assertIn('player-stat-grid', self.client.get('/erin/').get_data(as_text=True))
+    # Players always count as tennis.
+    self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
 
   def test_unverified_founder_email_is_not_enough(self):
     # Bob types a founder's email on his profile: it isn't verified, so no tag.
@@ -1136,13 +1305,41 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/config/').get_data(as_text=True)
     self.assertIn('name="founder_emails"', page)
     response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'founder_emails': 'Bob@Example.com\nnew@example.com',
+      'brand_name': 'Poures', 'founder_emails': 'Bob@Example.com\nnew@example.com', 'founded': '2002-07-01',
       'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
     })
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com'])
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
     self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
+
+  def test_admin_config_founding_date(self):
+    self.login(self.admin)
+    self.assertIn('name="founded" required type="date" value="2002-07-01"', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
+    response = self.client.post('/admin/config/', data={
+      'brand_name': 'Poures', 'founded': '2003-09-01', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
+    })
+    self.assertEqual(response.status_code, 302)
+    config_db = self.model.Config.get_master_db()
+    self.assertEqual(config_db.founded, date(2003, 9, 1))
+    history = self.client.get('/history/').get_data(as_text=True)
+    self.assertIn('από το 2003', history)
+    self.assertIn('καλοκαίρι 2003', history)
+    self.assertNotIn('2002', history)
+    self.assertNotIn('2002', self.client.get('/whats-new/').get_data(as_text=True))
+    self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True).put()
+    page = self.client.get('/dan/').get_data(as_text=True)
+    self.assertIn('%d χρόνια' % config_db.founded_years(date.today()), page)
+    # Full years: the day before the anniversary is still one short.
+    self.assertEqual(config_db.founded_years(date(2026, 8, 31)), 22)
+    self.assertEqual(config_db.founded_years(date(2026, 9, 1)), 23)
+    # Required: an empty date doesn't save.
+    response = self.client.post('/admin/config/', data={
+      'brand_name': 'Poures', 'founded': '', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
+    })
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual(self.model.Config.get_master_db().founded, date(2003, 9, 1))
 
   def test_page_address_cannot_be_a_site_page(self):
     self.login(self.alice)
@@ -1535,7 +1732,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'chess-invite', 'feedback', 'new-user', 'birthdays', 'test'):
+                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)
@@ -1544,52 +1741,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
-
-  def test_admin_invites_chess_players(self):
-    import chess_club
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    # Bob is in the chess club as trooper8; Carol is a member who isn't yet.
-    self.bob.clubs = ['chess']
-    self.bob.chess = 'trooper8'
-    self.bob.put()
-    self.carol.email = 'carol@example.com'
-    self.carol.lang = 'en'
-    self.carol.put()
-    self.login(self.bob)
-    self.assertNotEqual(self.client.get('/admin/invite/chess/').status_code, 200)
-    self.login(self.admin)
-    page = self.client.get('/admin/invite/chess/').get_data(as_text=True)
-    self.assertIn('name="email-samanat"', page)
-    self.assertNotIn('name="email-trooper8"', page)
-    self.assertIn('id="clubs"', self.client.get('/profile/').get_data(as_text=True))
-    # A bad email sends nothing.
-    response = self.client.post('/admin/invite/chess/', data={'email-samanat': 'not an email'})
-    self.assertIn('Check the email for samanat', response.get_data(as_text=True))
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-    response = self.client.post('/admin/invite/chess/', data={
-      'email-samanat': ' Stavros@Example.com ', 'lang-samanat': 'el',
-      'email-itsouk': 'carol@example.com', 'lang-itsouk': 'el',
-      'email-trooper8': 'bob@example.com',  # already in the club: ignored
-    })
-    self.assertEqual(response.status_code, 302)
-    self.run_tasks()
-    messages = sorted(self.sent_mail(), key=lambda m: m.to)
-    self.assertEqual([m.to for m in messages], ['Carol <carol@example.com>', 'samanat <stavros@example.com>'])
-    carol, stavros = messages
-    # Carol is a member: her own language and a link to her profile.
-    self.assertIn('join the chess club', carol.subject)
-    self.assertIn('/profile/#clubs', carol.body.decode())
-    self.assertIn('Hi Carol!', carol.body.decode())
-    # A stranger: in the language picked, with a sign-in link and their games.
-    self.assertIn(u'έλα στο σκάκι', stavros.subject)
-    text = stavros.body.decode()
-    self.assertIn('/signin/', text)
-    self.assertIn('samanat', text)
-    self.assertIn(str(chess_club.stats_for('samanat')['games']), text)
-    self.assertIn(u'τένις', text)
-    # Nothing saved.
-    self.assertIsNone(self.model.User.query(self.model.User.email == 'stavros@example.com').get())
 
 
 def io_bytes(data):

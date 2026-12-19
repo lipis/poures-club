@@ -144,6 +144,11 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
   )
   feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
+  founded = wtforms.DateField(
+    model.Config.founded._verbose_name,
+    [wtforms.validators.DataRequired()],
+    description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
+  )
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
   recaptcha_private_key = wtforms.StringField(model.Config.recaptcha_private_key._verbose_name, filters=[util.strip_filter])
@@ -168,6 +173,7 @@ def tag_founders(emails):
   user_dbs = [u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)]
   for user_db in user_dbs:
     user_db.founder = True
+    user_db.prospect = False
   ndb.put_multi(user_dbs)
 
 
@@ -224,54 +230,6 @@ def admin_emails():
     lang=lang,
     device=device,
     sender=task.mail_sender(),
-  )
-
-
-@app.route('/admin/invite/chess/', methods=['GET', 'POST'])
-@auth.admin_required
-def admin_invite_chess():
-  """One email to everyone on the chess.com list (chess_club.PLAYERS) who
-  isn't in the chess club on the site yet: the admin types their emails, each
-  gets an invite to join the club and the chess club. Emails aren't stored."""
-  import chess_club
-  import club_mail
-  import i18n
-  import importlib
-  history = importlib.import_module('control.history')
-  rows = [dict(handle=handle, name=name, stats=chess_club.stats_for(handle))
-          for handle, name in chess_club.invitees(history.chess_members())]
-  form = flask_wtf.FlaskForm()
-  errors = {}
-  if flask.request.method == 'POST' and form.validate_on_submit():
-    invites = []
-    for row in rows:
-      address = (flask.request.form.get('email-%s' % row['handle'].lower()) or '').strip().lower()
-      if not address:
-        continue
-      if not util.is_valid_email(address):
-        errors[row['handle']] = address
-        continue
-      lang = flask.request.form.get('lang-%s' % row['handle'].lower())
-      invites.append((address, lang if lang in i18n.LANGUAGES else i18n.DEFAULT, row['handle'], row['name']))
-    if errors:
-      flask.flash('Check the email for %s.' % ', '.join(sorted(errors)), category='danger')
-    elif not invites:
-      flask.flash('Type at least one email.', category='warning')
-    elif not config.CONFIG_DB.feedback_email:
-      flask.flash('Emails are off: set the feedback email in Config first.', category='danger')
-    else:
-      count = club_mail.send_chess_invites(invites)
-      flask.flash('Sent %d chess invite%s. Each person got their own email.' % (count, '' if count == 1 else 's'), category='success')
-      return flask.redirect(flask.url_for('admin_invite_chess'))
-  return flask.render_template(
-    'admin/admin_invite_chess.html',
-    title='Invite chess players',
-    html_class='admin-invite-chess',
-    form=form,
-    rows=rows,
-    errors=errors,
-    values=flask.request.form,
-    mail_on=bool(config.CONFIG_DB.feedback_email),
   )
 
 

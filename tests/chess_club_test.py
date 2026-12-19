@@ -42,9 +42,21 @@ PGN = '''[Event "Let's Play!"]
 '''
 
 
+NAMES = ['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime']
+
+
+class Member(object):
+  def __init__(self, nickname, chess):
+    self.nickname, self.chess = nickname, chess
+
+
+def members(names=NAMES):
+  return [Member(name.title(), name) for name in names]
+
+
 class ChessClubTest(unittest.TestCase):
   def test_summary_counts_finished_games_between_us(self):
-    stats = chess_club.summary(chess_club.parse(PGN))
+    stats = chess_club.summary(chess_club.parse(PGN), NAMES)
     self.assertEqual(stats['games'], 2)
     self.assertEqual(stats['first'], date(2013, 5, 2))
     self.assertEqual(stats['last'], date(2020, 1, 10))
@@ -54,45 +66,26 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(stats['h2h']['lipis']['chris-top'], [0, 0, 0])
 
   def test_table_orders_by_score(self):
-    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN)))
+    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), NAMES), chess_club.handles(members()))
     self.assertEqual(rows[0]['username'], 'samanat')
     self.assertEqual(rows[0]['score'], 100)
     lipis = [r for r in rows if r['username'] == 'lipis'][0]
     self.assertEqual(lipis['total'], (0, 1, 1))
     self.assertEqual(lipis['score'], 25)
 
-  def test_members_match_players_and_add_new_ones(self):
-    class Member(object):
-      def __init__(self, nickname, chess):
-        self.nickname, self.chess = nickname, chess
+  def test_only_members_with_a_username(self):
     kostas, nikos = Member('Kostas', 'TROOPER8'), Member('Nikos', 'stranger')
-    players = chess_club.handles([kostas, nikos, Member('Copy', 'trooper8')])
-    self.assertEqual(players[2], ('trooper8', u'Κώστας', kostas))
-    self.assertEqual(players[-1], ('stranger', None, nikos))
-    self.assertIn('stranger', chess_club.usernames([nikos]))
+    players = chess_club.handles([kostas, nikos, Member('Copy', 'trooper8'), Member('None', '')])
+    self.assertEqual(players, [('stranger', None, nikos), ('TROOPER8', None, kostas)])
+    self.assertEqual(chess_club.usernames([kostas, nikos]), ['stranger', 'trooper8'])
     names = [handle.lower() for handle, _, _ in players]
     rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names), players)
+    self.assertEqual([(r['username'], r['member'], r['total']) for r in rows], [])  # no games between them
+    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names + ['lipis']), players + [('lipis', None, Member('L', 'lipis'))])
     stranger = [r for r in rows if r['username'] == 'stranger'][0]
     self.assertEqual((stranger['member'], stranger['total']), (nikos, (0, 0, 1)))
-    trooper = [r for r in rows if r['username'] == 'trooper8'][0]
-    self.assertIs(trooper['member'], kostas)
     # Without games, no row.
-    self.assertNotIn('chris-top', [r['username'] for r in chess_club.table(chess_club.summary([]), players)])
-
-  def test_invitees_are_players_not_in_the_club(self):
-    class Member(object):
-      def __init__(self, chess):
-        self.nickname, self.chess = 'X', chess
-    handles = [h for h, _ in chess_club.invitees([Member('TROOPER8'), Member('stranger')])]
-    self.assertNotIn('trooper8', handles)
-    self.assertNotIn('stranger', handles)
-    self.assertIn('samanat', handles)
-    self.assertEqual(len(handles), len(chess_club.PLAYERS) - 1)
-
-  def test_player_stats_counts_finished_games_with_us(self):
-    games = chess_club.parse(PGN)
-    self.assertEqual(chess_club.player_stats(games, 'Lipis'), {'games': 2, 'first': date(2013, 5, 2)})
-    self.assertEqual(chess_club.player_stats(games, 'Chris-Top'), {'games': 0, 'first': None})
+    self.assertEqual(chess_club.table(chess_club.summary([]), players), [])
 
   def test_lookup_keeps_the_chess_com_spelling(self):
     from unittest import mock
@@ -121,7 +114,7 @@ class ChessClubTest(unittest.TestCase):
       game('lipis', 'stranger', '0-1', '2020.01.05'),  # not one of us
       game('lipis', 'samanat', '*', '2020.01.06'),  # still on
     ]
-    ratings = chess_club.elo(games)
+    ratings = chess_club.elo(games, NAMES)
     self.assertEqual(ratings['lipis']['games'], 2)
     self.assertAlmostEqual(ratings['lipis']['elo'], 1500 + 16 + 32 * (0.5 - 1 / (1 + 10 ** (-32 / 400.0))), places=6)
     self.assertAlmostEqual(ratings['lipis']['elo'] + ratings['samanat']['elo'], 3000)
@@ -161,7 +154,7 @@ class ChessClubTest(unittest.TestCase):
     self.assertTrue(chess_club.board(games[0]['fen']))
 
   def test_repo_pgn_is_consistent(self):
-    stats = chess_club.load()
+    stats = chess_club.load(NAMES)
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())
     draws = sum(r[1] for row in stats['h2h'].values() for r in row.values())
     self.assertEqual(wins + draws // 2, stats['games'])

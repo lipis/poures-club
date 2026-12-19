@@ -11,25 +11,30 @@
         <span class="player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
       # endif
     </h1>
-    # if challenge == 'can'
-      {{ch.challenge_button(user_db)}}
-    # elif challenge == 'max'
-      <a class="ch-chip ch-header-chip" href="{{url_for('challenge_list')}}" title="{{_('Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=challenge_max)}}"><span class="bi bi-lightning-charge"></span> {{_('Πρόκληση')}}</a>
-    # elif challenge
-      <a class="ch-chip ch-header-chip ch-chip-{{challenge.status}}" href="{{url_for('challenge_list')}}">
-        <span class="bi bi-lightning-charge-fill"></span>
-        # if challenge.status == 'open' and challenge.challenged_key.id() == current_user.id
-          {{_('Σε προκαλεί!')}}
-        # elif challenge.status == 'open'
-          {{_('Πρόκληση: περιμένει απάντηση')}}
-        # elif challenge.status == 'accepted'
-          {{_('Πρόκληση: δεκτή')}}
-        # else
-          # set emoji, text = challenge_reason(challenge.reason)
-          {{emoji}} {{_(text)}}
-        # endif
-      </a>
-    # endif
+    <div class="player-header-actions">
+      # if challenge == 'can'
+        {{ch.challenge_button(user_db)}}
+      # elif challenge == 'max'
+        <a class="ch-chip ch-header-chip" href="{{url_for('challenge_list')}}" title="{{_('Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=challenge_max)}}"><span class="bi bi-lightning-charge"></span> {{_('Πρόκληση')}}</a>
+      # elif challenge
+        <a class="ch-chip ch-header-chip ch-chip-{{challenge.status}}" href="{{url_for('challenge_list')}}">
+          <span class="bi bi-lightning-charge-fill"></span>
+          # if challenge.status == 'open' and challenge.challenged_key.id() == current_user.id
+            {{_('Σε προκαλεί!')}}
+          # elif challenge.status == 'open'
+            {{_('Πρόκληση: περιμένει απάντηση')}}
+          # elif challenge.status == 'accepted'
+            {{_('Πρόκληση: δεκτή')}}
+          # else
+            # set emoji, text = challenge_reason(challenge.reason)
+            {{emoji}} {{_(text)}}
+          # endif
+        </a>
+      # endif
+      # if whatsapp
+        <a class="ch-chip ch-header-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη της λέσχης βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
+      # endif
+    </div>
   </div>
   <section class="player-hero">
     <div class="player-hero-photo">
@@ -42,6 +47,7 @@
       # endif
       # set tags_class = 'player-tags'
       # include 'bit/user_tags.html'
+      # if tennis
       <div class="player-stat-grid">
         # if user_db.rank and user_db.rank < config.MAX_PLAYERS
           <div class="player-stat stat-rank">
@@ -98,6 +104,7 @@
           </div>
         # endif
       </div>
+      # endif
     </div>
   </section>
 
@@ -109,6 +116,21 @@
         <h2>{{_('Ιδρυτής των Πουρών')}}</h2>
         <p>{{_('Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.')}}</p>
         <a href="{{url_for('history')}}#founders">{{_('Η ιστορία μας')}} <span class="bi bi-chevron-right"></span></a>
+      </div>
+    </section>
+  # endif
+
+  # if user_db.prospect
+    <section class="prospect-card" id="prospect">
+      <span class="prospect-card-art" aria-hidden="true">🌱</span>
+      <div class="prospect-card-text">
+        <span class="prospect-card-kicker">{{_('Μέλος από {date}', date=user_db.created.date()|date_text)}}</span>
+        <h2>{{_('Υποψήφιος')}}</h2>
+        <p>{{_('Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.')}}</p>
+        <nav class="prospect-links">
+          <a class="prospect-link-main" href="{{url_for('history')}}#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}} <small>{{_('ανοιχτή θέση')}}</small></a>
+          <a href="{{url_for('history_chess')}}"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}} <small>{{_('ανοιχτή θέση')}}</small></a>
+        </nav>
       </div>
     </section>
   # endif
@@ -169,12 +191,12 @@
     </section>
   # endif
 
-  # if not match_dbs and not user_db.founder
-    # set is_me = current_user.id == user_db.key.id()
+  # set is_me = current_user.id == user_db.key.id()
+  # if not match_dbs and not user_db.founder and (tennis or is_me)
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
-      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2002 και τα ρεκόρ του κλαμπ.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το {year} και τα ρεκόρ του κλαμπ.'),
       ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
       ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
       ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),
@@ -183,7 +205,10 @@
       <div class="club-tour-head">
         <span class="club-tour-icon" aria-hidden="true">🎾</span>
         <div>
-          # if is_me
+          # if is_me and not tennis
+            <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
+            <p>{{_('Ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # elif is_me
             <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
             <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
           # else
@@ -198,7 +223,7 @@
             <span class="bi bi-{{icon}}"></span>
             <span class="club-tour-text">
               <b>{{_(label)}}</b>
-              <span>{{_(text)}}</span>
+              <span>{{_(text, year=config.CONFIG_DB.founded_year)}}</span>
             </span>
             <span class="bi bi-chevron-right club-tour-go"></span>
           </a>

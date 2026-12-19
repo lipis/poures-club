@@ -1,0 +1,47 @@
+## Homepage card for members with a missing photo (still the default
+## picture) or WhatsApp phone: fill both in right here, or close it for a
+## while (control/photo.py). nudge_missing lists what's missing, in order.
+# set user_db = nudge_db
+# set photo_box = '#photo-nudge-box'
+# set need_photo = 'photo' in nudge_missing
+# set need_phone = 'phone' in nudge_missing
+<section class="photo-nudge profile-nudge" data-photo-nudge>
+  <div class="photo-nudge-photo {{'is-done' if not need_photo}}" id="photo-nudge-box">
+    <img src="{{nudge_db.avatar_url_size(112)}}" alt="">
+    <span class="photo-nudge-badge" aria-hidden="true"><span class="bi {{'bi-camera-fill' if need_photo else 'bi-whatsapp'}}"></span></span>
+  </div>
+  <div class="photo-nudge-text">
+    # if need_photo and need_phone
+      <h2>{{_('Συμπλήρωσε το προφίλ σου')}}</h2>
+      <p>{{_('Βάλε τη φωτογραφία σου και το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.')}}</p>
+    # elif need_photo
+      <h2>{{_('Βάλε τη φωτογραφία σου')}}</h2>
+      <p>{{_('Θα φαίνεται στην κατάταξη, στους αγώνες και στις κάρτες που στέλνεις στην παρέα.')}}</p>
+    # else
+      <h2>{{_('Βάλε το κινητό σου')}}</h2>
+      <p>{{_('Για να σε βρίσκει η παρέα στο WhatsApp και να κλείνετε αγώνες πιο εύκολα.')}}</p>
+    # endif
+    # if need_phone
+      # set phone_db_form = phone_form()
+      <form class="profile-nudge-phone" method="POST" action="{{url_for('phone_save')}}">
+        {{phone_db_form.csrf_token}}
+        <label class="sr-only" for="nudge-phone">{{_('Κινητό (WhatsApp)')}}</label>
+        <div class="profile-nudge-field">
+          <span class="bi bi-whatsapp" aria-hidden="true"></span>
+          <input id="nudge-phone" class="form-control" type="tel" name="phone" value="{{nudge_db.phone}}" placeholder="69xxxxxxxx" autocomplete="tel" inputmode="tel" required>
+        </div>
+        <button type="submit" class="btn btn-sm profile-nudge-save">{{_('Αποθήκευση')}}</button>
+      </form>
+      <p class="profile-nudge-private"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Το βλέπουν μόνο τα μέλη της λέσχης. Δεν φαίνεται δημόσια.')}}</p>
+    # endif
+    <div class="photo-nudge-actions">
+      # if need_photo
+        # include 'bit/photo_form.html'
+      # endif
+      <form method="POST" action="{{url_for('photo_later')}}" data-photo-later>
+        {{photo_form().csrf_token}}
+        <button type="submit" class="btn btn-link btn-sm photo-nudge-later">{{_('Αργότερα')}}</button>
+      </form>
+    </div>
+  </div>
+</section>

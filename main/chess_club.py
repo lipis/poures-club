@@ -13,17 +13,6 @@ import requests
 
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
-# (chess.com username as shown on chess.com, name), names are Greek source
-# text with English in i18n.EN. Usernames are matched in lower case.
-PLAYERS = [
-  ('Lipis', u'Λύπης'),
-  ('samanat', u'Σταύρος'),
-  ('trooper8', u'Κώστας'),
-  ('Chris-Top', u'Χρήστος'),
-  ('itsouk', u'Γιάννης'),
-  ('Dr_S_prime', u'Στέφανος'),
-]
-
 UPDATED_PATH = os.path.join(os.path.dirname(PGN_PATH), 'updated.txt')
 
 HEADER = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
@@ -89,52 +78,16 @@ def game_date(game):
 
 
 def handles(members=()):
-  """[(handle, name, member)] of everyone in the chess club: the PLAYERS list
-  plus members who put their chess.com username on their profile. A member
-  whose username is on PLAYERS is matched to it (name stays the PLAYERS one);
-  members are anything with .chess and .nickname (model.User)."""
+  """[(handle, name, member)] of everyone in the chess club: the members who
+  put their chess.com username on their profile (anything with .chess and
+  .nickname, i.e. model.User). name is always None (templates show the
+  member's nickname); it stays in the tuple for the templates."""
   by_name = {}
   for member in members:
     username = (getattr(member, 'chess', '') or '').strip()
     if username and username.lower() not in by_name:
       by_name[username.lower()] = member
-  result = []
-  for handle, name in PLAYERS:
-    result.append((handle, name, by_name.pop(handle.lower(), None)))
-  for username, member in sorted(by_name.items()):
-    result.append((member.chess.strip(), None, member))
-  return result
-
-
-def invitees(members=()):
-  """[(handle, name)] of PLAYERS who aren't in the chess club on the site yet:
-  no chess club member has put their username on a profile."""
-  return [(handle, name) for handle, name, member in handles(members) if name and not member]
-
-
-def player_stats(games, handle, names=None):
-  """{'games', 'first'} of one player's finished games against the others in
-  names (PLAYERS by default): how many and the day of the first one."""
-  me = handle.lower()
-  names = set(names or [username.lower() for username, _ in PLAYERS])
-  count, first = 0, None
-  for game in games:
-    white, black = game.get('White', '').lower(), game.get('Black', '').lower()
-    if me not in (white, black) or white == black or not ({white, black} - {me}) <= names:
-      continue
-    if game.get('Result') not in ('1-0', '0-1', '1/2-1/2'):
-      continue
-    count += 1
-    day = game_date(game)
-    if day and (not first or day < first):
-      first = day
-  return {'games': count, 'first': first}
-
-
-def stats_for(handle):
-  """player_stats() of the repo PGN."""
-  load()
-  return player_stats(_games, handle)
+  return [(member.chess.strip(), None, member) for _, member in sorted(by_name.items())]
 
 
 def usernames(members=()):
@@ -145,9 +98,9 @@ def usernames(members=()):
 def summary(games, names=None):
   """Totals and the head-to-head counts: h2h[a][b] = [wins, draws, losses].
 
-  names are the lower-case usernames to count (PLAYERS by default).
+  names are the lower-case usernames to count.
   """
-  names = names or [username.lower() for username, _ in PLAYERS]
+  names = names or []
   h2h = {a: {b: [0, 0, 0] for b in names if b != a} for a in names}
   dates = []
   count = 0
@@ -180,6 +133,7 @@ def summary(games, names=None):
 
 
 ELO_START = 1500
+TOP = 6  # players in the head-to-head table, by club Elo
 ELO_K = 32
 CHALLENGE_URL = 'https://www.chess.com/play/online/new?opponent=%s'
 
@@ -192,7 +146,7 @@ def is_daily(game):
 def elo(games, names=None, k=ELO_K, start=ELO_START):
   """Club Elo from the daily games between us, oldest first, one game at a
   time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
-  names = set(names or [username.lower() for username, _ in PLAYERS])
+  names = set(names or [])
   scores = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}
   rated = [
     g for g in games
@@ -221,7 +175,7 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
 def elo_table(players=None):
   """Rows for the club Elo table, best first: username, handle, name,
   member, elo, peak, games and last (date of their last rated game)."""
-  players = players or handles()
+  players = players or []
   load()
   ratings = elo(_games, [handle.lower() for handle, _, _ in players])
   rows = []
@@ -305,7 +259,7 @@ def load(names=None):
   if _games is None:
     with open(PGN_PATH, encoding='utf-8') as pgn:
       _games = parse(pgn.read())
-  key = tuple(sorted(names or [username.lower() for username, _ in PLAYERS]))
+  key = tuple(sorted(names or []))
   if key not in _summaries:
     _summaries[key] = summary(_games, list(key))
   return _summaries[key]
@@ -314,13 +268,12 @@ def load(names=None):
 def table(stats=None, players=None):
   """Rows for the head-to-head table, best score first.
 
-  players is handles() (PLAYERS by default); anyone without a game yet is
-  left out. Each row: username, handle, name (None for a member who is not on
-  PLAYERS: show their nickname), member, cells (one per column, None on the
+  players is handles(); anyone without a game yet is left out. Each row:
+  username, handle, name (None: show the member's nickname), member, cells (one per column, None on the
   diagonal), total (wins, draws, losses) and the score in percent (a draw is
   half).
   """
-  players = players or handles()
+  players = players or []
   h2h = (stats or load([handle.lower() for handle, _, _ in players]))['h2h']
   rows = []
   for handle, name, member in players:

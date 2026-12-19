@@ -48,13 +48,21 @@ class User(model.Base):
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)
-  # When the player closed the homepage "add your photo" card (control/photo.py).
+  # When the member closed the homepage "finish your profile" card (photo and
+  # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
   # Tags (not shown publicly yet): Founder is set by the admin or matched on
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
+  # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
+  # sign-up starts as one; it goes when the admin unticks it, makes them a
+  # player on the ranking, or tags them Founder. Shown on their public page.
+  prospect = ndb.BooleanProperty(default=False, verbose_name='Prospect')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # One of a kind: the member who came up with the name "Poures". Admin only,
+  # and only one member at a time holds it (control/user.py).
+  named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
@@ -74,6 +82,16 @@ class User(model.Base):
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
 
+  def is_club_member(self):
+    """Who sees other members' phones (WhatsApp): ranked players, founders
+    and admins. Anyone can sign in, so a fresh account doesn't count."""
+    return bool(self.active and (self.admin or self.founder or 'player' in self.permissions))
+
+  def whatsapp_url(self):
+    """wa.me chat link for the phone, '' if there's no usable number.
+    Members only: never put it on a public page, share card or the API."""
+    return util.whatsapp_url(self.phone)
+
   def club_tags_keys(self):
     return clubs.clean(self.clubs, player='player' in self.permissions)
 
@@ -82,6 +100,11 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
+
+  @property
+  def plays_tennis(self):
+    """Ticked the Tennis club, is on the ranking, or has played a set."""
+    return clubs.TENNIS in self.club_tags_keys() or bool(self.sets_won or self.sets_lost)
 
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""

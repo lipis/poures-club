@@ -39,6 +39,10 @@ app.jinja_env.globals.update(
 )
 
 
+def founder_title():
+  return i18n.gettext('Ιδρυτής των Πουρών, εκεί από το {year}', year=config.CONFIG_DB.founded_year)
+
+
 def founder_name(user_db, text):
   """A name on the club pages; a founder's gets the gold highlight (and their
   avatar next to it a gold edge, see .founder-name in icons.less)."""
@@ -46,7 +50,7 @@ def founder_name(user_db, text):
   if not getattr(user_db, 'founder', False):
     return markupsafe.escape(text)
   return markupsafe.Markup('<span class="founder-name" title="%s">%s</span>') % (
-    i18n.gettext('Ιδρυτής των Πουρών, εκεί από το 2002'), text,
+    founder_title(), text,
   )
 
 
@@ -58,7 +62,7 @@ def founder_avatar(user_db, caller):
     return img
   return markupsafe.Markup(
     '<span class="founder-avatar">%s<span class="founder-badge" title="%s"></span></span>'
-  ) % (img, i18n.gettext('Ιδρυτής των Πουρών, εκεί από το 2002'))
+  ) % (img, founder_title())
 
 
 app.jinja_env.globals['founder_name'] = founder_name
