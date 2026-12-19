@@ -13,14 +13,14 @@ agents working on the repo.
    and desktop screenshots for anything visible.
 5. The `test` check must pass.
 
-Merging to `main` deploys to production straight away, so treat a merge as a
-release.
+Merging to `main` deploys to production straight away. There's no
+challenge system for a bad merge, so treat it like match point.
 
 ## For AI agents
 
-- Tennis is the club's main thing until further notice. The other clubs
-  (chess, poker, Warcraft III...) are part of a friendship for life: keep
-  them secondary, and don't put them ahead of tennis on any page.
+- Tennis is the main event until further notice. The other clubs (chess,
+  poker, Warcraft III...) are the undercard of a friendship for life: keep
+  them secondary, and never put them ahead of tennis on any page.
 - Read [conventions.md](conventions.md) before touching any page, style or
   text. The rules there (Open Color only, no circles, Bootstrap Icons only,
   Greek + English only, phones first) are firm.
