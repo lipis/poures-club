@@ -5,7 +5,7 @@
 # else
 <link rel="icon" href="{{logo_url()}}" type="image/svg+xml">
 # endif
-<link rel="alternate icon" href="/favicon.ico{% if config.CONFIG_DB.logo_version %}?v={{config.CONFIG_DB.logo_version}}{% endif %}">
+<link rel="alternate icon" href="/favicon.ico?{{config.CONFIG_DB.logo_version or config.CURRENT_VERSION_ID}}">
 <link rel="apple-touch-icon" href="{{logo_url('icon', 180)}}">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffffff">

@@ -52,6 +52,9 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
+  # When the member closed the "confirm your email" bar (bit/verify_nudge.html);
+  # it stays away for photo.NUDGE_DAYS, like the profile card.
+  verify_hidden = ndb.DateProperty()
   # Tags (not shown publicly yet): Founder is set by the admin or matched on
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
@@ -151,6 +154,17 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member owns."""
     keys = clubs.clean(self.owns)
     return [club for club in clubs.all_clubs() if club[0] in keys]
+
+  @property
+  def managed_clubs(self):
+    """[(key, icon, name, owner)] of the clubs this member can manage.
+
+    Owners manage the clubs they own; the admin manages every club, so the
+    admin's menu lists the clubs they are in too and walks the same flow.
+    """
+    owned = set(clubs.clean(self.owns))
+    keys = owned | (set(self.club_tags_keys()) if self.admin else set())
+    return [club + (club[0] in owned,) for club in clubs.CLUBS if club[0] in keys]
 
   @property
   def plays_tennis(self):

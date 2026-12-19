@@ -1,8 +1,9 @@
 ## A strip under the header for signed-in members whose email isn't
 ## confirmed (or missing): club emails only go to confirmed addresses.
+## "Later" closes it for a week, like the profile card (control/photo.py).
 # if current_user.id > 0 and config.CONFIG_DB.feedback_email and config.CONFIG_DB.verify_email
   # set nudge_db = current_user.user_db
-  # if nudge_db and (not nudge_db.email or not nudge_db.verified) and request.endpoint not in ('user_verify', 'email_verify_send')
+  # if verify_nudge(nudge_db) and request.endpoint not in ('user_verify', 'email_verify_send')
     <div class="verify-nudge">
       <div class="container">
         <span class="bi bi-envelope-exclamation" aria-hidden="true"></span>
@@ -13,6 +14,11 @@
           <span class="verify-nudge-text">{{_('Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.')}}</span>
           <a class="btn btn-sm verify-nudge-btn" href="{{url_for('profile')}}">{{_('Πρόσθεσε email')}}</a>
         # endif
+        <form class="verify-nudge-later" method="POST" action="{{url_for('verify_later')}}">
+          {{photo_form().csrf_token}}
+          <input type="hidden" name="next" value="{{request.path}}">
+          <button type="submit" class="btn btn-link btn-sm">{{_('Αργότερα')}}</button>
+        </form>
       </div>
     </div>
   # endif

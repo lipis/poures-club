@@ -122,11 +122,21 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(ratings['samanat']['last'], date(2020, 1, 3))
     self.assertNotIn('chris-top', ratings)
 
+  def test_last_move_squares_and_notation(self):
+    self.assertEqual(chess_club.last_move('1. e4 e5 2. Nf3 {[%clk 1:00:00]} Nc6 *'),
+                     ((0, 1), (2, 2), 'Nc6'))  # b8 -> c6
+    self.assertEqual(chess_club.last_move('1. e4 1-0'), ((6, 4), (4, 4), 'e4'))
+    self.assertIsNone(chess_club.last_move(''))
+    self.assertIsNone(chess_club.last_move('1. e5 *'))  # not a legal move
+    games = chess_club.parse(PGN)
+    self.assertEqual(games[0]['_moves'], '1. e4 e5 0-1')
+    self.assertEqual(games[1]['White'], 'trooper8')
+
   def test_board_from_fen(self):
     rows = chess_club.board('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
     self.assertEqual(len(rows), 8)
-    self.assertEqual(rows[0][4], (u'\u265a\ufe0e', 'b'))  # black king on e8
-    self.assertEqual(rows[4][4], (u'\u265f\ufe0e', 'w'))  # white pawn on e4
+    self.assertEqual(rows[0][4], ('bK', 'b'))  # black king on e8
+    self.assertEqual(rows[4][4], ('wP', 'w'))  # white pawn on e4
     self.assertIsNone(rows[3][0])
     self.assertIsNone(chess_club.board(''))
 
@@ -152,6 +162,7 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(len(games), 3)
     self.assertGreaterEqual(games[0]['date'], games[-1]['date'])
     self.assertTrue(chess_club.board(games[0]['fen']))
+    self.assertTrue(all(g['last'] for g in games))
 
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load(NAMES)

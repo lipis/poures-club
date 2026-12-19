@@ -19,18 +19,42 @@ HEADER = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
 
 
 def parse(text):
-  """The headers of every game in a PGN text, as dicts."""
+  """The headers of every game in a PGN text, as dicts. The moves are kept
+  as text under '_moves'."""
   games, current = [], {}
   for line in text.splitlines():
     match = HEADER.match(line)
     if match:
+      if '_moves' in current:
+        games.append(current)
+        current = {}
       current[match.group(1)] = match.group(2)
     elif current and line.strip():
-      games.append(current)
-      current = {}
+      current['_moves'] = (current.get('_moves', '') + ' ' + line.strip()).strip()
   if current:
     games.append(current)
   return games
+
+
+def last_move(moves):
+  """(from square, to square, SAN) of the last move of a game's move text,
+  squares as (row, column) with row 0 = rank 8 like board(); None if there
+  are no moves or they can't be read."""
+  import io
+  import chess.pgn
+  try:
+    game = chess.pgn.read_game(io.StringIO(moves or ''))
+  except Exception:  # a broken move text only costs the highlight
+    return None
+  if not game or game.errors:
+    return None
+  node = game.end()
+  if not node.move:
+    return None
+  san = node.san()
+  move = node.move
+  square = lambda sq: (7 - chess.square_rank(sq), chess.square_file(sq))
+  return square(move.from_square), square(move.to_square), san
 
 
 PROFILE_API = 'https://api.chess.com/pub/player/%s'
@@ -188,13 +212,13 @@ def elo_table(players=None):
 
 
 GAMES_API = 'https://api.chess.com/pub/player/%s/games'
-# Unicode pieces, with U+FE0E so phones don't draw the pawn as an emoji.
-PIECES = {p: c + u'\ufe0e' for p, c in zip('KQRBNPkqrbnp', u'♚♛♜♝♞♟♚♛♜♝♞♟')}
+# FEN letter -> piece image name in static/img/chess/ (e.g. wN.svg).
+PIECES = {p: ('w' if p.isupper() else 'b') + p.upper() for p in 'KQRBNPkqrbnp'}
 
 
 def board(fen):
   """The 8 rows (rank 8 first) of a FEN position: each square is None or
-  (piece glyph, 'w' or 'b')."""
+  (piece image name like 'wN', 'w' or 'b')."""
   rows = []
   for rank in (fen or '').split(' ')[0].split('/')[:8]:
     row = []
@@ -224,8 +248,10 @@ def running(names, timeout=5):
       black = (game.get('black') or '').rstrip('/').split('/')[-1].lower()
       if white in names and black in names and white != black and game.get('fen') and game.get('url'):
         control = game.get('time_control') or ''
+        moves = parse(game.get('pgn') or '')
         found[game['url']] = {
           'white': white, 'black': black, 'fen': game['fen'], 'turn': game.get('turn'),
+          'last': last_move(moves[0].get('_moves') if moves else ''),
           'url': game['url'], 'start': game.get('start_time') or 0,
           'days': int(control[2:]) // 86400 if control.startswith('1/') and control[2:].isdigit() else None,
         }
@@ -246,6 +272,7 @@ def recent(names, count=3):
   return [{
     'white': g['White'].lower(), 'black': g['Black'].lower(), 'fen': g['CurrentPosition'],
     'result': g['Result'], 'date': game_date(g), 'url': g.get('Link'),
+    'last': last_move(g.get('_moves')),
   } for g in done[:count]]
 
 

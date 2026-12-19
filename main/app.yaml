@@ -23,6 +23,13 @@ handlers:
     mime_type: font/woff2
     expiration: '365d'
 
+  # Images are often linked without ?<version> (logos inside emails, court
+  # pictures inside CSS), so keep them short-lived or phones show an old logo
+  # for a year.
+  - url: /p/img/
+    static_dir: static/img/
+    expiration: '1h'
+
   # gae-init serves static files under the short /p/ prefix. Links carry
   # ?<version>, so every deploy busts the cache and a year is safe.
   - url: /p/

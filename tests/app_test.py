@@ -398,6 +398,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('Latest games', page)
     self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
+    self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
+    self.assertEqual(page.count('<em class="pt">'), 6)  # a point for both players on each board
+    self.assertEqual(page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 3)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache
@@ -1101,6 +1104,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(u'Σειρά: <span class="founder-name"', page)
     self.assertNotIn('&lt;span class=&#34;founder-name', page)
     self.assertNotIn('&lt;span class="founder-name', page)
+    self.assertEqual(page.count('class="turn" src="/p/img/chess/wP.svg"'), 1)  # white to move
 
   def test_chess_username_on_profile(self):
     from unittest import mock
@@ -1277,6 +1281,30 @@ class AppTest(unittest.TestCase):
     owners = clubs.owners(self.model.User.query(self.model.User.owns > ''))
     self.assertEqual(owners['tennis'].key, self.bob.key)
     self.assertEqual(owners['poker'].key, self.carol.key)
+
+  def test_account_menu_links_to_managed_clubs(self):
+    self.bob.owns = ['poker']
+    self.bob.put()
+    self.admin.clubs = ['tennis', 'chess']
+    self.admin.put()
+
+    # Owners get a manage link for each club they own.
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('href="/club/poker/"', page)
+    self.assertIn('Διαχείριση: Πόκερ', page)
+    self.assertNotIn('href="/club/tennis/"', page)
+
+    # The admin walks the same flow for the clubs they are in.
+    self.login(self.admin)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('href="/club/tennis/"', page)
+    self.assertIn('href="/club/chess/"', page)
+    self.assertNotIn('href="/club/poker/"', page)
+
+    # Plain members get none.
+    self.login(self.alice)
+    self.assertNotIn('href="/club/', self.client.get('/').get_data(as_text=True))
 
   def test_owner_runs_their_club(self):
     self.bob.owns = ['tennis', 'poker']
@@ -1894,6 +1922,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('verify-nudge', page)
     self.login(self.alice)
     self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    # "Later" closes the bar for a week, then it's back.
+    self.login(self.bob)
+    self.client.post('/verify/later/', data={'next': '/rules/'})
+    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    import importlib
+    photo_control = importlib.import_module('control.photo')
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertFalse(photo_control.verify_nudge(bob, date.today() + timedelta(days=6)))
+    self.assertTrue(photo_control.verify_nudge(bob, date.today() + timedelta(days=7)))
+    bob.verify_hidden = None
+    bob.put()
     self.login(self.admin)
     admin_page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('Email not confirmed', admin_page)
