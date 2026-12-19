@@ -58,9 +58,9 @@ class User(model.Base):
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
-  # Country of residence (countries.COUNTRIES key, '' if not set). Public only
+  # Country of residence (countries.COUNTRIES key, Greece by default). Public only
   # as a flag next to their name on the Chess page (Lipis asked).
-  country = ndb.StringProperty(default='', verbose_name=u'Χώρα διαμονής')
+  country = ndb.StringProperty(default=countries.DEFAULT, verbose_name=u'Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /history/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')

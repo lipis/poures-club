@@ -38,13 +38,8 @@
             <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
           </label>
         # endfor
-        <label class="club-pick country-pick country-none">
-          <input type="radio" name="country" value="" {{'checked' if not form.country.data}}>
-          <span><span class="bi bi-x-lg"></span></span>
-        </label>
       </div>
       {{forms.field_errors(form.country)}}
-      <p class="help-block">{{_(form.country.description)}}</p>
     </fieldset>
 
     # set ranked = 'player' in user_db.permissions

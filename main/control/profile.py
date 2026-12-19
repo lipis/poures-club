@@ -56,8 +56,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
   )
   country = wtforms.RadioField(
-    model.User.country._verbose_name, choices=countries.choices(), default='', validate_choice=False,
-    description=u'Η σημαία φαίνεται μόνο στο Σκάκι, δίπλα στο όνομά σου.',
+    model.User.country._verbose_name, choices=countries.choices(), default=countries.DEFAULT, validate_choice=False,
   )
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
   chess = wtforms.StringField(

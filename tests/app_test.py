@@ -955,7 +955,9 @@ class AppTest(unittest.TestCase):
 
   def test_country_of_residence(self):
     self.login(self.alice)
+    self.assertEqual(self.alice.country, 'gr')  # Greece unless they pick another
     page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="country" value="gr" checked', page)
     for key in ('gr', 'cy', 'dk', 'de', 'ch'):
       self.assertIn('name="country" value="%s"' % key, page)
     self.assertIn('Danmark', page)  # in their own language
@@ -966,12 +968,9 @@ class AppTest(unittest.TestCase):
     # Public only on the chess page (for chess members), never on their own page.
     self.assertNotIn('fi-dk', self.client.get('/alice/').get_data(as_text=True))
     self.assertNotIn('Δανία', page)  # flags only, no names
-    # Anything outside the list is dropped; leaving it out clears it.
+    # Anything outside the list falls back to Greece.
     self.client.post('/profile/', data=dict(data, country='fr'))
-    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, '')
-    self.client.post('/profile/', data=dict(data, country='ch'))
-    self.client.post('/profile/', data=dict(data, country=''))
-    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, '')
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'gr')
 
   def test_chess_username_on_profile(self):
     from unittest import mock
@@ -994,7 +993,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertNotIn('chess-ask', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
-    self.assertNotIn('chess-flag', page)
+    self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
     # Her country of residence shows as a flag here, and only here.
     self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='trooper8', country='ch'))
     page = self.client.get('/history/chess/').get_data(as_text=True)

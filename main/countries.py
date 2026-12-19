@@ -16,13 +16,14 @@ NATIVE = [
 ]
 
 COUNTRIES = [key for key, _ in NATIVE]
+DEFAULT = 'gr'
 
 
 def clean(key):
-  """A known country key, or '' for none."""
+  """A known country key; Greece unless they picked another."""
   key = (key or '').strip().lower()
-  return key if key in COUNTRIES else ''
+  return key if key in COUNTRIES else DEFAULT
 
 
 def choices():
-  return [('', u'—')] + NATIVE
+  return NATIVE
