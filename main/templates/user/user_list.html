@@ -1,19 +1,16 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
 
-# block head
-  {{utils.prefetch_link(next_url)}}
-# endblock
-
-# macro view_chip(label, icon, args)
-  # set on = request.args.get('admin') == args.get('admin') and request.args.get('active') == args.get('active') and request.args.get('verified') == args.get('verified') and request.args.get('clubs') == args.get('clubs')
-  <a class="ul-chip {{'is-on' if on}}" href="{{url_for('user_list', order=request.args.get('order', 'name'), **args)}}" rel="nofollow">
-    <span class="bi bi-{{icon}}"></span> {{label}}
+# macro view_chip(chip, attention=False)
+  <a class="ul-chip {{'is-on' if view == chip.key}} {{'is-attention' if attention}}" href="{{url_for('user_list', view=None if chip.key == 'all' else chip.key, order=order)}}" rel="nofollow"{% if view == chip.key %} aria-current="true"{% endif %}>
+    # if chip.icon.startswith('club:')
+      <img class="club-svg" src="/p/img/clubs/{{chip.icon[5:]}}.svg" alt="">
+    # else
+      <span class="bi bi-{{chip.icon}}"></span>
+    # endif
+    {{chip.label}}
+    <span class="ul-count">{{chip.count}}</span>
   </a>
-# endmacro
-
-# macro sort_chip(label, order)
-  <a class="ul-chip {{'is-on' if request.args.get('order', 'name') == order}}" href="{{update_query_argument('order', order, 'cursor')}}" rel="nofollow">{{label}}</a>
 # endmacro
 
 # block content
@@ -27,36 +24,44 @@
   </div>
 
   <div class="ul-toolbar">
-    <div class="ul-search">
-      <span class="bi bi-search"></span>
-      <input type="search" class="form-control" id="ul-search" placeholder="Search name, username or email" autocomplete="off" aria-label="Search members">
+    <div class="ul-toolbar-top">
+      <div class="ul-search">
+        <span class="bi bi-search"></span>
+        <input type="search" class="form-control" id="ul-search" value="{{query}}" placeholder="Search name, username or email" autocomplete="off" aria-label="Search members">
+        <kbd class="ul-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <nav class="ul-seg" aria-label="Sort">
+        # for key, label in sorts
+          <a class="{{'is-on' if order == key}}" href="{{url_for('user_list', view=None if view == 'all' else view, order=key)}}" rel="nofollow"{% if order == key %} aria-current="true"{% endif %}>{{label}}</a>
+        # endfor
+      </nav>
     </div>
-    <nav class="ul-chips" aria-label="Show">
-      {{view_chip('Everyone', 'people', {})}}
-      {{view_chip('Tennis', 'trophy', {'clubs': 'tennis'})}}
-      {{view_chip('Admins', 'shield-lock', {'admin': 'True'})}}
-      {{view_chip('Not verified', 'envelope-exclamation', {'verified': 'False'})}}
-      {{view_chip('Inactive', 'slash-circle', {'active': 'False'})}}
-    </nav>
-    <nav class="ul-chips ul-sort" aria-label="Sort">
-      <span class="ul-sort-label">Sort</span>
-      {{sort_chip('Last changed', '-modified')}}
-      {{sort_chip('Name', 'name')}}
-      {{sort_chip('Elo', '-elo')}}
-      {{sort_chip('Newest', '-created')}}
-    </nav>
+    <div class="ul-views">
+      <nav class="ul-chips ul-main-views" aria-label="Show">
+        # for chip in main_chips
+          {{view_chip(chip)}}
+        # endfor
+      </nav>
+      # if attention_chips or view in ('unverified', 'inactive')
+        <nav class="ul-chips ul-attention" aria-label="Needs a look">
+          # for chip in attention_chips
+            {{view_chip(chip, True)}}
+          # endfor
+        </nav>
+      # endif
+    </div>
   </div>
 
   # if user_dbs|count == 0
     <div class="ul-empty">
       <span class="bi bi-people"></span>
       <p>No members match this view.</p>
-      <a class="btn btn-default" href="{{url_for('user_list', order='-modified')}}">Show everyone</a>
+      <a class="btn btn-default" href="{{url_for('user_list', order=order)}}">Show everyone</a>
     </div>
   # else
     <div class="ul-list-head">
       <label class="ul-check"><input id="select-all" type="checkbox" aria-label="Select all"></label>
-      <span>{{user_dbs|count}} {{'member' if user_dbs|count == 1 else 'members'}}</span>
+      <span id="ul-total" data-total="{{user_dbs|count}}">{{user_dbs|count}} {{'member' if user_dbs|count == 1 else 'members'}}</span>
     </div>
     <ul class="ul-list" id="ul-list">
       # for user_db in user_dbs
@@ -126,8 +131,6 @@
     <p class="ul-none" id="ul-none" hidden>No one on this page matches the search.</p>
   # endif
 
-  {{utils.next_link(next_url, prev_url)}}
-
   <div class="ul-bulk hidden" id="user-actions">
     <span class="ul-bulk-count"><b id="ul-selected">0</b> selected</span>
     <button type="button" class="btn btn-default" id="user-merge" data-user-merge-url="{{url_for('user_merge')}}">
@@ -150,8 +153,9 @@
   var input = document.getElementById('ul-search');
   var rows = document.querySelectorAll('#ul-list .ul-row');
   var none = document.getElementById('ul-none');
+  var total = document.getElementById('ul-total');
   if (!input) return;
-  input.addEventListener('input', function () {
+  function filter() {
     var q = input.value.trim().toLowerCase();
     var shown = 0;
     rows.forEach(function (row) {
@@ -160,6 +164,21 @@
       if (hit) shown += 1;
     });
     if (none) none.hidden = shown > 0;
+    if (total) {
+      var all = +total.dataset.total;
+      total.textContent = q ? shown + ' of ' + all : all + (all === 1 ? ' member' : ' members');
+    }
+  }
+  input.addEventListener('input', filter);
+  if (input.value) filter();
+  // "/" jumps to the search, like on GitHub.
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select' && !e.target.isContentEditable) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
   });
 })();
 </script>

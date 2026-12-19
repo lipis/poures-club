@@ -70,6 +70,25 @@ class AppTest(unittest.TestCase):
     user_db.put()
     return user_db
 
+  def test_admin_members_views(self):
+    self.carol.verified = False
+    self.carol.put()
+    self.bob.founder = True
+    self.bob.put()
+    self.login(self.admin)
+    page = self.client.get('/admin/user/').get_data(as_text=True)
+    self.assertIn('Founders', page)
+    self.assertIn('Not verified', page)
+    self.assertNotIn('Inactive', page)  # nobody is, so the chip stays away
+    page = self.client.get('/admin/user/?view=founders').get_data(as_text=True)
+    self.assertIn('1 member', page)
+    self.assertIn('@bob', page)
+    self.assertNotIn('@alice', page)
+    # Old links still land on the right view.
+    page = self.client.get('/admin/user/?verified=False').get_data(as_text=True)
+    self.assertIn('@carol', page)
+    self.assertNotIn('@alice', page)
+
   def make_chess_members(self, skip=()):
     """The six who play each other on chess.com, as chess club members."""
     out = {}

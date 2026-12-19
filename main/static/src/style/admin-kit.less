@@ -82,12 +82,141 @@
     color: @oc-gray-9;
     text-decoration: none;
   }
+  // Only keyboard focus gets a ring (no blue box after a click).
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    box-shadow: 0 0 0 3px fade(@oc-teal-5, 35%);
+  }
   &.is-on {
     border-color: @oc-teal-6;
     background: @oc-teal-0;
     color: @oc-teal-9;
   }
 }
+// Members: search + sort on one line, views with counts under it, and the
+// rare "needs a look" views (not verified, inactive) quietly on the side.
+.ul-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  .ul-search {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+}
+.ul-kbd {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 1px 7px;
+  border: 1px solid @ui-border;
+  border-radius: 6px;
+  background: @oc-gray-0;
+  box-shadow: none;
+  color: @oc-gray-6;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.ul-search .form-control:focus ~ .ul-kbd,
+.ul-search .form-control:not(:placeholder-shown) ~ .ul-kbd {
+  display: none;
+}
+.ul-seg {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: @ui-radius-sm;
+  background: @oc-gray-1;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  a {
+    flex: none;
+    padding: 7px 12px;
+    border-radius: 7px;
+    color: @oc-gray-7;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    &:hover {
+      color: @oc-gray-9;
+      text-decoration: none;
+    }
+    &:focus {
+      outline: none;
+      text-decoration: none;
+    }
+    &:focus-visible {
+      box-shadow: 0 0 0 3px fade(@oc-teal-5, 35%);
+    }
+    &.is-on {
+      background: @oc-white;
+      box-shadow: 0 1px 2px fade(@oc-gray-9, 12%);
+      color: @oc-teal-9;
+    }
+  }
+}
+.ul-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  .ul-chips {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .club-svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+.ul-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: @oc-gray-1;
+  color: @oc-gray-6;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  .is-on & {
+    background: @oc-teal-6;
+    color: @oc-white;
+  }
+}
+.ul-chip.is-attention {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-style: dashed;
+  background: transparent;
+  color: @oc-gray-6;
+  font-size: 13px;
+  .ul-count {
+    background: @oc-yellow-1;
+    color: @oc-yellow-9;
+  }
+  &.is-on {
+    border-style: solid;
+    border-color: @oc-yellow-6;
+    background: @oc-yellow-0;
+    color: @oc-yellow-9;
+    .ul-count {
+      background: @oc-yellow-7;
+      color: @oc-white;
+    }
+  }
+}
+
 .ul-sort .ul-chip {
   min-height: 32px;
   padding: 4px 10px;
