@@ -29,6 +29,7 @@ FOUNDERS = []
 # "Everything" stays last.
 CLUBS = [
   (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'🏓', u'Padel', u'', None),
   (u'🏐', u'Beach volley', u'', None),
   (u'🏀', u'3 on 3', u'', None),
   (u'🏃', u'Μαραθώνιος', u'', None),
