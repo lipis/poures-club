@@ -56,6 +56,14 @@ def admin():
     key=lambda db: db.created, reverse=True,
   )
 
+  # Private birthdays in the next two weeks (admins only, never public).
+  birthday_dbs = []
+  for db in model.User.query(model.User.active == True):
+    day = db.next_birthday(today)
+    if day and (day - today).days <= 14:
+      birthday_dbs.append((day, db))
+  birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -81,6 +89,7 @@ def admin():
     recent_match_dbs=recent_match_dbs,
     users=users,
     wants_dbs=wants_dbs,
+    birthday_dbs=birthday_dbs,
   )
 
 
@@ -187,7 +196,26 @@ def admin_config():
     form=form,
     config_db=config_db,
     api_url=flask.url_for('api.admin.config'),
+    mail_sender=task.mail_sender(),
   )
+
+
+@app.route('/admin/mail/test/', methods=['POST'])
+@auth.admin_required
+def admin_mail_test():
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  if not config.CONFIG_DB.feedback_email:
+    flask.flash('Set the feedback email first.', category='danger')
+    return flask.redirect(flask.url_for('admin_config'))
+  task.send_mail_notification(
+    'Test email',
+    'This is a test email from %s.\n\nIf you got it, emails work.\n\n%s' % (
+      config.CONFIG_DB.brand_name, flask.url_for('admin_config', _external=True),
+    ),
+  )
+  flask.flash('Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success')
+  return flask.redirect(flask.url_for('admin_config'))
 
 
 ###############################################################################
@@ -263,6 +291,17 @@ def admin_rank():
   task.task_calculate_rank()
   flask.flash('Ranking update started. It takes a few seconds.', category='success')
   return flask.redirect(flask.url_for('admin'))
+
+
+@app.route('/admin/cron/weekly/')
+@auth.cron_required
+def admin_cron_weekly():
+  """Every Monday morning: the admins hear about next week's birthdays (tennis
+  members); on every other Monday, the two-week ranking email to every active
+  player who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
+  import club_mail
+  birthdays = club_mail.queue_birthdays()
+  return 'queued %d, birthdays %d' % (club_mail.queue_weekly(force=bool(flask.request.args.get('force'))), birthdays)
 
 
 @app.route('/admin/cron/rank/')

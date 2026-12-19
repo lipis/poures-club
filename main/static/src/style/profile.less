@@ -108,28 +108,8 @@
     }
   }
   .account-card-tags {
-    display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
     margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-    li {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 9px 3px 5px;
-      border-radius: 8px;
-      background: @oc-gray-0;
-      color: @oc-gray-7;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .tag-founder {
-      background: @oc-yellow-0;
-      color: @oc-yellow-9;
-    }
   }
   .photo-actions {
     margin-top: 12px;
@@ -256,6 +236,63 @@
   }
 }
 
+// Founder and club tags: profile card and player page (bit/user_tags.html).
+.user-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    border-radius: 8px;
+    background: @oc-gray-0;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background .15s;
+    &:hover {
+      background: @oc-gray-1;
+    }
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px 3px 5px;
+    color: @oc-gray-7;
+    text-decoration: none;
+  }
+  .tag-founder {
+    background: @oc-yellow-0;
+    &:hover {
+      background: @oc-yellow-1;
+    }
+    a {
+      color: @oc-yellow-9;
+    }
+  }
+}
+
+.player-hero .player-tags {
+  margin: 0 0 12px;
+  li {
+    border: 1px solid @ui-border;
+    background: @ui-card;
+    &:hover {
+      border-color: @ui-border-strong;
+      background: @ui-hover;
+    }
+  }
+  .tag-founder {
+    border-color: @oc-yellow-2;
+    background: @oc-yellow-0;
+  }
+  @media (max-width: @screen-xs-max) {
+    grid-column: ~"1 / -1";
+    margin: 0;
+  }
+}
+
 .account-clubs {
   legend {
     margin-bottom: 8px;
@@ -299,6 +336,28 @@
     input:disabled + span {
       cursor: default;
       opacity: .75;
+    }
+  }
+}
+
+.account-emails {
+  legend {
+    margin-bottom: 8px;
+    border: 0;
+    font-size: inherit;
+  }
+  .account-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-weight: 500;
+    cursor: pointer;
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: @oc-teal-7;
     }
   }
 }

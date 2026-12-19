@@ -1,0 +1,103 @@
+{% extends 'mail/base.html' %}
+{% import 'mail/macros.html' as m with context %}
+{% set shown = match_dbs[:12] %}
+{%- set week = ('%d–%d %s' % (start.day, end.day, months_short()[end.month - 1])) if start.month == end.month else ('%d %s – %d %s' % (start.day, months_short()[start.month - 1], end.day, months_short()[end.month - 1])) -%}
+
+{% macro move(username) -%}
+  {%- set mv = moves.get(username) -%}
+  {%- if mv == 'new' -%}<span style="color:#1971c2;font-size:12px;font-weight:700;">{{_('νέος')}}</span>
+  {%- elif mv and mv > 0 -%}<span style="color:#099268;font-size:12px;font-weight:700;">▲{{mv}}</span>
+  {%- elif mv and mv < 0 -%}<span style="color:#c2255c;font-size:12px;font-weight:700;">▼{{0 - mv}}</span>
+  {%- else -%}<span style="color:#ced4da;font-size:12px;">–</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro rank_row(player_db, highlight) -%}
+  <tr style="background:{{'#e6fcf5' if highlight else '#ffffff'}};">
+    <td width="34" style="padding:9px 0 9px 12px;font-size:14px;font-weight:800;color:{{'#087f5b' if player_db.rank <= 3 else '#868e96'}};">{{player_db.rank}}</td>
+    <td width="36" style="padding:6px 0;">{{m.avatar(player_db, 28)}}</td>
+    <td style="padding:9px 8px;font-size:15px;font-weight:{{'800' if highlight else '600'}};">
+      <a href="{{url_for('player_profile', username=player_db.username, _external=True)}}" style="color:#212529;text-decoration:none;">{{player_db.nickname}}</a>
+    </td>
+    <td width="44" align="right" style="padding:9px 4px;">{{move(player_db.username)}}</td>
+    <td width="64" align="right" style="padding:9px 12px 9px 4px;font-size:15px;font-weight:700;color:#212529;">{{player_db.elo|num}}</td>
+  </tr>
+{%- endmacro %}
+
+{% block preheader %}{{_('Η βαθμολογία του δεκαπενθήμερου')}} · {{week}}{% endblock %}
+
+{% block content %}
+  {{m.eyebrow(_('Η βαθμολογία του δεκαπενθήμερου'))}}
+  {{m.title(_('Καλημέρα, {name}!', name=user_db.nickname))}}
+  {{m.lead(_('Οι δύο εβδομάδες {week} στο κορτ.', week=week))}}
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      {% for value, label in [(match_dbs|length, plural(match_dbs|length, 'αγώνας', 'αγώνες')), (player_count, plural(player_count, 'παίχτης', 'παίχτες'))] %}
+        <td width="33%" style="padding:0 {{'6px' if loop.first else '6px'}} 0 {{'0' if loop.first else '6px'}};">
+          <div style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;padding:12px 14px;">
+            <div style="font-size:24px;font-weight:800;color:#212529;">{{value}}</div>
+            <div style="font-size:12px;color:#868e96;">{{label}}</div>
+          </div>
+        </td>
+      {% endfor %}
+      <td width="33%" style="padding:0 0 0 6px;">
+        <div style="background:{{'#e6fcf5' if my_count else '#f8f9fa'}};border:1px solid {{'#c3fae8' if my_count else '#e9ecef'}};border-radius:12px;padding:12px 14px;">
+          {% if my_count %}
+            <div style="font-size:24px;font-weight:800;color:{{'#087f5b' if my_week|round >= 0 else '#c2255c'}};">{{'+' if my_week|round >= 0}}{{my_week|num}}</div>
+            <div style="font-size:12px;color:#868e96;">{{_('το Elo σου')}}</div>
+          {% elif me_ranked %}
+            <div style="font-size:24px;font-weight:800;color:#212529;">{{user_db.rank}}</div>
+            <div style="font-size:12px;color:#868e96;">{{_('η θέση σου')}}</div>
+          {% else %}
+            <div style="font-size:24px;font-weight:800;color:#adb5bd;">–</div>
+            <div style="font-size:12px;color:#868e96;">{{_('το Elo σου')}}</div>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  {% if not my_count %}
+    <p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#fff9db;font-size:14px;line-height:1.5;color:#5c3c00;">
+      {{_('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την παρέα!')}}
+    </p>
+  {% endif %}
+
+  <h2 style="margin:28px 0 10px;font-size:17px;font-weight:800;color:#212529;">{{_('Η κατάταξη')}}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e9ecef;border-radius:12px;border-collapse:separate;overflow:hidden;">
+    {% for player_db in top_dbs %}
+      {{rank_row(player_db, player_db.key == user_db.key)}}
+    {% endfor %}
+    {% if me_ranked and not me_in_top %}
+      <tr><td colspan="5" style="padding:2px 12px;font-size:12px;color:#adb5bd;">⋯</td></tr>
+      {{rank_row(user_db, True)}}
+    {% endif %}
+  </table>
+  <p style="margin:6px 2px 0;font-size:12px;color:#adb5bd;">{{_('▲▼ θέσεις μέσα σε δύο εβδομάδες')}}</p>
+
+  <h2 style="margin:28px 0 10px;font-size:17px;font-weight:800;color:#212529;">{{_('Οι αγώνες του δεκαπενθήμερου')}}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% for match_db in shown %}
+      {% set mine = user_db.key in (match_db.player1_key, match_db.player2_key) %}
+      <tr>
+        <td style="padding:9px 0;border-top:{{'0' if loop.first else '1px solid #f1f3f5'}};font-size:15px;color:#212529;">
+          <a href="{{url_for('match_view', match_id=match_db.key.id(), _external=True)}}" style="color:#212529;text-decoration:none;">
+            <strong>{{match_db.player1_key.get().nickname}}</strong>
+            <span style="color:#087f5b;font-weight:800;">&nbsp;{{match_db.player1_sets}}-{{match_db.player2_sets}}&nbsp;</span>
+            {{match_db.player2_key.get().nickname}}
+          </a>
+          {% if mine %}<span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:#e6fcf5;color:#087f5b;font-size:11px;font-weight:700;">{{_('εσύ')}}</span>{% endif %}
+        </td>
+        <td align="right" style="padding:9px 0 9px 8px;border-top:{{'0' if loop.first else '1px solid #f1f3f5'}};font-size:12px;color:#868e96;white-space:nowrap;">
+          {{match_db.date|date_text('short')}} &nbsp;{{m.surface_pill(match_db.surface)}}
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+  {% if match_dbs|length > shown|length %}
+    <p style="margin:6px 0 0;font-size:13px;color:#868e96;">{{_('και {count} ακόμα', count=match_dbs|length - shown|length)}}</p>
+  {% endif %}
+
+  {{m.button(root + '/', _('Δες την κατάταξη'))}}
+{% endblock %}

@@ -1,0 +1,39 @@
+{%- macro eyebrow(text, color='#087f5b') -%}
+<div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{color}};margin:0 0 8px;">{{text}}</div>
+{%- endmacro -%}
+
+{%- macro title(text) -%}
+<h1 style="margin:0 0 8px;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-0.02em;color:#212529;">{{text}}</h1>
+{%- endmacro -%}
+
+{%- macro lead(text) -%}
+<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#495057;">{{text}}</p>
+{%- endmacro -%}
+
+{%- macro button(url, text) -%}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+  <tr>
+    <td style="background:#087f5b;border-radius:10px;">
+      <a href="{{url}}" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">{{text}}</a>
+    </td>
+  </tr>
+</table>
+{%- endmacro -%}
+
+{#- Elo change: a rounded-rectangle pill, teal up, pink down. -#}
+{%- macro elo_pill(diff) -%}
+{%- if (diff or 0)|round >= 0 -%}
+<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:#e6fcf5;color:#099268;font-weight:700;font-size:13px;white-space:nowrap;">+{{diff|num}}</span>
+{%- else -%}
+<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:#fff0f6;color:#c2255c;font-weight:700;font-size:13px;white-space:nowrap;">{{diff|num}}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro surface_pill(surface) -%}
+{%- set colors = {'clay': ('#fff4e6', '#d9480f'), 'grass': ('#ebfbee', '#2b8a3e')}.get(surface, ('#e7f5ff', '#1971c2')) -%}
+<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:{{colors[0]}};color:{{colors[1]}};font-weight:700;font-size:12px;">{{surface_name(surface)}}</span>
+{%- endmacro -%}
+
+{%- macro avatar(user_db, size=40) -%}
+<img src="{{abs_url(user_db.avatar_url_size(size * 2))}}" width="{{size}}" height="{{size}}" alt="" style="display:block;border:0;border-radius:{{(size / 4)|int}}px;background:#e9ecef;">
+{%- endmacro -%}

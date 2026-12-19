@@ -904,8 +904,89 @@ class AppTest(unittest.TestCase):
     self.assertFalse(alice.founder)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('account-card-tags', page)
-    # Not shown anywhere public yet.
-    self.assertNotIn('account-card-tags', self.client.get('/alice/').get_data(as_text=True))
+    # And on their public page.
+    public = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('player-tags', public)
+    self.assertIn('Σκάκι', public)
+    # Each tag links to its club: its own page, or the clubs on History.
+    self.assertIn('href="/history/chess/"', public)
+    self.assertIn('href="/history/#tennis"', public)
+    self.assertIn('href="/history/#clubs"', public)
+
+  def test_private_birthday(self):
+    from datetime import timedelta
+    self.login(self.alice)
+    self.assertIn('name="birthday"', self.client.get('/profile/').get_data(as_text=True))
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    # A date in the future is refused.
+    future = date.today() + timedelta(days=3)
+    response = self.client.post('/profile/', data=dict(data, birthday=future.isoformat()))
+    self.assertEqual(response.status_code, 200)
+    self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
+    # Birthday in 3 days, 40 years ago.
+    soon = date.today() + timedelta(days=3)
+    try:
+      born = soon.replace(year=soon.year - 40)
+    except ValueError:
+      born = date(soon.year - 40, 2, 28)
+    response = self.client.post('/profile/', data=dict(data, birthday=born.isoformat()))
+    self.assertEqual(response.status_code, 302)
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.birthday, born)
+    self.assertIn(born.isoformat(), self.client.get('/profile/').get_data(as_text=True))
+    # Never on the public page, nor for other members.
+    for url in ('/alice/', '/', '/alice/bob/'):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn(born.isoformat(), page)
+      self.assertNotIn(born.strftime('%d %b'), page)
+    self.login(self.bob)
+    self.assertNotIn(born.isoformat(), self.client.get('/alice/').get_data(as_text=True))
+    self.assertNotIn('birthday', str(self.client.get('/api/v1/auth/').get_data(as_text=True)))
+    # Admins see it on the dashboard.
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('admin-birthdays', page)
+    self.assertIn('Alice', page)
+    # Clearing it works.
+    self.login(self.alice)
+    self.client.post('/profile/', data=dict(data, birthday=''))
+    self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
+
+  def test_next_birthday(self):
+    user = self.model.User(name='X', nickname='X', username='x', birthday=date(1980, 2, 29))
+    self.assertEqual(user.next_birthday(date(2027, 2, 1)), date(2027, 3, 1))
+    self.assertEqual(user.next_birthday(date(2028, 2, 1)), date(2028, 2, 29))
+    user.birthday = date(1980, 1, 5)
+    self.assertEqual(user.next_birthday(date(2026, 12, 19)), date(2027, 1, 5))
+    self.assertEqual(user.next_birthday(date(2027, 1, 5)), date(2027, 1, 5))
+    self.assertIsNone(self.model.User(name='Y', nickname='Y', username='y').next_birthday(date(2026, 1, 1)))
+
+  def test_birthday_reminder_a_week_ahead(self):
+    import club_mail
+    monday = date(2027, 1, 4)
+    # Alice (ranked, so tennis) has her birthday on Wednesday next week;
+    # Erin is in the chess club only; Bob's is this week, too soon.
+    self.alice.birthday = date(1985, 1, 13)
+    self.alice.put()
+    self.bob.birthday = date(1985, 1, 6)
+    self.bob.put()
+    erin = self.make_user('erin')
+    erin.permissions = []
+    erin.clubs = ['chess']
+    erin.birthday = date(1990, 1, 12)
+    erin.put()
+    self.assertEqual([(d, u.username) for d, u in club_mail.birthdays_ahead(monday)], [(date(2027, 1, 13), 'alice')])
+    self.config.CONFIG_DB.feedback_email = ''
+    self.assertEqual(club_mail.queue_birthdays(monday), 1)
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    club_mail.queue_birthdays(monday)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertIn('Alice', message.subject)
+    self.assertIn('turns 42', message.body.decode())
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -931,6 +1012,28 @@ class AppTest(unittest.TestCase):
     import importlib
     importlib.import_module('control.admin').tag_founders(['carol@example.com'])
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+
+  def test_founder_page(self):
+    dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True)
+    dan.put()
+    page = self.client.get('/dan/').get_data(as_text=True)
+    self.assertIn('founder-card', page)
+    self.assertIn('%d χρόνια' % (date.today().year - 2002), page)
+    self.assertNotIn('class="club-tour"', page)
+    self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
+    # A member who never played isn't "retired", even with the starting Elo.
+    dan.elo = 1500.0
+    dan.put()
+    self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
+
+  def test_unverified_founder_email_is_not_enough(self):
+    # Bob types a founder's email on his profile: it isn't verified, so no tag.
+    self.bob.email = 'carol.founder@example.com'
+    self.bob.verified = False
+    self.bob.put()
+    import importlib
+    importlib.import_module('control.admin').tag_founders(['carol.founder@example.com'])
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
 
   def test_admin_config_founder_emails(self):
@@ -1008,6 +1111,256 @@ class AppTest(unittest.TestCase):
     self.assertIn('player-retired', page)
     self.assertNotIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
     self.assertEqual(self.model.Match.query().count(), 1)
+
+
+  def sent_mail(self):
+    return self.testbed.get_stub(testbed.MAIL_SERVICE_NAME).get_sent_messages()
+
+  def test_no_email_without_feedback_email(self):
+    self.config.CONFIG_DB.feedback_email = ''
+    self.login(self.alice)
+    self.assertEqual(self.client.post('/feedback/', data={'message': 'hi'}).status_code, 418)
+    import task
+    task.send_mail_notification('Hello', 'body')
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+
+  def test_feedback_email_comes_from_appspotmail(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    response = self.client.post('/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'})
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('<noreply@poures-test.appspotmail.com>', message.sender)
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertEqual(message.reply_to, 'alice@example.com')
+    self.assertTrue(message.subject.endswith('Line one line two'))
+    self.assertIn('line two', message.body.decode())
+
+  def test_admin_sends_a_test_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    self.assertNotEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.login(self.admin)
+    self.assertIn('Send a test email', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertIn('Test email', message.subject)
+
+  def test_bad_address_is_not_retried(self):
+    import task
+    from google.appengine.api import mail
+    from unittest import mock
+    with mock.patch.object(mail, 'send_mail', side_effect=mail.InvalidSenderError()):
+      with self.assertRaises(deferred.PermanentTaskFailure):
+        task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
+
+
+  def test_match_logged_email_goes_to_the_opponent(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+    self.assertIn('Alice', message.subject)
+    self.assertFalse(message.subject.startswith('['))
+    html = message.html.decode()
+    self.assertIn('/match/', html)
+    self.assertIn('/email/off/%d/match/' % self.bob.key.id(), html)
+    self.assertIn('Elo', message.body.decode())
+
+  def test_match_logged_email_in_english_and_can_be_turned_off(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.bob)
+    self.client.get('/lang/en/')
+    self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).lang, 'en')
+    # A new device without the cookie uses the language saved on the profile.
+    self.client.delete_cookie('lang')
+    self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    self.submit(self.alice, self.alice, self.bob, 1, 2)
+    [message] = self.sent_mail()
+    self.assertIn('Nice win!', message.html.decode())
+    off = re.search(r'/email/off/[^"]+', message.html.decode()).group(0)
+    self.client.get(off.replace('match', 'weekly'))  # someone else's signature does nothing
+    self.assertNotEqual(self.client.get(off.replace('match', 'weekly')).status_code, 302)
+    self.assertEqual(self.client.get(off).status_code, 302)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).email_match)
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.assertEqual(len(self.sent_mail()), 1)
+
+  def test_weekly_email(self):
+    import club_mail
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    start, end = club_mail.week_dates()
+    self.assertEqual(start.weekday(), 0)
+    self.assertEqual((end - start).days, 13)
+    self.assertLess(end, date.today())
+    # Every other Monday only.
+    self.assertTrue(club_mail.is_send_monday(date(2026, 12, 21)))
+    self.assertFalse(club_mail.is_send_monday(date(2026, 12, 28)))
+    self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
+    self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    self.config.CONFIG_DB.feedback_email = ''
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
+    self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.carol.email_weekly = False
+    self.carol.put()
+    self.login(self.admin)
+    # Only active players who didn't play in the two weeks: Alice, Bob and
+    # Carol played, the admin never did (not on the ranking).
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    dave = self.make_user('dave')
+    self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent_before = len(self.sent_mail())
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1, birthdays 0')
+    self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
+    self.run_tasks()
+    [message] = self.sent_mail()[sent_before:]
+    self.assertIn('dave@', message.to)
+    self.assertIn('2', message.subject)
+    html = message.html.decode()
+    self.assertIn('Bob', html)
+    self.assertIn('/email/off/%d/weekly/' % dave.key.id(), html)
+
+  def test_profile_email_switches(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="email_weekly"', page)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'email_match': 'y',
+    })
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertTrue(alice.email_match)
+    self.assertFalse(alice.email_weekly)
+
+  # Challenges -----------------------------------------------------------------
+  def challenge(self, by, who):
+    self.login(by)
+    return self.client.post('/challenges/%s/' % who.username, data={'next': '/challenges/'})
+
+  def challenges(self):
+    ndb.get_context().clear_cache()
+    return self.model.Challenge.query().fetch()
+
+  def test_challenge_accept_and_the_match_closes_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
+    [challenge_db] = self.challenges()
+    self.assertEqual(challenge_db.status, 'open')
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+    self.assertIn('Alice', message.subject)
+    self.assertIn('/challenges/', message.html.decode())
+    self.assertIn('/email/off/%d/challenge/' % self.bob.key.id(), message.html.decode())
+
+    # One per pair, either way round.
+    self.challenge(self.bob, self.alice)
+    self.assertEqual(len(self.challenges()), 1)
+
+    # Bob sees it on the homepage with the answer buttons; Carol can't answer.
+    self.login(self.bob)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('/challenges/%d/accept/' % challenge_db.key.id(), home)
+    self.login(self.carol)
+    self.assertEqual(self.client.post('/challenges/%d/accept/' % challenge_db.key.id()).status_code, 403)
+
+    self.login(self.bob)
+    self.client.post('/challenges/%d/accept/' % challenge_db.key.id(), data={'next': '/'})
+    self.assertEqual(self.challenges()[0].status, 'accepted')
+    self.run_tasks()
+    self.assertIn('alice@example.com', self.sent_mail()[-1].to)
+
+    # The whole club sees it.
+    self.login(self.carol)
+    page = self.client.get('/challenges/').get_data(as_text=True)
+    self.assertIn('Alice', page)
+    self.assertIn('Bob', page)
+
+    # Logging their match deletes it, and nothing is left.
+    self.config.CONFIG_DB.feedback_email = ''
+    self.submit(self.bob, self.bob, self.alice, 2, 0)
+    self.assertEqual(self.challenges(), [])
+
+  def test_challenge_decline_only_with_a_club_reason(self):
+    self.challenge(self.alice, self.bob)
+    [challenge_db] = self.challenges()
+    self.login(self.bob)
+    url = '/challenges/%d/decline/' % challenge_db.key.id()
+    self.assertEqual(self.client.post(url, data={'reason': 'my dog ate my racket'}).status_code, 400)
+    self.assertEqual(self.client.post(url, data={}).status_code, 400)
+    self.client.post(url, data={'reason': 'chicken'})
+    [challenge_db] = self.challenges()
+    self.assertEqual((challenge_db.status, challenge_db.reason), ('declined', 'chicken'))
+    self.login(self.carol)
+    self.assertIn(u'Κότα', self.client.get('/challenges/').get_data(as_text=True))
+    # A declined one doesn't count towards the limit, but blocks the pair.
+    self.challenge(self.alice, self.bob)
+    self.assertEqual(len(self.challenges()), 1)
+
+  def test_challenge_limits_and_who_can_take_part(self):
+    dave = self.make_user('dave')
+    erin = self.make_user('erin')
+    erin.permissions = []  # a member, not on the ranking yet
+    erin.put()
+    self.challenge(self.alice, self.bob)
+    self.challenge(self.alice, self.carol)
+    self.challenge(self.alice, dave)  # max two out
+    self.assertEqual(len(self.challenges()), 2)
+    self.challenge(self.alice, self.alice)
+    self.challenge(erin, self.bob)
+    self.challenge(dave, erin)
+    self.assertEqual(len(self.challenges()), 2)
+    self.login(erin)
+    self.assertNotIn('/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0])
+
+  def test_challenges_expire_and_leave_no_trace(self):
+    from datetime import datetime
+    import challenges
+    self.challenge(self.alice, self.bob)
+    self.challenge(self.carol, self.bob)
+    old, declined = sorted(self.challenges(), key=lambda c: c.challenger_key == self.carol.key)
+    old.created = datetime.utcnow() - timedelta(challenges.EXPIRE_DAYS, 60)
+    old.put()
+    declined.status, declined.reason = 'declined', 'work'
+    declined.answered = datetime.utcnow() - timedelta(challenges.DECLINED_DAYS, 60)
+    declined.put()
+    self.client.get('/challenges/')
+    self.assertEqual(self.challenges(), [])
+
+  def test_challenge_picker_and_homepage_nudge(self):
+    import challenges
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    order = [(p.username, n) for p, n, _ in challenges.opponents(alice)]
+    self.assertEqual(order, [('admin', 0), ('carol', 1), ('bob', 2)])
+    self.login(self.alice)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('ch-nudge', home)
+    self.assertIn('/challenges/carol/', home)
+    # Played recently: no nudge, but the button is on player pages.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.alice)
+    self.assertNotIn('ch-nudge', self.client.get('/').get_data(as_text=True))
+    self.assertIn('/challenges/carol/', self.client.get('/carol/').get_data(as_text=True))
+
+  def test_profile_challenge_email_switch(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.bob.email_challenge = False
+    self.bob.put()
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
 
 
 def io_bytes(data):

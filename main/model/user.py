@@ -2,6 +2,7 @@
 
 from __future__ import absolute_import
 
+from datetime import date
 import hashlib
 
 import flask
@@ -49,9 +50,21 @@ class User(model.Base):
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # Private: only the member and the admin see it (profile form, admin user
+  # edit, admin dashboard). Never on a public page or in the API.
+  birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
+  # Emails (club_mail.py): the language they last picked, and the club
+  # emails they can turn off.
+  lang = ndb.StringProperty(default='el')
+  email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
+  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
+  email_challenge = ndb.BooleanProperty(default=True, verbose_name=u'Προκλήσεις για αγώνα')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
+
+  def club_tags_keys(self):
+    return clubs.clean(self.clubs, player='player' in self.permissions)
 
   @property
   def club_tags(self):
@@ -59,8 +72,21 @@ class User(model.Base):
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
 
+  def next_birthday(self, today):
+    """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
+    if not self.birthday:
+      return None
+    for year in (today.year, today.year + 1):
+      try:
+        day = self.birthday.replace(year=year)
+      except ValueError:
+        day = date(year, 3, 1)
+      if day >= today:
+        return day
+
   def is_founder_email(self, emails):
-    return bool(self.email) and self.email.lower() in (emails or [])
+    # Only a verified email counts: anyone can type any email on their profile.
+    return bool(self.email and self.verified) and self.email.lower() in (emails or [])
 
   def has_facebook(self):
     for auth_id in self.auth_ids:

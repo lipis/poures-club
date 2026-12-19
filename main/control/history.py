@@ -15,18 +15,17 @@ from main import app
 
 
 # Poures is much older than the tennis ranking: a group of friends from
-# Thessaloniki who have played together since 2001.
-FOUNDED = 2001
+# Thessaloniki who have played together since 2002.
+FOUNDED = 2002
 
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
 
-# Every Poures club, grouped by kind: (group title, clubs), each club being
-# (icon, name, detail, anchor). Titles, names and details are Greek source
-# text with English in i18n.EN. Clubs without an anchor have no story on the
-# page yet, so they are shown faded. The last group has no title.
-# Sorted by kind (ball games, endurance, mind games) with no headings;
-# "Everything" stays last. Icons are main/static/img/clubs/<icon>.svg.
+# Every Poures club: (icon, name, detail, anchor). Names and details are Greek
+# source text with English in i18n.EN. Clubs without an anchor have no story
+# on the page yet, so they are shown faded. Sorted by kind (ball games,
+# endurance, mind games) with no headings; "Everything" stays last.
+# Icons are main/static/img/clubs/<icon>.svg.
 CLUBS = [
   (u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
   (u'padel', u'Padel', u'', None),
@@ -37,7 +36,7 @@ CLUBS = [
   (u'warcraft', u'Warcraft III', u'', None),
   (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
-  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το 2001', None),
+  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το 2002', None),
 ]
 
 
@@ -58,7 +57,7 @@ def history():
     'history.html',
     html_class='history-page',
     title=u'Ιστορία',
-    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2001, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2002, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
     story=story,
     players=players,
     launched=launched.date() if launched else None,

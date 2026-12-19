@@ -9,6 +9,8 @@ import flask_wtf
 import wtforms
 
 import auth
+import challenges
+import club_mail
 import config
 from i18n import gettext as _
 import model
@@ -190,6 +192,8 @@ def match_submit(match_id=0):
       match_db.put()
       if not match_id:
         remember_surface(auth.current_user_key(), match_db.surface)
+        club_mail.queue_match_logged(match_db)
+        challenges.match_logged(match_db)
       task.task_calculate_day(match_db.date, old_date)
       flask.flash(_(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))

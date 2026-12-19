@@ -69,6 +69,10 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[util.phone_filter],
   )
+  birthday = wtforms.DateField(
+    'Birthday', [wtforms.validators.Optional()],
+    description='Private: only the member and admins see it.',
+  )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
@@ -111,7 +115,9 @@ def user_update(user_id=0):
     form.permissions.choices.append((permission, permission))
   form.permissions.choices = sorted(set(form.permissions.choices))
   if form.validate_on_submit():
-    if not util.is_valid_username(form.username.data):
+    if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
+      form.birthday.errors.append('Check the date.')
+    elif not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
     elif model.User.is_username_reserved(form.username.data):
       form.username.errors.append('This is the address of a site page.')

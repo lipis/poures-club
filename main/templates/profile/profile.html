@@ -25,6 +25,9 @@
       {{forms.input_field(form.phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
+    <div class="account-pair">
+      {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
+    </div>
 
     # set ranked = 'player' in user_db.permissions
     # set picked = form.clubs.data or []
@@ -47,6 +50,20 @@
           {{_('Διάλεξε το τένις αν θες να μπεις στην κατάταξη.')}}
         # endif
       </p>
+    </fieldset>
+
+    <fieldset class="form-group account-emails" id="emails">
+      <legend class="control-label">{{_('Email')}}</legend>
+      <label class="account-switch">
+        {{form.email_match()}} <span>{{_(form.email_match.label.text)}}</span>
+      </label>
+      <label class="account-switch">
+        {{form.email_weekly()}} <span>{{_(form.email_weekly.label.text)}}</span>
+      </label>
+      <label class="account-switch">
+        {{form.email_challenge()}} <span>{{_(form.email_challenge.label.text)}}</span>
+      </label>
+      <p class="help-block">{{_('Μόνο αυτά, τίποτα άλλο.')}}</p>
     </fieldset>
 
     <div class="account-actions">

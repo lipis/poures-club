@@ -1,0 +1,66 @@
+# extends 'base.html'
+# import 'macro/challenge.html' as ch with context
+
+# block content
+  <div class="ch-page">
+    <header class="ch-hero">
+      <div class="hero-art" aria-hidden="true">⚡</div>
+      <h1>{{_('Προκλήσεις')}}</h1>
+      <p>{{_('Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά. Ένα κανονικό ματς για Elo: κανονίζετε μόνοι σας, και μόλις καταγραφεί, η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.', days=expire_days)}}</p>
+    </header>
+
+    # if my_dbs
+      <section class="ch-card">
+        <h2>{{_('Οι προκλήσεις σου')}}</h2>
+        <ul class="ch-list">
+          # for challenge_db in my_dbs
+            {{ch.row(challenge_db, me_db)}}
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    # if me_db and opponents
+      <section class="ch-card" id="pick">
+        <div class="ch-card-head">
+          <h2>{{_('Ποιον να προκαλέσεις')}}</h2>
+          <span class="ch-hint">{{_('Πρώτα όσοι παίζεις λιγότερο')}}</span>
+        </div>
+        # if sent >= max_sent
+          <p class="ch-max">{{_('Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=max_sent)}}</p>
+        # endif
+        <ul class="ch-pick">
+          # for player_db, count, last in opponents
+            <li>
+              <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
+                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+                <span>
+                  <strong>{{player_db.nickname or player_db.name}}</strong>
+                  {{ch.played_hint(count, last)}}
+                </span>
+              </a>
+              # if player_db.key in busy
+                <span class="ch-chip">{{_('Σε εξέλιξη')}}</span>
+              # elif sent < max_sent
+                {{ch.challenge_button(player_db, small=true)}}
+              # endif
+            </li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    <section class="ch-card ch-club">
+      <h2>{{_('Η παρέα')}}</h2>
+      # if other_dbs
+        <ul class="ch-list">
+          # for challenge_db in other_dbs
+            {{ch.row(challenge_db, me_db)}}
+          # endfor
+        </ul>
+      # else
+        <p class="text-muted">{{_('Καμία πρόκληση αυτή τη στιγμή.')}}</p>
+      # endif
+    </section>
+  </div>
+# endblock

@@ -1,5 +1,7 @@
 # coding: utf-8
 
+import datetime
+
 import flask
 import flask_wtf
 import wtforms
@@ -46,7 +48,15 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
     description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
+  birthday = wtforms.DateField(
+    model.User.birthday._verbose_name,
+    [wtforms.validators.Optional()],
+    description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+  )
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
+  email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
+  email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
+  email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
 
 
 @app.route('/profile/', methods=['GET', 'POST'])
@@ -59,6 +69,8 @@ def profile():
     email = form.email.data
     if email and not user_db.is_email_available(email, user_db.key):
       form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
+    if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
+      form.birthday.errors.append(i18n.gettext('Έλεγξε την ημερομηνία.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif model.User.is_username_reserved(form.username.data):
@@ -69,6 +81,7 @@ def profile():
     if not form.errors:
       send_verification = not user_db.token or user_db.email != email
       form.populate_obj(user_db)
+      user_db.lang = i18n.get_lang()
       user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
       if send_verification:
         user_db.verified = False
@@ -86,6 +99,7 @@ def profile():
     user_db=user_db,
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
+    today=datetime.date.today(),
   )
 
 
@@ -147,3 +161,21 @@ def profile_password():
     form=form,
     user_db=user_db,
   )
+
+
+###############################################################################
+# Email off: the link at the bottom of the club emails, no sign-in needed
+###############################################################################
+@app.route('/email/off/<int:user_id>/<kind>/<signature>/')
+def email_off(user_id, kind, signature):
+  import club_mail
+  import hmac
+  if kind not in club_mail.KINDS or not hmac.compare_digest(signature, club_mail.off_signature(user_id, kind)):
+    flask.abort(404)
+  user_db = model.User.get_by_id(user_id)
+  if not user_db:
+    flask.abort(404)
+  setattr(user_db, 'email_%s' % kind, False)
+  user_db.put()
+  flask.flash(i18n.gettext(u'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'), category='success')
+  return flask.redirect(flask.url_for('welcome'))

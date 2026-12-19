@@ -12,6 +12,7 @@ import wtforms
 
 import achievements
 import auth
+import challenges
 import cache
 import config
 import i18n
@@ -115,6 +116,11 @@ def player_achievements(user_db):
 ###############################################################################
 # Profile View
 ###############################################################################
+def founder_years(today):
+  """Poures started at Dec when Warcraft III came out, summer 2002."""
+  return today.year - 2002
+
+
 @app.route('/<username>/')
 def player_profile(username):
   user_db = model.User.get_by('username', username)
@@ -145,10 +151,16 @@ def player_profile(username):
     model.User.rank > 0,
   )).count()
   streaks = streak_headers(user_db, match_dbs)
+  viewer_db = auth.current_user_db()
+  challenge = None
+  if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
+    challenge = importlib.import_module('control.challenge').challenge_state(
+      viewer_db, user_db, challenges.all_challenges())
 
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
+    founder_years=founder_years(date.today()),
     html_class='player-view',
     description=player_description(user_db, match_dbs),
     share_title=player_share_title(user_db),
@@ -163,6 +175,7 @@ def player_profile(username):
     badges=badges,
     my_stats=my_stats,
     streaks=streaks,
+    challenge=challenge,
     today=date.today().isoformat(),
   )
 

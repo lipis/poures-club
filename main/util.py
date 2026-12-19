@@ -1,5 +1,6 @@
 # coding: utf-8
 
+import datetime
 import math
 from urllib.parse import urlencode
 from urllib.parse import urlparse
@@ -253,6 +254,12 @@ def parse_tags(tags, separator=None):
 strip_filter = lambda x: x.strip() if x else ''
 email_filter = lambda x: x.lower().strip() if x else ''
 sort_filter = lambda x: sorted(x) if x else []
+def is_valid_birthday(day):
+  """A birthday in the past, at most 110 years ago."""
+  today = datetime.date.today()
+  return datetime.date(today.year - 110, 1, 1) <= day <= today
+
+
 def phone_filter(phone):
   phone = phone.replace(' ', '')
   if phone.startswith('00'):
