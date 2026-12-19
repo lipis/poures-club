@@ -201,6 +201,10 @@ def user_update(user_id=0):
   if not user_db:
     flask.abort(404)
 
+  # ?back=player: "Edit" on a player page sends the admin back there.
+  from_player = bool(user_db.key) and (
+    flask.request.args.get('back') or flask.request.form.get('back')) == 'player'
+
   form = UserUpdateForm(obj=user_db)
   for permission in user_db.permissions:
     form.permissions.choices.append((permission, permission))
@@ -244,6 +248,10 @@ def user_update(user_id=0):
       take_clubs_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
+      # Opened from the player page: back there (under the new username if
+      # it changed).
+      if from_player:
+        return flask.redirect(flask.url_for('player_profile', username=user_db.username))
       return flask.redirect(flask.url_for(
         'user_list',
       ))
@@ -254,6 +262,7 @@ def user_update(user_id=0):
     html_class='user-update',
     form=form,
     user_db=user_db,
+    from_player=from_player,
     clubs=clubs.all_clubs(),
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
