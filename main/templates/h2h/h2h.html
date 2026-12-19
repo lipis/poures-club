@@ -59,7 +59,7 @@
             # set who = db_of[stats.streak_player]
             <div class="h2h-hl-main">
               <img src="{{who.avatar_url_size(80)}}" alt="">
-              <b>{{who.nickname}}</b>
+              <b>{{who.nickname}}{{founder_mark(who)}}</b>
             </div>
             <span class="h2h-hl-sub">{{_('1 νίκη') if stats.streak == 1 else _('{n} νίκες στη σειρά', n=stats.streak)}}</span>
           # else
@@ -78,7 +78,7 @@
             <span class="h2h-hl-label"><span class="bi bi-trophy-fill"></span> {{_('Μεγαλύτερο σερί')}}</span>
             <div class="h2h-hl-main">
               <img src="{{db_of[best].avatar_url_size(80)}}" alt="">
-              <b>{{db_of[best].nickname}}</b>
+              <b>{{db_of[best].nickname}}{{founder_mark(db_of[best])}}</b>
             </div>
             <span class="h2h-hl-sub">{{_('1 νίκη') if best_st.best_streak == 1 else _('{n} νίκες στη σειρά', n=best_st.best_streak)}} &middot; {{best_st.streak_date|date_text('short')}}</span>
           </div>
@@ -249,7 +249,7 @@
         <span class="h2h-rank">#{{player_db.rank}}</span>
       # endif
     </span>
-    <span class="h2h-nick">{{player_db.nickname}}</span>
+    <span class="h2h-nick">{{player_db.nickname}}{{founder_mark(player_db)}}</span>
     # if player_db.name != player_db.nickname
       <span class="h2h-name">{{player_db.name}}</span>
     # endif
@@ -268,7 +268,7 @@
     # for player_db in [left_db, right_db]
       # set up = player_db.key == winner_db.key
       <div class="h2h-move">
-        <span class="h2h-move-name">{{player_db.nickname}}</span>
+        <span class="h2h-move-name">{{player_db.nickname}}{{founder_mark(player_db)}}</span>
         <span class="h2h-move-elo">
           {{player_db.elo|num}}
           <span class="bi bi-arrow-right"></span>

@@ -13,7 +13,7 @@
 # macro chess_who(username)
   # set entry = by_handle.get(username)
   # if entry
-    {{chess_name(entry[1], entry[2])}}
+    {{chess_name(entry[1], entry[2])}}{{founder_mark(entry[2])}}
   # else
     {{username}}
   # endif
@@ -73,7 +73,7 @@
                 <span class="chess-elo-rank">{{loop.index}}</span>
                 <span class="chess-elo-who">
                   # if row.member
-                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}</a>
+                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}{{founder_mark(row.member)}}</a>
                   # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">{{chess_name(row.name, row.member)}}</a>
                   # endif
@@ -140,7 +140,7 @@
                     # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
                     # endif
-                      <span class="chess-name">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}</span>
+                      <span class="chess-name">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}{{founder_mark(row.member)}}</span>
                       <span class="chess-handle">{{row.handle}}</span>
                     </a>
                   </th>
@@ -174,7 +174,7 @@
               # if member
                 <img class="chess-avatar" src="{{member.avatar_url_size(48)}}" alt="" loading="lazy">
               # endif
-              <span class="chess-profile-name">{{chess_flag(member)}}{{chess_name(name, member)}}</span>
+              <span class="chess-profile-name">{{chess_flag(member)}}{{chess_name(name, member)}}{{founder_mark(member)}}</span>
               <span class="chess-profile-handle">{{handle}}</span>
               <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
             </a>

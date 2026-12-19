@@ -4,6 +4,7 @@ from datetime import datetime
 
 from google.appengine.api import wrap_wsgi_app
 import flask
+import markupsafe
 
 import config
 import i18n
@@ -37,6 +38,18 @@ app.jinja_env.globals.update(
   update_query_argument=util.update_query_argument,
 )
 
+
+def founder_mark(user_db):
+  """The one mark a founder gets next to their name on the club pages."""
+  if not getattr(user_db, 'founder', False):
+    return ''
+  title = i18n.gettext('Ιδρυτής των Πουρών')
+  return markupsafe.Markup(
+    '<span class="founder-mark" role="img" aria-label="%s" title="%s"></span>'
+  ) % (title, title)
+
+
+app.jinja_env.globals['founder_mark'] = founder_mark
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 

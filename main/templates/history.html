@@ -7,7 +7,7 @@
       # if avatar
         <img class="avatar" src="{{p.avatar_url_size(40)}}" alt="">
       # endif
-      {{p.nickname or p.name}}</a>
+      {{p.nickname or p.name}}{{founder_mark(p)}}</a>
   # else
     <span class="h-player">?</span>
   # endif
