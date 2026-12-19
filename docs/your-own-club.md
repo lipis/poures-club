@@ -1,8 +1,8 @@
 # Your own little tennis club
 
-This code was written for one group of friends in Thessaloniki, but nothing
-in it is really about them. If you play tennis with a handful of friends and
-want your own ranking, match log and head-to-heads, fork it and make it
+This code was written for one group of friends in Thessaloniki who play
+tennis and have done lots of other things together for over twenty years.
+If you have a crew like that and want your own ranking, match log and head-to-heads, fork it and make it
 yours. It is MIT licensed.
 
 ## What you get
@@ -33,5 +33,5 @@ yours. It is MIT licensed.
 Then sign in, make yourself admin, add your friends as players and log
 your first match.
 
-Keep tennis at the centre. The extra clubs here are one group's nostalgia,
-not a template to copy.
+Keep tennis at the centre, and make the rest about your friends. The other
+clubs here are one group's story of a friendship for life; tell yours.

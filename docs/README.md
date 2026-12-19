@@ -5,14 +5,15 @@ The live site is https://poures.club.
 
 ## Tennis first
 
-Poures Club is a tennis club app, and tennis stays the main thing until
-further notice. The ranking, matches, Elo, head-to-heads, records and
+Poures Club is a little thing for tennis lovers who are also friends for
+life and do plenty of other things together. Tennis stays the main thing
+until further notice: the ranking, matches, Elo, head-to-heads, records and
 challenges are the heart of the code. The other Poures clubs (Warcraft III,
-poker, chess and the rest) live on the history pages as nostalgia and stay
-secondary: don't let them grow into features that compete with tennis.
+poker, chess and the rest) are part of the friendship and live on the
+history pages. They stay secondary and don't push tennis aside.
 
-When in doubt about a new feature, ask: does it help a small group of
-friends play more tennis together?
+When in doubt about a new feature, ask: does it help a group of friends
+play more tennis together, and remember the good times?
 
 | Doc | Read it when |
 | --- | --- |
