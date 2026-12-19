@@ -1,0 +1,77 @@
+name: Chess games
+
+# Every Monday: download the new chess.com games between Poures (the players
+# in main/chess_club.py plus every member's chess.com username from
+# poures.club/history/chess/usernames.json) into main/chess/games.pgn, and
+# merge it through a pull request like any other change, then deploy.
+# Run it by hand from the Actions tab ("Run workflow") any time.
+#
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and
+# approve pull requests". main's ruleset still applies: the PR needs a green
+# `test` check, which this workflow starts itself (pushes made with the
+# workflow token don't start other workflows, a manual dispatch does).
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # Monday 06:00 UTC (08:00 in Athens)
+  workflow_dispatch:
+
+concurrency:
+  group: chess
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download new games
+        run: |
+          pip install requests
+          python bin/chess_update.py --months 2
+
+      - name: Open a pull request
+        id: pr
+        run: |
+          if git diff --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          games=$(grep -c '^\[Event ' main/chess/games.pgn)
+          branch="chess/games-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git commit -am "Chess: weekly games update ($games games)"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Chess: weekly games update ($games games)" \
+            --body "New chess.com games between Poures, from the weekly [Chess games](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) run. It merges itself once \`test\` passes."
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Test, merge and deploy
+        if: steps.pr.outputs.branch
+        run: |
+          branch='${{ steps.pr.outputs.branch }}'
+          gh workflow run test.yml --ref "$branch"
+          for i in $(seq 1 30); do
+            run=$(gh run list --workflow test.yml --branch "$branch" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')
+            [ -n "$run" ] && break
+            sleep 10
+          done
+          [ -n "$run" ] || { echo "::error::test run never started"; exit 1; }
+          gh run watch "$run" --exit-status --interval 20
+          gh pr merge "$branch" --squash --delete-branch
+          gh workflow run deploy.yml --ref main -f promote=true
