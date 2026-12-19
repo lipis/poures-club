@@ -114,6 +114,37 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(ratings['samanat']['last'], date(2020, 1, 3))
     self.assertNotIn('chris-top', ratings)
 
+  def test_board_from_fen(self):
+    rows = chess_club.board('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
+    self.assertEqual(len(rows), 8)
+    self.assertEqual(rows[0][4], (u'\u265a\ufe0e', 'b'))  # black king on e8
+    self.assertEqual(rows[4][4], (u'\u265f\ufe0e', 'w'))  # white pawn on e4
+    self.assertIsNone(rows[3][0])
+    self.assertIsNone(chess_club.board(''))
+
+  def test_running_keeps_games_between_us(self):
+    from unittest import mock
+    import requests
+    games = {'games': [
+      {'white': 'https://api.chess.com/pub/player/samanat', 'black': 'https://api.chess.com/pub/player/Lipis',
+       'fen': '8/8/8/8/8/8/8/K6k w - - 0 1', 'turn': 'white', 'url': 'u1', 'time_control': '1/259200', 'start_time': 5},
+      {'white': 'https://api.chess.com/pub/player/samanat', 'black': 'https://api.chess.com/pub/player/stranger',
+       'fen': '8/8/8/8/8/8/8/K6k w - - 0 1', 'url': 'u2'},
+    ]}
+    response = mock.Mock(status_code=200)
+    response.json.return_value = games
+    with mock.patch.object(requests, 'get', return_value=response):
+      found = chess_club.running(['samanat', 'lipis'])
+    self.assertEqual([(g['white'], g['black'], g['days']) for g in found], [('samanat', 'lipis', 3)])
+    with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
+      self.assertEqual(chess_club.running(['samanat']), [])
+
+  def test_recent_games_newest_first(self):
+    games = chess_club.recent(['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime'])
+    self.assertEqual(len(games), 3)
+    self.assertGreaterEqual(games[0]['date'], games[-1]['date'])
+    self.assertTrue(chess_club.board(games[0]['fen']))
+
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load()
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())

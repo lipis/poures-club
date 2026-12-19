@@ -3,6 +3,7 @@
 from datetime import date
 
 import flask
+from google.appengine.api import memcache
 
 import chess_club
 import config
@@ -77,9 +78,20 @@ def chess_members():
   ]
 
 
+def chess_running(names):
+  """Running games between us, asked from chess.com at most every 30 minutes."""
+  key = 'chess-running:' + ','.join(sorted(names))
+  games = memcache.get(key)
+  if games is None:
+    games = chess_club.running(names)
+    memcache.set(key, games, time=30 * 60)
+  return games
+
+
 @app.route('/history/chess/')
 def history_chess():
   players = chess_club.handles(chess_members())
+  names = [handle.lower() for handle, _, _ in players]
   stats = chess_club.load([handle.lower() for handle, _, _ in players])
   first_year = stats['first'].year if stats['first'] else None
   return flask.render_template(
@@ -90,6 +102,10 @@ def history_chess():
     rows=chess_club.table(stats, players),
     elo_rows=chess_club.elo_table(players),
     challenge_url=chess_club.CHALLENGE_URL,
+    running=chess_running(names)[:4],
+    recent=chess_club.recent(names),
+    chess_board=chess_club.board,
+    by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
     players=players,
     games=stats['games'],
     first_year=first_year,

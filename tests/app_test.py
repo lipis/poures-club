@@ -47,6 +47,12 @@ class AppTest(unittest.TestCase):
     self.app.config['WTF_CSRF_ENABLED'] = False
     self.client = self.app.test_client()
     main.load_config_db()
+    # Never ask chess.com from the tests.
+    import chess_club
+    from unittest import mock
+    running = mock.patch.object(chess_club, 'running', return_value=[])
+    running.start()
+    self.addCleanup(running.stop)
 
     self.admin = self.make_user('admin', admin=True)
     self.alice = self.make_user('alice')
@@ -359,6 +365,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Stavros', page)
     self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
     self.assertIn('As of ', page)  # when the games were last refreshed
+    self.assertIn('Latest games', page)
+    self.assertEqual(page.count('class="chess-board"'), 3)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache
