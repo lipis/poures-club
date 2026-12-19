@@ -1236,6 +1236,55 @@ class AppTest(unittest.TestCase):
     self.assertEqual(owners['tennis'].key, self.bob.key)
     self.assertEqual(owners['poker'].key, self.carol.key)
 
+  def test_owner_runs_their_club(self):
+    self.bob.owns = ['tennis', 'poker']
+    self.bob.put()
+    self.carol.permissions = []
+    self.carol.clubs = ['tennis']
+    self.carol.prospect = True
+    self.carol.put()
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    def act(key, user_db, action):
+      return self.client.post('/club/%s/' % key, data={'user_id': user_db.key.id(), 'action': action})
+
+    # Only the owner (or the admin) gets in.
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/club/tennis/').status_code, 403)
+    self.assertEqual(act('poker', self.carol, 'add').status_code, 403)
+    self.assertNotIn('poker', fresh(self.carol).clubs)
+
+    self.login(self.bob)
+    page = self.client.get('/club/tennis/').get_data(as_text=True)
+    self.assertIn('Θέλουν να παίξουν', page)
+    self.assertIn('href="/club/tennis/"', page)
+    self.assertEqual(self.client.get('/club/chess/').status_code, 403)
+    self.assertEqual(self.client.get('/club/nope/').status_code, 404)
+
+    act('poker', self.carol, 'add')
+    self.assertIn('poker', fresh(self.carol).clubs)
+    act('poker', self.carol, 'remove')
+    self.assertNotIn('poker', fresh(self.carol).clubs)
+
+    # Tennis: make a player (Prospect goes), then retire them.
+    act('tennis', self.carol, 'player')
+    carol = fresh(self.carol)
+    self.assertIn('player', carol.permissions)
+    self.assertFalse(carol.prospect)
+    # Players can't just leave tennis: they are retired.
+    act('tennis', self.carol, 'remove')
+    self.assertIn('player', fresh(self.carol).permissions)
+    act('tennis', self.carol, 'retire')
+    carol = fresh(self.carol)
+    self.assertNotIn('player', carol.permissions)
+    self.assertNotIn('tennis', carol.clubs)
+
+    # Owners always stay in the club they own.
+    act('poker', self.bob, 'remove')
+    self.assertIn('poker', fresh(self.bob).clubs)
+
   def test_players_cannot_make_themselves_owners(self):
     self.login(self.alice)
     self.client.post('/profile/', data={
