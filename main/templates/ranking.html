@@ -1,5 +1,5 @@
 <div class="ranking">
-    # if ranked_player_dbs
+    # if ranked_player_dbs or invited_dbs
       <table class="table table-bordered ranking-table">
         <thead>
           <tr>
@@ -71,6 +71,27 @@
             # set ns.last_elo = player_db.elo
             # set ns.last_db = player_db
           # endfor
+          # if invited_dbs
+            <tr class="section">
+              <th colspan="6">{{_('Καλεσμένοι')}}</th>
+            </tr>
+            # for player_db in invited_dbs
+              <tr class="inactive invited">
+                <td class="rank"><span class="rank-badge">&ndash;</span></td>
+                <td class="move"></td>
+                <td class="name">
+                  <a href="{{url_for('player_profile', username=player_db.username)}}">
+                    {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
+                    {{founder_name(player_db, player_db.nickname)}}
+                    <small class="hidden-xs">({{player_db.name}})</small>
+                  </a>
+                </td>
+                <td class="streak-cell"></td>
+                <td class="gap hidden-xs"></td>
+                <td class="elo"><span class="invited-chip" title="{{_('Στη βαθμολογία, χωρίς αγώνα ακόμα')}}">{{_('Καλεσμένος')}}</span></td>
+              </tr>
+            # endfor
+          # endif
         </tbody>
       </table>
     # else

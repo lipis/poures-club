@@ -1506,6 +1506,15 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertNotEqual(self.client.post('/admin/user/%d/player/' % self.carol.key.id()).status_code, 302)
 
+  def test_players_with_no_games_show_as_invited(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Καλεσμένοι', page)
+    invited = page[page.index('Καλεσμένοι'):page.index('</table>')]
+    self.assertIn('/carol/', invited)
+    self.assertNotIn('/alice/', invited)
+
   def test_old_players_move_into_tennis(self):
     import migrate
     self.alice.clubs = []

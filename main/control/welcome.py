@@ -79,9 +79,14 @@ def welcome():
 
   player_dbs = model.User.by_rank()
   ranked_player_dbs = []
+  # In Tennis but no games yet: listed at the bottom as invited (Lipis).
+  invited_dbs = []
   for player_db in player_dbs:
-    if player_db.elo > 0:
+    if player_db.elo > 0 and player_db.seen:
       ranked_player_dbs.append(player_db)
+    elif player_db.active:
+      invited_dbs.append(player_db)
+  invited_dbs.sort(key=lambda db: (db.nickname or db.name or '').lower())
 
   # control.progress is shadowed by its view function in the package.
   history = importlib.import_module('control.progress').elo_history()
@@ -116,6 +121,7 @@ def welcome():
     day_info=day_info,
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
+    invited_dbs=invited_dbs,
     me_db=me_db,
     nudge_db=user_db,
     moves=moves,

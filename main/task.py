@@ -334,10 +334,10 @@ def calculate_rank():
   rank_inactive = config.MAX_PLAYERS
   active_day = date.today() - timedelta(config.CONFIG_DB.days)
   for index, player_db in enumerate(player_dbs):
-    if player_db.elo > 0 and player_db.seen >= active_day:
+    if player_db.elo > 0 and player_db.seen and player_db.seen >= active_day:
       player_db.rank = rank
       rank += 1
-    elif player_db.elo == 0:
+    elif player_db.elo == 0 or not player_db.seen:
       player_db.rank = config.MAX_PLAYERS ** 2
     else:
       player_db.rank = rank_inactive
