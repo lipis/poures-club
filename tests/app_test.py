@@ -1166,7 +1166,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
       'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'permissions': ['player'], 'founder': 'y', 'clubs': ['poker'],
+      'active': 'y', 'verified': 'y', 'permissions': ['player'], 'founder': 'y', 'clubs': ['tennis', 'poker'],
     })
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(bob.founder)
@@ -1186,7 +1186,7 @@ class AppTest(unittest.TestCase):
     def give(user_db, name):
       self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
         'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
-        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'named_poures': 'y',
+        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'named_poures': 'y', 'clubs': ['tennis'],
       })
 
     give(self.bob, 'Bob')
@@ -1275,10 +1275,14 @@ class AppTest(unittest.TestCase):
     carol = fresh(self.carol)
     self.assertIn('player', carol.permissions)
     self.assertFalse(carol.prospect)
-    # Players can't just leave tennis: they are retired.
-    act('tennis', self.carol, 'remove')
-    self.assertIn('player', fresh(self.carol).permissions)
     act('tennis', self.carol, 'retire')
+    carol = fresh(self.carol)
+    self.assertNotIn('player', carol.permissions)
+    self.assertNotIn('tennis', carol.clubs)
+    # No Tennis, no player: taking a player out of tennis retires them too.
+    act('tennis', self.carol, 'player')
+    self.assertIn('player', fresh(self.carol).permissions)
+    act('tennis', self.carol, 'remove')
     carol = fresh(self.carol)
     self.assertNotIn('player', carol.permissions)
     self.assertNotIn('tennis', carol.clubs)
@@ -1286,6 +1290,31 @@ class AppTest(unittest.TestCase):
     # Owners always stay in the club they own.
     act('poker', self.bob, 'remove')
     self.assertIn('poker', fresh(self.bob).clubs)
+
+  def test_unticking_tennis_takes_a_player_off_the_ranking(self):
+    self.login(self.admin)
+
+    def save(clubs, permissions):
+      self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+        'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+        'active': 'y', 'verified': 'y', 'permissions': permissions, 'clubs': clubs,
+      })
+      return self.bob.key.get(use_cache=False, use_memcache=False)
+
+    bob = save(['tennis', 'poker'], ['player'])
+    self.assertIn('player', bob.permissions)
+    # Tennis unticked with player still ticked: player goes too.
+    bob = save(['poker'], ['player'])
+    self.assertNotIn('player', bob.permissions)
+    self.assertEqual(bob.clubs, ['poker'])
+    # Ticking player puts Tennis back on.
+    bob = save(['poker'], ['player'])
+    self.assertIn('player', bob.permissions)
+    self.assertEqual(bob.clubs, ['tennis', 'poker'])
+    # Unticking player drops Tennis.
+    bob = save(['tennis', 'poker'], [])
+    self.assertNotIn('player', bob.permissions)
+    self.assertNotIn('tennis', bob.clubs)
 
   def test_players_cannot_make_themselves_owners(self):
     self.login(self.alice)

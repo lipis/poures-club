@@ -9,7 +9,6 @@ import wtforms
 
 import auth
 import clubs
-import config
 import i18n
 import model
 import task
@@ -42,10 +41,11 @@ def apply_action(member_db, key, action):
   if action == 'add':
     member_db.clubs = clubs.clean(list(member_db.clubs) + [key], player=is_player, owns=member_db.owns)
   elif action == 'remove':
-    # Players can't leave tennis (Elo): they are retired instead. Owners
-    # always stay in the club they own.
+    # No Tennis, no player: taking a player out of tennis retires them.
+    # Owners always stay in the club they own.
     if key == clubs.TENNIS and is_player:
-      return False
+      member_db.take_off_ranking()
+      return True
     member_db.clubs = clubs.clean([c for c in member_db.clubs if c != key], player=is_player, owns=member_db.owns)
   elif action == 'player' and key == clubs.TENNIS and not is_player:
     member_db.permissions = sorted(set(member_db.permissions) | {'player'})
@@ -54,9 +54,7 @@ def apply_action(member_db, key, action):
     return True
   elif action == 'retire' and key == clubs.TENNIS and is_player:
     # Same as the admin taking them off the ranking: matches and Elo stay.
-    member_db.permissions = [p for p in member_db.permissions if p != 'player']
-    member_db.clubs = clubs.clean([c for c in member_db.clubs if c != clubs.TENNIS], owns=member_db.owns)
-    member_db.rank = config.MAX_PLAYERS ** 2
+    member_db.take_off_ranking()
     return True
   elif action == 'welcome' and key == clubs.TENNIS:
     member_db.prospect = False

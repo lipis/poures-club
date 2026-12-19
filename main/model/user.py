@@ -96,6 +96,12 @@ class User(model.Base):
     Members only: never put it on a public page, share card or the API."""
     return util.whatsapp_url(self.phone)
 
+  def take_off_ranking(self):
+    """No Tennis, no player: off the ranking, their matches and Elo stay."""
+    self.permissions = [p for p in self.permissions if p != 'player']
+    self.clubs = clubs.clean([c for c in self.clubs if c != clubs.TENNIS], owns=self.owns)
+    self.rank = config.MAX_PLAYERS ** 2
+
   def club_tags_keys(self):
     return clubs.clean(self.clubs, player='player' in self.permissions, owns=self.owns)
 
