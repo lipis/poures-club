@@ -3,6 +3,17 @@
 Docs for anyone working on the Poures Club code, people and AI agents alike.
 The live site is https://poures.club.
 
+## Tennis first
+
+Poures Club is a tennis club app, and tennis stays the main thing until
+further notice. The ranking, matches, Elo, head-to-heads, records and
+challenges are the heart of the code. The other Poures clubs (Warcraft III,
+poker, chess and the rest) live on the history pages as nostalgia and stay
+secondary: don't let them grow into features that compete with tennis.
+
+When in doubt about a new feature, ask: does it help a small group of
+friends play more tennis together?
+
 | Doc | Read it when |
 | --- | --- |
 | [setup.md](setup.md) | you want to run the app or the tests locally |
@@ -10,6 +21,7 @@ The live site is https://poures.club.
 | [conventions.md](conventions.md) | you change any page, style, text or icon |
 | [deploy.md](deploy.md) | you touch CI, deploys, Google Cloud or exports |
 | [workflow.md](workflow.md) | you open a pull request (agents: read this first) |
+| [your-own-club.md](your-own-club.md) | you want to run this for your own tennis crew |
 
 ## In one minute
 
