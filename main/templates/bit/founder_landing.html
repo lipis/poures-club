@@ -1,5 +1,6 @@
 # set brand = config.CONFIG_DB.brand_name
-# set home_url = url_for('welcome', welcome=1)
+# set home_url = request.path + '?welcome=1'
+# set on_history = request.endpoint == 'history'
 <div class="founder-landing">
   # if landing.mode == 'welcome'
     # set me = landing.me
@@ -11,7 +12,10 @@
           <p>{{_('Είσαι μέσα. Ο νονός είναι εδώ από την πρώτη μέρα.')}}</p>
         # else
           <h2>{{_('Είσαι μέσα, {name}!', name=me.nickname or me.name)}}</h2>
-          <p>{{_('Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.')}}</p>
+          <p>{{_('Από το {year} μέχρι σήμερα, όλα μας τα club σε μία ιστορία. Ξεκίνα από την αρχή.', year=config.CONFIG_DB.founded_year)}}</p>
+          # if not on_history
+            <a class="btn btn-default btn-sm cj-story" href="{{url_for('history')}}"><span class="bi bi-book"></span> {{_('Δες την ιστορία μας')}}</a>
+          # endif
         # endif
       </div>
     </section>

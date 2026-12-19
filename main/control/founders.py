@@ -4,10 +4,11 @@
 For the very first admin of a brand-new club: the site is set up (name,
 founding date and the rest are in Admin > Config), only the people are
 missing. The admin adds the members as usual (Admin > Users) and tags the
-founders; on the Admin home page they send them one welcome email each: it was talked over in private,
-here's what the site is, and here are the final touches left (sign in, mobile).
+founders; on the Admin home page they send them one welcome email each: it
+was talked over in private, here's the crew's story, and here are the final touches left (sign in, mobile).
 Whoever came up with the name gets a special one. The email's button goes to
-the homepage (?welcome=1), where a card lists what's left and shows a
+History (?welcome=1; Lipis: invite founders for the history, not
+tennis), where a card (also on the homepage) lists what's left and shows a
 one-time welcome once it's done.
 Founders are not admins: they're the crew.
 """
@@ -32,7 +33,7 @@ from main import app
 @app.route('/start/')
 def founder_start():
   """Old link from the first welcome emails: the card lives on the homepage."""
-  return flask.redirect(flask.url_for('welcome', welcome=1))
+  return flask.redirect(flask.url_for('history', welcome=1))
 
 
 def founder_landing():
