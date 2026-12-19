@@ -75,6 +75,19 @@ class AppTest(unittest.TestCase):
     user_db.put()
     return user_db
 
+  def test_admin_home_warns_about_a_lone_admin(self):
+    self.login(self.admin)
+    self.assertIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+    self.bob.admin = True
+    self.bob.put()
+    self.assertNotIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+    self.bob.admin = False
+    self.bob.put()
+    for db in (self.bob, self.carol):  # just the admin and one more
+      db.active = False
+      db.put()
+    self.assertNotIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+
   def test_admin_members_views(self):
     self.carol.verified = False
     self.carol.put()
