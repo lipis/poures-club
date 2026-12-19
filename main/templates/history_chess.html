@@ -61,6 +61,7 @@
         </div>
         <p class="chess-note">{{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
+        <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>
   </div>

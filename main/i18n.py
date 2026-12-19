@@ -351,6 +351,7 @@ EN = {
   'Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.':
     'Wins–losses of the row player against the column player. ½ are the draws, which count as half a win in the score.',
   'Μέχρι την παρτίδα της {date}.': 'Up to the game of {date}.',
+  'Όλες οι παρτίδες σε PGN': 'All games as PGN',
   'Λύπης': 'Lipis',
   'Σταύρος': 'Stavros',
   'Κώστας': 'Kostas',

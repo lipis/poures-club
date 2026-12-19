@@ -262,6 +262,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('chess-h2h', page)
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
     self.assertIn('href="/history/chess/"', self.client.get('/history/').get_data(as_text=True))
+    pgn = self.client.get('/history/chess/poures.pgn')
+    self.assertEqual(pgn.status_code, 200)
+    self.assertIn(b'[White ', pgn.get_data())
+    pgn.close()
     self.client.set_cookie('lang', 'en')
     self.assertIn('Stavros', self.client.get('/history/chess/').get_data(as_text=True))
 

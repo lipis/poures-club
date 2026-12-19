@@ -77,13 +77,22 @@ def history():
 
 @app.route('/history/chess/')
 def history_chess():
+  stats = chess_club.load()
+  first_year = stats['first'].year if stats['first'] else None
   return flask.render_template(
     'history_chess.html',
     html_class='history-page',
     title=u'Σκάκι',
-    description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=chess_club.GAMES, year=chess_club.FIRST_YEAR),
-    rows=chess_club.table(),
-    games=chess_club.GAMES,
-    first_year=chess_club.FIRST_YEAR,
-    last_game=chess_club.LAST_GAME,
+    description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
+    rows=chess_club.table(stats),
+    games=stats['games'],
+    first_year=first_year,
+    last_game=stats['last'],
   )
+
+
+@app.route('/history/chess/poures.pgn')
+def history_chess_pgn():
+  response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
+  response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
+  return response

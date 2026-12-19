@@ -542,6 +542,22 @@
     color: @oc-gray-6;
     font-size: 13px !important;
   }
+  .chess-pgn {
+    display: inline-block;
+    margin: 4px 0 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: @oc-gray-0;
+    border: 1px solid @oc-gray-2;
+    color: @oc-gray-9;
+    font-size: 14px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: @oc-teal-6;
+      text-decoration: none;
+    }
+  }
 
   // Phones: names run upwards in the header and each cell stacks wins
   // over losses, so all six columns fit 320px without scrolling.
