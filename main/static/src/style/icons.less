@@ -30,8 +30,8 @@
 
 // Founders on the club pages (founder_name() and founder_avatar() in
 // main.py). Lipis: the name stays plain (it only carries the hover title);
-// the avatar gets the mark inside it, a gold corner that fades out on the
-// diagonal from the top-left point, with the founder potato in it.
+// the avatar gets the founder potato inside its top-left corner (no gradient,
+// Lipis).
 .founder-name {
   cursor: help;
 }
@@ -57,9 +57,7 @@
   height: 62%;
   pointer-events: none;
   border-top-left-radius: inherit;
-  background:
-    url('/p/img/founder-mark.svg') no-repeat,
-    linear-gradient(135deg, fade(@oc-yellow-3, 95%) 0%, fade(@oc-yellow-2, 75%) 32%, fade(@oc-yellow-1, 0%) 62%);
-  background-position: 6% 6%, 0 0;
-  background-size: 52%, 100%;
+  background: url('/p/img/founder-mark.svg') no-repeat;
+  background-position: 6% 6%;
+  background-size: 52%;
 }
