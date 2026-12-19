@@ -366,6 +366,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
     self.assertIn('As of ', page)  # when the games were last refreshed
     self.assertIn('Latest games', page)
+    self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
 
   def test_shared_match_cache_follows_changes(self):
