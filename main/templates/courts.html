@@ -31,27 +31,32 @@
 
     # if court_dbs
       <div class="courts-filters" data-courts-filters>
-        <div class="courts-filter-group" data-filter="surface">
-          <button type="button" class="courts-filter active" data-value="">{{_('Όλα')}}</button>
+        <div class="courts-seg" data-filter="surface" role="group" aria-label="{{_('Επιφάνεια')}}">
+          <button type="button" class="courts-filter" data-value="">{{_('Όλα')}} <span class="courts-filter-n" data-n></span></button>
           # for surface in surface_filters
-            <button type="button" class="courts-filter {{surface}}" data-value="{{surface}}">{{surface_labels[surface]}}</button>
+            <button type="button" class="courts-filter {{surface}}" data-value="{{surface}}">
+              <span class="courts-swatch" aria-hidden="true"></span>{{surface_labels[surface]}} <span class="courts-filter-n" data-n></span>
+            </button>
           # endfor
         </div>
-        # if fee_filters
-          <div class="courts-filter-group" data-filter="fee">
-            # for fee in fee_filters
-              <button type="button" class="courts-filter fee-{{fee}}" data-value="{{fee}}">
-                # if fee == 'free'
-                  {{_('Δωρεάν')}}
-                # else
-                  {{_('Επί πληρωμή')}}
-                # endif
-              </button>
-            # endfor
-          </div>
-        # endif
+        <div class="courts-seg" data-filter="fee" role="group" aria-label="{{_('Κόστος')}}">
+          <button type="button" class="courts-filter" data-value="">{{_('Όλα')}} <span class="courts-filter-n" data-n></span></button>
+          # for fee in fee_filters
+            <button type="button" class="courts-filter fee-{{fee}}" data-value="{{fee}}">
+              # if fee == 'free'
+                <span class="bi bi-check-lg" aria-hidden="true"></span>{{_('Δωρεάν')}}
+              # else
+                <span class="bi bi-currency-euro" aria-hidden="true"></span>{{_('Επί πληρωμή')}}
+              # endif
+              <span class="courts-filter-n" data-n></span>
+            </button>
+          # endfor
+        </div>
       </div>
-      <p class="courts-none" data-courts-none hidden>{{_('Κανένα γήπεδο με αυτά τα φίλτρα.')}}</p>
+      <div class="courts-none" data-courts-none hidden>
+        <p>{{_('Κανένα γήπεδο με αυτά τα φίλτρα.')}}</p>
+        <button type="button" class="btn btn-default" data-courts-clear><span class="bi bi-x-lg"></span> {{_('Καθαρισμός φίλτρων')}}</button>
+      </div>
     # endif
 
     # if court_dbs
@@ -158,20 +163,37 @@
   var state = {surface: '', fee: ''};
   try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 
+  function matches(card, surface, fee) {
+    return (!surface || (' ' + card.getAttribute('data-surfaces') + ' ').indexOf(' ' + surface + ' ') >= 0) &&
+      (!fee || card.getAttribute('data-fee') === fee);
+  }
+
   function apply() {
-    bar.querySelectorAll('[data-filter]').forEach(function (group) {
+    var groups = bar.querySelectorAll('[data-filter]');
+    groups.forEach(function (group) {
       var name = group.getAttribute('data-filter');
-      // A saved filter that no court has any more is dropped.
+      // A saved filter that isn't offered any more is dropped.
       if (!group.querySelector('[data-value="' + state[name] + '"]')) state[name] = '';
+    });
+    groups.forEach(function (group) {
+      var name = group.getAttribute('data-filter');
       group.querySelectorAll('[data-value]').forEach(function (b) {
-        b.classList.toggle('active', b.getAttribute('data-value') === state[name]);
-        b.setAttribute('aria-pressed', b.getAttribute('data-value') === state[name] ? 'true' : 'false');
+        var value = b.getAttribute('data-value');
+        var on = value === state[name];
+        // How many courts this button would show, with the other filter kept.
+        var pick = Object.assign({}, state);
+        pick[name] = value;
+        var n = 0;
+        cards.forEach(function (card) { if (matches(card, pick.surface, pick.fee)) n++; });
+        b.querySelector('[data-n]').textContent = n;
+        b.classList.toggle('active', on);
+        b.classList.toggle('empty', n === 0 && !on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     });
     var shown = 0;
     cards.forEach(function (card) {
-      var ok = (!state.surface || (' ' + card.getAttribute('data-surfaces') + ' ').indexOf(' ' + state.surface + ' ') >= 0) &&
-        (!state.fee || card.getAttribute('data-fee') === state.fee);
+      var ok = matches(card, state.surface, state.fee);
       card.hidden = !ok;
       if (ok) shown++;
     });
@@ -183,10 +205,11 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-value]');
     if (!b) return;
-    var name = b.closest('[data-filter]').getAttribute('data-filter');
-    var value = b.getAttribute('data-value');
-    // Fee buttons toggle; surface buttons pick one (Όλα clears).
-    state[name] = name === 'fee' && state[name] === value ? '' : value;
+    state[b.closest('[data-filter]').getAttribute('data-filter')] = b.getAttribute('data-value');
+    apply();
+  });
+  none.querySelector('[data-courts-clear]').addEventListener('click', function () {
+    state = {surface: '', fee: ''};
     apply();
   });
   apply();
