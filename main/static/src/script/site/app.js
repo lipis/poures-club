@@ -54,4 +54,6 @@ $(() => {
   initImageUpload();
   initPhotoNudge();
   initPush();
+  initSlam();
+  initSlamForm();
 });

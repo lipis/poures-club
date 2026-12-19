@@ -1,0 +1,86 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+
+# block content
+  <div class="slam slam-edit">
+    <div class="slam-card">
+      <span class="slam-card-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Admin και αρχηγός του Τένις')}}</span>
+      <h1>{{_('Νέο Slam') if not slam_db else _('Αλλαγή: {name}', name=slam_db.name)}}</h1>
+
+      # if not slam_db and on_db and not can_demo
+        <p class="slam-form-note">{{_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name)}} <a href="{{slam_url(on_db)}}">{{_('Δες το')}}</a></p>
+      # else
+        <form method="POST" action="." novalidate>
+          {{form.csrf_token}}
+          {{forms.text_field(form.name, maxlength=50, autocomplete='off')}}
+
+          # if form.draw_at
+            <div class="form-group {{'has-error' if form.draw_at.errors}}">
+              {{form.draw_at.label(_(form.draw_at.label.text), class='control-label')}}
+              {{form.draw_at(class='form-control', type='datetime-local')}}
+              {{forms.field_errors(form.draw_at)}}
+              <p class="help-block">{{_('Ώρα Ελλάδας. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam και οι συμμετοχές κλείνουν εκείνη την ώρα.')}}</p>
+            </div>
+          # endif
+
+          # if form.fee
+            <div class="form-group">
+              <span class="control-label">{{_(form.fee.label.text)}}</span>
+              <div class="slam-seg" role="radiogroup" aria-label="{{_(form.fee.label.text)}}">
+                # for value, label in form.fee.choices
+                  <label>
+                    <input type="radio" name="fee" value="{{value}}" {{'checked' if (form.fee.data or 0) == value}}>
+                    <span>{{_('Δωρεάν') if not value else '%d €' % value}}</span>
+                  </label>
+                # endfor
+              </div>
+              <p class="help-block">{{_('Κανείς δεν πληρώνει μπροστά. Στο τέλος το site λέει ποιος δίνει σε ποιον.')}}</p>
+            </div>
+            <div class="form-group" data-slam-prize>
+              <span class="control-label">{{_(form.prize.label.text)}}</span>
+              <div class="slam-seg slam-seg-wide" role="radiogroup" aria-label="{{_(form.prize.label.text)}}">
+                # for value, label in form.prize.choices
+                  <label>
+                    <input type="radio" name="prize" value="{{value}}" {{'checked' if (form.prize.data or 'winner') == value}}>
+                    <span>{{_(label)}}</span>
+                  </label>
+                # endfor
+              </div>
+              <p class="help-block">{{_('Το μερίδιο του φιναλίστ στρογγυλεύεται στη δεκάδα.')}}</p>
+            </div>
+          # endif
+
+          # if can_demo and form.demo
+            <div class="slam-form-demo {{'has-error' if form.demo.errors}}">
+              <label class="slam-switch">
+                {{form.demo()}} <span><b>Demo</b>: {{_('δοκιμή πριν το κανονικό')}}</span>
+              </label>
+              <p class="help-block">{{_('Δεν ειδοποιεί κανέναν και δεν φαίνεται πουθενά: μόνο όποιος έχει το link του το βλέπει. Χρησιμοποιεί τους πραγματικούς παίχτες και την κατάταξη, αλλά τα αποτελέσματα είναι δοκιμαστικά και μένουν μέσα του. Ένα demo τη φορά.')}}</p>
+              {{forms.field_errors(form.demo)}}
+              # if demo_db
+                <p class="help-block">{{_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.')}} <a href="{{slam_url(demo_db)}}">{{demo_db.name}}</a></p>
+              # endif
+              # if on_db
+                <p class="help-block">{{_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name)}} {{_('Demo μπορείς να φτιάξεις.')}}</p>
+              # endif
+            </div>
+          # endif
+
+          <div class="slam-form-actions">
+            <button type="submit" class="btn btn-primary btn-lg btn-loading" {{forms.data_loading_text()}}>
+              # if slam_db
+                {{_('Αποθήκευση')}}
+              # else
+                {{_('Άνοιξε τις συμμετοχές')}}
+              # endif
+            </button>
+            <a class="btn btn-link" href="{{slam_url(slam_db) if slam_db else url_for('slam_list')}}">{{_('Άκυρο')}}</a>
+          </div>
+          # if not slam_db
+            <p class="help-block">{{_('Με το που ανοίξει, οι παίχτες της κατάταξης παίρνουν ειδοποίηση. Οι δύο πρώτοι μπαίνουν από τη θέση τους και πρέπει να το επιβεβαιώσουν.')}}</p>
+          # endif
+        </form>
+      # endif
+    </div>
+  </div>
+# endblock

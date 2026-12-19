@@ -1,8 +1,9 @@
 # coding: utf-8
 """The club's own emails: a match was logged with you in it, the ranking
-every two weeks, and challenges. All are HTML in the site's look with a plain-text copy, in each
-member's language (User.lang), and members turn each one off on /profile/ or
-with the link at the bottom of the email (no sign-in needed).
+every two weeks, challenges and Slams (slam_notify.py). All are HTML in the
+site's look with a plain-text copy, in each member's language (User.lang),
+and members turn each one off on /profile/ or with the link at the bottom of
+the email (no sign-in needed).
 
 Everything here runs in deferred tasks, outside a Flask request, so each
 email is rendered in its own request context on the public address."""
@@ -25,7 +26,7 @@ import model
 import push
 import task
 
-KINDS = ('match', 'weekly', 'challenge')
+KINDS = ('match', 'weekly', 'challenge', 'slam')
 # Minutes after a match is logged before its email goes out: time to fix a
 # typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
@@ -55,6 +56,8 @@ def wants(user_db, kind):
     return user_db.email_match is not False
   if kind == 'challenge':
     return user_db.email_challenge is not False
+  if kind == 'slam':
+    return user_db.email_slam is not False
   return user_db.email_weekly is not False
 
 

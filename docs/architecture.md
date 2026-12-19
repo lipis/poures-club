@@ -16,6 +16,7 @@
       rating.py           Elo maths, no App Engine imports
       task.py             deferred tasks: day-by-day Elo, rank, mail
       push.py             phone notifications (Web Push) for challenges and matches
+      slams.py slam_store.py slam_notify.py   Slam tournaments (see below)
       match_cache.py      all matches cached in memory + memcache
       records.py achievements.py h2h_stats.py history.py review.py
       og_image.py og/     share images drawn with Pillow at request time
@@ -74,6 +75,37 @@ every request made pages slow.
   Config, so there's nothing to set up. Challenges and match-logged messages
   try the phone first, and the email only goes when no device took it.
   iPhones get them only from the Home Screen app (iOS 16.4+).
+
+## Slams
+
+A Slam is the club's real tournament: sign-ups, a live draw, a knockout
+bracket played over weeks with no deadlines, and settling up at the end.
+One Slam at a time; the same-day "tournament" card on the homepage is a
+different, older thing.
+
+- `slams.py` holds the rules with no App Engine imports (tested in
+  `tests/slams_test.py`): default places, seeding and the draw, the bracket
+  built from results, what changed (for notifications), who pays whom.
+- `slam_store.py` is the datastore side (`model.Slam`), `slam_notify.py` the
+  notifications (phone first, then email, like challenges), and
+  `control/slam.py` the pages: `/slams/`, `/slam/<id>/`, `/slam/new/`.
+  Admins and the Tennis captain (the club's owner) run Slams and can do
+  anything a player could do for themselves.
+- Matches are never touched. The Slam keeps `links` (place in the bracket ->
+  match ids) and works the bracket, the champion and the payments out again
+  on every change (`slam_store.update`). The match hooks call
+  `slam_store.match_saved` / `match_deleted` through `slam_store.safely`, so
+  a Slam problem never breaks logging a match; opening the Slam page catches
+  up with anything that changed behind its back (`catch_up`).
+- The draw is made in one go when it starts and revealed step by step
+  (`draw_revealed`); names that aren't revealed yet never reach the browser.
+  The page asks `/slam/<id>/state/` every couple of seconds, and deferred
+  tasks (`slam_store.tick`) move the draw along when nobody presses.
+- A demo Slam (admins only, one at a time) lives at a secret address, tells
+  nobody, and keeps pretend results inside itself (`Slam.results`): it reads
+  the real players and ranking and writes nothing else.
+- A deleted member leaves the sign-ups before the draw; after it they count
+  as withdrawn and show as "Former member" (`former.py`).
 
 ## The old site
 

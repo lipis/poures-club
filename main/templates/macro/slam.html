@@ -1,0 +1,75 @@
+## Slam bits shared by the Slam page, the match lists and the match page.
+
+## The small label on a match that counts for a Slam: its name and round,
+## linked to the Slam. wrap: the class of a box to put around it.
+# macro label(match_db, wrap='')
+  # set found = slam_label(match_db)
+  # if found
+    # if wrap
+      <div class="{{wrap}}">
+    # endif
+    <a class="slam-label" href="{{found.url}}" title="{{found.name}} · {{_(found.round)}}">
+      <span class="bi bi-trophy-fill"></span>
+      <span class="slam-label-name">{{found.name}}</span>
+      <span class="slam-label-round">{{_(found.round)}}</span>
+    </a>
+    # if wrap
+      </div>
+    # endif
+  # endif
+# endmacro
+
+
+## A player: photo and name, linked to their page. A member who was deleted
+## since (former.py) has no page to link to.
+# macro who(user_db, size=64, seed=0)
+  # if user_db and user_db.username
+    <a class="slam-who" href="{{url_for('player_profile', username=user_db.username)}}">
+      {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(size)}}" alt="">{% endcall %}
+      <span class="slam-who-name">{{founder_name(user_db, user_db.nickname or user_db.name)}}</span>
+      # if seed
+        <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seed)}}">{{seed}}</span>
+      # endif
+    </a>
+  # elif user_db
+    <span class="slam-who slam-who-gone">
+      <img src="{{user_db.avatar_url_size(size)}}" alt="">
+      <span class="slam-who-name">{{user_db.nickname}}</span>
+    </span>
+  # endif
+# endmacro
+
+
+## One side of a match box in the bracket.
+# macro side(box, user_id, sets, people, seeds, dropouts)
+  # set user_db = people.get(user_id) if user_id is not none else none
+  # set won = box.winner is not none and box.winner == user_id
+  # set lost = box.winner is not none and box.winner != user_id and user_id is not none
+  ## Struck through from the match they gave away on: what they won stays won.
+  # set out = user_id is not none and (user_id|string) in dropouts and not won
+  <div class="bm-side {{'bm-won' if won}} {{'bm-lost' if lost}} {{'bm-out' if out}} {{'bm-tbd' if user_id is none}}">
+    # if user_db and user_db.username
+      <a class="bm-player" href="{{url_for('player_profile', username=user_db.username)}}">
+        <img src="{{user_db.avatar_url_size(64)}}" alt="">
+        <span class="bm-name">{{user_db.nickname or user_db.name}}</span>
+        # if user_id in seeds
+          <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(user_id) + 1)}}">{{seeds.index(user_id) + 1}}</span>
+        # endif
+      </a>
+    # elif user_db
+      <span class="bm-player bm-gone">
+        <img src="{{user_db.avatar_url_size(64)}}" alt="">
+        <span class="bm-name">{{user_db.nickname}}</span>
+      </span>
+    # elif box.state == 'bye' or box.state == 'empty' or (box.state == 'walkover' and user_id is none)
+      <span class="bm-player bm-nobody"><span class="bm-blank"></span><span class="bm-name">{{_('Κενή θέση')}}</span></span>
+    # else
+      <span class="bm-player bm-nobody"><span class="bm-blank"></span><span class="bm-name">{{_('Αναμένεται')}}</span></span>
+    # endif
+    # if box.state in ('done', 'suspended')
+      <span class="bm-sets">{{sets}}</span>
+    # elif won and box.state == 'walkover'
+      <span class="bm-sets bm-wo" title="{{_('Χωρίς αγώνα')}}"><span class="bi bi-check-lg"></span></span>
+    # endif
+  </div>
+# endmacro

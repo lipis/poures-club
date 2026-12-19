@@ -91,6 +91,13 @@ def _previews(viewer_db):
     out.append(_club('challenge-' + status, title, when, to_db,
                      club_mail.challenge_email(challenge_db, to_db, from_db)))
 
+  # Slam: draw, opponents, drop-outs, results, settling up.
+  import slam_notify
+  out.append(_club(
+    'slam', 'Slam', 'Draw, opponents, drop-outs, results and settling up, when no phone took the notification',
+    me, slam_notify.sample_email(me, other, club_mail._preview_lang),
+    note='Every Slam email looks like this one: the notification as a card.'))
+
   # Confirm your email (the token is never saved).
   token = me.token
   me.token = 'preview'

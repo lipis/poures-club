@@ -16,6 +16,9 @@ import former
 from i18n import gettext as _
 import model
 import push
+import slam_notify
+import slam_store
+import slams
 import task
 import util
 
@@ -154,6 +157,10 @@ def match_submit(match_id=0):
     if last_dbs:
       last_db = last_dbs[0]
       match_db.player2_key = last_db.player2_key if last_db.player1_key == me else last_db.player1_key
+    # "Log the match" on the Slam page names the opponent.
+    versus = flask.request.args.get('vs', type=int)
+    if versus and versus != me.id():
+      match_db.player2_key = ndb.Key(model.User, versus)
 
   form = MatchUpdateForm(obj=match_db)
 
@@ -201,6 +208,16 @@ def match_submit(match_id=0):
         push.queue_match_changed(match_db, auth.current_user_key())
       task.task_calculate_day(match_db.date, old_date)
       flask.flash(_(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
+      # Two players who are due to meet in the Slam: it counts for it, unless
+      # they took the tick off (a friendly). Without the box on the form an
+      # edit leaves it as it was.
+      if flask.request.form.get('slam_box'):
+        counts = bool(flask.request.form.get('slam'))
+      else:
+        counts = None if match_id else True
+      in_slam = slam_store.safely(slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY)
+      if in_slam:
+        flask.flash(slam_notify.saved_text(in_slam), category='info')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = u'Νέος αγώνας'
@@ -214,6 +231,29 @@ def match_submit(match_id=0):
     match_db=match_db,
     player_choices=player_choices,
     today=date.today(),
+    slam_box=slam_box(match_id),
+  )
+
+
+def slam_box(match_id):
+  """For the box on the form that says "this one counts for the Slam":
+  the pairs who are due to meet, from which day on, and whether the match
+  being edited counts already. None when no Slam is being played."""
+  found = slam_store.safely(slam_store.for_match_form, match_id)
+  if not found:
+    return None
+  slam_db, pairs, total, linked = found
+
+  def urlsafe(user_id):
+    return ndb.Key(model.User, user_id).urlsafe().decode()
+  return dict(
+    name=slam_db.name,
+    since=slam_store.first_day(slam_db).isoformat(),
+    pairs=[dict(keys=[urlsafe(a), urlsafe(b)], round=_(slams.round_name(round_index, total)))
+           for a, b, round_index in pairs],
+    # A new match counts unless they say it's a friendly; an old one counts
+    # only if it does already.
+    checked=linked or not match_id,
   )
 
 
@@ -241,5 +281,6 @@ def match_delete(match_id):
     return flask.redirect(flask.url_for('welcome'))
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
+  slam_store.safely(slam_store.match_deleted, match_id, delay=club_mail.MATCH_DELAY)
   flask.flash(_(u'Το ματς διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('welcome'))

@@ -40,6 +40,7 @@ EMAILS = [
   ('email_match', TENNIS),
   ('email_weekly', TENNIS),
   ('email_challenge', TENNIS),
+  ('email_slam', TENNIS),
 ]
 DEFAULT_MAIN = TENNIS
 

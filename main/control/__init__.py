@@ -28,6 +28,7 @@ from .review import *
 from .whats_new import *
 from .challenge import *
 from .club import *
+from .slam import *
 from . import announcement
 from . import founders
 from . import notify
