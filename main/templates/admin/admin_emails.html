@@ -2,7 +2,8 @@
 
 # block admin_header
   <p class="text-muted">
-    Every email the site sends, rendered with real club data the way Gmail shows it. Nothing is sent or saved.
+    Every email the site sends, rendered with real club data the way Gmail shows it. Nothing is sent or saved,
+    unless you press <strong>Send to me</strong>{% if me_db.email %} (to {{me_db.email}}){% endif %}.
   </p>
   <div class="mail-switches">
     <div class="btn-group btn-group-sm">
@@ -29,8 +30,21 @@
   # for preview in previews
     <section class="mail-preview" id="mail-{{preview.key}}">
       <header class="mail-preview-head">
-        <h2>{{preview.title}}</h2>
-        <small class="text-muted">{{preview.when}}{% if preview.note %} &middot; {{preview.note}}{% endif %}</small>
+        <div>
+          <h2>{{preview.title}}</h2>
+          <small class="text-muted">{{preview.when}}{% if preview.note %} &middot; {{preview.note}}{% endif %}</small>
+        </div>
+        # if me_db.email
+          <form method="POST" action="{{url_for('admin_emails_send')}}">
+            {{form.csrf_token}}
+            <input type="hidden" name="key" value="{{preview.key}}">
+            <input type="hidden" name="lang" value="{{lang}}">
+            <input type="hidden" name="device" value="{{device}}">
+            <button type="submit" class="btn btn-default btn-sm btn-loading" title="Send to {{me_db.email}}">
+              <span class="bi bi-send"></span> Send to me
+            </button>
+          </form>
+        # endif
       </header>
       <div class="gmail gmail-{{device}}">
         <div class="gmail-subject">

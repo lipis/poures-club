@@ -186,7 +186,7 @@ def admin_match_update(match_id=0):
 
   return flask.render_template(
     'match/admin_match_update.html',
-    title=match_db.surface,
+    title='Edit match' if match_db.key else 'New match',
     html_class='admin-match-update',
     form=form,
     match_db=match_db,

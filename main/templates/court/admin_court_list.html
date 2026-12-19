@@ -5,52 +5,75 @@
   {{utils.prefetch_link(next_url)}}
 # endblock
 
-# block admin_content
-  <div class="panel panel-default">
-    <div class="panel-body">
-      <a class="btn btn-sm btn-primary" href="{{url_for('admin_court_update')}}">
-        <span class="bi bi-plus-lg"></span> New Court
-      </a>
-    </div>
-  </div>
+# block admin_actions
+  <a class="btn btn-primary ul-new" href="{{url_for('admin_court_update')}}">
+    <span class="bi bi-plus-lg"></span> New court
+  </a>
+# endblock
 
-  <div class="table-responsive {{'hide' if not court_dbs|count}}">
-    <table class="table table-striped table-bordered table-hover">
-      <thead>
-        <tr class="text-nowrap">
-          <th class="col-xs-1">{{utils.order_by_link('name', 'Name')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('phone', 'Phone')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('google_maps_link', 'Google Maps Link')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('clay', 'Clay')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('grass', 'Grass')}}</th>
-          <th class="col-xs-1 text-right">{{utils.order_by_link('hard', 'Hard')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('comments', 'Comments')}}</th>
-          <th class="col-xs-1">{{utils.order_by_link('modified', 'Modified')}}<br><small>{{utils.order_by_link('created', 'Created')}}</small></th>
-        </tr>
-      </thead>
-      <tbody>
-        # for court_db in court_dbs
-          <tr class="row-link" id="{{court_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
-            <td>{{court_db.name}}</td>
-            <td>{{court_db.phone}}</td>
-            <td>{{court_db.google_maps_link}}</td>
-            <td class="text-right">{{court_db.clay}}</td>
-            <td class="text-right">{{court_db.grass}}</td>
-            <td class="text-right">{{court_db.hard}}</td>
-            <td>{{court_db.comments}}</td>
-            <td>
-              <time datetime="{{court_db.modified}}">
-                {{court_db.modified.strftime('%Y-%m-%d')}}
-              </time><br>
-              <time class="text-success small" datetime="{{court_db.created}}">
-                {{court_db.created.strftime('%Y-%m-%d')}}
-              </time>
-            </td>
-          </tr>
-        # endfor
-      </tbody>
-    </table>
-  </div>
+# block admin_header
+  <nav class="ul-chips ul-sort admin-toolbar" aria-label="Sort">
+    <span class="ul-sort-label">Sort</span>
+    # for label, order in [('Last changed', '-modified'), ('Name', 'name'), ('Newest', '-created')]
+      <a class="ul-chip {{'is-on' if request.args.get('order', '-modified') == order}}" href="{{update_query_argument('order', order, 'cursor')}}" rel="nofollow">{{label}}</a>
+    # endfor
+  </nav>
+# endblock
+
+# block admin_content
+  # if not court_dbs
+    <div class="ul-empty">
+      <span class="bi bi-geo-alt"></span>
+      <p>No courts yet.</p>
+      <a class="btn btn-default" href="{{url_for('admin_court_update')}}">Add the first one</a>
+    </div>
+  # else
+    <ul class="ul-list">
+      # for court_db in court_dbs
+        # set total = (court_db.clay or 0) + (court_db.grass or 0) + (court_db.hard or 0)
+        # set lead = 'clay' if (court_db.clay or 0) >= [court_db.hard or 0, court_db.grass or 0]|max and court_db.clay else 'grass' if (court_db.grass or 0) > (court_db.hard or 0) else 'hard' if court_db.hard else ''
+        <li class="ul-row" id="{{court_db.key.urlsafe().decode()}}">
+          <a class="ul-link" href="{{url_for('admin_court_update', court_id=court_db.key.id())}}">
+            <span class="ul-lead {{lead}}"><b>{{total or '–'}}</b><small>{{'court' if total == 1 else 'courts'}}</small></span>
+            <span class="ul-text">
+              <span class="ul-title">
+                <b>{{court_db.name}}</b>
+                # for surface in ['hard', 'clay', 'grass']
+                  # if court_db|attr(surface)
+                    <span class="ul-badge {{surface}}">{{court_db|attr(surface)}} {{surface}}</span>
+                  # endif
+                # endfor
+                # if court_db.fee == 'free'
+                  <span class="ul-badge you">Free</span>
+                # elif court_db.fee == 'paid'
+                  <span class="ul-badge">Paid</span>
+                # endif
+              </span>
+              <span class="ul-sub">{{court_db.address or 'No address'}}</span>
+              # if court_db.comments
+                <span class="ul-email">{{court_db.comments}}</span>
+              # endif
+            </span>
+            <span class="ul-meta">
+              # if court_db.phone
+                <span><span class="bi bi-telephone"></span> {{court_db.phone}}</span>
+              # endif
+              <span class="ul-auths">
+                # if court_db.booking_url
+                  <span class="bi bi-calendar-check" title="Booking link"></span>
+                # endif
+                # if court_db.location
+                  <span class="bi bi-geo-alt-fill" title="On the map"></span>
+                # endif
+              </span>
+              <span class="ul-seen">Changed {{court_db.modified.strftime('%-d %b %Y')}}</span>
+            </span>
+            <span class="bi bi-chevron-right ul-go"></span>
+          </a>
+        </li>
+      # endfor
+    </ul>
+  # endif
 
   {{utils.next_link(next_url)}}
 # endblock

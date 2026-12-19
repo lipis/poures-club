@@ -2,114 +2,81 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 
-
 # block content
-  <div class="page-header">
-    <h1>
-      {{utils.back_link('Back to user list', 'user_list', order='-modified')}}
-      {{title}}
-    </h1>
-  </div>
-  <div class="row">
-    <div class="col-lg-12">
-      <div class="table-responsive">
-        <table class="table table-bordered table-hover">
-          <thead>
-            <tr class="text-nowrap">
-              <th class="col-xs-3">Name</th>
-              <th class="col-xs-2">Username</th>
-              <th class="col-xs-2">Email</th>
-              <th class="col-xs-2">Created <span class="bi bi-chevron-up text-muted"></span></th>
-              <th class="col-xs-3">Permissions</th>
-              <th class="text-center" title="Accounts"><span class="bi bi-key"></span></th>
-            </tr>
-          </thead>
-          <tbody>
-            # for user_db in user_dbs
-              <tr id="{{user_db.key.urlsafe().decode()}}" class="user-row {{'success' if merged_user_db.key.urlsafe().decode() == user_db.key.urlsafe().decode() else 'danger'}}">
-                <td>
-                  <input type="radio" name="user_db" value="{{user_db.key.urlsafe().decode()}}" {{'checked' if merged_user_db.key.urlsafe().decode() == user_db.key.urlsafe().decode()}} disabled>
-                  <img src="{{user_db.avatar_url_size(36)}}" width="18" alt="Avatar of {{user_db.name}}">
-                  {{user_db.name}}
-                  # if current_user.id == user_db.key.id()
-                    <span class="bi bi-arrow-left-short" title="You"></span>
-                  # endif
-                </td>
-                <td>{{user_db.username}}</td>
-                <td>{{user_db.email}}</td>
-                <td>
-                  <time datetime="{{user_db.created}}">
-                    {{user_db.created.strftime('%Y-%m-%d')}}
-                  </time>
-                </td>
-                <td>
-                  # if user_db.admin
-                    <span class="label label-danger"><span class="bi bi-gear"></span> admin</span>
-                  # endif
-                  # if not user_db.active
-                    <span class="label label-default"><span class="bi bi-slash-square"></span> inactive</span>
-                  # endif
-                  # for permission in user_db.permissions
-                    <span class="label label-info">{{permission}}</span>
-                  # endfor
-                </td>
-                <td class="text-nowrap">{{utils.auth_icons(user_db)}}</td>
-              </tr>
-            # endfor
-          </tbody>
-        </table>
-      </div>
+  <div class="page-header admin-page-header">
+    <div class="ul-header">
+      <h1>
+        {{utils.back_link('Back to members', 'user_list', order='-modified')}}
+        {{title}}
+      </h1>
     </div>
+    <p class="text-muted">Pick the member to keep. The others are turned off and their sign-in accounts move to the one you keep.</p>
   </div>
-  <hr>
-  <form method="POST" action="." novalidate>
-    <div class="row">
-      <div class="col-md-6">
-        {{form.csrf_token}}
-        {{forms.hidden_field(form.user_keys)}}
-        {{forms.hidden_field(form.user_key)}}
-        {{forms.hidden_field(form.username)}}
 
-        {{forms.text_field(form.username, disabled=True)}}
-        {{forms.text_field(form.name)}}
-        {{forms.email_field(form.email)}}
+  <div class="admin-edit">
+    <ul class="ul-list user-merge-list">
+      # for user_db in user_dbs
+        # set key = user_db.key.urlsafe().decode()
+        # set kept = merged_user_db.key.urlsafe().decode() == key
+        <li id="{{key}}" class="ul-row user-row {{'success' if kept else 'danger'}}">
+          <label class="ul-link">
+            <input type="radio" name="user_db" value="{{key}}" {{'checked' if kept}} disabled>
+            <img class="ul-avatar" src="{{user_db.avatar_url_size(96)}}" alt="">
+            <span class="ul-text">
+              <span class="ul-title">
+                <b>{{user_db.nickname or user_db.name}}</b>
+                # if current_user.id == user_db.key.id()
+                  <span class="ul-badge you">You</span>
+                # endif
+                # if user_db.admin
+                  <span class="ul-badge admin">Admin</span>
+                # endif
+                # for permission in user_db.permissions
+                  <span class="ul-badge">{{permission}}</span>
+                # endfor
+                <span class="ul-badge keep">Keep</span>
+                <span class="ul-badge off drop">Turn off</span>
+              </span>
+              <span class="ul-sub">{{user_db.name}} · @{{user_db.username}}</span>
+              <span class="ul-email">{{user_db.email}}</span>
+            </span>
+            <span class="ul-meta">
+              <span>Joined {{user_db.created.strftime('%-d %b %Y')}}</span>
+              <span class="ul-auths">{{utils.auth_icons(user_db)}}</span>
+            </span>
+          </label>
+        </li>
+      # endfor
+    </ul>
+
+    <form class="account-panel" method="POST" action="." novalidate>
+      {{form.csrf_token}}
+      {{forms.hidden_field(form.user_keys)}}
+      {{forms.hidden_field(form.user_key)}}
+      {{forms.hidden_field(form.username)}}
+      <legend>The member you keep</legend>
+      {{forms.text_field(form.username, label='Username', disabled=True)}}
+      <div class="account-pair">
+        {{forms.text_field(form.name, label='Name')}}
+        {{forms.email_field(form.email, label='Email')}}
       </div>
-      <div class="col-md-6">
-        <div class="form-group">
-          <label class="control-label">Merged Accounts</label>
-          <table class="table table-bordered table-hover">
-            <thead>
-              <tr>
-                <th><span class="bi bi-fw bi-key"></span></th>
-                <th class="col-xs-12">Auth ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              # for auth_id in auth_ids
-                <tr>
-                  <td>{{utils.auth_icon(auth_id)}}</td>
-                  <td>{{auth_id}}</td>
-                </tr>
-              # endfor
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div class="alert alert-warning">
-      <ul>
-        <li>Select the user's entity that you want to keep (the other entities will be deactivated)</li>
-        <li>Before merging make sure the entities with references to the user are being taking care of</li>
-        <li>For deactivated users the 3rd party associated accounts will be cleared</li>
-      </ul>
-    </div>
-    <hr>
-    <div class="row">
-      <div class="col-md-6 col-md-offset-3">
-        <button type="submit" class="btn btn-danger btn-lg btn-block btn-loading" {{forms.data_loading_text()}}>
-          Merge
+      <fieldset class="form-group">
+        <legend>Sign-in accounts after the merge</legend>
+        <ul class="user-edit-auths">
+          # for auth_id in auth_ids
+            <li>{{utils.auth_icon(auth_id)}} {{auth_id}}</li>
+          # else
+            <li class="text-muted">None</li>
+          # endfor
+        </ul>
+      </fieldset>
+      <p class="help-block">Check that matches and other things that point to the others are taken care of first.</p>
+      <div class="account-actions">
+        <a class="btn btn-default" href="{{url_for('user_list', order='-modified')}}">Cancel</a>
+        <button type="submit" class="btn btn-danger btn-loading" {{forms.data_loading_text()}}>
+          <span class="bi bi-diagram-2"></span> Merge
         </button>
       </div>
-    </div>
-  </form>
+    </form>
+  </div>
 # endblock
