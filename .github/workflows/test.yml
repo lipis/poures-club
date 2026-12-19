@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:  # chess.yml starts it on its weekly pull request
 
 permissions:
   contents: read

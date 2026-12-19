@@ -66,6 +66,19 @@ Then in GitHub, Settings > Secrets and variables > Actions > Variables, add
 `GCP_SERVICE_ACCOUNT` (`github-deploy@poures-tour.iam.gserviceaccount.com`).
 The job runs in the `production` environment.
 
+## Weekly chess games
+
+`.github/workflows/chess.yml` runs every Monday at 08:00 Athens time (or by
+hand from the Actions tab). It runs `bin/chess_update.py --months 2`, which
+adds the last two months of games of every Poures chess player (the
+`PLAYERS` in `main/chess_club.py` plus every member's chess.com username from
+`/history/chess/usernames.json`; new names get their whole history), and
+updates the "As of" date. The change goes through a pull request: the
+workflow starts `test` on it, merges it when it passes, then starts a deploy.
+
+It needs one repository setting: Settings > Actions > General > Workflow
+permissions > "Allow GitHub Actions to create and approve pull requests".
+
 ## Admin actions after a deploy
 
 Admin > Actions has one-off jobs, such as the Elo recalibration. Their
