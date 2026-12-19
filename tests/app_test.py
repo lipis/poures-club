@@ -520,6 +520,27 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.players()])
 
+  def test_google_photo_is_the_avatar_before_gravatar(self):
+    import auth
+    from model.user import google_photo_url
+    pic = 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s96-c'
+    self.assertEqual(auth.google_picture({'picture': pic}), pic)
+    self.assertEqual(auth.google_picture({}), '')
+    self.assertEqual(auth.google_picture({'picture': 'http://x/y.jpg'}), '')
+    self.assertEqual(google_photo_url(pic, 200), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s200-c')
+    self.assertEqual(google_photo_url(pic), pic)
+    self.assertEqual(google_photo_url('https://lh3.googleusercontent.com/a/x', 64), 'https://lh3.googleusercontent.com/a/x')
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_321', 'Gus', 'gus@example.com', 'gus@example.com', True)
+    self.assertIn('gravatar.com', user_db.avatar_url)
+    self.assertFalse(user_db.has_photo())
+    user_db.google_photo = pic
+    self.assertEqual(user_db.avatar_url_size(48), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s48-c')
+    self.assertTrue(user_db.has_photo())
+    # An uploaded photo always wins.
+    user_db.photo = 123
+    self.assertTrue(user_db.avatar_url.startswith('/photo/'))
+
   def test_new_sign_ups_land_on_their_page(self):
     import auth
     with self.app.test_request_context('/'):

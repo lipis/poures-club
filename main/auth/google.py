@@ -31,14 +31,23 @@ def google_authorized():
     flask.flash('You denied the request to sign in.')
     return flask.redirect(util.get_next_url())
 
-  me = google.get('userinfo')
-  user_db = retrieve_user_from_google(me.json())
+  me = google.get('userinfo').json()
+  user_db = retrieve_user_from_google(me)
+  if user_db:
+    # Kept fresh on every Google sign-in; an uploaded photo still wins.
+    user_db.google_photo = google_picture(me)
   return auth.signin_user_db(user_db)
 
 
 @app.route('/signin/google/')
 def signin_google():
   return auth.signin_oauth(google)
+
+
+def google_picture(response):
+  """The profile picture URL Google sent, '' if none (or not https)."""
+  picture = response.get('picture') or ''
+  return picture if picture.startswith('https://') else ''
 
 
 def retrieve_user_from_google(response):

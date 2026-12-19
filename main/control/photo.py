@@ -42,7 +42,7 @@ app.jinja_env.globals['phone_form'] = PhoneForm
 def profile_missing(user_db):
   """What the card asks for, in order: 'photo', 'phone'."""
   missing = []
-  if not user_db.photo:
+  if not user_db.has_photo():
     missing.append('photo')
   if not util.whatsapp_url(user_db.phone):
     missing.append('phone')
