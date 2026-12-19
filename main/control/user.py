@@ -125,6 +125,7 @@ def user_update(user_id=0):
         # Off the ranking (their matches and Elo stay): drop tennis too, so
         # they don't show up as "wants to play".
         user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
+        user_db.rank = config.MAX_PLAYERS ** 2
       user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True

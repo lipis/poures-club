@@ -967,8 +967,11 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('player', bob.permissions)
     self.assertEqual(bob.clubs, ['chess'])
     self.assertNotIn('Wants to play', self.client.get('/admin/').get_data(as_text=True))
-    # Their page and matches stay.
-    self.assertEqual(self.client.get('/bob/').status_code, 200)
+    # Their page and matches stay, marked as retired, without a rank.
+    self.assertGreaterEqual(bob.rank, self.config.MAX_PLAYERS)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('player-retired', page)
+    self.assertNotIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
     self.assertEqual(self.model.Match.query().count(), 1)
 
 

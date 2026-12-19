@@ -364,6 +364,8 @@ EN = {
 
   # Profile tags
   'Ιδρυτής': 'Founder',
+  'Αποσυρμένος': 'Retired',
+  'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
   'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
   'Τα club σου': 'Your clubs',
