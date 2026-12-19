@@ -93,7 +93,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
   race = wtforms.SelectField(
-    model.User.race._verbose_name, choices=races.choices(), validate_choice=False,
+    'Warcraft III race', choices=races.choices(), validate_choice=False,
   )
   owns = wtforms.SelectMultipleField(
     model.User.owns._verbose_name, choices=clubs.choices(), validate_choice=False,
@@ -219,7 +219,7 @@ def user_update(user_id=0):
         # Founders and new players on the ranking are in for good.
         user_db.prospect = False
       user_db.country = countries.clean(user_db.country)
-      user_db.race = races.clean(user_db.race, races.can_have(user_db.founder, user_db.clubs))
+      user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True

@@ -171,20 +171,11 @@ def warcraft_cards(member_dbs):
   """[(member, race or None)]: one gamer card per member, by race in game
   order and then by name; members with no race yet (the tavern) last."""
   order = {key: i for i, key in enumerate(races.KEYS)}
-  cards = [(db, db.founder_race) for db in member_dbs]
+  cards = [(db, db.wc3_race) for db in member_dbs]
   return sorted(cards, key=lambda card: (
     order.get(card[1][0], 0) if card[1] else len(order),
     (card[0].nickname or card[0].name or '').lower(),
   ))
-
-
-def warcraft_tally(cards):
-  """[(race, count)] of the races someone plays, in game order."""
-  counts = {}
-  for _, race in cards:
-    if race:
-      counts[race[0]] = counts.get(race[0], 0) + 1
-  return [(race, counts[race[0]]) for race in races.RACES if race[0] in counts]
 
 
 @app.route('/history/warcraft3/')
@@ -197,10 +188,10 @@ def history_warcraft():
     html_class='history-page',
     title=u'Warcraft III',
     share_title=i18n.gettext(u'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext(u'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Οι ιδρυτές και η φυλή τους.', year=config.CONFIG_DB.founded_year),
+    description=i18n.gettext(u'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.', year=config.CONFIG_DB.founded_year),
     members=member_dbs,
     cards=cards,
-    tally=warcraft_tally(cards),
+    heroes=races.HEROES,
     founded=config.CONFIG_DB.founded_year,
     owner=club_owners().get(u'warcraft'),
   )

@@ -10,11 +10,10 @@ import races  # noqa: E402
 
 
 class RacesTest(unittest.TestCase):
-  def test_only_founders_in_warcraft(self):
-    self.assertTrue(races.can_have(True, ['tennis', clubs.WARCRAFT]))
-    self.assertFalse(races.can_have(True, ['tennis']))
-    self.assertFalse(races.can_have(False, [clubs.WARCRAFT]))
-    self.assertFalse(races.can_have(True, None))
+  def test_only_warcraft_members(self):
+    self.assertTrue(races.can_have(['tennis', clubs.WARCRAFT]))
+    self.assertFalse(races.can_have(['tennis']))
+    self.assertFalse(races.can_have(None))
 
   def test_clean(self):
     self.assertEqual(races.clean('orc'), 'orc')

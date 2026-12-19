@@ -70,6 +70,7 @@ def founder_avatar(user_db, caller):
 
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['founder_avatar'] = founder_avatar
+app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 

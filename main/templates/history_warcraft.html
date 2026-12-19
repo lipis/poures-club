@@ -2,61 +2,52 @@
 
 # block content
   <div class="row history-page warcraft-page">
-    <div class="col-md-8 col-md-offset-2">
+    <div class="col-xs-12">
       <header class="history-hero warcraft-hero">
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/warcraft.svg" alt=""></div>
         <div class="history-kicker">{{_('Εκεί που ξεκίνησαν όλα')}}</div>
         <h1>Warcraft III</h1>
-        <p>{{_('Καλοκαίρι {year}, Dec στη Ναυαρίνου. Η παρέα μόλις είχε βρει το Warcraft III και δεν σηκώθηκε για μέρες. Κάθε ιδρυτής έχει τη φυλή του, για πάντα.', year=founded)}}</p>
-        <div class="history-totals">
-          <div><b>{{members|length}}</b><span>{{_('μέλη')}}</span></div>
-          <div><b>{{founded}}</b><span>{{_('η πρώτη μάχη')}}</span></div>
-        </div>
+        <p>{{_('Καλοκαίρι {year}, Dec στη Ναυαρίνου. Η παρέα μόλις είχε βρει το Warcraft III και δεν σηκώθηκε για μέρες. Ο καθένας με τη φυλή του.', year=founded)}}</p>
         <nav class="history-toc">
           <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
         </nav>
       </header>
 
-      <section class="story-card" id="races">
-        <h2>⚔️ {{_('Οι φυλές')}}</h2>
-        # if tally
-          <ul class="wc-tally">
-            # for race, count in tally
-              <li class="race-{{race[0]}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}} <b>{{count}}</b></li>
-            # endfor
-          </ul>
-        # endif
-        # if cards
-          <div class="wc-cards">
-            # for member, race in cards
-              <a class="wc-card {{'race-' + race[0] if race else 'wc-tavern'}}" href="{{url_for('player_profile', username=member.username)}}">
-                <img class="wc-avatar" src="{{member.avatar_url_size(120)}}" alt="" loading="lazy">
-                <span class="wc-who">
-                  <span class="wc-name">{{member.nickname or member.name}}
-                    # if owner and owner.key == member.key
-                      <span class="wc-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
-                    # endif
-                  </span>
-                  # if race
-                    <span class="wc-race"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</span>
-                  # else
-                    <span class="wc-race"><span class="bi bi-cup-hot"></span> {{_('Στην ταβέρνα')}}</span>
-                  # endif
-                  # if member.founder
-                    <span class="wc-since">{{_('Ιδρυτής')}} · {{founded}}</span>
+      # if cards
+        <div class="wc-cards" id="races">
+          # for member, race in cards
+            <a class="wc-card {{'race-' + race[0] if race else 'wc-tavern'}}{{' is-founder' if member.founder}}" href="{{url_for('player_profile', username=member.username)}}">
+              # if member.founder
+                <span class="wc-ribbon" title="{{founder_title()}}"><img src="/p/img/founder-mark.svg" alt=""> {{_('Ιδρυτής')}} · {{founded}}</span>
+              # endif
+              <span class="wc-portrait wc-player">
+                {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(160)}}" alt="" loading="lazy">{% endcall %}
+              </span>
+              <span class="wc-who">
+                <span class="wc-name">{{member.nickname or member.name}}
+                  # if owner and owner.key == member.key
+                    <span class="wc-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
                   # endif
                 </span>
                 # if race
-                  <img class="wc-hero" src="/p/img/races/{{race[0]}}.svg?{{config.CURRENT_VERSION_ID}}" alt="" aria-hidden="true">
+                  <span class="wc-race"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</span>
+                  <span class="wc-hero-name">{{heroes.get(race[0])}}</span>
+                # else
+                  <span class="wc-race"><span class="bi bi-cup-hot"></span> {{_('Στην ταβέρνα')}}</span>
                 # endif
-              </a>
-            # endfor
-          </div>
-          <p class="wc-note">{{_('Τη φυλή τη διαλέγει ο admin για κάθε ιδρυτή. Όποιος δεν έχει ακόμα, περιμένει στην ταβέρνα.')}}</p>
-        # else
+              </span>
+              # if race
+                <span class="wc-portrait wc-hero"><img src="/p/img/races/{{race[0]}}.svg?{{config.CURRENT_VERSION_ID}}" alt="{{heroes.get(race[0])}}"></span>
+              # endif
+            </a>
+          # endfor
+        </div>
+        <p class="wc-note">{{_('Διάλεξε τη φυλή σου στο προφίλ σου. Όποιος δεν έχει ακόμα, περιμένει στην ταβέρνα.')}}</p>
+      # else
+        <section class="story-card">
           <p class="soon">{{_('Κανείς ακόμα. Οι ιδρυτές έρχονται σύντομα.')}}</p>
-        # endif
-      </section>
+        </section>
+      # endif
     </div>
   </div>
 # endblock

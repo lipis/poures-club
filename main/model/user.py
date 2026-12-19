@@ -71,9 +71,9 @@ class User(model.Base):
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
-  # Founders in the Warcraft III club: their race (races.RACES key, '' for
-  # none). Admin only, the founder can't change it (control/user.py).
-  race = ndb.StringProperty(default='', verbose_name='Warcraft III race')
+  # Warcraft III club members: their race (races.RACES key, '' for none),
+  # picked on their profile or by the admin.
+  race = ndb.StringProperty(default='', verbose_name=u'Η φυλή σου στο Warcraft III')
   # The founders' welcome (Admin home, control/founders.py): when the email
   # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
@@ -157,9 +157,9 @@ class User(model.Base):
     return [club for club in clubs.all_clubs() if club[0] in keys]
 
   @property
-  def founder_race(self):
-    """(key, icon, name, colour) of a founder's Warcraft III race, or None."""
-    allowed = races.can_have(self.founder, self.club_tags_keys())
+  def wc3_race(self):
+    """(key, icon, name, colour) of their Warcraft III race, or None."""
+    allowed = races.can_have(self.club_tags_keys())
     return races.get(races.clean(self.race, allowed))
 
   @property
