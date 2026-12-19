@@ -32,8 +32,10 @@ def display_name(user_db):
   return u'%s (%s)' % (user_db.name, user_db.nickname)
 
 
-def player_description(user_db, match_dbs=None):
+def player_description(user_db, match_dbs=None, tennis=True):
   brand = config.CONFIG_DB.brand_name
+  if not tennis:
+    return _(u'{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
     return _(u'{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
   text = _(u'{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
@@ -78,8 +80,9 @@ ACHIEVEMENT_TEXT = {
   'loss_streak': (u'Το μεγαλύτερο σερί ηττών', u'{n} ήττες στη σειρά'),
   'matches': (u'{n}+ αγώνες', u'Ορόσημο'),
   'wins': (u'{n}+ νίκες', u'Ορόσημο'),
+  'named_poures': (u'Έδωσε το όνομα', u'Σκέφτηκε το «Πούρες»'),
 }
-KIND_ORDER = {'no1_now': 0, 'former_no1': 1}
+KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
 
 
@@ -94,7 +97,11 @@ def player_achievements(user_db):
       active_days=active_days, current_no1=no1),
     extra=(today, active_days, no1))
   badges = []
-  for badge in all_badges.get(user_db.key, []):
+  mine = list(all_badges.get(user_db.key, []))
+  if user_db.named_poures:
+    # One of a kind, given by the admin: not worked out from the matches.
+    mine.append({'kind': 'named_poures', 'icon': u'🥔', 'tier': 'gold'})
+  for badge in mine:
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
     n = i18n.format_number(value) if isinstance(value, (int, float)) else value
@@ -131,38 +138,47 @@ def player_profile(username):
   # same order the achievements use, so streak headers and badges agree.
   match_dbs = match_cache.player_matches(user_db.key)
 
-  if user_db.sets_won + user_db.sets_lost == 0:
+  if match_dbs and user_db.sets_won + user_db.sets_lost == 0:
     task.calculate_sets(user_db)
 
+  # Members who don't play tennis (no Tennis club, not on the ranking, no
+  # matches) get a page with their tags and clubs only, no tennis stats.
+  tennis = bool(match_dbs) or user_db.plays_tennis
   days_seen = 0
-  if user_db.seen:
-    days_seen = (date.today() - user_db.seen).days
-
-  # Recent Elo of this player next to the players ranked closest to them.
-  # (control.progress is shadowed by its view function in the package.)
-  progress_module = importlib.import_module('control.progress')
-  recent_players = progress_module.nearest_players(
-    progress_module.chart_players(), user_db)
-
-  badges, my_stats = player_achievements(user_db)
-  ranked_count = model.User.query(ndb.AND(
-    model.User.permissions == 'player',
-    model.User.rank < config.MAX_PLAYERS,
-    model.User.rank > 0,
-  )).count()
-  streaks = streak_headers(user_db, match_dbs)
-  viewer_db = auth.current_user_db()
+  recent_players = []
+  badges, my_stats = [], None
+  ranked_count = 0
+  streaks = {}
   challenge = None
-  if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
-    challenge = importlib.import_module('control.challenge').challenge_state(
-      viewer_db, user_db, challenges.all_challenges())
+  if tennis:
+    if user_db.seen:
+      days_seen = (date.today() - user_db.seen).days
+
+    # Recent Elo of this player next to the players ranked closest to them.
+    # (control.progress is shadowed by its view function in the package.)
+    progress_module = importlib.import_module('control.progress')
+    recent_players = progress_module.nearest_players(
+      progress_module.chart_players(), user_db)
+
+    badges, my_stats = player_achievements(user_db)
+    ranked_count = model.User.query(ndb.AND(
+      model.User.permissions == 'player',
+      model.User.rank < config.MAX_PLAYERS,
+      model.User.rank > 0,
+    )).count()
+    streaks = streak_headers(user_db, match_dbs)
+    viewer_db = auth.current_user_db()
+    if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
+      challenge = importlib.import_module('control.challenge').challenge_state(
+        viewer_db, user_db, challenges.all_challenges())
 
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
     founder_years=founder_years(date.today()),
     html_class='player-view',
-    description=player_description(user_db, match_dbs),
+    description=player_description(user_db, match_dbs, tennis),
+    tennis=tennis,
     share_title=player_share_title(user_db),
     og_type='profile',
     og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
