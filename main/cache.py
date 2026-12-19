@@ -9,6 +9,7 @@ import config
 ###############################################################################
 # Helpers
 ###############################################################################
+# Memcache compare-and-set, retried a few times: safe when requests race.
 def bump_counter(key, time=3600, limit=4):
   client = memcache.Client()
   for _ in range(limit):

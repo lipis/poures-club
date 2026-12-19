@@ -95,6 +95,7 @@ def get_dbs(
         query, order=None, limit=None, cursor=None, prev_cursor=False,
         keys_only=None, **filters
 ):
+  # ndb cursors only go forward: the previous page is the same query in reverse.
   model_class = ndb.Model._kind_map[query.kind]
   query_prev = query
   if order:
@@ -142,6 +143,8 @@ def get_keys(*arg, **kwargs):
 ###############################################################################
 # JSON Response Helpers
 ###############################################################################
+# JSONP (?callback=), from the days before CORS when sites read each other's
+# JSON through a <script> tag.
 def jsonpify(*args, **kwargs):
   callback = param('callback')
   if callback:
@@ -208,6 +211,8 @@ def create_name_from_email(email):
   return re.sub(r'_+|-+|\.+|\++', ' ', email.split('@')[0]).title()
 
 
+# gae-init's recipe: salted with the user's key, sign-up time and Config.salt,
+# so the same password never hashes the same twice.
 def password_hash(user_db, password):
   m = hashlib.sha256()
   m.update(user_db.key.urlsafe())

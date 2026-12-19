@@ -18,6 +18,7 @@ class Api(flask_restful.Api):
     return handle_error(e)
 
 
+# Errors on /api/ come back as JSON, never as an HTML error page.
 def handle_error(e):
   logging.exception(e)
   return util.jsonpify({

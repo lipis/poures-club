@@ -1,6 +1,6 @@
 # Python 3 runtime with the App Engine bundled services (ndb, deferred, mail,
 # users), so the Python 2.7 code and data keep working as they were.
-# The Python 2.7 setup is kept in legacy/python27/ for reference.
+# Moved off Python 2.7 in Dec 2026; the old setup isn't in git history anymore.
 service: default
 instance_class: F1
 runtime: python312
@@ -27,6 +27,8 @@ handlers:
     mime_type: font/woff2
     expiration: '365d'
 
+  # gae-init serves static files under the short /p/ prefix. Links carry
+  # ?<version>, so every deploy busts the cache and a year is safe.
   - url: /p/
     static_dir: static/
     expiration: '365d'

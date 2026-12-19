@@ -10,6 +10,8 @@ import i18n
 import og_image
 import util
 
+# Only hosts from Admin > Config are trusted, so a spoofed Host header can't
+# leak into links and emails.
 class GaeRequest(flask.Request):
   trusted_hosts = config.TRUSTED_HOSTS
 
@@ -17,6 +19,8 @@ class GaeRequest(flask.Request):
 app = flask.Flask(__name__)
 app.config.from_object(config)
 
+# gae-init's template style: a line starting with # is a statement (# if, # for),
+# much easier on the eye than {% %} everywhere; ## starts a comment.
 app.jinja_env.line_statement_prefix = '#'
 app.jinja_env.line_comment_prefix = '##'
 app.jinja_env.globals.update(
@@ -36,6 +40,8 @@ app.jinja_env.globals.update(
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 
+# Imported after app exists: each of these does `from main import app` to
+# register its routes. Flask's circular import, the gae-init way (no blueprints).
 import auth
 import control
 import model
@@ -43,6 +49,7 @@ import task
 
 from api import helpers
 
+# gae-init's REST API: flask-restful under /api/v1, JSON with cursors for paging.
 api_v1 = helpers.Api(app, prefix='/api/v1')
 
 import api.v1
@@ -67,6 +74,7 @@ def load_config_db():
     app.request_class = GaeRequest
 
 
+# Wraps the whole WSGI stack, so /old/ (its own Flask app) gets the Config too.
 class ConfigMiddleware(object):
   def __init__(self, wsgi_app):
     self.wsgi_app = wsgi_app

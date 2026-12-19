@@ -18,6 +18,9 @@ import rating
 import util
 
 
+# Slow work (emails, Elo days, ranking) runs later via deferred, App Engine's
+# task queue for plain Python functions, so requests stay fast.
+
 ###############################################################################
 # Helpers
 ###############################################################################

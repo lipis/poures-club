@@ -21,11 +21,15 @@ class User(model.Base):
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
   phone = ndb.StringProperty(default='', verbose_name=u'Τηλέφωνο')
+  # One per sign-in provider ('google_123', 'facebook_456'): gae-init lets one
+  # member sign in with several.
   auth_ids = ndb.StringProperty(repeated=True)
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
+  # gae-init's permission strings; here 'player' means on the ranking.
   permissions = ndb.StringProperty(repeated=True)
   verified = ndb.BooleanProperty(default=False)
+  # Fresh uuid for each verify / reset email link (task.py), so old links die.
   token = ndb.StringProperty(default='')
   password_hash = ndb.StringProperty(default='')
   elo = ndb.FloatProperty(default=0)
@@ -100,6 +104,7 @@ class User(model.Base):
     return self.fallback_avatar_url(size)
 
   def fallback_avatar_url(self, size=None):
+    # The Facebook auth_id holds the Facebook id, enough for the Graph photo URL.
     facebook_id = self.has_facebook()
     if facebook_id:
       return 'https://graph.facebook.com/%(id)s/picture%(size)s' % {
@@ -107,6 +112,7 @@ class User(model.Base):
         'size': '?width=%s&height=%s' % (size, size) if size else '',
       }
 
+    # gae-init's default: Gravatar, with a robot for anyone who has none.
     return 'https://gravatar.com/avatar/%(hash)s?d=robohash&r=x%(size)s' % {
       'hash': hashlib.md5(
         (self.email or self.username).encode('utf-8')).hexdigest(),
