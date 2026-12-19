@@ -1752,7 +1752,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/announcement/create/', data=self.announcement_form(
       text_el='Μόνο για σκάκι', audience='club:chess', place='home'))
     self.client.post('/admin/announcement/create/', data=self.announcement_form(
-      text_el='Γράψου κι εσύ', audience='visitors', dismissible=''))
+      text_el='Μόνο ιδρυτές', audience='founders', dismissible=''))
     self.login(self.alice)
     self.assertNotIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
     self.alice.clubs = ['chess']
@@ -1761,14 +1761,19 @@ class AppTest(unittest.TestCase):
     control.announcement.clear_cache()
     self.assertIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
     self.assertNotIn('Μόνο για σκάκι', self.client.get('/rules/').get_data(as_text=True))
-    self.assertNotIn('Γράψου κι εσύ', self.client.get('/').get_data(as_text=True))
-    self.client.get('/signout/')
+    self.assertNotIn('Μόνο ιδρυτές', self.client.get('/').get_data(as_text=True))
+    self.bob.founder = True
+    self.bob.put()
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Μόνο ιδρυτές', page)
+    self.assertNotIn('Μόνο για σκάκι', page)
+    self.assertNotIn('announce-close', page)
     with self.client.session_transaction() as session:
       session.clear()
     page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('Γράψου κι εσύ', page)
+    self.assertNotIn('Μόνο ιδρυτές', page)
     self.assertNotIn('Μόνο για σκάκι', page)
-    self.assertNotIn('announce-close', page)
 
   def test_old_config_announcement_moves_over(self):
     config_db = self.model.Config.get_master_db()

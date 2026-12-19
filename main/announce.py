@@ -27,13 +27,10 @@ STYLES = [
 STYLE_KEYS = [key for key, _, _ in STYLES]
 ICONS = {key: icon for key, icon, _ in STYLES}
 
-# Who sees it. Clubs are 'club:<key>' from clubs.CLUBS.
+# Who sees it: everyone, the founders, or one club ('club:<key>').
 AUDIENCES = [
   ('all', 'Everyone'),
-  ('members', 'Signed-in members'),
-  ('players', 'Ranked players'),
   ('founders', 'Founders'),
-  ('visitors', 'Visitors (signed out)'),
 ] + [('club:%s' % key, 'Club: %s' % name) for key, _, name in clubs.CLUBS]
 AUDIENCE_KEYS = [key for key, _ in AUDIENCES]
 
@@ -89,14 +86,8 @@ def for_user(audience, user):
   """Does this member (None when signed out) belong to the audience?"""
   if audience == 'all':
     return True
-  if audience == 'visitors':
-    return user is None
   if user is None:
     return False
-  if audience == 'members':
-    return True
-  if audience == 'players':
-    return 'player' in (user.permissions or [])
   if audience == 'founders':
     return bool(user.founder)
   if audience.startswith('club:'):
