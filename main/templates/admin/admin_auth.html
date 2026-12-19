@@ -8,13 +8,9 @@
       <legend>Sign-in providers</legend>
       <p class="help-block">Open a provider to set its keys. A tick means it's set up.</p>
       <div class="panel-group">
-        # include 'admin/bit/bitbucket_oauth.html'
         # include 'admin/bit/facebook_oauth.html'
         # include 'admin/bit/github_oauth.html'
         # include 'admin/bit/google_oauth.html'
-        # include 'admin/bit/linkedin_oauth.html'
-        # include 'admin/bit/microsoft_oauth.html'
-        # include 'admin/bit/twitter_oauth.html'
       </div>
       <div class="account-actions">
         <a class="btn btn-default" href="{{url_for('admin')}}">Cancel</a>
@@ -24,4 +20,27 @@
       </div>
     </form>
   </div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  // Copy a provider's agent prompt to the clipboard.
+  document.querySelectorAll('[data-copy-prompt]').forEach(function (button) {
+    var box = button.closest('.agent-prompt').querySelector('textarea');
+    var label = button.querySelector('[data-copy-label]');
+    button.addEventListener('click', function () {
+      var done = function () {
+        label.textContent = 'Copied';
+        setTimeout(function () { label.textContent = 'Copy'; }, 1800);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(box.value).then(done, function () { box.select(); });
+      } else {
+        box.select();
+      }
+    });
+  });
+})();
+</script>
 # endblock
