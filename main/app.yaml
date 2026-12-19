@@ -11,6 +11,10 @@ inbound_services:
   - warmup
 
 handlers:
+  - url: /favicon.ico
+    static_files: static/img/favicon.ico
+    upload: static/img/favicon.ico
+
   - url: /p/(.*\.ttf)
     static_files: static/\1
     upload: static/(.*\.ttf)

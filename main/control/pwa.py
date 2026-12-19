@@ -106,9 +106,8 @@ def pwa_manifest():
       {'src': logo_url('logo', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
       {'src': logo_url('icon', 192), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
       {'src': logo_url('icon', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-    ] + ([] if config.CONFIG_DB.logo_version else [
       {'src': logo_url(), 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
-    ]),
+    ],
     'shortcuts': [
       {'name': _('Νέος αγώνας'), 'short_name': _('Αγώνας'), 'url': '/submit/?utm_source=app-shortcut',
        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},

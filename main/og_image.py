@@ -33,25 +33,9 @@ def _font(weight, size):
   return ImageFont.truetype(os.path.join(ASSETS, name), size)
 
 
-# The club's own logo (Admin > Config): control/logo.py sets this to a function
-# that returns (version, PNG bytes), or None for the Poures logo in og/logo.png.
-logo_source = None
-
-
+@functools.lru_cache(maxsize=None)
 def _logo(size):
-  source = logo_source() if logo_source else None
-  if not source:
-    return _logo_at(None, None, size)
-  return _logo_at(source[0], source[1], size)
-
-
-@functools.lru_cache(maxsize=32)
-def _logo_at(version, png, size):
-  if png:
-    image = Image.open(io.BytesIO(png))
-  else:
-    image = Image.open(os.path.join(ASSETS, 'logo.png'))
-  return image.convert('RGBA').resize((size, size), Image.LANCZOS)
+  return Image.open(os.path.join(ASSETS, 'logo.png')).convert('RGBA').resize((size, size), Image.LANCZOS)
 
 
 @functools.lru_cache(maxsize=1)

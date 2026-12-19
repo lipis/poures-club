@@ -2306,82 +2306,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 200)
     self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
 
-  def test_club_logo_upload_and_remove(self):
-    import club_logo
-    # Poures logo by default: the static files.
+  def test_poures_logo_links_carry_the_version(self):
+    version = self.config.CURRENT_VERSION_ID
     home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('href="/p/img/apple-touch-icon.png?%s"' % self.config.CURRENT_VERSION_ID, home)
-    self.assertIn('src="/p/img/logo.svg?%s"' % self.config.CURRENT_VERSION_ID, home)
-    favicon = self.client.get('/favicon.ico')
-    self.assertEqual(favicon.status_code, 200)
-    self.assertEqual(favicon.headers['Content-Type'], 'image/x-icon')
-    self.assertEqual(self.client.get('/logo/icon-192.png').status_code, 302)
-
-    # Only admins upload.
-    self.login(self.alice)
-    self.assertEqual(self.client.post('/admin/config/logo/', data={
-      'logo': (self._image((300, 200), fmt='PNG', mode='RGBA'), 'logo.png'),
-    }, content_type='multipart/form-data').status_code, 403)
+    self.assertIn('href="/p/img/apple-touch-icon.png?%s"' % version, home)
+    self.assertIn('src="/p/img/logo.svg?%s"' % version, home)
+    self.assertIn('href="/favicon.ico?%s"' % version, home)
+    self.assertTrue(all(version in icon['src'] for icon in self.client.get('/manifest.json').get_json()['icons']))
     self.login(self.admin)
-    self.assertIn('id="logo-form"', self.client.get('/admin/config/').get_data(as_text=True))
-    response = self.client.post('/admin/config/logo/', data={
-      'logo': (self._image((300, 200), fmt='PNG', mode='RGBA'), 'logo.png'),
-    }, content_type='multipart/form-data')
-    self.assertEqual(response.status_code, 302)
-    version = self.model.Config.get_master_db().logo_version
-    self.assertTrue(version)
-    self.assertEqual(self.model.ClubLogo.query().count(), 1)
+    page = self.client.get('/admin/config/').get_data(as_text=True)
+    self.assertNotIn('logo-form', page)
+    self.assertNotIn('name="logo"', page)
 
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('/logo/icon-180.png?v=%s' % version, home)
-    self.assertIn('/logo/logo-192.png?v=%s' % version, home)
-    self.assertIn('/og/splash/1290x2796.png?v=%s' % version, home)
-    self.assertIn('l=%s' % version, home)
-    self.assertNotIn('/p/img/logo.svg', home)
-    manifest = self.client.get('/manifest.json').get_json()
-    self.assertTrue(all(version in icon['src'] for icon in manifest['icons']))
-    for url in ['/logo/logo-512.png', '/logo/icon-512.png', '/logo/icon-180.png']:
-      response = self.client.get(url + '?v=' + version)
-      self.assertEqual(response.status_code, 200, url)
-      self.assertTrue(response.data.startswith(b'\x89PNG'), url)
-    self.assertEqual(self.client.get('/logo/icon-77.png').status_code, 404)
-    for url in ['/favicon.ico', '/og/splash/1290x2796.png', '/og/page/default.png']:
-      self.assertEqual(self.client.get(url).status_code, 200, url)
-
-    # A bad file changes nothing.
-    self.client.post('/admin/config/logo/', data={'logo': (io_bytes(b'nope'), 'x.png')},
-                     content_type='multipart/form-data')
-    self.assertEqual(self.model.Config.get_master_db().logo_version, version)
-
-    # Back to the Poures logo.
-    self.client.post('/admin/config/logo/', data={'remove': '1'})
-    self.assertEqual(self.model.Config.get_master_db().logo_version, '')
-    self.assertEqual(self.model.ClubLogo.query().count(), 0)
-    self.assertIn('src="/p/img/logo.svg?', self.client.get('/').get_data(as_text=True))
-
-  def test_club_logo_images(self):
-    import io
-    from PIL import Image
-    import club_logo
-    # A wide transparent logo keeps its shape in a square, never cropped.
-    png = club_logo.square_png(self._image((400, 100), fmt='PNG', mode='RGBA').getvalue())
-    image = Image.open(io.BytesIO(png))
-    self.assertEqual(image.size, (512, 512))
-    self.assertEqual(image.getpixel((0, 0))[3], 0)
-    # See-through edges: the icon sits on teal; an opaque logo fills it.
-    self.assertEqual(Image.open(io.BytesIO(club_logo.icon(png, 180))).getpixel((0, 0)), club_logo.ICON_BACKGROUND)
-    solid = club_logo.square_png(self._image((300, 300), fmt='PNG').getvalue())
-    self.assertEqual(Image.open(io.BytesIO(club_logo.icon(solid, 192))).getpixel((0, 0)), (200, 30, 30))
-    tile = Image.new('RGBA', (300, 300), (0, 0, 0, 0))
-    from PIL import ImageDraw
-    ImageDraw.Draw(tile).rounded_rectangle([0, 0, 299, 299], radius=60, fill=(25, 113, 194, 255))
-    out = io.BytesIO()
-    tile.save(out, 'PNG')
-    icon = Image.open(io.BytesIO(club_logo.icon(club_logo.square_png(out.getvalue()), 180)))
-    self.assertEqual(icon.getpixel((0, 0)), (25, 113, 194))
-    self.assertTrue(club_logo.favicon(solid).startswith(b'\x00\x00\x01\x00'))
-    with self.assertRaises(club_logo.LogoError):
-      club_logo.square_png(b'')
 
 
 def io_bytes(data):
