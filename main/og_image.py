@@ -77,9 +77,9 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
 
-  # Big logo bleeding off the right edge, mirrored so the potato half shows.
-  big = _logo(460).transpose(Image.FLIP_LEFT_RIGHT)
-  img.alpha_composite(big, (WIDTH - 350, HEIGHT - 430))
+  # Big logo bleeding off the bottom right corner.
+  big = _logo(460)
+  img.alpha_composite(big, (WIDTH - 380, HEIGHT - 400))
   img.alpha_composite(_logo(56), (PAD, 52))
   draw.text((PAD + 72, 80), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
 
