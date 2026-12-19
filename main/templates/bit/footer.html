@@ -20,6 +20,12 @@
         {{_('Στείλε στον')}} <a href="https://lipis.dev" target="_blank" rel="noopener">Lipis</a> {{_('από τα γνωστά κανάλια, κάπως θα τον βρεις.')}}
       </span>
     </p>
+    # if current_user.id <= 0
+    <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
+      <a class="{{'active' if get_lang() == 'el'}}" href="{{url_for('set_language', code='el', next=request.full_path)}}" title="Ελληνικά" hreflang="el"><span class="fi fi-gr"></span></a>
+      <a class="{{'active' if get_lang() == 'en'}}" href="{{url_for('set_language', code='en', next=request.full_path)}}" title="English" hreflang="en"><span class="fi fi-gb"></span></a>
+    </div>
+    # endif
     # if install_state().show
     <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="bi bi-fw bi-phone"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
