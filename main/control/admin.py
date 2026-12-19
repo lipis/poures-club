@@ -56,6 +56,12 @@ def admin():
     key=lambda db: db.created, reverse=True,
   )
 
+  # Players club emails can't reach: no email, or not confirmed yet.
+  unverified_dbs = sorted(
+    [db for db in player_dbs if db.active and (not db.email or not db.verified)],
+    key=lambda db: (bool(db.email), db.rank or config.MAX_PLAYERS ** 2, db.name),
+  )
+
   # Private birthdays in the next two weeks (admins only, never public).
   birthday_dbs = []
   for db in model.User.query(model.User.active == True):
@@ -89,6 +95,7 @@ def admin():
     recent_match_dbs=recent_match_dbs,
     users=users,
     wants_dbs=wants_dbs,
+    unverified_dbs=unverified_dbs,
     birthday_dbs=birthday_dbs,
   )
 

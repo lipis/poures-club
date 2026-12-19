@@ -1363,6 +1363,58 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
 
 
+  def test_no_emails_for_admin_work_or_unverified_addresses(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    # An admin logs a match for two others: nobody is emailed.
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.assertEqual(self.sent_mail(), [])
+    # Bob hasn't confirmed his email: no club emails for him.
+    self.bob.verified = False
+    self.bob.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.assertEqual(self.sent_mail(), [])
+    import club_mail
+    self.assertFalse(club_mail.wants(self.bob, 'challenge'))
+    self.assertTrue(club_mail.wants(self.carol, 'challenge'))
+
+  def test_verify_reminder_and_link(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.bob.verified = False
+    self.bob.put()
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('verify-nudge', page)
+    self.login(self.alice)
+    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    self.login(self.admin)
+    admin_page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Email not confirmed', admin_page)
+    self.assertIn('bob@example.com', admin_page)
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/verify/').status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+    link = re.search(r'https://poures\.club(/user/verify/[^/"]+/)', message.html.decode()).group(1)
+    self.assertNotIn('/email/off/', message.html.decode())
+    self.client.get(link)
+    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).verified)
+    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+
+  def test_saving_the_profile_keeps_the_email_confirmed(self):
+    self.alice.token = ''
+    self.alice.put()
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+    })
+    self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).verified)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice2@example.com', 'phone': '', 'username': 'alice',
+    })
+    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).verified)
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

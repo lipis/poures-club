@@ -9,7 +9,6 @@ import importlib
 
 import auth
 import challenges
-import club_mail
 import config
 import i18n
 import match_cache
@@ -181,7 +180,7 @@ def admin_match_update(match_id=0):
     match_db.put()
     task.task_calculate_day(match_db.date, old_date)
     if is_new:
-      club_mail.queue_match_logged(match_db)
+      # Admin work: no emails (club_mail.match_logged skips it anyway).
       challenges.match_logged(match_db)
     return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
 

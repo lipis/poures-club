@@ -1,0 +1,19 @@
+## A strip under the header for signed-in members whose email isn't
+## confirmed (or missing): club emails only go to confirmed addresses.
+# if current_user.id > 0 and config.CONFIG_DB.feedback_email and config.CONFIG_DB.verify_email
+  # set nudge_db = current_user.user_db
+  # if nudge_db and (not nudge_db.email or not nudge_db.verified) and request.endpoint not in ('user_verify', 'email_verify_send')
+    <div class="verify-nudge">
+      <div class="container">
+        <span class="bi bi-envelope-exclamation" aria-hidden="true"></span>
+        # if nudge_db.email
+          <span class="verify-nudge-text">{{_('Επιβεβαίωσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.')}}</span>
+          <a class="btn btn-sm verify-nudge-btn" href="{{url_for('email_verify_send')}}">{{_('Στείλε μου το link')}}</a>
+        # else
+          <span class="verify-nudge-text">{{_('Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.')}}</span>
+          <a class="btn btn-sm verify-nudge-btn" href="{{url_for('profile')}}">{{_('Πρόσθεσε email')}}</a>
+        # endif
+      </div>
+    </div>
+  # endif
+# endif

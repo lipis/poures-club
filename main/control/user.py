@@ -12,6 +12,7 @@ import auth
 import cache
 import clubs
 import config
+import i18n
 import model
 import task
 import util
@@ -161,13 +162,32 @@ def user_update(user_id=0):
 def user_verify(token):
   user_db = auth.current_user_db()
   if user_db.token != token:
-    flask.flash('That link is either invalid or expired.', category='danger')
-    return flask.redirect(flask.url_for('profile'))
+    if user_db.verified:
+      flask.flash(i18n.gettext(u'Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
+      return flask.redirect(flask.url_for('welcome'))
+    flask.flash(i18n.gettext(u'Αυτό το link έληξε. Ζήτησε καινούριο.'), category='danger')
+    return flask.redirect(flask.url_for('welcome'))
   user_db.verified = True
   user_db.token = util.uuid()
   user_db.put()
-  flask.flash('Hooray! Your email is now verified.', category='success')
-  return flask.redirect(flask.url_for('profile'))
+  flask.flash(i18n.gettext(u'Τέλεια! Το email σου επιβεβαιώθηκε.'), category='success')
+  return flask.redirect(flask.url_for('welcome'))
+
+
+@app.route('/verify/', methods=['GET', 'POST'])
+@auth.login_required
+def email_verify_send():
+  """One tap from the reminder bar, or a link shared in the group chat:
+  sends the signed-in member a link that confirms their email."""
+  user_db = auth.current_user_db()
+  if not user_db.email:
+    flask.flash(i18n.gettext(u'Πρόσθεσε πρώτα το email σου.'), category='warning')
+    return flask.redirect(flask.url_for('profile'))
+  if user_db.verified:
+    flask.flash(i18n.gettext(u'Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
+  else:
+    task.verify_email_notification(user_db)
+  return flask.redirect(flask.url_for('welcome'))
 
 
 ###############################################################################
