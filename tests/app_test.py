@@ -1087,6 +1087,37 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_players_cannot_give_themselves_the_name_badge(self):
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'named_poures': 'y',
+    })
+    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).named_poures)
+
+  def test_name_badge_belongs_to_one_member(self):
+    self.login(self.admin)
+
+    def give(user_db, name):
+      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
+        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
+        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'named_poures': 'y',
+      })
+
+    give(self.bob, 'Bob')
+    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('tag-named', page)
+    self.assertIn('Σκέφτηκε το «Πούρες»', page)
+    self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('Bob has it now', self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True))
+
+    # Giving it to Carol takes it off Bob: one member only.
+    give(self.carol, 'Carol')
+    self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertEqual(self.model.User.query(self.model.User.named_poures == True).count(), 1)
+
   def test_new_members_start_as_prospects(self):
     import auth
     with self.app.test_request_context('/'):

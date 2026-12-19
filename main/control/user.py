@@ -86,6 +86,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   active = wtforms.BooleanField(model.User.active._verbose_name)
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
+  named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
   prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
@@ -111,6 +112,23 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   @auth.permission_registered.connect
   def _permission_registered_callback(sender, permission):
     UserUpdateForm._permission_choices.add(permission)
+
+
+def take_name_off_others(user_db):
+  """Only one member ever came up with the name: it moves, never doubles."""
+  others = [u for u in model.User.query(model.User.named_poures == True) if u.key != user_db.key]
+  for other_db in others:
+    other_db.named_poures = False
+  if others:
+    ndb.put_multi(others)
+
+
+def name_holder(user_db):
+  """The other member who holds the name badge now, or None."""
+  for other_db in model.User.query(model.User.named_poures == True):
+    if other_db.key != user_db.key:
+      return other_db
+  return None
 
 
 def chess_spelling(form):
@@ -169,6 +187,8 @@ def user_update(user_id=0):
         user_db.admin = True
         user_db.active = True
       user_db.put()
+      if user_db.named_poures:
+        take_name_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
       return flask.redirect(flask.url_for(
@@ -183,6 +203,7 @@ def user_update(user_id=0):
     user_db=user_db,
     clubs=clubs.CLUBS,
     chess=clubs.CHESS,
+    name_holder=name_holder(user_db),
     countries=countries.NATIVE,
     today=datetime.date.today(),
     api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode()) if user_db.key else ''

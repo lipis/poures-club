@@ -1,10 +1,13 @@
 # set club_tags = user_db.club_tags
-# if user_db.founder or user_db.prospect or club_tags
+# if user_db.founder or user_db.prospect or user_db.named_poures or club_tags
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess')}
   <ul class="user-tags {{tags_class}}">
     # if user_db.founder
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
+    # endif
+    # if user_db.named_poures
+      <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> {{_('Έδωσε το όνομα')}}</a></li>
     # endif
     # if user_db.prospect
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>

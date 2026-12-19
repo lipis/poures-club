@@ -59,6 +59,9 @@ class User(model.Base):
   # player on the ranking, or tags them Founder. Shown on their public page.
   prospect = ndb.BooleanProperty(default=False, verbose_name='Prospect')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # One of a kind: the member who came up with the name "Poures". Admin only,
+  # and only one member at a time holds it (control/user.py).
+  named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')

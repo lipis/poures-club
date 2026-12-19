@@ -388,6 +388,8 @@ EN = {
   'Μέλος από {date}': 'Member since {date}',
   'Μπήκε στην παρέα και θέλει να μπει στο παιχνίδι: γήπεδα, αγώνες, προκλήσεις και η μπύρα μετά. Τα υπόλοιπα κερδίζονται στο γήπεδο.': 'Joined the crew and wants to get stuck in: courts, matches, challenges and the beer after. The rest is earned on court.',
   'Ιδρυτής των Πουρών': 'Poures founder',
+  'Έδωσε το όνομα': 'Named the club',
+  'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
