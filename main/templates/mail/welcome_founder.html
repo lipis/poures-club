@@ -25,6 +25,14 @@
           🃏 {{_('Όλα μας τα club, όσα ήταν και όσα είναι: Warcraft, πόκερ, μπιτς βόλεϊ, τρέξιμο, σκάκι, τένις.')}}<br>
           ⭐ {{_('Τους ιδρυτές, με σένα μέσα.')}}
         </div>
+        {% if founders %}
+          <div style="margin:10px 0 0;font-size:0;line-height:0;">
+            {%- for f in founders -%}
+              {%- set src = f.avatar_url_size(72) -%}
+              <img src="{{abs_url(src)}}" width="36" height="36" alt="{{f.nickname or f.name}}" title="{{f.nickname or f.name}}" style="display:inline-block;width:36px;height:36px;margin:0 3px 3px 0;border:0;border-radius:9px;background:#e9ecef;">
+            {%- endfor -%}
+          </div>
+        {% endif %}
       </td>
     </tr>
   </table>

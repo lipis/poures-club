@@ -12,7 +12,7 @@
 {{_('Τι θα βρεις')}}:
 - {{_('Η ιστορία μας από το {year}, από το Dec στη Ναυαρίνου και το Warcraft III μέχρι σήμερα.', year=year)}}
 - {{_('Όλα μας τα club, όσα ήταν και όσα είναι: Warcraft, πόκερ, μπιτς βόλεϊ, τρέξιμο, σκάκι, τένις.')}}
-- {{_('Τους ιδρυτές, με σένα μέσα.')}}
+- {{_('Τους ιδρυτές, με σένα μέσα.')}}{% if founders %} ({% for f in founders %}{{f.nickname or f.name}}{{', ' if not loop.last}}{% endfor %}){% endif %}
 
 {% set steps = [] -%}
 {% if not signed_in %}{% set _x = steps.append(_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email)) %}{% endif -%}
