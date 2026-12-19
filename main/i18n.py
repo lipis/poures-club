@@ -671,7 +671,7 @@ EN = {
   'Δεν υπάρχουν ακόμα αγώνες.': 'No matches yet.',
   'Δες τα ρεκόρ': 'See the records',
   'Η παλιά έκδοση': 'The old version',
-  'Το {brand} όπως ήταν, μόνο για ανάγνωση. Ενημερώνεται μέχρι τις 31 Δεκεμβρίου 2026 και μετά παγώνει.': '{brand} as it used to be, read-only. It updates until 31 December 2026 and then freezes.',
+  'Εκεί μαζεύαμε τους αγώνες μας από το 2021. Τώρα επιτέλους τους δείχνουμε όπως τους θέλαμε. Η παλιά μένει για ανάμνηση, μόνο για ανάγνωση, και παγώνει στις 31 Δεκεμβρίου 2026.': 'That\'s where we collected our matches since 2021. Now we finally show them the way we wanted. The old one stays as a keepsake, read-only, and freezes on 31 December 2026.',
   'Δες την παλιά έκδοση': 'See the old version',
   'Διαφορετικοί αντίπαλοι': 'Different opponents',
   'Η μεγαλύτερη θητεία στο No. 1': 'Longest reign at No. 1',
