@@ -802,6 +802,52 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
 
+  def sent_mail(self):
+    return self.testbed.get_stub(testbed.MAIL_SERVICE_NAME).get_sent_messages()
+
+  def test_no_email_without_feedback_email(self):
+    self.config.CONFIG_DB.feedback_email = ''
+    self.login(self.alice)
+    self.assertEqual(self.client.post('/feedback/', data={'message': 'hi'}).status_code, 418)
+    import task
+    task.send_mail_notification('Hello', 'body')
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+
+  def test_feedback_email_comes_from_appspotmail(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    response = self.client.post('/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'})
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('<noreply@poures-test.appspotmail.com>', message.sender)
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertEqual(message.reply_to, 'alice@example.com')
+    self.assertTrue(message.subject.endswith('Line one line two'))
+    self.assertIn('line two', message.body.decode())
+
+  def test_admin_sends_a_test_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    self.assertNotEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.login(self.admin)
+    self.assertIn('Send a test email', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertIn('Test email', message.subject)
+
+  def test_bad_address_is_not_retried(self):
+    import task
+    from google.appengine.api import mail
+    from unittest import mock
+    with mock.patch.object(mail, 'send_mail', side_effect=mail.InvalidSenderError()):
+      with self.assertRaises(deferred.PermanentTaskFailure):
+        task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

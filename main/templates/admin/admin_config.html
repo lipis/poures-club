@@ -54,6 +54,15 @@
           {{forms.checkbox_field(form.check_unique_email)}}
           {{forms.checkbox_field(form.email_authentication)}}
           {{forms.checkbox_field(form.anonymous_recaptcha)}}
+          <p class="help-block">
+            Emails come from <code>{{mail_sender}}</code> through the App Engine Mail API, and nothing is sent
+            while the feedback email is empty. Admin emails (feedback, new users) go to the feedback email.
+          </p>
+          # if config_db.feedback_email
+            <button type="submit" class="btn btn-default btn-sm" formaction="{{url_for('admin_mail_test')}}" formnovalidate>
+              <span class="bi bi-fw bi-envelope"></span> Send a test email to {{config_db.feedback_email}}
+            </button>
+          # endif
         </section>
 
         <section class="admin-card">
