@@ -32,7 +32,6 @@
           <div class="row">
             <div class="col-sm-6">{{forms.select_field(form.audience)}}</div>
             <div class="col-sm-6">{{forms.select_field(form.place)}}</div>
-            <div class="col-sm-6">{{forms.date_field(form.starts)}}</div>
             <div class="col-sm-6">{{forms.date_field(form.ends)}}</div>
           </div>
           {{forms.checkbox_field(form.dismissible)}}
@@ -55,7 +54,7 @@
             <h2><span class="bi bi-fw bi-eye"></span> Preview</h2>
             # if announcement_db.key or request.method == 'POST'
               # set status = announcement_db.status(today)
-              <span class="admin-pill {{'ok' if status == 'live' else 'warn' if status == 'scheduled'}}">{{status|title}}</span>
+              <span class="admin-pill {{'ok' if status == 'live'}}">{{status|title}}</span>
             # endif
           </header>
           # if announcement_db.text_el
@@ -85,7 +84,8 @@
             </div>
             <p class="help-block">
               Shows to <strong>{{announcement_db.audience_name|lower}}</strong> on
-              <strong>{{announcement_db.place_name|lower}}</strong>.
+              <strong>{{announcement_db.place_name|lower}}</strong>{% if announcement_db.ends %}, ends
+              <strong>{{announcement_db.ends.strftime('%d %b %Y')}}</strong>{% endif %}.
               # if announcement_db.dismissible
                 Closing it hides it on that device until you edit it.
               # else

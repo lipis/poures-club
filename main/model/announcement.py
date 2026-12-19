@@ -18,8 +18,7 @@ class Announcement(model.Base):
   style = ndb.StringProperty(default='news', choices=announce.STYLE_KEYS, verbose_name='Look')
   audience = ndb.StringProperty(default='all', verbose_name='Who sees it')
   place = ndb.StringProperty(default='all', choices=announce.PLACE_KEYS, verbose_name='Where')
-  starts = ndb.DateProperty(verbose_name='From')
-  ends = ndb.DateProperty(verbose_name='Until')
+  ends = ndb.DateProperty(verbose_name='Ends')
   active = ndb.BooleanProperty(default=True, verbose_name='On')
   dismissible = ndb.BooleanProperty(default=True, verbose_name='Members can close it')
 
@@ -31,7 +30,7 @@ class Announcement(model.Base):
     return announce.render(self.text(lang))
 
   def status(self, today):
-    return announce.status(self.active, self.starts, self.ends, today)
+    return announce.status(self.active, self.ends, today)
 
   @property
   def status_today(self):

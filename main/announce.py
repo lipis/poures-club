@@ -69,16 +69,13 @@ def plain(text):
   return _BOLD.sub(r'\1', text).replace('\n', ' ').strip()
 
 
-def status(active, starts, ends, today):
-  """'off', 'scheduled', 'live' or 'ended' on the given day.
-
-  starts and ends are dates, both included; either may be None."""
+def status(active, ends, today):
+  """'off', 'live' or 'ended' on the given day. It runs from the day it's
+  saved until ends (included), or until it's switched off when ends is None."""
   if not active:
     return 'off'
   if ends and today > ends:
     return 'ended'
-  if starts and today < starts:
-    return 'scheduled'
   return 'live'
 
 

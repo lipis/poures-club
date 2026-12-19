@@ -39,11 +39,10 @@ class AnnounceTest(unittest.TestCase):
 
   def test_status(self):
     today = date(2026, 12, 19)
-    self.assertEqual(announce.status(False, None, None, today), 'off')
-    self.assertEqual(announce.status(True, None, None, today), 'live')
-    self.assertEqual(announce.status(True, date(2026, 12, 20), None, today), 'scheduled')
-    self.assertEqual(announce.status(True, date(2026, 12, 1), date(2026, 12, 19), today), 'live')
-    self.assertEqual(announce.status(True, None, date(2026, 12, 18), today), 'ended')
+    self.assertEqual(announce.status(False, None, today), 'off')
+    self.assertEqual(announce.status(True, None, today), 'live')
+    self.assertEqual(announce.status(True, date(2026, 12, 19), today), 'live')
+    self.assertEqual(announce.status(True, date(2026, 12, 18), today), 'ended')
 
   def test_audience(self):
     player = Member(permissions=['player'], clubs=['tennis'])

@@ -3,8 +3,6 @@
 # macro status_pill(status)
   # if status == 'live'
     <span class="admin-pill ok"><span class="bi bi-broadcast"></span> Live</span>
-  # elif status == 'scheduled'
-    <span class="admin-pill warn"><span class="bi bi-clock"></span> Scheduled</span>
   # elif status == 'ended'
     <span class="admin-pill">Ended</span>
   # else
@@ -36,12 +34,8 @@
                 <small class="text-muted">
                   {{status_pill(status)}}
                   {{a.audience_name}} &middot; {{a.place_name}} &middot;
-                  # if a.starts and a.ends
-                    {{a.starts.strftime('%d %b %Y')}} – {{a.ends.strftime('%d %b %Y')}}
-                  # elif a.ends
-                    until {{a.ends.strftime('%d %b %Y')}}
-                  # elif a.starts
-                    from {{a.starts.strftime('%d %b %Y')}}
+                  # if a.ends
+                    ends {{a.ends.strftime('%d %b %Y')}}
                   # else
                     no end date
                   # endif

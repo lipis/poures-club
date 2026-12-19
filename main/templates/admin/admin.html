@@ -14,17 +14,11 @@
   </div>
 
   # if announcement_dbs
-    # set live = announcement_dbs|selectattr('status_today', 'equalto', 'live')|list
     <div class="admin-announcement">
       <span class="bi bi-megaphone"></span>
       <span>
-        <strong>{{live|count}} live</strong>
-        # if announcement_dbs|count > live|count
-          &middot; {{announcement_dbs|count - live|count}} scheduled
-        # endif
-        # if live
-          &middot; <em>{{plain(live[0].text_el)|truncate(70)}}</em>
-        # endif
+        <strong>{{announcement_dbs|count}} live</strong>
+        &middot; <em>{{plain(announcement_dbs[0].text_el)|truncate(70)}}</em>
       </span>
       <a href="{{url_for('admin_announcement_list')}}">Announcements</a>
     </div>

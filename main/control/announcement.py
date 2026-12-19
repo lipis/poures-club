@@ -115,22 +115,17 @@ class AnnouncementForm(flask_wtf.FlaskForm):
     choices=announce.PLACES,
     default='all',
   )
-  starts = wtforms.DateField(
-    model.Announcement.starts._verbose_name,
-    [wtforms.validators.Optional()],
-    description='Empty: from now.',
-  )
   ends = wtforms.DateField(
     model.Announcement.ends._verbose_name,
     [wtforms.validators.Optional()],
-    description='Empty: until you switch it off. The last day is included.',
+    description='The last day it shows. Empty: until you switch it off.',
   )
   dismissible = wtforms.BooleanField(model.Announcement.dismissible._verbose_name, default=True)
   active = wtforms.BooleanField(model.Announcement.active._verbose_name, default=True)
 
   def validate_ends(self, field):
-    if field.data and self.starts.data and field.data < self.starts.data:
-      raise wtforms.ValidationError('Until must be on or after From.')
+    if field.data and field.data < date.today():
+      raise wtforms.ValidationError('Pick today or a later day.')
 
 
 @app.route('/admin/announcement/')
@@ -139,7 +134,7 @@ def admin_announcement_list():
   running()  # Moves the old announcement over the first time.
   today = date.today()
   announcement_dbs = list(model.Announcement.query().order(-model.Announcement.created).fetch(100))
-  order = {'live': 0, 'scheduled': 1, 'off': 2, 'ended': 3}
+  order = {'live': 0, 'off': 1, 'ended': 2}
   announcement_dbs.sort(key=lambda a: order[a.status(today)])
   return flask.render_template(
     'admin/admin_announcement_list.html',
@@ -160,7 +155,7 @@ def admin_announcement_update(announcement_id=0):
     if not announcement_db:
       flask.abort(404)
   else:
-    announcement_db = model.Announcement(starts=date.today())
+    announcement_db = model.Announcement()
 
   form = AnnouncementForm(obj=announcement_db)
   previewing = 'preview' in flask.request.form

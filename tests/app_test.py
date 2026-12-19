@@ -1704,7 +1704,7 @@ class AppTest(unittest.TestCase):
   # Announcements -------------------------------------------------------------
   def announcement_form(self, **kwargs):
     data = {'text_el': 'Τουρνουά το **Σάββατο**', 'text_en': 'Tournament on **Saturday**',
-            'style': 'event', 'audience': 'all', 'place': 'all', 'starts': '', 'ends': '',
+            'style': 'event', 'audience': 'all', 'place': 'all', 'ends': '',
             'dismissible': 'y', 'active': 'y'}
     data.update(kwargs)
     return data
@@ -1734,16 +1734,21 @@ class AppTest(unittest.TestCase):
     self.assertIn('<strong>Saturday</strong>', self.client.get('/').get_data(as_text=True))
     self.login(self.admin)
     self.assertNotIn('announce-text', self.client.get('/admin/config/').get_data(as_text=True))
-    # Edit: home page only, players only, ends yesterday -> gone.
+    # A deadline in the past is refused; once it has passed, it's gone.
     url = '/admin/announcement/%d/update/' % announcement_db.key.id()
-    self.client.post(url, data=self.announcement_form(ends=(date.today() - timedelta(days=1)).isoformat(),
-                                                      starts=(date.today() - timedelta(days=3)).isoformat()))
+    yesterday = date.today() - timedelta(days=1)
+    page = self.client.post(url, data=self.announcement_form(ends=yesterday.isoformat())).get_data(as_text=True)
+    self.assertIn('today or a later day', page)
+    self.client.post(url, data=self.announcement_form(ends=date.today().isoformat()))
     self.login(self.alice)
+    self.assertIn('announce-text', self.client.get('/').get_data(as_text=True))
+    announcement_db = announcement_db.key.get()
+    announcement_db.ends = yesterday
+    announcement_db.put()
+    import control.announcement
+    control.announcement.clear_cache()
     self.assertNotIn('announce-text', self.client.get('/').get_data(as_text=True))
-    # Ends before it starts: refused.
     self.login(self.admin)
-    page = self.client.post(url, data=self.announcement_form(starts='2026-12-20', ends='2026-12-10')).get_data(as_text=True)
-    self.assertIn('on or after', page)
     self.client.post('/admin/announcement/%d/delete/' % announcement_db.key.id())
     self.assertEqual(self.model.Announcement.query().count(), 0)
 
