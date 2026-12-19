@@ -4,3 +4,9 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   SIL Open Font License 1.1 (https://rsms.me/inter, https://openfontlicense.org).
 - `logo.png`: `static/img/logo.svg` rendered at 512px. Static files are not
   readable by the app on App Engine, so the copy lives here.
+- `clubs/*.png`: the club icons in `static/img/clubs/*.svg` rendered at
+  160px, for the History, Agents and member share cards. Re-render a club's
+  PNG whenever its SVG changes or a club is added (any headless browser
+  screenshot of the SVG at 160x160 with a transparent background works).
+- `founder-mark.png`: `static/img/founder-mark.svg` at 160px, drawn on
+  founders' photos in their player card.

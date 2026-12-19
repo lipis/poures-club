@@ -41,6 +41,8 @@ def records():
     html_class='records-page',
     title=u'Ρεκόρ όλων των εποχών',
     description=i18n.gettext(u'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.', brand=config.CONFIG_DB.brand_name),
+    og_image=flask.url_for('og_records', v=match_cache.generation()),
+    og_image_alt=i18n.gettext(u'Οι τρεις με τις περισσότερες μέρες στο No. 1 και οι αριθμοί του club.'),
     story=story,
     players={p.key: p for p in player_dbs},
     match_ids=match_ids,

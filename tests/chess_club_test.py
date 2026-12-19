@@ -122,6 +122,21 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(ratings['samanat']['last'], date(2020, 1, 3))
     self.assertNotIn('chris-top', ratings)
 
+  def test_elo_same_day_games_each_count(self):
+    """Per game, not per day like tennis: the second game of the day is
+    rated from the Elo the first one left."""
+    games = [
+      {'White': 'lipis', 'Black': 'samanat', 'Result': '1-0', 'EndDate': '2020.01.02',
+       'EndTime': '10:00:00', 'TimeControl': '1/259200'},
+      {'White': 'lipis', 'Black': 'samanat', 'Result': '1-0', 'EndDate': '2020.01.02',
+       'EndTime': '18:00:00', 'TimeControl': '1/259200'},
+    ]
+    ratings = chess_club.elo(games, NAMES)
+    second = 32 * (1 - 1 / (1 + 10 ** (-32 / 400.0)))
+    self.assertEqual(ratings['lipis']['games'], 2)
+    self.assertAlmostEqual(ratings['lipis']['elo'], 1516 + second, places=6)
+    self.assertLess(second, 16)
+
   def test_last_move_squares_and_notation(self):
     self.assertEqual(chess_club.last_move('1. e4 e5 2. Nf3 {[%clk 1:00:00]} Nc6 *'),
                      ((0, 1), (2, 2), 'Nc6'))  # b8 -> c6

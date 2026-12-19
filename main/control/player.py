@@ -14,6 +14,7 @@ import achievements
 import auth
 import challenges
 import cache
+import clubs
 import config
 import i18n
 import match_cache
@@ -32,9 +33,30 @@ def display_name(user_db):
   return u'%s (%s)' % (user_db.name, user_db.nickname)
 
 
+def club_names(user_db):
+  """The member's clubs in History order, in the page language."""
+  names = {key: name for key, _icon, name in clubs.CLUBS}
+  return [_(names[key]) for key in clubs.clean(user_db.clubs, user_db.owns)]
+
+
+def founder_line(user_db):
+  if not user_db.founder:
+    return u''
+  return _(u'Ιδρυτής των Poures από το {year}.', year=config.CONFIG_DB.founded_year)
+
+
 def player_description(user_db, match_dbs=None, tennis=True):
+  text = _player_description(user_db, match_dbs, tennis)
+  founder = founder_line(user_db)
+  return u'%s %s' % (founder, text) if founder else text
+
+
+def _player_description(user_db, match_dbs, tennis):
   brand = config.CONFIG_DB.brand_name
   if not tennis:
+    names = club_names(user_db)
+    if names:
+      return _(u'{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.', name=display_name(user_db), brand=brand, clubs=u', '.join(names))
     return _(u'{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
     return _(u'{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
@@ -183,7 +205,8 @@ def player_profile(username):
     share_title=player_share_title(user_db),
     og_type='profile',
     og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
-    og_image_alt=_(u'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname),
+    og_image_alt=_(u'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname) if tennis else
+    _(u'Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,

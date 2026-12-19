@@ -113,8 +113,9 @@ def welcome():
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
-    share_title=i18n.gettext(u'{brand}: βαθμολογία Elo στο τένις', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext(u'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες του {brand}, του τένις κλαμπ για φίλους.', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext(u'{brand}: τένις με Elo, κολλητοί από το {year}', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
+    description=i18n.gettext(u'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.', year=config.CONFIG_DB.founded_year),
+    og_image_alt=i18n.gettext(u'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.', brand=config.CONFIG_DB.brand_name),
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
