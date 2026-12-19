@@ -394,6 +394,8 @@ EN = {
   'Ιδρυτής των Πουρών': 'Poures founder',
   'Ιδρυτής των Πουρών, εκεί από το {year}': 'Poures founder, there since {year}',
   'Έδωσε το όνομα': 'Named the club',
+  'Φυλή στο Warcraft III': 'Warcraft III race',
+  'Στο Warcraft III: {race}': 'In Warcraft III: {race}',
   'Αρχηγός': 'Owner',
   'Ο αρχηγός του club': 'Runs this club',
   'Διαχείριση: {club}': 'Manage: {club}',

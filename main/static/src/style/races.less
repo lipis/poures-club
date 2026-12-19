@@ -1,0 +1,57 @@
+// Warcraft III races of the founders (main/races.py): one Open Color hue each.
+// The tag on the profile and player page, the admin pick and the admin chip.
+
+.race-colours(@key, @hue) {
+  @c0: 'oc-@{hue}-0';
+  @c1: 'oc-@{hue}-1';
+  @c2: 'oc-@{hue}-2';
+  @c5: 'oc-@{hue}-5';
+  @c9: 'oc-@{hue}-9';
+  .user-tags .tag-race.race-@{key} {
+    border-color: @@c2;
+    background: @@c0;
+    &:hover {
+      background: @@c1;
+    }
+    a {
+      color: @@c9;
+    }
+  }
+  .race-pick.race-@{key} input:checked + span {
+    border-color: @@c5;
+    background: @@c0;
+    color: @@c9;
+  }
+  .founder-card .founder-card-race.race-@{key} {
+    border-color: @@c2;
+    background: @@c0;
+    color: @@c9;
+  }
+  .ul-badge.race-@{key} {
+    background: @@c0;
+    color: @@c9;
+  }
+}
+
+.race-colours(human, blue);
+.race-colours(orc, red);
+.race-colours(undead, grape);
+.race-colours(nightelf, indigo);
+.race-colours(random, gray);
+
+.founder-card .founder-card-race {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user-edit-race {
+  margin-top: 16px;
+}

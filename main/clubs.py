@@ -10,6 +10,7 @@ import sys
 TENNIS = 'tennis'
 CHESS = 'chess'
 AGENTS = 'agents'
+WARCRAFT = 'warcraft3'
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
 # Tennis first, chess second (Lipis, 2026-12-19); the club's main activity
@@ -22,7 +23,7 @@ CLUBS = [
   ('3on3', u'3on3', u'3 on 3'),
   ('marathon', u'marathon', u'Μαραθώνιος'),
   ('cycling', u'cycling', u'Ποδήλατο'),
-  ('warcraft3', u'warcraft', u'Warcraft III'),
+  (WARCRAFT, u'warcraft', u'Warcraft III'),
   ('poker', u'poker', u'Πόκερ'),
   (AGENTS, u'agents', u'Agents'),
 ]
