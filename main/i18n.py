@@ -363,6 +363,8 @@ EN = {
   'Τα προφίλ μας στο chess.com': 'Our chess.com profiles',
   'Ενημέρωση στις {date}': 'As of {date}',
   'Elo της λέσχης': 'Club Elo',
+  'Elo, σκακιέρες και όλες οι παρτίδες μας στο chess.com.': 'Elo, boards and all our games on chess.com.',
+  'Πάμε στο σκάκι': 'Go to chess',
   'Παίζονται τώρα': 'Being played now',
   'Και φαν του Magnus από τότε που ήταν 14.': 'And Magnus fans since he was 14.',
   'Σειρά: {name}': '{name} to move',
