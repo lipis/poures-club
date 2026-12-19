@@ -840,7 +840,6 @@ EN = {
   'Προκαλείς {name};': 'Challenge {name}?',
   '{name} παίρνει email και τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.': '{name} gets an email and sees it on the homepage, then answers "Accept" or no, with one of the club\'s reasons. Yes, "🐔 Chicken" is one of them.',
   'Αν δεχτεί, κανονίζετε μόνοι σας μέρα και γήπεδο.': 'If they accept, you two sort out a day and a court.',
-  'Παίζετε και καταγράφετε τον αγώνα όπως πάντα, για Elo. Τότε η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.': "You play and log the match as always, for Elo. Then the challenge disappears. If you don't play within {days} days, it disappears on its own.",
   'Στείλε την πρόκληση': 'Send the challenge',
   'Άκυρο': 'Cancel',
   'Επιβεβαίωσε το email σου': 'Confirm your email',

@@ -22,10 +22,6 @@
           <span class="ch-step-n">2</span>
           <p>{{_('Αν δεχτεί, κανονίζετε μόνοι σας μέρα και γήπεδο.')}}</p>
         </li>
-        <li>
-          <span class="ch-step-n">3</span>
-          <p>{{_('Παίζετε και καταγράφετε τον αγώνα όπως πάντα, για Elo. Τότε η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.', days=expire_days)}}</p>
-        </li>
       </ol>
 
       <form class="ch-confirm-actions" method="POST" action="{{url_for('challenge_create', username=user_db.username)}}">
