@@ -57,6 +57,12 @@ every request made pages slow.
   `main/clubs.py`); `tennis` without `player` means "wants to play".
 - `User.founder` is set only by the admin, or automatically on sign-in for
   emails listed in Admin > Config. Never put emails in code.
+- A brand-new club's first admin sets the site up, then brings in the crew
+  from the Admin home card "Welcome the founders" (`control/founders.py`):
+  add founders by email (accounts ready before they sign in) and send each
+  one welcome email, once. It links to the homepage (`/?welcome=1`), where a
+  card follows their flags: sign in, add a mobile, then a one-time welcome
+  (`founder_landing()`). Founders are not admins.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.

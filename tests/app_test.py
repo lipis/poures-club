@@ -2061,6 +2061,90 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Announcement.query().count(), 1)
 
 
+  def test_founders_welcome(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    # Founders: the admin (sends it, skipped); Alice signed in and confirmed,
+    # with the name badge; Bob signed in, email not confirmed (skipped);
+    # Carol was added by the admin and never signed in. Dave isn't a founder.
+    self.admin.founder, self.admin.auth_ids = True, ['google_1']
+    self.admin.put()
+    self.alice.founder, self.alice.auth_ids, self.alice.lang = True, ['google_2'], 'en'
+    self.alice.named_poures = True
+    self.alice.put()
+    self.bob.founder, self.bob.auth_ids, self.bob.verified = True, ['google_3'], False
+    self.bob.put()
+    self.carol.founder, self.carol.auth_ids, self.carol.verified = True, [], False
+    self.carol.put()
+    dave = self.make_user('dave')
+    dave.auth_ids = ['github_4']
+    dave.put()
+
+    self.login(self.alice)
+    self.assertNotEqual(self.client.post('/admin/founders/', data={'action': 'send'}).status_code, 302)
+
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Welcome the founders', page)
+    self.assertIn('Send the welcome to 2', page)
+    # Add founders by email: a new account for a stranger, the tag for a member.
+    self.client.post('/admin/founders/', data={'action': 'add', 'emails': 'New.Guy@Example.com\ndave@example.com, junk'})
+    new = self.model.User.query(self.model.User.email == 'new.guy@example.com').get()
+    self.assertTrue(new.founder and new.verified and not new.auth_ids and new.active)
+    self.assertEqual(new.username, 'new.guy')
+    self.assertTrue(self.model.User.query(self.model.User.username == 'dave').get().founder)
+    self.assertIn('new.guy@example.com', self.model.Config.get_master_db().founder_emails)
+    self.assertEqual(self.sent_mail(), [])
+
+    self.client.post('/admin/founders/', data={'action': 'send'})
+    self.run_tasks()
+    sent = {m.to.split('<')[-1].rstrip('>'): m for m in self.sent_mail()}
+    self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com', 'new.guy@example.com'])
+    self.assertEqual(sent['alice@example.com'].subject, 'poures-test got its name from you')
+    carol = sent['carol@example.com']
+    self.assertIn(u'Καλώς ήρθες στο', carol.subject)
+    self.assertIn(u'Όπως τα είπαμε', carol.html.decode())
+    self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
+    self.assertIn('WhatsApp', carol.html.decode())  # no mobile yet: asked for it
+    self.assertIn('/?welcome=1', carol.body.decode())
+    self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
+    # Once per founder.
+    self.client.post('/admin/founders/', data={'action': 'send'})
+    self.run_tasks()
+    self.assertEqual(len(self.sent_mail()), 4)
+
+  def test_founder_landing_on_the_homepage(self):
+    from datetime import datetime
+    self.assertIn(u'Μπες με Google', self.client.get('/?welcome=1').get_data(as_text=True))
+    self.assertNotIn(u'Μπες με Google', self.client.get('/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/?welcome=1'))
+    self.alice.phone, self.alice.founder, self.alice.named_poures = '', True, True
+    self.alice.put()
+    self.login(self.alice)
+    self.assertNotIn(u'Βάλε το κινητό σου', self.client.get('/').get_data(as_text=True))  # no email yet
+    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    self.assertIn(u'Βάλε το κινητό σου', page)
+    self.assertIn('name="next" value="/?welcome=1"', page)
+    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '/?welcome=1'})
+    self.assertTrue(response.headers['Location'].endswith('/?welcome=1'))
+    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    self.assertIn(u'πήρε το όνομά του από σένα, Alice!', page)  # once, she named it
+    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    self.assertNotIn(u'από σένα, Alice', page)
+    # Carol got the email: the card shows on the plain homepage too.
+    self.carol.phone = '6900000000'
+    self.carol.founder, self.carol.welcomed = True, datetime.utcnow()
+    self.carol.put()
+    self.login(self.carol)
+    self.assertIn(u'Είσαι μέσα, Carol!', self.client.get('/').get_data(as_text=True))
+    # Never off-site.
+    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '//evil.example/'})
+    self.assertFalse(response.headers['Location'].startswith('//'))
+
+  def test_admin_emails_page_shows_the_founders_welcome(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/emails/').get_data(as_text=True)
+    self.assertIn('Welcome, to who came up with the name', page)
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

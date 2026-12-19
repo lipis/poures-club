@@ -3,7 +3,11 @@
 # import 'macro/challenge.html' as ch with context
 
 # block content
-  # set nudge_missing = profile_nudge(nudge_db)
+  # set landing = founder_landing()
+  # set nudge_missing = none if landing else profile_nudge(nudge_db)
+  # if landing
+    # include 'bit/founder_landing.html'
+  # endif
   # if me_db
     <section class="home-me">
       <a class="home-me-who" href="{{url_for('player_profile', username=me_db.username)}}">
