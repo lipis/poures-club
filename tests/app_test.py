@@ -1152,7 +1152,9 @@ class AppTest(unittest.TestCase):
     [message] = self.sent_mail()
     self.assertEqual(message.to, 'lipis@example.com')
     self.assertIn('Alice', message.subject)
-    self.assertIn('turns 42', message.body.decode())
+    self.assertRegex(message.body.decode(), r'Alice +Alice +42')
+    self.assertIn('birthdays', message.subject)
+    self.assertIn('42', message.html.decode())
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -1522,6 +1524,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(message.to, 'lipis@example.com')
     self.assertEqual(message.reply_to, 'alice@example.com')
     self.assertTrue(message.subject.endswith('Line one line two'))
+    self.assertIn('feedback:', message.subject)
+    html = message.html.decode()
+    for fact in ('feedback#', 'user.id', str(self.alice.key.id()), 'ua', 'version', '/admin/user/%d/' % self.alice.key.id()):
+      self.assertIn(fact, html)
+    self.assertIn('user.email', message.body.decode())
     self.assertIn('line two', message.body.decode())
 
   def test_admin_sends_a_test_email(self):
@@ -1534,7 +1541,8 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     [message] = self.sent_mail()
     self.assertEqual(message.to, 'lipis@example.com')
-    self.assertIn('Test email', message.subject)
+    self.assertIn('test: it works', message.subject)
+    self.assertIn('App Engine Mail API', message.html.decode())
 
   def test_bad_address_is_not_retried(self):
     import task
@@ -1589,7 +1597,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
     self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
@@ -1599,13 +1607,13 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     # Only active players who didn't play in the two weeks: Alice, Bob and
     # Carol played, the admin never did (not on the ranking).
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent_before = len(self.sent_mail())
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=1 birthdays=0')
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
     [message] = self.sent_mail()[sent_before:]
@@ -1826,7 +1834,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
+                  'verify', 'feedback', 'signup', 'conflict', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)

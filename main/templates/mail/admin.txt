@@ -1,0 +1,15 @@
+{{subject}}
+{{'=' * (subject|length)}}
+{% if payload %}
+$ cat {{kind}}.txt
+{{payload}}
+{% endif %}{% if rows %}
+{% for row in rows %}{% for cell in row %}{{cell.ljust(col_widths[loop.index0])}}{{'  ' if not loop.last}}{% endfor %}
+{% endfor %}{% endif %}
+{% for key, value in fields %}{{key.ljust(key_width)}}  {{value}}
+{% endfor %}{% if links %}
+{% for label, url in links %}-> {{label}}: {{url}}
+{% endfor %}{% endif %}{% if note %}
+{{note}}
+{% endif %}
+-- only admins get this (Config.feedback_email)

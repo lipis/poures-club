@@ -10,6 +10,7 @@ email is rendered in its own request context on the public address."""
 import email.utils
 import hashlib
 import hmac
+import logging
 from datetime import date
 from datetime import timedelta
 
@@ -60,6 +61,19 @@ def wants(user_db, kind):
 _preview_lang = None
 
 
+def skip_reason(user_db, kind):
+  """Why wants() said no, for the logs."""
+  if not user_db:
+    return 'no_user'
+  if not user_db.email:
+    return 'no_email'
+  if not user_db.verified:
+    return 'unverified'
+  if not user_db.active:
+    return 'inactive'
+  return 'opted_out'
+
+
 def render(user_db, kind, template, **context):
   """(html, text) of mail/<template>.html and .txt in the member's language."""
   from main import app
@@ -106,12 +120,14 @@ def match_logged(match_key):
     return  # deleted in the meantime
   logger_db = match_db.user_key.get()
   if match_db.user_key not in (match_db.player1_key, match_db.player2_key):
+    logging.info('mail.skip kind=match match=%s reason=logged_by_non_player', match_key.id())
     return  # an admin logged it for others: no emails for admin work
   for me_key, opponent_key in ((match_db.player1_key, match_db.player2_key), (match_db.player2_key, match_db.player1_key)):
     if me_key == match_db.user_key:
       continue  # they logged it themselves
     user_db, opponent_db = ndb.get_multi([me_key, opponent_key])
     if not wants(user_db, 'match'):
+      logging.info('mail.skip kind=match match=%s user=%s reason=%s', match_key.id(), me_key.id(), skip_reason(user_db, 'match'))
       continue
     subject, html, text = match_logged_email(match_db, logger_db, user_db, opponent_db)
     send(user_db, subject, html, text)
@@ -347,29 +363,11 @@ def queue_birthdays(today=None):
 
 def send_birthdays(found):
   ensure_config()
+  import admin_mail
   found = [(day, key.get()) for day, key in found]
-  subject, body = birthdays_text([(day, db) for day, db in found if db])
-  if body:
-    task.send_mail_notification(subject, body)
-
-
-def birthdays_text(found):
-  """(subject, body) of the admins' birthday email for [(day, user_db)]."""
-  lines = []
-  for day, user_db in found:
-    age = day.year - user_db.birthday.year
-    lines.append('- %s: %s (%s), turns %d' % (day.strftime('%a %d %b'), user_db.name, user_db.nickname, age))
-  if not lines:
-    return None, None
-  body = '\n'.join([
-    'Birthdays next week. Time to arrange a few birthday sets!',
-    '',
-  ] + lines + [
-    '',
-    'Private: only admins get this email. Birthdays are on %s/admin/' % config.CANONICAL_ROOT,
-  ])
-  subject = 'Birthdays next week: %s' % ', '.join(user_db.nickname for _, user_db in found)
-  return subject, body
+  rendered = admin_mail.birthdays([(day, db) for day, db in found if db])
+  if rendered:
+    admin_mail.send(rendered)
 
 
 ###############################################################################

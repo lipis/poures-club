@@ -4,6 +4,7 @@ import flask
 import flask_wtf
 import wtforms
 
+import admin_mail
 import auth
 import config
 import task
@@ -34,12 +35,8 @@ def feedback():
   if not config.CONFIG_DB.has_anonymous_recaptcha or auth.is_logged_in():
     del form.recaptcha
   if form.validate_on_submit():
-    body = '%s\n\n%s' % (form.message.data, form.email.data)
     kwargs = {'reply_to': form.email.data} if form.email.data else {}
-    subject = ' '.join(form.message.data.split())
-    if len(subject) > 48:
-      subject = '%s...' % subject[:48].strip()
-    task.send_mail_notification(subject, body, **kwargs)
+    admin_mail.send(admin_mail.feedback(form.message.data, form.email.data, auth.current_user_db()), **kwargs)
     flask.flash('Thank you for your feedback!', category='success')
     return flask.redirect(flask.url_for('welcome'))
 
