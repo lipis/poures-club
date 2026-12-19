@@ -992,57 +992,6 @@ textarea.form-control {
   cursor: pointer;
 }
 
-// Recent Elo chart on the player page ---------------------------------------
-
-.recent-chart {
-  .card-surface();
-  margin: 28px 0 8px;
-  padding: 20px 20px 14px;
-
-  .recent-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: flex-start;
-    justify-content: space-between;
-    h2 {
-      margin: 0;
-      text-align: left;
-      font-size: 20px;
-    }
-    p {
-      margin: 4px 0 0;
-      color: @ui-muted;
-      font-size: 14px;
-    }
-  }
-  .recent-legend {
-    margin: 14px 0 8px;
-  }
-  a.chart-chip:hover,
-  a.chart-chip:focus {
-    border-color: @oc-gray-5;
-    text-decoration: none;
-  }
-  .recent-plot {
-    height: 300px;
-  }
-
-  @media (max-width: @screen-xs-max) {
-    padding: 16px 12px 10px;
-    .seg {
-      display: flex;
-      width: 100%;
-      button {
-        flex: 1 1 auto;
-      }
-    }
-    .recent-plot {
-      height: 260px;
-    }
-  }
-}
-
 // Log a match ---------------------------------------------------------------
 // A scoreboard (date, the two players with their sets, quick scores), the
 // surface and a comment, and one list of players that fills the side being

@@ -166,7 +166,6 @@ def player_profile(username):
   # matches) get a page with their tags and clubs only, no tennis stats.
   tennis = bool(match_dbs) or user_db.plays_tennis
   days_seen = 0
-  recent_players = []
   badges, my_stats = [], None
   ranked_count = 0
   streaks = {}
@@ -175,12 +174,6 @@ def player_profile(username):
   if tennis:
     if user_db.seen:
       days_seen = (date.today() - user_db.seen).days
-
-    # Recent Elo of this player next to the players ranked closest to them.
-    # (control.progress is shadowed by its view function in the package.)
-    progress_module = importlib.import_module('control.progress')
-    recent_players = progress_module.nearest_players(
-      progress_module.chart_players(), user_db)
 
     badges, my_stats = player_achievements(user_db)
     ranked_count = len([u for u in model.User.ranked() if u.rank > 0])
@@ -210,7 +203,6 @@ def player_profile(username):
     match_dbs=match_dbs,
     days_seen=days_seen,
     ranked_count=ranked_count,
-    recent_players=recent_players,
     badges=badges,
     my_stats=my_stats,
     streaks=streaks,
