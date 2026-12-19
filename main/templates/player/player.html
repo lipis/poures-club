@@ -173,10 +173,33 @@
     </section>
   # endif
 
+  # if recent_players
+    <section class="recent-chart" id="recent-chart">
+      <div class="recent-head">
+        <div>
+          <h2>{{_('Πρόσφατη πορεία')}}</h2>
+          <p>{{_('Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.', name=user_db.nickname or user_db.name)}}</p>
+        </div>
+        <div class="seg" id="recent-range" role="group" aria-label="{{_('Περίοδος')}}" data-remember="recent-range">
+          <button type="button" data-value="30">{{_('1 μήνας')}}</button>
+          <button type="button" data-value="91">{{_('3 μήνες')}}</button>
+          <button type="button" data-value="182" class="is-active">{{_('6 μήνες')}}</button>
+          <button type="button" data-value="365">{{_('1 χρόνος')}}</button>
+        </div>
+      </div>
+      <div class="chart-legend recent-legend" id="recent-legend"></div>
+      <div class="chart-plot recent-plot" id="recent-plot">
+        <svg role="img" aria-label="{{_('Πρόσφατη πορεία')}}"></svg>
+        <div class="chart-tip"></div>
+      </div>
+    </section>
+  # endif
+
   # set is_me = current_user.id == user_db.key.id()
   # if not match_dbs and not user_db.founder and (tennis or is_me)
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
+      ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
       ('history', 'book', 'Ιστορία', 'Οι Πουρές από το {year} και τα ρεκόρ του κλαμπ.'),
       ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
       ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
@@ -286,4 +309,40 @@
 # endblock
 
 # block scripts
+  # if recent_players
+<script>
+(function () {
+  // Open Color: this player in gray-9, the others in the /progress/ colours.
+  var COLORS = ['#adb5bd', '#1c7ed6', '#f76707', '#12b886', '#f59f00', '#f06595', '#2f9e44', '#7950f2', '#fa5252'];
+  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
+  var PLAYERS = {{recent_players|tojson}};
+  var ME = {{user_db.username|tojson}};
+  var legend = document.getElementById('recent-legend');
+  PLAYERS.forEach(function (p) {
+    p.me = p.username === ME;
+    p.color = p.me ? '#212529' : COLORS[p.slot];
+    var chip = document.createElement('a');
+    chip.className = 'chart-chip' + (p.me ? ' is-me' : '');
+    chip.href = p.url;
+    var sw = document.createElement('span');
+    sw.className = 'chart-chip-sw';
+    sw.style.background = p.color;
+    var name = document.createElement('span');
+    name.textContent = p.name;
+    var elo = document.createElement('span');
+    elo.className = 'chart-chip-elo';
+    elo.textContent = NUM.format(p.elo);
+    chip.append(sw, name, elo);
+    chip.addEventListener('mouseenter', function () { chart.highlight(p.username); });
+    chip.addEventListener('mouseleave', function () { chart.highlight(null); });
+    legend.appendChild(chip);
+  });
+  var range = window.initSeg(document.getElementById('recent-range'), function (value) { chart.setRange(parseInt(value, 10)); });
+  var chart = window.EloChart(document.getElementById('recent-plot'), {
+    players: PLAYERS, today: {{today|tojson}}, months: {{months_short()|tojson}},
+    range: parseInt(range, 10), labels: true,
+  });
+})();
+</script>
+  # endif
 # endblock

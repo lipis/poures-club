@@ -1,0 +1,130 @@
+# extends 'base.html'
+
+# block container_class
+container-fluid
+# endblock
+
+# block content
+<div class="progress-intro">
+  <h1>📈 {{_('Εξέλιξη Elo')}}</h1>
+  <p>{{_('Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι ή το δάχτυλο πάνω από το γράφημα για λεπτομέρειες.')}}</p>
+</div>
+
+<div class="progress-card" id="progress-viz">
+  <div class="progress-toolbar">
+    <div class="seg" id="progress-range" role="group" aria-label="{{_('Περίοδος')}}" data-remember="progress-range">
+      <button type="button" data-value="182">{{_('6 μήνες')}}</button>
+      <button type="button" data-value="365" class="is-active">{{_('1 χρόνος')}}</button>
+      <button type="button" data-value="730">{{_('2 χρόνια')}}</button>
+      <button type="button" data-value="0">{{_('Όλα')}}</button>
+    </div>
+    <label class="chart-switch">
+      <input type="checkbox" id="show-inactive">
+      <span class="chart-switch-track"></span>
+      {{_('Ανενεργοί')}}
+    </label>
+  </div>
+  <div class="progress-filter">
+    <span class="progress-label">{{_('Παίχτες')}}</span>
+    <div class="chart-legend" id="legend"></div>
+    <button type="button" class="chart-link" id="show-all" hidden>{{_('Όλοι')}}</button>
+  </div>
+
+  <div class="chart-plot" id="chart">
+    <svg role="img" aria-label="{{_('Εξέλιξη Elo ανά παίχτη')}}"></svg>
+    <div class="chart-tip"></div>
+  </div>
+
+  <details class="progress-table">
+    <summary><span class="bi bi-chevron-right"></span> {{_('Πίνακας')}}</summary>
+    <div class="table-responsive">
+    <table class="table table-condensed table-striped">
+      <thead><tr><th>{{_('Παίχτης')}}</th><th class="text-right">{{_('Elo τώρα')}}</th><th class="text-right">{{_('Ψηλότερο')}}</th><th class="text-right">{{_('Χαμηλότερο')}}</th><th class="text-right">{{_('Μέρες αγώνων')}}</th></tr></thead>
+      <tbody>
+        # for player in players|sort(attribute='elo', reverse=True)
+          # set elos = player.points|map(attribute=1)|list
+          <tr>
+            <td><a href="{{player.url}}">{{player.name}}</a> <small class="text-muted">{{player.full_name}}{{' · ' + _('ανενεργός') if not player.active}}</small></td>
+            <td class="text-right">{{player.elo|num}}</td>
+            <td class="text-right">{{(elos|max)|num}}</td>
+            <td class="text-right">{{(elos|min)|num}}</td>
+            <td class="text-right">{{player.points|length}}</td>
+          </tr>
+        # endfor
+      </tbody>
+    </table>
+    </div>
+  </details>
+</div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  // Open Color: blue-7, orange-7, teal-6, yellow-7, pink-5, green-8, violet-6, red-6; inactive gray-5.
+  var COLORS = ['#adb5bd', '#1c7ed6', '#f76707', '#12b886', '#f59f00', '#f06595', '#2f9e44', '#7950f2', '#fa5252'];
+  var ME = {{(current_user.user_db.username if current_user.user_db else '')|tojson}};
+  var NUM = new Intl.NumberFormat(document.documentElement.lang || 'el', {maximumFractionDigits: 0});
+  var PLAYERS = {{players|tojson}};
+  PLAYERS.forEach(function (p) {
+    p.color = COLORS[p.slot] || COLORS[0];
+    p.me = p.username === ME;
+  });
+  var state = {showInactive: false, hidden: {}};
+  var legend = document.getElementById('legend');
+  var showAll = document.getElementById('show-all');
+
+  function visible() {
+    return PLAYERS.filter(function (p) { return (p.active || state.showInactive) && !state.hidden[p.username]; });
+  }
+
+  function renderLegend() {
+    legend.innerHTML = '';
+    var any = false;
+    PLAYERS.filter(function (p) { return p.active || state.showInactive; })
+      .slice().sort(function (a, b) { return b.elo - a.elo; })
+      .forEach(function (p) {
+        var off = !!state.hidden[p.username];
+        any = any || off;
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chart-chip' + (p.me ? ' is-me' : '') + (p.active ? '' : ' is-inactive') + (off ? ' is-off' : '');
+        chip.setAttribute('aria-pressed', off ? 'false' : 'true');
+        chip.title = p.full_name;
+        var sw = document.createElement('span');
+        sw.className = 'chart-chip-sw';
+        sw.style.background = p.color;
+        var name = document.createElement('span');
+        name.textContent = p.name;
+        var elo = document.createElement('span');
+        elo.className = 'chart-chip-elo';
+        elo.textContent = NUM.format(p.elo);
+        chip.append(sw, name, elo);
+        chip.addEventListener('click', function () { state.hidden[p.username] = !off; update(); });
+        chip.addEventListener('mouseenter', function () { if (!off) chart.highlight(p.username); });
+        chip.addEventListener('mouseleave', function () { chart.highlight(null); });
+        legend.appendChild(chip);
+      });
+    showAll.hidden = !any;
+    legend.appendChild(showAll);
+  }
+
+  function update() {
+    renderLegend();
+    chart.setPlayers(visible());
+  }
+
+  var root = document.getElementById('chart');
+  var range = window.initSeg(document.getElementById('progress-range'), function (value) { chart.setRange(parseInt(value, 10)); });
+  var chart = window.EloChart(root, {
+    players: visible(), today: {{today|tojson}}, months: {{months_short()|tojson}},
+    range: parseInt(range, 10), labels: true,
+  });
+  renderLegend();
+  showAll.addEventListener('click', function () { state.hidden = {}; update(); });
+  document.getElementById('show-inactive').addEventListener('change', function (e) {
+    state.showInactive = e.target.checked; update();
+  });
+})();
+</script>
+# endblock

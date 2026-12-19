@@ -1,5 +1,8 @@
-// Segmented control -----------------------------------------------------------
-// The base look of .seg; the Log a match surface picker builds on it.
+// Charts and their controls -------------------------------------------------
+// Shared by /progress/, the player page's recent form and Year in review.
+// Open Color only; rounded rectangles everywhere (no circles), markers too.
+
+// Segmented control: the range filters ("6 months | 1 year | ...").
 .seg {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -43,5 +46,434 @@
       color: @oc-teal-9;
       box-shadow: 0 1px 2px fade(@oc-gray-9, 10%), 0 1px 4px fade(@oc-gray-9, 6%);
     }
+  }
+}
+
+// On/off switch with a rounded-square knob ("Inactive").
+.chart-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: @oc-gray-7;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chart-switch-track {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    flex: 0 0 auto;
+    background: @oc-gray-3;
+    border-radius: 6px;
+    transition: background 0.15s;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      background: @oc-white;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px fade(@oc-gray-9, 20%);
+      transition: transform 0.15s;
+    }
+  }
+  input:checked + .chart-switch-track {
+    background: @oc-teal-6;
+    &::after {
+      transform: translateX(14px);
+    }
+  }
+  input:focus-visible + .chart-switch-track {
+    outline: 2px solid @oc-teal-5;
+    outline-offset: 2px;
+  }
+}
+
+// Player chips: the legend, and on /progress/ the player filter.
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 8px;
+  color: @oc-gray-8;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  .chart-chip-sw {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+    border-radius: 3px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .chart-chip-elo {
+    color: @oc-gray-6;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  &.is-me {
+    border-color: @oc-gray-8;
+    color: @oc-gray-9;
+    .chart-chip-elo {
+      color: @oc-gray-9;
+      font-weight: 700;
+    }
+  }
+  &.is-inactive {
+    color: @oc-gray-6;
+  }
+}
+button.chart-chip {
+  cursor: pointer;
+  &:hover {
+    border-color: @oc-gray-5;
+  }
+  &:focus-visible {
+    outline: 2px solid @oc-teal-5;
+    outline-offset: 1px;
+  }
+  &.is-off {
+    background: @oc-gray-0;
+    border-style: dashed;
+    color: @oc-gray-5;
+    .chart-chip-sw {
+      background: transparent !important;
+      border-color: @oc-gray-4;
+    }
+    .chart-chip-elo {
+      color: @oc-gray-4;
+    }
+  }
+}
+.chart-link {
+  padding: 4px 8px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: @oc-teal-8;
+  font-size: 13px;
+  font-weight: 600;
+  &:hover {
+    background: @oc-teal-0;
+  }
+}
+
+// The plot: an <svg> plus an HTML tooltip.
+.chart-plot {
+  position: relative;
+  height: 420px;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+.chart-grid {
+  line {
+    stroke: @oc-gray-2;
+  }
+  text {
+    fill: @oc-gray-6;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.chart-base,
+.chart-tick {
+  stroke: @oc-gray-4;
+}
+.chart-axis text {
+  fill: @oc-gray-6;
+  font-size: 11px;
+}
+.chart-series {
+  transition: opacity 0.15s;
+}
+.chart-line {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart-series.is-me .chart-line {
+  stroke-width: 3px;
+}
+.chart-series.is-inactive .chart-line {
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+}
+.chart-series.is-hot .chart-line {
+  stroke-width: 3px;
+}
+.chart-mark {
+  stroke: @oc-white;
+  stroke-width: 2px;
+  &.is-played {
+    stroke-width: 2.5px;
+  }
+}
+.has-hot .chart-lines .chart-series:not(.is-hot) {
+  opacity: 0.22;
+}
+.chart-end {
+  fill: @oc-gray-7;
+  font-size: 12px;
+  font-weight: 600;
+  transition: opacity 0.15s;
+  .chart-end-value {
+    fill: @oc-gray-5;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  &.is-me {
+    fill: @oc-gray-9;
+    font-weight: 800;
+    .chart-end-value {
+      fill: @oc-gray-7;
+      font-weight: 700;
+    }
+  }
+  &.is-inactive {
+    fill: @oc-gray-5;
+    font-weight: 500;
+  }
+}
+.has-hot .chart-end:not(.is-hot) {
+  opacity: 0.3;
+}
+.chart-cross {
+  stroke: @oc-gray-5;
+  stroke-width: 1px;
+}
+.chart-pill {
+  rect {
+    fill: @oc-gray-9;
+  }
+  text {
+    fill: @oc-white;
+    font-size: 11px;
+    font-weight: 700;
+  }
+}
+.chart-tip {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  min-width: 180px;
+  padding: 6px;
+  pointer-events: none;
+  background: fade(@oc-white, 96%);
+  border: 1px solid @oc-gray-3;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -8px fade(@oc-gray-9, 24%);
+  font-size: 13px;
+  &.is-visible {
+    display: block;
+  }
+  .chart-tip-date {
+    padding: 2px 6px 6px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid @oc-gray-2;
+    color: @oc-gray-7;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .chart-tip-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: @oc-gray-8;
+    line-height: 18px;
+    i {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 auto;
+      border-radius: 3px;
+    }
+    b {
+      min-width: 42px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    &.is-me {
+      font-weight: 700;
+      color: @oc-gray-9;
+    }
+    &.is-hot {
+      background: @oc-gray-1;
+    }
+  }
+  .chart-tip-name {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .chart-tip-diff {
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    &.is-up,
+    &.is-down {
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+    &.is-up {
+      background: @oc-teal-0;
+      color: @oc-teal-8;
+    }
+    &.is-down {
+      background: @oc-pink-0;
+      color: @oc-pink-8;
+    }
+  }
+}
+
+// /progress/ ----------------------------------------------------------------
+
+.progress-card {
+  .card-surface();
+  padding: 18px 20px 16px;
+  .progress-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+  }
+  .progress-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .progress-label {
+    margin-right: 4px;
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .chart-plot {
+    height: 58vh;
+    min-height: 380px;
+    max-height: 620px;
+  }
+  @media (max-width: @screen-xs-max) {
+    padding: 14px 12px 12px;
+    margin: 0 -8px;
+    .progress-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .seg {
+      display: flex;
+      button {
+        flex: 1 1 auto;
+      }
+    }
+    .chart-plot {
+      height: 340px;
+      min-height: 0;
+    }
+  }
+}
+.progress-intro {
+  h1 {
+    margin: 10px 0 4px;
+    font-size: 28px;
+    font-weight: 800;
+  }
+  p {
+    margin: 0 0 16px;
+    color: @oc-gray-6;
+  }
+}
+.progress-table {
+  margin-top: 16px;
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: @oc-gray-1;
+    border-radius: 8px;
+    color: @oc-gray-8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi {
+      transition: transform 0.15s;
+    }
+  }
+  &[open] summary .bi {
+    transform: rotate(90deg);
+  }
+  table {
+    max-width: 760px;
+    margin-top: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Phones: the tooltip is a readout under the chart, in two columns.
+.chart-tip.is-docked {
+  position: static;
+  min-width: 0;
+  margin-top: 8px;
+  background: @oc-gray-0;
+  border-color: @oc-gray-2;
+  box-shadow: none;
+  &.is-visible {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4px;
+  }
+  .chart-tip-date {
+    grid-column: ~"1 / -1";
+  }
+  .chart-tip-row {
+    min-width: 0;
+    padding: 2px 6px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .chart-tip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chart-tip-row b {
+    min-width: 0;
   }
 }

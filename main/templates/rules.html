@@ -170,13 +170,15 @@
       # if player_dbs
         # if get_lang() == 'en'
         <p class="rules-text">
-          See it live: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>
-          or <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>.
+          See it live: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
+          <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
+          or the whole <a href="{{url_for('progress')}}">progress</a>.
         </p>
         # else
         <p class="rules-text">
-          Δες ζωντανά: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>
-          ή <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>.
+          Δες ζωντανά: <a href="{{url_for('h2h', username1=no1.username, username2=no2.username)}}">No. 1 vs No. 2</a>,
+          <a href="{{url_for('h2h', username1=no1.username, username2=last.username)}}">No. 1 vs No. {{total}}</a>,
+          ή όλη την <a href="{{url_for('progress')}}">εξέλιξη</a>.
         </p>
         # endif
       # endif

@@ -115,6 +115,8 @@ def pwa_manifest():
        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
       {'name': _('Βαθμολογία'), 'url': '/?utm_source=app-shortcut',
        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+      {'name': _('Εξέλιξη'), 'url': '/progress/?utm_source=app-shortcut',
+       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
       {'name': _('Κανόνες'), 'url': '/rules/?utm_source=app-shortcut',
        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
     ],
