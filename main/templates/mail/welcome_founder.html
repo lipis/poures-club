@@ -1,0 +1,52 @@
+{% extends 'mail/base.html' %}
+{% import 'mail/macros.html' as m with context %}
+{% set link = abs_url(url_for('founder_start')) %}
+{% set who = user_db.nickname or user_db.name %}
+
+{% block preheader %}{{_('Το {brand} είναι έτοιμο. Μένουν μόνο οι τελευταίες πινελιές.', brand=brand)}}{% endblock %}
+
+{% block content %}
+  {% if namer %}
+    {{m.eyebrow(_('Ιδρυτής · Το όνομα είναι δικό σου'), '#e67700')}}
+    {{m.title(_('Το {brand} πήρε το όνομά του από σένα, {name}!', brand=brand, name=who))}}
+    {{m.lead(_('Όπως τα είπαμε μεταξύ μας, το στήσαμε, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.'))}}
+  {% else %}
+    {{m.eyebrow(_('Ιδρυτής'))}}
+    {{m.title(_('Γεια σου {name}! Το {brand} είναι έτοιμο.', name=who, brand=brand))}}
+    {{m.lead(_('Όπως τα είπαμε μεταξύ μας, το στήσαμε. Το λέμε πρώτα σε εσάς, τους ιδρυτές.'))}}
+  {% endif %}
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;">
+    <tr>
+      <td style="padding:16px 18px;">
+        <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#868e96;margin:0 0 8px;">{{_('Τι είναι')}}</div>
+        <div style="font-size:15px;line-height:1.6;color:#212529;">
+          🎾 {{_('Βαθμολογία Elo στο τένις που αλλάζει με κάθε σετ.')}}<br>
+          📋 {{_('Κάθε αγώνας, τα head-to-head και τα ρεκόρ, για να έχουν οι καυγάδες αποδείξεις.')}}<br>
+          📖 {{_('Η ιστορία της παρέας από το {year}, με όλα μας τα club.', year=year)}}
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  {% set steps = [] %}
+  {% if not signed_in %}{% set _x = steps.append(_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email)) %}{% endif %}
+  {% if not user_db.phone %}{% set _x = steps.append(_('Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.')) %}{% endif %}
+  {% if steps %}
+    <p style="margin:20px 0 10px;font-size:15px;line-height:1.55;color:#495057;">{{_('Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:')}}</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+      {% for step in steps %}
+        <tr>
+          <td width="34" valign="top" style="padding:4px 0;">
+            <div style="width:24px;height:24px;line-height:24px;border-radius:7px;background:#e6fcf5;color:#087f5b;text-align:center;font-size:13px;font-weight:800;">{{loop.index}}</div>
+          </td>
+          <td valign="top" style="padding:6px 0 4px;font-size:15px;line-height:1.45;color:#212529;">{{step}}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p style="margin:20px 0 0;font-size:15px;line-height:1.55;color:#495057;">{{_('Όλα είναι ήδη έτοιμα για σένα. Τα λέμε στο γήπεδο!')}}</p>
+  {% endif %}
+  {{m.button(link, _('Μπαίνω στο {brand}', brand=brand))}}
+  <p style="margin:22px 0 0;font-size:13px;line-height:1.5;color:#868e96;">{{_('Αυτό το email πάει μόνο στους ιδρυτές.')}}</p>
+{% endblock %}

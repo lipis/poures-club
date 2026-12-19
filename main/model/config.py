@@ -40,6 +40,8 @@ class Config(model.Base, model.ConfigAuth):
   # One-time Elo recalibration (Admin > Actions)
   elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
+  # One-time move from the old 'player' permission to the Tennis club (migrate.py)
+  tennis_from_player_done = ndb.BooleanProperty(default=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Members whose email is here get the Founder tag when they sign in.

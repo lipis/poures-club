@@ -25,7 +25,7 @@
   # endif
 
   <div class="admin-stats">
-    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', permissions='player', limit=-1), 'people')}}
+    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', clubs='tennis', limit=-1), 'people')}}
     {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
     {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'graph-up')}}
     # if stats.last_match
@@ -118,7 +118,7 @@
       # if wants_dbs
         <section class="admin-card admin-wants">
           <header>
-            <h2><span class="bi bi-hand-index-thumb"></span> Wants to play <span class="badge">{{wants_dbs|length}}</span></h2>
+            <h2><span class="bi bi-stars"></span> New members <span class="badge">{{wants_dbs|length}}</span></h2>
           </header>
           # for user_db in wants_dbs
             <div class="admin-action">
@@ -128,7 +128,7 @@
                 <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
               </div>
               <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
-                <button class="btn btn-primary btn-sm"><span class="bi bi-person-plus"></span> Make player</button>
+                <button class="btn btn-primary btn-sm"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> Add to Tennis</button>
               </form>
             </div>
           # endfor
@@ -181,6 +181,64 @@
           # endfor
         </section>
       # endif
+      # set fc = founders_card()
+      <section class="admin-card admin-founders" id="founders">
+        <header>
+          <h2><span class="bi bi-stars"></span> Welcome the founders</h2>
+          <span class="text-muted">{{fc.founders|length}}</span>
+        </header>
+        <p class="text-muted">The site is set up, now bring in the crew. Founders aren't admins: they're the mates it's for. Each one gets one welcome email: we talked it over, here's what it is, here's what's left (sign in, mobile).</p>
+        # if fc.founders
+          <ul class="af-list">
+            # for db in fc.founders
+              <li>
+                <img src="{{db.avatar_url_size(64)}}" alt="">
+                <span class="what">
+                  <a href="{{url_for('user_update', user_id=db.key.id())}}"><b>{{db.nickname or db.name}}</b></a>
+                  <small class="text-muted">{{db.email or 'no email'}}</small>
+                </span>
+                <span class="af-chips">
+                  # if db.named_poures
+                    <span class="ul-badge" title="Came up with the name: gets a special email"><span class="bi bi-lightbulb"></span> Name</span>
+                  # endif
+                  # if db.auth_ids
+                    <span class="ul-badge created">Signed in</span>
+                  # else
+                    <span class="ul-badge">Not yet</span>
+                  # endif
+                  # if db.phone
+                    <span class="ul-badge"><span class="bi bi-whatsapp"></span></span>
+                  # endif
+                  # if db.welcomed
+                    <span class="ul-badge updated" title="{{db.welcomed.strftime('%Y-%m-%d %H:%M')}} UTC">Emailed {{db.welcomed.strftime('%d %b')}}</span>
+                  # endif
+                </span>
+              </li>
+            # endfor
+          </ul>
+        # endif
+        <form method="POST" action="{{url_for('admin_founders')}}">
+          {{fc.form.csrf_token}}
+          <div class="form-group">
+            <label class="control-label" for="founder-emails">Add founders by email</label>
+            <textarea class="form-control" id="founder-emails" name="emails" rows="3" placeholder="one@example.com&#10;two@example.com"></textarea>
+            <p class="help-block">One per line. Anyone not on the site yet gets a founder account, ready for them. Private: also goes on the founder list in Config.</p>
+          </div>
+          <div class="af-buttons">
+            <button class="btn btn-default btn-sm" name="action" value="add"><span class="bi bi-person-plus"></span> Add</button>
+            <button class="btn btn-primary btn-sm btn-confirm" name="action" value="send" data-message="Send the welcome email to the founders who haven't had it?">
+              <span class="bi bi-envelope-paper"></span> Send the welcome{{' to %d' % fc.to_send|length if fc.to_send}}
+            </button>
+            <a class="btn btn-link btn-sm" href="{{url_for('admin_emails')}}#mail-founder-welcome">Preview</a>
+          </div>
+          <p class="help-block">Once per founder, in their language. Not you. Whoever came up with the name gets a special one.
+            # if not config.CONFIG_DB.feedback_email
+              <strong class="text-danger">Emails are off until the feedback email is set in Config.</strong>
+            # endif
+          </p>
+        </form>
+      </section>
+
       <section class="admin-card">
         <header>
           <h2>Elo &amp; ranking</h2>
@@ -283,7 +341,7 @@
     <section class="admin-group">
       <h3>People</h3>
       {{admin_link('Members', 'people', url_for('user_list', order='-modified'), '%d members' % stats.users)}}
-      {{admin_link('Players', 'person-check', url_for('user_list', permissions='player'), '%d on the ranking' % stats.players)}}
+      {{admin_link('Players', 'person-check', url_for('user_list', clubs='tennis'), '%d on the ranking' % stats.players)}}
       {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
     </section>
     <section class="admin-group">
@@ -295,7 +353,6 @@
     </section>
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
-      {{admin_link('Clubs', 'grid-3x3-gap', url_for('admin_club_list'), 'Start a new club')}}
       {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
       {{admin_link('Announcements', 'megaphone', url_for('admin_announcement_list'), '%d live' % announcement_dbs|count if announcement_dbs else 'Banners on top of the site')}}
       {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, club')}}

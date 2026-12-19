@@ -53,7 +53,7 @@ def can_change_match(match_db, user_db=None):
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if user_db.admin:
     return True, None
-  if not user_db.has_permission('player') or not is_mine(match_db, user_db.key):
+  if not user_db.is_player or not is_mine(match_db, user_db.key):
     return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if edit_days() <= 0 or not is_recent(match_db):
     return False, _(u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
@@ -122,7 +122,7 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 
 @app.route('/submit/', methods=['GET', 'POST'])
 @app.route('/<int:match_id>/update/', methods=['GET', 'POST'])
-@auth.permission_required('player')
+@auth.player_required
 def match_submit(match_id=0):
   old_date = None
   if match_id:
@@ -155,7 +155,7 @@ def match_submit(match_id=0):
 
   form = MatchUpdateForm(obj=match_db)
 
-  user_dbs, user_cursor = model.User.get_dbs(limit=-1, permissions='player')
+  user_dbs = model.User.players()
   # Active players by rank first, then everyone else by name.
   max_players = config.MAX_PLAYERS
   user_dbs = sorted(user_dbs, key=lambda u: (
@@ -225,7 +225,7 @@ def remember_surface(user_key, surface):
 # Delete
 ###############################################################################
 @app.route('/<int:match_id>/delete/', methods=['POST'])
-@auth.permission_required('player')
+@auth.player_required
 def match_delete(match_id):
   match_db = model.Match.get_by_id(match_id)
   if not match_db:

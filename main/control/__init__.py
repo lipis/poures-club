@@ -28,4 +28,4 @@ from .whats_new import *
 from .challenge import *
 from .club import *
 from . import announcement
-from . import club_start
+from . import founders

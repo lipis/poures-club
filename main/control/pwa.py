@@ -134,7 +134,7 @@ def pwa_splash(width, height):
 
 @app.route('/og/screenshot/ranking.png')
 def pwa_screenshot():
-  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch(20)
+  player_dbs = model.User.by_rank(20)
   rows = [
     (p.rank, p.nickname or p.name, i18n.format_number(p.elo))
     for p in player_dbs if p.elo > 0 and p.active

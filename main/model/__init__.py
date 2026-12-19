@@ -12,4 +12,3 @@ from .elo import Elo
 from .user_photo import UserPhoto
 from .challenge import Challenge
 from .announcement import Announcement
-from .club import Club

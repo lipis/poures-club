@@ -16,10 +16,8 @@ import task
 
 
 def _players():
-  ranked = model.User.query(ndb.AND(
-    model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS,
-  )).order(model.User.rank).fetch(20)
-  return ranked or model.User.query(model.User.permissions == 'player').fetch(20)
+  ranked = model.User.ranked(20)
+  return ranked or model.User.players()[:20]
 
 
 def _club(key, title, when, to_db, rendered, note=''):
@@ -50,7 +48,7 @@ def previews(viewer_db, lang):
 
 def _previews(viewer_db):
   players = _players()
-  me = viewer_db if 'player' in viewer_db.permissions else (players[0] if players else viewer_db)
+  me = viewer_db if viewer_db.is_player else (players[0] if players else viewer_db)
   other = next((p for p in players if p.key != me.key), me)
   out = []
 
@@ -98,24 +96,19 @@ def _previews(viewer_db):
   finally:
     me.token = token
 
-  # A new club: the founders' welcome, and the one for who named it.
-  club_db = model.Club.query().order(-model.Club.created).get() or model.Club(
-    id='ski', name_el=u'Σκι', name_en='Ski', icon='bi-snow',
-    about_el=u'Ένα σαββατοκύριακο τον χρόνο στο Καϊμάκτσαλαν, όλοι μαζί.',
-    about_en='One weekend a year on Kaimaktsalan, all of us together.')
-  owner_db = model.User.query(model.User.owns == club_db.key.id()).get()
-  founder_db = next((p for p in players if p.founder), me)
-  out.append(_club('new-club', 'New club', 'When the admin starts a club in Admin > Clubs, to the founders',
-                   founder_db, club_mail.new_club_email(club_db, founder_db, owner_db=owner_db),
-                   note='The latest club started.' if club_db.created else 'A made-up club: none started yet.'))
-  named_by = club_db.named_by
-  club_db.named_by = named_by or other.key
+  # The founders' welcome (Admin home), and the special one for the member
+  # who came up with the name.
+  founder_db = next((p for p in players if p.founder and not p.named_poures), me)
+  out.append(_club('founder-welcome', 'Welcome the founders', 'When the admin sends it from the Admin home, once per founder',
+                   founder_db, club_mail.welcome_email(founder_db)))
+  namer_db = model.User.query(model.User.named_poures == True).get() or other  # noqa: E712
+  named = namer_db.named_poures
+  namer_db.named_poures = True
   try:
-    named_db = club_db.named_by.get() or other
-    out.append(_club('new-club-name', 'New club, to who named it', 'Same time, to who came up with its name',
-                     named_db, club_mail.new_club_email(club_db, named_db, owner_db=owner_db)))
+    out.append(_club('founder-welcome-name', 'Welcome, to who came up with the name', 'Same time, instead of the one above',
+                     namer_db, club_mail.welcome_email(namer_db)))
   finally:
-    club_db.named_by = named_by
+    namer_db.named_poures = named
 
   # Plain-text emails to the admins (Config.feedback_email).
   out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form',

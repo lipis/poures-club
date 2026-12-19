@@ -188,6 +188,24 @@ def permission_required(permission=None, methods=None):
   return permission_decorator
 
 
+def player_required(f):
+  """Players only: members of the Tennis club (the ranking), or an admin."""
+  decorator_order_guard(f, 'auth.player_required')
+
+  @functools.wraps(f)
+  def decorated_function(*args, **kwargs):
+    user_db = current_user_db() if is_logged_in() else None
+    if user_db and (user_db.admin or user_db.is_player):
+      return f(*args, **kwargs)
+    if not user_db:
+      if flask.request.path.startswith('/api/'):
+        return flask.abort(401)
+      return flask.redirect(flask.url_for('signin', next=flask.request.url))
+    return flask.abort(403)
+
+  return decorated_function
+
+
 ###############################################################################
 # Sign in stuff
 ###############################################################################
@@ -424,11 +442,11 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     new_username = '%s%d' % (username, n)
     n += 1
 
-  # New sign-ups are plain users, not players: an admin adds the 'player'
-  # permission later. They still start from the club's initial Elo.
+  # New sign-ups are plain users, not players: the admin or the Tennis owner
+  # adds them to Tennis (the ranking) later. They still start from the club's initial Elo.
   props.setdefault('permissions', [])
   # Everyone who joins starts as a Prospect (Lipis): the admin lifts it.
-  props.setdefault('prospect', 'player' not in props['permissions'])
+  props.setdefault('prospect', 'tennis' not in props.get('clubs', []))
   props.setdefault('elo', float(config.CONFIG_DB.elo))
   user_db = model.User(
     name=name,

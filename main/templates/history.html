@@ -65,23 +65,23 @@
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>
         <div class="clubs">
-          # for key, icon, name, detail, url in clubs
+          # for icon, name, detail, url in clubs
             # if url
               <a class="club active" href="{{url}}">
-                {{club_icon(icon, "club-icon")}}
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{_(detail, year=founded) if '{year}' in detail else _(detail)}}</span>
-                # if owners.get(key)
-                  <span class="club-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[key].nickname or owners[key].name}}</span>
+                <span class="club-detail">{{_(detail, year=founded)}}</span>
+                # if owners.get(icon)
+                  <span class="club-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</span>
                 # endif
               </a>
             # else
               <div class="club pending">
-                {{club_icon(icon, "club-icon")}}
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{(_(detail, year=founded) if '{year}' in detail else _(detail)) if detail else _('Σύντομα')}}</span>
-                # if owners.get(key)
-                  <a class="club-owner" href="{{url_for('player_profile', username=owners[key].username)}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[key].nickname or owners[key].name}}</a>
+                <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
+                # if owners.get(icon)
+                  <a class="club-owner" href="{{url_for('player_profile', username=owners[icon].username)}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</a>
                 # endif
               </div>
             # endif

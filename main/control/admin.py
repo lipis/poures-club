@@ -54,7 +54,7 @@ def admin():
 
   today = date.today()
   config_db = model.Config.get_master_db()
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   active_day = today - timedelta(config_db.days)
   active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
 
@@ -77,9 +77,9 @@ def admin():
     challenges=recent_challenge_dbs, configs=[config_db],
   )
 
-  # Ticked tennis on their profile but not on the ranking yet.
+  # New members (Prospects) not in Tennis yet: one click puts them on the ranking.
   wants_dbs = sorted(
-    [db for db in model.User.query(model.User.clubs == clubs.TENNIS) if 'player' not in db.permissions and db.active],
+    [db for db in model.User.query(model.User.prospect == True) if not db.is_player and db.active],
     key=lambda db: db.created, reverse=True,
   )
 
@@ -132,13 +132,12 @@ def admin():
 @app.route('/admin/user/<int:user_id>/player/', methods=['POST'])
 @auth.admin_required
 def admin_make_player(user_id):
-  """Wants to play -> on the ranking, in one click."""
+  """Prospect -> into Tennis (the ranking), in one click."""
   user_db = model.User.get_by_id(user_id)
   if not user_db:
     flask.abort(404)
-  if 'player' not in user_db.permissions:
-    user_db.permissions = sorted(set(user_db.permissions) | {'player'})
-    user_db.clubs = clubs.clean(user_db.clubs, player=True)
+  if not user_db.is_player:
+    user_db.put_on_ranking()
     user_db.put()
     task.task_calculate_rank()
   flask.flash('%s is a player now.' % user_db.name, category='success')

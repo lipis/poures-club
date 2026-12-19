@@ -94,7 +94,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
-    description='Tennis is added for everyone on the ranking.',
+    description='Tennis is the ranking: tick it to put them on, untick it to take them off (matches and Elo stay).',
   )
   chess = wtforms.StringField(
     'chess.com username', [wtforms.validators.Optional()], filters=[util.chess_filter],
@@ -195,16 +195,15 @@ def user_update(user_id=0):
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append('This username is already taken.')
     else:
-      was_player = 'player' in user_db.permissions
+      was_player = user_db.is_player
       form.populate_obj(user_db)
-      is_player = 'player' in user_db.permissions
-      if was_player and not is_player:
-        # Off the ranking (their matches and Elo stay): drop tennis too, so
-        # they don't show up as "wants to play".
-        user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
-        user_db.rank = config.MAX_PLAYERS ** 2
       user_db.owns = clubs.clean(user_db.owns)
-      user_db.clubs = clubs.clean(user_db.clubs, player=is_player, owns=user_db.owns)
+      user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
+      # Tennis is the ranking: ticking it puts them on, unticking takes them
+      # off (their matches and Elo stay).
+      is_player = user_db.is_player
+      if was_player and not is_player:
+        user_db.take_off_ranking()
       if user_db.founder or (is_player and not was_player):
         # Founders and new players on the ranking are in for good.
         user_db.prospect = False
@@ -228,7 +227,7 @@ def user_update(user_id=0):
     html_class='user-update',
     form=form,
     user_db=user_db,
-    clubs=clubs.every(),
+    clubs=clubs.CLUBS,
     chess=clubs.CHESS,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),

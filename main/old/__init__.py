@@ -111,7 +111,7 @@ def included(match_db):
 
 def build(ref_date):
   """Players and matches up to ref_date, like the old daily rank task."""
-  user_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  user_dbs = model.User.players()
   players = {user_db.key: Player(user_db) for user_db in user_dbs}
   matches = []
   for match_db in match_cache.matches():  # oldest first

@@ -106,7 +106,7 @@ class AnnouncementForm(flask_wtf.FlaskForm):
   audience = wtforms.SelectField(
     model.Announcement.audience._verbose_name,
     [wtforms.validators.InputRequired()],
-    choices=[],
+    choices=announce.AUDIENCES,
     default='all',
   )
   place = wtforms.SelectField(
@@ -158,7 +158,6 @@ def admin_announcement_update(announcement_id=0):
     announcement_db = model.Announcement()
 
   form = AnnouncementForm(obj=announcement_db)
-  form.audience.choices = announce.audiences()
   previewing = 'preview' in flask.request.form
   if form.validate_on_submit():
     form.populate_obj(announcement_db)

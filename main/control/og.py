@@ -62,7 +62,7 @@ def og_page(name):
 
 @app.route('/og/home.png')
 def og_home():
-  player_dbs = model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch(10)
+  player_dbs = model.User.by_rank(10)
   top = [p for p in player_dbs if p.elo > 0 and p.active][:3]
   stats = [(u'#%d · %s' % (p.rank, number(p.elo)), p.nickname) for p in top]
   return png(og_image.render(

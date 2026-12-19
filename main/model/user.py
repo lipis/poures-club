@@ -27,7 +27,8 @@ class User(model.Base):
   auth_ids = ndb.StringProperty(repeated=True)
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
-  # gae-init's permission strings; here 'player' means on the ranking.
+  # gae-init's permission strings. There's no 'player' one any more: the
+  # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)
   verified = ndb.BooleanProperty(default=False)
   # Fresh uuid for each verify / reset email link (task.py), so old links die.
@@ -63,6 +64,10 @@ class User(model.Base):
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
+  # The founders' welcome (Admin home, control/founders.py): when the email
+  # went out, and when they saw the one-time welcome on /start/.
+  welcomed = ndb.DateTimeProperty()
+  welcome_seen = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). Owners are always in the clubs they own.
@@ -89,32 +94,65 @@ class User(model.Base):
   def is_club_member(self):
     """Who sees other members' phones (WhatsApp): ranked players, founders
     and admins. Anyone can sign in, so a fresh account doesn't count."""
-    return bool(self.active and (self.admin or self.founder or 'player' in self.permissions))
+    return bool(self.active and (self.admin or self.founder or self.is_player))
 
   def whatsapp_url(self):
     """wa.me chat link for the phone, '' if there's no usable number.
     Members only: never put it on a public page, share card or the API."""
     return util.whatsapp_url(self.phone)
 
+  @property
+  def is_player(self):
+    """In the Tennis club, which is the same as being on the ranking."""
+    return clubs.TENNIS in self.club_tags_keys()
+
+  @classmethod
+  def players(cls):
+    """Everyone in the Tennis club. Sort in Python: few members, and no
+    composite index to wait for after a deploy."""
+    return cls.query(cls.clubs == clubs.TENNIS).fetch()
+
+  @classmethod
+  def ranked(cls, limit=None):
+    """Players with a place on the ranking, by rank."""
+    dbs = sorted((u for u in cls.players() if u.rank < config.MAX_PLAYERS), key=lambda u: u.rank)
+    return dbs[:limit] if limit else dbs
+
+  @classmethod
+  def by_rank(cls, limit=None):
+    """All players by rank (unranked ones last)."""
+    dbs = sorted(cls.players(), key=lambda u: u.rank)
+    return dbs[:limit] if limit else dbs
+
+  def put_on_ranking(self):
+    """Into Tennis, so on the ranking; they're no longer a Prospect."""
+    self.clubs = clubs.clean(list(self.clubs) + [clubs.TENNIS], owns=self.owns)
+    self.prospect = False
+
+  def take_off_ranking(self):
+    """Out of Tennis, so off the ranking; their matches and Elo stay."""
+    self.clubs = clubs.clean([c for c in self.clubs if c != clubs.TENNIS], owns=self.owns)
+    self.rank = config.MAX_PLAYERS ** 2
+
   def club_tags_keys(self):
-    return clubs.clean(self.clubs, player='player' in self.permissions, owns=self.owns)
+    return clubs.clean(self.clubs, owns=self.owns)
 
   @property
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = self.club_tags_keys()
-    return [club for club in clubs.every() if club[0] in keys]
+    return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
   def owned_clubs(self):
     """[(key, icon, name)] of the clubs this member owns."""
     keys = clubs.clean(self.owns)
-    return [club for club in clubs.every() if club[0] in keys]
+    return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
   def plays_tennis(self):
-    """Ticked the Tennis club, is on the ranking, or has played a set."""
-    return clubs.TENNIS in self.club_tags_keys() or bool(self.sets_won or self.sets_lost)
+    """In the Tennis club (on the ranking) or has played a set."""
+    return self.is_player or bool(self.sets_won or self.sets_lost)
 
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
@@ -172,9 +210,10 @@ class User(model.Base):
 
   @classmethod
   def get_dbs(
-    cls, admin=None, active=None, verified=None, permissions=None, **kwargs
+    cls, admin=None, active=None, verified=None, permissions=None, clubs=None, **kwargs
   ):
     return super(User, cls).get_dbs(
+      clubs=clubs or util.param('clubs', list),
       admin=admin or util.param('admin', bool),
       active=active or util.param('active', bool),
       verified=verified or util.param('verified', bool),

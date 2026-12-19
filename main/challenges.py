@@ -43,7 +43,7 @@ def reason(key):
 
 def can_take_part(user_db):
   """Only ranked players: members wait until the admin makes them players."""
-  return bool(user_db and user_db.active and 'player' in user_db.permissions)
+  return bool(user_db and user_db.active and user_db.is_player)
 
 
 def is_expired(challenge_db, now=None):
@@ -138,7 +138,7 @@ def opponents(user_db, today=None):
     counts[other] = counts.get(other, 0) + 1
     if other not in last or m.date > last[other]:
       last[other] = m.date
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   rows = [
     (p, counts.get(p.key, 0), last.get(p.key))
     for p in player_dbs if p.key != user_db.key and can_take_part(p)]

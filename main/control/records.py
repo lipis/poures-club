@@ -35,7 +35,7 @@ def records():
         if 'match' in entry and entry['match'] < len(match_dbs):
           match_ids[entry['match']] = match_dbs[entry['match']].key.id()
 
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   return flask.render_template(
     'records.html',
     html_class='records-page',

@@ -1,0 +1,69 @@
+# extends 'base.html'
+
+# block content
+  # set brand = config.CONFIG_DB.brand_name
+  <div class="row">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="cm-hero">
+        <img class="cm-icon" src="/p/img/clubs/everything.svg" alt="">
+        <div>
+          <div class="cm-kicker"><span class="bi bi-stars"></span> {{_('Για τους ιδρυτές')}}</div>
+          <h1>{{_('Καλώς ήρθες στο {brand}', brand=brand)}}</h1>
+        </div>
+      </header>
+
+      # if welcome_now
+        <section class="cm-card cj-welcome">
+          <div class="cj-welcome-icon" aria-hidden="true">🎉</div>
+          <div>
+            <h2>{{_('Είσαι μέσα, {name}!', name=me.nickname or me.name)}}</h2>
+            <p>{{_('Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.')}}</p>
+          </div>
+        </section>
+      # endif
+
+      # if done
+        # if not welcome_now
+          <section class="cm-card">
+            <p class="cj-in"><span class="bi bi-check-lg"></span> {{_('Όλα έτοιμα. Τα λέμε στο γήπεδο!')}}</p>
+          </section>
+        # endif
+        <p><a class="btn btn-primary" href="{{url_for('welcome')}}"><span class="bi bi-trophy"></span> {{_('Πάμε στη βαθμολογία')}}</a></p>
+      # else
+        # set start_url = url_for('founder_start')
+        <section class="cm-card cj-steps">
+          <h2>{{_('Τελευταίες πινελιές')}}</h2>
+          <p class="cj-steps-lead">{{_('Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα.')}}</p>
+          <ol>
+            <li class="{{'is-done' if me}}">
+              <span class="cj-step-mark">{{'<span class="bi bi-check-lg"></span>'|safe if me else '1'}}</span>
+              <div>
+                <b>{{_('Μπες με Google, Facebook ή GitHub')}}</b>
+                # if not me
+                  <small>{{_('Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.')}}</small>
+                  <a class="btn btn-primary btn-sm" href="{{url_for('signin', next=start_url)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                # endif
+              </div>
+            </li>
+            <li>
+              <span class="cj-step-mark">2</span>
+              <div>
+                <b>{{_('Βάλε το κινητό σου')}}</b>
+                <small>{{_('Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.')}}</small>
+                # if me
+                  <form class="cj-phone" method="POST" action="{{url_for('phone_save')}}">
+                    {{phone_form.csrf_token}}
+                    <input type="hidden" name="next" value="{{start_url}}">
+                    <label class="sr-only" for="cj-phone">{{_('Κινητό (WhatsApp)')}}</label>
+                    <input id="cj-phone" class="form-control input-sm" type="tel" name="phone" placeholder="69xxxxxxxx" autocomplete="tel" inputmode="tel" required>
+                    <button type="submit" class="btn btn-default btn-sm">{{_('Αποθήκευση')}}</button>
+                  </form>
+                # endif
+              </div>
+            </li>
+          </ol>
+        </section>
+      # endif
+    </div>
+  </div>
+# endblock

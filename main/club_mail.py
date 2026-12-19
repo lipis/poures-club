@@ -171,7 +171,7 @@ def queue_weekly(today=None, force=False):
   if not model.Match.query(model.Match.date >= week[0], model.Match.date <= week[1]).get(keys_only=True):
     return 0
   count = 0
-  for user_db in model.User.query(model.User.permissions == 'player'):
+  for user_db in model.User.players():
     if is_quiet(user_db, week[0]) and wants(user_db, 'weekly'):
       deferred.defer(weekly, user_db.key, week[0], week[1])
       count += 1
@@ -220,9 +220,7 @@ def weekly_email(user_db, start, end):
   user_key = user_db.key
   import importlib
   welcome = importlib.import_module('control.welcome')
-  ranked_dbs = model.User.query(ndb.AND(
-    model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS,
-  )).order(model.User.rank).fetch()
+  ranked_dbs = model.User.ranked()
   history = importlib.import_module('control.progress').elo_history()
   moves = welcome.rank_moves(ranked_dbs, history, since=start)
 
@@ -392,85 +390,66 @@ def send_verify(user_db):
 
 
 ###############################################################################
-# A new club (control/club_start.py): founders only, plus who named it
+# Welcome the founders (Admin home, control/founders.py)
 ###############################################################################
 def can_invite(user_db):
-  """Founders the admin invites to a new club. A member who signed in needs a
-  confirmed email, like every club email; a member the admin added who hasn't
-  signed in yet has the email the admin typed, so that one is used."""
+  """A member who signed in needs a confirmed email, like every club email;
+  a founder the admin added who hasn't signed in yet has the email the admin
+  typed, so that one is used."""
   if not user_db or not user_db.active or not user_db.email:
     return False
   return bool(user_db.verified or not user_db.auth_ids)
 
 
-def new_club_invitees(club_db, starter_key=None):
-  """[(user_db, came up with the name)]: founders only (Lipis), signed in yet
-  or not, minus the admin who started it. The founder who came up with the
-  name comes first, with their own email."""
-  named_key = club_db.named_by
-  out = []
-  for user_db in model.User.query(model.User.founder == True):  # noqa: E712
-    if user_db.key != starter_key and user_db.key != named_key and can_invite(user_db):
-      out.append((user_db, False))
-  out.sort(key=lambda pair: (pair[0].nickname or pair[0].name or '').lower())
-  named_db = named_key.get() if named_key else None
-  if named_db and named_db.founder and named_db.key != starter_key and can_invite(named_db):
-    out.insert(0, (named_db, True))
-  return out
+def welcome_invitees(sender_key=None):
+  """Founders only (Lipis), signed in yet or not, who haven't had the
+  welcome yet, minus the admin sending it."""
+  user_dbs = [
+    db for db in model.User.query(model.User.founder == True)  # noqa: E712
+    if db.key != sender_key and not db.welcomed and can_invite(db)
+  ]
+  return sorted(user_dbs, key=lambda db: (db.nickname or db.name or '').lower())
 
 
-def queue_new_club(club_db, only=None):
-  """Queue the welcome emails (to the members keyed in only, if given);
-  returns how many go out."""
+def queue_welcome(sender_key=None):
+  """One welcome per founder, once each; returns how many go out."""
   if not config.CONFIG_DB.feedback_email:
     return 0
-  invitees = new_club_invitees(club_db, starter_key=club_db.started_by)
-  if only is not None:
-    invitees = [pair for pair in invitees if pair[0].key in only]
-  for user_db, _ in invitees:
-    deferred.defer(new_club, club_db.key, user_db.key)
-  return len(invitees)
+  from datetime import datetime
+  user_dbs = welcome_invitees(sender_key)
+  now = datetime.utcnow()
+  for user_db in user_dbs:
+    user_db.welcomed = now
+    deferred.defer(founder_welcome, user_db.key)
+  ndb.put_multi(user_dbs)
+  return len(user_dbs)
 
 
-def new_club(club_key, user_key):
+def founder_welcome(user_key):
   ensure_config()
-  club_db, user_db = ndb.get_multi([club_key, user_key])
-  if not club_db or not can_invite(user_db):
+  user_db = user_key.get()
+  if not can_invite(user_db):
     return
-  owner_db = next(iter(model.User.query(model.User.owns == club_key.id()).fetch(1)), None)
-  subject, html, text = new_club_email(club_db, user_db, owner_db=owner_db)
+  subject, html, text = welcome_email(user_db)
   send(user_db, subject, html, text)
 
 
-def new_club_email(club_db, user_db, owner_db=None):
-  """(subject, html, text) of the new club's welcome email to user_db: the
-  founders' one, or the special one for whoever came up with the name."""
-  namer = bool(club_db.named_by and club_db.named_by == user_db.key)
-  named_db = club_db.named_by.get() if club_db.named_by and not namer else None
-  key = club_db.key.id() if club_db.key else 'new'
+def welcome_email(user_db):
+  """(subject, html, text) of the founders' welcome: we talked it over, the
+  site is up, here's what's left for you. Whoever came up with the name gets
+  a special one."""
+  namer = bool(user_db.named_poures)
 
   def subject():
-    name = club_db.name(i18n.get_lang())
+    brand = config.CONFIG_DB.brand_name
     if namer:
-      return i18n.gettext(u'Το {club} ξεκινά, με το όνομα που σκέφτηκες εσύ', club=name)
-    return i18n.gettext(u'Νέο club στους Poures: {club}', club=name)
-
-  def club_name():
-    return club_db.name(i18n.get_lang())
-
-  def about():
-    return club_db.about(i18n.get_lang())
+      return i18n.gettext(u'Το {brand} πήρε το όνομά του από σένα', brand=brand)
+    return i18n.gettext(u'Καλώς ήρθες στο {brand}', brand=brand)
 
   return render(
-    user_db, None, 'new_club',
+    user_db, None, 'welcome_founder',
     subject=subject,
-    club_db=club_db,
-    club_name=club_name,
-    about=about,
     namer=namer,
-    named_db=named_db,
-    owner_db=owner_db,
-    is_in=key in user_db.club_tags_keys(),
+    year=config.CONFIG_DB.founded_year,
     signed_in=bool(user_db.auth_ids),
-    join_path='/club/%s/join/' % key,
   )

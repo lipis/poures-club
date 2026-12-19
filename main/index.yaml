@@ -78,3 +78,26 @@ indexes:
     properties:
       - name: permissions
       - name: rank
+
+  - kind: User
+    properties:
+      - name: clubs
+      - name: name
+
+  - kind: User
+    properties:
+      - name: clubs
+      - name: elo
+        direction: desc
+
+  - kind: User
+    properties:
+      - name: clubs
+      - name: modified
+        direction: desc
+
+  - kind: User
+    properties:
+      - name: clubs
+      - name: created
+        direction: desc

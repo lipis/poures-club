@@ -78,8 +78,8 @@ def photo_later():
   return flask.redirect(flask.url_for('welcome'))
 
 
-def _back():
-  """Back to the page the phone box was on (a club page), else home."""
+def _phone_back():
+  """Back to the page the phone box was on (/start/), else home."""
   back = flask.request.form.get('next', '')
   if back.startswith('/') and not back.startswith('//'):
     return back
@@ -89,19 +89,19 @@ def _back():
 @app.route('/profile/phone/', methods=['POST'])
 @auth.login_required
 def phone_save():
-  """The phone box on the "finish your profile" card and the club page."""
+  """The phone box on the "finish your profile" card and /start/."""
   form = PhoneForm()
   if not form.validate_on_submit():
     flask.abort(400)
   phone = form.phone.data or ''
   if not util.is_valid_phone(phone):
     flask.flash(_(u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'), category='danger')
-    return flask.redirect(_back())
+    return flask.redirect(_phone_back())
   user_db = auth.current_user_db()
   user_db.phone = phone
   user_db.put()
   flask.flash(_(u'Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success')
-  return flask.redirect(_back())
+  return flask.redirect(_phone_back())
 
 
 def _user_for_photo(user_id):

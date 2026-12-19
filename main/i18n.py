@@ -53,14 +53,9 @@ def months_short():
   return MONTHS_SHORT[get_lang()]
 
 
-# English of text the admin types in the app, such as the names of the clubs
-# they start (control/club_start.py): Greek -> English.
-EXTRA = {}
-
-
 def gettext(text, **kwargs):
   if get_lang() == 'en':
-    text = EN.get(text) or EXTRA.get(text) or text
+    text = EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
 
 
@@ -402,19 +397,22 @@ EN = {
   'Αρχηγός': 'Owner',
   'Ο αρχηγός του club': 'Runs this club',
   'Διαχείριση: {club}': 'Manage: {club}',
-  'Πρόσθεσε ή βγάλε μέλη, βάλε παίχτες στη βαθμολογία ή απόσυρέ τους. Οι αγώνες και τα Elo τους μένουν.': 'Add or remove members, put players on the ranking or retire them. Their matches and Elo stay.',
+  'Όποιος είναι στο Τένις είναι στη βαθμολογία. Βάλε ή βγάλε παίχτες: οι αγώνες και τα Elo τους μένουν.': 'Everyone in Tennis is on the ranking. Put players on it or take them off: their matches and Elo stay.',
+  'Εκτός βαθμολογίας': 'Take off',
+  'Πρόσθεσε στη βαθμολογία': 'Add to the ranking',
   'Πρόσθεσε ή βγάλε μέλη από το club.': 'Add or remove members of the club.',
-  'Θέλουν να παίξουν': 'Want to play',
   'Στη βαθμολογία': 'On the ranking',
-  'Απόσυρση': 'Retire',
   'Βγάλε': 'Remove',
   'Πρόσθεσε': 'Add',
   'Πρόσθεσε στο club': 'Add to the club',
-  'Κανείς αυτή τη στιγμή.': 'Nobody right now.',
   'Κανείς ακόμα.': 'Nobody yet.',
   'Όλοι είναι ήδη μέσα.': 'Everyone is already in.',
-  'Όχι πια υποψήφιος': 'No longer a prospect',
   'Μέλη': 'Members',
+  'Καλεσμένοι': 'Invited',
+  'Καλεσμένος': 'Invited',
+  'Στη βαθμολογία, χωρίς αγώνα ακόμα': 'On the ranking, no match yet',
+  'Το τένις είναι η βαθμολογία: είσαι μέσα.': 'Tennis is the ranking: you are on it.',
+  'Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.': 'Tennis is the ranking. The Tennis owner or the admin adds you.',
   'Οι ιδρυτές έχουν τη δική τους κάρτα με τα χρόνια τους στην παρέα, μια χρυσή πινελιά στο όνομα και σήμα στη φωτογραφία τους. Και μόνο ένας έχει το σήμα «Έδωσε το όνομα».':
     'Founders get their own card with their years in the crew, a gold touch on their name and a badge on their photo. And only one member has the "Named the club" badge.',
   'Γνώρισε τους ιδρυτές': 'Meet the founders',
@@ -423,11 +421,9 @@ EN = {
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
-  'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
   'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
   'Τα club σου': 'Your clubs',
   'Διάλεξε όσα παίζεις με την παρέα.': 'Pick the ones you play with the crew.',
-  'Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.': 'Tennis is added for you, since you are on the ranking.',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
     'Since March 2021 we keep every tennis match, with an Elo ranking.',
   'αγώνες': 'matches',
@@ -913,44 +909,36 @@ EN = {
   'Στείλε μου το link': 'Send me the link',
   'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
   'Πρόσθεσε email': 'Add email',
-  # A new club (control/club_start.py, mail/new_club.html)
-  'Το {club} ξεκινά, με το όνομα που σκέφτηκες εσύ': '{club} is on, with the name you came up with',
-  'Νέο club στους Poures: {club}': 'New Poures club: {club}',
-  'Το {club} είναι πια επίσημο. Μπες κι εσύ.': '{club} is official now. Come on in.',
-  'Νέο club · Το όνομα είναι δικό σου': 'New club · The name is yours',
-  'Το {club} πήρε το όνομά του από σένα, {name}!': '{club} got its name from you, {name}!',
-  'Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.':
-    "As we talked about, we're making it official: {club} is the new Poures club, with the name you came up with. The one who named it can't miss day one.",
-  'Νέο club': 'New club',
-  'Γεια σου {name}! Το {club} ξεκινά.': 'Hi {name}! {club} is on.',
-  'Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures. Το λέμε πρώτα σε εσάς, τους ιδρυτές.':
-    "As we talked about, we're making it official: {club} is the new Poures club. You founders hear it first.",
-  'Το όνομα: δική σου ιδέα': 'The name: your idea',
-  'Το όνομα το βρήκε: {name}': 'Named by {name}',
-  'Είσαι ήδη μέσα. Τα λέμε εκεί!': "You're already in. See you there!",
-  'Δες το {club}': 'See {club}',
-  'Σε θέλουμε μέσα από την πρώτη μέρα. Ένα πάτημα και είσαι μέλος.': "We want you in from day one. One tap and you're a member.",
-  'Μπαίνω στο {club}': 'Join {club}',
-  'Θα σου ζητήσει να μπεις στο {brand} με Google, Facebook ή GitHub. Διάλεξε τον λογαριασμό με το {email}.':
-    'It will ask you to sign in to {brand} with Google, Facebook or GitHub. Pick the account with {email}.',
+  # The founders' welcome (control/founders.py, mail/welcome_founder.html)
+  'Το {brand} πήρε το όνομά του από σένα': '{brand} got its name from you',
+  'Καλώς ήρθες στο {brand}': 'Welcome to {brand}',
+  'Το {brand} είναι έτοιμο. Μένουν μόνο οι τελευταίες πινελιές.': "{brand} is ready. Just the final touches left.",
+  'Ιδρυτής · Το όνομα είναι δικό σου': 'Founder · The name is yours',
+  'Το {brand} πήρε το όνομά του από σένα, {name}!': '{brand} got its name from you, {name}!',
+  'Όπως τα είπαμε μεταξύ μας, το στήσαμε, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.':
+    "As we talked about, we set it up, with the name you came up with. The one who named it can't miss day one.",
+  'Γεια σου {name}! Το {brand} είναι έτοιμο.': 'Hi {name}! {brand} is ready.',
+  'Όπως τα είπαμε μεταξύ μας, το στήσαμε. Το λέμε πρώτα σε εσάς, τους ιδρυτές.': 'As we talked about, we set it up. You founders hear it first.',
+  'Τι είναι': 'What it is',
+  'Βαθμολογία Elo στο τένις που αλλάζει με κάθε σετ.': 'A tennis Elo ranking that moves with every set.',
+  'Κάθε αγώνας, τα head-to-head και τα ρεκόρ, για να έχουν οι καυγάδες αποδείξεις.': 'Every match, the head-to-heads and the records, so the arguments come with receipts.',
+  'Η ιστορία της παρέας από το {year}, με όλα μας τα club.': "The crew's story since {year}, with all our clubs.",
+  'Όλα είναι ήδη έτοιμα για σένα. Τα λέμε στο γήπεδο!': "Everything's ready for you already. See you on court!",
+  'Μπαίνω στο {brand}': 'Take me to {brand}',
+  'Για τους ιδρυτές': 'For the founders',
+  'Είσαι μέσα, {name}!': "You're in, {name}!",
+  'Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.': 'We had everything else ready, so from here on we just play.',
+  'Όλα έτοιμα. Τα λέμε στο γήπεδο!': 'All set. See you on court!',
+  'Πάμε στη βαθμολογία': 'Go to the ranking',
   'Αυτό το email πάει μόνο στους ιδρυτές.': 'Only the founders get this email.',
-  'Club των Poures': 'A Poures club',
-  'Από {date}': 'Since {date}',
-  'Είσαι μέσα.': "You're in.",
-  'Κανείς ακόμα. Γίνε ο πρώτος!': 'Nobody yet. Be the first!',
   'Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, Facebook or GitHub, using the account with {email}.',
   'Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your mobile, so the crew can reach you on WhatsApp.',
-  'Πάτα «Μπαίνω» και είσαι μέλος.': "Tap Join and you're a member.",
   'Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:': "We've set up the rest for you. Just the final touches left:",
-  'Καλώς ήρθες στο {club}, {name}!': 'Welcome to {club}, {name}!',
-  'Είσαι μέλος. Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.': "You're a member. We had everything else ready, so from here on we just play.",
   'Τελευταίες πινελιές': 'Final touches',
   'Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα.': "We've set up the rest for you.",
   'Μπες με Google, Facebook ή GitHub': 'Sign in with Google, Facebook or GitHub',
   'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
-  'Βάλε το κινητό σου': 'Add your mobile',
   'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
-  'Μπες στο club': 'Join the club',
 }
 
 
