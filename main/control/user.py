@@ -16,6 +16,7 @@ import clubs
 import countries
 import config
 import i18n
+import member_views
 import model
 import task
 import util
@@ -29,20 +30,24 @@ from main import app
 @app.route('/admin/user/')
 @auth.admin_required
 def user_list():
-  user_dbs, cursors = model.User.get_dbs(
-    email=util.param('email'), prev_cursor=True,
-  )
-  permissions = list(UserUpdateForm._permission_choices)
-  permissions += util.param('permissions', list)
+  # A club is a few dozen people: load them all, then views, counts and
+  # sorting happen in member_views (no paging, no extra indexes).
+  user_dbs = model.User.query().fetch()
+  view = member_views.pick_view(flask.request.args)
+  order = member_views.pick_sort(flask.request.args.get('order'))
+  main_chips, attention_chips = member_views.chips(user_dbs)
   return flask.render_template(
     'user/user_list.html',
     html_class='user-list',
-    title='User List',
-    user_dbs=user_dbs,
-    next_url=util.generate_next_url(cursors['next']),
-    prev_url=util.generate_next_url(cursors['prev']),
-    api_url=flask.url_for('api.admin.user.list'),
-    permissions=sorted(set(permissions)),
+    title='Members',
+    user_dbs=member_views.apply(user_dbs, view, order),
+    total=len(user_dbs),
+    view=view,
+    order=order,
+    main_chips=main_chips,
+    attention_chips=attention_chips,
+    sorts=member_views.SORTS,
+    query=util.param('email') or '',
   )
 
 

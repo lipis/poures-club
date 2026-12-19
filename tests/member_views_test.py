@@ -1,0 +1,68 @@
+# coding: utf-8
+import datetime
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import member_views  # noqa: E402
+
+
+class U(object):
+  def __init__(self, nickname, **kw):
+    self.nickname = nickname
+    self.name = nickname
+    self.email = kw.get('email', nickname + '@x.com')
+    self.verified = kw.get('verified', True)
+    self.active = kw.get('active', True)
+    self.admin = kw.get('admin', False)
+    self.founder = kw.get('founder', False)
+    self.prospect = kw.get('prospect', False)
+    self.is_player = kw.get('player', False)
+    self.elo = kw.get('elo', 0)
+    self.created = kw.get('created', datetime.datetime(2025, 1, 1))
+    self.modified = kw.get('modified', datetime.datetime(2025, 1, 1))
+
+
+class MemberViewsTest(unittest.TestCase):
+  def setUp(self):
+    self.users = [
+      U('Bob', player=True, elo=1500, founder=True, modified=datetime.datetime(2026, 1, 3)),
+      U('alice', player=True, elo=1600, admin=True, modified=datetime.datetime(2026, 1, 1)),
+      U('Carol', verified=False, modified=datetime.datetime(2026, 1, 2)),
+      U('Dan', email='', verified=False),
+    ]
+
+  def counts(self, chips):
+    return dict((c['key'], c['count']) for c in chips)
+
+  def test_chips_hide_empty_rare_views(self):
+    main, attention = member_views.chips(self.users)
+    self.assertEqual(self.counts(main), {'all': 4, 'tennis': 2, 'founders': 1, 'admins': 1})
+    # Dan has no email, so only Carol is waiting on a check; nobody inactive.
+    self.assertEqual(self.counts(attention), {'unverified': 1})
+
+  def test_founders_and_admins_stay_even_when_empty(self):
+    main, attention = member_views.chips([U('Solo')])
+    self.assertEqual([c['key'] for c in main], ['all', 'tennis', 'founders', 'admins'])
+    self.assertEqual(attention, [])
+
+  def test_pick_view_reads_old_links(self):
+    self.assertEqual(member_views.pick_view({'view': 'founders'}), 'founders')
+    self.assertEqual(member_views.pick_view({'clubs': 'tennis', 'limit': '-1'}), 'tennis')
+    self.assertEqual(member_views.pick_view({'verified': 'False'}), 'unverified')
+    self.assertEqual(member_views.pick_view({'active': 'False'}), 'inactive')
+    self.assertEqual(member_views.pick_view({'view': 'nope'}), 'all')
+
+  def test_sorts(self):
+    names = lambda us: [u.nickname for u in us]
+    self.assertEqual(names(member_views.apply(self.users, 'all', 'name')), ['alice', 'Bob', 'Carol', 'Dan'])
+    self.assertEqual(names(member_views.apply(self.users, 'all', '-modified')), ['Bob', 'Carol', 'alice', 'Dan'])
+    # Elo: players first by rating, then everyone else by name.
+    self.assertEqual(names(member_views.apply(self.users, 'all', '-elo')), ['alice', 'Bob', 'Carol', 'Dan'])
+    self.assertEqual(names(member_views.apply(self.users, 'tennis', 'bogus')), ['Bob', 'alice'])
+
+
+if __name__ == '__main__':
+  unittest.main()

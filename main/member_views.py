@@ -1,0 +1,102 @@
+# coding: utf-8
+"""Admin > Members: the quick views, their counts and the sort orders.
+
+The club is a few dozen people, so the list loads everyone once and the
+views and counts are worked out here instead of with datastore queries
+(no extra indexes, and every chip can show its number).
+"""
+
+import datetime
+
+# (key, label, icon, test). icon is a club SVG name when it starts with
+# 'club:', otherwise a Bootstrap Icons name. Main views always show.
+MAIN = [
+  ('all', 'Everyone', 'people', lambda u: True),
+  ('tennis', 'Tennis', 'club:tennis', lambda u: u.is_player),
+  ('founders', 'Founders', 'club:everything', lambda u: u.founder),
+  ('admins', 'Admins', 'shield-lock', lambda u: u.admin),
+  ('prospects', 'Prospects', 'stars', lambda u: u.prospect),
+]
+
+# Things that want a look. They are rare, so they only show when someone
+# is in them, on the side and quieter than the main views.
+ATTENTION = [
+  ('unverified', 'Not verified', 'envelope-exclamation', lambda u: bool(u.email) and not u.verified),
+  ('inactive', 'Inactive', 'slash-circle', lambda u: not u.active),
+]
+
+SORTS = [
+  ('-modified', 'Last changed'),
+  ('name', 'Name'),
+  ('-elo', 'Elo'),
+  ('-created', 'Newest'),
+]
+DEFAULT_SORT = '-modified'
+
+_TESTS = dict((key, test) for key, _, _, test in MAIN + ATTENTION)
+
+# Old links (dashboard, emails, bookmarks) used query filters.
+_LEGACY = [
+  ('clubs', 'tennis', 'tennis'),
+  ('admin', 'true', 'admins'),
+  ('verified', 'false', 'unverified'),
+  ('active', 'false', 'inactive'),
+  ('founder', 'true', 'founders'),
+  ('prospect', 'true', 'prospects'),
+]
+
+
+def pick_view(args):
+  """The view key for request args: ?view=, or the old filter args."""
+  view = (args.get('view') or '').strip().lower()
+  if view in _TESTS:
+    return view
+  for name, value, key in _LEGACY:
+    if (args.get(name) or '').strip().lower() == value:
+      return key
+  return 'all'
+
+
+def pick_sort(order):
+  return order if order in dict(SORTS) else DEFAULT_SORT
+
+
+def chips(user_dbs):
+  """(main, attention): lists of dicts with key/label/icon/count.
+  Prospects and the attention views only appear when someone is in them."""
+  def build(views, keep_empty):
+    out = []
+    for key, label, icon, test in views:
+      count = sum(1 for u in user_dbs if test(u))
+      if count or keep_empty(key):
+        out.append({'key': key, 'label': label, 'icon': icon, 'count': count})
+    return out
+  return (
+    build(MAIN, lambda key: key != 'prospects'),
+    build(ATTENTION, lambda key: False),
+  )
+
+
+_OLD = datetime.datetime(1970, 1, 1)
+
+
+def _sort_key(order):
+  if order == 'name':
+    return lambda u: ((u.nickname or u.name or '').lower(), (u.name or '').lower())
+  if order == '-elo':
+    return lambda u: (-(u.elo or 0), (u.nickname or u.name or '').lower())
+  if order == '-created':
+    return lambda u: u.created or _OLD
+  return lambda u: u.modified or _OLD
+
+
+def apply(user_dbs, view, order):
+  """Members in the view, sorted. Elo puts non-players last."""
+  test = _TESTS.get(view, _TESTS['all'])
+  user_dbs = [u for u in user_dbs if test(u)]
+  order = pick_sort(order)
+  if order == '-elo':
+    players = [u for u in user_dbs if u.is_player]
+    others = [u for u in user_dbs if not u.is_player]
+    return sorted(players, key=_sort_key(order)) + sorted(others, key=_sort_key('name'))
+  return sorted(user_dbs, key=_sort_key(order), reverse=order.startswith('-') and order != '-elo')
