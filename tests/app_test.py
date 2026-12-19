@@ -955,6 +955,33 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user.next_birthday(date(2027, 1, 5)), date(2027, 1, 5))
     self.assertIsNone(self.model.User(name='Y', nickname='Y', username='y').next_birthday(date(2026, 1, 1)))
 
+  def test_birthday_reminder_a_week_ahead(self):
+    import club_mail
+    monday = date(2027, 1, 4)
+    # Alice (ranked, so tennis) has her birthday on Wednesday next week;
+    # Erin is in the chess club only; Bob's is this week, too soon.
+    self.alice.birthday = date(1985, 1, 13)
+    self.alice.put()
+    self.bob.birthday = date(1985, 1, 6)
+    self.bob.put()
+    erin = self.make_user('erin')
+    erin.permissions = []
+    erin.clubs = ['chess']
+    erin.birthday = date(1990, 1, 12)
+    erin.put()
+    self.assertEqual([(d, u.username) for d, u in club_mail.birthdays_ahead(monday)], [(date(2027, 1, 13), 'alice')])
+    self.config.CONFIG_DB.feedback_email = ''
+    self.assertEqual(club_mail.queue_birthdays(monday), 1)
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    club_mail.queue_birthdays(monday)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertIn('Alice', message.subject)
+    self.assertIn('turns 42', message.body.decode())
+
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
     self.client.post('/profile/', data={
@@ -1148,7 +1175,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
     self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
@@ -1158,13 +1185,13 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     # Only active players who didn't play in the two weeks: Alice, Bob and
     # Carol played, the admin never did (not on the ranking).
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent_before = len(self.sent_mail())
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1, birthdays 0')
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
     [message] = self.sent_mail()[sent_before:]

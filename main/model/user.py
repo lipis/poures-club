@@ -62,6 +62,9 @@ class User(model.Base):
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
 
+  def club_tags_keys(self):
+    return clubs.clean(self.clubs, player='player' in self.permissions)
+
   @property
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
