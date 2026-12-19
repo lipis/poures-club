@@ -144,7 +144,7 @@
     <div class="col-md-6">
       <div class="home-section-title">
         <h2>{{_('Βαθμολογία')}}</h2>
-        <a href="{{url_for('progress')}}">{{_('Εξέλιξη')}} <span class="bi bi-chevron-right"></span></a>
+        <a class="home-progress-link" href="{{url_for('progress')}}"><span class="bi bi-graph-up-arrow"></span> {{_('Εξέλιξη')}} <span class="bi bi-chevron-right"></span></a>
       </div>
       # include 'ranking.html'
     </div>

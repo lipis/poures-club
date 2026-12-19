@@ -1765,6 +1765,29 @@ textarea.form-control {
     font-size: 14px;
     font-weight: 600;
   }
+  // The way into /progress/ (it has no header tab): a tinted pill.
+  .home-progress-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: center;
+    padding: 6px 10px 6px 12px;
+    background: @oc-blue-0;
+    border: 1px solid @oc-blue-2;
+    border-radius: 10px;
+    color: @oc-blue-8;
+    transition: background 0.15s, border-color 0.15s;
+    .bi-chevron-right {
+      font-size: 11px;
+    }
+    &:hover,
+    &:focus {
+      background: @oc-blue-1;
+      border-color: @oc-blue-3;
+      color: @oc-blue-9;
+      text-decoration: none;
+    }
+  }
 }
 
 .welcome {
