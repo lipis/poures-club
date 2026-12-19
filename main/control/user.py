@@ -41,13 +41,13 @@ def user_list():
     title='Members',
     user_dbs=member_views.apply(user_dbs, view, order),
     total=len(user_dbs),
+    player_view=member_views.player_view(view),
+    addable_dbs=member_views.addable(user_dbs, view),
     view=view,
     order=order,
     main_chips=main_chips,
     attention_chips=attention_chips,
     sorts=member_views.SORTS,
-    player_view=member_views.player_view(view),
-    addable_dbs=member_views.addable(user_dbs, view),
     query=util.param('email') or '',
   )
 
