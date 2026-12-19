@@ -42,6 +42,7 @@
                 # endif
               </td>
               <td class="name">
+                {{recency_meter(player_db.seen)}}
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                   # if player_db.key == current_user.user_db.key
