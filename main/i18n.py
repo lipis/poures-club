@@ -547,6 +547,7 @@ EN = {
   'Στη σελίδα σου.': 'On your page.',
   'Μόνο για συνδεδεμένους παίκτες.': 'Only signed-in players see it.',
   'Γενέθλια': 'Birthday',
+  'Χώρα διαμονής': 'Country of residence',
   'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.': 'Hidden. Only for the club, never shown anywhere.',
   'Όνομα στο chess.com': 'chess.com username',
   'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.': 'So your games show up in Chess on the History page.',

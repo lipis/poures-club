@@ -953,6 +953,25 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/', data=dict(data, birthday=''))
     self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
 
+  def test_country_of_residence(self):
+    self.login(self.alice)
+    self.assertEqual(self.alice.country, 'gr')  # Greece unless they pick another
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="country" value="gr" checked', page)
+    for key in ('gr', 'cy', 'dk', 'de', 'ch'):
+      self.assertIn('name="country" value="%s"' % key, page)
+    self.assertIn('Danmark', page)  # in their own language
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    response = self.client.post('/profile/', data=dict(data, country='dk'))
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
+    # Public only on the chess page (for chess members), never on their own page.
+    self.assertNotIn('fi-dk', self.client.get('/alice/').get_data(as_text=True))
+    self.assertNotIn('Δανία', page)  # flags only, no names
+    # Anything outside the list falls back to Greece.
+    self.client.post('/profile/', data=dict(data, country='fr'))
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'gr')
+
   def test_chess_username_on_profile(self):
     from unittest import mock
     import chess_club
@@ -974,6 +993,12 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertNotIn('chess-ask', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
+    self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
+    # Her country of residence shows as a flag here, and only here.
+    self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='trooper8', country='ch'))
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('fi fi-ch chess-flag', page)
+    self.assertNotIn('fi-ch', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # same table as before
     # Nobody else can claim it, and nonsense is refused.
     self.login(self.bob)

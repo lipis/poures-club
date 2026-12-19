@@ -29,6 +29,19 @@
       {{forms.date_field(form.birthday, autocomplete='bday', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
     </div>
 
+    <fieldset class="form-group account-country {{'has-error' if form.country.errors}}">
+      <legend class="control-label">{{_(form.country.label.text)}}</legend>
+      <div class="club-picks country-picks">
+        # for key, native in countries
+          <label class="club-pick country-pick">
+            <input type="radio" name="country" value="{{key}}" {{'checked' if form.country.data == key}}>
+            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
+          </label>
+        # endfor
+      </div>
+      {{forms.field_errors(form.country)}}
+    </fieldset>
+
     # set ranked = 'player' in user_db.permissions
     # set picked = form.clubs.data or []
     <fieldset class="form-group account-clubs">
