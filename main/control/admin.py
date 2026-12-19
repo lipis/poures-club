@@ -99,6 +99,12 @@ def admin():
       birthday_dbs.append((day, db))
   birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
 
+  # A lone admin is a single point of failure: once the club has more than
+  # a couple of active members, nudge to make someone else admin too.
+  active_user_dbs = model.User.query(model.User.active == True).fetch()
+  admin_count = sum(1 for db in active_user_dbs if db.admin)
+  lone_admin = len(active_user_dbs) > 2 and admin_count <= 1
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -126,6 +132,7 @@ def admin():
     wants_dbs=wants_dbs,
     unverified_dbs=unverified_dbs,
     birthday_dbs=birthday_dbs,
+    lone_admin=lone_admin,
     announcement_dbs=announcement_control.running(),
     plain=announce.plain,
   )

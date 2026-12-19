@@ -13,6 +13,14 @@
     </p>
   </div>
 
+  # if lone_admin
+    <div class="admin-announcement admin-lone">
+      <span class="bi bi-shield-exclamation"></span>
+      <span><strong>You're the only admin.</strong> Make another member admin, so someone can step in if you're not reachable for something major.</span>
+      <a href="{{url_for('user_list', view='admins')}}">Admins</a>
+    </div>
+  # endif
+
   # if announcement_dbs
     <div class="admin-announcement">
       <span class="bi bi-megaphone"></span>
