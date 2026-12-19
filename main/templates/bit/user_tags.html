@@ -1,11 +1,13 @@
 # set club_tags = user_db.club_tags
 # if user_db.founder or club_tags
+  # set history_url = url_for('history')
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess')}
   <ul class="user-tags {{tags_class}}">
     # if user_db.founder
-      <li class="tag-founder"><span aria-hidden="true">🥔</span> {{_('Ιδρυτής')}}</li>
+      <li class="tag-founder"><a href="{{history_url}}#founders"><span aria-hidden="true">🥔</span> {{_('Ιδρυτής')}}</a></li>
     # endif
     # for key, icon, name in club_tags
-      <li><span aria-hidden="true">{{icon}}</span> {{_(name)}}</li>
+      <li><a href="{{club_links.get(key, history_url + '#clubs')}}"><span aria-hidden="true">{{icon}}</span> {{_(name)}}</a></li>
     # endfor
   </ul>
 # endif

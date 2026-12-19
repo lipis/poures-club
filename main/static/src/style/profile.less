@@ -245,16 +245,29 @@
   padding: 0;
   list-style: none;
   li {
-    padding: 3px 9px;
     border-radius: 8px;
     background: @oc-gray-0;
-    color: @oc-gray-7;
     font-size: 12px;
     font-weight: 600;
+    transition: background .15s;
+    &:hover {
+      background: @oc-gray-1;
+    }
+  }
+  a {
+    display: block;
+    padding: 3px 9px;
+    color: @oc-gray-7;
+    text-decoration: none;
   }
   .tag-founder {
     background: @oc-yellow-0;
-    color: @oc-yellow-9;
+    &:hover {
+      background: @oc-yellow-1;
+    }
+    a {
+      color: @oc-yellow-9;
+    }
   }
 }
 
@@ -263,6 +276,10 @@
   li {
     border: 1px solid @ui-border;
     background: @ui-card;
+    &:hover {
+      border-color: @ui-border-strong;
+      background: @ui-hover;
+    }
   }
   .tag-founder {
     border-color: @oc-yellow-2;

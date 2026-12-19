@@ -908,6 +908,10 @@ class AppTest(unittest.TestCase):
     public = self.client.get('/alice/').get_data(as_text=True)
     self.assertIn('player-tags', public)
     self.assertIn('Σκάκι', public)
+    # Each tag links to its club: its own page, or the clubs on History.
+    self.assertIn('href="/history/chess/"', public)
+    self.assertIn('href="/history/#tennis"', public)
+    self.assertIn('href="/history/#clubs"', public)
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
