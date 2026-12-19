@@ -4,16 +4,13 @@ from __future__ import absolute_import
 
 import flask
 import flask_login
-import flask_wtf
 import functools
 import re
 import unidecode
-import wtforms
 
 from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
-import cache
 import config
 import model
 import task
@@ -209,104 +206,14 @@ def player_required(f):
 ###############################################################################
 # Sign in stuff
 ###############################################################################
-class SignInForm(flask_wtf.FlaskForm):
-  email = wtforms.StringField(
-    'Email',
-    [wtforms.validators.DataRequired()],
-    filters=[util.email_filter],
-  )
-  password = wtforms.StringField(
-    'Password',
-    [wtforms.validators.DataRequired()],
-  )
-  remember = wtforms.BooleanField(
-    'Keep me signed in',
-    [wtforms.validators.Optional()],
-  )
-  recaptcha = flask_wtf.RecaptchaField()
-  next_url = wtforms.HiddenField()
-
-
-@app.route('/signin/', methods=['GET', 'POST'])
+@app.route('/signin/')
 def signin():
   next_url = util.get_next_url()
-  form = None
-  if config.CONFIG_DB.has_email_authentication:
-    form = form_with_recaptcha(SignInForm())
-    save_request_params()
-    if form.validate_on_submit():
-      result = get_user_db_from_email(form.email.data, form.password.data)
-      if result:
-        cache.reset_auth_attempt()
-        return signin_user_db(result)
-      if result is None:
-        form.email.errors.append('Email or Password do not match')
-      if result is False:
-        return flask.redirect(flask.url_for('welcome'))
-    if not form.errors:
-      form.next_url.data = next_url
-
-  if form and form.errors:
-    cache.bump_auth_attempt()
-
   return flask.render_template(
     'auth/auth.html',
     title='Είσοδος',
     html_class='auth',
     next_url=next_url,
-    form=form,
-    form_type='signin' if config.CONFIG_DB.has_email_authentication else '',
-    **urls_for_oauth(next_url)
-  )
-
-
-###############################################################################
-# Sign up stuff
-###############################################################################
-class SignUpForm(flask_wtf.FlaskForm):
-  email = wtforms.StringField(
-    'Email',
-    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
-    filters=[util.email_filter],
-  )
-  recaptcha = flask_wtf.RecaptchaField()
-
-
-@app.route('/signup/', methods=['GET', 'POST'])
-def signup():
-  next_url = util.get_next_url()
-  form = None
-  if config.CONFIG_DB.has_email_authentication:
-    form = form_with_recaptcha(SignUpForm())
-    save_request_params()
-    if form.validate_on_submit():
-      user_db = model.User.get_by('email', form.email.data)
-      if user_db:
-        form.email.errors.append('This email is already taken.')
-
-      if not form.errors:
-        user_db = create_user_db(
-          None,
-          util.create_name_from_email(form.email.data),
-          form.email.data,
-          form.email.data,
-        )
-        user_db.put()
-        task.activate_user_notification(user_db)
-        cache.bump_auth_attempt()
-        return flask.redirect(flask.url_for('welcome'))
-
-  if form and form.errors:
-    cache.bump_auth_attempt()
-
-  title = 'Εγγραφή' if config.CONFIG_DB.has_email_authentication else 'Είσοδος'
-  return flask.render_template(
-    'auth/auth.html',
-    title=title,
-    html_class='auth',
-    next_url=next_url,
-    form=form,
-    form_type='signup' if config.CONFIG_DB.has_email_authentication else '',
     **urls_for_oauth(next_url)
   )
 
@@ -407,11 +314,6 @@ def signin_oauth(oauth_app, scheme=None):
     return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
 
 
-def form_with_recaptcha(form):
-  should_have_recaptcha = cache.get_auth_attempt() >= config.RECAPTCHA_LIMIT
-  if not (should_have_recaptcha and config.CONFIG_DB.has_recaptcha):
-    del form.recaptcha
-  return form
 
 
 ###############################################################################
@@ -488,20 +390,3 @@ def signin_user_db(user_db):
     return flask.redirect(util.get_next_url(auth_params['next']))
   flask.flash('Sorry, but you could not sign in.', category='danger')
   return flask.redirect(flask.url_for('signin'))
-
-
-def get_user_db_from_email(email, password):
-  user_dbs, cursors = model.User.get_dbs(email=email, active=True, limit=2)
-  if not user_dbs:
-    return None
-  if len(user_dbs) > 1:
-    flask.flash('''We are sorry but it looks like there is a conflict with
-        your account. Our support team has been informed and we will get
-        back to you as soon as possible.''', category='danger')
-    task.email_conflict_notification(email)
-    return False
-
-  user_db = user_dbs[0]
-  if user_db.password_hash == util.password_hash(user_db, password):
-    return user_db
-  return None

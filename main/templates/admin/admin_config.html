@@ -8,16 +8,16 @@
       <div class="col-md-6">
         <section class="admin-card">
           <header><h2><span class="bi bi-fw bi-graph-up"></span> Elo &amp; ranking</h2></header>
-          <div class="row">
-            <div class="col-xs-6">{{forms.number_field(form.k)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.elo)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.days)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.edit_days)}}</div>
+          <div class="row admin-config-elo">
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.k)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.elo)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.days)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.edit_days)}}</div>
           </div>
           <p class="help-block">
-            Changing K or the starting Elo only affects new calculations. Run the Elo recalibration from the
-            <a href="{{url_for('admin')}}">admin page</a> to apply it to every match.
-            Set the edit window to 0 so that only admins can fix matches.
+            K and starting Elo apply to new matches; recalibrate to redo them all.
+            Active days: no match for that long and a player goes inactive.
+            Edit days: how long players can fix a match (0 = admins only).
           </p>
           <div class="admin-action">
             <div class="what">
@@ -32,7 +32,7 @@
                 <span class="admin-pill">Not run yet</span>
               # endif
             </div>
-            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Admin &gt; Elo &amp; ranking</a>
+            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Recalibrate</a>
           </div>
         </section>
 
@@ -44,7 +44,6 @@
           {{forms.text_field(form.brand_name)}}
           {{forms.select_field(form.main_club)}}
           {{forms.date_field(form.founded)}}
-          {{forms.email_field(form.feedback_email)}}
         </section>
 
         <section class="admin-card admin-logo" id="logo">
@@ -83,30 +82,27 @@
 
       <div class="col-md-6">
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-person-plus"></span> Sign-up &amp; email</h2></header>
+          <header>
+            <h2><span class="bi bi-fw bi-envelope"></span> Sign-up &amp; email</h2>
+            <a href="{{url_for('admin_emails')}}"><span class="bi bi-envelope-paper"></span> Preview emails</a>
+          </header>
+          {{forms.email_field(form.feedback_email)}}
           {{forms.checkbox_field(form.notify_on_new_user)}}
           {{forms.checkbox_field(form.verify_email)}}
           {{forms.checkbox_field(form.check_unique_email)}}
-          {{forms.checkbox_field(form.email_authentication)}}
-          {{forms.checkbox_field(form.anonymous_recaptcha)}}
-          <p class="help-block">
-            Emails come from <code>{{mail_sender}}</code> through the App Engine Mail API, and nothing is sent
-            while the feedback email is empty. Admin emails (feedback, new users) go to the feedback email.
-          </p>
-          <a class="btn btn-default btn-sm" href="{{url_for('admin_emails')}}"><span class="bi bi-fw bi-envelope-paper"></span> Preview every email</a>
+          <p class="help-block">Every email is sent from <code>{{mail_sender}}</code>.</p>
           # if config_db.feedback_email
             <button type="submit" class="btn btn-default btn-sm" formaction="{{url_for('admin_mail_test')}}" formnovalidate>
-              <span class="bi bi-fw bi-envelope"></span> Send a test email to {{config_db.feedback_email}}
+              <span class="bi bi-fw bi-send"></span> Send a test email
             </button>
           # endif
         </section>
 
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-shield-fill"></span> Security, analytics &amp; reCAPTCHA</h2></header>
+          <header><h2><span class="bi bi-fw bi-shield-fill"></span> Security &amp; analytics</h2></header>
           <div class="panel-group">
             # include 'admin/bit/security.html'
             # include 'admin/bit/google_analytics_tracking_id.html'
-            # include 'admin/bit/recaptcha.html'
           </div>
         </section>
       </div>

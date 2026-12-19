@@ -586,8 +586,6 @@ EN = {
   'Επιβεβαιωμένο': 'Verified',
   'Χωρίς επιβεβαίωση': 'Not verified',
   'Δεν έχεις βάλει email': 'No email yet',
-  'Αλλαγή κωδικού': 'Change password',
-  'Ορισμός κωδικού': 'Set password',
   'Πώς σε βλέπουν': 'How others see you',
   'Επικοινωνία': 'Contact',
   'Η σελίδα σου': 'Your page',
@@ -738,8 +736,6 @@ EN = {
   'Είσαι ήδη μέσα': "You're already in",
   'Έχεις συνδεθεί ως {name}. Για να μπεις με άλλο λογαριασμό, αποσυνδέσου πρώτα.': "You're signed in as {name}. To use another account, sign out first.",
   'Στην αρχική': 'Go home',
-  'Νέος λογαριασμός': 'New account',
-  'Ξέχασες τον κωδικό;': 'Forgot password?',
   'Έχεις ήδη λογαριασμό;': 'Already have an account?',
   'Εγγραφή': 'Sign up',
   # Player page of someone with no matches yet

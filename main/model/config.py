@@ -20,23 +20,19 @@ class Config(model.Base, model.ConfigAuth):
   # Old raw-HTML announcement; moved to an Announcement once (control/announcement.py).
   announcement_html = ndb.TextProperty(default='', verbose_name='Announcement HTML')
   announcement_type = ndb.StringProperty(default='info', choices=['info', 'warning', 'success', 'danger'])
-  anonymous_recaptcha = ndb.BooleanProperty(default=False, verbose_name='Use reCAPTCHA in forms for unauthorized users')
   brand_name = ndb.StringProperty(default=config.APPLICATION_ID)
-  check_unique_email = ndb.BooleanProperty(default=True, verbose_name='Check for uniqueness of the verified emails')
-  email_authentication = ndb.BooleanProperty(default=False, verbose_name='Email authentication for sign in/sign up')
-  feedback_email = ndb.StringProperty(default='')
+  check_unique_email = ndb.BooleanProperty(default=True, verbose_name='One account per confirmed email')
+  feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Random on the first run, so every install has its own and none is in git.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
-  notify_on_new_user = ndb.BooleanProperty(default=True, verbose_name='Send an email notification when a user signs up')
-  recaptcha_private_key = ndb.StringProperty(default='', verbose_name='Private Key')
-  recaptcha_public_key = ndb.StringProperty(default='', verbose_name='Public Key')
+  notify_on_new_user = ndb.BooleanProperty(default=True, verbose_name='Email the admins when someone joins')
   salt = ndb.StringProperty(default=util.uuid())
   trusted_hosts = ndb.StringProperty(repeated=True, verbose_name='Trusted Hosts')
-  verify_email = ndb.BooleanProperty(default=True, verbose_name='Verify user emails')
-  k = ndb.IntegerProperty(default=30, verbose_name='Constant K for Elo rating')
-  elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo rating')
-  days = ndb.IntegerProperty(default=60, verbose_name='Days active')
-  edit_days = ndb.IntegerProperty(default=3, verbose_name='Days players can fix their matches')
+  verify_email = ndb.BooleanProperty(default=True, verbose_name='Ask members to confirm their email')
+  k = ndb.IntegerProperty(default=30, verbose_name='K factor')
+  elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo')
+  days = ndb.IntegerProperty(default=60, verbose_name='Active days')
+  edit_days = ndb.IntegerProperty(default=3, verbose_name='Edit days')
   # One-time Elo recalibration (Admin > Actions)
   elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
@@ -74,18 +70,6 @@ class Config(model.Base, model.ConfigAuth):
     founded = self.founded or FOUNDED
     return today.year - founded.year - ((today.month, today.day) < (founded.month, founded.day))
 
-  @property
-  def has_anonymous_recaptcha(self):
-    return bool(self.anonymous_recaptcha and self.has_recaptcha)
-
-  @property
-  def has_email_authentication(self):
-    return bool(self.email_authentication and self.feedback_email and self.verify_email)
-
-  @property
-  def has_recaptcha(self):
-    return bool(self.recaptcha_private_key and self.recaptcha_public_key)
-
   # A single Config entity with the id 'master', as in every gae-init app.
   @classmethod
   def get_master_db(cls):
@@ -95,15 +79,11 @@ class Config(model.Base, model.ConfigAuth):
     'analytics_id': fields.String,
     'announcement_html': fields.String,
     'announcement_type': fields.String,
-    'anonymous_recaptcha': fields.Boolean,
     'brand_name': fields.String,
     'check_unique_email': fields.Boolean,
-    'email_authentication': fields.Boolean,
     'feedback_email': fields.String,
     'flask_secret_key': fields.String,
     'notify_on_new_user': fields.Boolean,
-    'recaptcha_private_key': fields.String,
-    'recaptcha_public_key': fields.String,
     'salt': fields.String,
     'trusted_hosts': fields.List(fields.String),
     'verify_email': fields.Boolean,

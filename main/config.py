@@ -36,27 +36,20 @@ USER_AGENT = '%s/%s' % (APPLICATION_ID, CURRENT_VERSION_ID)
 CONFIG_DB_LOADED = False
 CONFIG_DB = None
 SECRET_KEY = None
-RECAPTCHA_PUBLIC_KEY = ''
-RECAPTCHA_PRIVATE_KEY = ''
 TRUSTED_HOSTS = []
 
 
 def load_config_db(config_db=None):
-  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY, RECAPTCHA_PUBLIC_KEY
-  global RECAPTCHA_PRIVATE_KEY, TRUSTED_HOSTS
+  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY, TRUSTED_HOSTS
   import model
 
   CONFIG_DB = config_db or model.Config.get_master_db()
   SECRET_KEY = CONFIG_DB.flask_secret_key.encode('ascii')
-  RECAPTCHA_PUBLIC_KEY = CONFIG_DB.recaptcha_public_key
-  RECAPTCHA_PRIVATE_KEY = CONFIG_DB.recaptcha_private_key
   TRUSTED_HOSTS = CONFIG_DB.trusted_hosts
   CONFIG_DB_LOADED = True
 
 
 DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
-RECAPTCHA_LIMIT = 8  # Failed sign-ins from one IP (memcache) before reCAPTCHA shows.
-SIGNIN_RETRY_LIMIT = 4  # Retries of the memcache compare-and-set counter.
 TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.
 # A rank at or above this means off the ranking (inactive for too long);
 # MAX_PLAYERS ** 2 means no Elo yet, so they sort last (task.calculate_rank).

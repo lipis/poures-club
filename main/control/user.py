@@ -5,13 +5,11 @@ import datetime
 
 from google.appengine.ext import ndb
 import flask
-import flask_login
 import flask_wtf
 import wtforms
 
 import auth
 import chess_club
-import cache
 import clubs
 import countries
 import config
@@ -281,138 +279,6 @@ def email_verify_send():
   else:
     task.verify_email_notification(user_db)
   return flask.redirect(flask.url_for('welcome'))
-
-
-###############################################################################
-# User Forgot
-###############################################################################
-class UserForgotForm(flask_wtf.FlaskForm):
-  email = wtforms.StringField(
-    'Email',
-    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
-    filters=[util.email_filter],
-  )
-  recaptcha = flask_wtf.RecaptchaField()
-
-
-@app.route('/user/forgot/', methods=['GET', 'POST'])
-def user_forgot(token=None):
-  if not config.CONFIG_DB.has_email_authentication:
-    flask.abort(418)
-
-  form = auth.form_with_recaptcha(UserForgotForm(obj=auth.current_user_db()))
-  if form.validate_on_submit():
-    cache.bump_auth_attempt()
-    email = form.email.data
-    user_dbs, cursors = util.get_dbs(
-      model.User.query(), email=email, active=True, limit=2,
-    )
-    count = len(user_dbs)
-    if count == 1:
-      task.reset_password_notification(user_dbs[0])
-      return flask.redirect(flask.url_for('welcome'))
-    elif count == 0:
-      form.email.errors.append('This email was not found')
-    elif count == 2:
-      task.email_conflict_notification(email)
-      form.email.errors.append(
-        '''We are sorry but it looks like there is a conflict with your
-        account. Our support team is already informed and we will get back to
-        you as soon as possible.'''
-      )
-
-  if form.errors:
-    cache.bump_auth_attempt()
-
-  return flask.render_template(
-    'user/user_forgot.html',
-    title='Forgot Password?',
-    html_class='user-forgot',
-    form=form,
-  )
-
-
-###############################################################################
-# User Reset
-###############################################################################
-class UserResetForm(flask_wtf.FlaskForm):
-  new_password = wtforms.StringField(
-    'New Password',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)],
-  )
-
-
-@app.route('/user/reset/<token>/', methods=['GET', 'POST'])
-@app.route('/user/reset/')
-def user_reset(token=None):
-  user_db = model.User.get_by('token', token)
-  if not user_db:
-    flask.flash('That link is either invalid or expired.', category='danger')
-    return flask.redirect(flask.url_for('welcome'))
-
-  if auth.is_logged_in():
-    flask_login.logout_user()
-    return flask.redirect(flask.request.path)
-
-  form = UserResetForm()
-  if form.validate_on_submit():
-    user_db.password_hash = util.password_hash(user_db, form.new_password.data)
-    user_db.token = util.uuid()
-    user_db.verified = True
-    user_db.put()
-    flask.flash('Your password was changed successfully.', category='success')
-    return auth.signin_user_db(user_db)
-
-  return flask.render_template(
-    'user/user_reset.html',
-    title='Reset Password',
-    html_class='user-reset',
-    form=form,
-    user_db=user_db,
-  )
-
-
-###############################################################################
-# User Activate
-###############################################################################
-class UserActivateForm(flask_wtf.FlaskForm):
-  name = wtforms.StringField(
-    model.User.name._verbose_name,
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-  )
-  password = wtforms.StringField(
-    'Password',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)],
-  )
-
-
-@app.route('/user/activate/<token>/', methods=['GET', 'POST'])
-def user_activate(token):
-  if auth.is_logged_in():
-    flask_login.logout_user()
-    return flask.redirect(flask.request.path)
-
-  user_db = model.User.get_by('token', token)
-  if not user_db:
-    flask.flash('That link is either invalid or expired.', category='danger')
-    return flask.redirect(flask.url_for('welcome'))
-
-  form = UserActivateForm(obj=user_db)
-  if form.validate_on_submit():
-    form.populate_obj(user_db)
-    user_db.password_hash = util.password_hash(user_db, form.password.data)
-    user_db.token = util.uuid()
-    user_db.verified = True
-    user_db.put()
-    return auth.signin_user_db(user_db)
-
-  return flask.render_template(
-    'user/user_activate.html',
-    title='Activate Account',
-    html_class='user-activate',
-    user_db=user_db,
-    form=form,
-  )
 
 
 ###############################################################################

@@ -1,6 +1,6 @@
 # coding: utf-8
 """Emails only the admins get (Config.feedback_email): feedback, new member,
-email conflict, birthdays and the test email. Nerdy but modern: a clean card
+birthdays and the test email. Nerdy but modern: a clean card
 with key/value facts in monospace, the payload in a dark code block and
 deep links into Admin. Always in English, like the admin pages."""
 
@@ -129,14 +129,6 @@ def signup(user_db, extra_fields=None):
   ]
   return render('signup', '%s joined' % user_db.name, fields, links=links,
                 note='Not on the ranking yet: tick "player" (or Make player on the dashboard) when they want to play.')
-
-
-def conflict(email, extra_fields=None):
-  fields = [('event', 'conflict#%s' % event_id())] + now_fields() + [('email', email)]
-  fields += (extra_fields if extra_fields is not None else request_fields()) + app_fields()
-  return render('conflict', '2+ accounts share %s' % email, fields,
-                links=[('admin/users?email=%s' % email, link('user_list', email=email))],
-                note='More than one verified account has this email. Merge them in Admin > Users.')
 
 
 def birthdays(found):

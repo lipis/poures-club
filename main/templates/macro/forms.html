@@ -50,29 +50,6 @@
 # endmacro
 
 
-# macro password_field(field)
-  {{input_field(field, type='password', **kwargs)}}
-# endmacro
-
-
-# macro password_visible_field(field, size='')
-  <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(_(field.label.text), class='control-label')}}
-    {{field_optional(field)}}
-    <div class="input-group {{'input-group-%s' % size if size}}">
-      {{field(class='form-control', type='password', autocomplete='off', **kwargs)}}
-      <span class="input-group-btn">
-        <button class="btn btn-default btn-password-show" type="button" data-target="#{{field.name}}" data-toggle="button" title="Show/Hide Password" tabindex="-1">
-          <span class="bi bi-eye"></span>
-        </button>
-      </span>
-    </div>
-    {{field_errors(field)}}
-    {{field_description(field)}}
-  </div>
-# endmacro
-
-
 # macro number_field(field)
   {{input_field(field, type='number', **kwargs)}}
 # endmacro
@@ -153,20 +130,6 @@
 
 # macro radio_field(field)
   {{list_input_field(field, 'radio')}}
-# endmacro
-
-
-# macro recaptcha_field(field)
-  # if field
-    <div class="form-group recaptcha {{'has-error' if field.errors}}">
-      {{field.widget.server}}
-      {{field.widget.script_url}}
-      {{field.widget.frame_url}}
-      {{field}}
-      {{field_errors(field)}}
-      {{field_description(field)}}
-    </div>
-  # endif
 # endmacro
 
 

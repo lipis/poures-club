@@ -9,7 +9,6 @@ window.LOG = function () {
 window.initCommon = () => {
   initLoadingButton();
   initConfirmButton();
-  initPasswordShowButton();
   initTime();
   initAnnouncement();
   initRowLink();
@@ -24,17 +23,6 @@ window.initConfirmButton = () =>
   $('body').on('click', '.btn-confirm', function () {
     if (!confirm($(this).data('message') || 'Are you sure?')) {
       event.preventDefault();
-    }
-  });
-
-window.initPasswordShowButton = () =>
-  $('body').on('click', '.btn-password-show', function () {
-    const $target = $($(this).data('target'));
-    $target.focus();
-    if ($(this).hasClass('active')) {
-      $target.attr('type', 'password');
-    } else {
-      $target.attr('type', 'text');
     }
   });
 

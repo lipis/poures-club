@@ -9,7 +9,6 @@ import wtforms
 import auth
 import chess_club
 import clubs
-import config
 import countries
 import i18n
 import model
@@ -155,57 +154,6 @@ def profile_update():
   if flask.request.method == 'POST':
     return profile()
   return flask.redirect(flask.url_for('profile'))
-
-
-###############################################################################
-# Profile Password
-###############################################################################
-class ProfilePasswordForm(flask_wtf.FlaskForm):
-  old_password = wtforms.StringField(
-    'Old Password', [wtforms.validators.DataRequired()],
-  )
-  new_password = wtforms.StringField(
-    'New Password',
-    [wtforms.validators.DataRequired(), wtforms.validators.Length(min=6)]
-  )
-
-
-@app.route('/profile/password/', methods=['GET', 'POST'])
-@auth.login_required
-def profile_password():
-  if not config.CONFIG_DB.has_email_authentication:
-    flask.abort(418)
-  user_db = auth.current_user_db()
-  form = ProfilePasswordForm(obj=user_db)
-
-  if not user_db.password_hash:
-    del form.old_password
-
-  if form.validate_on_submit():
-    errors = False
-    old_password = form.old_password.data if form.old_password else None
-    new_password = form.new_password.data
-    if new_password or old_password:
-      if user_db.password_hash:
-        if util.password_hash(user_db, old_password) != user_db.password_hash:
-          form.old_password.errors.append('Invalid current password')
-          errors = True
-
-      if not (form.errors or errors):
-        user_db.password_hash = util.password_hash(user_db, new_password)
-        flask.flash('Your password has been changed.', category='success')
-
-    if not (form.errors or errors):
-      user_db.put()
-      return flask.redirect(flask.url_for('profile'))
-
-  return flask.render_template(
-    'profile/profile_password.html',
-    title='Κωδικός πρόσβασης',
-    html_class='profile-password',
-    form=form,
-    user_db=user_db,
-  )
 
 
 ###############################################################################

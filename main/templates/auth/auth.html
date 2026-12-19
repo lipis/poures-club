@@ -7,18 +7,9 @@
       <div class="auth-card">
         <div class="auth-head">
           <img class="auth-logo" src="{{logo_url()}}" alt="">
-          <h1>{{_('Είσοδος') if form_type != 'signup' else _('Νέος λογαριασμός')}}</h1>
+          <h1>{{_('Είσοδος')}}</h1>
           <p>{{_('Μπες για να καταγράφεις αγώνες και να βλέπεις το Elo σου.')}}</p>
         </div>
-
-        # if config.CONFIG_DB.has_email_authentication
-          # if form_type == 'signin'
-            # include 'auth/signin_form.html'
-          # else
-            # include 'auth/signup_form.html'
-          # endif
-          <div class="auth-or"><span>{{_('ή')}}</span></div>
-        # endif
 
         <div class="auth-providers">
           {{utils.signin_button('Google', 'google', gae_signin_url)}}
