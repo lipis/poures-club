@@ -1,0 +1,59 @@
+# extends 'admin/admin_base.html'
+
+# block admin_header
+  <p class="text-muted">
+    The Poures players on chess.com who aren't in the chess club here yet. Type the emails you have and send:
+    each one gets their own invite to sign in, tick Chess and add their chess.com username.
+    Emails are only used for this send and are never saved.
+  </p>
+# endblock
+
+# block admin_content
+  # if not mail_on
+    <div class="alert alert-warning">
+      Emails are off. Set the feedback email in <a href="{{url_for('admin_config')}}">Config</a> to send.
+    </div>
+  # endif
+  # if rows
+    <form method="POST" action="{{url_for('admin_invite_chess')}}" novalidate class="admin-invite-form">
+      {{form.csrf_token}}
+      <section class="admin-card">
+        # for row in rows
+          # set key = row.handle.lower()
+          <div class="admin-invite-row {{'has-error' if row.handle in errors}}">
+            <div class="admin-invite-who">
+              <strong>{{_(row.name)}}</strong>
+              <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener" class="text-muted">{{row.handle}}</a>
+              <small class="text-muted">
+                # if row.stats.games
+                  {{row.stats.games}} games since {{row.stats.first.year}}
+                # else
+                  no games yet
+                # endif
+              </small>
+            </div>
+            <input type="email" class="form-control" name="email-{{key}}" value="{{values.get('email-' + key, '')}}"
+                   placeholder="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Email for {{row.handle}}">
+            <select class="form-control admin-invite-lang" name="lang-{{key}}" aria-label="Language for {{row.handle}}">
+              # for code, label in [('el', 'Ελληνικά'), ('en', 'English')]
+                <option value="{{code}}" {{'selected' if values.get('lang-' + key, 'el') == code}}>{{label}}</option>
+              # endfor
+            </select>
+          </div>
+        # endfor
+        <div class="admin-invite-actions">
+          <button type="submit" class="btn btn-primary" {{'disabled' if not mail_on}}><span class="bi bi-send"></span> Send invites</button>
+          <a class="btn btn-default" href="{{url_for('admin_emails')}}#mail-chess-invite"><span class="bi bi-envelope-paper"></span> Preview</a>
+        </div>
+        <p class="help-block">
+          Rows left empty are skipped. If an email belongs to a member already, they get it in their own language
+          with a link straight to their profile.
+        </p>
+      </section>
+    </form>
+  # else
+    <section class="admin-card">
+      <p class="text-muted">Everyone on the chess.com list is in the chess club already. Checkmate.</p>
+    </section>
+  # endif
+# endblock

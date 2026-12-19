@@ -865,6 +865,18 @@ EN = {
   'Στείλε μου το link': 'Send me the link',
   'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
   'Πρόσθεσε email': 'Add email',
+  # Chess invite email (Admin > Invite chess players)
+  'Οι παρτίδες μας στο chess.com, σε έναν πίνακα.': 'Our games on chess.com, in one table.',
+  '{name}, έλα στο σκάκι του {brand}': '{name}, join the chess club at {brand}',
+  'Έχεις {games} παρτίδες με την παρέα στο chess.com από το {year}. Τώρα είναι όλες στο {brand}: ποιος κερδίζει ποιον, το Elo της παρέας και κουμπί για πρόκληση.': 'You have {games} games with the crew on chess.com since {year}. They are all on {brand} now: who beats whom, the club Elo and a button to challenge.',
+  'Οι παρτίδες της παρέας στο chess.com είναι τώρα στο {brand}: ποιος κερδίζει ποιον, το Elo της παρέας και κουμπί για πρόκληση.': 'The crew\'s games on chess.com are on {brand} now: who beats whom, the club Elo and a button to challenge.',
+  'Μπες στο {brand}.': 'Sign in to {brand}.',
+  'Μπες στο {brand}': 'Sign in to {brand}',
+  'Στο προφίλ σου τσέκαρε το Σκάκι.': 'On your profile, tick Chess.',
+  'Γράψε το όνομά σου στο chess.com: {handle}': 'Add your chess.com username: {handle}',
+  'Στο προφίλ μου': 'Go to my profile',
+  'Δες τον πίνακα του σκακιού': 'See the chess table',
+  'Το τένις μένει το κυρίως πιάτο της παρέας. Μια παρτίδα όμως δεν χαλάει κανέναν.': 'Tennis stays the main course of the club. But a game of chess never hurt anyone.',
 }
 
 

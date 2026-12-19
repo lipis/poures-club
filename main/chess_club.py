@@ -106,6 +106,37 @@ def handles(members=()):
   return result
 
 
+def invitees(members=()):
+  """[(handle, name)] of PLAYERS who aren't in the chess club on the site yet:
+  no chess club member has put their username on a profile."""
+  return [(handle, name) for handle, name, member in handles(members) if name and not member]
+
+
+def player_stats(games, handle, names=None):
+  """{'games', 'first'} of one player's finished games against the others in
+  names (PLAYERS by default): how many and the day of the first one."""
+  me = handle.lower()
+  names = set(names or [username.lower() for username, _ in PLAYERS])
+  count, first = 0, None
+  for game in games:
+    white, black = game.get('White', '').lower(), game.get('Black', '').lower()
+    if me not in (white, black) or white == black or not ({white, black} - {me}) <= names:
+      continue
+    if game.get('Result') not in ('1-0', '0-1', '1/2-1/2'):
+      continue
+    count += 1
+    day = game_date(game)
+    if day and (not first or day < first):
+      first = day
+  return {'games': count, 'first': first}
+
+
+def stats_for(handle):
+  """player_stats() of the repo PGN."""
+  load()
+  return player_stats(_games, handle)
+
+
 def usernames(members=()):
   """Lower-case chess.com usernames to download games for."""
   return sorted(set(handle.lower() for handle, _, _ in handles(members)))
