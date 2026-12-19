@@ -98,18 +98,6 @@ def _previews(viewer_db):
   finally:
     me.token = token
 
-  # Invite to the chess club (Admin > Invite chess players), in the language shown.
-  import chess_club
-  import i18n
-  import importlib
-  history = importlib.import_module('control.history')
-  handle, name = (chess_club.invitees(history.chess_members()) or chess_club.PLAYERS)[0]
-  guest_db = model.User(name=handle, nickname='', email='their.email@example.com',
-                        lang=club_mail._preview_lang or i18n.DEFAULT)
-  out.append(_club('chess-invite', 'Chess invite', 'When an admin sends invites from Admin > Invite chess players',
-                   guest_db, club_mail.chess_invite_email(guest_db, handle, name),
-                   note='To %s, the first on the chess.com list not in the chess club yet.' % handle))
-
   # Plain-text emails to the admins (Config.feedback_email).
   out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form',
                     'Τα γήπεδα στο Σέιχ Σου είναι...',
