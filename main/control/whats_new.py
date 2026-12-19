@@ -35,7 +35,7 @@ def whats_new():
 
   # A player to try the share cards and head-to-head with: yourself and your
   # last opponent when signed in, else the top two of the ranking.
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   ranked = sorted([p for p in player_dbs if p.rank], key=lambda p: p.rank) or player_dbs
   me = auth.current_user_db() if auth.is_logged_in() else None
   me = me if me and me.key in {p.key for p in player_dbs} else None

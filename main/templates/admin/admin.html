@@ -25,7 +25,7 @@
   # endif
 
   <div class="admin-stats">
-    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', permissions='player', limit=-1), 'people')}}
+    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', clubs='tennis', limit=-1), 'people')}}
     {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
     {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'graph-up')}}
     # if stats.last_match
@@ -118,7 +118,7 @@
       # if wants_dbs
         <section class="admin-card admin-wants">
           <header>
-            <h2><span class="bi bi-hand-index-thumb"></span> Wants to play <span class="badge">{{wants_dbs|length}}</span></h2>
+            <h2><span class="bi bi-stars"></span> New members <span class="badge">{{wants_dbs|length}}</span></h2>
           </header>
           # for user_db in wants_dbs
             <div class="admin-action">
@@ -128,7 +128,7 @@
                 <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
               </div>
               <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
-                <button class="btn btn-primary btn-sm"><span class="bi bi-person-plus"></span> Make player</button>
+                <button class="btn btn-primary btn-sm"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> Add to Tennis</button>
               </form>
             </div>
           # endfor
@@ -283,7 +283,7 @@
     <section class="admin-group">
       <h3>People</h3>
       {{admin_link('Members', 'people', url_for('user_list', order='-modified'), '%d members' % stats.users)}}
-      {{admin_link('Players', 'person-check', url_for('user_list', permissions='player'), '%d on the ranking' % stats.players)}}
+      {{admin_link('Players', 'person-check', url_for('user_list', clubs='tennis'), '%d on the ranking' % stats.players)}}
       {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
     </section>
     <section class="admin-group">

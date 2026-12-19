@@ -32,7 +32,7 @@
         # set photo_box = '#admin-photo-box'
         # include 'bit/photo_form.html'
       # endif
-      # if user_db.has_permission('player') and user_db.rank and user_db.rank < config.MAX_PLAYERS
+      # if user_db.is_player and user_db.rank and user_db.rank < config.MAX_PLAYERS
         <div class="account-card-stats">
           <span><b>#{{user_db.rank}}</b> Rank</span>
           <span><b>{{user_db.elo|num}}</b> Elo</span>
@@ -139,7 +139,7 @@
           </label>
           <label class="account-switch user-edit-prospect">
             {{form.prospect()}}
-            <span><span class="bi bi-stars"></span> Prospect <small>New members start as one. Untick it, make them a player or a Founder and it goes.</small></span>
+            <span><span class="bi bi-stars"></span> Prospect <small>New members start as one. Untick it, add them to Tennis or make them a Founder and it goes.</small></span>
           </label>
           # set owned = form.owns.data or []
           <fieldset class="form-group user-edit-owns">
@@ -208,12 +208,11 @@
                 # for key, value in form.permissions.choices
                   <label class="club-pick">
                     <input type="checkbox" name="permissions" value="{{key}}" {{'checked' if form.permissions.data and key in form.permissions.data}}>
-                    <span><span class="bi bi-{{'trophy' if key == 'player' else 'shield-check'}}"></span> {{value}}</span>
+                    <span><span class="bi bi-shield-check"></span> {{value}}</span>
                   </label>
                 # endfor
               </div>
               {{forms.field_errors(form.permissions)}}
-              <p class="help-block">player puts them on the ranking. Taking it off keeps their matches and Elo.</p>
             </fieldset>
           # endif
         </fieldset>

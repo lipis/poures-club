@@ -16,10 +16,8 @@ import task
 
 
 def _players():
-  ranked = model.User.query(ndb.AND(
-    model.User.permissions == 'player', model.User.rank < config.MAX_PLAYERS,
-  )).order(model.User.rank).fetch(20)
-  return ranked or model.User.query(model.User.permissions == 'player').fetch(20)
+  ranked = model.User.ranked(20)
+  return ranked or model.User.players()[:20]
 
 
 def _club(key, title, when, to_db, rendered, note=''):
@@ -50,7 +48,7 @@ def previews(viewer_db, lang):
 
 def _previews(viewer_db):
   players = _players()
-  me = viewer_db if 'player' in viewer_db.permissions else (players[0] if players else viewer_db)
+  me = viewer_db if viewer_db.is_player else (players[0] if players else viewer_db)
   other = next((p for p in players if p.key != me.key), me)
   out = []
 

@@ -40,7 +40,7 @@ def chart_players():
   """Every player with Elo history, with a fixed colour slot (1-8) for the
   active ones, in the order they joined, and 0 (gray) for inactive ones."""
   history = elo_history()
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   # Colours follow the player, not the rank: active players get the palette
   # slots in the order they joined the club.
   player_dbs.sort(key=lambda player_db: player_db.created)

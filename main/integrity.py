@@ -22,7 +22,7 @@ def check():
   config_db = model.Config.get_master_db()
   match_dbs = model.Match.query().order(model.Match.date).fetch()
   day_dbs = model.Day.query().fetch()
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
 
   user_keys = set()
   for match_db in match_dbs:
@@ -83,7 +83,7 @@ def check():
     for key in (match_db.player1_key, match_db.player2_key):
       if key not in users:
         problems.append('deleted player')
-      elif not users[key].has_permission('player'):
+      elif not users[key].is_player:
         problems.append('%s is not a player' % users[key].name)
     if problems:
       odd_rows.append(dict(
