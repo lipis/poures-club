@@ -1701,6 +1701,92 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Challenge.query().count(), 0)
 
 
+  # Announcements -------------------------------------------------------------
+  def announcement_form(self, **kwargs):
+    data = {'text_el': 'Τουρνουά το **Σάββατο**', 'text_en': 'Tournament on **Saturday**',
+            'style': 'event', 'audience': 'all', 'place': 'all', 'starts': '', 'ends': '',
+            'dismissible': 'y', 'active': 'y'}
+    data.update(kwargs)
+    return data
+
+  def test_announcement_admin_and_banner(self):
+    self.login(self.bob)
+    self.assertNotEqual(self.client.get('/admin/announcement/').status_code, 200)
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/announcement/').status_code, 200)
+    # Preview shows it and saves nothing.
+    page = self.client.post('/admin/announcement/create/', data=self.announcement_form(preview='1')).get_data(as_text=True)
+    self.assertIn('<strong>Σάββατο</strong>', page)
+    self.assertIn('<strong>Saturday</strong>', page)
+    self.assertEqual(self.model.Announcement.query().count(), 0)
+    response = self.client.post('/admin/announcement/create/', data=self.announcement_form())
+    self.assertEqual(response.status_code, 302)
+    announcement_db = self.model.Announcement.query().get()
+    self.assertEqual(announcement_db.style, 'event')
+    self.assertIn('Σάββατο', self.client.get('/admin/').get_data(as_text=True))
+    # Greek by default, English when picked; never on admin pages.
+    self.login(self.alice)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('announce-event', page)
+    self.assertIn('<strong>Σάββατο</strong>', page)
+    self.assertIn('data-seen="%s"' % announcement_db.seen_key, page)
+    self.client.get('/lang/en/')
+    self.assertIn('<strong>Saturday</strong>', self.client.get('/').get_data(as_text=True))
+    self.login(self.admin)
+    self.assertNotIn('announce-text', self.client.get('/admin/config/').get_data(as_text=True))
+    # Edit: home page only, players only, ends yesterday -> gone.
+    url = '/admin/announcement/%d/update/' % announcement_db.key.id()
+    self.client.post(url, data=self.announcement_form(ends=(date.today() - timedelta(days=1)).isoformat(),
+                                                      starts=(date.today() - timedelta(days=3)).isoformat()))
+    self.login(self.alice)
+    self.assertNotIn('announce-text', self.client.get('/').get_data(as_text=True))
+    # Ends before it starts: refused.
+    self.login(self.admin)
+    page = self.client.post(url, data=self.announcement_form(starts='2026-12-20', ends='2026-12-10')).get_data(as_text=True)
+    self.assertIn('on or after', page)
+    self.client.post('/admin/announcement/%d/delete/' % announcement_db.key.id())
+    self.assertEqual(self.model.Announcement.query().count(), 0)
+
+  def test_announcement_audience_and_place(self):
+    self.login(self.admin)
+    self.client.post('/admin/announcement/create/', data=self.announcement_form(
+      text_el='Μόνο για σκάκι', audience='club:chess', place='home'))
+    self.client.post('/admin/announcement/create/', data=self.announcement_form(
+      text_el='Γράψου κι εσύ', audience='visitors', dismissible=''))
+    self.login(self.alice)
+    self.assertNotIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
+    self.alice.clubs = ['chess']
+    self.alice.put()
+    import control.announcement
+    control.announcement.clear_cache()
+    self.assertIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn('Μόνο για σκάκι', self.client.get('/rules/').get_data(as_text=True))
+    self.assertNotIn('Γράψου κι εσύ', self.client.get('/').get_data(as_text=True))
+    self.client.get('/signout/')
+    with self.client.session_transaction() as session:
+      session.clear()
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Γράψου κι εσύ', page)
+    self.assertNotIn('Μόνο για σκάκι', page)
+    self.assertNotIn('announce-close', page)
+
+  def test_old_config_announcement_moves_over(self):
+    config_db = self.model.Config.get_master_db()
+    config_db.announcement_html = '<b>Νέα</b> γήπεδα: <a href="/courts/">δες</a>'
+    config_db.announcement_type = 'warning'
+    config_db.put()
+    self.config.CONFIG_DB.announcement_html = config_db.announcement_html
+    self.config.CONFIG_DB.announcement_type = 'warning'
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('<strong>Νέα</strong> γήπεδα: <a href="/courts/">δες</a>', page)
+    self.assertIn('announce-heads-up', page)
+    self.assertEqual(self.model.Config.get_master_db().announcement_html, '')
+    import control.announcement
+    control.announcement.clear_cache()
+    self.client.get('/')
+    self.assertEqual(self.model.Announcement.query().count(), 1)
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

@@ -13,11 +13,20 @@
     </p>
   </div>
 
-  # if config_db.announcement_html
+  # if announcement_dbs
+    # set live = announcement_dbs|selectattr('status_today', 'equalto', 'live')|list
     <div class="admin-announcement">
       <span class="bi bi-megaphone"></span>
-      <span>Announcement is live ({{config_db.announcement_type}}): <em>{{config_db.announcement_html|striptags|truncate(80)}}</em></span>
-      <a href="{{url_for('admin_config')}}">Edit</a>
+      <span>
+        <strong>{{live|count}} live</strong>
+        # if announcement_dbs|count > live|count
+          &middot; {{announcement_dbs|count - live|count}} scheduled
+        # endif
+        # if live
+          &middot; <em>{{plain(live[0].text_el)|truncate(70)}}</em>
+        # endif
+      </span>
+      <a href="{{url_for('admin_announcement_list')}}">Announcements</a>
     </div>
   # endif
 
@@ -247,7 +256,8 @@
 
   <h2 class="admin-section">Manage</h2>
   <div class="admin-links">
-    {{admin_link('App config', 'gear', url_for('admin_config'), 'Elo, edit window, announcement')}}
+    {{admin_link('App config', 'gear', url_for('admin_config'), 'Elo, edit window, club')}}
+    {{admin_link('Announcements', 'megaphone', url_for('admin_announcement_list'), '%d running' % announcement_dbs|count if announcement_dbs else 'Banners on top of the site')}}
     {{admin_link('Auth config', 'lock', url_for('admin_auth'), 'Google sign-in and others')}}
     {{admin_link('Users', 'people', url_for('user_list', order='-modified', active=True), '%d users' % stats.users)}}
     {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}

@@ -12,6 +12,7 @@ import util
 
 class Config(model.Base, model.ConfigAuth):
   analytics_id = ndb.StringProperty(default='', verbose_name='Tracking ID')
+  # Old raw-HTML announcement; moved to an Announcement once (control/announcement.py).
   announcement_html = ndb.TextProperty(default='', verbose_name='Announcement HTML')
   announcement_type = ndb.StringProperty(default='info', choices=['info', 'warning', 'success', 'danger'])
   anonymous_recaptcha = ndb.BooleanProperty(default=False, verbose_name='Use reCAPTCHA in forms for unauthorized users')

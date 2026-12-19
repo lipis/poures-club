@@ -9,6 +9,7 @@ import flask
 import flask_wtf
 import wtforms
 
+import announce
 import auth
 import clubs
 import config
@@ -20,6 +21,7 @@ import util
 import task
 
 from main import app
+from . import announcement as announcement_control
 
 
 ###############################################################################
@@ -97,6 +99,8 @@ def admin():
     wants_dbs=wants_dbs,
     unverified_dbs=unverified_dbs,
     birthday_dbs=birthday_dbs,
+    announcement_dbs=announcement_control.running(),
+    plain=announce.plain,
   )
 
 
@@ -133,8 +137,6 @@ def admin_check():
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):
   analytics_id = wtforms.StringField(model.Config.analytics_id._verbose_name, filters=[util.strip_filter])
-  announcement_html = wtforms.TextAreaField(model.Config.announcement_html._verbose_name, filters=[util.strip_filter])
-  announcement_type = wtforms.SelectField(model.Config.announcement_type._verbose_name, choices=[(t, t.title()) for t in model.Config.announcement_type._choices])
   anonymous_recaptcha = wtforms.BooleanField(model.Config.anonymous_recaptcha._verbose_name)
   brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)

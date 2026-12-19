@@ -61,21 +61,29 @@ window.initTime = () => {
 };
 
 window.initAnnouncement = () => {
-  $('.alert-announcement button.close').click(() =>
-    typeof sessionStorage !== 'undefined' && sessionStorage !== null
-      ? sessionStorage.setItem(
-          'closedAnnouncement',
-          $('.alert-announcement').html(),
-        )
-      : void 0,
-  );
-  if (
-    (typeof sessionStorage !== 'undefined' && sessionStorage !== null
-      ? sessionStorage.getItem('closedAnnouncement')
-      : void 0) !== $('.alert-announcement').html()
-  ) {
-    $('.alert-announcement').show();
+  // Closed banners stay closed on this device until they're edited.
+  const KEY = 'poures-announcements-closed';
+  let closed = [];
+  try {
+    closed = JSON.parse(localStorage.getItem(KEY) || '[]');
+  } catch (e) {
+    closed = [];
   }
+  $('.announce-dismissible').each(function () {
+    if (closed.indexOf($(this).attr('data-seen')) < 0) {
+      $(this).addClass('in');
+    }
+  });
+  $('.announce-close').click(function () {
+    const $banner = $(this).closest('.announce');
+    $banner.removeClass('in');
+    closed = closed.concat([$banner.attr('data-seen')]).slice(-30);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(closed));
+    } catch (e) {
+      // Private mode: it's closed for this page only.
+    }
+  });
 };
 
 window.initRowLink = () => {
