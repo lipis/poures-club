@@ -168,7 +168,7 @@ def user_update(user_id=0):
       if was_player != is_player:
         task.task_calculate_rank()
       return flask.redirect(flask.url_for(
-        'user_list', order='-modified', active=user_db.active,
+        'user_list', order='-modified',
       ))
 
   return flask.render_template(

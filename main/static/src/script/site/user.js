@@ -29,6 +29,7 @@ const userSelectRow = ($element) => {
 
 const updateUserSelections = () => {
   const selected = $('input[name=user_db]:checked').length;
+  $('#ul-selected').text(selected);
   $('#user-actions').toggleClass('hidden', selected === 0);
   $('#user-merge').toggleClass('hidden', selected < 2);
   if (selected === 0) {
