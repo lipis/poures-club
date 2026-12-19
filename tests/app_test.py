@@ -1006,6 +1006,30 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#tennis"', public)
     self.assertIn('href="/history/#clubs"', public)
 
+  def test_agents_club(self):
+    page = self.client.get('/history/agents/').get_data(as_text=True)
+    self.assertIn('agents-page', page)
+    self.assertIn('Ξύπνα, Neo', page)
+    # No members yet: the card on History is faded, with no link.
+    self.assertNotIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    self.login(self.alice)
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    self.client.post('/profile/', data=dict(data, clubs=['agents'], weapon='  Claude Code '))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertIn('agents', alice.clubs)
+    self.assertEqual(alice.weapon, 'Claude Code')
+    page = self.client.get('/history/agents/').get_data(as_text=True)
+    self.assertIn('Claude Code', page)
+    self.assertIn('href="/alice/"', page)
+    self.assertIn('href="/history/agents/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    # Leaving the club drops the weapon too.
+    self.client.post('/profile/', data=dict(data, clubs=['poker'], weapon='Claude Code'))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertNotIn('agents', alice.clubs)
+    self.assertEqual(alice.weapon, '')
+    self.assertNotIn('Claude Code', self.client.get('/history/agents/').get_data(as_text=True))
+
   def test_private_birthday(self):
     from datetime import timedelta
     self.login(self.alice)

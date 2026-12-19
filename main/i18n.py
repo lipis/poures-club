@@ -909,6 +909,22 @@ EN = {
   'Στείλε μου το link': 'Send me the link',
   'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
   'Πρόσθεσε email': 'Add email',
+  # Agents club (/history/agents/)
+  'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': 'Claude or your own weapon. If you pay, you\'re in.',
+  'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.':
+    'The Poures agents club: Claude or your own weapon. If you pay, you\'re in.',
+  'Claude ή το δικό σου όπλο.': 'Claude or your own weapon.',
+  'Αν πληρώνεις, είσαι μέσα.': 'If you pay, you\'re in.',
+  'Νέο club': 'New club',
+  'μέλη': 'members',
+  'Κανείς ακόμα. Ξύπνα, Neo…': 'Nobody yet. Wake up, Neo…',
+  'Claude ή το δικό σου όπλο: Codex, Cursor, Gemini, ό,τι κόβει.': 'Claude or your own weapon: Codex, Cursor, Gemini, whatever cuts.',
+  'Μόνο αν πληρώνεις. Free δεν μετράει.': 'Only if you pay. Free doesn\'t count.',
+  'Το τένις μένει πρώτο. Ο agent δεν παίζει για σένα.': 'Tennis comes first. Your agent doesn\'t play for you.',
+  'Πάρε το κόκκινο χάπι': 'Take the red pill',
+  'Γράψε το όπλο σου στο προφίλ σου': 'Put your weapon on your profile',
+  'Το όπλο σου': 'Your weapon',
+  'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.': 'Claude or anything else you pay for. Free doesn\'t count.',
 }
 
 
