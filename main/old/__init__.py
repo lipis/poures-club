@@ -1,5 +1,5 @@
 # coding: utf-8
-"""The old site (as it was until 2026), read-only, at old.poures.club.
+"""The old site (as it was until 2026), read-only, at poures.club/old/.
 
 A small Flask app of its own with the 2023 templates and look. It reads the
 same matches as the live site, so it stays current until FREEZE_DATE. After
@@ -23,10 +23,8 @@ import model
 import util
 
 FREEZE_DATE = date(2026, 12, 31)
-HOST_PREFIX = 'old.'
-NEW_SITE_URL = 'https://poures.club'
-# Paths the live app still serves on the old host (photos are stored there).
-SHARED_PREFIXES = ('/photo/', '/_ah/')
+PREFIX = '/old'
+NEW_SITE_URL = '/'
 
 MONTHS = [
   u'Ιανουαρίου', u'Φεβρουαρίου', u'Μαρτίου', u'Απριλίου', u'Μαΐου', u'Ιουνίου',
@@ -220,13 +218,6 @@ def courts():
   )
 
 
-@app.route('/robots.txt')
-def robots():
-  response = flask.make_response('User-agent: *\nDisallow: /\n')
-  response.headers['Content-Type'] = 'text/plain'
-  return response
-
-
 @app.route('/<username>/')
 def player_profile(username):
   d = data()
@@ -293,20 +284,21 @@ def not_found(error):
 
 
 ###############################################################################
-# Host dispatch
+# Path dispatch
 ###############################################################################
-def is_old_host(environ):
-  host = environ.get('HTTP_HOST', '')
-  return host.startswith(HOST_PREFIX)
-
-
-class HostDispatch(object):
-  """Send old.* requests to the old site, everything else to the live app."""
+class PathDispatch(object):
+  """Send /old/... to the old site, everything else to the live app."""
 
   def __init__(self, live_app):
     self.live_app = live_app
 
   def __call__(self, environ, start_response):
-    if is_old_host(environ) and not environ.get('PATH_INFO', '').startswith(SHARED_PREFIXES):
+    path = environ.get('PATH_INFO', '')
+    if path == PREFIX:
+      start_response('301 Moved Permanently', [('Location', PREFIX + '/')])
+      return [b'']
+    if path.startswith(PREFIX + '/'):
+      environ['SCRIPT_NAME'] = environ.get('SCRIPT_NAME', '') + PREFIX
+      environ['PATH_INFO'] = path[len(PREFIX):]
       return app.wsgi_app(environ, start_response)
     return self.live_app(environ, start_response)

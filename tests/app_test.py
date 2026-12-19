@@ -101,9 +101,9 @@ class AppTest(unittest.TestCase):
   def elos(self):
     return dict((u.username, round(u.elo, 3)) for u in self.model.User.query())
 
-  # Old site (old.poures.club) ----------------------------------------------
+  # Old site (poures.club/old/) ----------------------------------------------
   def old_get(self, url):
-    return self.client.get(url, base_url='https://old.poures.club')
+    return self.client.get('/old' + url)
 
   def test_old_site_is_read_only_with_current_data(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
@@ -114,7 +114,7 @@ class AppTest(unittest.TestCase):
     page = self.old_get('/').get_data(as_text=True)
     self.assertIn('παλιά έκδοση', page)
     self.assertIn('μετά παγώνουν', page)
-    self.assertIn('href="/alice/"', page)
+    self.assertIn('href="/old/alice/"', page)
     self.assertNotIn('/submit/', page)
     self.assertNotIn('signin', page)
     for user_db in self.model.User.query():  # same Elo and rank as the live site
@@ -124,11 +124,13 @@ class AppTest(unittest.TestCase):
     for url in ('/rules/', '/courts/', '/alice/', '/alice/bob/'):
       self.assertEqual(self.old_get(url).status_code, 200, url)
     self.assertEqual(self.old_get('/nobody/').status_code, 404)
-    self.assertEqual(self.client.post('/submit/', base_url='https://old.poures.club').status_code, 405)
+    self.assertEqual(self.client.post('/old/submit/').status_code, 405)
     self.assertEqual(self.old_get('/admin/config/').status_code, 404)
-    self.assertEqual(self.old_get('/robots.txt').get_data(as_text=True), 'User-agent: *\nDisallow: /\n')
-    # The live site on its own host is untouched.
+    self.assertEqual(self.client.get('/old').status_code, 301)
+    self.assertIn('noindex', page)
+    # The live site is untouched.
     self.assertNotIn('παλιά έκδοση', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/alice/').status_code, 200)
 
   def test_old_site_freezes_after_the_last_day(self):
     import old
@@ -146,7 +148,7 @@ class AppTest(unittest.TestCase):
     page = self.old_get('/').get_data(as_text=True)
     self.assertIn('πάγωσαν', page)
     self.assertIn('10 Νοεμβρίου 2026', page)
-    self.assertNotIn('href="/carol/"', page)  # carol only played after the freeze
+    self.assertNotIn('href="/old/carol/"', page)  # carol only played after the freeze
     self.assertEqual(self.old_get('/bob/carol/').status_code, 404)
     bob = old.data()['players']['bob']
     self.assertEqual((bob.sets_won, bob.sets_lost, bob.streak), (0, 2, -1))

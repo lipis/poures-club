@@ -89,7 +89,7 @@ if config.DEVELOPMENT and not config.TESTING:
 
 import old
 
-app.wsgi_app = ConfigMiddleware(old.HostDispatch(app.wsgi_app))
+app.wsgi_app = ConfigMiddleware(old.PathDispatch(app.wsgi_app))
 if not config.LOCAL_STUBS:
   # On App Engine: bundled services (ndb, deferred, mail, users, ...).
   app.wsgi_app = wrap_wsgi_app(app.wsgi_app, use_deferred=True)
