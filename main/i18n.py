@@ -362,6 +362,13 @@ EN = {
   'Όλες οι παρτίδες σε PGN': 'All games as PGN',
   'Τα προφίλ μας στο chess.com': 'Our chess.com profiles',
   'Ενημέρωση στις {date}': 'As of {date}',
+  'Elo της λέσχης': 'Club Elo',
+  '{n} παρτίδες': '{n} games',
+  'ρεκόρ {elo}': 'best {elo}',
+  'Πρόκληση στο chess.com': 'Challenge on chess.com',
+  'Υπολογίζεται όπως στο τένις, μόνο από τις παρτίδες μιας κίνησης τη μέρα μεταξύ μας: κάθε παρτίδα μετράει, η ισοπαλία μισή νίκη. Όλοι ξεκινάνε από {start}.':
+    'Worked out like tennis, only from our daily games against each other: every game counts, a draw is half a win. Everyone starts at {start}.',
+  'Η πρόκληση ανοίγει το chess.com: διάλεξε 3 μέρες ανά κίνηση.': 'Challenge opens chess.com: pick 3 days per move.',
   'Λύπης': 'Lipis',
   'Σταύρος': 'Stavros',
   'Κώστας': 'Kostas',

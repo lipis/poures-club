@@ -96,6 +96,24 @@ class ChessClubTest(unittest.TestCase):
     with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
       self.assertEqual(chess_club.lookup('Chris-top'), 'Chris-top')
 
+  def test_elo_rates_daily_games_one_at_a_time(self):
+    def game(white, black, result, day, control='1/259200'):
+      return {'White': white, 'Black': black, 'Result': result, 'EndDate': day, 'TimeControl': control}
+    games = [
+      game('Lipis', 'samanat', '1-0', '2020.01.02'),
+      game('samanat', 'lipis', '1/2-1/2', '2020.01.03'),
+      game('lipis', 'samanat', '0-1', '2020.01.04', control='600'),  # live: not rated
+      game('lipis', 'stranger', '0-1', '2020.01.05'),  # not one of us
+      game('lipis', 'samanat', '*', '2020.01.06'),  # still on
+    ]
+    ratings = chess_club.elo(games)
+    self.assertEqual(ratings['lipis']['games'], 2)
+    self.assertAlmostEqual(ratings['lipis']['elo'], 1500 + 16 + 32 * (0.5 - 1 / (1 + 10 ** (-32 / 400.0))), places=6)
+    self.assertAlmostEqual(ratings['lipis']['elo'] + ratings['samanat']['elo'], 3000)
+    self.assertEqual(ratings['lipis']['peak'], 1516)
+    self.assertEqual(ratings['samanat']['last'], date(2020, 1, 3))
+    self.assertNotIn('chris-top', ratings)
+
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load()
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())

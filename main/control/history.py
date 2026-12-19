@@ -88,6 +88,8 @@ def history_chess():
     title=u'Σκάκι',
     description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
     rows=chess_club.table(stats, players),
+    elo_rows=chess_club.elo_table(players),
+    challenge_url=chess_club.CHALLENGE_URL,
     players=players,
     games=stats['games'],
     first_year=first_year,

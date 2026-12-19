@@ -30,6 +30,40 @@
         </nav>
       </header>
 
+      # set me = current_user.user_db
+      # set my_chess = (me.chess or '').lower() if me and 'chess' in me.club_tags_keys() else ''
+      # if elo_rows
+        <section class="story-card chess-elo" id="elo">
+          <h3 class="club-group">{{_('Elo της λέσχης')}}</h3>
+          <ol class="chess-elo-list">
+            # for row in elo_rows
+              <li class="{{'me' if row.username == my_chess}}">
+                <span class="chess-elo-rank">{{loop.index}}</span>
+                <span class="chess-elo-who">
+                  # if row.member
+                    <a href="{{url_for('player_profile', username=row.member.username)}}">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}</a>
+                  # else
+                    <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">{{chess_name(row.name, row.member)}}</a>
+                  # endif
+                  <small>{{_('{n} παρτίδες', n=row.games|num)}} · {{_('ρεκόρ {elo}', elo=row.peak|round|int)}}</small>
+                </span>
+                # if my_chess and row.username != my_chess
+                  <a class="chess-challenge" href="{{challenge_url % row.handle}}" target="_blank" rel="noopener" title="{{_('Πρόκληση στο chess.com')}}">
+                    <span class="bi bi-lightning-charge"></span><span class="chess-challenge-text"> {{_('Πρόκληση')}}</span>
+                  </a>
+                # endif
+                <b class="chess-elo-value">{{row.elo|round|int}}</b>
+              </li>
+            # endfor
+          </ol>
+          <p class="chess-note">{{_('Υπολογίζεται όπως στο τένις, μόνο από τις παρτίδες μιας κίνησης τη μέρα μεταξύ μας: κάθε παρτίδα μετράει, η ισοπαλία μισή νίκη. Όλοι ξεκινάνε από {start}.', start=1500)}}
+            # if my_chess
+              {{_('Η πρόκληση ανοίγει το chess.com: διάλεξε 3 μέρες ανά κίνηση.')}}
+            # endif
+          </p>
+        </section>
+      # endif
+
       <section class="story-card">
         <div class="chess-scroll">
           <table class="chess-h2h">
@@ -91,7 +125,6 @@
             </a>
           # endfor
         </div>
-        # set me = current_user.user_db
         # if me and 'chess' in me.club_tags_keys() and not me.chess
           <p class="chess-ask"><span class="bi bi-person-plus"></span>
             <a href="{{url_for('profile')}}#chess">{{_('Βάλε το όνομά σου στο chess.com στο προφίλ σου')}}</a>

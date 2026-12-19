@@ -148,6 +148,60 @@ def summary(games, names=None):
   }
 
 
+ELO_START = 1500
+ELO_K = 32
+CHALLENGE_URL = 'https://www.chess.com/play/online/new?opponent=%s'
+
+
+def is_daily(game):
+  """Daily (correspondence) games have a TimeControl like 1/259200."""
+  return game.get('TimeControl', '').startswith('1/')
+
+
+def elo(games, names=None, k=ELO_K, start=ELO_START):
+  """Club Elo from the daily games between us, oldest first, one game at a
+  time (a draw is half a win). {username: {'elo', 'peak', 'games', 'last'}}."""
+  names = set(names or [username.lower() for username, _ in PLAYERS])
+  scores = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}
+  rated = [
+    g for g in games
+    if is_daily(g) and g.get('Result') in scores
+    and g.get('White', '').lower() in names and g.get('Black', '').lower() in names
+    and g.get('White', '').lower() != g.get('Black', '').lower()
+  ]
+  rated.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
+  players = {}
+  for game in rated:
+    white, black = game['White'].lower(), game['Black'].lower()
+    for name in (white, black):
+      players.setdefault(name, {'elo': float(start), 'peak': float(start), 'games': 0, 'last': None})
+    a, b = players[white], players[black]
+    expected = 1.0 / (1 + 10 ** ((b['elo'] - a['elo']) / 400.0))
+    diff = k * (scores[game['Result']] - expected)
+    a['elo'] += diff
+    b['elo'] -= diff
+    for player in (a, b):
+      player['games'] += 1
+      player['peak'] = max(player['peak'], player['elo'])
+      player['last'] = game_date(game) or player['last']
+  return players
+
+
+def elo_table(players=None):
+  """Rows for the club Elo table, best first: username, handle, name,
+  member, elo, peak, games and last (date of their last rated game)."""
+  players = players or handles()
+  load()
+  ratings = elo(_games, [handle.lower() for handle, _, _ in players])
+  rows = []
+  for handle, name, member in players:
+    rating = ratings.get(handle.lower())
+    if rating:
+      rows.append(dict(rating, username=handle.lower(), handle=handle, name=name, member=member))
+  rows.sort(key=lambda r: -r['elo'])
+  return rows
+
+
 _games = None
 _summaries = {}
 
