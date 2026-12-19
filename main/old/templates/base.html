@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html class="{{html_class}}" lang="el">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#000">
+    <title>{{title + ' |' if title}} {{config.CONFIG_DB.brand_name}} (παλιά έκδοση)</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/p/old/style.css?{{config.CURRENT_VERSION_ID}}">
+  </head>
+  <body>
+    # include 'bit/header.html'
+    # include 'bit/old_note.html'
+    # include 'bit/navigation.html'
+    <div class="container">
+      # block content
+      # endblock
+    </div>
+    # include 'bit/footer.html'
+    <script>
+      document.body.addEventListener('click', function (event) {
+        if (event.target.closest('a')) return;
+        var row = event.target.closest('.row-link');
+        if (row && row.dataset.href) window.location.href = row.dataset.href;
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+<div class="old-note {{'frozen' if frozen}}">
+  <div class="container">
+    <span class="fa fa-fw fa-{{'snowflake-o' if frozen else 'history'}}"></span>
+    # if frozen
+      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.CONFIG_DB.brand_name}}, μόνο για ανάγνωση.
+      Τα αποτελέσματα πάγωσαν στις <strong>{{freeze_date|date_text}}</strong>.
+    # else
+      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.CONFIG_DB.brand_name}}, μόνο για ανάγνωση.
+      Τα αποτελέσματα ενημερώνονται μέχρι τις <strong>{{freeze_date|date_text}}</strong> και μετά παγώνουν.
+    # endif
+    <a href="{{new_site_url}}">Η νέα έκδοση είναι εδώ.</a>
+  </div>
+</div>
