@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
+# import 'macro/challenge.html' as ch with context
 
 # block content
   # if me_db
@@ -40,6 +41,51 @@
         </a>
       # endif
     </section>
+    # if my_challenge_dbs
+      <section class="ch-card ch-home">
+        <div class="ch-card-head">
+          <h2>{{_('Οι προκλήσεις σου')}}</h2>
+          <a href="{{url_for('challenge_list')}}">{{_('Όλες')}} <span class="bi bi-chevron-right"></span></a>
+        </div>
+        <ul class="ch-list">
+          # for challenge_db in my_challenge_dbs
+            {{ch.row(challenge_db, me_db)}}
+          # endfor
+        </ul>
+      </section>
+    # endif
+    # if challenge_picks
+      <section class="ch-card ch-nudge">
+        <div class="ch-nudge-text">
+          <span class="ch-nudge-icon" aria-hidden="true">⚡</span>
+          <div>
+            <h2>
+              # if days_seen is none
+                {{_('Ώρα για το πρώτο σου ματς!')}}
+              # else
+                {{_('Έχεις {weeks} εβδομάδες χωρίς ματς', weeks=days_seen // 7)}}
+              # endif
+            </h2>
+            <p>{{_('Προκάλεσε κάποιον που δεν παίζεις συχνά.')}}</p>
+          </div>
+        </div>
+        <ul class="ch-pick">
+          # for player_db, count, last in challenge_picks
+            <li>
+              <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
+                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+                <span>
+                  <strong>{{player_db.nickname or player_db.name}}</strong>
+                  {{ch.played_hint(count, last)}}
+                </span>
+              </a>
+              {{ch.challenge_button(player_db, small=true)}}
+            </li>
+          # endfor
+        </ul>
+        <a class="ch-more" href="{{url_for('challenge_list')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
+      </section>
+    # endif
     # if photo_nudge(me_db)
       # include 'bit/photo_nudge.html'
     # endif

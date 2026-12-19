@@ -57,7 +57,10 @@
       <label class="account-switch">
         {{form.email_weekly()}} <span>{{_(form.email_weekly.label.text)}}</span>
       </label>
-      <p class="help-block">{{_('Μόνο αυτά τα δύο, τίποτα άλλο.')}}</p>
+      <label class="account-switch">
+        {{form.email_challenge()}} <span>{{_(form.email_challenge.label.text)}}</span>
+      </label>
+      <p class="help-block">{{_('Μόνο αυτά, τίποτα άλλο.')}}</p>
     </fieldset>
 
     <div class="account-actions">

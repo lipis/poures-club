@@ -1138,6 +1138,127 @@ class AppTest(unittest.TestCase):
     self.assertTrue(alice.email_match)
     self.assertFalse(alice.email_weekly)
 
+  # Challenges -----------------------------------------------------------------
+  def challenge(self, by, who):
+    self.login(by)
+    return self.client.post('/challenges/%s/' % who.username, data={'next': '/challenges/'})
+
+  def challenges(self):
+    ndb.get_context().clear_cache()
+    return self.model.Challenge.query().fetch()
+
+  def test_challenge_accept_and_the_match_closes_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
+    [challenge_db] = self.challenges()
+    self.assertEqual(challenge_db.status, 'open')
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+    self.assertIn('Alice', message.subject)
+    self.assertIn('/challenges/', message.html.decode())
+    self.assertIn('/email/off/%d/challenge/' % self.bob.key.id(), message.html.decode())
+
+    # One per pair, either way round.
+    self.challenge(self.bob, self.alice)
+    self.assertEqual(len(self.challenges()), 1)
+
+    # Bob sees it on the homepage with the answer buttons; Carol can't answer.
+    self.login(self.bob)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('/challenges/%d/accept/' % challenge_db.key.id(), home)
+    self.login(self.carol)
+    self.assertEqual(self.client.post('/challenges/%d/accept/' % challenge_db.key.id()).status_code, 403)
+
+    self.login(self.bob)
+    self.client.post('/challenges/%d/accept/' % challenge_db.key.id(), data={'next': '/'})
+    self.assertEqual(self.challenges()[0].status, 'accepted')
+    self.run_tasks()
+    self.assertIn('alice@example.com', self.sent_mail()[-1].to)
+
+    # The whole club sees it.
+    self.login(self.carol)
+    page = self.client.get('/challenges/').get_data(as_text=True)
+    self.assertIn('Alice', page)
+    self.assertIn('Bob', page)
+
+    # Logging their match deletes it, and nothing is left.
+    self.config.CONFIG_DB.feedback_email = ''
+    self.submit(self.bob, self.bob, self.alice, 2, 0)
+    self.assertEqual(self.challenges(), [])
+
+  def test_challenge_decline_only_with_a_club_reason(self):
+    self.challenge(self.alice, self.bob)
+    [challenge_db] = self.challenges()
+    self.login(self.bob)
+    url = '/challenges/%d/decline/' % challenge_db.key.id()
+    self.assertEqual(self.client.post(url, data={'reason': 'my dog ate my racket'}).status_code, 400)
+    self.assertEqual(self.client.post(url, data={}).status_code, 400)
+    self.client.post(url, data={'reason': 'chicken'})
+    [challenge_db] = self.challenges()
+    self.assertEqual((challenge_db.status, challenge_db.reason), ('declined', 'chicken'))
+    self.login(self.carol)
+    self.assertIn(u'Κότα', self.client.get('/challenges/').get_data(as_text=True))
+    # A declined one doesn't count towards the limit, but blocks the pair.
+    self.challenge(self.alice, self.bob)
+    self.assertEqual(len(self.challenges()), 1)
+
+  def test_challenge_limits_and_who_can_take_part(self):
+    dave = self.make_user('dave')
+    erin = self.make_user('erin')
+    erin.permissions = []  # a member, not on the ranking yet
+    erin.put()
+    self.challenge(self.alice, self.bob)
+    self.challenge(self.alice, self.carol)
+    self.challenge(self.alice, dave)  # max two out
+    self.assertEqual(len(self.challenges()), 2)
+    self.challenge(self.alice, self.alice)
+    self.challenge(erin, self.bob)
+    self.challenge(dave, erin)
+    self.assertEqual(len(self.challenges()), 2)
+    self.login(erin)
+    self.assertNotIn('/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0])
+
+  def test_challenges_expire_and_leave_no_trace(self):
+    from datetime import datetime
+    import challenges
+    self.challenge(self.alice, self.bob)
+    self.challenge(self.carol, self.bob)
+    old, declined = sorted(self.challenges(), key=lambda c: c.challenger_key == self.carol.key)
+    old.created = datetime.utcnow() - timedelta(challenges.EXPIRE_DAYS, 60)
+    old.put()
+    declined.status, declined.reason = 'declined', 'work'
+    declined.answered = datetime.utcnow() - timedelta(challenges.DECLINED_DAYS, 60)
+    declined.put()
+    self.client.get('/challenges/')
+    self.assertEqual(self.challenges(), [])
+
+  def test_challenge_picker_and_homepage_nudge(self):
+    import challenges
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    order = [(p.username, n) for p, n, _ in challenges.opponents(alice)]
+    self.assertEqual(order, [('admin', 0), ('carol', 1), ('bob', 2)])
+    self.login(self.alice)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('ch-nudge', home)
+    self.assertIn('/challenges/carol/', home)
+    # Played recently: no nudge, but the button is on player pages.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.alice)
+    self.assertNotIn('ch-nudge', self.client.get('/').get_data(as_text=True))
+    self.assertIn('/challenges/carol/', self.client.get('/carol/').get_data(as_text=True))
+
+  def test_profile_challenge_email_switch(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.bob.email_challenge = False
+    self.bob.put()
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+
 
 def io_bytes(data):
   import io

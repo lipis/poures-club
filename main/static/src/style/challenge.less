@@ -1,0 +1,355 @@
+// Challenges: the /challenges/ page, the homepage cards and the button on
+// player pages. Open Color only, rounded rectangles (no circles).
+
+@ch-color: @oc-violet-7;
+
+.ch-page {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.ch-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 20px;
+  padding: 32px 32px 28px;
+  border-radius: 22px;
+  color: @oc-white;
+  background: linear-gradient(135deg, @oc-violet-8 0%, @oc-gray-9 100%);
+  h1 {
+    margin: 0 0 10px;
+    color: @oc-white;
+    font-size: 46px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  p {
+    max-width: 520px;
+    margin: 0;
+    color: fade(@oc-white, 82%);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  @media (max-width: @screen-xs-max) {
+    padding: 24px 20px 20px;
+    h1 {
+      font-size: 34px;
+      padding-right: 56px;
+    }
+  }
+}
+
+.ch-card {
+  .card-surface();
+  margin: 0 0 14px;
+  padding: 16px 20px;
+  h2 {
+    margin: 0 0 10px;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  @media (max-width: @screen-xs-max) {
+    padding: 14px;
+  }
+}
+
+.ch-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  h2 {
+    margin: 0;
+  }
+  a {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.ch-hint {
+  color: @ui-subtle;
+  font-size: 12px;
+}
+
+.ch-never {
+  color: @ch-color;
+  font-weight: 700;
+}
+
+.ch-list,
+.ch-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  > li + li {
+    border-top: 1px solid @ui-border;
+  }
+}
+
+// One challenge: the pair, its state, and the answer buttons for the
+// challenged player.
+.ch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  &.ch-incoming {
+    margin: 4px -10px;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: @ui-radius-sm;
+    background: fade(@ch-color, 7%);
+  }
+}
+
+.ch-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ch-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: @ui-text;
+  font-weight: 700;
+  text-decoration: none;
+  img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: @oc-gray-2;
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus {
+    color: @ui-accent;
+    text-decoration: none;
+  }
+}
+
+.ch-vs {
+  color: @ch-color;
+  font-size: 14px;
+}
+
+.ch-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-left: auto;
+}
+
+.ch-note {
+  color: @ui-subtle;
+  font-size: 12px;
+}
+
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: @oc-gray-1;
+  color: @oc-gray-7;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  &:hover,
+  &:focus {
+    text-decoration: none;
+  }
+}
+
+.ch-chip-new {
+  background: @ch-color;
+  color: @oc-white;
+}
+
+.ch-chip-yes,
+.ch-chip-accepted {
+  background: fade(@ui-win, 12%);
+  color: @oc-teal-8;
+}
+
+.ch-chip-no,
+.ch-chip-declined {
+  background: @oc-yellow-1;
+  color: @oc-yellow-9;
+}
+
+.ch-chip-open {
+  background: fade(@ch-color, 10%);
+  color: @ch-color;
+}
+
+.ch-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  form {
+    margin: 0;
+  }
+}
+
+.ch-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ch-reasons-label {
+  color: @ui-muted;
+  font-size: 13px;
+}
+
+.ch-reason {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.ch-accept,
+.ch-btn {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.ch-form {
+  display: inline-block;
+  margin: 0;
+}
+
+// "Who to challenge": players you've played least first.
+.ch-pick {
+  > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+}
+
+.ch-pick-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: @ui-text;
+  text-decoration: none;
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: @oc-gray-2;
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus {
+    color: @ui-accent;
+    text-decoration: none;
+  }
+}
+
+.ch-max {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: @ui-radius-sm;
+  background: @oc-gray-1;
+  color: @ui-muted;
+  font-size: 13px;
+}
+
+// Homepage nudge when you haven't played for a while.
+.ch-nudge {
+  border-color: fade(@ch-color, 30%);
+  background: linear-gradient(180deg, fade(@ch-color, 6%) 0%, @ui-card 70%);
+  h2 {
+    margin: 0 0 2px;
+  }
+  p {
+    margin: 0;
+    color: @ui-muted;
+    font-size: 14px;
+  }
+}
+
+.ch-nudge-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ch-nudge-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: @ch-color;
+  font-size: 22px;
+  transform: rotate(-8deg);
+}
+
+.ch-more {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// Player page: the button next to the name.
+.player-view .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  h1 {
+    margin-right: auto;
+  }
+}
+
+.ch-header-chip {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+.footer-challenges {
+  margin-top: 14px !important;
+  font-size: 13px;
+}

@@ -8,6 +8,7 @@ import flask
 from google.appengine.ext import ndb
 
 import auth
+import challenges
 import config
 import i18n
 import match_cache
@@ -17,6 +18,7 @@ import rating
 from main import app
 
 RECENT_MATCHES = 30
+CHALLENGE_PICKS = 3
 
 
 MOVES_DAYS = 30
@@ -93,6 +95,16 @@ def welcome():
   my_recent_dbs = importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
   ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
+  # Challenges: your own on top, and a nudge to challenge someone you rarely
+  # play when you haven't played for a while.
+  my_challenge_dbs, challenge_picks = [], []
+  if challenges.can_take_part(me_db):
+    challenge_dbs = challenges.all_challenges()
+    my_challenge_dbs = challenges.mine(challenge_dbs, me_db.key)
+    if challenges.should_nudge(me_db, challenge_dbs):
+      busy = {c.other(me_db.key) for c in my_challenge_dbs}
+      challenge_picks = [r for r in challenges.opponents(me_db) if r[0].key not in busy][:CHALLENGE_PICKS]
+
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
@@ -108,6 +120,8 @@ def welcome():
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
+    my_challenge_dbs=my_challenge_dbs,
+    challenge_picks=challenge_picks,
   )
 
 

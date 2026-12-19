@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
+# import 'macro/challenge.html' as ch with context
 
 # block content
   <div class="page-header">
@@ -10,6 +11,25 @@
         <span class="player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
       # endif
     </h1>
+    # if challenge == 'can'
+      {{ch.challenge_button(user_db)}}
+    # elif challenge == 'max'
+      <a class="ch-chip ch-header-chip" href="{{url_for('challenge_list')}}" title="{{_('Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=challenge_max)}}"><span class="bi bi-lightning-charge"></span> {{_('Πρόκληση')}}</a>
+    # elif challenge
+      <a class="ch-chip ch-header-chip ch-chip-{{challenge.status}}" href="{{url_for('challenge_list')}}">
+        <span class="bi bi-lightning-charge-fill"></span>
+        # if challenge.status == 'open' and challenge.challenged_key.id() == current_user.id
+          {{_('Σε προκαλεί!')}}
+        # elif challenge.status == 'open'
+          {{_('Πρόκληση: περιμένει απάντηση')}}
+        # elif challenge.status == 'accepted'
+          {{_('Πρόκληση: δεκτή')}}
+        # else
+          # set emoji, text = challenge_reason(challenge.reason)
+          {{emoji}} {{_(text)}}
+        # endif
+      </a>
+    # endif
   </div>
   <section class="player-hero">
     <div class="player-hero-photo">
