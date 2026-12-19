@@ -59,6 +59,10 @@ class User(model.Base):
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
+  # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
+  # owner at most; giving a club to a member takes it off the last one
+  # (control/user.py). Owners are always in the clubs they own.
+  owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
@@ -89,12 +93,18 @@ class User(model.Base):
     return util.whatsapp_url(self.phone)
 
   def club_tags_keys(self):
-    return clubs.clean(self.clubs, player='player' in self.permissions)
+    return clubs.clean(self.clubs, player='player' in self.permissions, owns=self.owns)
 
   @property
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
-    keys = clubs.clean(self.clubs, player='player' in self.permissions)
+    keys = self.club_tags_keys()
+    return [club for club in clubs.CLUBS if club[0] in keys]
+
+  @property
+  def owned_clubs(self):
+    """[(key, icon, name)] of the clubs this member owns."""
+    keys = clubs.clean(self.owns)
     return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property

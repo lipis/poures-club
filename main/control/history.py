@@ -6,6 +6,7 @@ import flask
 from google.appengine.api import memcache
 
 import chess_club
+import clubs as club_keys
 import config
 import i18n
 import history as club_history
@@ -65,9 +66,17 @@ def history():
     founded=FOUNDED,
     founders=FOUNDERS,
     clubs=CLUBS,
+    owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+def club_owners():
+  """{History card icon: active member} for the clubs that have an owner."""
+  owner_dbs = [db for db in model.User.query(model.User.owns > '') if db.active]
+  by_key = club_keys.owners(owner_dbs)
+  return {icon: by_key[key] for key, icon, _ in club_keys.CLUBS if key in by_key}
 
 
 def chess_members():

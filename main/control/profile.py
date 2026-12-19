@@ -105,7 +105,7 @@ def profile():
       send_verification = (user_db.email or '').lower() != (email or '').lower()
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
+      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''

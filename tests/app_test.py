@@ -1201,6 +1201,49 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
     self.assertEqual(self.model.User.query(self.model.User.named_poures == True).count(), 1)
 
+  def test_one_owner_per_club(self):
+    import clubs
+    self.assertEqual(clubs.clean(['poker'], owns=['chess', 'nope']), ['chess', 'poker'])
+    self.login(self.admin)
+
+    def give(user_db, name, owns):
+      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
+        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
+        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'owns': owns,
+      })
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    give(self.bob, 'Bob', ['tennis', 'poker', 'nope'])
+    bob = fresh(self.bob)
+    self.assertEqual(bob.owns, ['tennis', 'poker'])
+    # Owners are always in the clubs they own.
+    self.assertIn('poker', bob.clubs)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('tag-owner', page)
+    self.assertIn('Αρχηγός', page)
+    self.assertNotIn('tag-owner', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('club-owner', self.client.get('/history/').get_data(as_text=True))
+    edit = self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True)
+    self.assertIn('<small>Bob</small>', edit)
+
+    # Giving poker to Carol takes it off Bob; Bob keeps tennis.
+    give(self.carol, 'Carol', ['poker'])
+    self.assertEqual(fresh(self.carol).owns, ['poker'])
+    self.assertEqual(fresh(self.bob).owns, ['tennis'])
+    owners = clubs.owners(self.model.User.query(self.model.User.owns > ''))
+    self.assertEqual(owners['tennis'].key, self.bob.key)
+    self.assertEqual(owners['poker'].key, self.carol.key)
+
+  def test_players_cannot_make_themselves_owners(self):
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'owns': ['tennis'],
+    })
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).owns, [])
+
   def test_founder_emails_tag_members(self):
     import clubs
     self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])
