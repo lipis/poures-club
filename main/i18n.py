@@ -486,6 +486,8 @@ EN = {
   # Install as an app
   'Εγκατάσταση εφαρμογής': 'Install the app',
   '{brand} στην οθόνη σου': '{brand} on your home screen',
+  'Βάλε το {brand} στην οθόνη σου': 'Put {brand} on your home screen',
+  'Ανοίγει με ένα πάτημα, σε πλήρη οθόνη, και σου στέλνει ειδοποιήσεις για προκλήσεις και αγώνες.': 'Opens in one tap, full screen, and sends you notifications for challenges and matches.',
   'Βαθμολογία και αγώνες με ένα πάτημα, σε πλήρη οθόνη, σαν κανονική εφαρμογή.': 'Rankings and matches in one tap, full screen, like a regular app.',
   'Εγκατάσταση': 'Install',
   'Κλείσιμο': 'Close',

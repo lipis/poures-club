@@ -21,12 +21,14 @@ from .logo import logo_url
 
 _ = i18n.gettext
 
-APP_HIDE_DAYS = 30
+APP_HIDE_DAYS = 7
 
 
 def install_state():
-  """Who sees the install prompts. Only signed-in players who haven't installed
-  the app; after they close the prompt it stays away for APP_HIDE_DAYS."""
+  """Who sees the install prompts: signed-in members who haven't installed the
+  app. show: the header chip and the menu item, always there until they install.
+  auto: the homepage card and the phone popup, which stay away for
+  APP_HIDE_DAYS after they close one."""
   if not auth.is_logged_in():
     return {'show': False, 'auto': False}
   user_db = auth.current_user_db()

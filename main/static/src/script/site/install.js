@@ -6,9 +6,10 @@
 //   steps, with the Share button's place for Safari, Chrome or Firefox.
 // - In-app browsers (Instagram, Facebook, Gmail...) can't install: ask to open the
 //   page in Safari/Chrome and offer to copy the link.
-// - Only signed-in players get the prompts (header button, sheet). Closing the sheet is
-//   saved on their account (POST /app/state/) and the prompts come back after 30 days;
-//   once the app is installed or opened as an app, they stop for good.
+// - Only signed-in members get the prompts: the header chip (always, until they install),
+//   the homepage card and, on phones, the sheet popping up. Closing the card or the sheet
+//   is saved on their account (POST /app/state/) and both come back after 7 days;
+//   once the app is installed or opened as an app, everything stops for good.
 // - New versions apply on their own, with no prompt: the next page load is the new
 //   version, and an app left open in the background reloads when it comes back,
 //   unless the player has started filling in a form.
@@ -149,11 +150,19 @@ window.initInstall = () => {
     window.requestAnimationFrame(() => sheet.classList.add('open'));
   };
 
+  const card = document.querySelector('[data-install-card]');
+  const hideCard = () => {
+    if (!card) return;
+    card.classList.add('is-leaving');
+    window.setTimeout(() => { card.hidden = true; }, 250);
+  };
+
   const hide = (remember) => {
     if (!sheet) return;
     sheet.classList.remove('open');
     window.setTimeout(() => { sheet.hidden = true; }, 250);
     if (remember && !installed) {
+      hideCard();
       autoOpen = false;
       html.classList.add('install-hidden');
       saveState('hidden');
@@ -193,6 +202,15 @@ window.initInstall = () => {
   document.querySelectorAll('[data-install-go]').forEach((button) => {
     button.addEventListener('click', install);
   });
+  document.querySelectorAll('[data-install-later]').forEach((button) => {
+    button.addEventListener('click', () => {
+      hideCard();
+      autoOpen = false;
+      saveState('hidden');
+    });
+  });
+  // The homepage card already asks: don't pop the sheet up on top of it.
+  if (card && !standalone) autoOpen = false;
   document.querySelectorAll('[data-install-open]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (!sheet) return;
@@ -218,6 +236,7 @@ window.initInstall = () => {
     saveState('installed');
     refreshPage();
     hide(false);
+    hideCard();
     showToast(strings.installed);
   });
 
