@@ -25,9 +25,9 @@
       # for row in chess_board(game.fen) or []
         # set rank = loop.index0
         # for square in row
-          <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}}">
+          <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if game.last and (rank, loop.index0) in game.last[:2]}}">
             # if square
-              <i class="pc {{square[1]}}">{{square[0]}}</i>
+              <img class="pc" src="/p/img/chess/{{square[0]}}.svg" alt="">
             # endif
           </span>
         # endfor
@@ -38,6 +38,9 @@
       <span><i class="side b"></i>{{chess_who(game.black)}}</span>
     </div>
     <div class="chess-game-status">{{status}}</div>
+    # if game.last
+      <div class="chess-game-move">{{_('Τελευταία κίνηση: {move}', move=game.last[2])}}</div>
+    # endif
   </a>
 # endmacro
 

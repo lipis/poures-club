@@ -696,13 +696,18 @@
   // the game there). The one exception to Open Color on the site.
   @chesscom-light: #eeeed2;
   @chesscom-dark: #769656;
+  @chesscom-moved-light: #f5f682;
+  @chesscom-moved-dark: #b9ca43;
   .chess-board {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
     aspect-ratio: 1;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 4px;
     .sq {
+      min-width: 0;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -712,19 +717,18 @@
       &.dark {
         background: @chesscom-dark;
       }
+      // The last move, tinted yellow like on chess.com.
+      &.light.moved {
+        background: @chesscom-moved-light;
+      }
+      &.dark.moved {
+        background: @chesscom-moved-dark;
+      }
     }
     .pc {
-      font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', serif;
-      font-size: ~"clamp(12px, 4.6vw, 24px)";
-      font-style: normal;
-      line-height: 1;
-      &.w {
-        color: @oc-white;
-        -webkit-text-stroke: 0.8px @oc-gray-9;
-      }
-      &.b {
-        color: @oc-gray-9;
-      }
+      display: block;
+      width: 100%;
+      height: 100%;
     }
   }
   .chess-game-who {
@@ -754,6 +758,10 @@
     }
   }
   .chess-game-status {
+    color: @oc-gray-6;
+    font-size: 12px;
+  }
+  .chess-game-move {
     color: @oc-gray-6;
     font-size: 12px;
   }

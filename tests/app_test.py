@@ -398,6 +398,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('Latest games', page)
     self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
+    self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
+    self.assertIn('Last move: ', page)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache
