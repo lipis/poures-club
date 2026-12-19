@@ -79,7 +79,7 @@ def photo_later():
 
 
 def _phone_back():
-  """Back to the page the phone box was on (/start/), else home."""
+  """Back to the page the phone box was on (the founders' homepage card), else home."""
   back = flask.request.form.get('next', '')
   if back.startswith('/') and not back.startswith('//'):
     return back
@@ -89,7 +89,7 @@ def _phone_back():
 @app.route('/profile/phone/', methods=['POST'])
 @auth.login_required
 def phone_save():
-  """The phone box on the "finish your profile" card and /start/."""
+  """The phone box on the "finish your profile" card and the founders' homepage card."""
   form = PhoneForm()
   if not form.validate_on_submit():
     flask.abort(400)

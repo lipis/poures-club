@@ -1,6 +1,6 @@
 {% extends 'mail/base.html' %}
 {% import 'mail/macros.html' as m with context %}
-{% set link = abs_url(url_for('founder_start')) %}
+{% set link = abs_url(url_for('welcome', welcome=1)) %}
 {% set who = user_db.nickname or user_db.name %}
 
 {% block preheader %}{{_('Το {brand} είναι έτοιμο. Μένουν μόνο οι τελευταίες πινελιές.', brand=brand)}}{% endblock %}

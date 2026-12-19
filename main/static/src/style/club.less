@@ -1,7 +1,7 @@
 // Club owners' page (/club/<key>/, control/club.py): members of one club.
-// The founders' /start/ page (control/founders.py) shares it.
+// The founders' card on the homepage (control/founders.py) shares it.
 .club-manage,
-.founder-start {
+.founder-landing {
   .cm-hero {
     display: flex;
     align-items: center;
@@ -147,14 +147,16 @@
   }
 }
 
-.founder-start {
+.founder-landing {
+  .cm-card {
+    margin: 4px 0 18px;
+  }
   .cm-kicker {
     color: @oc-teal-7;
   }
-  .cj-in {
-    margin: 0;
-    color: @oc-teal-8;
-    font-weight: 700;
+  .cj-steps h2 {
+    margin: 2px 0 6px;
+    font-size: 20px;
   }
   .cm-card.cj-welcome {
     display: flex;

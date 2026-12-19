@@ -27,7 +27,7 @@
 {{_('Όλα είναι ήδη έτοιμα για σένα. Τα λέμε στο γήπεδο!')}}
 {%- endif %}
 
-{{abs_url(url_for('founder_start'))}}
+{{abs_url(url_for('welcome', welcome=1))}}
 
 {{_('Αυτό το email πάει μόνο στους ιδρυτές.')}}
 

@@ -65,7 +65,7 @@ class User(model.Base):
   # and only one member at a time holds it (control/user.py).
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
   # The founders' welcome (Admin home, control/founders.py): when the email
-  # went out, and when they saw the one-time welcome on /start/.
+  # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
   welcome_seen = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
