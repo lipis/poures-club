@@ -1087,6 +1087,37 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_new_members_start_as_prospects(self):
+    import auth
+    with self.app.test_request_context('/'):
+      eve = auth.create_user_db('google_eve', 'Eve', 'eve@example.com', 'eve@example.com', verified=True)
+    self.assertTrue(eve.prospect)
+    page = self.client.get('/%s/' % eve.username).get_data(as_text=True)
+    self.assertIn('prospect-card', page)
+    self.assertIn('Υποψήφιος', page)
+    self.assertNotIn('prospect-card', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_prospect_goes_when_they_become_a_player(self):
+    self.carol.prospect = True
+    self.carol.permissions = []
+    self.carol.put()
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.carol.key.id(), data={
+      'name': 'Carol', 'nickname': 'Carol', 'username': self.carol.username, 'email': self.carol.email or '',
+      'phone': '', 'active': 'y', 'verified': 'y', 'prospect': 'y', 'permissions': ['player'],
+    })
+    self.assertFalse(self.carol.key.get(use_cache=False, use_memcache=False).prospect)
+
+  def test_admin_lifts_prospect(self):
+    self.bob.prospect = True
+    self.bob.put()
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'permissions': ['player'],
+    })
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).prospect)
+
   def test_founder_emails_tag_members(self):
     import clubs
     self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])

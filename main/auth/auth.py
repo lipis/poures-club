@@ -433,6 +433,8 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   # New sign-ups are plain users, not players: an admin adds the 'player'
   # permission later. They still start from the club's initial Elo.
   props.setdefault('permissions', [])
+  # Everyone who joins starts as a Prospect (Lipis): the admin lifts it.
+  props.setdefault('prospect', 'player' not in props['permissions'])
   props.setdefault('elo', float(config.CONFIG_DB.elo))
   user_db = model.User(
     name=name,
@@ -466,6 +468,7 @@ def signin_user_db(user_db):
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     if not user_db.founder and user_db.is_founder_email(config.CONFIG_DB.founder_emails):
       user_db.founder = True
+      user_db.prospect = False
     user_db.put_async()
     if is_new:
       # Their page shows a short tour of the club until they have matches.

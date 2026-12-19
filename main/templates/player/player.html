@@ -115,6 +115,17 @@
     </section>
   # endif
 
+  # if user_db.prospect
+    <section class="prospect-card" id="prospect">
+      <span class="prospect-card-art" aria-hidden="true">🌱</span>
+      <div class="prospect-card-text">
+        <span class="prospect-card-kicker">{{_('Μέλος από {date}', date=user_db.created.date()|date_text)}}</span>
+        <h2>{{_('Υποψήφιος')}}</h2>
+        <p>{{_('Μπήκε στην παρέα και θέλει να μπει στο παιχνίδι: γήπεδα, αγώνες, προκλήσεις και η μπύρα μετά. Τα υπόλοιπα κερδίζονται στο γήπεδο.')}}</p>
+      </div>
+    </section>
+  # endif
+
   # if badges or my_stats
     <section class="badges-card">
       <h2>{{_('Διακρίσεις')}}</h2>

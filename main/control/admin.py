@@ -168,6 +168,7 @@ def tag_founders(emails):
   user_dbs = [u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)]
   for user_db in user_dbs:
     user_db.founder = True
+    user_db.prospect = False
   ndb.put_multi(user_dbs)
 
 
