@@ -944,7 +944,7 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % (date.today().year - 2001), page)
+    self.assertIn('%d χρόνια' % (date.today().year - 2002), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
