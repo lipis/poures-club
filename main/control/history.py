@@ -191,7 +191,6 @@ def history_warcraft():
     description=i18n.gettext(u'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.', year=config.CONFIG_DB.founded_year),
     members=member_dbs,
     cards=cards,
-    heroes=races.HEROES,
     founded=config.CONFIG_DB.founded_year,
     owner=club_owners().get(u'warcraft'),
   )

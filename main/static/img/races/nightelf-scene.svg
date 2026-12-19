@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" preserveAspectRatio="xMaxYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1033"/><stop offset="1" stop-color="#364fc7"/></linearGradient><radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="400" height="140" fill="url(#sky)"/>
+<circle cx="300" cy="40" r="40" fill="url(#sun)" opacity=".35"/><circle cx="300" cy="40" r="18" fill="#e5dbff"/><circle cx="292" cy="36" r="16" fill="#0b1033" opacity=".25"/>
+<circle cx="120" cy="22" r="1.4" fill="#fff"/><circle cx="200" cy="12" r="1" fill="#fff"/><circle cx="380" cy="26" r="1.2" fill="#fff"/>
+<path d="M190 140V60c0-10 6-14 8-30 2 16 8 20 8 30v80z" fill="#2b2d5c"/>
+<path d="M150 70c20-30 76-30 96 0-30-8-66-8-96 0z" fill="#3b5bdb" opacity=".7"/>
+<path d="M330 140V80c0-6 4-10 6-22 2 12 6 16 6 22v60zM240 140V90c0-6 3-8 4-18 2 10 4 12 4 18v50z" fill="#24264d"/>
+<path d="M300 86c14-20 50-20 64 0-20-6-44-6-64 0zM222 96c10-14 34-14 44 0-14-4-30-4-44 0z" fill="#4c6ef5" opacity=".6"/>
+<circle cx="230" cy="110" r="2" fill="#69db7c"/><circle cx="270" cy="100" r="1.6" fill="#69db7c"/><circle cx="350" cy="112" r="2" fill="#69db7c"/><circle cx="300" cy="120" r="1.4" fill="#c5f6fa"/>
+<path d="M0 120c100-10 200-12 400-4v24H0z" fill="#1b1f4a"/>
+</svg>

@@ -16,7 +16,7 @@
       # if cards
         <div class="wc-cards" id="races">
           # for member, race in cards
-            <a class="wc-card {{'race-' + race[0] if race else 'wc-tavern'}}{{' is-founder' if member.founder}}" href="{{url_for('player_profile', username=member.username)}}">
+            <a class="wc-card {{'race-' + race[0] if race else 'wc-tavern'}}{{' is-founder' if member.founder}}" href="{{url_for('player_profile', username=member.username)}}"{% if race %} style="--scene: url('/p/img/races/{{race[0]}}-scene.svg?{{config.CURRENT_VERSION_ID}}')"{% endif %}>
               # if member.founder
                 <span class="wc-ribbon" title="{{founder_title()}}"><img src="/p/img/founder-mark.svg" alt=""> {{_('Ιδρυτής')}} · {{founded}}</span>
               # endif
@@ -31,14 +31,10 @@
                 </span>
                 # if race
                   <span class="wc-race"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</span>
-                  <span class="wc-hero-name">{{heroes.get(race[0])}}</span>
                 # else
                   <span class="wc-race"><span class="bi bi-cup-hot"></span> {{_('Στην ταβέρνα')}}</span>
                 # endif
               </span>
-              # if race
-                <span class="wc-portrait wc-hero"><img src="/p/img/races/{{race[0]}}.svg?{{config.CURRENT_VERSION_ID}}" alt="{{heroes.get(race[0])}}"></span>
-              # endif
             </a>
           # endfor
         </div>

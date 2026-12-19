@@ -31,15 +31,8 @@
     color: @@c9;
   }
   .warcraft-page .wc-card.race-@{key} {
-    background:
-      url("/p/img/races/@{key}-trim.svg") repeat-x left bottom / auto 16px,
-      radial-gradient(90% 120% at 100% 50%, fade(@@c7, 55%), transparent 65%),
-      linear-gradient(180deg, @oc-gray-8 0%, @oc-gray-9 100%);
     .wc-race {
       color: @@c3;
-    }
-    .wc-hero {
-      box-shadow: 0 0 18px fade(@@c5, 55%);
     }
   }
   .ul-badge.race-@{key} {
@@ -97,7 +90,14 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    min-height: 130px;
+    min-height: 120px;
+    // The race's land fills the card, darker on the left for the name.
+    &[style] {
+      background:
+        linear-gradient(90deg, fade(@oc-gray-9, 92%) 0%, fade(@oc-gray-9, 70%) 45%, fade(@oc-gray-9, 5%) 100%),
+        var(--scene) right bottom / cover no-repeat,
+        @oc-gray-9;
+    }
     padding: 22px 14px 30px;
     gap: 12px;
     border: 2px solid @oc-gray-6;
@@ -209,12 +209,6 @@
     width: 64px;
     height: 64px;
   }
-  .wc-hero {
-    width: 84px;
-    height: 84px;
-    margin-left: auto;
-    border-color: @oc-gray-4;
-  }
   .wc-who {
     display: flex;
     flex: 1;
@@ -242,12 +236,6 @@
     letter-spacing: .1em;
     text-transform: uppercase;
   }
-  .wc-hero-name {
-    color: fade(@oc-white, 55%);
-    font-family: @wc-serif;
-    font-size: 13px;
-    font-style: italic;
-  }
   .wc-owner {
     color: @oc-violet-3;
     font-size: 15px;
@@ -265,10 +253,6 @@
     .wc-player {
       width: 60px;
       height: 60px;
-    }
-    .wc-hero {
-      width: 76px;
-      height: 76px;
     }
     .wc-name {
       font-size: 18px;

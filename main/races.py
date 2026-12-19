@@ -21,15 +21,9 @@ RACES = [
   ('random', u'shuffle', u'Random', u'gray'),
 ]
 
-# The best-known hero of each race, drawn (not copied) in
-# main/static/img/races/<key>.svg; Random gets a swamp creep.
-HEROES = {
-  'human': u'Paladin',
-  'orc': u'Blademaster',
-  'undead': u'Death Knight',
-  'nightelf': u'Demon Hunter',
-  'random': u'Creep',
-}
+# Each race's card shows its land: main/static/img/races/<key>-scene.svg
+# (Human castle town, Orc red canyons, Undead snowy peaks, Night Elf moonlit
+# forest, Random swamp).
 
 KEYS = [key for key, _, _, _ in RACES]
 
