@@ -202,6 +202,9 @@ EN = {
   'Σερί ματς': 'Streak',
   'Τελ. μάτς': 'Last match',
   '({days} ημέρες πριν)': '({days} days ago)',
+  'Τελευταίος αγώνας σήμερα': 'Last match today',
+  'Τελευταίος αγώνας χθες': 'Last match yesterday',
+  'Τελευταίος αγώνας πριν {days} μέρες': 'Last match {days} days ago',
   'Πρόσφατη πορεία': 'Recent form',
   'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.':
     "{name}'s Elo next to the players ranked closest to them.",
