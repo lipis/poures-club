@@ -267,7 +267,9 @@ class AppTest(unittest.TestCase):
     self.assertIn(b'[White ', pgn.get_data())
     pgn.close()
     self.client.set_cookie('lang', 'en')
-    self.assertIn('Stavros', self.client.get('/history/chess/').get_data(as_text=True))
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('Stavros', page)
+    self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache

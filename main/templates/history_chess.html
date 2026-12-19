@@ -33,9 +33,9 @@
               # for row in rows
                 <tr>
                   <th class="chess-row">
-                    <a href="https://www.chess.com/member/{{row.username}}" target="_blank" rel="noopener">
+                    <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
                       <span class="chess-name">{{_(row.name)}}</span>
-                      <span class="chess-handle">{{row.username}}</span>
+                      <span class="chess-handle">{{row.handle}}</span>
                     </a>
                   </th>
                   # for cell in row.cells
@@ -61,6 +61,16 @@
         </div>
         <p class="chess-note">{{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
+        <h3 class="club-group">{{_('Τα προφίλ μας στο chess.com')}}</h3>
+        <div class="chess-profiles">
+          # for row in rows
+            <a class="chess-profile" href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
+              <span class="chess-profile-name">{{_(row.name)}}</span>
+              <span class="chess-profile-handle">{{row.handle}}</span>
+              <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
+            </a>
+          # endfor
+        </div>
         <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>

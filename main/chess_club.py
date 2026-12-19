@@ -11,15 +11,15 @@ from datetime import date
 
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
-# (chess.com username in lower case, name), names are Greek source text with
-# English in i18n.EN.
+# (chess.com username as shown on chess.com, name), names are Greek source
+# text with English in i18n.EN. Usernames are matched in lower case.
 PLAYERS = [
-  ('lipis', u'Λύπης'),
+  ('Lipis', u'Λύπης'),
   ('samanat', u'Σταύρος'),
   ('trooper8', u'Κώστας'),
-  ('chris-top', u'Χρήστος'),
+  ('Chris-Top', u'Χρήστος'),
   ('itsouk', u'Γιάννης'),
-  ('dr_s_prime', u'Στέφανος'),
+  ('Dr_S_prime', u'Στέφανος'),
 ]
 
 HEADER = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
@@ -50,7 +50,7 @@ def game_date(game):
 
 def summary(games):
   """Totals and the head-to-head counts: h2h[a][b] = [wins, draws, losses]."""
-  names = [username for username, _ in PLAYERS]
+  names = [username.lower() for username, _ in PLAYERS]
   h2h = {a: {b: [0, 0, 0] for b in names if b != a} for a in names}
   dates = []
   count = 0
@@ -101,12 +101,13 @@ def table(stats=None):
   """
   h2h = (stats or load())['h2h']
   rows = []
-  for username, name in PLAYERS:
+  for handle, name in PLAYERS:
+    username = handle.lower()
     results = h2h[username].values()
     total = tuple(sum(r[i] for r in results) for i in range(3))
     games = sum(total)
     score = 100.0 * (total[0] + total[1] / 2.0) / games if games else 0
-    rows.append({'username': username, 'name': name, 'total': total, 'score': score})
+    rows.append({'username': username, 'handle': handle, 'name': name, 'total': total, 'score': score})
   rows.sort(key=lambda r: -r['score'])
   order = [r['username'] for r in rows]
   for row in rows:

@@ -542,6 +542,39 @@
     color: @oc-gray-6;
     font-size: 13px !important;
   }
+  .chess-profiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .chess-profile {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: @oc-lime-0;
+    border: 1px solid @oc-lime-4;
+    color: @oc-gray-9;
+    font-size: 14px;
+    &:hover,
+    &:focus {
+      border-color: @oc-teal-6;
+      text-decoration: none;
+    }
+    .bi {
+      color: @oc-gray-6;
+      font-size: 11px;
+    }
+  }
+  .chess-profile-name {
+    font-weight: 800;
+  }
+  .chess-profile-handle {
+    color: @oc-gray-6;
+    font-size: 12px;
+  }
   .chess-pgn {
     display: inline-block;
     margin: 4px 0 6px;

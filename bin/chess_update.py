@@ -35,7 +35,7 @@ def get(url):
 
 
 def main():
-  players = {username for username, _ in chess_club.PLAYERS}
+  players = {username.lower() for username, _ in chess_club.PLAYERS}
   games = {}
   for username in sorted(players):
     archives = get(API % username)['archives']
