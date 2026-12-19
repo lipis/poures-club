@@ -118,12 +118,20 @@ def user_update(user_id=0):
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append('This username is already taken.')
     else:
+      was_player = 'player' in user_db.permissions
       form.populate_obj(user_db)
-      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
+      is_player = 'player' in user_db.permissions
+      if was_player and not is_player:
+        # Off the ranking (their matches and Elo stay): drop tennis too, so
+        # they don't show up as "wants to play".
+        user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
+      user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True
       user_db.put()
+      if was_player != is_player:
+        task.task_calculate_rank()
       return flask.redirect(flask.url_for(
         'user_list', order='-modified', active=user_db.active,
       ))

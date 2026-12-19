@@ -953,6 +953,24 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertNotEqual(self.client.post('/admin/user/%d/player/' % self.carol.key.id()).status_code, 302)
 
+  def test_removing_a_player_keeps_their_history(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.bob.clubs = ['tennis', 'chess']
+    self.bob.put()
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'clubs': ['tennis', 'chess'],
+    })
+    self.run_tasks()
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertNotIn('player', bob.permissions)
+    self.assertEqual(bob.clubs, ['chess'])
+    self.assertNotIn('Wants to play', self.client.get('/admin/').get_data(as_text=True))
+    # Their page and matches stay.
+    self.assertEqual(self.client.get('/bob/').status_code, 200)
+    self.assertEqual(self.model.Match.query().count(), 1)
+
 
 def io_bytes(data):
   import io
