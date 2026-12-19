@@ -5,6 +5,7 @@
       ('Members', 'people', 'user_list', {}, ['user_list', 'user_update', 'user_merge']),
     ]),
     ('Tennis', [
+      ('Players', 'person-check', 'user_list', {'view': 'tennis'}, ['user_list']),
       ('Matches', 'trophy', 'admin_match_list', {}, ['admin_match_list', 'admin_match_update']),
       ('Courts', 'geo-alt', 'admin_court_list', {}, ['admin_court_list', 'admin_court_update']),
       ('Days', 'calendar3', 'admin_day_list', {}, ['admin_day_list', 'admin_day_update']),
@@ -32,7 +33,10 @@
         <span class="admin-nav-group">
           <span class="admin-nav-label">{{group}}</span>
           # for label, icon, endpoint, args, lit in items
-            <a class="admin-nav-item {{'is-on' if request.endpoint in lit}}" href="{{url_for(endpoint, **args)}}" {{'aria-current="page"'|safe if request.endpoint in lit}}>
+            ## A players list (Members filtered to a club) lights its club's
+            ## item, not Members.
+            # set on = request.endpoint in lit and (args.get('view') == (view if request.endpoint == 'user_list' and player_view else None))
+            <a class="admin-nav-item {{'is-on' if on}}" href="{{url_for(endpoint, **args)}}" {{'aria-current="page"'|safe if on}}>
               <span class="bi bi-{{icon}}"></span> {{label}}
             </a>
           # endfor

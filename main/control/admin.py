@@ -142,7 +142,9 @@ def admin_make_player(user_id):
     user_db.put_on_ranking()
     user_db.put()
     task.task_calculate_rank()
-  flask.flash('%s is a player now.' % user_db.name, category='success')
+  flask.flash('%s is a tennis player now.' % user_db.name, category='success')
+  if flask.request.form.get('next') == 'players':
+    return flask.redirect(flask.url_for('user_list', view='tennis'))
   return flask.redirect(flask.url_for('admin'))
 
 

@@ -89,5 +89,13 @@ class MemberViewsTest(unittest.TestCase):
     self.assertEqual(names(member_views.apply(users, 'all', 'smart')), names(ordered))
 
 
+  def test_player_views_are_titled_and_add_from_members(self):
+    self.assertEqual(member_views.player_view('tennis')['title'], 'Tennis players')
+    self.assertIsNone(member_views.player_view('all'))
+    self.users.append(U('Eve', active=False))
+    names = [u.nickname for u in member_views.addable(self.users, 'tennis')]
+    self.assertEqual(names, ['Carol', 'Dan'])
+    self.assertEqual(member_views.addable(self.users, 'all'), [])
+
 if __name__ == '__main__':
   unittest.main()
