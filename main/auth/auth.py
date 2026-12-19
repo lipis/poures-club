@@ -30,6 +30,8 @@ _signals = flask.signals.Namespace()
 login_manager = flask_login.LoginManager()
 
 
+# Visitors get id 0 and no user_db, so code can check current_user without
+# first asking if anyone is signed in.
 class AnonymousUser(flask_login.AnonymousUserMixin):
   id = 0
   admin = False
@@ -46,6 +48,7 @@ class AnonymousUser(flask_login.AnonymousUserMixin):
 login_manager.anonymous_user = AnonymousUser
 
 
+# Wraps the datastore User for flask-login; the session keeps its urlsafe key.
 class FlaskUser(AnonymousUser):
   def __init__(self, user_db):
     self.user_db = user_db
@@ -141,6 +144,7 @@ def cron_required(f):
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
+    # App Engine strips this header from outside requests: only real cron has it.
     if 'X-Appengine-Cron' in flask.request.headers:
       return f(*args, **kwargs)
     if is_logged_in() and current_user_db().admin:
@@ -152,6 +156,8 @@ def cron_required(f):
   return decorated_function
 
 
+# Each @permission_required announces its permission, so the admin user form
+# can list them all without a hard-coded list (control/user.py).
 permission_registered = _signals.signal('permission-registered')
 
 
@@ -347,6 +353,7 @@ def create_oauth_app(service_config, name):
   return LazyOAuthApp(service_config, name)
 
 
+# A classic Flask trap: an auth decorator above @app.route never runs. Fail loudly.
 def decorator_order_guard(f, decorator_name):
   if f in app.view_functions.values():
     raise SyntaxError(
@@ -400,6 +407,7 @@ def form_with_recaptcha(form):
 ###############################################################################
 def create_user_db(auth_id, name, username, email='', verified=False, **props):
   email = email.lower() if email else ''
+  # Same verified email as a member: add this provider to them, no duplicate.
   if verified and email:
     user_dbs, cursors = model.User.get_dbs(email=email, verified=True, limit=2)
     if len(user_dbs) == 1:
@@ -443,6 +451,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   return user_db
 
 
+# toplevel waits for put_async() to finish before the request ends.
 @ndb.toplevel
 def signin_user_db(user_db):
   if not user_db:

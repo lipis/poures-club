@@ -19,6 +19,7 @@ class Config(model.Base, model.ConfigAuth):
   check_unique_email = ndb.BooleanProperty(default=True, verbose_name='Check for uniqueness of the verified emails')
   email_authentication = ndb.BooleanProperty(default=False, verbose_name='Email authentication for sign in/sign up')
   feedback_email = ndb.StringProperty(default='')
+  # Random on the first run, so every install has its own and none is in git.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
   notify_on_new_user = ndb.BooleanProperty(default=True, verbose_name='Send an email notification when a user signs up')
   recaptcha_private_key = ndb.StringProperty(default='', verbose_name='Private Key')
@@ -59,6 +60,7 @@ class Config(model.Base, model.ConfigAuth):
   def has_recaptcha(self):
     return bool(self.recaptcha_private_key and self.recaptcha_public_key)
 
+  # A single Config entity with the id 'master', as in every gae-init app.
   @classmethod
   def get_master_db(cls):
     return cls.get_or_insert('master')

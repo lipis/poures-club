@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
+# gae-init magic: pulls model/control/template code generated on
+# magic-dot-gae-init.appspot.com (`yarn magic`). Python 2 only, kept as a relic.
 
 from datetime import datetime
 import argparse

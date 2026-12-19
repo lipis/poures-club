@@ -43,6 +43,7 @@ def print_out(script, filename=''):
   print('[%s] %12s %s' % (timestamp, script, filename))
 
 
+# A guard file's mtime says when pip last ran, so -d is instant when nothing changed.
 def guard_is_newer(guard, *watched):
   if not os.path.exists(guard):
     return False

@@ -30,7 +30,9 @@ else:
 CURRENT_VERSION_TIMESTAMP = calendar.timegm(CURRENT_VERSION_DATE.timetuple())
 USER_AGENT = '%s/%s' % (APPLICATION_ID, CURRENT_VERSION_ID)
 
-# Filled by load_config_db() on the first request (see main.py).
+# Filled by load_config_db() on the first request (see main.py). gae-init keeps
+# settings and secrets in one datastore entity (Admin > Config), never in code,
+# which is why this repo can be public.
 CONFIG_DB_LOADED = False
 CONFIG_DB = None
 SECRET_KEY = None
@@ -52,10 +54,12 @@ def load_config_db(config_db=None):
   CONFIG_DB_LOADED = True
 
 
-DEFAULT_DB_LIMIT = 64
-RECAPTCHA_LIMIT = 8
-SIGNIN_RETRY_LIMIT = 4
-TAG_SEPARATOR = ' '
+DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
+RECAPTCHA_LIMIT = 8  # Failed sign-ins from one IP (memcache) before reCAPTCHA shows.
+SIGNIN_RETRY_LIMIT = 4  # Retries of the memcache compare-and-set counter.
+TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.
+# A rank at or above this means off the ranking (inactive for too long);
+# MAX_PLAYERS ** 2 means no Elo yet, so they sort last (task.calculate_rank).
 MAX_PLAYERS = 1000
 
 # Public address used for canonical links, Open Graph and the sitemap.

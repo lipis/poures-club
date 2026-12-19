@@ -1,4 +1,5 @@
 # coding: utf-8
+# Order matters: Base and ConfigAuth before the models built on them.
 
 from .base import Base
 from .config_auth import ConfigAuth
