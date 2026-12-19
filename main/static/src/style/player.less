@@ -266,10 +266,26 @@
         font-weight: 400;
       }
     }
+    a {
+      max-width: 100%;
+    }
     .prospect-link-main {
       border-color: @oc-teal-3;
       background: @oc-teal-0;
       color: @oc-teal-9;
+    }
+  }
+}
+
+@media (max-width: @screen-xs-max) {
+  .prospect-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    .prospect-card-art {
+      width: 48px;
+      height: 48px;
+      font-size: 28px;
     }
   }
 }
