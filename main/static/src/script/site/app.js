@@ -1,3 +1,29 @@
+// Homepage "+" button on phones: it steps aside while the big "Log a match"
+// button is on screen and while scrolling down, so it doesn't sit on top of
+// the ranking and the match cards. It comes back on the way up.
+const initHomeFab = () => {
+  const fab = document.querySelector('.home-fab');
+  if (!fab) return;
+  const main = document.querySelector('.home-log');
+  let mainVisible = false;
+  let scrollingDown = false;
+  let lastY = window.scrollY;
+  const update = () => fab.classList.toggle('home-fab-away', mainVisible || scrollingDown);
+  if (main && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      mainVisible = entries[0].isIntersecting;
+      update();
+    }).observe(main);
+  }
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (Math.abs(y - lastY) < 8) return;
+    scrollingDown = y > lastY;
+    lastY = y;
+    update();
+  }, {passive: true});
+};
+
 $(() => {
   initCommon();
   initInstall();
@@ -24,6 +50,7 @@ $(() => {
     }
   });
 
+  initHomeFab();
   initImageUpload();
   initPhotoNudge();
   initPush();

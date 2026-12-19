@@ -1809,6 +1809,14 @@ textarea.form-control {
   color: @oc-white;
   font-size: 22px;
   box-shadow: 0 10px 24px -6px fade(@ui-accent, 70%);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  // Out of the way while the main button is on screen or on the way down
+  // (site/app.js initHomeFab).
+  &.home-fab-away {
+    transform: translateY(24px) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+  }
   &:hover,
   &:focus {
     color: @oc-white;
