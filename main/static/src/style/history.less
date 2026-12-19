@@ -456,6 +456,12 @@
 
 // Chess page: one head-to-head table between us.
 .chess-page {
+  .history-hero .history-asof {
+    margin: -4px 0 14px;
+    font-size: 13px !important;
+    font-weight: 700;
+    opacity: 0.85;
+  }
   .chess-scroll {
     overflow-x: auto;
     margin: 0 -6px 10px;
@@ -561,6 +567,23 @@
   }
   .chess-profile-name {
     font-weight: 800;
+  }
+  .chess-avatar {
+    width: 22px;
+    height: 22px;
+    align-self: center;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .chess-ask {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: @oc-teal-0;
+    color: @oc-gray-7;
+    font-size: 14px;
+    a {
+      font-weight: 700;
+    }
   }
   .chess-profile-handle {
     color: @oc-gray-6;

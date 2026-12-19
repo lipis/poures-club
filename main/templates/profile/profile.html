@@ -50,6 +50,10 @@
           {{_('Διάλεξε το τένις αν θες να μπεις στην κατάταξη.')}}
         # endif
       </p>
+      # set chess_on = chess in picked
+      <div class="account-chess" id="chess-box" {{'hidden' if not chess_on}}>
+        {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
+      </div>
     </fieldset>
 
     <fieldset class="form-group account-emails" id="emails">
@@ -89,6 +93,15 @@
 # block scripts
 <script>
 (function () {
+  // The chess.com username only shows once Chess is picked.
+  var chessPick = document.querySelector('.club-pick input[value="{{chess}}"]');
+  var chessBox = document.getElementById("chess-box");
+  if (chessPick && chessBox) {
+    chessPick.addEventListener('change', function () {
+      chessBox.hidden = !chessPick.checked;
+      if (chessPick.checked) chessBox.querySelector('input').focus();
+    });
+  }
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {
     var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');

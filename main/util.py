@@ -265,6 +265,24 @@ def is_valid_birthday(day):
   return datetime.date(today.year - 110, 1, 1) <= day <= today
 
 
+_chess_re = re.compile(r'^[A-Za-z0-9_-]{3,25}$')
+_chess_url_re = re.compile(r'^(?:https?://)?(?:www\.)?chess\.com/(?:member|players?)/([^/?#]+)', re.I)
+
+
+def chess_filter(value):
+  """A chess.com username from what a member typed: the name, @name or a
+  link to their profile."""
+  value = (value or '').strip()
+  match = _chess_url_re.match(value)
+  if match:
+    value = match.group(1)
+  return value.lstrip('@').strip()
+
+
+def is_valid_chess(username):
+  return bool(_chess_re.match(username or ''))
+
+
 def phone_filter(phone):
   phone = phone.replace(' ', '')
   if phone.startswith('00'):

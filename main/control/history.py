@@ -69,20 +69,37 @@ def history():
   )
 
 
+def chess_members():
+  """Active chess club members with their chess.com username on the profile."""
+  return [
+    db for db in model.User.query(model.User.clubs == 'chess')
+    if db.active and db.chess
+  ]
+
+
 @app.route('/history/chess/')
 def history_chess():
-  stats = chess_club.load()
+  players = chess_club.handles(chess_members())
+  stats = chess_club.load([handle.lower() for handle, _, _ in players])
   first_year = stats['first'].year if stats['first'] else None
   return flask.render_template(
     'history_chess.html',
     html_class='history-page',
     title=u'Σκάκι',
     description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
-    rows=chess_club.table(stats),
+    rows=chess_club.table(stats, players),
+    players=players,
     games=stats['games'],
     first_year=first_year,
     last_game=stats['last'],
+    updated=chess_club.updated(),
   )
+
+
+@app.route('/history/chess/usernames.json')
+def history_chess_usernames():
+  # bin/chess_update.py downloads the games of everyone on this list.
+  return flask.jsonify(chess_club.usernames(chess_members()))
 
 
 @app.route('/history/chess/poures.pgn')

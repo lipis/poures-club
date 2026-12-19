@@ -1,5 +1,9 @@
 # extends 'base.html'
 
+# macro chess_name(name, member)
+  {{_(name) if name else member.nickname}}
+# endmacro
+
 # block content
   <div class="row history-page chess-page">
     <div class="col-md-8 col-md-offset-2">
@@ -8,6 +12,9 @@
         <div class="history-kicker">{{_('Από το {year}', year=first_year)}}</div>
         <h1>{{_('Σκάκι')}}</h1>
         <p>{{_('Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.', year=first_year)}}</p>
+        # if updated
+          <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Ενημέρωση στις {date}', date=updated|date_text)}}</p>
+        # endif
         <div class="history-totals">
           <div><b>{{games|num}}</b><span>{{_('παρτίδες')}}</span></div>
           <div><b>{{rows|length}}</b><span>{{_('παίχτες')}}</span></div>
@@ -24,7 +31,7 @@
               <tr>
                 <th></th>
                 # for row in rows
-                  <th class="chess-col"><span>{{_(row.name)}}</span></th>
+                  <th class="chess-col"><span>{{chess_name(row.name, row.member)}}</span></th>
                 # endfor
                 <th class="chess-col chess-total"><span>{{_('Σύνολο')}}</span></th>
               </tr>
@@ -33,8 +40,12 @@
               # for row in rows
                 <tr>
                   <th class="chess-row">
+                    # if row.member
+                    <a href="{{url_for('player_profile', username=row.member.username)}}">
+                    # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
-                      <span class="chess-name">{{_(row.name)}}</span>
+                    # endif
+                      <span class="chess-name">{{chess_name(row.name, row.member)}}</span>
                       <span class="chess-handle">{{row.handle}}</span>
                     </a>
                   </th>
@@ -63,14 +74,23 @@
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
         <h3 class="club-group">{{_('Τα προφίλ μας στο chess.com')}}</h3>
         <div class="chess-profiles">
-          # for row in rows
-            <a class="chess-profile" href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
-              <span class="chess-profile-name">{{_(row.name)}}</span>
-              <span class="chess-profile-handle">{{row.handle}}</span>
+          # for handle, name, member in players
+            <a class="chess-profile" href="https://www.chess.com/member/{{handle}}" target="_blank" rel="noopener">
+              # if member
+                <img class="chess-avatar" src="{{member.avatar_url_size(48)}}" alt="" loading="lazy">
+              # endif
+              <span class="chess-profile-name">{{chess_name(name, member)}}</span>
+              <span class="chess-profile-handle">{{handle}}</span>
               <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
             </a>
           # endfor
         </div>
+        # set me = current_user.user_db
+        # if me and 'chess' in me.club_tags_keys() and not me.chess
+          <p class="chess-ask"><span class="bi bi-person-plus"></span>
+            <a href="{{url_for('profile')}}#chess">{{_('Βάλε το όνομά σου στο chess.com στο προφίλ σου')}}</a>
+            {{_('και θα μπουν κι οι δικές σου παρτίδες.')}}</p>
+        # endif
         <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>

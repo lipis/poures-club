@@ -9,6 +9,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import chess_club
 import cache
 import clubs
 import config
@@ -82,6 +83,10 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
     description='Tennis is added for everyone on the ranking.',
   )
+  chess = wtforms.StringField(
+    'chess.com username', [wtforms.validators.Optional()], filters=[util.chess_filter],
+    description='Matched with the games on /history/chess/ (Chess club only).',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -98,6 +103,14 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   @auth.permission_registered.connect
   def _permission_registered_callback(sender, permission):
     UserUpdateForm._permission_choices.add(permission)
+
+
+def chess_spelling(form):
+  """Check the username on chess.com and keep their spelling; False if missing."""
+  spelled = chess_club.lookup(form.chess.data)
+  if spelled:
+    form.chess.data = spelled
+  return bool(spelled)
 
 
 @app.route('/admin/user/create/', methods=['GET', 'POST'])
@@ -118,6 +131,12 @@ def user_update(user_id=0):
   if form.validate_on_submit():
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append('Check the date.')
+    elif form.chess.data and not util.is_valid_chess(form.chess.data):
+      form.chess.errors.append('Not a chess.com username.')
+    elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
+      form.chess.errors.append('Another member already has this chess.com username.')
+    elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form):
+      form.chess.errors.append('No such player on chess.com.')
     elif not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
     elif model.User.is_username_reserved(form.username.data):

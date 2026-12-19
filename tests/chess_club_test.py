@@ -61,6 +61,41 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(lipis['total'], (0, 1, 1))
     self.assertEqual(lipis['score'], 25)
 
+  def test_members_match_players_and_add_new_ones(self):
+    class Member(object):
+      def __init__(self, nickname, chess):
+        self.nickname, self.chess = nickname, chess
+    kostas, nikos = Member('Kostas', 'TROOPER8'), Member('Nikos', 'stranger')
+    players = chess_club.handles([kostas, nikos, Member('Copy', 'trooper8')])
+    self.assertEqual(players[2], ('trooper8', u'Κώστας', kostas))
+    self.assertEqual(players[-1], ('stranger', None, nikos))
+    self.assertIn('stranger', chess_club.usernames([nikos]))
+    names = [handle.lower() for handle, _, _ in players]
+    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names), players)
+    stranger = [r for r in rows if r['username'] == 'stranger'][0]
+    self.assertEqual((stranger['member'], stranger['total']), (nikos, (0, 0, 1)))
+    trooper = [r for r in rows if r['username'] == 'trooper8'][0]
+    self.assertIs(trooper['member'], kostas)
+    # Without games, no row.
+    self.assertNotIn('chris-top', [r['username'] for r in chess_club.table(chess_club.summary([]), players)])
+
+  def test_lookup_keeps_the_chess_com_spelling(self):
+    from unittest import mock
+    import requests
+
+    def answer(status, url=''):
+      response = mock.Mock(status_code=status)
+      response.json.return_value = {'url': url}
+      return mock.patch.object(requests, 'get', return_value=response)
+    with answer(200, 'https://www.chess.com/member/Chris-Top'):
+      self.assertEqual(chess_club.lookup('chris-top'), 'Chris-Top')
+    with answer(404):
+      self.assertIsNone(chess_club.lookup('nobody'))
+    with answer(503):
+      self.assertEqual(chess_club.lookup('chris-top'), 'chris-top')
+    with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
+      self.assertEqual(chess_club.lookup('Chris-top'), 'Chris-top')
+
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load()
     wins = sum(r[0] for row in stats['h2h'].values() for r in row.values())
