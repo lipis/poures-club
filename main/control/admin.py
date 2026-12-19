@@ -13,6 +13,8 @@ import auth
 import clubs
 import config
 import integrity
+import match_cache
+import match_split
 import model
 import util
 import task
@@ -65,6 +67,7 @@ def admin():
     days=model.Day.query().count(),
     courts=model.Court.query().count(),
     last_match=last_match_db.date if last_match_db else None,
+    too_long=sum(1 for m in match_cache.matches() if match_split.too_long(m.player1_sets, m.player2_sets)),
   )
 
   return flask.render_template(
