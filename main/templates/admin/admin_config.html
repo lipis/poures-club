@@ -8,16 +8,16 @@
       <div class="col-md-6">
         <section class="admin-card">
           <header><h2><span class="bi bi-fw bi-graph-up"></span> Elo &amp; ranking</h2></header>
-          <div class="row">
-            <div class="col-xs-6">{{forms.number_field(form.k)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.elo)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.days)}}</div>
-            <div class="col-xs-6">{{forms.number_field(form.edit_days)}}</div>
+          <div class="row admin-config-elo">
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.k)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.elo)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.days)}}</div>
+            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.edit_days)}}</div>
           </div>
           <p class="help-block">
-            Changing K or the starting Elo only affects new calculations. Run the Elo recalibration from the
-            <a href="{{url_for('admin')}}">admin page</a> to apply it to every match.
-            Set the edit window to 0 so that only admins can fix matches.
+            K and starting Elo apply to new matches; recalibrate to redo them all.
+            Active days: no match for that long and a player goes inactive.
+            Edit days: how long players can fix a match (0 = admins only).
           </p>
           <div class="admin-action">
             <div class="what">
@@ -32,7 +32,7 @@
                 <span class="admin-pill">Not run yet</span>
               # endif
             </div>
-            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Admin &gt; Elo &amp; ranking</a>
+            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Recalibrate</a>
           </div>
         </section>
 
