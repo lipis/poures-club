@@ -364,6 +364,8 @@ EN = {
 
   # Profile tags
   'Ιδρυτής': 'Founder',
+  'Ιδρυτής των Πουρών': 'Poures founder',
+  'Ένας από την παρέα που τα ξεκίνησε όλα σε ένα internet café στη Θεσσαλονίκη.': 'One of the crew that started it all in an internet café in Thessaloniki.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
