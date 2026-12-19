@@ -23,12 +23,8 @@
         <div class="auth-providers">
           {{utils.signin_button('Google', 'google', 'bi-google', gae_signin_url)}}
           {{utils.signin_button('Facebook', 'facebook', 'bi-facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
-          {{utils.signin_button('Twitter', 'twitter', 'bi-twitter-x', twitter_signin_url) if config.CONFIG_DB.has_twitter}}
-          {{utils.signin_button('Bitbucket', 'bitbucket', 'bi-git', bitbucket_signin_url) if config.CONFIG_DB.has_bitbucket}}
           {{utils.signin_button('GitHub', 'github', 'bi-github', github_signin_url) if config.CONFIG_DB.has_github}}
           {{utils.signin_button('Google OAuth', 'google', 'bi-google', google_signin_url) if config.CONFIG_DB.has_google}}
-          {{utils.signin_button('LinkedIn', 'linkedin', 'bi-linkedin', linkedin_signin_url) if config.CONFIG_DB.has_linkedin}}
-          {{utils.signin_button('Microsoft', 'microsoft', 'bi-windows', microsoft_signin_url) if config.CONFIG_DB.has_microsoft}}
         </div>
 
         <label class="auth-remember remember">
