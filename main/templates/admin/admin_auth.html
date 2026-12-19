@@ -18,3 +18,26 @@
     </div>
   </div>
 # endblock
+
+# block scripts
+<script>
+(function () {
+  // Copy a provider's agent prompt to the clipboard.
+  document.querySelectorAll('[data-copy-prompt]').forEach(function (button) {
+    var box = button.closest('.agent-prompt').querySelector('textarea');
+    var label = button.querySelector('[data-copy-label]');
+    button.addEventListener('click', function () {
+      var done = function () {
+        label.textContent = 'Copied';
+        setTimeout(function () { label.textContent = 'Copy'; }, 1800);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(box.value).then(done, function () { box.select(); });
+      } else {
+        box.select();
+      }
+    });
+  });
+})();
+</script>
+# endblock

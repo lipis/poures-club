@@ -2,9 +2,10 @@
   forms.panel_fields(
     'Facebook',
     (form.facebook_app_id, form.facebook_app_secret),
-    '''
-      Site URL for <a href="https://developers.facebook.com/apps" target="_blank">Facebook application</a>:
-      <em>%s</em>
-    ''' % url_for('facebook_authorized', _external=True)
+    'Site URL for <a href="https://developers.facebook.com/apps" target="_blank">Facebook application</a>: <em>%s</em>' % url_for('facebook_authorized', _external=True),
+    prompt="Set up “Log in with Facebook” for my website. On developers.facebook.com create an app (use case “Authenticate and request data from users with Facebook Login”, app name “%s”), add Facebook Login for the web, and set the Valid OAuth Redirect URI to:
+%s
+Ask only for public_profile and email, and switch the app to Live mode.
+When you are done, give me the App ID and App Secret so I can paste them into Admin > Sign-in on %s. Do not share them anywhere else." % (config.CONFIG_DB.brand_name, url_for('facebook_authorized', _external=True), request.host),
   )
 }}
