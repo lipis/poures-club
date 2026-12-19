@@ -3,6 +3,7 @@
     'Google',
     (form.google_client_id, form.google_client_secret),
     'Redirect URI for <a href="https://console.developers.google.com/apis/credentials?project=%s" target="_blank">Google application</a>: <em>%s</em>' % (config.APPLICATION_ID, url_for('google_authorized', _external=True)),
+    mark='google',
     prompt="Set up “Sign in with Google” for my website. In the Google Cloud console (project %s), go to APIs & Services: configure the OAuth consent screen (External, app name “%s”, only the email and profile scopes), then create an OAuth client ID of type “Web application” with this authorized redirect URI:
 %s
 When you are done, give me the Client ID and Client Secret so I can paste them into Admin > Sign-in on %s. Do not share them anywhere else." % (config.APPLICATION_ID, config.CONFIG_DB.brand_name, url_for('google_authorized', _external=True), request.host),

@@ -1,3 +1,5 @@
+# import 'macro/utils.html' as utils
+
 # macro field_errors(field)
   # for error in field.errors
     <p class="help-block">{{error}}</p>
@@ -169,11 +171,11 @@
 
 
 ## prompt= adds a ready-made prompt an admin can copy into their AI agent.
-# macro panel_fields(name, fields, help, prompt=None)
+# macro panel_fields(name, fields, help, prompt=None, mark=None)
   <div class="panel panel-default">
     <div class="panel-heading">
       <h4 class="panel-title">
-        <a data-toggle="collapse" data-parent=".panel-group" href="#{{slugify(name)}}">{{name}}</a>
+        <a data-toggle="collapse" data-parent=".panel-group" href="#{{slugify(name)}}">{{utils.brand_mark(mark) if mark}} {{name}}</a>
         <span class="bi bi-check-lg pull-right {{'hide' if not check_form_fields(fields)}}"></span>
       </h4>
     </div>
