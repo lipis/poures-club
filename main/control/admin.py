@@ -281,6 +281,14 @@ def admin_rank():
   return flask.redirect(flask.url_for('admin'))
 
 
+@app.route('/admin/cron/weekly/')
+@auth.cron_required
+def admin_cron_weekly():
+  """Monday morning: the week's ranking email to every member who wants it."""
+  import club_mail
+  return 'queued %d' % club_mail.queue_weekly()
+
+
 @app.route('/admin/cron/rank/')
 @auth.cron_required
 def admin_cron_rank():

@@ -1,0 +1,20 @@
+{%- set week = ('%d–%d %s' % (start.day, end.day, months_short()[end.month - 1])) if start.month == end.month else ('%d %s – %d %s' % (start.day, months_short()[start.month - 1], end.day, months_short()[end.month - 1])) -%}
+{{_('Καλημέρα, {name}!', name=user_db.nickname)}}
+{{_('Η εβδομάδα {week} στο κορτ.', week=week)}}
+
+{{match_dbs|length}} {{plural(match_dbs|length, 'αγώνας', 'αγώνες')}} · {{player_count}} {{plural(player_count, 'παίχτης', 'παίχτες')}}{% if my_count %} · {{_('το Elo σου')}} {{'+' if my_week|round >= 0}}{{my_week|num}}{% endif %}
+{% if not my_count %}{{_('Δεν έπαιξες αυτή την εβδομάδα. Κλείσε ένα παιχνίδι με την παρέα!')}}
+{% endif %}
+{{_('Η κατάταξη')}}
+{% for player_db in top_dbs %}{{player_db.rank}}. {{player_db.nickname}} {{player_db.elo|num}}
+{% endfor %}{% if me_ranked and not me_in_top %}...
+{{user_db.rank}}. {{user_db.nickname}} {{user_db.elo|num}}
+{% endif %}
+{{_('Οι αγώνες της εβδομάδας')}}
+{% for match_db in match_dbs %}{{match_db.date|date_text('short')}}: {{match_db.player1_key.get().nickname}} {{match_db.player1_sets}}-{{match_db.player2_sets}} {{match_db.player2_key.get().nickname}}
+{% endfor %}
+{{_('Δες την κατάταξη')}}: {{root}}/
+
+--
+{{_('Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.')}}
+{{_('Δεν θέλω αυτό το email')}}: {{off_url}}

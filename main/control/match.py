@@ -8,6 +8,7 @@ import wtforms
 import importlib
 
 import auth
+import club_mail
 import config
 import i18n
 import match_cache
@@ -171,11 +172,14 @@ def admin_match_update(match_id=0):
 
   if form.validate_on_submit():
     old_date = match_db.date if match_db.key else None
+    is_new = not match_db.key
     form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
     form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
     form.populate_obj(match_db)
     match_db.put()
     task.task_calculate_day(match_db.date, old_date)
+    if is_new:
+      club_mail.queue_match_logged(match_db)
     return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
 
   return flask.render_template(
