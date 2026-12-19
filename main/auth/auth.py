@@ -452,6 +452,8 @@ def signin_user_db(user_db):
   flask.session.pop('auth-params', None)
   is_new = flask.session.pop('new-user', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
+    if not user_db.founder and user_db.is_founder_email(config.CONFIG_DB.founder_emails):
+      user_db.founder = True
     user_db.put_async()
     if is_new:
       # Their page shows a short tour of the club until they have matches.

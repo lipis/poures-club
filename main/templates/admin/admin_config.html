@@ -44,6 +44,11 @@
           {{forms.select_field(form.announcement_type)}}
           <p class="help-block">The announcement shows on top of every page while it has text. Leave it empty to hide it.</p>
         </section>
+
+        <section class="admin-card">
+          <header><h2><span class="bi bi-fw bi-tags"></span> Founders</h2></header>
+          {{forms.textarea_field(form.founder_emails, rows=4)}}
+        </section>
       </div>
 
       <div class="col-md-6">

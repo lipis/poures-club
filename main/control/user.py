@@ -10,6 +10,7 @@ import wtforms
 
 import auth
 import cache
+import clubs
 import config
 import model
 import task
@@ -71,6 +72,11 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
+  founder = wtforms.BooleanField(model.User.founder._verbose_name)
+  clubs = wtforms.SelectMultipleField(
+    model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
+    description='Tennis is added for everyone on the ranking.',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -111,6 +117,7 @@ def user_update(user_id=0):
       form.username.errors.append('This username is already taken.')
     else:
       form.populate_obj(user_db)
+      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True

@@ -5,6 +5,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import clubs
 import config
 import i18n
 import model
@@ -45,6 +46,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
     description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
+  clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
 
 
 @app.route('/profile/', methods=['GET', 'POST'])
@@ -65,6 +67,7 @@ def profile():
     if not form.errors:
       send_verification = not user_db.token or user_db.email != email
       form.populate_obj(user_db)
+      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -79,6 +82,8 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
+    clubs=clubs.CLUBS,
+    tennis=clubs.TENNIS,
   )
 
 

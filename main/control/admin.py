@@ -10,6 +10,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import clubs
 import config
 import integrity
 import model
@@ -96,6 +97,10 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
   email_authentication = wtforms.BooleanField(model.Config.email_authentication._verbose_name)
+  founder_emails = wtforms.TextAreaField(
+    model.Config.founder_emails._verbose_name,
+    description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
+  )
   feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
@@ -114,6 +119,16 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   )
 
 
+def tag_founders(emails):
+  """Members who already signed up with a founder email get the tag now."""
+  if not emails:
+    return
+  user_dbs = [u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)]
+  for user_db in user_dbs:
+    user_db.founder = True
+  ndb.put_multi(user_dbs)
+
+
 @app.route('/admin/config/', methods=['GET', 'POST'])
 @auth.admin_required
 def admin_config():
@@ -125,16 +140,19 @@ def admin_config():
         [e.strip() for e in form.trusted_hosts.data.split(',')])
     else:
       form.trusted_hosts.data = []
+    form.founder_emails.data = clubs.founder_emails(form.founder_emails.data)
     form.populate_obj(config_db)
     if not config_db.flask_secret_key:
       config_db.flask_secret_key = util.uuid()
     if not config_db.salt:
       config_db.salt = util.uuid()
     config_db.put()
+    tag_founders(config_db.founder_emails)
     config.load_config_db(config_db)
     app.config.update(CONFIG_DB=config_db)
     return flask.redirect(flask.url_for('admin'))
   form.trusted_hosts.data = ', '.join(config_db.trusted_hosts)
+  form.founder_emails.data = '\n'.join(config_db.founder_emails)
 
   return flask.render_template(
     'admin/admin_config.html',

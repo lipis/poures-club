@@ -343,6 +343,12 @@ EN = {
   'Ό,τι παίζεται, από το 2001': 'Whatever there is to play, since 2001',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
+
+  # Profile tags
+  'Ιδρυτής': 'Founder',
+  'Τα club σου': 'Your clubs',
+  'Διάλεξε όσα παίζεις με την παρέα.': 'Pick the ones you play with the crew.',
+  'Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.': 'Tennis is added for you, since you are on the ranking.',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
     'Since March 2021 we keep every tennis match, with an Elo ranking.',
   'αγώνες': 'matches',

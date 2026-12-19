@@ -787,6 +787,63 @@ class AppTest(unittest.TestCase):
     self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
+  def test_club_tags_on_profile(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('value="chess"', page)
+    # Tennis is locked on for players on the ranking.
+    self.assertRegex(page, r'value="tennis"\s+checked\s+disabled')
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'clubs': ['poker', 'chess', 'nope'],
+    })
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.clubs, ['tennis', 'chess', 'poker'])
+    self.assertFalse(alice.founder)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('account-card-tags', page)
+    # Not shown anywhere public yet.
+    self.assertNotIn('account-card-tags', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_players_cannot_make_themselves_founders(self):
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'founder': 'y',
+    })
+    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).founder)
+
+  def test_admin_sets_founder_and_clubs(self):
+    self.login(self.admin)
+    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'permissions': ['player'], 'founder': 'y', 'clubs': ['poker'],
+    })
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertTrue(bob.founder)
+    self.assertEqual(bob.clubs, ['tennis', 'poker'])
+
+  def test_founder_emails_tag_members(self):
+    import clubs
+    self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])
+    import importlib
+    importlib.import_module('control.admin').tag_founders(['carol@example.com'])
+    self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+
+  def test_admin_config_founder_emails(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/config/').get_data(as_text=True)
+    self.assertIn('name="founder_emails"', page)
+    response = self.client.post('/admin/config/', data={
+      'brand_name': 'Poures', 'founder_emails': 'Bob@Example.com\nnew@example.com',
+      'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
+    })
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com'])
+    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+    self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
+
 
 def io_bytes(data):
   import io

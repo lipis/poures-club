@@ -8,6 +8,7 @@ from google.appengine.ext import ndb
 
 from api import fields
 import model
+import clubs
 import util
 import config
 
@@ -42,9 +43,23 @@ class User(model.Base):
   photo = ndb.IntegerProperty(default=0)
   # When the player closed the homepage "add your photo" card (control/photo.py).
   photo_hidden = ndb.DateProperty()
+  # Tags (not shown publicly yet): Founder is set by the admin or matched on
+  # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
+  # members pick themselves (tennis is implied for players on the ranking).
+  founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
+  clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
+
+  @property
+  def club_tags(self):
+    """[(key, icon, name)] of the clubs this member is in."""
+    keys = clubs.clean(self.clubs, player='player' in self.permissions)
+    return [club for club in clubs.CLUBS if club[0] in keys]
+
+  def is_founder_email(self, emails):
+    return bool(self.email) and self.email.lower() in (emails or [])
 
   def has_facebook(self):
     for auth_id in self.auth_ids:
