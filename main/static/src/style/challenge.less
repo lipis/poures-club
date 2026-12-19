@@ -353,3 +353,96 @@
   margin-top: 14px !important;
   font-size: 13px;
 }
+
+// The confirmation step before a challenge is sent: who, and 1, 2, 3.
+.ch-confirm {
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+.ch-confirm-card {
+  padding: 24px;
+  @media (max-width: @screen-xs-max) {
+    padding: 18px 16px;
+  }
+}
+
+.ch-confirm-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  img {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: @oc-gray-2;
+  }
+  h1 {
+    margin: 2px 0 4px;
+    text-align: left;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+}
+
+.ch-confirm-kicker {
+  color: @ch-color;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ch-steps {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  li + li {
+    border-top: 1px solid @ui-border;
+  }
+  p {
+    margin: 2px 0 0;
+    color: @ui-text;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+.ch-step-n {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: fade(@ch-color, 12%);
+  color: @ch-color;
+  font-weight: 900;
+}
+
+.ch-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  @media (max-width: @screen-xs-max) {
+    .btn-primary {
+      width: 100%;
+    }
+    .btn-link {
+      width: 100%;
+    }
+  }
+}

@@ -6,13 +6,11 @@
 # endmacro
 
 
+## Opens the confirmation step; the challenge is only sent from there.
 # macro challenge_button(user_db, label=none, small=false)
-  <form class="ch-form" method="POST" action="{{url_for('challenge_create', username=user_db.username)}}">
-    {{csrf()}}
-    <button type="submit" class="btn {{'btn-sm btn-default' if small else 'btn-primary'}} ch-btn">
-      <span class="bi bi-lightning-charge-fill"></span> {{label or _('Πρόκληση')}}
-    </button>
-  </form>
+  <a class="btn {{'btn-sm btn-default' if small else 'btn-primary'}} ch-btn" href="{{url_for('challenge_create', username=user_db.username, next=request.full_path.rstrip('?'))}}">
+    <span class="bi bi-lightning-charge-fill"></span> {{label or _('Πρόκληση')}}
+  </a>
 # endmacro
 
 
