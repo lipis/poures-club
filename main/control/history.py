@@ -34,6 +34,7 @@ CLUBS = [
   (u'warcraft', u'Warcraft III', u'', None),
   (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
+  (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
   (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
 ]
 
@@ -137,3 +138,20 @@ def history_chess_pgn():
   response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
   response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
   return response
+
+
+@app.route('/history/agents/')
+def history_agents():
+  """The Agents club: Claude or your own weapon. If you pay, you're in."""
+  member_dbs = sorted(
+    [db for db in model.User.query(model.User.clubs == club_keys.AGENTS) if db.active],
+    key=lambda db: (not db.weapon, (db.nickname or db.name or '').lower()),
+  )
+  return flask.render_template(
+    'history_agents.html',
+    html_class='history-page',
+    title=u'Agents',
+    description=i18n.gettext(u'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.'),
+    members=member_dbs,
+    owner=club_owners().get(u'agents'),
+  )
