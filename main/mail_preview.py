@@ -20,10 +20,14 @@ def _players():
   return ranked or model.User.players()[:20]
 
 
-def _club(key, title, when, to_db, rendered, note=''):
+# The groups on the left of Admin > Emails, in order.
+GROUPS = ('Tennis', 'Members', 'Admin')
+
+
+def _club(key, title, when, to_db, rendered, note='', group='Tennis'):
   subject, html, text = rendered
   return dict(
-    key=key, title=title, when=when, note=note, subject=subject, html=html, text=text,
+    key=key, group=group, title=title, when=when, note=note, subject=subject, html=html, text=text,
     to='%s <%s>' % (to_db.nickname or to_db.name, to_db.email or 'no email'),
   )
 
@@ -31,13 +35,13 @@ def _club(key, title, when, to_db, rendered, note=''):
 def _admin(key, title, when, rendered):
   subject, html, text = rendered
   return dict(
-    key=key, title=title, when=when, note='', subject=subject, html=html, text=text,
+    key=key, group='Admin', title=title, when=when, note='', subject=subject, html=html, text=text,
     to=config.CONFIG_DB.feedback_email or '(feedback email not set)',
   )
 
 
 def previews(viewer_db, lang):
-  """[dict(key, title, when, to, subject, html, text)] in lang."""
+  """[dict(key, group, title, when, to, subject, html, text)] in lang."""
   club_mail.ensure_config()
   club_mail._preview_lang = lang
   try:
@@ -92,7 +96,7 @@ def _previews(viewer_db):
   me.token = 'preview'
   try:
     out.append(_club('verify', 'Confirm your email', 'When a member taps "Send me the link" or changes their email',
-                     me, club_mail.verify_email(me)))
+                     me, club_mail.verify_email(me), group='Members'))
   finally:
     me.token = token
 
@@ -100,13 +104,13 @@ def _previews(viewer_db):
   # who came up with the name.
   founder_db = next((p for p in players if p.founder and not p.named_poures), me)
   out.append(_club('founder-welcome', 'Welcome the founders', 'When the admin sends it from the Admin home, once per founder',
-                   founder_db, club_mail.welcome_email(founder_db)))
+                   founder_db, club_mail.welcome_email(founder_db), group='Members'))
   namer_db = model.User.query(model.User.named_poures == True).get() or other  # noqa: E712
   named = namer_db.named_poures
   namer_db.named_poures = True
   try:
     out.append(_club('founder-welcome-name', 'Welcome, to who came up with the name', 'Same time, instead of the one above',
-                     namer_db, club_mail.welcome_email(namer_db)))
+                     namer_db, club_mail.welcome_email(namer_db), group='Members'))
   finally:
     namer_db.named_poures = named
 
@@ -126,4 +130,4 @@ def _previews(viewer_db):
   out.append(_admin('birthdays', 'Birthdays next week', 'Mondays, when a tennis member has a birthday the week after',
                     admin_mail.birthdays(found)))
   out.append(_admin('test', 'Test email', 'Admin > Config > Send a test email', admin_mail.test(viewer_db)))
-  return out
+  return sorted(out, key=lambda p: GROUPS.index(p['group']))

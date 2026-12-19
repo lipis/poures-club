@@ -258,11 +258,16 @@ def admin_emails():
   lang = flask.request.args.get('lang')
   lang = lang if lang in i18n.LANGUAGES else 'el'
   device = 'phone' if flask.request.args.get('device') == 'phone' else 'desktop'
+  previews = mail_preview.previews(auth.current_user_db(), lang)
+  keys = [p['key'] for p in previews]
+  current = flask.request.args.get('mail')
   return flask.render_template(
     'admin/admin_emails.html',
     title='Emails',
     html_class='admin-emails',
-    previews=mail_preview.previews(auth.current_user_db(), lang),
+    previews=previews,
+    groups=mail_preview.GROUPS,
+    current=current if current in keys else (keys[0] if keys else None),
     lang=lang,
     device=device,
     sender=task.mail_sender(),
@@ -283,7 +288,7 @@ def admin_emails_send():
   lang = form.get('lang') if form.get('lang') in i18n.LANGUAGES else 'el'
   device = 'phone' if form.get('device') == 'phone' else 'desktop'
   key = form.get('key', '')
-  back = flask.url_for('admin_emails', lang=lang, device=device, _anchor='mail-%s' % key)
+  back = flask.url_for('admin_emails', lang=lang, device=device, mail=key, _anchor='mail-%s' % key)
   me_db = auth.current_user_db()
   if not config.CONFIG_DB.feedback_email:
     flask.flash('Emails are off: set the feedback email in Admin > Config first.', category='danger')
