@@ -4,6 +4,7 @@ from __future__ import absolute_import
 
 from datetime import date
 import hashlib
+import re
 
 import flask
 from google.appengine.ext import ndb
@@ -49,6 +50,9 @@ class User(model.Base):
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)
+  # Profile picture Google sent on the last Google sign-in ('' if none). Used
+  # before Gravatar when there's no uploaded photo (auth/google.py).
+  google_photo = ndb.StringProperty(default='', indexed=False)
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
@@ -199,6 +203,9 @@ class User(model.Base):
     return self.fallback_avatar_url(size)
 
   def fallback_avatar_url(self, size=None):
+    if self.google_photo:
+      return google_photo_url(self.google_photo, size)
+
     # The Facebook auth_id holds the Facebook id, enough for the Graph photo URL.
     facebook_id = self.has_facebook()
     if facebook_id:
@@ -215,6 +222,10 @@ class User(model.Base):
     }
 
   avatar_url = property(avatar_url_size)
+
+  def has_photo(self):
+    """An uploaded photo or one from Google: anything but Gravatar."""
+    return bool(self.photo or self.google_photo)
 
   @classmethod
   def _post_delete_hook(cls, key, future):
@@ -300,3 +311,12 @@ class User(model.Base):
   }
 
   FIELDS.update(model.Base.FIELDS)
+
+
+def google_photo_url(url, size=None):
+  """A Google profile picture at the asked size, cropped square. Google URLs
+  end in a size option like '=s96-c', which can be swapped for another; any
+  other URL is used as it is."""
+  if not size or size <= 0 or '=' not in url.rsplit('/', 1)[-1]:
+    return url
+  return re.sub(r'=[\w-]*$', '=s%d-c' % size, url)
