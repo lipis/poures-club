@@ -1,5 +1,7 @@
 # coding: utf-8
 
+import datetime
+
 import flask
 import flask_wtf
 import wtforms
@@ -46,6 +48,11 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
     description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
+  birthday = wtforms.DateField(
+    model.User.birthday._verbose_name,
+    [wtforms.validators.Optional()],
+    description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+  )
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
@@ -62,6 +69,8 @@ def profile():
     email = form.email.data
     if email and not user_db.is_email_available(email, user_db.key):
       form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
+    if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
+      form.birthday.errors.append(i18n.gettext('Έλεγξε την ημερομηνία.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif model.User.is_username_reserved(form.username.data):
@@ -90,6 +99,7 @@ def profile():
     user_db=user_db,
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
+    today=datetime.date.today(),
   )
 
 

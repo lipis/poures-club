@@ -285,3 +285,57 @@ def challenge(challenge_key):
     expires=challenges.expires(challenge_db),
   )
   send(user_db, subject, html, text)
+
+
+###############################################################################
+# Birthdays a week ahead (admins only)
+###############################################################################
+def birthdays_ahead(today=None):
+  """[(day, user_db)] of active tennis members whose birthday falls in the
+  week after next Monday's: a week to arrange a few birthday sets."""
+  import clubs
+  today = today or date.today()
+  start = today + timedelta(7 - today.weekday())
+  end = start + timedelta(6)
+  found = []
+  for user_db in model.User.query(model.User.active == True):  # noqa: E712
+    if clubs.TENNIS not in user_db.club_tags_keys():
+      continue
+    day = user_db.next_birthday(start)
+    if day and day <= end:
+      found.append((day, user_db))
+  found.sort(key=lambda pair: (pair[0], pair[1].name))
+  return found
+
+
+def queue_birthdays(today=None):
+  """Cron, every Monday: one private email to the admins (Config.feedback_email)
+  when a tennis member has a birthday next week. Returns how many."""
+  ensure_config()
+  found = birthdays_ahead(today)
+  if found and config.CONFIG_DB.feedback_email:
+    deferred.defer(send_birthdays, [(day, user_db.key) for day, user_db in found])
+  return len(found)
+
+
+def send_birthdays(found):
+  ensure_config()
+  lines = []
+  for day, user_key in found:
+    user_db = user_key.get()
+    if not user_db:
+      continue
+    age = day.year - user_db.birthday.year
+    lines.append('- %s: %s (%s), turns %d' % (day.strftime('%a %d %b'), user_db.name, user_db.nickname, age))
+  if not lines:
+    return
+  body = '\n'.join([
+    'Birthdays next week. Time to arrange a few birthday sets!',
+    '',
+  ] + lines + [
+    '',
+    'Private: only admins get this email. Birthdays are on %s/admin/' % config.CANONICAL_ROOT,
+  ])
+  subject = 'Birthdays next week: %s' % ', '.join(
+    key.get().nickname for _, key in found if key.get())
+  task.send_mail_notification(subject, body)

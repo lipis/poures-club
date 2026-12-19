@@ -56,6 +56,14 @@ def admin():
     key=lambda db: db.created, reverse=True,
   )
 
+  # Private birthdays in the next two weeks (admins only, never public).
+  birthday_dbs = []
+  for db in model.User.query(model.User.active == True):
+    day = db.next_birthday(today)
+    if day and (day - today).days <= 14:
+      birthday_dbs.append((day, db))
+  birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -81,6 +89,7 @@ def admin():
     recent_match_dbs=recent_match_dbs,
     users=users,
     wants_dbs=wants_dbs,
+    birthday_dbs=birthday_dbs,
   )
 
 
@@ -287,10 +296,12 @@ def admin_rank():
 @app.route('/admin/cron/weekly/')
 @auth.cron_required
 def admin_cron_weekly():
-  """Every Monday morning; on every other one, the two-week ranking email to
-  every active player who didn't play in them. ?force=1 sends it on any day (admins)."""
+  """Every Monday morning: the admins hear about next week's birthdays (tennis
+  members); on every other Monday, the two-week ranking email to every active
+  player who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
   import club_mail
-  return 'queued %d' % club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
+  birthdays = club_mail.queue_birthdays()
+  return 'queued %d, birthdays %d' % (club_mail.queue_weekly(force=bool(flask.request.args.get('force'))), birthdays)
 
 
 @app.route('/admin/cron/rank/')
