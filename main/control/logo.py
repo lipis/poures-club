@@ -66,7 +66,9 @@ def logo_url(kind='logo', size='svg'):
   an uploaded logo."""
   version = logo_version()
   if not version:
-    return STATIC.get((kind, size)) or STATIC[(kind, 192 if kind == 'icon' else 512)]
+    # Static files are cached long: the deploy version makes phones fetch a new one.
+    url = STATIC.get((kind, size)) or STATIC[(kind, 192 if kind == 'icon' else 512)]
+    return '%s?%s' % (url, config.CURRENT_VERSION_ID)
   if size == 'svg':
     size = 192
   if size not in club_logo.SIZES.get(kind, ()):

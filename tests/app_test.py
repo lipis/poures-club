@@ -2180,8 +2180,8 @@ class AppTest(unittest.TestCase):
     import club_logo
     # Poures logo by default: the static files.
     home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('href="/p/img/apple-touch-icon.png"', home)
-    self.assertIn('src="/p/img/logo.svg"', home)
+    self.assertIn('href="/p/img/apple-touch-icon.png?%s"' % self.config.CURRENT_VERSION_ID, home)
+    self.assertIn('src="/p/img/logo.svg?%s"' % self.config.CURRENT_VERSION_ID, home)
     favicon = self.client.get('/favicon.ico')
     self.assertEqual(favicon.status_code, 200)
     self.assertEqual(favicon.headers['Content-Type'], 'image/x-icon')
@@ -2227,7 +2227,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/config/logo/', data={'remove': '1'})
     self.assertEqual(self.model.Config.get_master_db().logo_version, '')
     self.assertEqual(self.model.ClubLogo.query().count(), 0)
-    self.assertIn('src="/p/img/logo.svg"', self.client.get('/').get_data(as_text=True))
+    self.assertIn('src="/p/img/logo.svg?', self.client.get('/').get_data(as_text=True))
 
   def test_club_logo_images(self):
     import io
