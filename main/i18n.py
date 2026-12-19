@@ -385,6 +385,8 @@ EN = {
   # Profile tags
   'Ιδρυτής': 'Founder',
   'Ιδρυτής των Πουρών': 'Poures founder',
+  'Έδωσε το όνομα': 'Named the club',
+  'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
@@ -704,6 +706,8 @@ EN = {
   'Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'No matches yet. Until then, have a look around the club.',
   '{name} δεν έχει αγώνες ακόμα': '{name} has no matches yet',
   'Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'Until then, have a look around the club.',
+  'Ρίξε μια ματιά στο κλαμπ.': 'Have a look around the club.',
+  '{name}, μέλος των Πουρών στο {brand}.': '{name}, a Poures member on {brand}.',
   'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.': "Who's on top right now and the latest matches.",
   'Το Elo όλων μέρα με τη μέρα.': "Everyone's Elo, day by day.",
   'Οι Πουρές από το 2002 και τα ρεκόρ του κλαμπ.': 'Poures since 2002 and the club records.',

@@ -56,6 +56,9 @@ class User(model.Base):
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # One of a kind: the member who came up with the name "Poures". Admin only,
+  # and only one member at a time holds it (control/user.py).
+  named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
@@ -93,6 +96,11 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
+
+  @property
+  def plays_tennis(self):
+    """Ticked the Tennis club, is on the ranking, or has played a set."""
+    return clubs.TENNIS in self.club_tags_keys() or bool(self.sets_won or self.sets_lost)
 
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""

@@ -47,6 +47,7 @@
       # endif
       # set tags_class = 'player-tags'
       # include 'bit/user_tags.html'
+      # if tennis
       <div class="player-stat-grid">
         # if user_db.rank and user_db.rank < config.MAX_PLAYERS
           <div class="player-stat stat-rank">
@@ -103,6 +104,7 @@
           </div>
         # endif
       </div>
+      # endif
     </div>
   </section>
 
@@ -174,8 +176,8 @@
     </section>
   # endif
 
-  # if not match_dbs and not user_db.founder
-    # set is_me = current_user.id == user_db.key.id()
+  # set is_me = current_user.id == user_db.key.id()
+  # if not match_dbs and not user_db.founder and (tennis or is_me)
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
@@ -188,7 +190,10 @@
       <div class="club-tour-head">
         <span class="club-tour-icon" aria-hidden="true">🎾</span>
         <div>
-          # if is_me
+          # if is_me and not tennis
+            <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
+            <p>{{_('Ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # elif is_me
             <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
             <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
           # else

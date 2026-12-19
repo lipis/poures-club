@@ -1138,6 +1138,37 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_players_cannot_give_themselves_the_name_badge(self):
+    self.login(self.alice)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'named_poures': 'y',
+    })
+    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).named_poures)
+
+  def test_name_badge_belongs_to_one_member(self):
+    self.login(self.admin)
+
+    def give(user_db, name):
+      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
+        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
+        'phone': '', 'active': 'y', 'verified': 'y', 'permissions': ['player'], 'named_poures': 'y',
+      })
+
+    give(self.bob, 'Bob')
+    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('tag-named', page)
+    self.assertIn('Σκέφτηκε το «Πούρες»', page)
+    self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('Bob has it now', self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True))
+
+    # Giving it to Carol takes it off Bob: one member only.
+    give(self.carol, 'Carol')
+    self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
+    self.assertEqual(self.model.User.query(self.model.User.named_poures == True).count(), 1)
+
   def test_founder_emails_tag_members(self):
     import clubs
     self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])
@@ -1158,6 +1189,29 @@ class AppTest(unittest.TestCase):
     dan.elo = 1500.0
     dan.put()
     self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
+
+  def test_non_tennis_member_page_hides_tennis(self):
+    erin = self.model.User(name='Erin', nickname='Erin', username='erin', email='erin@example.com',
+                           active=True, verified=True, clubs=['chess', 'poker'], elo=1500.0)
+    erin.put()
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('player-tags', page)
+    self.assertNotIn('player-stat-grid', page)
+    self.assertNotIn('class="club-tour"', page)
+    self.assertNotIn('badges-card', page)
+    self.assertNotIn('recent-chart', page)
+    self.assertIn('μέλος των Πουρών', page)
+    # Their own page still has the club tour, without "no matches yet".
+    self.login(erin)
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('class="club-tour"', page)
+    self.assertNotIn('Δεν έχεις αγώνες ακόμα', page)
+    # Ticking Tennis brings the tennis bits back.
+    erin.clubs = ['tennis', 'chess']
+    erin.put()
+    self.assertIn('player-stat-grid', self.client.get('/erin/').get_data(as_text=True))
+    # Players always count as tennis.
+    self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
 
   def test_unverified_founder_email_is_not_enough(self):
     # Bob types a founder's email on his profile: it isn't verified, so no tag.
