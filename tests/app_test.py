@@ -398,6 +398,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('Latest games', page)
     self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
+    self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
+    self.assertEqual(page.count('<em class="pt">'), 6)  # a point for both players on each board
+    self.assertEqual(page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 3)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache
@@ -1101,6 +1104,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(u'Σειρά: <span class="founder-name"', page)
     self.assertNotIn('&lt;span class=&#34;founder-name', page)
     self.assertNotIn('&lt;span class="founder-name', page)
+    self.assertEqual(page.count('class="turn" src="/p/img/chess/wP.svg"'), 1)  # white to move
 
   def test_chess_username_on_profile(self):
     from unittest import mock
