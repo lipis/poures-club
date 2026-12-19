@@ -852,30 +852,42 @@ class AppTest(unittest.TestCase):
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('apple-touch-startup-image', home)
 
-  def test_install_prompts_only_for_players_and_hide_for_30_days(self):
-    self.assertNotIn('install-chip', self.client.get('/').get_data(as_text=True))
-    self.assertNotIn('id="install-sheet"', self.client.get('/').get_data(as_text=True))
+  def test_install_prompts_for_members_and_hide_for_7_days(self):
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('install-chip', home)
+    self.assertNotIn('id="install-sheet"', home)
+    self.assertNotIn('data-install-card', home)
     self.login(self.alice)
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('install-chip', home)
+    self.assertIn('data-install-card', home)
     self.assertIn('data-auto="1"', home)
 
+    # Later: the card and the popup go away for a week, the header chip stays.
     self.assertEqual(self.client.post('/app/state/', json={'state': 'hidden'}).status_code, 200)
     home = self.client.get('/').get_data(as_text=True)
-    self.assertNotIn('install-chip', home)
+    self.assertIn('install-chip', home)
+    self.assertNotIn('data-install-card', home)
     self.assertIn('data-auto="0"', home)
     self.assertIn('install-footer', home)
 
     alice = self.alice.key.get()
-    alice.app_hidden = date.today() - timedelta(days=30)
+    alice.app_hidden = date.today() - timedelta(days=7)
     alice.put()
-    self.assertIn('install-chip', self.client.get('/').get_data(as_text=True))
+    self.assertIn('data-install-card', self.client.get('/').get_data(as_text=True))
 
     self.client.post('/app/state/', json={'state': 'installed'})
     home = self.client.get('/').get_data(as_text=True)
     self.assertNotIn('install-chip', home)
+    self.assertNotIn('data-install-card', home)
     self.assertNotIn('install-footer', home)
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
+
+  def test_install_card_for_signed_in_non_players(self):
+    user_db = self.model.User(name='Dora', nickname='Dora', username='dora', email='dora@example.com', active=True)
+    user_db.put()
+    self.login(user_db)
+    self.assertIn('data-install-card', self.client.get('/').get_data(as_text=True))
 
 
   # Courts --------------------------------------------------------------------

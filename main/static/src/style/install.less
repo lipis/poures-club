@@ -183,9 +183,10 @@
 .is-app .install-footer,
 .is-app .install-chip,
 .is-app .install-menu-item,
+.is-app .install-card,
 .is-installed .install-chip,
 .is-installed .install-menu-item,
-.install-hidden .install-chip,
+.is-installed .install-card,
 .is-installed .install-footer {
   display: none !important;
 }
@@ -199,14 +200,14 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  background: @oc-teal-0;
+  background: @oc-lime-4;
   color: @oc-teal-9;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 18px;
   &:hover,
   &:focus {
-    background: @oc-teal-1;
+    background: @oc-lime-3;
     color: @oc-teal-9;
     text-decoration: none;
   }
@@ -219,6 +220,108 @@
     font-size: 15px;
     .install-chip-text {
       display: none;
+    }
+  }
+}
+
+// Homepage card: "put the club on your screen".
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  color: @oc-white;
+  background: linear-gradient(135deg, @oc-teal-7 0%, @oc-teal-9 100%);
+  box-shadow: 0 16px 32px -18px fade(@oc-teal-9, 70%);
+  transition: opacity 0.25s, transform 0.25s;
+  &.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  &[hidden] {
+    display: none;
+  }
+
+  .install-card-icon {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    box-shadow: 0 8px 18px -6px fade(@oc-black, 45%);
+  }
+
+  .install-card-text {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    h2 {
+      margin: 0 0 4px;
+      text-align: left;
+      color: @oc-white;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    p {
+      margin: 0;
+      color: fade(@oc-white, 86%);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+  }
+
+  .install-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 12px;
+  }
+
+  .install-card-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: @oc-lime-4;
+    color: @oc-teal-9;
+    font-size: 15px;
+    font-weight: 800;
+    &:hover,
+    &:focus {
+      background: @oc-lime-3;
+      color: @oc-teal-9;
+      text-decoration: none;
+    }
+  }
+
+  .install-card-later {
+    padding: 0;
+    color: fade(@oc-white, 80%);
+    font-weight: 600;
+    &:hover,
+    &:focus {
+      color: @oc-white;
+    }
+  }
+
+  @media (max-width: 480px) {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    .install-card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+    }
+    .install-card-btn {
+      flex: 1 0 100%;
+      justify-content: center;
+    }
+    .install-card-actions {
+      margin-left: -66px;
     }
   }
 }

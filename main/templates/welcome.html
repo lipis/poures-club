@@ -46,6 +46,7 @@
         </a>
       # endif
     </section>
+    # include 'bit/install_card.html'
     # if my_challenge_dbs
       <section class="ch-card ch-home">
         <div class="ch-card-head">
@@ -132,8 +133,11 @@
         </ul>
       </section>
     # endif
-  # elif nudge_missing
-    # include 'bit/profile_nudge.html'
+  # else
+    # include 'bit/install_card.html'
+    # if nudge_missing
+      # include 'bit/profile_nudge.html'
+    # endif
   # endif
 
   <div class="row home-grid">
