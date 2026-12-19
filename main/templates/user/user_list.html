@@ -195,6 +195,20 @@
 # block scripts
 <script>
 (function () {
+  // "Add player" picker: closes on a click outside it or on Escape.
+  var add = document.querySelector('.ul-add');
+  if (!add) return;
+  document.addEventListener('click', function (e) {
+    if (add.open && !add.contains(e.target)) add.open = false;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && add.open) {
+      add.open = false;
+      add.querySelector('summary').focus();
+    }
+  });
+})();
+(function () {
   // Quick search over the members on this page.
   var input = document.getElementById('ul-search');
   var rows = document.querySelectorAll('#ul-list .ul-row');
