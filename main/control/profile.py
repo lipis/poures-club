@@ -127,7 +127,7 @@ def profile():
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
-    countries=countries.COUNTRIES,
+    countries=countries.NATIVE,
     today=datetime.date.today(),
   )
 

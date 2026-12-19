@@ -958,12 +958,14 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/profile/').get_data(as_text=True)
     for key in ('gr', 'cy', 'dk', 'de', 'ch'):
       self.assertIn('name="country" value="%s"' % key, page)
+    self.assertIn('Danmark', page)  # in their own language
     data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
     response = self.client.post('/profile/', data=dict(data, country='dk'))
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
     # Public only on the chess page (for chess members), never on their own page.
     self.assertNotIn('fi-dk', self.client.get('/alice/').get_data(as_text=True))
+    self.assertNotIn('Δανία', page)  # flags only, no names
     # Anything outside the list is dropped; leaving it out clears it.
     self.client.post('/profile/', data=dict(data, country='fr'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, '')

@@ -83,10 +83,6 @@ class User(model.Base):
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
 
-  @property
-  def country_name(self):
-    return countries.name(self.country)
-
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:

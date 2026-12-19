@@ -1,32 +1,28 @@
 # coding: utf-8
 """Countries a member can live in (User.country), in this order.
 
-Keys are ISO codes stored on User.country and used for the flag-icons flag
-(fi fi-<key>), so never rename one. Names are Greek source text with English
-in i18n.EN.
+ISO codes stored on User.country and used for the flag-icons flag
+(fi fi-<key>), so never rename one. Public pages show the flag only
+(Lipis: if you don't know the flag, you're not Poures); the profile picker
+adds the name in the country's own language, whatever the site language.
 """
 
-COUNTRIES = [
+NATIVE = [
   ('gr', u'Ελλάδα'),
   ('cy', u'Κύπρος'),
-  ('dk', u'Δανία'),
-  ('de', u'Γερμανία'),
-  ('ch', u'Ελβετία'),
+  ('dk', u'Danmark'),
+  ('de', u'Deutschland'),
+  ('ch', u'Schweiz'),
 ]
 
-KEYS = [key for key, _ in COUNTRIES]
-NAMES = dict(COUNTRIES)
+COUNTRIES = [key for key, _ in NATIVE]
 
 
 def clean(key):
   """A known country key, or '' for none."""
   key = (key or '').strip().lower()
-  return key if key in NAMES else ''
+  return key if key in COUNTRIES else ''
 
 
 def choices():
-  return [('', u'—')] + COUNTRIES
-
-
-def name(key):
-  return NAMES.get(key, u'')
+  return [('', u'—')] + NATIVE

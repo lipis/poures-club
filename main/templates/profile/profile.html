@@ -32,15 +32,15 @@
     <fieldset class="form-group account-country {{'has-error' if form.country.errors}}">
       <legend class="control-label">{{_(form.country.label.text)}}</legend>
       <div class="club-picks country-picks">
-        # for key, name in countries
+        # for key, native in countries
           <label class="club-pick country-pick">
             <input type="radio" name="country" value="{{key}}" {{'checked' if form.country.data == key}}>
-            <span><span class="fi fi-{{key}}"></span> {{_(name)}}</span>
+            <span lang="{{'el' if key in ('gr', 'cy') else 'da' if key == 'dk' else 'de'}}"><span class="fi fi-{{key}}"></span> {{native}}</span>
           </label>
         # endfor
         <label class="club-pick country-pick country-none">
           <input type="radio" name="country" value="" {{'checked' if not form.country.data}}>
-          <span><span class="bi bi-dash-lg"></span> {{_('Καμία')}}</span>
+          <span><span class="bi bi-x-lg"></span></span>
         </label>
       </div>
       {{forms.field_errors(form.country)}}

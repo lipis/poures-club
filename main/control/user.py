@@ -77,7 +77,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     description='Private: only the member and admins see it.',
   )
   country = wtforms.SelectField(
-    'Country of residence', choices=[('', '')] + [(k, i18n.EN.get(n, n)) for k, n in countries.COUNTRIES],
+    'Country of residence', choices=countries.choices(),
     validate_choice=False, description='Public only as a flag on the Chess page (/history/chess/).',
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
