@@ -941,6 +941,7 @@ EN = {
   'Τους ιδρυτές, με σένα μέσα.': 'The founders, you included.',
   'Όλα είναι ήδη έτοιμα για σένα. Καλώς ήρθες πίσω!': "Everything's ready for you already. Welcome back!",
   'Δες την ιστορία μας': 'See our story',
+  'Η ιστορία φαίνεται καλύτερα σε υπολογιστή.': 'The story looks best on a computer.',
   'Από το {year} μέχρι σήμερα, όλα μας τα club σε μία ιστορία. Ξεκίνα από την αρχή.': 'From {year} to today, all our clubs in one story. Start from the beginning.',
   'Αυτό το email πάει μόνο στους ιδρυτές.': 'Only the founders get this email.',
   'Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, Facebook or GitHub, using the account with {email}.',
