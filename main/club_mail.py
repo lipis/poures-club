@@ -1,6 +1,6 @@
 # coding: utf-8
-"""The club's own emails: a match was logged with you in it, and the Monday
-ranking. Both are HTML in the site's look with a plain-text copy, in each
+"""The club's own emails: a match was logged with you in it, the Monday
+ranking, and challenges. Both are HTML in the site's look with a plain-text copy, in each
 member's language (User.lang), and members turn each one off on /profile/ or
 with the link at the bottom of the email (no sign-in needed).
 
@@ -19,10 +19,11 @@ from google.appengine.ext import ndb
 
 import config
 import i18n
+import match_cache
 import model
 import task
 
-KINDS = ('match', 'weekly')
+KINDS = ('match', 'weekly', 'challenge')
 # Minutes after a match is logged before its email goes out: time to fix a
 # typo, and for the Elo of the day to be calculated.
 MATCH_DELAY = 10 * 60
@@ -49,6 +50,8 @@ def wants(user_db, kind):
     return False
   if kind == 'match':
     return user_db.email_match is not False
+  if kind == 'challenge':
+    return user_db.email_challenge is not False
   return user_db.email_weekly is not False
 
 
@@ -205,5 +208,55 @@ def weekly(user_key, start, end):
     player_count=len(players),
     my_count=len(my_dbs),
     my_week=my_week,
+  )
+  send(user_db, subject, html, text)
+
+
+###############################################################################
+# Challenges (challenges.py)
+###############################################################################
+def queue_challenge(challenge_db):
+  """A new challenge: tell the challenged player. After an answer: tell the
+  challenger whether it was accepted, or the reason it was declined."""
+  if config.CONFIG_DB.feedback_email:
+    deferred.defer(challenge, challenge_db.key)
+
+
+def challenge(challenge_key):
+  ensure_config()
+  import challenges
+  challenge_db = challenge_key.get()
+  if not challenge_db:
+    return  # already played or gone
+  challenger_db, challenged_db = ndb.get_multi([challenge_db.challenger_key, challenge_db.challenged_key])
+  if not challenger_db or not challenged_db:
+    return
+  if challenge_db.status == 'open':
+    user_db, other_db = challenged_db, challenger_db
+  else:
+    user_db, other_db = challenger_db, challenged_db
+  if not wants(user_db, 'challenge'):
+    return
+  together = [m for m in match_cache.player_matches(user_db.key) if other_db.key in (m.player1_key, m.player2_key)]
+  emoji, reason_text = challenges.reason(challenge_db.reason)
+
+  def subject():
+    if challenge_db.status == 'open':
+      return i18n.gettext(u'{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
+    if challenge_db.status == 'accepted':
+      return i18n.gettext(u'{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
+    return i18n.gettext(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji,
+                        reason=i18n.gettext(reason_text))
+
+  subject, html, text = render(
+    user_db, 'challenge', 'challenge',
+    subject=subject,
+    challenge_db=challenge_db,
+    other_db=other_db,
+    together=len(together),
+    last_played=together[0].date if together else None,
+    emoji=emoji,
+    reason_text=reason_text,
+    expires=challenges.expires(challenge_db),
   )
   send(user_db, subject, html, text)

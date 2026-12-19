@@ -12,6 +12,7 @@ import wtforms
 
 import achievements
 import auth
+import challenges
 import cache
 import config
 import i18n
@@ -145,6 +146,11 @@ def player_profile(username):
     model.User.rank > 0,
   )).count()
   streaks = streak_headers(user_db, match_dbs)
+  viewer_db = auth.current_user_db()
+  challenge = None
+  if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
+    challenge = importlib.import_module('control.challenge').challenge_state(
+      viewer_db, user_db, challenges.all_challenges())
 
   return flask.render_template(
     'player/player.html',
@@ -163,6 +169,7 @@ def player_profile(username):
     badges=badges,
     my_stats=my_stats,
     streaks=streaks,
+    challenge=challenge,
     today=date.today().isoformat(),
   )
 

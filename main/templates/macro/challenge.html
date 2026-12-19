@@ -1,0 +1,88 @@
+## Challenge rows and buttons, shared by /challenges/, the homepage and player pages.
+
+# macro csrf()
+  {{challenge_form().csrf_token}}
+  <input type="hidden" name="next" value="{{request.full_path.rstrip('?')}}">
+# endmacro
+
+
+# macro challenge_button(user_db, label=none, small=false)
+  <form class="ch-form" method="POST" action="{{url_for('challenge_create', username=user_db.username)}}">
+    {{csrf()}}
+    <button type="submit" class="btn {{'btn-sm btn-default' if small else 'btn-primary'}} ch-btn">
+      <span class="bi bi-lightning-charge-fill"></span> {{label or _('Πρόκληση')}}
+    </button>
+  </form>
+# endmacro
+
+
+## When the two last played, for the "who to challenge" list.
+# macro played_hint(count, last)
+  # if not count
+    <span class="ch-hint ch-never">{{_('δεν έχετε παίξει ποτέ')}}</span>
+  # else
+    <span class="ch-hint">{{_('τελευταίο ματς {date}', date=last|date_text('short'))}} · {{count}} {{plural(count, 'αγώνας', 'αγώνες')}}</span>
+  # endif
+# endmacro
+
+
+# macro avatar(user_db)
+  <a class="ch-who" href="{{url_for('player_profile', username=user_db.username)}}">
+    <img src="{{user_db.avatar_url_size(64)}}" alt="">
+    <span>{{user_db.nickname or user_db.name}}</span>
+  </a>
+# endmacro
+
+
+## One challenge. me_db is the signed-in player (or none): their own
+## challenges get the answer buttons and their wording.
+# macro row(challenge_db, me_db=none)
+  # set challenger_db = challenge_db.challenger_key.get()
+  # set challenged_db = challenge_db.challenged_key.get()
+  # set incoming = me_db and challenge_db.challenged_key == me_db.key
+  # set outgoing = me_db and challenge_db.challenger_key == me_db.key
+  <li class="ch-row ch-{{challenge_db.status}} {{'ch-incoming' if incoming and challenge_db.status == 'open'}}">
+    <div class="ch-pair">
+      {{avatar(challenger_db)}}
+      <span class="ch-vs bi bi-lightning-charge-fill" title="{{_('Πρόκληση')}}"></span>
+      {{avatar(challenged_db)}}
+    </div>
+    <div class="ch-state">
+      # if challenge_db.status == 'open'
+        # if incoming
+          <span class="ch-chip ch-chip-new">{{_('Σε προκαλεί!')}}</span>
+        # elif outgoing
+          <span class="ch-chip">{{_('Περιμένεις απάντηση')}}</span>
+        # else
+          <span class="ch-chip">{{_('Περιμένει απάντηση')}}</span>
+        # endif
+      # elif challenge_db.status == 'accepted'
+        <span class="ch-chip ch-chip-yes"><span class="bi bi-check-lg"></span> {{_('Δεκτή')}}</span>
+        # if incoming or outgoing
+          <span class="ch-note">{{_('Κανονίστε μέρα και γήπεδο')}}</span>
+        # endif
+      # else
+        # set emoji, text = challenge_reason(challenge_db.reason)
+        <span class="ch-chip ch-chip-no">{{emoji}} {{_(text)}}</span>
+      # endif
+      # if challenge_db.status != 'declined'
+        <span class="ch-note">{{_('σβήνει {date}', date=challenge_expires(challenge_db)|date_text('short'))}}</span>
+      # endif
+    </div>
+    # if incoming and challenge_db.status == 'open'
+      <div class="ch-answer">
+        <form method="POST" action="{{url_for('challenge_accept', challenge_id=challenge_db.key.id())}}">
+          {{csrf()}}
+          <button type="submit" class="btn btn-primary ch-accept"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</button>
+        </form>
+        <form class="ch-reasons" method="POST" action="{{url_for('challenge_decline', challenge_id=challenge_db.key.id())}}">
+          {{csrf()}}
+          <span class="ch-reasons-label">{{_('ή όχι, γιατί:')}}</span>
+          # for key, emoji, text in challenge_reasons
+            <button type="submit" name="reason" value="{{key}}" class="btn btn-default btn-sm ch-reason">{{emoji}} {{_(text)}}</button>
+          # endfor
+        </form>
+      </div>
+    # endif
+  </li>
+# endmacro

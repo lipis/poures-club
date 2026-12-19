@@ -8,6 +8,7 @@ import wtforms
 import importlib
 
 import auth
+import challenges
 import club_mail
 import config
 import i18n
@@ -180,6 +181,7 @@ def admin_match_update(match_id=0):
     task.task_calculate_day(match_db.date, old_date)
     if is_new:
       club_mail.queue_match_logged(match_db)
+      challenges.match_logged(match_db)
     return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
 
   return flask.render_template(
