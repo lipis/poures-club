@@ -109,7 +109,12 @@ def profile():
       # un-verify everyone who had no token, e.g. Google sign-ins).
       send_verification = (user_db.email or '').lower() != (email or '').lower()
       was_player = user_db.is_player
+      # Switches of clubs they're not in aren't on the form: keep them as is.
+      hidden = [f for f, _ in clubs.EMAILS if f not in clubs.emails_for(user_db.club_tags_keys())]
+      kept = dict((f, getattr(user_db, f)) for f in hidden)
       form.populate_obj(user_db)
+      for field, value in kept.items():
+        setattr(user_db, field, value)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it.
       keys = [c for c in user_db.clubs if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
@@ -139,6 +144,7 @@ def profile():
     agents=clubs.AGENTS,
     countries=countries.NATIVE,
     today=datetime.date.today(),
+    email_fields=[form[f] for f in clubs.emails_for(user_db.club_tags_keys())],
   )
 
 

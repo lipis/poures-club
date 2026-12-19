@@ -28,6 +28,14 @@ CLUBS = [
 ]
 
 KEYS = [key for key, _, _ in CLUBS]
+
+# Each member email switch (User.email_*) and the club it belongs to: the
+# profile only shows a switch to members of its club (Lipis, 2026-12-19).
+EMAILS = [
+  ('email_match', TENNIS),
+  ('email_weekly', TENNIS),
+  ('email_challenge', TENNIS),
+]
 DEFAULT_MAIN = TENNIS
 
 
@@ -71,6 +79,11 @@ def owners(user_dbs):
     for key in clean(user_db.owns):
       found.setdefault(key, user_db)
   return found
+
+
+def emails_for(club_keys):
+  """The User.email_* switches a member of these clubs gets to pick."""
+  return [field for field, club in EMAILS if club in club_keys]
 
 
 def all_clubs():

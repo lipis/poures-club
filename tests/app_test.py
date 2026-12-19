@@ -1019,6 +1019,29 @@ class AppTest(unittest.TestCase):
     self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
+  def test_email_switches_only_for_their_club(self):
+    # Ranked (tennis): the tennis emails show and save.
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    for field in ('email_match', 'email_weekly', 'email_challenge'):
+      self.assertIn('name="%s"' % field, page)
+    # Not in tennis (chess only): no tennis emails, and saving keeps them as they were.
+    dave = self.model.User(name='Dave', nickname='Dave', username='dave', email='dave@example.com',
+                           active=True, verified=True, clubs=['chess'], email_weekly=False)
+    dave.put()
+    self.login(dave)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertNotIn('account-emails', page)
+    self.assertNotIn('name="email_match"', page)
+    self.client.post('/profile/', data={
+      'nickname': 'Dave', 'name': 'Dave', 'email': 'dave@example.com', 'phone': '', 'username': 'dave',
+      'clubs': ['chess'],
+    })
+    dave = dave.key.get(use_cache=False, use_memcache=False)
+    self.assertTrue(dave.email_match)
+    self.assertFalse(dave.email_weekly)
+    self.assertTrue(dave.email_challenge)
+
   def test_club_tags_on_profile(self):
     self.login(self.alice)
     page = self.client.get('/profile/').get_data(as_text=True)
