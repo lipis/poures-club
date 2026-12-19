@@ -64,28 +64,23 @@
 
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>
-        # for title, group in club_groups
-          # if title
-            <h3 class="club-group">{{_(title)}}</h3>
-          # endif
-          <div class="clubs">
-            # for icon, name, detail, url in group
-              # if url
-                <a class="club active" href="{{url}}">
-                  <span class="club-icon">{{icon}}</span>
-                  <span class="club-name">{{_(name)}}</span>
-                  <span class="club-detail">{{_(detail)}}</span>
-                </a>
-              # else
-                <div class="club pending">
-                  <span class="club-icon">{{icon}}</span>
-                  <span class="club-name">{{_(name)}}</span>
-                  <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
-                </div>
-              # endif
-            # endfor
-          </div>
-        # endfor
+        <div class="clubs">
+          # for icon, name, detail, url in clubs
+            # if url
+              <a class="club active" href="{{url}}">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail)}}</span>
+              </a>
+            # else
+              <div class="club pending">
+                <span class="club-icon">{{icon}}</span>
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
+              </div>
+            # endif
+          # endfor
+        </div>
       </section>
 
       <section class="tennis-intro" id="tennis">

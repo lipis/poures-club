@@ -25,24 +25,18 @@ FOUNDERS = []
 # (icon, name, detail, anchor). Titles, names and details are Greek source
 # text with English in i18n.EN. Clubs without an anchor have no story on the
 # page yet, so they are shown faded. The last group has no title.
-CLUB_GROUPS = [
-  (u'Με μπάλα', [
-    (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
-    (u'🏐', u'Beach volley', u'', None),
-    (u'🏀', u'3 on 3', u'', None),
-  ]),
-  (u'Αντοχή', [
-    (u'🏃', u'Μαραθώνιος', u'', None),
-    (u'🚴', u'Ποδήλατο', u'', None),
-  ]),
-  (u'Παιχνίδια μυαλού', [
-    (u'🎮', u'Warcraft III', u'', None),
-    (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
-    (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
-  ]),
-  (None, [
-    (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2001', None),
-  ]),
+# Sorted by kind (ball games, endurance, mind games) with no headings;
+# "Everything" stays last.
+CLUBS = [
+  (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'🏐', u'Beach volley', u'', None),
+  (u'🏀', u'3 on 3', u'', None),
+  (u'🏃', u'Μαραθώνιος', u'', None),
+  (u'🚴', u'Ποδήλατο', u'', None),
+  (u'🎮', u'Warcraft III', u'', None),
+  (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
+  (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
+  (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2001', None),
 ]
 
 
@@ -69,7 +63,7 @@ def history():
     launched=launched.date() if launched else None,
     founded=FOUNDED,
     founders=FOUNDERS,
-    club_groups=CLUB_GROUPS,
+    clubs=CLUBS,
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
