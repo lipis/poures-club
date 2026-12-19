@@ -48,6 +48,12 @@ def admin():
     user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
 
+  # Ticked tennis on their profile but not on the ranking yet.
+  wants_dbs = sorted(
+    [db for db in model.User.query(model.User.clubs == clubs.TENNIS) if 'player' not in db.permissions and db.active],
+    key=lambda db: db.created, reverse=True,
+  )
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -71,7 +77,24 @@ def admin():
     today=today,
     recent_match_dbs=recent_match_dbs,
     users=users,
+    wants_dbs=wants_dbs,
   )
+
+
+@app.route('/admin/user/<int:user_id>/player/', methods=['POST'])
+@auth.admin_required
+def admin_make_player(user_id):
+  """Wants to play -> on the ranking, in one click."""
+  user_db = model.User.get_by_id(user_id)
+  if not user_db:
+    flask.abort(404)
+  if 'player' not in user_db.permissions:
+    user_db.permissions = sorted(set(user_db.permissions) | {'player'})
+    user_db.clubs = clubs.clean(user_db.clubs, player=True)
+    user_db.put()
+    task.task_calculate_rank()
+  flask.flash('%s is a player now.' % user_db.name, category='success')
+  return flask.redirect(flask.url_for('admin'))
 
 
 @app.route('/admin/check/')

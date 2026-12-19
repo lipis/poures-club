@@ -933,6 +933,26 @@ class AppTest(unittest.TestCase):
       self.assertEqual(auth.create_user_db('x1', 'History', 'history@example.com').username, 'history1')
       self.assertEqual(auth.create_user_db('x2', 'N', '2001@example.com').username, 'player.2001')
 
+  def test_wants_to_play_and_make_player(self):
+    dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True)
+    dan.put()
+    self.login(dan)
+    self.client.post('/profile/', data={
+      'nickname': 'Dan', 'name': 'Dan', 'email': 'dan@example.com', 'phone': '', 'username': 'dan', 'clubs': ['tennis'],
+    })
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Wants to play', page)
+    self.assertIn('/admin/user/%d/player/' % dan.key.id(), page)
+    response = self.client.post('/admin/user/%d/player/' % dan.key.id())
+    self.assertEqual(response.status_code, 302)
+    dan = dan.key.get(use_cache=False, use_memcache=False)
+    self.assertIn('player', dan.permissions)
+    self.assertNotIn('Wants to play', self.client.get('/admin/').get_data(as_text=True))
+    # Players only for admins.
+    self.login(self.alice)
+    self.assertNotEqual(self.client.post('/admin/user/%d/player/' % self.carol.key.id()).status_code, 302)
+
 
 def io_bytes(data):
   import io
