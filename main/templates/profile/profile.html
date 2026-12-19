@@ -38,7 +38,7 @@
           # set locked = ranked and key == tennis
           <label class="club-pick">
             <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if locked or key in picked}} {{'disabled' if locked}}>
-            <span><span class="club-pick-icon" aria-hidden="true">{{icon}}</span> {{_(name)}}</span>
+            <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
           </label>
         # endfor
       </div>

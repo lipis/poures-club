@@ -7,16 +7,17 @@ text with English in i18n.EN, the same as the History page clubs.
 
 TENNIS = 'tennis'
 
-# (key, icon, name)
+# (key, icon, name); icon is main/static/img/clubs/<icon>.svg
 CLUBS = [
-  (TENNIS, u'🎾', u'Τένις'),
-  ('beach-volley', u'🏐', u'Beach volley'),
-  ('3on3', u'🏀', u'3 on 3'),
-  ('marathon', u'🏃', u'Μαραθώνιος'),
-  ('cycling', u'🚴', u'Ποδήλατο'),
-  ('warcraft3', u'🎮', u'Warcraft III'),
-  ('chess', u'♟️', u'Σκάκι'),
-  ('poker', u'♠️', u'Πόκερ'),
+  (TENNIS, u'tennis', u'Τένις'),
+  ('padel', u'padel', u'Padel'),
+  ('beach-volley', u'beach-volley', u'Beach volley'),
+  ('3on3', u'3on3', u'3 on 3'),
+  ('marathon', u'marathon', u'Μαραθώνιος'),
+  ('cycling', u'cycling', u'Ποδήλατο'),
+  ('warcraft3', u'warcraft', u'Warcraft III'),
+  ('chess', u'chess', u'Σκάκι'),
+  ('poker', u'poker', u'Πόκερ'),
 ]
 
 KEYS = [key for key, _, _ in CLUBS]

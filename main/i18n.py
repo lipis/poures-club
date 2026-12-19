@@ -347,9 +347,6 @@ EN = {
   'Μαραθώνιος': 'Marathon',
   'Ποδήλατο': 'Cycling',
   'Σκάκι': 'Chess',
-  'Με μπάλα': 'Ball games',
-  'Αντοχή': 'Endurance',
-  'Παιχνίδια μυαλού': 'Mind games',
   'Τα πάντα': 'Everything',
   'Ό,τι παίζεται, από το 2002': 'Whatever there is to play, since 2002',
   'Στο chess.com από το 2012': 'On chess.com since 2012',
@@ -370,7 +367,7 @@ EN = {
   'Χρήστος': 'Christos',
   'Γιάννης': 'Ioannis',
   'Στέφανος': 'Stefanos',
-  'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
+  'Home games, online και σε όλο τον κόσμο': 'Home games, online and around the globe',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
 
   # Profile tags

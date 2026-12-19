@@ -21,28 +21,22 @@ FOUNDED = 2002
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
 
-# Every Poures club, grouped by kind: (group title, clubs), each club being
-# (icon, name, detail, anchor). Titles, names and details are Greek source
-# text with English in i18n.EN. Clubs without an anchor have no story on the
-# page yet, so they are shown faded. The last group has no title.
-CLUB_GROUPS = [
-  (u'Με μπάλα', [
-    (u'🎾', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
-    (u'🏐', u'Beach volley', u'', None),
-    (u'🏀', u'3 on 3', u'', None),
-  ]),
-  (u'Αντοχή', [
-    (u'🏃', u'Μαραθώνιος', u'', None),
-    (u'🚴', u'Ποδήλατο', u'', None),
-  ]),
-  (u'Παιχνίδια μυαλού', [
-    (u'🎮', u'Warcraft III', u'', None),
-    (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
-    (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
-  ]),
-  (None, [
-    (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2002', None),
-  ]),
+# Every Poures club: (icon, name, detail, anchor). Names and details are Greek
+# source text with English in i18n.EN. Clubs without an anchor have no story
+# on the page yet, so they are shown faded. Sorted by kind (ball games,
+# endurance, mind games) with no headings; "Everything" stays last.
+# Icons are main/static/img/clubs/<icon>.svg.
+CLUBS = [
+  (u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'padel', u'Padel', u'', None),
+  (u'beach-volley', u'Beach volley', u'', None),
+  (u'3on3', u'3 on 3', u'', None),
+  (u'marathon', u'Μαραθώνιος', u'', None),
+  (u'cycling', u'Ποδήλατο', u'', None),
+  (u'warcraft', u'Warcraft III', u'', None),
+  (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
+  (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
+  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το 2002', None),
 ]
 
 
@@ -69,7 +63,7 @@ def history():
     launched=launched.date() if launched else None,
     founded=FOUNDED,
     founders=FOUNDERS,
-    club_groups=CLUB_GROUPS,
+    clubs=CLUBS,
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )

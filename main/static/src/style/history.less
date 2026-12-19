@@ -141,11 +141,9 @@
   .clubs {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    align-items: start;
+    // Every tile as tall as the tallest one, in every row.
+    grid-auto-rows: 1fr;
     gap: 10px;
-    & + .clubs {
-      margin-top: 16px;
-    }
   }
   .club {
     display: flex;
@@ -166,24 +164,17 @@
       }
     }
     &.pending {
-      padding: 8px 12px;
       opacity: 0.5;
       border-style: dashed;
       .club-icon {
-        font-size: 20px;
-        filter: grayscale(1);
-      }
-      .club-name {
-        font-size: 14px;
-      }
-      .club-detail {
-        font-size: 12px;
+        filter: grayscale(0.5);
       }
     }
   }
   .club-icon {
-    font-size: 28px;
-    line-height: 1.2;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
   }
   .club-name {
     font-size: 16px;
