@@ -139,35 +139,28 @@
             <span><span class="bi bi-stars"></span> Prospect <small>New members start as one. Untick it, add them to Tennis or make them a Founder and it goes.</small></span>
           </label>
           # set owned = form.owns.data or []
-          <fieldset class="form-group user-edit-owns">
-            <legend class="control-label"><span class="bi bi-lightning-charge-fill"></span> Owner of</legend>
-            <div class="club-picks">
+          <fieldset class="form-group user-edit-clubs">
+            <legend class="control-label">Clubs</legend>
+            <div class="club-rows">
               # for key, icon, name in clubs
                 # set owner = club_owners.get(key)
-                <label class="club-pick owner-pick">
-                  <input type="checkbox" name="owns" value="{{key}}" {{'checked' if key in owned}}>
-                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
-                    # if owner
-                      <small>{{owner.nickname or owner.name}}</small>
-                    # endif
-                  </span>
-                </label>
-              # endfor
-            </div>
-            <p class="help-block">One owner per club. Ticking a club someone else owns moves it here. Owners are always in their club.</p>
-          </fieldset>
-          <fieldset class="form-group">
-            <legend class="control-label">Clubs</legend>
-            <div class="club-picks">
-              # for key, icon, name in clubs
-                <label class="club-pick">
-                  <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}}>
-                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
-                </label>
+                <div class="club-row">
+                  <label class="club-pick">
+                    <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}}>
+                    <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+                  </label>
+                  <label class="owner-toggle" title="Owner of {{_(name)}}">
+                    <input type="checkbox" name="owns" value="{{key}}" {{'checked' if key in owned}}>
+                    <span><span class="bi bi-lightning-charge-fill"></span> Owner</span>
+                  </label>
+                  # if owner
+                    <small class="owner-now">now {{owner.nickname or owner.name}}</small>
+                  # endif
+                </div>
               # endfor
             </div>
             {{forms.field_errors(form.clubs)}}
-            <p class="help-block">{{form.clubs.description}}</p>
+            <p class="help-block">{{form.clubs.description}} <span class="bi bi-lightning-charge-fill"></span> Owner: one per club, ticking it moves it from whoever has it now.</p>
             <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
               {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
             </div>
@@ -265,6 +258,21 @@
       raceBox.hidden = !warcraftPick.checked;
     });
   }
+  // An owner is always in their club: Owner ticks the club, leaving the club drops Owner.
+  document.querySelectorAll('.user-edit-clubs .club-row').forEach(function (row) {
+    var member = row.querySelector('input[name="clubs"]');
+    var owner = row.querySelector('input[name="owns"]');
+    if (!member || !owner) return;
+    owner.addEventListener('change', function () {
+      if (owner.checked && !member.checked) {
+        member.checked = true;
+        member.dispatchEvent(new Event('change'));
+      }
+    });
+    member.addEventListener('change', function () {
+      if (!member.checked) owner.checked = false;
+    });
+  });
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {
     var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
