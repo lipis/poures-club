@@ -69,7 +69,7 @@ def png(data, max_age):
 @app.route('/manifest.json')
 def pwa_manifest():
   version = config.CURRENT_VERSION_ID
-  icon = '/p/img/icon-192.png'
+  icon = '/p/img/icon-192.png?%s' % version
   manifest = {
     'id': '/',
     'name': brand(),
@@ -87,11 +87,11 @@ def pwa_manifest():
     'prefer_related_applications': False,
     'launch_handler': {'client_mode': 'navigate-existing'},
     'icons': [
-      {'src': '/p/img/logo-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-      {'src': '/p/img/logo-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-      {'src': '/p/img/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
-      {'src': '/p/img/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-      {'src': '/p/img/logo.svg', 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
+      {'src': '/p/img/logo-192.png?%s' % version, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+      {'src': '/p/img/logo-512.png?%s' % version, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+      {'src': '/p/img/icon-192.png?%s' % version, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+      {'src': '/p/img/icon-512.png?%s' % version, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+      {'src': '/p/img/logo.svg?%s' % version, 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
     ],
     'shortcuts': [
       {'name': _('Νέος αγώνας'), 'short_name': _('Αγώνας'), 'url': '/submit/?utm_source=app-shortcut',

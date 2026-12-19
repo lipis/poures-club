@@ -12,7 +12,7 @@ const OFFLINE = '/p/offline.html';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll([OFFLINE, '/p/img/logo.svg']))
+      .then((cache) => cache.addAll([OFFLINE, '/p/img/logo.svg?' + VERSION]))
       .then(() => self.skipWaiting())
   );
 });

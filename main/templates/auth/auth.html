@@ -6,7 +6,7 @@
     # if current_user.id == 0
       <div class="auth-card">
         <div class="auth-head">
-          <img class="auth-logo" src="/p/img/logo.svg" alt="">
+          <img class="auth-logo" src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="">
           <h1>{{_('Είσοδος') if form_type != 'signup' else _('Νέος λογαριασμός')}}</h1>
           <p>{{_('Μπες για να καταγράφεις αγώνες και να βλέπεις το Elo σου.')}}</p>
         </div>
@@ -40,7 +40,7 @@
     # else
       <div class="auth-card auth-done">
         <div class="auth-head">
-          <img class="auth-logo" src="/p/img/logo.svg" alt="">
+          <img class="auth-logo" src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="">
           <h1>{{_('Είσαι ήδη μέσα')}}</h1>
           <p>{{_('Έχεις συνδεθεί ως {name}. Για να μπεις με άλλο λογαριασμό, αποσυνδέσου πρώτα.', name=current_user.user_db.name)}}</p>
         </div>
