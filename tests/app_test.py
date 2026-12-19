@@ -857,6 +857,8 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('install-chip', home)
     self.assertNotIn('id="install-sheet"', home)
     self.assertNotIn('data-install-card', home)
+    # The footer link is there for everyone who hasn't installed, visitors too.
+    self.assertIn('install-footer', home)
     self.login(self.alice)
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('install-chip', home)

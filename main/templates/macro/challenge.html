@@ -19,7 +19,7 @@
   # if not count
     <span class="ch-hint ch-never">{{_('δεν έχετε παίξει ποτέ')}}</span>
   # else
-    <span class="ch-hint">{{_('τελευταίο ματς {date}', date=last|date_text('short'))}} · {{count}} {{plural(count, 'αγώνας', 'αγώνες')}}</span>
+    <span class="ch-hint"><span class="ch-hint-part">{{_('τελευταίο ματς {date}', date=last|date_text('short'))}}</span><span class="ch-hint-sep"> · </span><span class="ch-hint-part">{{count}} {{plural(count, 'αγώνας', 'αγώνες')}}</span></span>
   # endif
 # endmacro
 

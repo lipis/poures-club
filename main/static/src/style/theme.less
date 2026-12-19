@@ -915,6 +915,13 @@ textarea.form-control {
       grid-column: ~"1 / -1";
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
+      // No hole at the end of the grid: the last tile takes the empty slots.
+      > .player-stat:last-child:nth-child(3n + 1) {
+        grid-column: ~"1 / -1";
+      }
+      > .player-stat:last-child:nth-child(3n + 2) {
+        grid-column: span 2;
+      }
     }
     .player-stat {
       padding: 10px;
@@ -1802,6 +1809,14 @@ textarea.form-control {
   color: @oc-white;
   font-size: 22px;
   box-shadow: 0 10px 24px -6px fade(@ui-accent, 70%);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  // Out of the way while the main button is on screen or on the way down
+  // (site/app.js initHomeFab).
+  &.home-fab-away {
+    transform: translateY(24px) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+  }
   &:hover,
   &:focus {
     color: @oc-white;
@@ -1894,6 +1909,12 @@ textarea.form-control {
   }
 }
 
+@media (max-width: @screen-xs-max) {
+  // Two columns on phones: an odd last tile (usually the rival) goes full width.
+  .badge-stats > :last-child:nth-child(odd) {
+    grid-column: ~"1 / -1";
+  }
+}
 .badge-stats > .badge-stat-link {
   display: flex;
   flex-direction: column;

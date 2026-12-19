@@ -76,6 +76,17 @@
   font-size: 12px;
 }
 
+// Phones: the date and the count each get their own line, so a wrap never
+// leaves a lonely "·" at the start of the second line.
+@media (max-width: @screen-xs-max) {
+  .ch-hint-part {
+    display: block;
+  }
+  .ch-hint-sep {
+    display: none;
+  }
+}
+
 .ch-never {
   color: @ch-color;
   font-weight: 700;
