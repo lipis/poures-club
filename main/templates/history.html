@@ -45,25 +45,23 @@
         <p class="muted">{{_('Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.')}}</p>
       </section>
 
-      <section class="story-card{{' pending' if not founders}}" id="founders">
+      <section class="story-card{{' founders-card' if founders else ' pending'}}" id="founders">
         <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
         # if founders
+          <p class="founders-kicker">Dec · {{_('Ναυαρίνου')}} · {{founded}}</p>
           <div class="founders">
-            # for name, username in founders
-              # set p = players_by_username.get(username) if username else none
-              # if p
-                <a class="founder" href="{{url_for('player_profile', username=p.username)}}">
-                  <img class="avatar" src="{{p.avatar_url_size(80)}}" alt="">
-                  <span>{{name}}</span>
-                </a>
-              # else
-                <span class="founder"><span class="founder-initial">{{name[:1]}}</span><span>{{name}}</span></span>
-              # endif
+            # for p in founders
+              <a class="founder" href="{{url_for('player_profile', username=p.username)}}" title="{{p.name}}">
+                <span class="founder-photo">
+                  <img class="avatar" src="{{p.avatar_url_size(120)}}" alt="" loading="lazy">
+                  <span class="founder-stamp">&rsquo;{{(founded|string)[-2:]}}</span>
+                </span>
+                <span class="founder-name-short">{{p.nickname or p.name}}</span>
+              </a>
             # endfor
           </div>
-        # else
-          <p class="soon">{{_('Η ιστορία τους έρχεται σύντομα.')}}</p>
         # endif
+        <p class="soon">{{_('Η ιστορία τους έρχεται σύντομα.')}}</p>
       </section>
 
       <section class="story-card" id="clubs">

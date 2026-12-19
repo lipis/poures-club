@@ -17,9 +17,6 @@ import races
 from main import app
 
 
-# The founding members: (name, username of their player page or None).
-FOUNDERS = []
-
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
 # on the page yet, so they are shown faded. Tennis first, chess second, the
@@ -67,12 +64,18 @@ def history():
     players=players,
     launched=launched.date() if launched else None,
     founded=config.CONFIG_DB.founded_year,
-    founders=FOUNDERS,
+    founders=founder_members(),
     clubs=open_clubs(),
     owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+def founder_members():
+  """Every active founder, by username, for the (still faded) founders box."""
+  founder_dbs = [db for db in model.User.query(model.User.founder == True) if db.active]  # noqa: E712
+  return sorted(founder_dbs, key=lambda db: (db.username or '').lower())
 
 
 def agents_members():

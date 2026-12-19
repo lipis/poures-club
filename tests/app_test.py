@@ -209,6 +209,19 @@ class AppTest(unittest.TestCase):
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_history_founders_by_username(self):
+    for user_db in (self.carol, self.alice):
+      user_db.founder = True
+      user_db.put()
+    self.bob.founder = True
+    self.bob.active = False
+    self.bob.put()
+    page = self.client.get('/history/').get_data(as_text=True)
+    box = page[page.index('id="founders"'):page.index('id="clubs"')]
+    self.assertIn('founders-card', page[page.index('id="founders"') - 60:page.index('id="founders"')])
+    self.assertLess(box.index('/alice/'), box.index('/carol/'))
+    self.assertNotIn('/bob/', box)
+
   def test_new_match_remembers_last_surface(self):
     def checked():
       self.login(self.alice)

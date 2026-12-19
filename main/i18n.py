@@ -341,6 +341,7 @@ EN = {
     'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
   'Οι ιδρυτές': 'The founders',
   'Η ιστορία τους έρχεται σύντομα.': 'Their story is coming soon.',
+  'Ναυαρίνου': 'Navarinou',
   'Σύντομα': 'Coming soon',
   'Τα club μας': 'Our clubs',
   'Πόκερ': 'Poker',
