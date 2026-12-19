@@ -15,10 +15,6 @@ import model
 from main import app
 
 
-# Poures is much older than the tennis ranking: a group of friends from
-# Thessaloniki who have played together since 2002.
-FOUNDED = 2002
-
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
 
@@ -37,7 +33,7 @@ CLUBS = [
   (u'warcraft', u'Warcraft III', u'', None),
   (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
-  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το 2002', None),
+  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
 ]
 
 
@@ -58,11 +54,11 @@ def history():
     'history.html',
     html_class='history-page',
     title=u'Ιστορία',
-    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2002, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το {year}, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
     story=story,
     players=players,
     launched=launched.date() if launched else None,
-    founded=FOUNDED,
+    founded=config.CONFIG_DB.founded_year,
     founders=FOUNDERS,
     clubs=CLUBS,
     players_by_username={p.username: p for p in player_dbs},

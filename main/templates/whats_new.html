@@ -69,7 +69,7 @@
           url_for('pwa_install_page'), _('Εγκατάσταση εφαρμογής'))}}
 
         {{item('📖', 'gray', _('Η ιστορία μας'),
-          _('Από το internet café του 2002 μέχρι σήμερα, χρονιά με τη χρονιά.'),
+          _('Από το internet café του {year} μέχρι σήμερα, χρονιά με τη χρονιά.', year=config.CONFIG_DB.founded_year),
           url_for('history'), _('Διάβασε την ιστορία'))}}
 
         {{item('🏅', 'violet', _('Ρεκόρ όλων των εποχών'),

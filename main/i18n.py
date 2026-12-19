@@ -332,11 +332,11 @@ EN = {
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
   'Η ιστορία μας': 'Our story',
-  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2002. Το τένις είναι το πιο καινούριο μας club.':
-    'Poures is a group of friends from Thessaloniki who have played together since 2002. Tennis is our newest club.',
+  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.':
+    'Poures is a group of friends from Thessaloniki who have played together since {year}. Tennis is our newest club.',
   'Πώς ξεκίνησαν όλα': 'How it all started',
-  'Θεσσαλονίκη, καλοκαίρι 2002. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.':
-    'Thessaloniki, summer 2002. It all started at Dec, an internet café on Navarinou, in the middle of the Warcraft III launch hype. The whole crew was there, for a couple of days straight.',
+  'Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.':
+    'Thessaloniki, summer {year}. It all started at Dec, an internet café on Navarinou, in the middle of the Warcraft III launch hype. The whole crew was there, for a couple of days straight.',
   'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.':
     'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
   'Οι ιδρυτές': 'The founders',
@@ -348,7 +348,7 @@ EN = {
   'Ποδήλατο': 'Cycling',
   'Σκάκι': 'Chess',
   'Τα πάντα': 'Everything',
-  'Ό,τι παίζεται, από το 2002': 'Whatever there is to play, since 2002',
+  'Ό,τι παίζεται, από το {year}': 'Whatever there is to play, since {year}',
   'Στο chess.com από το 2012': 'On chess.com since 2012',
   'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.':
     'Poures at chess: {n} games between us on chess.com since {year}, in one table.',
@@ -620,7 +620,7 @@ EN = {
   'Επόμενο σετ: {a} {p1}%, {b} {p2}%.': 'Next set: {a} {p1}%, {b} {p2}%.',
   '1 αγώνα': '1 match',
   '{title}, σε {surface} στις {date}. Elo: {a} {d1}, {b} {d2}.': '{title}, on {surface} on {date}. Elo: {a} {d1}, {b} {d2}.',
-  'Η ιστορία του {brand}: οι Πουρέδες από το 2002, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.': 'The story of {brand}: the Poures since 2002, their clubs and the tennis years with records and No. 1s.',
+  'Η ιστορία του {brand}: οι Πουρέδες από το {year}, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.': 'The story of {brand}: the Poures since {year}, their clubs and the tennis years with records and No. 1s.',
   '{brand}: βαθμολογία Elo στο τένις': '{brand}: tennis Elo ranking',
   'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες του {brand}, του τένις κλαμπ για φίλους.': 'The Elo ranking, latest matches and head-to-heads of {brand}, the tennis club for friends.',
   'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.': 'How {brand} works: matches, sets, Elo and ranking.',
@@ -717,7 +717,7 @@ EN = {
   '{name}, μέλος των Πουρών στο {brand}.': '{name}, a Poures member on {brand}.',
   'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.': "Who's on top right now and the latest matches.",
   'Το Elo όλων μέρα με τη μέρα.': "Everyone's Elo, day by day.",
-  'Οι Πουρές από το 2002 και τα ρεκόρ του κλαμπ.': 'Poures since 2002 and the club records.',
+  'Οι Πουρές από το {year} και τα ρεκόρ του κλαμπ.': 'Poures since {year} and the club records.',
   'Πού παίζουμε, με οδηγίες και κρατήσεις.': 'Where we play, with directions and booking.',
   'Πώς μετράνε οι αγώνες και οι βαθμοί.': 'How matches and points are counted.',
   'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.': 'Pick two players and see who wins.',
@@ -731,7 +731,7 @@ EN = {
   'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.': 'Every {brand} record: No. 1, streaks, upsets, rivalries and the busiest days, each with its podium.',
   'Όλες μαζί, από την πρώτη μέρα του πίνακα': 'All together, since the ranking began',
   'Από την πρώτη μέρα': 'Since day one',
-  'Από το internet café του 2002 μέχρι σήμερα, χρονιά με τη χρονιά.': 'From the 2002 internet café to today, year by year.',
+  'Από το internet café του {year} μέχρι σήμερα, χρονιά με τη χρονιά.': 'From the {year} internet café to today, year by year.',
   'Δεν υπάρχουν ακόμα αγώνες.': 'No matches yet.',
   'Δες τα ρεκόρ': 'See the records',
   'Η παλιά έκδοση': 'The old version',
