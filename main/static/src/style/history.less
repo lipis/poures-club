@@ -584,6 +584,76 @@
     border-radius: 6px;
     object-fit: cover;
   }
+  .chess-elo .club-group {
+    margin-top: 0;
+  }
+  .chess-elo-list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 4px;
+      border-bottom: 1px solid @oc-gray-1;
+      &:last-child {
+        border-bottom: 0;
+      }
+      &.me {
+        margin: 0 -8px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        background: @oc-teal-0;
+      }
+    }
+  }
+  .chess-elo-rank {
+    flex: 0 0 22px;
+    color: @oc-gray-5;
+    font-weight: 800;
+    text-align: right;
+  }
+  .chess-elo-who {
+    flex: 1 1 auto;
+    min-width: 0;
+    a {
+      color: @oc-gray-9;
+      font-weight: 800;
+    }
+    small {
+      display: block;
+      color: @oc-gray-6;
+      font-size: 12px;
+    }
+  }
+  .chess-elo-value {
+    flex: 0 0 auto;
+    min-width: 48px;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .chess-challenge {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: @oc-lime-1;
+    border: 1px solid @oc-lime-4;
+    color: @oc-gray-9;
+    font-size: 13px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: @oc-teal-6;
+      text-decoration: none;
+    }
+  }
+  @media (max-width: @screen-xs-max) {
+    .chess-challenge-text {
+      display: none;
+    }
+  }
   .chess-ask {
     padding: 9px 12px;
     border-radius: 12px;

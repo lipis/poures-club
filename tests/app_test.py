@@ -990,6 +990,11 @@ class AppTest(unittest.TestCase):
     response = self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8'))
     self.assertEqual(response.status_code, 302)
     self.assertEqual(fresh(self.alice).chess, 'trooper8')  # spelled as on chess.com
+    # Club Elo, with a chess.com challenge for everyone but yourself.
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('chess-elo-list', page)
+    self.assertIn('href="https://www.chess.com/play/online/new?opponent=samanat"', page)
+    self.assertNotIn('opponent=trooper8"', page)
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertNotIn('chess-ask', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
