@@ -855,51 +855,6 @@ class AppTest(unittest.TestCase):
     out.seek(0)
     return out
 
-  def test_check_nudge_asks_for_email_and_clubs(self):
-    # Photo and phone first: no email/clubs card while either is missing.
-    self.login(self.alice)
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertNotIn('check-nudge', page)
-    self.assertIn('action="/profile/phone/"', page)
-    self.alice.phone = '+306941234567'
-    self.alice.put()
-    self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
-    for user_db in (self.alice, self.bob):
-      user_db.photo = 1
-      user_db.phone = '+306941234567'
-      user_db.put()
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('check-nudge', page)
-    self.assertIn('action="/profile/check/"', page)
-    self.assertIn('value="alice@example.com"', page)
-    self.assertNotIn('action="/profile/phone/"', page)
-
-    # A new email and clubs; tennis can't be dropped here; nothing is emailed.
-    self.client.post('/profile/check/', data={'email': 'Alice@New.example.com', 'clubs': ['chess', 'poker']})
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(alice.email, 'alice@new.example.com')
-    self.assertFalse(alice.verified)
-    self.assertEqual(alice.clubs, ['tennis', 'chess', 'poker'])
-    self.assertEqual(alice.checked, date.today())
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-    self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
-
-    # Someone else's email isn't taken.
-    self.login(self.bob)
-    self.client.post('/profile/check/', data={'email': 'carol@example.com', 'clubs': []})
-    bob = self.bob.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(bob.email, 'bob@example.com')
-    self.assertIsNone(bob.checked)
-    self.assertTrue(bob.is_player)
-
-    # Asked again after a year; "Later" hides it for a week.
-    import importlib
-    profile_control = importlib.import_module('control.profile')
-    self.assertTrue(profile_control.check_nudge(alice, date.today() + timedelta(days=365)))
-    self.client.post('/profile/photo/later/')
-    self.assertNotIn('check-nudge', self.client.get('/').get_data(as_text=True))
-
   def test_profile_nudge_asks_for_photo_and_whatsapp(self):
     self.login(self.alice)
     page = self.client.get('/').get_data(as_text=True)
@@ -1943,6 +1898,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('verify-nudge', page)
     self.login(self.alice)
     self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    # "Later" closes the bar for a week, then it's back.
+    self.login(self.bob)
+    self.client.post('/verify/later/', data={'next': '/rules/'})
+    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    import importlib
+    photo_control = importlib.import_module('control.photo')
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertFalse(photo_control.verify_nudge(bob, date.today() + timedelta(days=6)))
+    self.assertTrue(photo_control.verify_nudge(bob, date.today() + timedelta(days=7)))
+    bob.verify_hidden = None
+    bob.put()
     self.login(self.admin)
     admin_page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('Email not confirmed', admin_page)

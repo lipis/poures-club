@@ -5,7 +5,6 @@
 # block content
   # set landing = founder_landing()
   # set nudge_missing = none if landing else profile_nudge(nudge_db)
-  # set check_me = not landing and not nudge_missing and check_nudge(nudge_db)
   # if landing
     # include 'bit/founder_landing.html'
   # endif
@@ -94,8 +93,6 @@
     # endif
     # if nudge_missing
       # include 'bit/profile_nudge.html'
-    # elif check_me
-      # include 'bit/check_nudge.html'
     # endif
     # if my_recent_dbs
       <section class="home-mine">
@@ -137,8 +134,6 @@
     # endif
   # elif nudge_missing
     # include 'bit/profile_nudge.html'
-  # elif check_me
-    # include 'bit/check_nudge.html'
   # endif
 
   <div class="row home-grid">
