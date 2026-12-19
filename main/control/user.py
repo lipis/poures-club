@@ -1,6 +1,7 @@
 # coding: utf-8
 
 import copy
+import datetime
 
 from google.appengine.ext import ndb
 import flask
@@ -49,26 +50,27 @@ def user_list():
 # User Update
 ###############################################################################
 class UserUpdateForm(flask_wtf.FlaskForm):
+  # Admin pages stay in English, so the labels here are English.
   username = wtforms.StringField(
-    model.User.username._verbose_name,
+    'Username',
     [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
   )
   name = wtforms.StringField(
-    model.User.name._verbose_name,
+    'Name',
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   nickname = wtforms.StringField(
-    model.User.nickname._verbose_name,
+    'Nickname',
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
   )
   email = wtforms.StringField(
-    model.User.email._verbose_name,
+    'Email',
     [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
-    model.User.phone._verbose_name,
+    'Phone',
     [wtforms.validators.Optional()],
     filters=[util.phone_filter],
   )
@@ -175,6 +177,10 @@ def user_update(user_id=0):
     html_class='user-update',
     form=form,
     user_db=user_db,
+    clubs=clubs.CLUBS,
+    chess=clubs.CHESS,
+    countries=countries.NATIVE,
+    today=datetime.date.today(),
     api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode()) if user_db.key else ''
   )
 
