@@ -35,7 +35,7 @@ CLUBS = [
   (u'🚴', u'Ποδήλατο', u'', None),
   (u'🎮', u'Warcraft III', u'', None),
   (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
-  (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
+  (u'♠️', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
   (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2001', None),
 ]
 

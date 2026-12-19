@@ -356,7 +356,7 @@ EN = {
   'Χρήστος': 'Christos',
   'Γιάννης': 'Ioannis',
   'Στέφανος': 'Stefanos',
-  'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
+  'Home games, online και σε όλο τον κόσμο': 'Home games, online and around the globe',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
 
   # Profile tags
