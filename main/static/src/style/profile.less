@@ -738,6 +738,59 @@
   }
 }
 
+// The same card asking for the WhatsApp phone (bit/profile_nudge.html).
+.profile-nudge {
+  .photo-nudge-photo.is-done img {
+    opacity: 1;
+    outline-style: solid;
+    outline-color: @oc-teal-2;
+  }
+  .profile-nudge-phone {
+    display: flex;
+    gap: 8px;
+    max-width: 360px;
+    margin: 0 0 6px;
+  }
+  .profile-nudge-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    .bi {
+      position: absolute;
+      top: 50%;
+      left: 11px;
+      transform: translateY(-50%);
+      color: @oc-teal-7;
+      pointer-events: none;
+    }
+    .form-control {
+      height: 34px;
+      padding-left: 32px;
+      border-radius: 10px;
+    }
+  }
+  .profile-nudge-save {
+    flex: none;
+    height: 34px;
+    border-radius: 10px;
+    color: @oc-white;
+    background: @oc-teal-8;
+    border-color: @oc-teal-8;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      color: @oc-white;
+      background: @oc-teal-9;
+      border-color: @oc-teal-9;
+    }
+  }
+  .profile-nudge-private {
+    margin: 0 0 8px;
+    color: @oc-gray-6;
+    font-size: 12px;
+  }
+}
+
 // Confirm-your-email strip under the header (bit/verify_nudge.html).
 .verify-nudge {
   background: @oc-yellow-0;

@@ -70,9 +70,10 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
-    'Phone',
-    [wtforms.validators.Optional()],
+    'Phone (WhatsApp)',
+    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message='Digits with an optional +, e.g. +3069xxxxxxxx.')],
     filters=[util.phone_filter],
+    description='Members only: ranked players, founders and admins see a WhatsApp button.',
   )
   birthday = wtforms.DateField(
     'Birthday', [wtforms.validators.Optional()],

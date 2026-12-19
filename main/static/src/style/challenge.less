@@ -349,6 +349,22 @@
   font-size: 14px;
 }
 
+// WhatsApp chat with this player, for club members only (player.html).
+.player-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.player-whatsapp {
+  background: fade(@oc-green-6, 12%);
+  color: @oc-green-9;
+  &:hover,
+  &:focus {
+    background: fade(@oc-green-6, 20%);
+    color: @oc-green-9;
+  }
+}
+
 .footer-challenges {
   margin-top: 14px !important;
   font-size: 13px;

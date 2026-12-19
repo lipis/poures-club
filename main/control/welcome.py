@@ -117,6 +117,7 @@ def welcome():
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
     me_db=me_db,
+    nudge_db=user_db,
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,

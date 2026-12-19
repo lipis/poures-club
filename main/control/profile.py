@@ -39,10 +39,10 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
-    model.User.phone._verbose_name,
-    [wtforms.validators.Optional()],
+    u'Κινητό (WhatsApp)',
+    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message=u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…')],
     filters=[util.phone_filter],
-    description=u'Μόνο για συνδεδεμένους παίκτες.',
+    description=u'Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
   )
   username = wtforms.StringField(
     u'Διεύθυνση σελίδας',
