@@ -2175,6 +2175,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
     self.assertIn('WhatsApp', carol.html.decode())  # no mobile yet: asked for it
     self.assertIn('/history/?welcome=1', carol.body.decode())
+    self.assertIn(u'καλύτερα σε υπολογιστή', carol.html.decode())
     self.assertIn('Warcraft', carol.html.decode())  # the crew's story, not tennis
     self.assertNotIn('Elo', carol.html.decode())
     self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
