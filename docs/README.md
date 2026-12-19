@@ -25,6 +25,7 @@ neither, it's probably a moonball. Let it bounce.
 | [deploy.md](deploy.md) | you touch CI, deploys, Google Cloud or exports |
 | [workflow.md](workflow.md) | you open a pull request (agents: read this first) |
 | [your-own-club.md](your-own-club.md) | you want to run this for your own tennis crew |
+| [garmin.md](garmin.md) | you refresh the Marathon and Cycling records from Garmin |
 
 ## In one minute
 

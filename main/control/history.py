@@ -8,6 +8,7 @@ from google.appengine.api import memcache
 import chess_club
 import clubs as club_keys
 import config
+import garmin_club
 import i18n
 import history as club_history
 import match_cache
@@ -30,8 +31,8 @@ CLUBS = [
   (u'padel', u'Padel', u'', None),
   (u'beach-volley', u'Beach volley', u'', None),
   (u'3on3', u'3 on 3', u'', None),
-  (u'marathon', u'Μαραθώνιος', u'', None),
-  (u'cycling', u'Ποδήλατο', u'', None),
+  (u'marathon', u'Μαραθώνιος', u'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/history/marathon/'),
+  (u'cycling', u'Ποδήλατο', u'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/history/cycling/'),
   (u'warcraft', u'Warcraft III', u'Εκεί που ξεκίνησαν όλα, το {year}', '/history/warcraft3/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
   (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
@@ -217,3 +218,72 @@ def history_agents():
     members=member_dbs,
     owner=club_owners().get(u'agents'),
   )
+
+
+###############################################################################
+# Marathon and Cycling: personal records from Garmin, one ranking per record
+###############################################################################
+GARMIN_PAGES = {
+  club_keys.MARATHON: {
+    'icon': u'marathon',
+    'title': u'Μαραθώνιος',
+    'kicker': u'Τρέξιμο',
+    'intro': u'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
+    'share': u'Μαραθώνιος: τα ρεκόρ μας στο τρέξιμο | {brand}',
+  },
+  club_keys.CYCLING: {
+    'icon': u'cycling',
+    'title': u'Ποδήλατο',
+    'kicker': u'Ποδήλατο',
+    'intro': u'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
+    'share': u'Ποδήλατο: τα ρεκόρ μας | {brand}',
+  },
+}
+
+
+def garmin_members(club):
+  """Active members of the club, with their Garmin id ('' for none)."""
+  return [db for db in model.User.query(model.User.clubs == club) if db.active]
+
+
+def history_garmin(club):
+  page = GARMIN_PAGES[club]
+  member_dbs = garmin_members(club)
+  linked = [(db.garmin, db) for db in member_dbs if db.garmin]
+  boards = garmin_club.rankings(club, linked)
+  return flask.render_template(
+    'history_garmin.html',
+    html_class='history-page',
+    club=club,
+    page=page,
+    title=page['title'],
+    share_title=i18n.gettext(page['share'], brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(page['intro']),
+    boards=boards,
+    ranked=any(board['rows'] for board in boards),
+    hidden=garmin_club.hidden(club, linked),
+    unlinked=sorted(
+      [db for db in member_dbs if not db.garmin],
+      key=lambda db: (db.nickname or db.name or '').lower(),
+    ),
+    updated=garmin_club.updated(),
+    owner=club_owners().get(page['icon']),
+    profile_url=garmin_club.profile_url,
+  )
+
+
+@app.route('/history/marathon/')
+def history_marathon():
+  return history_garmin(club_keys.MARATHON)
+
+
+@app.route('/history/cycling/')
+def history_cycling():
+  return history_garmin(club_keys.CYCLING)
+
+
+@app.route('/history/garmin/ids.json')
+def history_garmin_ids():
+  # bin/garmin_snapshot.py: whose records to pull from Garmin Connect.
+  member_dbs = [db for db in model.User.query(model.User.garmin > '') if db.active]
+  return flask.jsonify(garmin_club.ids([(db.garmin, db) for db in member_dbs]))

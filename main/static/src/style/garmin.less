@@ -1,0 +1,195 @@
+// Marathon and Cycling club pages (/history/marathon/, /history/cycling/):
+// the same page, one fun ranking per Garmin personal record. Only the
+// colours change: Marathon runs hot (orange to red), Cycling rides cool
+// (indigo to violet).
+
+.garmin-theme(@from; @to; @ink; @tint) {
+  .garmin-hero {
+    background: linear-gradient(135deg, @from 0%, @to 100%);
+    .history-kicker {
+      background: fade(@oc-white, 22%);
+      color: @oc-white;
+    }
+  }
+  .garmin-top {
+    background: @tint;
+    .garmin-value {
+      color: @ink;
+    }
+  }
+  .garmin-board h2:before {
+    background: @from;
+  }
+  .garmin-rows a:hover,
+  .garmin-rows a:focus {
+    background: @tint;
+  }
+}
+
+.garmin-marathon {
+  .garmin-theme(@oc-orange-6; @oc-red-8; @oc-red-8; @oc-orange-0);
+}
+
+.garmin-cycling {
+  .garmin-theme(@oc-indigo-6; @oc-violet-9; @oc-indigo-8; @oc-indigo-0);
+}
+
+.garmin-page {
+  .garmin-boards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .garmin-board {
+    margin: 0;
+    padding: 18px;
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: @oc-gray-7;
+      &:before {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+    }
+  }
+  .garmin-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    color: @oc-gray-9;
+    text-decoration: none;
+    .garmin-avatar {
+      width: 48px;
+      height: 48px;
+    }
+    .garmin-who {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+      b {
+        font-size: 16px;
+      }
+      small {
+        overflow: hidden;
+        color: @oc-gray-6;
+        font-size: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+    .garmin-value {
+      font-size: 26px;
+    }
+  }
+  .garmin-avatar {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .garmin-value {
+    flex: none;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    small {
+      margin-left: 2px;
+      font-size: 0.55em;
+      font-weight: 700;
+      color: @oc-gray-6;
+    }
+  }
+  .garmin-rows {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      color: @oc-gray-8;
+      text-decoration: none;
+    }
+    .garmin-rank {
+      width: 16px;
+      color: @oc-gray-5;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+    }
+    .garmin-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .garmin-year {
+      color: @oc-gray-5;
+      font-size: 12px;
+    }
+    .garmin-value {
+      font-size: 16px;
+    }
+  }
+  .garmin-waiting {
+    margin-bottom: 12px;
+    color: @oc-gray-6;
+    font-size: 14px;
+    p {
+      margin: 0 0 6px;
+    }
+    a {
+      color: @oc-gray-7;
+    }
+  }
+  .garmin-cta {
+    margin-bottom: 12px;
+  }
+  .garmin-note {
+    color: @oc-gray-5;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .garmin-page .garmin-boards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Profile: the Garmin id and how to make the records public.
+.garmin-steps {
+  margin: 8px 0 0;
+  color: @oc-gray-7;
+  font-size: 14px;
+  summary {
+    cursor: pointer;
+    color: @oc-blue-7;
+    font-weight: 600;
+  }
+  ol {
+    margin: 8px 0 6px;
+    padding-left: 20px;
+  }
+  p {
+    margin: 0;
+    color: @oc-gray-6;
+  }
+}

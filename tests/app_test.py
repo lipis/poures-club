@@ -1167,6 +1167,40 @@ class AppTest(unittest.TestCase):
     self.assertEqual(alice.weapon, '')
     self.assertNotIn('Claude Code', self.client.get('/history/agents/').get_data(as_text=True))
 
+  def test_garmin_records(self):
+    import garmin_club
+    data_file = {
+      'updated': '2026-12-19',
+      'people': {'mcjojos': {'3': {'value': 1198.9, 'date': '2025-10-18', 'activity': 20728345514, 'name': '5k PB'}}},
+    }
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = data_file
+    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    self.assertIn('garmin-marathon', page)
+    self.assertIn('Κανένα ρεκόρ ακόμα', page)
+    self.assertIn('href="/history/marathon/"', self.client.get('/history/').get_data(as_text=True))
+    self.login(self.alice)
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
+    # A bad id is refused; the profile link is cut down to the id.
+    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
+    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='https://connect.garmin.com/modern/profile/MCJojos'))
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
+    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    self.assertIn('19:59', page)
+    self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
+    self.assertEqual(self.client.get('/history/garmin/ids.json').get_json(), ['mcjojos'])
+    # Cycling has no public record of theirs: hidden, not ranked.
+    self.client.post('/profile/', data=dict(data, clubs=['marathon', 'cycling'], garmin='MCJojos'))
+    page = self.client.get('/history/cycling/').get_data(as_text=True)
+    self.assertIn('garmin-cycling', page)
+    self.assertIn('Κρυφά ρεκόρ', page)
+    self.assertNotIn('19:59', page)
+    # Leaving both clubs drops the id.
+    self.client.post('/profile/', data=dict(data, clubs=['poker'], garmin='MCJojos'))
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
+
   def test_private_birthday(self):
     from datetime import timedelta
     self.login(self.alice)
