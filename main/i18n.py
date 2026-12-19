@@ -25,6 +25,16 @@ MONTHS_SHORT = {
 }
 
 
+def _user_lang():
+  try:
+    import auth
+    user_db = auth.current_user_db()
+  except Exception:
+    return None
+  lang = getattr(user_db, 'lang', None) if user_db and user_db.key else None
+  return lang if lang in LANGUAGES else None
+
+
 def get_lang():
   if not flask.has_request_context():
     return DEFAULT
@@ -33,7 +43,8 @@ def get_lang():
     return lang
   lang = flask.request.cookies.get(COOKIE)
   if lang not in LANGUAGES:
-    lang = DEFAULT
+    # No cookie (new device): the language saved on their profile.
+    lang = _user_lang() or DEFAULT
   flask.g.lang = lang
   return lang
 
@@ -732,6 +743,35 @@ EN = {
   'νίκες σερί': 'wins in a row',
   'παίχτης': 'player',
   'σήμερα': 'today',
+  'Όταν κάποιος καταγράφει αγώνα μου': 'When someone logs a match with me',
+  'Η βαθμολογία κάθε δύο εβδομάδες': 'The ranking every two weeks',
+  'Μόνο αυτά τα δύο, τίποτα άλλο.': 'Only these two, nothing else.',
+  'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.': "Done. We won't send you this email again. You can change it any time on your profile.",
+  '{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}': '{logger} logged your match: {me} {a}-{b} {opponent}',
+  'Δύο εβδομάδες στο {brand}: {count} αγώνες': 'Two weeks at {brand}: {count} matches',
+  'Δύο εβδομάδες στο {brand}: 1 αγώνας': 'Two weeks at {brand}: 1 match',
+  'Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.': 'Poures, friends since 2001. We play for fun, with fair play.',
+  'Δεν θέλω αυτό το email': "I don't want this email",
+  'Ρυθμίσεις email': 'Email settings',
+  'Μπράβο, νίκη!': 'Nice win!',
+  'Αυτή τη φορά ήττα': 'A loss this time',
+  '{name} κατέγραψε τον αγώνα σας.': '{name} logged your match.',
+  'Η βαθμολογία ενημερώνεται σε λίγο.': 'The ranking updates in a moment.',
+  'αν κάτι δεν είναι σωστό, μπορείτε να το διορθώσετε ως {date}.': 'if anything is wrong, you can fix it until {date}.',
+  'Δες τον αγώνα': 'See the match',
+  'νέος': 'new',
+  'Η βαθμολογία του δεκαπενθήμερου': 'Two-week ranking',
+  'Καλημέρα, {name}!': 'Good morning, {name}!',
+  'Οι δύο εβδομάδες {week} στο κορτ.': 'Two weeks on court: {week}.',
+  'το Elo σου': 'your Elo',
+  'η θέση σου': 'your rank',
+  'Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την παρέα!': "You didn't play these two weeks. Set up a game with the gang!",
+  '▲▼ θέσεις μέσα σε δύο εβδομάδες': '▲▼ places moved in two weeks',
+  'Οι αγώνες του δεκαπενθήμερου': 'Matches of the two weeks',
+  'εσύ': 'you',
+  'και {count} ακόμα': 'and {count} more',
+  'Δες την κατάταξη': 'See the ranking',
+  'Η κατάταξη': 'Ranking',
 }
 
 

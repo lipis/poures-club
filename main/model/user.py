@@ -49,6 +49,11 @@ class User(model.Base):
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # Emails (club_mail.py): the language they last picked, and the two club
+  # emails they can turn off.
+  lang = ndb.StringProperty(default='el')
+  email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
+  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

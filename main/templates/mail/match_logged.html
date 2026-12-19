@@ -1,0 +1,60 @@
+{% extends 'mail/base.html' %}
+{% import 'mail/macros.html' as m with context %}
+{% set me_first = user_db.key == match_db.player1_key %}
+{% set rows = [(user_db, my_sets, result == 'win'), (opponent_db, their_sets, result == 'loss')] %}
+
+{% block preheader %}{{user_db.nickname}} {{my_sets}}-{{their_sets}} {{opponent_db.nickname}} · {{match_db.date|date_text}}{% endblock %}
+
+{% block content %}
+  {{m.eyebrow(_('Νέος αγώνας'))}}
+  {% if result == 'win' %}
+    {{m.title(_('Μπράβο, νίκη!'))}}
+  {% elif result == 'loss' %}
+    {{m.title(_('Αυτή τη φορά ήττα'))}}
+  {% else %}
+    {{m.title(_('Ισοπαλία'))}}
+  {% endif %}
+  {% if logger_db %}
+    {{m.lead(_('{name} κατέγραψε τον αγώνα σας.', name=logger_db.nickname))}}
+  {% endif %}
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;">
+    {% for player_db, sets, winner in rows %}
+      <tr>
+        <td width="56" style="padding:{{'14px' if loop.first else '6px'}} 0 {{'6px' if loop.first else '14px'}} 16px;">{{m.avatar(player_db, 40)}}</td>
+        <td style="padding:{{'14px' if loop.first else '6px'}} 8px {{'6px' if loop.first else '14px'}};font-size:17px;font-weight:{{'800' if winner else '600'}};color:{{'#212529' if winner or result == 'draw' else '#868e96'}};">
+          {{player_db.nickname}}
+        </td>
+        <td align="right" style="padding:{{'14px' if loop.first else '6px'}} 18px {{'6px' if loop.first else '14px'}} 8px;font-size:26px;font-weight:800;color:{{'#087f5b' if winner else '#adb5bd'}};">
+          {{sets}}
+        </td>
+      </tr>
+    {% endfor %}
+    <tr>
+      <td colspan="3" style="padding:10px 16px 12px;border-top:1px solid #e9ecef;font-size:13px;color:#868e96;">
+        {{match_db.date|date_text}} &nbsp; {{m.surface_pill(match_db.surface)}}
+        {% if match_db.comments %}<div style="margin-top:6px;color:#495057;">“{{match_db.comments}}”</div>{% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+    <tr>
+      <td style="font-size:15px;color:#495057;">
+        {% if rated %}
+          Elo &nbsp;<strong style="color:#212529;">{{elo_before|num}} → {{(elo_before + elo_diff)|num}}</strong>&nbsp; {{m.elo_pill(elo_diff)}}
+        {% else %}
+          {{_('Η βαθμολογία ενημερώνεται σε λίγο.')}}
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  {% if can_fix %}
+    <p style="margin:20px 0 0;padding:12px 14px;border-radius:10px;background:#fff9db;font-size:14px;line-height:1.5;color:#5c3c00;">
+      <strong>Fair play:</strong> {{_('αν κάτι δεν είναι σωστό, μπορείτε να το διορθώσετε ως {date}.', date=edit_until|date_text)}}
+    </p>
+  {% endif %}
+
+  {{m.button(url_for('match_view', match_id=match_db.key.id(), _external=True), _('Δες τον αγώνα'))}}
+{% endblock %}
