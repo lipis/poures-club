@@ -408,6 +408,7 @@ EN = {
   'Κανείς ακόμα.': 'Nobody yet.',
   'Όλοι είναι ήδη μέσα.': 'Everyone is already in.',
   'Μέλη': 'Members',
+  'Είσαι ο αρχηγός: μένεις πάντα στο club σου.': 'You run it, so you always stay in your club.',
   'Καλεσμένοι': 'Invited',
   'Καλεσμένος': 'Invited',
   'Στη βαθμολογία, χωρίς αγώνα ακόμα': 'On the ranking, no match yet',

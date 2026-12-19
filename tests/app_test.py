@@ -1424,6 +1424,22 @@ class AppTest(unittest.TestCase):
     # No "player" permission to tick any more.
     self.assertNotIn('name="permissions"', self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True))
 
+  def test_owners_cannot_leave_their_club(self):
+    self.alice.owns = ['poker']
+    self.alice.clubs = ['tennis', 'poker']
+    self.alice.put()
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('club-owner-mark', page)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice', 'clubs': ['chess'],
+    })
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'chess', 'poker'])
+    # Nor on their own club page.
+    self.client.post('/club/poker/', data={'user_id': self.alice.key.id(), 'action': 'remove'})
+    self.assertIn('poker', self.alice.key.get(use_cache=False, use_memcache=False).clubs)
+    self.assertNotIn('value="remove"', self.client.get('/club/poker/').get_data(as_text=True))
+
   def test_players_cannot_make_themselves_owners(self):
     self.login(self.alice)
     self.client.post('/profile/', data={
