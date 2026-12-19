@@ -1,4 +1,4 @@
-// Phone notifications (push.py) for challenges and matches: the switch on /profile/.
+// Phone notifications (push.py) for challenges and matches: the one switch on /profile/.
 // - Android and computers: one tap, the browser asks, done.
 // - iPhone/iPad: only once the site is on the Home Screen (iOS 16.4+), so outside
 //   the app the box says how, with a link to /app/.

@@ -2093,6 +2093,57 @@ class AppTest(unittest.TestCase):
     self.assertRegex(payload['url'], r'/match/\d+/$')
     self.assertEqual([m for m in self.sent_mail() if 'bob@example.com' in m.to], [])
 
+  def subscribe(self, *user_dbs):
+    import push
+    for i, user_db in enumerate(user_dbs):
+      push.subscribe(user_db, {'endpoint': 'https://push.example.com/%s' % user_db.username,
+                               'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}})
+
+  def pushes(self, sent, username):
+    return [payload for endpoint, payload, _ in sent if endpoint.endswith('/' + username)]
+
+  def test_every_club_match_goes_to_everyone_with_notifications_on(self):
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob, self.carol)
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    [carol] = self.pushes(sent, 'carol')
+    self.assertEqual(carol['title'], 'Alice 2-1 Bob')
+    [bob] = self.pushes(sent, 'bob')  # his own one, not the club one too
+    self.assertIn('Alice', bob['title'])
+    self.assertEqual(self.pushes(sent, 'alice'), [])  # she logged it
+
+  def test_edited_match_push_but_not_right_after_logging_or_on_delete(self):
+    sent = self.mock_webpush()
+    self.subscribe(self.bob)
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    [match_db] = self.model.Match.query().fetch()
+    self.submit(self.alice, self.alice, self.bob, 2, 0, match_id=match_db.key.id())
+    self.assertEqual(len(self.pushes(sent, 'bob')), 1)  # only the "logged" one
+    match_db = self.fresh(match_db)
+    match_db.created -= timedelta(hours=1)
+    match_db.put()
+    self.submit(self.alice, self.alice, self.bob, 1, 2, match_id=match_db.key.id())
+    last = self.pushes(sent, 'bob')[-1]
+    self.assertIn('Alice', last['title'])
+    self.assertNotIn('Alice 2-1', last['body'])
+    self.assertTrue(last['body'].startswith('Bob 2-1 Alice'))
+    count = len(sent)
+    self.login(self.alice)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.run_tasks()
+    self.assertEqual(len(sent), count)  # no notifications for deletions
+
+  def test_admin_logged_match_push_both_players_no_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob)
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.assertEqual(len(self.pushes(sent, 'alice')), 1)
+    self.assertEqual(len(self.pushes(sent, 'bob')), 1)
+    self.assertEqual(self.sent_mail(), [])
+
   def test_challenge_confirmation_step(self):
     self.login(self.alice)
     page = self.client.get('/carol/').get_data(as_text=True)

@@ -121,8 +121,14 @@ def match_logged(match_key):
     return  # deleted in the meantime
   logger_db = match_db.user_key.get()
   if match_db.user_key not in (match_db.player1_key, match_db.player2_key):
+    # An admin logged it for others: no emails for admin work, only the
+    # phone notifications.
     logging.info('mail.skip kind=match match=%s reason=logged_by_non_player', match_key.id())
-    return  # an admin logged it for others: no emails for admin work
+    player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
+    if player1_db and player2_db:
+      push.match_logged(match_db, logger_db, player1_db, player2_db)
+      push.match_logged(match_db, logger_db, player2_db, player1_db)
+    return
   for me_key, opponent_key in ((match_db.player1_key, match_db.player2_key), (match_db.player2_key, match_db.player1_key)):
     if me_key == match_db.user_key:
       continue  # they logged it themselves
