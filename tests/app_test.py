@@ -1282,6 +1282,30 @@ class AppTest(unittest.TestCase):
     self.assertEqual(owners['tennis'].key, self.bob.key)
     self.assertEqual(owners['poker'].key, self.carol.key)
 
+  def test_account_menu_links_to_managed_clubs(self):
+    self.bob.owns = ['poker']
+    self.bob.put()
+    self.admin.clubs = ['tennis', 'chess']
+    self.admin.put()
+
+    # Owners get a manage link for each club they own.
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('href="/club/poker/"', page)
+    self.assertIn('Διαχείριση: Πόκερ', page)
+    self.assertNotIn('href="/club/tennis/"', page)
+
+    # The admin walks the same flow for the clubs they are in.
+    self.login(self.admin)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('href="/club/tennis/"', page)
+    self.assertIn('href="/club/chess/"', page)
+    self.assertNotIn('href="/club/poker/"', page)
+
+    # Plain members get none.
+    self.login(self.alice)
+    self.assertNotIn('href="/club/', self.client.get('/').get_data(as_text=True))
+
   def test_owner_runs_their_club(self):
     self.bob.owns = ['tennis', 'poker']
     self.bob.put()
