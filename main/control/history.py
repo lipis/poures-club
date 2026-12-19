@@ -92,6 +92,7 @@ def history_chess():
     games=stats['games'],
     first_year=first_year,
     last_game=stats['last'],
+    updated=chess_club.updated(),
   )
 
 

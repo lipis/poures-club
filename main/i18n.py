@@ -361,6 +361,7 @@ EN = {
   'Μέχρι την παρτίδα της {date}.': 'Up to the game of {date}.',
   'Όλες οι παρτίδες σε PGN': 'All games as PGN',
   'Τα προφίλ μας στο chess.com': 'Our chess.com profiles',
+  'Ενημέρωση στις {date}': 'As of {date}',
   'Λύπης': 'Lipis',
   'Σταύρος': 'Stavros',
   'Κώστας': 'Kostas',

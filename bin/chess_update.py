@@ -5,7 +5,8 @@ Downloads the monthly archives of every player in main/chess_club.py, plus
 every member who put a chess.com username on their profile (the list at
 https://poures.club/history/chess/usernames.json), from the chess.com public
 API and keeps the games where both players are Poures, oldest first. Run it
-from time to time and commit the PGN:
+from time to time and commit the PGN (and main/chess/updated.txt, the
+"as of" date on the page):
 
   python3 bin/chess_update.py
 
@@ -18,6 +19,7 @@ import json
 import os
 import sys
 import time
+from datetime import date
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,6 +70,8 @@ def main(extra=()):
   with open(chess_club.PGN_PATH, 'w', encoding='utf-8') as pgn:
     for game in ordered:
       pgn.write(game['pgn'].strip() + '\n\n')
+  with open(chess_club.UPDATED_PATH, 'w', encoding='utf-8') as updated:
+    updated.write(date.today().isoformat() + '\n')
   print(len(ordered), 'games written to', os.path.relpath(chess_club.PGN_PATH, ROOT))
 
 

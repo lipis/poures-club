@@ -12,6 +12,9 @@
         <div class="history-kicker">{{_('Από το {year}', year=first_year)}}</div>
         <h1>{{_('Σκάκι')}}</h1>
         <p>{{_('Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.', year=first_year)}}</p>
+        # if updated
+          <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Ενημέρωση στις {date}', date=updated|date_text)}}</p>
+        # endif
         <div class="history-totals">
           <div><b>{{games|num}}</b><span>{{_('παρτίδες')}}</span></div>
           <div><b>{{rows|length}}</b><span>{{_('παίχτες')}}</span></div>

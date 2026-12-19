@@ -22,6 +22,8 @@ PLAYERS = [
   ('Dr_S_prime', u'Στέφανος'),
 ]
 
+UPDATED_PATH = os.path.join(os.path.dirname(PGN_PATH), 'updated.txt')
+
 HEADER = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
 
 
@@ -38,6 +40,15 @@ def parse(text):
   if current:
     games.append(current)
   return games
+
+
+def updated():
+  """The day bin/chess_update.py last refreshed the games, or None."""
+  try:
+    with open(UPDATED_PATH, encoding='utf-8') as text:
+      return date(*[int(part) for part in text.read().strip().split('-')])
+  except (OSError, TypeError, ValueError):
+    return None
 
 
 def game_date(game):
