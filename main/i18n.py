@@ -996,7 +996,7 @@ EN = {
   'Κανείς ακόμα. Ξύπνα, Neo…': 'Nobody yet. Wake up, Neo…',
   'Claude ή το δικό σου όπλο: Codex, Cursor, Gemini, ό,τι κόβει.': 'Claude or your own weapon: Codex, Cursor, Gemini, whatever cuts.',
   'Μόνο αν πληρώνεις. Free δεν μετράει.': 'Only if you pay. Free doesn\'t count.',
-  'Το τένις μένει πρώτο. Ο agent δεν παίζει για σένα.': 'Tennis comes first. Your agent doesn\'t play for you.',
+  'Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.': 'You give the orders. Your agent writes the code.',
   'Πάρε το κόκκινο χάπι': 'Take the red pill',
   'Γράψε το όπλο σου στο προφίλ σου': 'Put your weapon on your profile',
   'Το όπλο σου': 'Your weapon',
