@@ -149,6 +149,7 @@ def player_profile(username):
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
+    founder_years=date.today().year - 2001,
     html_class='player-view',
     description=player_description(user_db, match_dbs),
     share_title=player_share_title(user_db),
