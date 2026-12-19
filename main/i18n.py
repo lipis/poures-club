@@ -571,6 +571,17 @@ EN = {
   'Μόνο τα μέλη της λέσχης βλέπουν αυτό το κουμπί.': 'Only club members see this button.',
   'Θα φαίνεται στην κατάταξη, στους αγώνες και στις κάρτες που στέλνεις στην παρέα.': 'It shows up in the ranking, on your matches and on the cards you send the gang.',
   'Αργότερα': 'Later',
+  # Homepage "are your details right?" card (bit/check_nudge.html)
+  'Είναι σωστά τα στοιχεία σου;': 'Are your details right?',
+  'Ρίξε μια ματιά στο email σου και στα club που είσαι. Ένα πάτημα αν είναι όλα σωστά.':
+    "Take a look at your email and the clubs you're in. One tap if it's all right.",
+  'το email σου': 'your email',
+  'Κρυφό. Εκεί έρχονται οι αγώνες και οι προκλήσεις σου.': 'Private. Your matches and challenges go there.',
+  'Το τένις είναι η βαθμολογία: το αλλάζει ο αρχηγός του τένις ή ο admin.':
+    'Tennis is the ranking: the Tennis owner or the admin changes it.',
+  'Όλα σωστά': 'All good',
+  'Ευχαριστούμε! Όλα σωστά.': "Thanks! You're all set.",
+  'Γράψε ένα σωστό email.': 'Type a valid email.',
   'Άλλαξε φωτογραφία': 'Change photo',
   'Αφαίρεση': 'Remove',
   'Διάλεξε το κάδρο': 'Frame your photo',

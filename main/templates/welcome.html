@@ -4,7 +4,8 @@
 
 # block content
   # set landing = founder_landing()
-  # set nudge_missing = none if landing else profile_nudge(nudge_db)
+  # set check_me = not landing and check_nudge(nudge_db)
+  # set nudge_missing = none if landing or check_me else profile_nudge(nudge_db)
   # if landing
     # include 'bit/founder_landing.html'
   # endif
@@ -91,7 +92,9 @@
         <a class="ch-more" href="{{url_for('challenge_list')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
       </section>
     # endif
-    # if nudge_missing
+    # if check_me
+      # include 'bit/check_nudge.html'
+    # elif nudge_missing
       # include 'bit/profile_nudge.html'
     # endif
     # if my_recent_dbs
@@ -132,6 +135,8 @@
         </ul>
       </section>
     # endif
+  # elif check_me
+    # include 'bit/check_nudge.html'
   # elif nudge_missing
     # include 'bit/profile_nudge.html'
   # endif

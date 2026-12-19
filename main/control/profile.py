@@ -108,17 +108,13 @@ def profile():
       # Only a new address needs confirming (saving the profile used to
       # un-verify everyone who had no token, e.g. Google sign-ins).
       send_verification = (user_db.email or '').lower() != (email or '').lower()
-      was_player = user_db.is_player
+      picked = form.clubs.data
+      del form.clubs
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      # Tennis is the ranking: only the admin or the Tennis owner changes it.
-      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
-      user_db.clubs = clubs.clean(keys, owns=user_db.owns)
+      user_db.pick_clubs(picked)
       user_db.country = countries.clean(user_db.country)
-      if clubs.CHESS not in user_db.clubs:
-        user_db.chess = ''
-      if clubs.AGENTS not in user_db.clubs:
-        user_db.weapon = ''
+      user_db.checked = datetime.date.today()
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -140,6 +136,65 @@ def profile():
     countries=countries.NATIVE,
     today=datetime.date.today(),
   )
+
+
+###############################################################################
+# Homepage "is this still you?" card: the email club news goes to, and the
+# clubs they're in. One tap if it's all right, or fix it right there.
+###############################################################################
+# Asked once, then again after a year: emails and clubs change.
+CHECK_DAYS = 365
+
+
+class CheckForm(flask_wtf.FlaskForm):
+  email = wtforms.StringField(
+    'Email', [wtforms.validators.DataRequired(), wtforms.validators.Email()], filters=[util.email_filter],
+  )
+  clubs = wtforms.SelectMultipleField(choices=clubs.choices(), validate_choice=False)
+
+
+def check_nudge(user_db, today=None):
+  """True when the homepage should ask the member to check their email and
+  clubs: never checked, or not for CHECK_DAYS. It shares "Later" with the
+  photo/phone card (User.photo_hidden), and comes first."""
+  if not user_db or not user_db.active:
+    return False
+  today = today or datetime.date.today()
+  hidden = user_db.photo_hidden
+  if hidden and (today - hidden).days < 7:
+    return False
+  return not user_db.checked or (today - user_db.checked).days >= CHECK_DAYS
+
+
+app.jinja_env.globals['check_nudge'] = check_nudge
+app.jinja_env.globals['check_form'] = CheckForm
+app.jinja_env.globals['check_clubs'] = lambda: (clubs.CLUBS, clubs.TENNIS)
+
+
+@app.route('/profile/check/', methods=['POST'])
+@auth.login_required
+def profile_check():
+  user_db = auth.current_user_db()
+  form = CheckForm()
+  if not form.validate_on_submit():
+    flask.flash(i18n.gettext('Γράψε ένα σωστό email.'), category='danger')
+    return flask.redirect(flask.url_for('welcome'))
+  email = form.email.data
+  changed = (user_db.email or '').lower() != email.lower()
+  if changed and not user_db.is_email_available(email, user_db.key):
+    flask.flash(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'), category='danger')
+    return flask.redirect(flask.url_for('welcome'))
+  user_db.pick_clubs(form.clubs.data)
+  user_db.checked = datetime.date.today()
+  user_db.lang = i18n.get_lang()
+  # No email from this card (Lipis): a new address shows the on-site
+  # "confirm your email" strip, and they ask for the link themselves.
+  if changed:
+    user_db.email = email
+    user_db.verified = False
+  flask.flash(i18n.gettext('Ευχαριστούμε! Όλα σωστά.'), category='success')
+  user_db.put()
+  return flask.redirect(flask.url_for('welcome'))
 
 
 @app.route('/profile/update/', methods=['GET', 'POST'])

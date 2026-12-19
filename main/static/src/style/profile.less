@@ -838,6 +838,58 @@
   }
 }
 
+// The same card asking "are your details right?": email + clubs
+// (bit/check_nudge.html).
+.check-nudge {
+  align-items: flex-start;
+  .check-nudge-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+    font-size: 30px;
+  }
+  .check-nudge-form {
+    margin: 0;
+  }
+  .check-nudge-label {
+    display: block;
+    margin: 0 0 6px;
+    color: @oc-gray-8;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .check-nudge-email {
+    max-width: 360px;
+    margin: 0 0 4px;
+  }
+  .club-picks {
+    margin: 0 0 6px;
+  }
+  .club-pick > span {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+  .profile-nudge-save .bi {
+    margin-right: 2px;
+  }
+
+  @media (max-width: @screen-xs-max) {
+    .check-nudge-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      font-size: 22px;
+    }
+  }
+}
+
 // Confirm-your-email strip under the header (bit/verify_nudge.html).
 .verify-nudge {
   background: @oc-yellow-0;

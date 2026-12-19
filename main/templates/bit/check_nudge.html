@@ -1,0 +1,38 @@
+## Homepage card: is the email club news goes to still right, and are you in
+## the right clubs? One tap if so, or fix it here (control/profile.py).
+## Nothing is emailed from it.
+# set check_db = nudge_db
+# set check_db_form = check_form()
+# set my_clubs = check_db.club_tags_keys()
+# set clubs_list, tennis_key = check_clubs()
+<section class="photo-nudge profile-nudge check-nudge" data-photo-nudge>
+  <div class="check-nudge-icon" aria-hidden="true"><span class="bi bi-person-check-fill"></span></div>
+  <div class="photo-nudge-text">
+    <h2>{{_('Είναι σωστά τα στοιχεία σου;')}}</h2>
+    <p>{{_('Ρίξε μια ματιά στο email σου και στα club που είσαι. Ένα πάτημα αν είναι όλα σωστά.')}}</p>
+    <form method="POST" action="{{url_for('profile_check')}}" class="check-nudge-form">
+      {{check_db_form.csrf_token}}
+      <label class="check-nudge-label" for="check-email">Email</label>
+      <div class="profile-nudge-field check-nudge-email">
+        <span class="bi bi-envelope" aria-hidden="true"></span>
+        <input id="check-email" class="form-control" type="email" name="email" value="{{check_db.email}}" placeholder="{{_('το email σου')}}" autocomplete="email" inputmode="email" required>
+      </div>
+      <p class="profile-nudge-private"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Κρυφό. Εκεί έρχονται οι αγώνες και οι προκλήσεις σου.')}}</p>
+      <span class="check-nudge-label">{{_('Τα club σου')}}</span>
+      <div class="account-clubs"><div class="club-picks">
+        # for key, icon, name in clubs_list
+          # set locked = key == tennis_key
+          <label class="club-pick">
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in my_clubs}} {{'disabled' if locked}}>
+            <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+          </label>
+        # endfor
+      </div></div>
+      <p class="profile-nudge-private">{{_('Το τένις είναι η βαθμολογία: το αλλάζει ο αρχηγός του τένις ή ο admin.')}}</p>
+      <div class="photo-nudge-actions">
+        <button type="submit" class="btn btn-sm profile-nudge-save"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Όλα σωστά')}}</button>
+        <button type="submit" class="btn btn-link btn-sm photo-nudge-later" formaction="{{url_for('photo_later')}}" formnovalidate>{{_('Αργότερα')}}</button>
+      </div>
+    </form>
+  </div>
+</section>

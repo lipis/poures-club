@@ -52,6 +52,9 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
+  # When the member last said their email and clubs are right (the homepage
+  # "is this still you?" card, control/profile.py, or saving /profile/).
+  checked = ndb.DateProperty()
   # Tags (not shown publicly yet): Founder is set by the admin or matched on
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
@@ -136,6 +139,18 @@ class User(model.Base):
     """Out of Tennis, so off the ranking; their matches and Elo stay."""
     self.clubs = clubs.clean([c for c in self.clubs if c != clubs.TENNIS], owns=self.owns)
     self.rank = config.MAX_PLAYERS ** 2
+
+  def pick_clubs(self, keys):
+    """The clubs the member picked themselves. Tennis is the ranking, so only
+    the admin or the Tennis owner changes it; leaving Chess or Agents clears
+    the chess.com name or the weapon."""
+    was_player = self.is_player
+    keys = [c for c in keys or [] if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
+    self.clubs = clubs.clean(keys, owns=self.owns)
+    if clubs.CHESS not in self.clubs:
+      self.chess = ''
+    if clubs.AGENTS not in self.clubs:
+      self.weapon = ''
 
   def club_tags_keys(self):
     return clubs.clean(self.clubs, owns=self.owns)
