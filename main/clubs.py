@@ -11,6 +11,10 @@ TENNIS = 'tennis'
 CHESS = 'chess'
 AGENTS = 'agents'
 WARCRAFT = 'warcraft3'
+MARATHON = 'marathon'
+CYCLING = 'cycling'
+# Clubs whose personal records come from Garmin Connect (garmin_club.py).
+GARMIN = (MARATHON, CYCLING)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
 # Tennis first, chess second (Lipis, 2026-12-19); the club's main activity
@@ -21,8 +25,8 @@ CLUBS = [
   ('padel', u'padel', u'Padel'),
   ('beach-volley', u'beach-volley', u'Beach volley'),
   ('3on3', u'3on3', u'3 on 3'),
-  ('marathon', u'marathon', u'Μαραθώνιος'),
-  ('cycling', u'cycling', u'Ποδήλατο'),
+  (MARATHON, u'marathon', u'Μαραθώνιος'),
+  (CYCLING, u'cycling', u'Ποδήλατο'),
   (WARCRAFT, u'warcraft', u'Warcraft III'),
   ('poker', u'poker', u'Πόκερ'),
   (AGENTS, u'agents', u'Agents'),

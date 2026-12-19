@@ -11,6 +11,7 @@ import chess_club
 import races
 import clubs
 import countries
+import garmin_club
 import i18n
 import model
 import push
@@ -65,6 +66,10 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()], filters=[util.chess_filter],
     description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
   )
+  garmin = wtforms.StringField(
+    model.User.garmin._verbose_name,
+    [wtforms.validators.Optional()], filters=[garmin_club.id_filter],
+  )
   weapon = wtforms.StringField(
     model.User.weapon._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
@@ -101,6 +106,10 @@ def profile():
         form.chess.data = spelled
       else:
         form.chess.errors.append(i18n.gettext('Δεν βρήκαμε αυτό το όνομα στο chess.com.'))
+    if form.garmin.data and not garmin_club.is_valid_id(form.garmin.data):
+      form.garmin.errors.append(i18n.gettext('Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.'))
+    elif form.garmin.data and not model.User.is_garmin_available(form.garmin.data, user_db.key):
+      form.garmin.errors.append(i18n.gettext('Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
     elif model.User.is_username_reserved(form.username.data):
@@ -128,6 +137,8 @@ def profile():
         user_db.chess = ''
       if clubs.AGENTS not in user_db.clubs:
         user_db.weapon = ''
+      if not set(clubs.GARMIN) & set(user_db.clubs):
+        user_db.garmin = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       if send_verification:
         user_db.verified = False
@@ -148,6 +159,7 @@ def profile():
     chess=clubs.CHESS,
     agents=clubs.AGENTS,
     warcraft=clubs.WARCRAFT,
+    garmin_clubs=clubs.GARMIN,
     races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),

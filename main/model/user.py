@@ -91,6 +91,10 @@ class User(model.Base):
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /history/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')
+  # Marathon and Cycling clubs: their Garmin Connect id (the end of their
+  # profile link), for the personal records on /history/marathon/ and
+  # /history/cycling/ (garmin_club.py). Cleared when they leave both clubs.
+  garmin = ndb.StringProperty(default='', verbose_name=u'Garmin Connect')
   # Agents club: the AI agent they pay for (Claude, or their own weapon), as
   # they typed it. Shown on /history/agents/; cleared when they leave the club.
   weapon = ndb.StringProperty(default='', verbose_name=u'Το όπλο σου')
@@ -287,6 +291,15 @@ class User(model.Base):
       return cls.get_by('username', username) is None
     user_keys, _ = util.get_keys(cls.query(), username=username, limit=2)
     return not user_keys or self_key in user_keys and not user_keys[1:]
+
+  @classmethod
+  def is_garmin_available(cls, garmin_id, self_key=None):
+    """No other member has put this Garmin Connect id (any case)."""
+    garmin_id = garmin_id.lower()
+    return not any(
+      db.key != self_key and (db.garmin or '').lower() == garmin_id
+      for db in cls.query(cls.garmin > '')
+    )
 
   @classmethod
   def is_chess_available(cls, username, self_key=None):

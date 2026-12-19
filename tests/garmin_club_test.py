@@ -1,0 +1,66 @@
+# coding: utf-8
+import os
+import sys
+import unittest
+from datetime import date
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import garmin_club  # noqa: E402
+
+
+def pr(type_id, value, day='2024-10-08', activity=1, name='Run'):
+  return {
+    'typeId': type_id, 'value': value, 'activityId': activity,
+    'activityName': name, 'activityStartDateTimeLocalFormatted': day + 'T19:30:40.0',
+  }
+
+
+class GarminClubTest(unittest.TestCase):
+  def test_id_filter(self):
+    self.assertEqual(garmin_club.id_filter(' https://connect.garmin.com/modern/profile/mcjojos '), 'mcjojos')
+    self.assertEqual(garmin_club.id_filter('connect.garmin.com/app/profile/0cccd7b1-ce44-4dea?x=1'), '0cccd7b1-ce44-4dea')
+    self.assertEqual(garmin_club.id_filter('@Lipis'), 'Lipis')
+    self.assertTrue(garmin_club.is_valid_id('0cccd7b1-ce44-4dea-b1fb-1bb695f07e36'))
+    self.assertFalse(garmin_club.is_valid_id('has space'))
+    self.assertFalse(garmin_club.is_valid_id(''))
+
+  def test_format(self):
+    self.assertEqual(garmin_club.format_time(1198.9), '19:59')
+    self.assertEqual(garmin_club.format_time(6426.85), '1:47:07')
+    self.assertEqual(garmin_club.format_value(80744.3, garmin_club.DISTANCE), '80.74')
+    self.assertEqual(garmin_club.format_value(1087.0, garmin_club.CLIMB), '1087')
+
+  def test_snapshot_keeps_ranked_records(self):
+    data = garmin_club.snapshot({'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]}, today=date(2026, 12, 19))
+    self.assertEqual(data['updated'], '2026-12-19')
+    self.assertEqual(list(data['people']), ['mcjojos'])
+    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run'}})
+
+  def test_rankings(self):
+    data = garmin_club.snapshot({
+      'a': [pr(3, 1300), pr(7, 21000), pr(9, 500)],
+      'b': [pr(3, 1200, activity=5), pr(7, 42000)],
+      'c': [pr(3, 1200, day='2020-01-01')],
+    })
+    members = [('A', 'ann'), ('b', 'bob'), ('c', 'cat'), ('d', 'dan')]
+    boards = {board['key']: board for board in garmin_club.rankings(garmin_club.MARATHON, members, data)}
+    # Faster is better; a tie goes to whoever set it first.
+    self.assertEqual([row['member'] for row in boards['5k']['rows']], ['cat', 'bob', 'ann'])
+    self.assertEqual(boards['5k']['rows'][1]['url'], garmin_club.ACTIVITY_URL % 5)
+    # Farther is better.
+    self.assertEqual([row['member'] for row in boards['farthest']['rows']], ['bob', 'ann'])
+    self.assertEqual(boards['farthest']['rows'][0]['shown'], '42.00')
+    self.assertEqual(boards['marathon']['rows'], [])
+    cycling = {board['key']: board for board in garmin_club.rankings(garmin_club.CYCLING, members, data)}
+    self.assertEqual([row['member'] for row in cycling['climb']['rows']], ['ann'])
+    # No public records: not in the ranking, listed as hidden.
+    self.assertEqual(garmin_club.hidden(garmin_club.MARATHON, members, data), ['dan'])
+    self.assertEqual(garmin_club.hidden(garmin_club.CYCLING, members, data), ['bob', 'cat', 'dan'])
+
+  def test_ids(self):
+    self.assertEqual(garmin_club.ids([('B', 1), ('a', 2), ('', 3), ('b', 4)]), ['a', 'b'])
+
+
+if __name__ == '__main__':
+  unittest.main()

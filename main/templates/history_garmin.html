@@ -1,0 +1,90 @@
+# extends 'base.html'
+
+# block content
+  <div class="row history-page garmin-page garmin-{{club}}">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="history-hero garmin-hero">
+        <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/{{page.icon}}.svg" alt=""></div>
+        <div class="history-kicker">{{_(page.kicker)}}</div>
+        <h1>{{_(page.title)}}</h1>
+        <p>{{_(page.intro)}}</p>
+        # if updated
+          <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Από το Garmin, στις {date}', date=updated|date_text)}}</p>
+        # endif
+        <nav class="history-toc">
+          <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
+        </nav>
+      </header>
+
+      # if ranked
+        <div class="garmin-boards">
+          # for board in boards if board.rows
+            # set top = board.rows[0]
+            <section class="story-card garmin-board garmin-{{board.kind}}" id="{{board.key}}">
+              <h2>{{_(board.name)}}</h2>
+              <a class="garmin-top" href="{{top.url}}" target="_blank" rel="noopener">
+                {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                <span class="garmin-who">
+                  <b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
+                  <small>
+                    # if top.date
+                      {{top.date|date_text}}
+                    # endif
+                    # if top.name
+                      · {{top.name}}
+                    # endif
+                  </small>
+                </span>
+                <span class="garmin-value">{{top.shown}}<small>{{top.unit}}</small></span>
+              </a>
+              # if board.rows | length > 1
+                <ol class="garmin-rows" start="2">
+                  # for row in board.rows[1:]
+                    <li>
+                      <a href="{{row.url}}" target="_blank" rel="noopener" title="{{row.name}}">
+                        <span class="garmin-rank">{{loop.index + 1}}</span>
+                        {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy">{% endcall %}
+                        <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
+                        <span class="garmin-year">{{row.date.year if row.date}}</span>
+                        <span class="garmin-value">{{row.shown}}<small>{{row.unit}}</small></span>
+                      </a>
+                    </li>
+                  # endfor
+                </ol>
+              # endif
+            </section>
+          # endfor
+        </div>
+      # else
+        <section class="story-card">
+          <p class="soon">{{_('Κανένα ρεκόρ ακόμα. Βάλε το Garmin σου στο προφίλ σου και κάνε τα ρεκόρ σου δημόσια.')}}</p>
+        </section>
+      # endif
+
+      # if hidden or unlinked
+        <section class="garmin-waiting">
+          # if hidden
+            <p><span class="bi bi-eye-slash"></span> {{_('Κρυφά ρεκόρ')}}:
+              # for member in hidden
+                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+              # endfor
+            </p>
+          # endif
+          # if unlinked
+            <p><span class="bi bi-link-45deg"></span> {{_('Χωρίς Garmin')}}:
+              # for member in unlinked
+                <a href="{{url_for('player_profile', username=member.username)}}">{{member.nickname or member.name}}</a>{{', ' if not loop.last}}
+              # endfor
+            </p>
+          # endif
+        </section>
+      # endif
+
+      # set me = current_user.user_db
+      # if me and club in me.club_tags_keys() and not me.garmin
+        <a class="btn btn-primary garmin-cta" href="{{url_for('profile')}}#garmin-box"><span class="bi bi-smartwatch"></span> {{_('Βάλε το Garmin σου στο προφίλ σου')}}</a>
+      # endif
+      <p class="garmin-note">{{_('Μόνο ό,τι είναι δημόσιο στο Garmin. Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+    </div>
+  </div>
+# endblock

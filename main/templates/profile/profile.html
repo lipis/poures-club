@@ -75,6 +75,20 @@
       <div class="account-chess" id="chess-box" {{'hidden' if not chess_on}}>
         {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
       </div>
+      # set garmin_on = picked | select('in', garmin_clubs) | list
+      <div class="account-garmin" id="garmin-box" {{'hidden' if not garmin_on}}>
+        {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
+        <details class="garmin-steps">
+          <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
+          <ol>
+            <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
+            <li>{{_('Στο «Show On Profile» τσέκαρε το «Personal Records» και πάτα «Save».')}}</li>
+            <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
+            <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+          </ol>
+          <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+        </details>
+      </div>
       # set agents_on = agents in picked
       <div class="account-agents" id="agents-box" {{'hidden' if not agents_on}}>
         {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
@@ -157,6 +171,22 @@
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked;
       if (chessPick.checked) chessBox.querySelector('input').focus();
+    });
+  }
+  // The Garmin id shows once Marathon or Cycling is picked.
+  var garminBox = document.getElementById("garmin-box");
+  var garminPicks = [];
+  # for key in garmin_clubs
+  garminPicks.push(document.querySelector('.club-pick input[value="{{key}}"]'));
+  # endfor
+  garminPicks = garminPicks.filter(Boolean);
+  if (garminBox && garminPicks.length) {
+    garminPicks.forEach(function (pick) {
+      pick.addEventListener('change', function () {
+        var was = !garminBox.hidden;
+        garminBox.hidden = !garminPicks.some(function (p) { return p.checked; });
+        if (!was && !garminBox.hidden) garminBox.querySelector('input').focus();
+      });
     });
   }
   var warcraftPick = document.querySelector('.club-pick input[value="{{warcraft}}"]');

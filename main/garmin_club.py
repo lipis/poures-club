@@ -1,0 +1,195 @@
+# coding: utf-8
+"""Personal records from Garmin Connect for the Marathon (running) and
+Cycling clubs: one fun ranking per record.
+
+Members put their Garmin Connect id on their profile (User.garmin). Garmin
+has no open feed, so the records are a snapshot in garmin/records.json,
+pulled from a signed-in Garmin Connect page and saved with
+bin/garmin_snapshot.py. Only records a member shares are in it: no public,
+no data. The two clubs share this flow; only the records, name and look
+differ.
+"""
+
+import json
+import os
+import re
+from datetime import date
+
+RECORDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'garmin', 'records.json')
+
+MARATHON = 'marathon'
+CYCLING = 'cycling'
+
+TIME = 'time'  # seconds, lower is better
+DISTANCE = 'distance'  # metres, higher is better
+CLIMB = 'climb'  # metres, higher is better
+
+# Garmin's personal record types per club: (typeId, key, Greek name, kind).
+# Same order as the Stats tab in the Garmin Connect app.
+RECORDS = {
+  MARATHON: [
+    (1, '1k', u'1 χλμ.', TIME),
+    (2, 'mile', u'1 μίλι', TIME),
+    (3, '5k', u'5 χλμ.', TIME),
+    (4, '10k', u'10 χλμ.', TIME),
+    (5, 'half', u'Ημιμαραθώνιος', TIME),
+    (6, 'marathon', u'Μαραθώνιος', TIME),
+    (7, 'farthest', u'Η πιο μεγάλη διαδρομή', DISTANCE),
+  ],
+  CYCLING: [
+    (11, '40k', u'40 χλμ.', TIME),
+    (9, 'climb', u'Η πιο μεγάλη ανάβαση', CLIMB),
+    (8, 'farthest', u'Η πιο μεγάλη διαδρομή', DISTANCE),
+  ],
+}
+
+TYPE_IDS = sorted(type_id for rows in RECORDS.values() for type_id, _, _, _ in rows)
+
+ACTIVITY_URL = 'https://connect.garmin.com/modern/activity/%s'
+PROFILE_URL = 'https://connect.garmin.com/modern/profile/%s'
+
+# A display name: the random id Garmin gives (0cccd7b1-ce44-...) or the
+# name a member picked.
+_id_re = re.compile(r'^[A-Za-z0-9._-]{2,64}$')
+_url_re = re.compile(r'^(?:https?://)?(?:connect\.garmin\.com)/(?:modern|app)/profile/([^/?#]+)', re.I)
+
+
+def id_filter(value):
+  """A Garmin Connect id from what a member typed: the id or a link to
+  their profile."""
+  value = (value or '').strip()
+  match = _url_re.match(value)
+  if match:
+    value = match.group(1)
+  return value.lstrip('@').strip().strip('/')
+
+
+def is_valid_id(value):
+  return bool(_id_re.match(value or ''))
+
+
+def profile_url(garmin_id):
+  return PROFILE_URL % garmin_id
+
+
+###############################################################################
+# The snapshot
+###############################################################################
+def snapshot(raw, today=None):
+  """The records.json content from what Garmin answered: raw is
+  {garmin id: [personal record dicts]}. Keeps only the records we rank and
+  what we show of each one."""
+  people = {}
+  for garmin_id, prs in sorted((raw or {}).items()):
+    records = {}
+    for pr in prs or []:
+      type_id = pr.get('typeId')
+      if type_id not in TYPE_IDS or not pr.get('value'):
+        continue
+      when = (pr.get('activityStartDateTimeLocalFormatted') or pr.get('prStartTimeGmtFormatted') or '')[:10]
+      records[str(type_id)] = {
+        'value': round(float(pr['value']), 1),
+        'date': when,
+        'activity': pr.get('activityId') or None,
+        'name': (pr.get('activityName') or '').strip(),
+      }
+    people[garmin_id.lower()] = records
+  return {'updated': (today or date.today()).isoformat(), 'people': people}
+
+
+_cache = {}
+
+
+def load(path=RECORDS_PATH):
+  """The snapshot, read once per instance."""
+  if path not in _cache:
+    try:
+      with open(path, encoding='utf-8') as text:
+        _cache[path] = json.load(text)
+    except (OSError, ValueError):
+      _cache[path] = {}
+  return _cache[path]
+
+
+def updated(data=None):
+  data = load() if data is None else data
+  try:
+    return date(*[int(part) for part in data.get('updated', '').split('-')])
+  except (TypeError, ValueError):
+    return None
+
+
+###############################################################################
+# Rankings
+###############################################################################
+def format_time(seconds):
+  seconds = int(round(seconds))
+  hours, rest = divmod(seconds, 3600)
+  minutes, secs = divmod(rest, 60)
+  if hours:
+    return '%d:%02d:%02d' % (hours, minutes, secs)
+  return '%d:%02d' % (minutes, secs)
+
+
+def format_value(value, kind):
+  if kind == TIME:
+    return format_time(value)
+  if kind == DISTANCE:
+    return '%.2f' % (value / 1000.0)
+  return '%d' % round(value)
+
+
+UNITS = {TIME: '', DISTANCE: 'km', CLIMB: 'm'}
+
+
+def parse_date(text):
+  try:
+    return date(*[int(part) for part in (text or '').split('-')])
+  except (TypeError, ValueError):
+    return None
+
+
+def rankings(club, members, data=None):
+  """One ranking per record of the club: [{key, name, kind, rows}], where
+  rows are [{member, value, shown, unit, date, name, url}] best first.
+  members are [(garmin id, member)]; anyone without a shared record is left
+  out of that ranking. Ties go to whoever set it first."""
+  data = load() if data is None else data
+  people = data.get('people') or {}
+  boards = []
+  for type_id, key, name, kind in RECORDS[club]:
+    rows = []
+    for garmin_id, member in members:
+      record = (people.get((garmin_id or '').lower()) or {}).get(str(type_id))
+      if not record:
+        continue
+      rows.append({
+        'member': member,
+        'value': record['value'],
+        'shown': format_value(record['value'], kind),
+        'unit': UNITS[kind],
+        'date': parse_date(record.get('date')),
+        'name': record.get('name') or '',
+        'url': ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(garmin_id),
+      })
+    better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])
+    rows.sort(key=lambda row: (better(row), row['date'] or date.max))
+    boards.append({'key': key, 'name': name, 'kind': kind, 'rows': rows})
+  return boards
+
+
+def hidden(club, members, data=None):
+  """Members with a Garmin id but no shared record of this club: their
+  records are private, or the snapshot is older than their id."""
+  data = load() if data is None else data
+  people = data.get('people') or {}
+  types = [str(type_id) for type_id, _, _, _ in RECORDS[club]]
+  return [
+    member for garmin_id, member in members
+    if not any(t in (people.get((garmin_id or '').lower()) or {}) for t in types)
+  ]
+
+
+def ids(members):
+  """Lower-case Garmin ids to pull records for."""
+  return sorted(set((garmin_id or '').lower() for garmin_id, _ in members if garmin_id))
