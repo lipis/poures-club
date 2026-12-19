@@ -1106,6 +1106,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(home.count(mark), 2)
     self.assertIn('title="Ιδρυτής των Πουρών, εκεί από το 2002">Alice</span>', home)
     self.assertNotIn('2002">Bob</span>', home)
+    self.assertEqual(home.count('class="founder-badge"'), 2)
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
 
   def test_founder_page(self):

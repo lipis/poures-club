@@ -261,7 +261,7 @@
             # endif
             <td class="name not-link">
               <a href="{{url_for('player_profile', username=player_db.username)}}">
-                <img src="{{player_db.avatar_url_size(80)}}">
+                {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                 {{founder_name(player_db, player_db.nickname)}}
               </a>
             </td>

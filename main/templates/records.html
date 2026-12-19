@@ -85,7 +85,7 @@
   # if p
     <a class="rec-player" href="{{url_for('player_profile', username=p.username)}}">
       # if avatar
-        <img class="avatar" src="{{p.avatar_url_size(avatar)}}" alt="">
+        {% call founder_avatar(p) %}<img class="avatar" src="{{p.avatar_url_size(avatar)}}" alt="">{% endcall %}
       # endif
       <span>{{founder_name(p, p.nickname or p.name)}}</span></a>
   # else

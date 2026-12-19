@@ -58,7 +58,7 @@
           # if stats.streak_player
             # set who = db_of[stats.streak_player]
             <div class="h2h-hl-main">
-              <img src="{{who.avatar_url_size(80)}}" alt="">
+              {% call founder_avatar(who) %}<img src="{{who.avatar_url_size(80)}}" alt="">{% endcall %}
               <b>{{founder_name(who, who.nickname)}}</b>
             </div>
             <span class="h2h-hl-sub">{{_('1 νίκη') if stats.streak == 1 else _('{n} νίκες στη σειρά', n=stats.streak)}}</span>
@@ -77,7 +77,7 @@
           <div class="h2h-hl">
             <span class="h2h-hl-label"><span class="bi bi-trophy-fill"></span> {{_('Μεγαλύτερο σερί')}}</span>
             <div class="h2h-hl-main">
-              <img src="{{db_of[best].avatar_url_size(80)}}" alt="">
+              {% call founder_avatar(db_of[best]) %}<img src="{{db_of[best].avatar_url_size(80)}}" alt="">{% endcall %}
               <b>{{founder_name(db_of[best], db_of[best].nickname)}}</b>
             </div>
             <span class="h2h-hl-sub">{{_('1 νίκη') if best_st.best_streak == 1 else _('{n} νίκες στη σειρά', n=best_st.best_streak)}} &middot; {{best_st.streak_date|date_text('short')}}</span>
@@ -244,7 +244,7 @@
 # macro hero_player(player_db, leads)
   <a class="h2h-player{{' leads' if leads}}" href="{{url_for('player_profile', username=player_db.username)}}">
     <span class="h2h-photo">
-      <img src="{{player_db.avatar_url_size(256)}}" alt="">
+      {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(256)}}" alt="">{% endcall %}
       # if player_db.rank < config.MAX_PLAYERS
         <span class="h2h-rank">#{{player_db.rank}}</span>
       # endif
@@ -261,7 +261,7 @@
 # macro next_set(winner_db, loser_db, gain, left_db, right_db)
   <div class="h2h-case">
     <div class="h2h-case-head">
-      <img src="{{winner_db.avatar_url_size(80)}}" alt="">
+      {% call founder_avatar(winner_db) %}<img src="{{winner_db.avatar_url_size(80)}}" alt="">{% endcall %}
       <span>{{_('{name} κερδίζει', name=winner_db.nickname)}}</span>
     </div>
     <div class="h2h-gain">+{{gain|num(1)}} <small>Elo</small></div>

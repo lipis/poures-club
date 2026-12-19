@@ -172,7 +172,7 @@
           # for handle, name, member in players
             <a class="chess-profile" href="https://www.chess.com/member/{{handle}}" target="_blank" rel="noopener">
               # if member
-                <img class="chess-avatar" src="{{member.avatar_url_size(48)}}" alt="" loading="lazy">
+                {% call founder_avatar(member) %}<img class="chess-avatar" src="{{member.avatar_url_size(48)}}" alt="" loading="lazy">{% endcall %}
               # endif
               <span class="chess-profile-name">{{chess_flag(member)}}{{founder_name(member, chess_name(name, member))}}</span>
               <span class="chess-profile-handle">{{handle}}</span>

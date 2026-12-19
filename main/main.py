@@ -50,7 +50,19 @@ def founder_name(user_db, text):
   )
 
 
+def founder_avatar(user_db, caller):
+  """Wraps a founder's avatar so it gets the founder badge in its top-left
+  corner. Everyone else's avatar is left exactly as it is."""
+  img = caller()
+  if not getattr(user_db, 'founder', False):
+    return img
+  return markupsafe.Markup(
+    '<span class="founder-avatar">%s<span class="founder-badge" title="%s"></span></span>'
+  ) % (img, i18n.gettext('Ιδρυτής των Πουρών, εκεί από το 2002'))
+
+
 app.jinja_env.globals['founder_name'] = founder_name
+app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 
