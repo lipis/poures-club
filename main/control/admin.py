@@ -313,7 +313,7 @@ def admin_auth():
 
   return flask.render_template(
     'admin/admin_auth.html',
-    title='Auth Config',
+    title='Sign-in',
     html_class='admin-auth',
     form=form,
     api_url=flask.url_for('api.admin.config'),
