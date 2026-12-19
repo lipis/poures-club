@@ -30,3 +30,4 @@ from .challenge import *
 from .club import *
 from . import announcement
 from . import founders
+from . import notify

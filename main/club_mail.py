@@ -22,6 +22,7 @@ import config
 import i18n
 import match_cache
 import model
+import push
 import task
 
 KINDS = ('match', 'weekly', 'challenge')
@@ -108,9 +109,9 @@ def send(user_db, subject, html, text):
 # A match was logged with you in it
 ###############################################################################
 def queue_match_logged(match_db):
-  """Call after a new match is saved."""
-  if config.CONFIG_DB.feedback_email:
-    deferred.defer(match_logged, match_db.key, _countdown=MATCH_DELAY)
+  """Call after a new match is saved. Runs even with email off, for the
+  phone notifications (push.py)."""
+  deferred.defer(match_logged, match_db.key, _countdown=MATCH_DELAY)
 
 
 def match_logged(match_key):
@@ -120,12 +121,21 @@ def match_logged(match_key):
     return  # deleted in the meantime
   logger_db = match_db.user_key.get()
   if match_db.user_key not in (match_db.player1_key, match_db.player2_key):
+    # An admin logged it for others: no emails for admin work, only the
+    # phone notifications.
     logging.info('mail.skip kind=match match=%s reason=logged_by_non_player', match_key.id())
-    return  # an admin logged it for others: no emails for admin work
+    player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
+    if player1_db and player2_db:
+      push.match_logged(match_db, logger_db, player1_db, player2_db)
+      push.match_logged(match_db, logger_db, player2_db, player1_db)
+    return
   for me_key, opponent_key in ((match_db.player1_key, match_db.player2_key), (match_db.player2_key, match_db.player1_key)):
     if me_key == match_db.user_key:
       continue  # they logged it themselves
     user_db, opponent_db = ndb.get_multi([me_key, opponent_key])
+    if user_db and opponent_db and push.match_logged(match_db, logger_db, user_db, opponent_db):
+      logging.info('mail.skip kind=match match=%s user=%s reason=push', match_key.id(), me_key.id())
+      continue
     if not wants(user_db, 'match'):
       logging.info('mail.skip kind=match match=%s user=%s reason=%s', match_key.id(), me_key.id(), skip_reason(user_db, 'match'))
       continue
@@ -276,9 +286,9 @@ def weekly_email(user_db, start, end):
 ###############################################################################
 def queue_challenge(challenge_db):
   """A new challenge: tell the challenged player. After an answer: tell the
-  challenger whether it was accepted, or the reason it was declined."""
-  if config.CONFIG_DB.feedback_email:
-    deferred.defer(challenge, challenge_db.key)
+  challenger whether it was accepted, or the reason it was declined. A phone
+  notification (push.py) goes first; the email only when none got through."""
+  deferred.defer(challenge, challenge_db.key)
 
 
 def challenge(challenge_key):
@@ -294,6 +304,9 @@ def challenge(challenge_key):
     user_db, other_db = challenged_db, challenger_db
   else:
     user_db, other_db = challenger_db, challenged_db
+  if push.challenge(challenge_db, user_db, other_db):
+    logging.info('mail.skip kind=challenge user=%s reason=push', user_db.key.id())
+    return
   if not wants(user_db, 'challenge'):
     return
   subject, html, text = challenge_email(challenge_db, user_db, other_db)

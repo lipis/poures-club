@@ -93,6 +93,25 @@
       </fieldset>
     </fieldset>
 
+    # if push_key
+    <fieldset class="form-group account-push" id="push" data-key="{{push_key}}" data-state="off" hidden>
+      <legend class="control-label">{{_('Ειδοποιήσεις')}}</legend>
+      <div class="push-row">
+        <span class="push-icon" aria-hidden="true"><span class="bi bi-bell-fill push-bell-on"></span><span class="bi bi-bell push-bell-off"></span></span>
+        <div class="push-text">
+          <b class="push-on">{{_('Ανοιχτές σε αυτή τη συσκευή')}}</b>
+          <b class="push-off">{{_('Προκλήσεις και αγώνες στο κινητό')}}</b>
+          <small class="push-off push-on">{{_('Αντί για email.')}}</small>
+          <small class="push-ios">{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}} <a href="{{url_for('pwa_install_page')}}">{{_('Βάλ’ την εδώ')}}</a></small>
+          <small class="push-denied">{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}</small>
+        </div>
+        <button type="button" class="btn btn-sm push-toggle" data-push-toggle>
+          <span class="push-off">{{_('Άνοιξέ τες')}}</span><span class="push-on">{{_('Κλείσ’ τες')}}</span><span class="push-busy"><span class="bi bi-hourglass-split"></span></span>
+        </button>
+      </div>
+    </fieldset>
+    # endif
+
     # if email_fields
     <fieldset class="form-group account-emails" id="emails">
       <legend class="control-label">{{_('Email')}}</legend>

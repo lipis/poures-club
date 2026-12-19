@@ -23,6 +23,11 @@ from google.appengine.ext import ndb  # noqa: E402
 from google.appengine.ext import testbed  # noqa: E402
 
 
+def base64_decode(value):
+  import base64
+  return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
+
+
 class AppTest(unittest.TestCase):
   def setUp(self):
     self.testbed = testbed.Testbed()
@@ -1976,6 +1981,168 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.assertEqual(self.challenges(), [])
+
+  # Phone notifications (push.py) ----------------------------------------------
+  SUBSCRIPTION = {'endpoint': 'https://push.example.com/bob-phone', 'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}}
+
+  def mock_webpush(self, status=None):
+    """Patches pywebpush.webpush; status raises a WebPushException with it."""
+    from unittest import mock
+    import pywebpush
+    sent = []
+
+    def webpush(subscription_info, data, **kwargs):
+      sent.append((subscription_info['endpoint'], __import__('json').loads(data), kwargs))
+      if status:
+        raise pywebpush.WebPushException('gone', response=mock.Mock(status_code=status))
+    patcher = mock.patch.object(pywebpush, 'webpush', side_effect=webpush)
+    patcher.start()
+    self.addCleanup(patcher.stop)
+    return sent
+
+  def turn_on_push(self, user_db, quiet=False):
+    self.login(user_db)
+    return self.client.post('/app/push/', json={'on': True, 'subscription': self.SUBSCRIPTION, 'quiet': quiet})
+
+  def test_push_keys_are_made_once(self):
+    import push
+    key = push.public_key()
+    self.assertEqual(len(base64_decode(key)), 65)
+    self.assertEqual(len(base64_decode(self.config.CONFIG_DB.push_private_key)), 32)
+    self.assertEqual(push.public_key(), key)
+    self.assertNotIn('push_private_key', self.model.Config.FIELDS)
+
+  def test_push_switch_on_the_profile_is_for_players(self):
+    self.login(self.alice)
+    self.assertIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
+    dave = self.make_user('dave')
+    dave.clubs = ['chess']
+    dave.put()
+    self.login(dave)
+    self.assertNotIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
+
+  def test_push_on_sends_a_first_one_and_off_deletes_the_device(self):
+    sent = self.mock_webpush()
+    self.assertEqual(self.turn_on_push(self.bob).get_json(), {'on': True, 'devices': True})
+    [(endpoint, payload, kwargs)] = sent
+    self.assertEqual(endpoint, self.SUBSCRIPTION['endpoint'])
+    self.assertIn('/profile/', payload['url'])
+    self.assertEqual(kwargs['vapid_claims'], {'sub': self.config.CANONICAL_ROOT})
+    self.turn_on_push(self.bob, quiet=True)  # the profile page re-saving it
+    self.assertEqual(len(sent), 1)
+    self.assertEqual(self.model.PushSubscription.query().count(), 1)
+    # Someone else can't turn off Bob's phone.
+    self.login(self.alice)
+    self.client.post('/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']})
+    self.assertEqual(self.model.PushSubscription.query().count(), 1)
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']}).get_json(),
+                     {'on': False, 'devices': False})
+    self.assertEqual(self.model.PushSubscription.query().count(), 0)
+    self.assertEqual(self.client.post('/app/push/', json={'on': True, 'subscription': {'endpoint': 'http://x'}}).status_code, 400)
+
+  def test_challenge_push_instead_of_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.turn_on_push(self.bob)
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    payload = sent[-1][1]
+    self.assertIn('Alice', payload['title'])
+    self.assertEqual(payload['url'], '/challenges/')
+    self.assertEqual(self.sent_mail(), [])  # the phone got it: no email
+    # Alice has no phone on: her answer still comes by email.
+    [challenge_db] = self.challenges()
+    self.login(self.bob)
+    self.client.post('/challenges/%d/decline/' % challenge_db.key.id(), data={'reason': 'chicken'})
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('alice@example.com', message.to)
+
+  def test_challenge_push_works_with_email_off(self):
+    self.config.CONFIG_DB.feedback_email = ''
+    sent = self.mock_webpush()
+    self.turn_on_push(self.bob)
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    self.assertIn('Alice', sent[-1][1]['title'])
+
+  def test_gone_device_is_deleted_and_the_email_goes(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import push
+    push.subscribe(self.bob, self.SUBSCRIPTION)
+    self.mock_webpush(status=410)
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    self.assertEqual(self.model.PushSubscription.query().count(), 0)
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+
+  def test_match_logged_push_in_english(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.turn_on_push(self.bob)
+    bob = self.bob.key.get()
+    bob.lang = 'en'
+    bob.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    payload = sent[-1][1]
+    self.assertEqual(payload['title'], 'Alice logged your match')
+    self.assertTrue(payload['body'].startswith('Bob 1-2 Alice'))
+    self.assertRegex(payload['url'], r'/match/\d+/$')
+    self.assertEqual([m for m in self.sent_mail() if 'bob@example.com' in m.to], [])
+
+  def subscribe(self, *user_dbs):
+    import push
+    for i, user_db in enumerate(user_dbs):
+      push.subscribe(user_db, {'endpoint': 'https://push.example.com/%s' % user_db.username,
+                               'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}})
+
+  def pushes(self, sent, username):
+    return [payload for endpoint, payload, _ in sent if endpoint.endswith('/' + username)]
+
+  def test_every_club_match_goes_to_everyone_with_notifications_on(self):
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob, self.carol)
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    [carol] = self.pushes(sent, 'carol')
+    self.assertEqual(carol['title'], 'Alice 2-1 Bob')
+    [bob] = self.pushes(sent, 'bob')  # his own one, not the club one too
+    self.assertIn('Alice', bob['title'])
+    self.assertEqual(self.pushes(sent, 'alice'), [])  # she logged it
+
+  def test_edited_match_push_but_not_right_after_logging_or_on_delete(self):
+    sent = self.mock_webpush()
+    self.subscribe(self.bob)
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    [match_db] = self.model.Match.query().fetch()
+    self.submit(self.alice, self.alice, self.bob, 2, 0, match_id=match_db.key.id())
+    self.assertEqual(len(self.pushes(sent, 'bob')), 1)  # only the "logged" one
+    match_db = self.fresh(match_db)
+    match_db.created -= timedelta(hours=1)
+    match_db.put()
+    self.submit(self.alice, self.alice, self.bob, 1, 2, match_id=match_db.key.id())
+    last = self.pushes(sent, 'bob')[-1]
+    self.assertIn('Alice', last['title'])
+    self.assertNotIn('Alice 2-1', last['body'])
+    self.assertTrue(last['body'].startswith('Bob 2-1 Alice'))
+    count = len(sent)
+    self.login(self.alice)
+    self.client.post('/%d/delete/' % match_db.key.id())
+    self.run_tasks()
+    self.assertEqual(len(sent), count)  # no notifications for deletions
+
+  def test_admin_logged_match_push_both_players_no_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob)
+    self.submit(self.admin, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.assertEqual(len(self.pushes(sent, 'alice')), 1)
+    self.assertEqual(len(self.pushes(sent, 'bob')), 1)
+    self.assertEqual(self.sent_mail(), [])
 
   def test_challenge_confirmation_step(self):
     self.login(self.alice)
