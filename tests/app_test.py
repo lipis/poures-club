@@ -939,6 +939,15 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
 
+  def test_unverified_founder_email_is_not_enough(self):
+    # Bob types a founder's email on his profile: it isn't verified, so no tag.
+    self.bob.email = 'carol.founder@example.com'
+    self.bob.verified = False
+    self.bob.put()
+    import importlib
+    importlib.import_module('control.admin').tag_founders(['carol.founder@example.com'])
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+
   def test_admin_config_founder_emails(self):
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
