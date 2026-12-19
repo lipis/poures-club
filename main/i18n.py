@@ -385,6 +385,8 @@ EN = {
   # Profile tags
   'Ιδρυτής': 'Founder',
   'Ιδρυτής των Πουρών': 'Poures founder',
+  'Έδωσε το όνομα': 'Named the club',
+  'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
