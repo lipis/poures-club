@@ -2174,30 +2174,32 @@ class AppTest(unittest.TestCase):
     self.assertIn(u'Όπως τα είπαμε', carol.html.decode())
     self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
     self.assertIn('WhatsApp', carol.html.decode())  # no mobile yet: asked for it
-    self.assertIn('/?welcome=1', carol.body.decode())
+    self.assertIn('/history/?welcome=1', carol.body.decode())
+    self.assertIn('Warcraft', carol.html.decode())  # the crew's story, not tennis
+    self.assertNotIn('Elo', carol.html.decode())
     self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
     # Once per founder.
     self.client.post('/admin/founders/', data={'action': 'send'})
     self.run_tasks()
     self.assertEqual(len(self.sent_mail()), 3)
 
-  def test_founder_landing_on_the_homepage(self):
+  def test_founder_landing_on_history_and_home(self):
     from datetime import datetime
-    self.assertIn(u'Μπες με Google', self.client.get('/?welcome=1').get_data(as_text=True))
+    self.assertIn(u'Μπες με Google', self.client.get('/history/?welcome=1').get_data(as_text=True))
     self.assertNotIn(u'Μπες με Google', self.client.get('/').get_data(as_text=True))
-    self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/?welcome=1'))
+    self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/history/?welcome=1'))
     self.alice.phone, self.alice.founder, self.alice.named_poures = '', True, True
     self.alice.put()
     self.login(self.alice)
-    self.assertNotIn(u'Βάλε το κινητό σου', self.client.get('/').get_data(as_text=True))  # no email yet
-    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    self.assertNotIn(u'Βάλε το κινητό σου', self.client.get('/history/').get_data(as_text=True))  # no email yet
+    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
     self.assertIn(u'Βάλε το κινητό σου', page)
-    self.assertIn('name="next" value="/?welcome=1"', page)
-    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '/?welcome=1'})
-    self.assertTrue(response.headers['Location'].endswith('/?welcome=1'))
-    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    self.assertIn('name="next" value="/history/?welcome=1"', page)
+    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '/history/?welcome=1'})
+    self.assertTrue(response.headers['Location'].endswith('/history/?welcome=1'))
+    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
     self.assertIn(u'πήρε το όνομά του από σένα, Alice!', page)  # once, she named it
-    page = self.client.get('/?welcome=1').get_data(as_text=True)
+    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
     self.assertNotIn(u'από σένα, Alice', page)
     # Carol got the email: the card shows on the plain homepage too.
     self.carol.phone = '6900000000'

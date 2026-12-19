@@ -60,8 +60,9 @@ every request made pages slow.
 - A brand-new club's first admin sets the site up, then brings in the crew
   from the Admin home card "Welcome the founders" (`control/founders.py`):
   the admin adds members the usual way, tags the founders, and sends each
-  founder one welcome email, once. It links to the homepage (`/?welcome=1`), where a
-  card follows their flags: sign in, add a mobile, then a one-time welcome
+  founder one welcome email, once. It invites them for the crew's history,
+  not tennis, and links to `/history/?welcome=1`. History and the homepage
+  show a card that follows their flags: sign in, add a mobile, then a one-time welcome
   (`founder_landing()`). Founders are not admins.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".

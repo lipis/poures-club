@@ -21,6 +21,10 @@
   # set totals = story.totals
   <div class="row history-page">
     <div class="col-md-8 col-md-offset-2">
+      # set landing = founder_landing()
+      # if landing
+        # include 'bit/founder_landing.html'
+      # endif
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true">📜</div>
         <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
