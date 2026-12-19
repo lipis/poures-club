@@ -3,8 +3,12 @@
 
 Every game is in chess/games.pgn (refresh it with bin/chess_update.py). The
 head-to-head table is counted from the PGN headers once per instance.
+Stockfish's evaluation of each game's last position is in chess/evals.json
+(bin/chess_evals.py fills it in).
 """
 
+import json
+import math
 import os
 import re
 from datetime import date
@@ -14,6 +18,8 @@ import requests
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
 UPDATED_PATH = os.path.join(os.path.dirname(PGN_PATH), 'updated.txt')
+
+EVALS_PATH = os.path.join(os.path.dirname(PGN_PATH), 'evals.json')
 
 HEADER = re.compile(r'^\[(\w+) "(.*)"\]\s*$')
 
@@ -258,6 +264,32 @@ def running(names, timeout=5):
   return sorted(found.values(), key=lambda g: -g['start'])
 
 
+def eval_bar(entry, result=None):
+  """The evaluation bar of a position from its evals.json entry: a dict
+  with white (share of the bar for White, 0 to 100) and text (+1.4, -0.3,
+  M3, -M2, # for checkmate), or None without an entry.
+
+  entry is {'cp': centipawns} or {'mate': moves}, from White's side; mate 0
+  is a checkmate on the board, won by whoever the result says. The bar
+  follows the winning chances like lichess does, so +3 already fills most
+  of it.
+  """
+  if not entry:
+    return None
+  if 'mate' in entry:
+    mate = entry['mate']
+    if mate == 0:
+      white = result == '1-0'
+      return {'white': 100 if white else 0, 'text': '#'}
+    return {'white': 100 if mate > 0 else 0, 'text': ('M%d' if mate > 0 else '-M%d') % abs(mate)}
+  if 'cp' not in entry:
+    return None
+  cp = entry['cp']
+  white = 50 + 50 * (2 / (1 + math.exp(-0.00368208 * cp)) - 1)
+  pawns = round(cp / 100.0, 1)
+  return {'white': round(white, 1), 'text': '0.0' if not pawns else '%+.1f' % pawns}
+
+
 def recent(names, count=3):
   """The last finished games between us, newest first: dicts with white,
   black, fen, result, date and url."""
@@ -273,11 +305,25 @@ def recent(names, count=3):
     'white': g['White'].lower(), 'black': g['Black'].lower(), 'fen': g['CurrentPosition'],
     'result': g['Result'], 'date': game_date(g), 'url': g.get('Link'),
     'last': last_move(g.get('_moves')),
+    'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
   } for g in done[:count]]
 
 
 _games = None
 _summaries = {}
+_evals = None
+
+
+def evals():
+  """The evals.json entries by game link, read once per instance."""
+  global _evals
+  if _evals is None:
+    try:
+      with open(EVALS_PATH, encoding='utf-8') as data:
+        _evals = json.load(data)
+    except (IOError, ValueError):
+      _evals = {}
+  return _evals
 
 
 def load(names=None):

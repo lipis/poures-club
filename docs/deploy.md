@@ -73,7 +73,9 @@ hand from the Actions tab). It runs `bin/chess_update.py --months 2`, which
 adds the last two months of games of every member with a chess.com username
 on their profile (from `/history/chess/usernames.json`; new names get their
 whole history), and
-updates the "As of" date. The change goes through a pull request: the
+updates the "As of" date. Then `bin/chess_evals.py` runs Stockfish on the
+last position of each new game into `main/chess/evals.json`, the evaluation
+bar next to the finished boards. The change goes through a pull request: the
 workflow starts `test` on it, merges it when it passes, then starts a deploy.
 
 It needs one repository setting: Settings > Actions > General > Workflow

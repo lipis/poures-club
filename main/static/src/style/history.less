@@ -832,8 +832,40 @@
     }
   }
   .chess-game-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
     color: @oc-gray-6;
     font-size: 12px;
+  }
+  // Evaluation bar of the last position: White's share from below.
+  .chess-board-row {
+    display: flex;
+    gap: 3px;
+    .chess-board {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  .chess-eval {
+    position: relative;
+    flex: 0 0 9px;
+    border: 1px solid @oc-gray-4;
+    border-radius: 3px;
+    overflow: hidden;
+    background: @oc-gray-8;
+  }
+  .chess-eval-w {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: @oc-gray-0;
+  }
+  .chess-eval-text {
+    color: @oc-gray-7;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
   }
   .chess-game.live .chess-game-status {
     color: @oc-teal-8;
