@@ -80,7 +80,7 @@ def admin_day_update(day_id=0):
 
   return flask.render_template(
     'day/admin_day_update.html',
-    title='%s' % '%sDay' % ('' if day_id else 'New '),
+    title=day_db.date.strftime('%-d %b %Y') if day_id else 'New day',
     html_class='admin-day-update',
     form=form,
     day_db=day_db,

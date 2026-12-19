@@ -25,7 +25,7 @@ def admin_court_list():
   return flask.render_template(
     'court/admin_court_list.html',
     html_class='admin-court-list',
-    title='Court List',
+    title='Courts',
     court_dbs=court_dbs,
     next_url=util.generate_next_url(court_cursor),
     api_url=flask.url_for('api.admin.court.list'),
@@ -107,7 +107,7 @@ def admin_court_update(court_id=0):
 
   return flask.render_template(
     'court/admin_court_update.html',
-    title='%s' % court_db.name if court_id else 'New Court',
+    title=court_db.name if court_id else 'New court',
     html_class='admin-court-update',
     form=form,
     court_db=court_db,

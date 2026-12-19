@@ -25,7 +25,7 @@ def admin_elo_list():
   return flask.render_template(
     'elo/admin_elo_list.html',
     html_class='admin-elo-list',
-    title='Elo List',
+    title='Elo',
     elo_dbs=elo_dbs,
     next_url=util.generate_next_url(elo_cursor),
     api_url=flask.url_for('api.admin.elo.list'),
@@ -88,7 +88,7 @@ def admin_elo_update(elo_id=0):
 
   return flask.render_template(
     'elo/admin_elo_update.html',
-    title='%s' % '%sElo' % ('' if elo_id else 'New '),
+    title='Edit Elo' if elo_id else 'New Elo',
     html_class='admin-elo-update',
     form=form,
     elo_db=elo_db,

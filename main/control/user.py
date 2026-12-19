@@ -443,7 +443,7 @@ def user_merge():
 
   return flask.render_template(
     'user/user_merge.html',
-    title='Merge Users',
+    title='Merge members',
     html_class='user-merge',
     user_dbs=user_dbs,
     merged_user_db=merged_user_db,
