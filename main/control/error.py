@@ -24,7 +24,8 @@ from main import app
 def error_handler(e):
   code = getattr(e, 'code', 500)
   error_name = getattr(e, 'name', 'Internal Server Error')
-  logging.error('%d - %s: %s', code, error_name, flask.request.url)
+  logging.error('http.%d %s %s (%s) ua=%r', code, flask.request.method, flask.request.url, error_name,
+                flask.request.headers.get('User-Agent', '')[:80])
   if code != 404:
     logging.exception(e)
 
