@@ -15,8 +15,8 @@ from main import app
 
 
 # Poures is much older than the tennis ranking: a group of friends from
-# Thessaloniki who have played together since 2001.
-FOUNDED = 2001
+# Thessaloniki who have played together since 2002.
+FOUNDED = 2002
 
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
@@ -41,7 +41,7 @@ CLUB_GROUPS = [
     (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
   ]),
   (None, [
-    (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2001', None),
+    (u'🥔', u'Τα πάντα', u'Ό,τι παίζεται, από το 2002', None),
   ]),
 ]
 
@@ -63,7 +63,7 @@ def history():
     'history.html',
     html_class='history-page',
     title=u'Ιστορία',
-    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2001, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Η ιστορία του {brand}: οι Πουρέδες από το 2002, οι κλαμπ τους και τα χρόνια του τένις με ρεκόρ και No. 1.', brand=config.CONFIG_DB.brand_name),
     story=story,
     players=players,
     launched=launched.date() if launched else None,
