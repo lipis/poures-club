@@ -30,7 +30,7 @@ class RacesTest(unittest.TestCase):
 
   def test_keys_unique(self):
     self.assertEqual(len(races.KEYS), len(set(races.KEYS)))
-    self.assertEqual(races.choices()[0], ('', 'None'))
+    self.assertEqual([key for key, _ in races.choices()], races.KEYS)
 
 
 if __name__ == '__main__':

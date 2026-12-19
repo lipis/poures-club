@@ -47,4 +47,4 @@ def get(key):
 
 
 def choices():
-  return [('', 'None')] + [(key, name) for key, _, name, _ in RACES]
+  return [(key, name) for key, _, name, _ in RACES]

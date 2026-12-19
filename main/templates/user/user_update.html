@@ -177,10 +177,6 @@
             <fieldset class="form-group user-edit-race" id="race-box" {{'hidden' if not (form.founder.data and warcraft in picked)}}>
               <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> Warcraft III race</legend>
               <div class="club-picks">
-                <label class="club-pick race-pick">
-                  <input type="radio" name="race" value="" {{'checked' if not form.race.data}}>
-                  <span><span class="bi bi-dash-lg"></span> None</span>
-                </label>
                 # for key, icon, name, colour in races
                   <label class="club-pick race-pick race-{{key}}">
                     <input type="radio" name="race" value="{{key}}" {{'checked' if form.race.data == key}}>
