@@ -1,18 +1,15 @@
 # coding: utf-8
-"""Three languages: Greek (the source text), English and Spanish.
+"""Two languages, Greek (the source text) and English.
 
 Templates and views write the Greek text inside _() and the English comes
-from EN below, the Spanish from i18n_es.ES. A string with no translation
-falls back to English (for Spanish) and then Greek, so a missing
+from EN below. A string with no English entry is shown in Greek, so a missing
 translation never breaks a page. The language comes from the `lang` cookie
 (set by the flags in the header, /lang/<code>/), else Greek.
 """
 
 import flask
 
-import i18n_es
-
-LANGUAGES = ('el', 'en', 'es')
+LANGUAGES = ('el', 'en')
 DEFAULT = 'el'
 COOKIE = 'lang'
 
@@ -21,13 +18,10 @@ MONTHS = {
          'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
   'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July',
          'August', 'September', 'October', 'November', 'December'],
-  'es': ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-         'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
 }
 
 
@@ -49,10 +43,7 @@ def months_short():
 
 
 def gettext(text, **kwargs):
-  lang = get_lang()
-  if lang == 'es':
-    text = i18n_es.ES.get(text) or EN.get(text, text)
-  elif lang == 'en':
+  if get_lang() == 'en':
     text = EN.get(text, text)
   return text.format(**kwargs) if kwargs else text
 
@@ -69,17 +60,13 @@ def format_date(value, style='long'):
   lang = get_lang()
   if style == 'short':
     return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
-  if lang == 'es':
-    return '%d de %s de %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
 
 
 SEPARATORS = {
-  # (thousands, decimal), as in CLDR: 1.504,5 in Greek and Spanish, 1,504.5 in
-  # English.
+  # (thousands, decimal), as in CLDR: 1.504,5 in Greek, 1,504.5 in English.
   'el': ('.', ','),
   'en': (',', '.'),
-  'es': ('.', ','),
 }
 
 
@@ -348,8 +335,30 @@ EN = {
   'Πόκερ': 'Poker',
   'Μαραθώνιος': 'Marathon',
   'Ποδήλατο': 'Cycling',
+  'Σκάκι': 'Chess',
+  'Με μπάλα': 'Ball games',
+  'Αντοχή': 'Endurance',
+  'Παιχνίδια μυαλού': 'Mind games',
   'Τα πάντα': 'Everything',
   'Ό,τι παίζεται, από το 2001': 'Whatever there is to play, since 2001',
+  'Στο chess.com από το 2012': 'On chess.com since 2012',
+  'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.':
+    'Poures at chess: {n} games between us on chess.com since {year}, in one table.',
+  'Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.':
+    'Since {year} we play chess against each other on chess.com, mostly daily games with one move a day.',
+  'παρτίδες': 'games',
+  'Σύνολο': 'Total',
+  'Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.':
+    'Wins–losses of the row player against the column player. ½ are the draws, which count as half a win in the score.',
+  'Μέχρι την παρτίδα της {date}.': 'Up to the game of {date}.',
+  'Όλες οι παρτίδες σε PGN': 'All games as PGN',
+  'Τα προφίλ μας στο chess.com': 'Our chess.com profiles',
+  'Λύπης': 'Lipis',
+  'Σταύρος': 'Stavros',
+  'Κώστας': 'Kostas',
+  'Χρήστος': 'Christos',
+  'Γιάννης': 'Ioannis',
+  'Στέφανος': 'Stefanos',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
@@ -580,7 +589,7 @@ EN = {
   'Σιδερένιος': 'Iron man',
   'Ασταμάτητος': 'Unstoppable',
   '{n} νίκες στη σειρά': '{n} wins in a row',
-  'Γιγαντοφόνος': 'Giant killer',
+  'Φονιάς γιγάντων': 'Giant killer',
   'Η μέρα της χρονιάς': 'Day of the year',
   '+{n} Elo σε μία μέρα': '+{n} Elo in one day',
   '{n} σετ σε έναν αγώνα': '{n} sets in one match',
@@ -623,7 +632,6 @@ EN = {
   'Η βαθμολογία, η εξέλιξη, η ιστορία και οι σελίδες των παικτών ανοίγουν πολύ πιο γρήγορα.': 'The ranking, progress, history and player pages open much faster.',
   'Εφαρμογή στο κινητό': 'An app on your phone',
   'Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.': 'Add {brand} to your home screen and open it like an app.',
-  'Από το internet café του 2001 μέχρι σήμερα, με όλα τα ρεκόρ του τένις.': 'From the 2001 internet café to today, with every tennis record.',
   'Διάβασε την ιστορία': 'Read the story',
 
   # Sign in
@@ -638,6 +646,79 @@ EN = {
   'Ξέχασες τον κωδικό;': 'Forgot password?',
   'Έχεις ήδη λογαριασμό;': 'Already have an account?',
   'Εγγραφή': 'Sign up',
+  # Player page of someone with no matches yet
+  'Καλώς ήρθες στους Πουρές!': 'Welcome to Poures!',
+  'Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'No matches yet. Until then, have a look around the club.',
+  '{name} δεν έχει αγώνες ακόμα': '{name} has no matches yet',
+  'Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.': 'Until then, have a look around the club.',
+  'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.': "Who's on top right now and the latest matches.",
+  'Το Elo όλων μέρα με τη μέρα.': "Everyone's Elo, day by day.",
+  'Οι Πουρές από το 2001 και τα ρεκόρ του κλαμπ.': 'Poures since 2001 and the club records.',
+  'Πού παίζουμε, με οδηγίες και κρατήσεις.': 'Where we play, with directions and booking.',
+  'Πώς μετράνε οι αγώνες και οι βαθμοί.': 'How matches and points are counted.',
+  'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.': 'Pick two players and see who wins.',
+  # All-time records page.
+  'Elo κάτω': 'Elo below',
+  '{w} νίκες σε {n} αγώνες': '{w} wins in {n} matches',
+  'Ένας παίχτης, μία μέρα': 'One player, one day',
+  'Ένας παίχτης, μία χρονιά': 'One player, one year',
+  'Ήττες στη σειρά': 'Losses in a row',
+  'Όλα τα ρεκόρ του club σε μία σελίδα, με βάθρο για το καθένα. Αλλάζουν με κάθε νέο αγώνα.': 'Every club record on one page, each with its podium. They change with every new match.',
+  'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.': 'Every {brand} record: No. 1, streaks, upsets, rivalries and the busiest days, each with its podium.',
+  'Όλες μαζί, από την πρώτη μέρα του πίνακα': 'All together, since the ranking began',
+  'Από την πρώτη μέρα': 'Since day one',
+  'Από το internet café του 2001 μέχρι σήμερα, χρονιά με τη χρονιά.': 'From the 2001 internet café to today, year by year.',
+  'Δεν υπάρχουν ακόμα αγώνες.': 'No matches yet.',
+  'Δες τα ρεκόρ': 'See the records',
+  'Διαφορετικοί αντίπαλοι': 'Different opponents',
+  'Η μεγαλύτερη θητεία στο No. 1': 'Longest reign at No. 1',
+  'Η πιο ισορροπημένη κόντρα': 'Closest rivalry',
+  'Η πιο μονόπλευρη κόντρα': 'Most one-sided rivalry',
+  'Η χειρότερη μέρα': 'Worst day',
+  'Κάποιος έπρεπε να χάσει': 'Someone had to lose',
+  'Κόντρες': 'Rivalries',
+  'Μέρες με τουλάχιστον έναν αγώνα': 'Days with at least one match',
+  'Μέρες χωρίς κανέναν αγώνα': 'Days without a single match',
+  'Με τουλάχιστον {n} αγώνες': 'At least {n} matches',
+  'Νίκες στη σειρά': 'Wins in a row',
+  'Νίκες χωρίς χαμένο σετ': 'Wins without dropping a set',
+  'Νίκη απέναντι σε πολύ ψηλότερο Elo': 'A win against a much higher Elo',
+  'Ο αγώνας που έφερε τους περισσότερους πόντους': 'The match worth the most points',
+  'Ο αντίπαλος δεν πήρε ούτε ένα': 'The opponent did not win a single one',
+  'Ο πιο γεμάτος μήνας': 'Busiest month',
+  'Οι περισσότερες μέρες στο γήπεδο': 'Most days on court',
+  'Οι περισσότεροι αγώνες ανάμεσα σε δύο': 'Most matches between two players',
+  'Οι περισσότεροι αγώνες σε έναν μήνα': 'Most matches in one month',
+  'Οι περισσότεροι αγώνες σε μία μέρα': 'Most matches in one day',
+  'Οι περισσότεροι αγώνες σε μία χρονιά': 'Most matches in one year',
+  'Οι περισσότεροι αντίπαλοι': 'Most opponents',
+  'Οι περισσότεροι παίχτες σε μία μέρα': 'Most players in one day',
+  'Ρεκόρ που δεν θέλει κανείς': 'Records nobody wants',
+  'Σετ που κέρδισε ο καθένας': 'Sets won',
+  'Συνεχόμενες μέρες στην κορυφή': 'Days in a row at the top',
+  '29 ρεκόρ σε μία σελίδα, με βάθρο για το καθένα: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες.': '29 records on one page, each with its podium: No. 1, streaks, upsets, rivalries and the busiest days.',
+  'Τα περισσότερα Elo σε έναν αγώνα': 'Most Elo from one match',
+  'Τα περισσότερα σετ': 'Most sets',
+  'Τα περισσότερα σετ σε έναν αγώνα': 'Most sets in one match',
+  'Τα περισσότερα σετ χωρίς να χάσει κανένα': 'Most sets without losing one',
+  'Το club': 'The club',
+  'Το καλύτερο ποσοστό νικών': 'Best win rate',
+  'Το μεγαλύτερο διάλειμμα': 'Longest break',
+  'Το μεγαλύτερο λευκό σκορ': 'Biggest whitewash',
+  'Το μεγαλύτερο σερί νικών': 'Longest winning streak',
+  'Το μεγαλύτερο τουρνουά': 'The biggest tournament',
+  'Το περισσότερο Elo που χάθηκε σε μία μέρα': 'Most Elo lost in one day',
+  'Το περισσότερο Elo σε μία μέρα': 'Most Elo gained in one day',
+  'Το πιο ψηλά που έφτασε κάθε παίχτης': 'The highest each player reached',
+  'Το υψηλότερο Elo': 'Highest Elo',
+  'ήττες σερί': 'losses in a row',
+  'αγώνας': 'match',
+  'αντίπαλοι': 'opponents',
+  'αντίπαλος': 'opponent',
+  'μέρα': 'day',
+  'νίκες σερί': 'wins in a row',
+  'παίχτης': 'player',
+  'σήμερα': 'today',
 }
 
 

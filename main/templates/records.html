@@ -1,0 +1,226 @@
+# extends 'base.html'
+
+# set GROUPS = {
+  'players': ('🎾', 'Παίχτες'),
+  'matches': ('🎬', 'Αγώνες'),
+  'rivalries': ('⚔️', 'Κόντρες'),
+  'club': ('🏠', 'Το club'),
+  'fun': ('🫠', 'Ρεκόρ που δεν θέλει κανείς'),
+}
+
+# set TITLES = {
+  'no1_days': ('Μέρες στο No. 1', 'Όλες μαζί, από την πρώτη μέρα του πίνακα'),
+  'no1_reign': ('Η μεγαλύτερη θητεία στο No. 1', 'Συνεχόμενες μέρες στην κορυφή'),
+  'peak_elo': ('Το υψηλότερο Elo', 'Το πιο ψηλά που έφτασε κάθε παίχτης'),
+  'matches': ('Οι περισσότεροι αγώνες', 'Από την πρώτη μέρα'),
+  'wins': ('Οι περισσότερες νίκες', 'Από την πρώτη μέρα'),
+  'win_rate': ('Το καλύτερο ποσοστό νικών', 'Με τουλάχιστον {n} αγώνες'),
+  'win_streak': ('Το μεγαλύτερο σερί νικών', 'Νίκες στη σειρά'),
+  'sets': ('Τα περισσότερα σετ', 'Σετ που κέρδισε ο καθένας'),
+  'sweeps': ('Νίκες χωρίς χαμένο σετ', 'Ο αντίπαλος δεν πήρε ούτε ένα'),
+  'best_day': ('Η καλύτερη μέρα', 'Το περισσότερο Elo σε μία μέρα'),
+  'days_played': ('Οι περισσότερες μέρες στο γήπεδο', 'Μέρες με τουλάχιστον έναν αγώνα'),
+  'year_matches': ('Οι περισσότεροι αγώνες σε μία χρονιά', 'Ένας παίχτης, μία χρονιά'),
+  'day_matches': ('Οι περισσότεροι αγώνες σε μία μέρα', 'Ένας παίχτης, μία μέρα'),
+  'opponents': ('Οι περισσότεροι αντίπαλοι', 'Διαφορετικοί αντίπαλοι'),
+  'upset': ('Η μεγαλύτερη έκπληξη', 'Νίκη απέναντι σε πολύ ψηλότερο Elo'),
+  'longest': ('Ο μεγαλύτερος αγώνας', 'Τα περισσότερα σετ σε έναν αγώνα'),
+  'whitewash': ('Το μεγαλύτερο λευκό σκορ', 'Τα περισσότερα σετ χωρίς να χάσει κανένα'),
+  'swing': ('Τα περισσότερα Elo σε έναν αγώνα', 'Ο αγώνας που έφερε τους περισσότερους πόντους'),
+  'rivalry': ('Η μεγαλύτερη κόντρα', 'Οι περισσότεροι αγώνες ανάμεσα σε δύο'),
+  'closest': ('Η πιο ισορροπημένη κόντρα', 'Με τουλάχιστον {n} αγώνες'),
+  'one_sided': ('Η πιο μονόπλευρη κόντρα', 'Με τουλάχιστον {n} αγώνες'),
+  'busiest_day': ('Η πιο γεμάτη μέρα', 'Οι περισσότεροι αγώνες σε μία μέρα'),
+  'biggest_day': ('Οι περισσότεροι παίχτες σε μία μέρα', 'Το μεγαλύτερο τουρνουά'),
+  'busiest_month': ('Ο πιο γεμάτος μήνας', 'Οι περισσότεροι αγώνες σε έναν μήνα'),
+  'busiest_year': ('Η πιο γεμάτη χρονιά', 'Οι περισσότεροι αγώνες σε μία χρονιά'),
+  'break': ('Το μεγαλύτερο διάλειμμα', 'Μέρες χωρίς κανέναν αγώνα'),
+  'losses': ('Οι περισσότερες ήττες', 'Κάποιος έπρεπε να χάσει'),
+  'loss_streak': ('Το μεγαλύτερο σερί ηττών', 'Ήττες στη σειρά'),
+  'worst_day': ('Η χειρότερη μέρα', 'Το περισσότερο Elo που χάθηκε σε μία μέρα'),
+}
+
+# macro unit(name, n)
+  # if name == 'days'
+    {{plural(n, 'μέρα', 'μέρες')}}
+  # elif name == 'days_played'
+    {{plural(n, 'μέρα', 'μέρες')}}
+  # elif name in ('matches',)
+    {{plural(n, 'αγώνας', 'αγώνες')}}
+  # elif name in ('wins', 'sweeps')
+    {{plural(n, 'νίκη', 'νίκες')}}
+  # elif name == 'wins_row'
+    {{_('νίκες σερί')}}
+  # elif name == 'losses'
+    {{plural(n, 'ήττα', 'ήττες')}}
+  # elif name == 'losses_row'
+    {{_('ήττες σερί')}}
+  # elif name == 'sets'
+    {{_('σετ')}}
+  # elif name == 'opponents'
+    {{plural(n, 'αντίπαλος', 'αντίπαλοι')}}
+  # elif name == 'players'
+    {{plural(n, 'παίχτης', 'παίχτες')}}
+  # elif name == 'elo_below'
+    {{_('Elo κάτω')}}
+  # elif name in ('elo', 'elo_plus', 'elo_minus')
+    Elo
+  # endif
+# endmacro
+
+# macro value(r, e)
+  # if r.unit == 'percent'
+    {{e.value|num(r.decimals)}}%
+  # elif r.unit == 'elo_plus'
+    +{{e.value|num(r.decimals)}}
+  # elif r.unit == 'elo_minus'
+    &minus;{{e.value|num(r.decimals)}}
+  # else
+    {{e.value|num(r.decimals)}}
+  # endif
+# endmacro
+
+# macro name(key, avatar=0)
+  # set p = players.get(key)
+  # if p
+    <a class="rec-player" href="{{url_for('player_profile', username=p.username)}}">
+      # if avatar
+        <img class="avatar" src="{{p.avatar_url_size(avatar)}}" alt="">
+      # endif
+      <span>{{p.nickname or p.name}}</span></a>
+  # else
+    <span class="rec-player">?</span>
+  # endif
+# endmacro
+
+# macro who(r, e, avatar=0)
+  # if r.key in ('rivalry', 'closest', 'one_sided')
+    {{name(e.players[0], avatar)}} <span class="rec-vs">{{e.wins[0]}}&ndash;{{e.wins[1]}}</span> {{name(e.players[1], avatar)}}
+  # elif e.score
+    {{name(e.players[0], avatar)}} <span class="rec-vs">{{e.score[0]}}&ndash;{{e.score[1]}}</span> {{name(e.players[1], avatar)}}
+  # elif e.players
+    {{name(e.players[0], avatar)}}
+  # elif e.year
+    <a class="rec-player" href="{{url_for('year_review', year=e.year)}}"><span>{{e.year}}</span></a>
+  # elif e.until and not e.players
+    <span class="rec-player"><span>{{e.date|date_text('short')}} &rarr; {{e.until|date_text('short')}}</span></span>
+  # elif e.month
+    <span class="rec-player"><span>{{months_short()[e.month.month - 1]}} {{e.month.year}}</span></span>
+  # elif e.date
+    <span class="rec-player"><span>{{e.date|date_text}}</span></span>
+  # endif
+# endmacro
+
+# macro meta(r, e, first=true)
+  # set bits = []
+  # if e.match is defined and e.match in match_ids
+    # set _x = bits.append('<a href="%s">%s</a>' % (url_for('match_view', match_id=match_ids[e.match]), e.date|date_text|e))
+  # elif e.until and e.date and e.players
+    # if e.until == today and r.key == 'no1_reign'
+      # set _x = bits.append(e.date|date_text('short') + ' → ' + _('σήμερα'))
+    # else
+      # set _x = bits.append(e.date|date_text('short') + ' → ' + e.until|date_text('short'))
+    # endif
+  # elif e.date and (e.players or e.score)
+    # set _x = bits.append(e.date|date_text)
+  # endif
+  # if e.year and e.players
+    # set _x = bits.append('<a href="%s">%s</a>' % (url_for('year_review', year=e.year), e.year))
+  # endif
+  # if r.key == 'win_rate'
+    # set _x = bits.append(_('{w} νίκες σε {n} αγώνες', w=e.wins|num, n=e.matches|num))
+  # elif r.key in ('rivalry', 'closest', 'one_sided')
+    # set p1 = players.get(e.players[0])
+    # set p2 = players.get(e.players[1])
+    # if r.key != 'rivalry'
+      # set _x = bits.append(_('{n} αγώνες', n=e.matches or e.value))
+    # endif
+    # if p1 and p2 and first
+      # set _x = bits.append('<a href="%s">%s →</a>' % (url_for('h2h', username1=p1.username, username2=p2.username), _('Όλοι οι αγώνες')|e))
+    # endif
+  # elif r.key == 'busiest_day'
+    # set _x = bits.append(_('{n} παίχτες', n=e.players_count))
+  # elif r.key == 'biggest_day'
+    # set _x = bits.append(_('{n} αγώνες', n=e.matches))
+  # endif
+  # if bits
+    <span class="rec-meta">{{bits|join(' · ')|safe}}</span>
+  # endif
+# endmacro
+
+# block content
+  # set totals = story.totals
+  <div class="row records-page">
+    <div class="col-md-10 col-md-offset-1">
+      <header class="records-hero">
+        <div class="hero-art" aria-hidden="true">🏅</div>
+        # if totals.first_date
+          <div class="records-kicker">{{_('Από το {year}', year=totals.first_date.year)}}</div>
+        # endif
+        <h1>{{_('Ρεκόρ όλων των εποχών')}}</h1>
+        <p>{{_('Όλα τα ρεκόρ του club σε μία σελίδα, με βάθρο για το καθένα. Αλλάζουν με κάθε νέο αγώνα.')}}</p>
+        <div class="records-totals">
+          <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
+          <div><b>{{totals.sets|num}}</b><span>{{_('σετ')}}</span></div>
+          <div><b>{{totals.days|num}}</b><span>{{_('μέρες τένις')}}</span></div>
+          <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+        </div>
+        <nav class="records-toc">
+          # for group, _records in story.groups
+            <a href="#{{group}}">{{GROUPS[group][0]}} {{_(GROUPS[group][1])}}</a>
+          # endfor
+        </nav>
+      </header>
+
+      # if not story.groups
+        <div class="empty-state">
+          <p>{{_('Δεν υπάρχουν ακόμα αγώνες.')}}</p>
+        </div>
+      # endif
+
+      # for group, group_records in story.groups
+        <section class="records-group records-{{group}}" id="{{group}}">
+          <h2>{{GROUPS[group][0]}} {{_(GROUPS[group][1])}}</h2>
+          <div class="records-grid">
+            # for r in group_records
+              # set title, hint = TITLES[r.key]
+              # set first = r.top[0]
+              <article class="rec-card" id="{{r.key}}">
+                <header class="rec-head">
+                  <span class="rec-icon" aria-hidden="true">{{r.icon}}</span>
+                  <div>
+                    <h3>{{_(title)}}</h3>
+                    <p>{{_(hint, n=min_rivalry if r.key in ('closest', 'one_sided') else min_matches)}}</p>
+                  </div>
+                </header>
+                <div class="rec-first">
+                  <span class="rec-medal" aria-label="1">🥇</span>
+                  <div class="rec-first-who{{' rec-pair' if first.players and first.players|length > 1}}">{{who(r, first, 0 if first.players and first.players|length > 1 else 48)}}</div>
+                  <div class="rec-big">
+                    <b>{{value(r, first)}}</b>
+                    <span>{{unit(r.unit, first.value)}}</span>
+                  </div>
+                  {{meta(r, first)}}
+                </div>
+                # if r.top|length > 1
+                  <ol class="rec-rest">
+                    # for e in r.top[1:]
+                      <li>
+                        <span class="rec-medal" aria-label="{{loop.index + 1}}">{{['🥈', '🥉'][loop.index0]}}</span>
+                        <div class="rec-rest-who">
+                          {{who(r, e, 0 if e.players and e.players|length > 1 else 24)}}
+                          {{meta(r, e, false)}}
+                        </div>
+                        <b class="rec-rest-value">{{value(r, e)}}</b>
+                      </li>
+                    # endfor
+                  </ol>
+                # endif
+              </article>
+            # endfor
+          </div>
+        </section>
+      # endfor
+    </div>
+  </div>
+# endblock

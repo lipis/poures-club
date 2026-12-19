@@ -55,7 +55,7 @@
             </span>
           </div>
         # endif
-        # if user_db.seen
+        # if user_db.seen and match_dbs
           <div class="player-stat">
             <span class="stat-label">{{_('Τελευταίο ματς')}}</span>
             <b>
@@ -130,6 +130,44 @@
     </section>
   # endif
 
+  # if not match_dbs
+    # set is_me = current_user.id == user_db.key.id()
+    # set tour = [
+      ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
+      ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2001 και τα ρεκόρ του κλαμπ.'),
+      ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
+      ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
+      ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),
+    ]
+    <section class="club-tour">
+      <div class="club-tour-head">
+        <span class="club-tour-icon" aria-hidden="true">🎾</span>
+        <div>
+          # if is_me
+            <h2>{{_('Καλώς ήρθες στους Πουρές!')}}</h2>
+            <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # else
+            <h2>{{_('{name} δεν έχει αγώνες ακόμα', name=user_db.nickname or user_db.name)}}</h2>
+            <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+          # endif
+        </div>
+      </div>
+      <div class="club-tour-grid">
+        # for endpoint, icon, label, text in tour
+          <a class="club-tour-tile" href="{{url_for(endpoint)}}">
+            <span class="bi bi-{{icon}}"></span>
+            <span class="club-tour-text">
+              <b>{{_(label)}}</b>
+              <span>{{_(text)}}</span>
+            </span>
+            <span class="bi bi-chevron-right club-tour-go"></span>
+          </a>
+        # endfor
+      </div>
+    </section>
+  # endif
+
   # if match_dbs
     <h2>{{_('Αποτελέσματα')}}</h2>
 
@@ -141,7 +179,7 @@
           <th class="col-xs-1">Elo</th>
           <th class="col-xs-4">{{_('Αντίπαλος')}}</th>
           <th class="col-xs-1">{{_('Ημερομηνία')}}</th>
-          <th class="col-xs-1">H2H</th>
+          <th class="col-xs-1 hidden-xs">H2H</th>
         </tr>
       </thead>
       <tbody>
@@ -165,13 +203,15 @@
           # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
           # set surface_label = surface_name(match_db.surface)
           <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">
-            <td class="{{result}}-bg text-center hidden-xs has-corner"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span>{{result_gr}}</td>
-            <td class="score {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
-              # if result == 'win'
-                {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-              # else
-                {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-              # endif
+            <td class="{{result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span><a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}">{{result_gr}}</a></td>
+            <td class="score not-link {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
+              <a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}" title="{{_('Αγώνας')}}">
+                # if result == 'win'
+                  {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
+                # else
+                  {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
+                # endif
+              </a>
             </td>
             # if elo_diff > 0
               <td class="elo win">+{{elo_diff|num(1)}}</td>
@@ -186,13 +226,13 @@
                 {{player_db.nickname}}
               </a>
             </td>
-            <td class="text-center text-nowrap">
+            <td class="text-center text-nowrap result-date">
               {{match_db.date|date_text('short')}}
               # if current_user.user_db and can_edit_match(match_db)
                 <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
               # endif
             </td>
-            <td class="text-center"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
+            <td class="text-center hidden-xs"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
           </tr>
         # endfor
       </tbody>

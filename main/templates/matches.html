@@ -43,7 +43,7 @@
               <span class="score-hint">{{_('Αγώνας')}} <span class="bi bi-chevron-right"></span></span>
             </a>
             # if editable
-              <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}"><span class="bi bi-pencil"></span> {{_('Διόρθωση')}}</a>
+              <a class="match-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span> <span class="match-edit-text">{{_('Διόρθωση')}}</span></a>
             # endif
           </div>
           <a class="side side-right {{match_db.player2_result}}" href="{{url_for('player_profile', username=player2_db.username)}}">

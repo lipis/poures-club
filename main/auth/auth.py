@@ -435,6 +435,8 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   )
   user_db.put()
   task.new_user_notification(user_db)
+  # signin_user_db sends a brand-new member to their own page first.
+  flask.session['new-user'] = True
   return user_db
 
 
@@ -448,8 +450,12 @@ def signin_user_db(user_db):
     'remember': False,
   })
   flask.session.pop('auth-params', None)
+  is_new = flask.session.pop('new-user', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     user_db.put_async()
+    if is_new:
+      # Their page shows a short tour of the club until they have matches.
+      return flask.redirect(flask.url_for('player_profile', username=user_db.username))
     return flask.redirect(util.get_next_url(auth_params['next']))
   flask.flash('Sorry, but you could not sign in.', category='danger')
   return flask.redirect(flask.url_for('signin'))

@@ -56,12 +56,6 @@ class HistoryTest(unittest.TestCase):
     self.assertIn(('new_no1', 'a'), kinds)
     self.assertIn(('new_no1', 'c'), kinds)
 
-  def test_rivalry(self):
-    rivalry = self.story['records']['rivalry']
-    self.assertEqual(rivalry['players'], ['a', 'b'])
-    self.assertEqual(rivalry['value'], 2)
-    self.assertEqual(rivalry['wins'], [2, 0])
-
   def test_empty(self):
     story = history.history([], date(2022, 1, 1), 60)
     self.assertEqual(story['years'], [])

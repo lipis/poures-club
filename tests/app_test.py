@@ -195,28 +195,6 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/lang/en/?next=https://example.com/x')
     self.assertNotIn('example.com', response.headers['Location'])
 
-  def test_spanish_on_request(self):
-    import i18n
-    import i18n_es
-    # Every English string has a Spanish one too.
-    self.assertEqual(sorted(set(i18n.EN) - set(i18n_es.ES)), [])
-    self.client.get('/lang/es/')
-    page = self.client.get('/rules/').get_data(as_text=True)
-    self.assertIn('lang="es"', page)
-    self.assertIn('En la pista', page)
-    self.assertIn('Cada jugador nuevo', page)
-    self.assertIn('content="es_ES"', page)
-    for url in ['/', '/history/', '/courts/', '/progress/', '/new/', '/signin/']:
-      self.assertIn(self.client.get(url).status_code, (200, 302, 404), url)
-    with self.app.test_request_context('/', headers={'Cookie': 'lang=es'}):
-      self.assertEqual(i18n.format_number(1504.4), '1.504')
-      self.assertEqual(i18n.format_number(21.44, 1), '21,4')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20)), '20 de mayo de 2026')
-      self.assertEqual(i18n.format_date(date(2026, 5, 20), 'short'), '20 may 26')
-      self.assertEqual(i18n.plural(3, 'νίκη', 'νίκες'), 'victorias')
-      # No Spanish text: English, then Greek.
-      self.assertEqual(i18n.gettext('Κάτι άγνωστο'), 'Κάτι άγνωστο')
-
   def test_numbers_follow_the_language(self):
     import i18n
     with self.app.test_request_context('/'):
@@ -318,6 +296,34 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.elos()['alice'], 1515.0)
     self.assertEqual(self.model.Day.query().count(), 1)
 
+  def test_records_page(self):
+    self.assertEqual(self.client.get('/records/').status_code, 200)  # no matches yet
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=3))
+    self.submit(self.bob, self.bob, self.carol, 3, 2)
+    self.run_tasks()
+    page = self.client.get('/records/').get_data(as_text=True)
+    for key in ('no1_days', 'matches', 'upset', 'longest', 'rivalry', 'busiest_day', 'losses'):
+      self.assertIn('id="%s"' % key, page)
+    match_db = self.model.Match.query(self.model.Match.player1_sets == 3).get()
+    self.assertIn('/match/%d/' % match_db.key.id(), page)  # the longest match links to its page
+    self.assertIn('href="/records/"', self.client.get('/history/').get_data(as_text=True))
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
+
+  def test_chess_page(self):
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('chess-h2h', page)
+    self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
+    self.assertIn('href="/history/chess/"', self.client.get('/history/').get_data(as_text=True))
+    pgn = self.client.get('/history/chess/poures.pgn')
+    self.assertEqual(pgn.status_code, 200)
+    self.assertIn(b'[White ', pgn.get_data())
+    pgn.close()
+    self.client.set_cookie('lang', 'en')
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('Stavros', page)
+    self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
+
   def test_shared_match_cache_follows_changes(self):
     import match_cache
     self.submit(self.alice, self.alice, self.bob, 2, 0)
@@ -416,6 +422,29 @@ class AppTest(unittest.TestCase):
     self.assertFalse(user_db.has_permission('player'))
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.query(self.model.User.permissions == 'player')])
+
+  def test_new_sign_ups_land_on_their_page(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_456', 'Erin', 'erin@example.com', 'erin@example.com', True)
+      response = auth.signin_user_db(user_db)
+      self.assertTrue(response.headers['Location'].endswith('/erin/'))
+      # Signing in again goes back to where they were.
+      response = auth.signin_user_db(user_db)
+      self.assertFalse(response.headers['Location'].endswith('/erin/'))
+
+  def test_club_tour_for_players_without_matches(self):
+    import auth
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_789', 'Finn', 'finn@example.com', 'finn@example.com', True)
+    self.login(user_db)
+    page = self.client.get('/finn/').get_data(as_text=True)
+    self.assertIn('club-tour', page)
+    self.assertIn('Καλώς ήρθες στους Πουρές!', page)
+    self.assertIn('/courts/', page)
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.run_tasks()
+    self.assertNotIn('club-tour', self.client.get('/alice/').get_data(as_text=True))
 
   def test_recalibration_flag(self):
     self.submit(self.alice, self.alice, self.bob, 1, 0)
@@ -819,9 +848,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="nickname"', page)
     self.assertEqual(self.client.get('/profile/update/').status_code, 302)
     response = self.client.post('/profile/', data={
-      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice.a',
     })
     self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
 
