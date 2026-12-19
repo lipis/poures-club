@@ -168,7 +168,8 @@
 # endmacro
 
 
-# macro panel_fields(name, fields, help)
+## prompt= adds a ready-made prompt an admin can copy into their AI agent.
+# macro panel_fields(name, fields, help, prompt=None)
   <div class="panel panel-default">
     <div class="panel-heading">
       <h4 class="panel-title">
@@ -183,6 +184,15 @@
         # endfor
         # if help
           <p class="help-block">{{help|safe}}</p>
+        # endif
+        # if prompt
+          <div class="agent-prompt">
+            <div class="agent-prompt-head">
+              <span><span class="bi bi-stars"></span> Let your AI agent do the boring part</span>
+              <button type="button" class="btn btn-default btn-sm" data-copy-prompt><span class="bi bi-copy"></span> <span data-copy-label>Copy</span></button>
+            </div>
+            <textarea class="form-control" rows="8" readonly aria-label="Prompt for your agent">{{prompt|trim}}</textarea>
+          </div>
         # endif
       </div>
     </div>

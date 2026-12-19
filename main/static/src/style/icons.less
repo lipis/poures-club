@@ -27,3 +27,34 @@
   height: 1.5em;
   vertical-align: -0.4em;
 }
+
+// Founders on the club pages (founder_name() and founder_avatar() in
+// main.py): a light gold stroke under the name, and on the avatar a thin gold
+// edge plus the founder badge in its top-left corner. Subtle, but you spot it.
+.founder-name {
+  background: linear-gradient(transparent 80%, fade(@oc-yellow-4, 55%) 80%, fade(@oc-yellow-4, 55%) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.founder-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  > img {
+    box-shadow: 0 0 0 1px fade(@oc-yellow-5, 70%);
+  }
+}
+
+.founder-badge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: @oc-yellow-0 url('/p/img/clubs/everything.svg') center / 14px no-repeat;
+  box-shadow: 0 0 0 1px @oc-yellow-4, 0 1px 2px fade(@oc-gray-9, 20%);
+}

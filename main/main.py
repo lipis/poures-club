@@ -4,6 +4,7 @@ from datetime import datetime
 
 from google.appengine.api import wrap_wsgi_app
 import flask
+import markupsafe
 
 import config
 import i18n
@@ -37,6 +38,35 @@ app.jinja_env.globals.update(
   update_query_argument=util.update_query_argument,
 )
 
+
+def founder_title():
+  return i18n.gettext('Ιδρυτής των Πουρών, εκεί από το {year}', year=config.CONFIG_DB.founded_year)
+
+
+def founder_name(user_db, text):
+  """A name on the club pages; a founder's gets the gold highlight (and their
+  avatar next to it a gold edge, see .founder-name in icons.less)."""
+  text = '' if text is None else text
+  if not getattr(user_db, 'founder', False):
+    return markupsafe.escape(text)
+  return markupsafe.Markup('<span class="founder-name" title="%s">%s</span>') % (
+    founder_title(), text,
+  )
+
+
+def founder_avatar(user_db, caller):
+  """Wraps a founder's avatar so it gets the founder badge in its top-left
+  corner. Everyone else's avatar is left exactly as it is."""
+  img = caller()
+  if not getattr(user_db, 'founder', False):
+    return img
+  return markupsafe.Markup(
+    '<span class="founder-avatar">%s<span class="founder-badge" title="%s"></span></span>'
+  ) % (img, founder_title())
+
+
+app.jinja_env.globals['founder_name'] = founder_name
+app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 

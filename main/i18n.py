@@ -392,6 +392,7 @@ EN = {
   'Μέλος από {date}': 'Member since {date}',
   'Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.': 'Joined the crew and is going for one of the open spots.',
   'Ιδρυτής των Πουρών': 'Poures founder',
+  'Ιδρυτής των Πουρών, εκεί από το {year}': 'Poures founder, there since {year}',
   'Έδωσε το όνομα': 'Named the club',
   'Αρχηγός': 'Owner',
   'Ο αρχηγός του club': 'Runs this club',
@@ -409,6 +410,9 @@ EN = {
   'Όλοι είναι ήδη μέσα.': 'Everyone is already in.',
   'Όχι πια υποψήφιος': 'No longer a prospect',
   'Μέλη': 'Members',
+  'Οι ιδρυτές έχουν τη δική τους κάρτα με τα χρόνια τους στην παρέα, μια χρυσή πινελιά στο όνομα και σήμα στη φωτογραφία τους. Και μόνο ένας έχει το σήμα «Έδωσε το όνομα».':
+    'Founders get their own card with their years in the crew, a gold touch on their name and a badge on their photo. And only one member has the "Named the club" badge.',
+  'Γνώρισε τους ιδρυτές': 'Meet the founders',
   'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
