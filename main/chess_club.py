@@ -202,6 +202,68 @@ def elo_table(players=None):
   return rows
 
 
+GAMES_API = 'https://api.chess.com/pub/player/%s/games'
+# Unicode pieces, with U+FE0E so phones don't draw the pawn as an emoji.
+PIECES = {p: c + u'\ufe0e' for p, c in zip('KQRBNPkqrbnp', u'♚♛♜♝♞♟♚♛♜♝♞♟')}
+
+
+def board(fen):
+  """The 8 rows (rank 8 first) of a FEN position: each square is None or
+  (piece glyph, 'w' or 'b')."""
+  rows = []
+  for rank in (fen or '').split(' ')[0].split('/')[:8]:
+    row = []
+    for char in rank:
+      if char.isdigit():
+        row.extend([None] * int(char))
+      elif char in PIECES:
+        row.append((PIECES[char], 'w' if char.isupper() else 'b'))
+    rows.append((row + [None] * 8)[:8])
+  return rows if len(rows) == 8 else None
+
+
+def running(names, timeout=5):
+  """Games between us still being played, from the chess.com API, newest
+  first: dicts with white, black (lower-case usernames), fen, turn, url and
+  days (per move). Players chess.com can't answer for are skipped."""
+  names = set(names)
+  found = {}
+  for name in sorted(names):
+    try:
+      response = requests.get(GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'})
+      games = response.json().get('games', []) if response.status_code == 200 else []
+    except (requests.RequestException, ValueError):
+      continue
+    for game in games:
+      white = (game.get('white') or '').rstrip('/').split('/')[-1].lower()
+      black = (game.get('black') or '').rstrip('/').split('/')[-1].lower()
+      if white in names and black in names and white != black and game.get('fen') and game.get('url'):
+        control = game.get('time_control') or ''
+        found[game['url']] = {
+          'white': white, 'black': black, 'fen': game['fen'], 'turn': game.get('turn'),
+          'url': game['url'], 'start': game.get('start_time') or 0,
+          'days': int(control[2:]) // 86400 if control.startswith('1/') and control[2:].isdigit() else None,
+        }
+  return sorted(found.values(), key=lambda g: -g['start'])
+
+
+def recent(names, count=3):
+  """The last finished games between us, newest first: dicts with white,
+  black, fen, result, date and url."""
+  load()
+  names = set(names)
+  done = [
+    g for g in _games
+    if g.get('Result') in ('1-0', '0-1', '1/2-1/2') and g.get('CurrentPosition')
+    and g.get('White', '').lower() in names and g.get('Black', '').lower() in names
+  ]
+  done.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')), reverse=True)
+  return [{
+    'white': g['White'].lower(), 'black': g['Black'].lower(), 'fen': g['CurrentPosition'],
+    'result': g['Result'], 'date': game_date(g), 'url': g.get('Link'),
+  } for g in done[:count]]
+
+
 _games = None
 _summaries = {}
 

@@ -10,6 +10,37 @@
   # endif
 # endmacro
 
+# macro chess_who(username)
+  # set entry = by_handle.get(username)
+  # if entry
+    {{chess_name(entry[1], entry[2])}}
+  # else
+    {{username}}
+  # endif
+# endmacro
+
+# macro board_card(game, status, kind)
+  <a class="chess-game {{kind}}" href="{{game.url}}" target="_blank" rel="noopener">
+    <div class="chess-board" aria-hidden="true">
+      # for row in chess_board(game.fen) or []
+        # set rank = loop.index0
+        # for square in row
+          <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}}">
+            # if square
+              <i class="pc {{square[1]}}">{{square[0]}}</i>
+            # endif
+          </span>
+        # endfor
+      # endfor
+    </div>
+    <div class="chess-game-who">
+      <span><i class="side w"></i>{{chess_who(game.white)}}</span>
+      <span><i class="side b"></i>{{chess_who(game.black)}}</span>
+    </div>
+    <div class="chess-game-status">{{status}}</div>
+  </a>
+# endmacro
+
 # block content
   <div class="row history-page chess-page">
     <div class="col-md-8 col-md-offset-2">
@@ -17,7 +48,8 @@
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/chess.svg" alt=""></div>
         <div class="history-kicker">{{_('Από το {year}', year=first_year)}}</div>
         <h1>{{_('Σκάκι')}}</h1>
-        <p>{{_('Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.', year=first_year)}}</p>
+        <p>{{_('Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.', year=first_year)}}
+          {{_('Και φαν του Magnus από τότε που ήταν 14.')}}</p>
         # if updated
           <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Ενημέρωση στις {date}', date=updated|date_text)}}</p>
         # endif
@@ -61,6 +93,29 @@
               {{_('Η πρόκληση ανοίγει το chess.com: διάλεξε 3 μέρες ανά κίνηση.')}}
             # endif
           </p>
+        </section>
+      # endif
+
+      # if running or recent
+        <section class="story-card chess-games" id="games">
+          # if running
+            <h3 class="club-group">{{_('Παίζονται τώρα')}}</h3>
+            <div class="chess-game-grid">
+              # for game in running
+                # set mover = game.white if game.turn == 'white' else game.black
+                {{board_card(game, _('Σειρά: {name}', name=chess_who(mover)|trim), 'live')}}
+              # endfor
+            </div>
+          # endif
+          # if recent
+            <h3 class="club-group">{{_('Οι τελευταίες')}}</h3>
+            <div class="chess-game-grid">
+              # for game in recent
+                # set score = {'1-0': '1–0', '0-1': '0–1'}.get(game.result, '½–½')
+                {{board_card(game, score + ' · ' + (game.date|date_text if game.date else ''), 'done')}}
+              # endfor
+            </div>
+          # endif
         </section>
       # endif
 

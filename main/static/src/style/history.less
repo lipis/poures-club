@@ -654,6 +654,92 @@
       display: none;
     }
   }
+  .chess-games .club-group:first-child {
+    margin-top: 0;
+  }
+  .chess-game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(~"min(150px, 100%)", 1fr));
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .chess-game {
+    display: block;
+    min-width: 0;
+    color: @oc-gray-9;
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      .chess-board {
+        box-shadow: 0 0 0 2px @oc-teal-6;
+      }
+    }
+  }
+  .chess-board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 8px;
+    .sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      &.light {
+        background: @oc-gray-1;
+      }
+      &.dark {
+        background: @oc-teal-2;
+      }
+    }
+    .pc {
+      font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', serif;
+      font-size: ~"clamp(12px, 4.6vw, 24px)";
+      font-style: normal;
+      line-height: 1;
+      &.w {
+        color: @oc-white;
+        -webkit-text-stroke: 0.8px @oc-gray-9;
+      }
+      &.b {
+        color: @oc-gray-9;
+      }
+    }
+  }
+  .chess-game-who {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .side {
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid @oc-gray-7;
+      &.w {
+        background: @oc-white;
+      }
+      &.b {
+        background: @oc-gray-9;
+      }
+    }
+  }
+  .chess-game-status {
+    color: @oc-gray-6;
+    font-size: 12px;
+  }
+  .chess-game.live .chess-game-status {
+    color: @oc-teal-8;
+    font-weight: 700;
+  }
   .chess-ask {
     padding: 9px 12px;
     border-radius: 12px;
