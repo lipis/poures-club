@@ -4,10 +4,12 @@ from __future__ import absolute_import
 
 import hashlib
 
+import flask
 from google.appengine.ext import ndb
 
 from api import fields
 import model
+import clubs
 import util
 import config
 
@@ -42,9 +44,23 @@ class User(model.Base):
   photo = ndb.IntegerProperty(default=0)
   # When the player closed the homepage "add your photo" card (control/photo.py).
   photo_hidden = ndb.DateProperty()
+  # Tags (not shown publicly yet): Founder is set by the admin or matched on
+  # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
+  # members pick themselves (tennis is implied for players on the ranking).
+  founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
+  clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
+
+  @property
+  def club_tags(self):
+    """[(key, icon, name)] of the clubs this member is in."""
+    keys = clubs.clean(self.clubs, player='player' in self.permissions)
+    return [club for club in clubs.CLUBS if club[0] in keys]
+
+  def is_founder_email(self, emails):
+    return bool(self.email) and self.email.lower() in (emails or [])
 
   def has_facebook(self):
     for auth_id in self.auth_ids:
@@ -95,8 +111,30 @@ class User(model.Base):
       **kwargs
     )
 
+  # Player pages live at /<username>/, so a username can't be the first part
+  # of any other page's address. Most come from the app's own routes; these
+  # are served before Flask sees them (app.yaml, the old site).
+  RESERVED_USERNAMES = {'old', 'p', 'favicon.ico'}
+  _route_usernames = None
+
+  @classmethod
+  def is_username_reserved(cls, username):
+    username = (username or '').lower()
+    # /<number>/ is a match page and /<year>/ a year in review.
+    if not username or username.isdigit():
+      return True
+    if cls._route_usernames is None:
+      cls._route_usernames = set(
+        rule.rule.strip('/').split('/')[0].lower()
+        for rule in flask.current_app.url_map.iter_rules()
+        if '<' not in rule.rule.strip('/').split('/')[0]
+      )
+    return username in cls.RESERVED_USERNAMES or username in cls._route_usernames
+
   @classmethod
   def is_username_available(cls, username, self_key=None):
+    if cls.is_username_reserved(username):
+      return False
     if self_key is None:
       return cls.get_by('username', username) is None
     user_keys, _ = util.get_keys(cls.query(), username=username, limit=2)

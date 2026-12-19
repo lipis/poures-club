@@ -10,6 +10,7 @@ import wtforms
 
 import auth
 import cache
+import clubs
 import config
 import model
 import task
@@ -71,6 +72,11 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
+  founder = wtforms.BooleanField(model.User.founder._verbose_name)
+  clubs = wtforms.SelectMultipleField(
+    model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
+    description='Tennis is added for everyone on the ranking.',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -107,14 +113,26 @@ def user_update(user_id=0):
   if form.validate_on_submit():
     if not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
+    elif model.User.is_username_reserved(form.username.data):
+      form.username.errors.append('This is the address of a site page.')
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append('This username is already taken.')
     else:
+      was_player = 'player' in user_db.permissions
       form.populate_obj(user_db)
+      is_player = 'player' in user_db.permissions
+      if was_player and not is_player:
+        # Off the ranking (their matches and Elo stay): drop tennis too, so
+        # they don't show up as "wants to play".
+        user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
+        user_db.rank = config.MAX_PLAYERS ** 2
+      user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True
       user_db.put()
+      if was_player != is_player:
+        task.task_calculate_rank()
       return flask.redirect(flask.url_for(
         'user_list', order='-modified', active=user_db.active,
       ))

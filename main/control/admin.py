@@ -10,6 +10,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import clubs
 import config
 import integrity
 import model
@@ -47,6 +48,12 @@ def admin():
     user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
 
+  # Ticked tennis on their profile but not on the ranking yet.
+  wants_dbs = sorted(
+    [db for db in model.User.query(model.User.clubs == clubs.TENNIS) if 'player' not in db.permissions and db.active],
+    key=lambda db: db.created, reverse=True,
+  )
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -70,7 +77,24 @@ def admin():
     today=today,
     recent_match_dbs=recent_match_dbs,
     users=users,
+    wants_dbs=wants_dbs,
   )
+
+
+@app.route('/admin/user/<int:user_id>/player/', methods=['POST'])
+@auth.admin_required
+def admin_make_player(user_id):
+  """Wants to play -> on the ranking, in one click."""
+  user_db = model.User.get_by_id(user_id)
+  if not user_db:
+    flask.abort(404)
+  if 'player' not in user_db.permissions:
+    user_db.permissions = sorted(set(user_db.permissions) | {'player'})
+    user_db.clubs = clubs.clean(user_db.clubs, player=True)
+    user_db.put()
+    task.task_calculate_rank()
+  flask.flash('%s is a player now.' % user_db.name, category='success')
+  return flask.redirect(flask.url_for('admin'))
 
 
 @app.route('/admin/check/')
@@ -96,6 +120,10 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
   email_authentication = wtforms.BooleanField(model.Config.email_authentication._verbose_name)
+  founder_emails = wtforms.TextAreaField(
+    model.Config.founder_emails._verbose_name,
+    description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
+  )
   feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
@@ -114,6 +142,16 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   )
 
 
+def tag_founders(emails):
+  """Members who already signed up with a founder email get the tag now."""
+  if not emails:
+    return
+  user_dbs = [u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)]
+  for user_db in user_dbs:
+    user_db.founder = True
+  ndb.put_multi(user_dbs)
+
+
 @app.route('/admin/config/', methods=['GET', 'POST'])
 @auth.admin_required
 def admin_config():
@@ -125,16 +163,19 @@ def admin_config():
         [e.strip() for e in form.trusted_hosts.data.split(',')])
     else:
       form.trusted_hosts.data = []
+    form.founder_emails.data = clubs.founder_emails(form.founder_emails.data)
     form.populate_obj(config_db)
     if not config_db.flask_secret_key:
       config_db.flask_secret_key = util.uuid()
     if not config_db.salt:
       config_db.salt = util.uuid()
     config_db.put()
+    tag_founders(config_db.founder_emails)
     config.load_config_db(config_db)
     app.config.update(CONFIG_DB=config_db)
     return flask.redirect(flask.url_for('admin'))
   form.trusted_hosts.data = ', '.join(config_db.trusted_hosts)
+  form.founder_emails.data = '\n'.join(config_db.founder_emails)
 
   return flask.render_template(
     'admin/admin_config.html',

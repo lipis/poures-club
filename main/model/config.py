@@ -35,6 +35,9 @@ class Config(model.Base, model.ConfigAuth):
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
+  # Members whose email is here get the Founder tag when they sign in.
+  # Private: kept out of FIELDS (and the public repo).
+  founder_emails = ndb.StringProperty(repeated=True, verbose_name='Founder emails')
 
   @property
   def elo_recalculate_status(self):

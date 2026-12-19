@@ -82,6 +82,25 @@
     </div>
 
     <div class="col-md-5">
+      # if wants_dbs
+        <section class="admin-card admin-wants">
+          <header>
+            <h2><span class="bi bi-hand-index-thumb"></span> Wants to play <span class="badge">{{wants_dbs|length}}</span></h2>
+          </header>
+          # for user_db in wants_dbs
+            <div class="admin-action">
+              <img class="admin-wants-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
+              <div class="what">
+                <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
+                <small class="text-muted">{{user_db.email}} &middot; joined {{user_db.created.strftime('%d %b %Y')}}</small>
+              </div>
+              <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
+                <button class="btn btn-primary btn-sm"><span class="bi bi-person-plus"></span> Make player</button>
+              </form>
+            </div>
+          # endfor
+        </section>
+      # endif
       <section class="admin-card">
         <header>
           <h2>Elo &amp; ranking</h2>

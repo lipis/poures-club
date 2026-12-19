@@ -26,6 +26,29 @@
     </div>
     {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
 
+    # set ranked = 'player' in user_db.permissions
+    # set picked = form.clubs.data or []
+    <fieldset class="form-group account-clubs">
+      <legend class="control-label">{{_(form.clubs.label.text)}}</legend>
+      <div class="club-picks">
+        # for key, icon, name in clubs
+          # set locked = ranked and key == tennis
+          <label class="club-pick">
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if locked or key in picked}} {{'disabled' if locked}}>
+            <span><span class="club-pick-icon" aria-hidden="true">{{icon}}</span> {{_(name)}}</span>
+          </label>
+        # endfor
+      </div>
+      <p class="help-block">
+        {{_('Διάλεξε όσα παίζεις με την παρέα.')}}
+        # if ranked
+          {{_('Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.')}}
+        # else
+          {{_('Διάλεξε το τένις αν θες να μπεις στην κατάταξη.')}}
+        # endif
+      </p>
+    </fieldset>
+
     <div class="account-actions">
       <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
         <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}
