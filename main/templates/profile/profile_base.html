@@ -31,10 +31,10 @@
       # if user_db.founder or club_tags
         <ul class="account-card-tags">
           # if user_db.founder
-            <li class="tag-founder"><span aria-hidden="true">🥔</span> {{_('Ιδρυτής')}}</li>
+            <li class="tag-founder"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</li>
           # endif
           # for key, icon, name in club_tags
-            <li><span aria-hidden="true">{{icon}}</span> {{_(name)}}</li>
+            <li><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</li>
           # endfor
         </ul>
       # endif

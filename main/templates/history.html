@@ -30,7 +30,7 @@
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
           <a href="#clubs">{{_('Τα club μας')}}</a>
-          <a href="#tennis">🎾 {{_('Τένις')}}</a>
+          <a href="#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</a>
           <a href="{{url_for('records')}}">🏅 {{_('Ρεκόρ')}}</a>
         </nav>
       </header>
@@ -84,7 +84,7 @@
       </section>
 
       <section class="tennis-intro" id="tennis">
-        <h2>🎾 {{_('Τένις')}}</h2>
+        <h2><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</h2>
         <p>{{_('Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.')}}</p>
         <div class="history-totals">
           <div><b>{{totals.matches|num}}</b><span>{{_('αγώνες')}}</span></div>
