@@ -29,8 +29,8 @@
         # for match_db in match_dbs
           <tr class="row-link" id="{{match_db.key.urlsafe().decode()}}" data-href="{{url_for('match_view', match_id=match_db.key.id())}}">
             <td>{{match_db.date}}</td>
-            <td>{{match_db.player1_key.get().name if match_db.player1_key else ''}}</td>
-            <td>{{match_db.player2_key.get().name if match_db.player2_key else ''}}</td>
+            <td>{{member(match_db.player1_key).name if match_db.player1_key else ''}}</td>
+            <td>{{member(match_db.player2_key).name if match_db.player2_key else ''}}</td>
             <td>{{match_db.surface}}</td>
             <td class="text-right">{{match_db.player1_sets}}</td>
             <td class="text-right">{{match_db.player2_sets}}</td>

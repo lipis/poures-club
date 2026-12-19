@@ -12,6 +12,7 @@ import auth
 import challenges
 import club_mail
 import config
+import former
 from i18n import gettext as _
 import model
 import push
@@ -204,7 +205,7 @@ def match_submit(match_id=0):
 
   title = u'Νέος αγώνας'
   if match_id:
-    title = '%s vs %s' % (match_db.player1_key.get().nickname, match_db.player2_key.get().nickname,)
+    title = '%s vs %s' % (former.member(match_db.player1_key).nickname, former.member(match_db.player2_key).nickname,)
   return flask.render_template(
     'match/match_submit.html',
     title=title,

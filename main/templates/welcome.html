@@ -110,8 +110,8 @@
         <ul class="home-mine-list">
           # for match_db in my_recent_dbs
             # set me_first = match_db.player1_key == me_db.key or match_db.player2_key != me_db.key
-            # set left_db = match_db.player1_key.get() if me_first else match_db.player2_key.get()
-            # set right_db = match_db.player2_key.get() if me_first else match_db.player1_key.get()
+            # set left_db = member(match_db.player1_key) if me_first else member(match_db.player2_key)
+            # set right_db = member(match_db.player2_key) if me_first else member(match_db.player1_key)
             # set left_sets = match_db.player1_sets if me_first else match_db.player2_sets
             # set right_sets = match_db.player2_sets if me_first else match_db.player1_sets
             # set result = 'win' if left_sets > right_sets else 'loss' if left_sets < right_sets else 'draw'

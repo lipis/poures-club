@@ -239,6 +239,7 @@ EN = {
   'Τέλος χρονιάς': 'Year end',
   'No. 1 τώρα': 'No. 1 now',
   'Πρώην No. 1': 'Former No. 1',
+  'Πρώην μέλος': 'Former member',
   '{n} μέρες στην κορυφή': '{n} days at the top',
   'Ρεκόρ σερί νικών': 'Longest winning streak',
   '1 αγώνας': '1 match',

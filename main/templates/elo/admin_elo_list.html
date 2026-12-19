@@ -30,7 +30,7 @@
   # else
     <ul class="ul-list">
       # for elo_db in elo_dbs
-        # set user_db = elo_db.user_key.get() if elo_db.user_key else None
+        # set user_db = member(elo_db.user_key) if elo_db.user_key else None
         # set day_id = elo_db.day_key.id()|string if elo_db.day_key else ''
         <li class="ul-row" id="{{elo_db.key.urlsafe().decode()}}">
           <a class="ul-link" href="{{url_for('admin_elo_update', elo_id=elo_db.key.id())}}">

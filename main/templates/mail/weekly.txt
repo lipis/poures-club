@@ -11,7 +11,7 @@
 {{user_db.rank}}. {{user_db.nickname}} {{user_db.elo|num}}
 {% endif %}
 {{_('Οι αγώνες του δεκαπενθήμερου')}}
-{% for match_db in match_dbs %}{{match_db.date|date_text('short')}}: {{match_db.player1_key.get().nickname}} {{match_db.player1_sets}}-{{match_db.player2_sets}} {{match_db.player2_key.get().nickname}}
+{% for match_db in match_dbs %}{{match_db.date|date_text('short')}}: {{member(match_db.player1_key).nickname}} {{match_db.player1_sets}}-{{match_db.player2_sets}} {{member(match_db.player2_key).nickname}}
 {% endfor %}
 {{_('Δες την κατάταξη')}}: {{root}}/
 

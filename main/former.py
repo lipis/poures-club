@@ -1,0 +1,78 @@
+# coding: utf-8
+"""A member who was deleted but still has matches.
+
+Deleting a member (Admin > Members) removes the User only: their matches,
+Elo and records stay, so the other players' history is untouched. Wherever
+those matches show a name, `member(key)` hands back this stand-in instead of
+None: "Former member", a gray avatar, and no page to link to (username is
+None, so templates leave the link out).
+"""
+
+import i18n
+
+
+AVATAR = '/p/img/member-gone.svg'
+
+
+class FormerMember(object):
+  former = True
+  username = None
+  founder = False
+  admin = False
+  active = False
+  verified = False
+  photo = 0
+  google_photo = None
+  clubs = ()
+  elo = 0
+  rank = 10 ** 9  # never ranked: no "#N" next to them
+  sets_won = 0
+  sets_lost = 0
+  sets_total = 0
+  streak = 0
+  seen = None
+
+  def __init__(self, key=None):
+    self.key = key
+
+  @property
+  def name(self):
+    return i18n.gettext('Πρώην μέλος')
+
+  nickname = name
+
+  def avatar_url_size(self, size=None):
+    return AVATAR
+
+  avatar_url = property(avatar_url_size)
+
+  def has_photo(self):
+    return False
+
+  def has_permission(self, perm):
+    return False
+
+  def __bool__(self):
+    # Still "something" in templates (`if player_db`), never a real member.
+    return True
+
+  def __eq__(self, other):
+    return isinstance(other, FormerMember) and other.key == self.key
+
+  def __hash__(self):
+    return hash(('former', self.key))
+
+
+def member(key):
+  """The member for a key, or the "Former member" stand-in if they're gone.
+  None stays None (no key, nobody)."""
+  if key is None:
+    return None
+  return key.get() or FormerMember(key)
+
+
+def members(keys):
+  """Like ndb.get_multi, but deleted members come back as FormerMember."""
+  from google.appengine.ext import ndb
+  keys = list(keys)
+  return [db or FormerMember(key) for key, db in zip(keys, ndb.get_multi(keys))]

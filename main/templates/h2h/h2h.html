@@ -242,7 +242,7 @@
 
 
 # macro hero_player(player_db, leads)
-  <a class="h2h-player{{' leads' if leads}}" href="{{url_for('player_profile', username=player_db.username)}}">
+  <a class="h2h-player{{' leads' if leads}}"{{player_href(player_db)}}>
     <span class="h2h-photo">
       {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(256)}}" alt="">{% endcall %}
       # if player_db.rank < config.MAX_PLAYERS

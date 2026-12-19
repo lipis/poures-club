@@ -10,6 +10,7 @@ from google.appengine.ext import ndb
 import chess_club
 import clubs as club_keys
 import config
+import former
 import i18n
 import match_cache
 import model
@@ -192,7 +193,7 @@ def og_match(match_id):
   match_db = model.Match.get_by_id(match_id)
   if not match_db:
     flask.abort(404)
-  player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
+  player1_db, player2_db = former.members([match_db.player1_key, match_db.player2_key])
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
   return png(og_image.faceoff(
     dict(name=player1_db.nickname if player1_db else '?', photo=photo_of(player1_db),

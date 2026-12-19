@@ -43,7 +43,7 @@
               </td>
               <td class="name">
                 {{recency_meter(player_db.seen)}}
-                <a href="{{url_for('player_profile', username=player_db.username)}}">
+                <a{{player_href(player_db)}}>
                   {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                   # if player_db.key == current_user.user_db.key
                     <strong>{{founder_name(player_db, player_db.nickname)}}</strong>
@@ -81,7 +81,7 @@
                 <td class="rank"><span class="rank-badge">&ndash;</span></td>
                 <td class="move"></td>
                 <td class="name">
-                  <a href="{{url_for('player_profile', username=player_db.username)}}">
+                  <a{{player_href(player_db)}}>
                     {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                     {{founder_name(player_db, player_db.nickname)}}
                     <small class="hidden-xs">({{player_db.name}})</small>
