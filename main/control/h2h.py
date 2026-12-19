@@ -89,7 +89,7 @@ def h2h(username1, username2):
                    match_db.elo2, match_db.elo1, match_db.elo2_diff, match_db.surface))
   stats = h2h_stats.h2h_stats(rows)
 
-  pick_dbs = [p for p in model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch() if p.elo > 0]
+  pick_dbs = [p for p in model.User.by_rank() if p.elo > 0]
 
   player2_probability = util.elo_probability(player1_db.elo, player2_db.elo) * 100
 
@@ -130,7 +130,7 @@ def h2h_pick():
   p1 = util.param('p1') or ''
   p2 = util.param('p2') or ''
   if not (p1 and p2):
-    ranked = [p for p in model.User.query(model.User.permissions == 'player').order(model.User.rank).fetch() if p.elo > 0]
+    ranked = [p for p in model.User.by_rank() if p.elo > 0]
     me_db = auth.current_user_db()
     keys = [p.key for p in ranked]
     if me_db and me_db.key in keys and len(ranked) > 1:

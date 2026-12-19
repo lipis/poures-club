@@ -34,6 +34,7 @@ CLUBS = [
   (u'warcraft', u'Warcraft III', u'', None),
   (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
+  (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
   (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
 ]
 
@@ -46,7 +47,7 @@ def history():
     'history', lambda: club_history.history(match_cache.rows(), today, active_days),
     extra=(today, active_days))
 
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   players = {p.key: p for p in player_dbs}
   # The ranking went live when the first players signed up.
   launched = min([p.created for p in player_dbs], default=None)
@@ -61,11 +62,23 @@ def history():
     launched=launched.date() if launched else None,
     founded=config.CONFIG_DB.founded_year,
     founders=FOUNDERS,
-    clubs=CLUBS,
+    clubs=open_clubs(),
     owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+def agents_members():
+  return [db for db in model.User.query(model.User.clubs == club_keys.AGENTS) if db.active]
+
+
+def open_clubs():
+  """CLUBS for the History grid; Agents stays faded with no link until
+  someone joins (Lipis asked)."""
+  if agents_members():
+    return CLUBS
+  return [(icon, name, detail, None if icon == u'agents' else url) for icon, name, detail, url in CLUBS]
 
 
 def club_owners():
@@ -137,3 +150,20 @@ def history_chess_pgn():
   response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
   response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
   return response
+
+
+@app.route('/history/agents/')
+def history_agents():
+  """The Agents club: Claude or your own weapon. If you pay, you're in."""
+  member_dbs = sorted(
+    agents_members(),
+    key=lambda db: (not db.weapon, (db.nickname or db.name or '').lower()),
+  )
+  return flask.render_template(
+    'history_agents.html',
+    html_class='history-page',
+    title=u'Agents',
+    description=i18n.gettext(u'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.'),
+    members=member_dbs,
+    owner=club_owners().get(u'agents'),
+  )

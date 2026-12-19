@@ -92,6 +92,8 @@ def load_config_db():
   if config.CONFIG_DB_LOADED:
     return
   config.load_config_db()
+  import migrate
+  migrate.tennis_from_player(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,

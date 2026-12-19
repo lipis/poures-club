@@ -42,15 +42,15 @@
       {{forms.field_errors(form.country)}}
     </fieldset>
 
-    # set ranked = 'player' in user_db.permissions
+    # set ranked = user_db.is_player
     # set picked = form.clubs.data or []
     <fieldset class="form-group account-clubs" id="clubs">
       <legend class="control-label">{{_(form.clubs.label.text)}}</legend>
       <div class="club-picks">
         # for key, icon, name in clubs
-          # set locked = ranked and key == tennis
+          # set locked = key == tennis
           <label class="club-pick">
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if locked or key in picked}} {{'disabled' if locked}}>
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if (ranked if locked else key in picked)}} {{'disabled' if locked}}>
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
           </label>
         # endfor
@@ -58,14 +58,18 @@
       <p class="help-block">
         {{_('Διάλεξε όσα παίζεις με την παρέα.')}}
         # if ranked
-          {{_('Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.')}}
+          {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}
         # else
-          {{_('Διάλεξε το τένις αν θες να μπεις στην κατάταξη.')}}
+          {{_('Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.')}}
         # endif
       </p>
       # set chess_on = chess in picked
       <div class="account-chess" id="chess-box" {{'hidden' if not chess_on}}>
         {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
+      </div>
+      # set agents_on = agents in picked
+      <div class="account-agents" id="agents-box" {{'hidden' if not agents_on}}>
+        {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
       </div>
     </fieldset>
 
@@ -107,6 +111,15 @@
 <script>
 (function () {
   // The chess.com username only shows once Chess is picked.
+  // The same for the agent of an Agents club member.
+  var agentsPick = document.querySelector('.club-pick input[value="{{agents}}"]');
+  var agentsBox = document.getElementById("agents-box");
+  if (agentsPick && agentsBox) {
+    agentsPick.addEventListener('change', function () {
+      agentsBox.hidden = !agentsPick.checked;
+      if (agentsPick.checked) agentsBox.querySelector('input').focus();
+    });
+  }
   var chessPick = document.querySelector('.club-pick input[value="{{chess}}"]');
   var chessBox = document.getElementById("chess-box");
   if (chessPick && chessBox) {

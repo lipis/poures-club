@@ -105,7 +105,7 @@
             <div class="chess-game-grid">
               # for game in running
                 # set mover = game.white if game.turn == 'white' else game.black
-                {{board_card(game, _('Σειρά: {name}', name=chess_who(mover)|trim), 'live')}}
+                {{board_card(game, (_('Σειρά: {name}')|e).format(name=chess_who(mover)|trim), 'live')}}
               # endfor
             </div>
           # endif

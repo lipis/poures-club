@@ -61,7 +61,7 @@ def _load(gen):
     except Exception:
       stored = False
     if not stored:  # Too big for one memcache value: keep it per instance.
-      logging.warning('match cache: could not store %d matches in memcache', len(match_dbs))
+      logging.warning('cache.memcache_skip key=matches count=%d reason=too_big', len(match_dbs))
   return match_dbs
 
 

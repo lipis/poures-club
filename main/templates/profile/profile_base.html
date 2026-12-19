@@ -21,7 +21,7 @@
       </div>
       # set photo_box = '#photo-box'
       # include 'bit/photo_form.html'
-      # if user_db.has_permission('player') and user_db.rank and user_db.rank < config.MAX_PLAYERS
+      # if user_db.is_player and user_db.rank and user_db.rank < config.MAX_PLAYERS
         <div class="account-card-stats">
           <span><b>#{{user_db.rank}}</b> {{_('Κατάταξη')}}</span>
           <span><b>{{user_db.elo|num}}</b> Elo</span>

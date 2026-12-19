@@ -38,7 +38,7 @@ def year_review(year):
   story = review_of(year)
   if not story:
     flask.abort(404)
-  player_dbs = model.User.query(model.User.permissions == 'player').fetch()
+  player_dbs = model.User.players()
   players = {p.key: p for p in player_dbs}
   me = auth.current_user_key()
   mine = next((st for st in story['players'] if st['player'] == me), None)

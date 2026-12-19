@@ -64,6 +64,11 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()], filters=[util.chess_filter],
     description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
   )
+  weapon = wtforms.StringField(
+    model.User.weapon._verbose_name,
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
+    description=u'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
+  )
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
   email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
@@ -103,12 +108,17 @@ def profile():
       # Only a new address needs confirming (saving the profile used to
       # un-verify everyone who had no token, e.g. Google sign-ins).
       send_verification = (user_db.email or '').lower() != (email or '').lower()
+      was_player = user_db.is_player
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
-      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions, owns=user_db.owns)
+      # Tennis is the ranking: only the admin or the Tennis owner changes it.
+      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
+      user_db.clubs = clubs.clean(keys, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''
+      if clubs.AGENTS not in user_db.clubs:
+        user_db.weapon = ''
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -126,6 +136,7 @@ def profile():
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
+    agents=clubs.AGENTS,
     countries=countries.NATIVE,
     today=datetime.date.today(),
   )
