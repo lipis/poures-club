@@ -3,98 +3,218 @@
 # import 'macro/utils.html' as utils
 
 # block content
-  <div class="page-header">
+  # set is_me = current_user.user_db.key == user_db.key
+  <div class="page-header account-page-header">
     <h1>
       {{utils.back_link('Back to user list', 'user_list', order='-modified', active=user_db.active)}}
       {{title}}
-      # if current_user.user_db.key == user_db.key
-        <small><span class="bi bi-arrow-left-short" title="You"></span></small>
+      # if is_me
+        <span class="account-pill ok">You</span>
       # endif
     </h1>
   </div>
-  <form method="POST" action="." novalidate>
-    <div class="row">
-      <div class="col-md-4 col-sm-6">
-        {{form.csrf_token}}
-        {{forms.text_field(form.name, autofocus=True)}}
-        {{forms.text_field(form.nickname)}}
-        {{forms.text_field(form.username, autocomplete='off')}}
-        # include 'user/user_email_field.html'
-        {{forms.text_field(form.phone)}}
-        {{forms.date_field(form.birthday)}}
-        {{forms.select_field(form.country)}}
-        {{forms.checkbox_field(form.verified)}}
-        # if current_user.user_db.key != user_db.key
-          {{forms.checkbox_field(form.admin)}}
-          {{forms.checkbox_field(form.active)}}
+
+  <div class="account-layout user-edit">
+    <aside class="account-card" id="account-card">
+      <div class="account-card-photo" id="admin-photo-box">
+        <img class="account-card-avatar" src="{{user_db.avatar_url_size(256)}}" alt="Avatar of {{user_db.name}}">
+      </div>
+      <div class="account-card-text">
+        <strong class="account-card-nickname" data-preview="nickname">{{user_db.nickname or 'Nickname'}}</strong>
+        <span class="account-card-name" data-preview="name">{{user_db.name or 'Name'}}</span>
+        # if user_db.key and user_db.username
+          <a class="account-card-url" href="{{url_for('player_profile', username=user_db.username)}}" title="Player page">{{request.host}}/<b data-preview="username">{{user_db.username}}</b> <span class="bi bi-box-arrow-up-right"></span></a>
         # else
-          {{forms.checkbox_field(form.admin, disabled=True, checked=user_db.admin)}}
-          {{forms.checkbox_field(form.active, disabled=True, checked=user_db.active)}}
+          <span class="account-card-url">{{request.host}}/<b data-preview="username">{{user_db.username or 'username'}}</b></span>
         # endif
-        # if form.permissions.choices
-          {{forms.multiple_checkbox_field(form.permissions)}}
-        # endif
-        {{forms.checkbox_field(form.founder)}}
-        {{forms.multiple_checkbox_field(form.clubs)}}
-        {{forms.text_field(form.chess, autocomplete='off')}}
       </div>
-      <div class="col-md-2 col-sm-6">
-        <div class="form-group">
-          <label class="control-label">Avatar</label>
-          <div class="admin-photo-box" id="admin-photo-box">
-            <img class="img-thumbnail" src="{{user_db.avatar_url_size(170)}}" alt="Avatar of {{user_db.name}}">
-          </div>
+      # if user_db.key
+        # set photo_box = '#admin-photo-box'
+        # include 'bit/photo_form.html'
+      # endif
+      # if user_db.has_permission('player') and user_db.rank and user_db.rank < config.MAX_PLAYERS
+        <div class="account-card-stats">
+          <span><b>#{{user_db.rank}}</b> Rank</span>
+          <span><b>{{user_db.elo|num}}</b> Elo</span>
         </div>
-      </div>
-      <div class="col-md-6 col-sm-12">
-        <div class="form-group">
-          <label class="control-label">Accounts</label>
-          <div class="alert alert-warning {{'hide' if user_db.password_hash or user_db.auth_ids}}">
-            No associated accounts
-          </div>
-          <table class="table table-bordered table-hover {{'hide' if not (user_db.password_hash or user_db.auth_ids)}}">
-            <thead>
-              <tr>
-                <th><span class="bi bi-key"></span></th>
-                <th class="col-xs-12">Auth ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              # if user_db.password_hash
-                <tr>
-                  <td>{{utils.auth_icon('email_auth')}}</td>
-                  <td>{{'Email Authentication'}}</td>
-                </tr>
-              # endif
-              # for auth_id in user_db.auth_ids
-                <tr>
-                  <td>{{utils.auth_icon(auth_id)}}</td>
-                  <td>{{auth_id}}</td>
-                </tr>
-              # endfor
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <hr>
-    <div class="row">
-      <div class="col-md-6 col-md-offset-3">
-        <button type="submit" class="btn btn-primary btn-lg btn-block btn-loading" {{forms.data_loading_text()}}>
-          # if user_db.key
-            Update
-          # else
-            Create
+      # endif
+      # set tags_class = 'account-card-tags'
+      # include 'bit/user_tags.html'
+      # if user_db.key
+        <dl class="user-edit-facts">
+          <div><dt>Joined</dt><dd>{{user_db.created.strftime('%-d %b %Y')}}</dd></div>
+          # if user_db.seen
+            <div><dt>Last seen</dt><dd>{{user_db.seen.strftime('%-d %b %Y')}}</dd></div>
           # endif
-        </button>
-      </div>
-    </div>
-  </form>
-  # if user_db.key
-    <div class="admin-photo">
-      <h4>Photo</h4>
-      # set photo_box = '#admin-photo-box'
-      # include 'bit/photo_form.html'
-    </div>
-  # endif
+          <div>
+            <dt>Sign-in</dt>
+            <dd>
+              # if user_db.password_hash or user_db.auth_ids
+                <ul class="user-edit-auths">
+                  # if user_db.password_hash
+                    <li>{{utils.auth_icon('email_auth')}} Password</li>
+                  # endif
+                  # for auth_id in user_db.auth_ids
+                    <li title="{{auth_id}}">{{utils.auth_icon(auth_id)}} <span>{{auth_id}}</span></li>
+                  # endfor
+                </ul>
+              # else
+                <span class="account-pill warn">None</span>
+              # endif
+            </dd>
+          </div>
+        </dl>
+      # endif
+    </aside>
+
+    <form class="account-main" method="POST" action="." novalidate>
+        {{form.csrf_token}}
+
+        <fieldset class="account-panel">
+          <legend>Member</legend>
+          <div class="account-pair account-pair-names">
+            {{forms.text_field(form.nickname, autocomplete='off', autofocus=not user_db.key, **{'data-preview-input': 'nickname'})}}
+            {{forms.text_field(form.name, autocomplete='off', **{'data-preview-input': 'name'})}}
+          </div>
+          {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
+          <div class="account-pair">
+            <div class="form-group {{'has-error' if form.email.errors}}">
+              <label class="control-label" for="email">Email</label>
+              # if user_db.email
+                # if user_db.verified
+                  <span class="account-pill ok">Verified</span>
+                # else
+                  <span class="account-pill warn">Not verified</span>
+                # endif
+              # endif
+              {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
+              {{forms.field_errors(form.email)}}
+            </div>
+            <div class="form-group {{'has-error' if form.phone.errors}}">
+              <label class="control-label" for="phone">Phone</label>
+              {{form.phone(class='form-control', type='tel', autocomplete='off', inputmode='tel')}}
+              {{forms.field_errors(form.phone)}}
+            </div>
+          </div>
+          <div class="account-pair">
+            <div class="form-group {{'has-error' if form.birthday.errors}}">
+              <label class="control-label" for="birthday">Birthday</label>
+              {{form.birthday(class='form-control', type='date', max=today.isoformat(), min='%d-01-01' % (today.year - 110))}}
+              {{forms.field_errors(form.birthday)}}
+              <p class="help-block">{{form.birthday.description}}</p>
+            </div>
+          </div>
+          <fieldset class="form-group account-country {{'has-error' if form.country.errors}}">
+            <legend class="control-label">Country of residence</legend>
+            <div class="club-picks country-picks">
+              # for key, native in countries
+                <label class="club-pick country-pick">
+                  <input type="radio" name="country" value="{{key}}" {{'checked' if form.country.data == key}}>
+                  <span><span class="fi fi-{{key}}"></span> {{native}}</span>
+                </label>
+              # endfor
+            </div>
+            {{forms.field_errors(form.country)}}
+            <p class="help-block">{{form.country.description}}</p>
+          </fieldset>
+        </fieldset>
+
+        # set picked = form.clubs.data or []
+        <fieldset class="account-panel account-clubs">
+          <legend>Tags</legend>
+          <label class="account-switch user-edit-founder">
+            {{form.founder()}}
+            <span><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder <small>Only you can set it.</small></span>
+          </label>
+          <fieldset class="form-group">
+            <legend class="control-label">Clubs</legend>
+            <div class="club-picks">
+              # for key, icon, name in clubs
+                <label class="club-pick">
+                  <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}}>
+                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+                </label>
+              # endfor
+            </div>
+            {{forms.field_errors(form.clubs)}}
+            <p class="help-block">{{form.clubs.description}}</p>
+            <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
+              {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
+            </div>
+          </fieldset>
+        </fieldset>
+
+        <fieldset class="account-panel account-access">
+          <legend>Access</legend>
+          <div class="user-edit-switches">
+            <label class="account-switch">
+              {{form.verified()}}
+              <span>Verified <small>The email is theirs.</small></span>
+            </label>
+            <label class="account-switch {{'is-locked' if is_me}}">
+              # if is_me
+                <input type="checkbox" checked disabled>
+              # else
+                {{form.active()}}
+              # endif
+              <span>Active <small>Can sign in.</small></span>
+            </label>
+            <label class="account-switch {{'is-locked' if is_me}}">
+              # if is_me
+                <input type="checkbox" checked disabled>
+              # else
+                {{form.admin()}}
+              # endif
+              <span>Admin <small>{{'You can’t take it off yourself.' if is_me else 'Sees and changes everything.'}}</small></span>
+            </label>
+          </div>
+          # if form.permissions.choices
+            <fieldset class="form-group">
+              <legend class="control-label">Permissions</legend>
+              <div class="club-picks">
+                # for key, value in form.permissions.choices
+                  <label class="club-pick">
+                    <input type="checkbox" name="permissions" value="{{key}}" {{'checked' if form.permissions.data and key in form.permissions.data}}>
+                    <span><span class="bi bi-{{'trophy' if key == 'player' else 'shield-check'}}"></span> {{value}}</span>
+                  </label>
+                # endfor
+              </div>
+              {{forms.field_errors(form.permissions)}}
+              <p class="help-block">player puts them on the ranking. Taking it off keeps their matches and Elo.</p>
+            </fieldset>
+          # endif
+        </fieldset>
+
+        <div class="account-actions">
+          <a class="btn btn-default" href="{{url_for('user_list', order='-modified', active=user_db.active)}}">Cancel</a>
+          <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+            <span class="bi bi-check-lg"></span> {{'Save' if user_db.key else 'Create'}}
+          </button>
+        </div>
+    </form>
+  </div>
+# endblock
+
+# block scripts
+<script>
+(function () {
+  // The chess.com username shows once Chess is picked.
+  var chessPick = document.querySelector('.account-clubs .club-pick input[value="{{chess}}"]');
+  var chessBox = document.getElementById('chess-box');
+  if (chessPick && chessBox) {
+    chessPick.addEventListener('change', function () {
+      chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
+    });
+  }
+  // Live preview: the card follows what you type.
+  document.querySelectorAll('[data-preview-input]').forEach(function (input) {
+    var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');
+    if (!target) return;
+    var original = target.textContent;
+    input.addEventListener('input', function () {
+      target.textContent = input.value.trim() || original;
+    });
+  });
+})();
+</script>
 # endblock
