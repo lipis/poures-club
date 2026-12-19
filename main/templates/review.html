@@ -5,9 +5,9 @@
   # if p
     <a class="yr-player" href="{{url_for('player_profile', username=p.username)}}">
       # if avatar
-        <img class="avatar" src="{{p.avatar_url_size(size)}}" alt="">
+        {% call founder_avatar(p) %}<img class="avatar" src="{{p.avatar_url_size(size)}}" alt="">{% endcall %}
       # endif
-      <span>{{p.nickname or p.name}}</span></a>
+      <span>{{founder_name(p, p.nickname or p.name)}}</span></a>
   # else
     <span class="yr-player">?</span>
   # endif
@@ -172,9 +172,9 @@
               <article class="yr-p{{' me' if mine and mine.player == st.player}}" id="p-{{p.username}}">
                 <header class="yr-p-head">
                   <span class="yr-p-rank">#{{loop.index}}</span>
-                  <a href="{{url_for('player_profile', username=p.username)}}"><img class="avatar" src="{{p.avatar_url_size(112)}}" alt=""></a>
+                  <a href="{{url_for('player_profile', username=p.username)}}">{% call founder_avatar(p) %}<img class="avatar" src="{{p.avatar_url_size(112)}}" alt="">{% endcall %}</a>
                   <div class="yr-p-name">
-                    <a href="{{url_for('player_profile', username=p.username)}}">{{p.nickname or p.name}}</a>
+                    <a href="{{url_for('player_profile', username=p.username)}}">{{founder_name(p, p.nickname or p.name)}}</a>
                     <div class="yr-p-tags">
                       # if mine and mine.player == st.player
                         <span class="yr-tag me">⭐ {{_('Η χρονιά σου')}}</span>

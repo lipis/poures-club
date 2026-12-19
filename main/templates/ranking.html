@@ -43,11 +43,11 @@
               </td>
               <td class="name">
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
-                  <img src="{{player_db.avatar_url_size(80)}}">
+                  {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                   # if player_db.key == current_user.user_db.key
-                    <strong>{{player_db.nickname}}</strong>
+                    <strong>{{founder_name(player_db, player_db.nickname)}}</strong>
                   # else
-                    {{player_db.nickname}}
+                    {{founder_name(player_db, player_db.nickname)}}
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>

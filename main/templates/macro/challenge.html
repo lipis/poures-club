@@ -26,8 +26,8 @@
 
 # macro avatar(user_db)
   <a class="ch-who" href="{{url_for('player_profile', username=user_db.username)}}">
-    <img src="{{user_db.avatar_url_size(64)}}" alt="">
-    <span>{{user_db.nickname or user_db.name}}</span>
+    {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(64)}}" alt="">{% endcall %}
+    <span>{{founder_name(user_db, user_db.nickname or user_db.name)}}</span>
   </a>
 # endmacro
 

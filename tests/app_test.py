@@ -686,6 +686,8 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('/match/', page)
     self.assertIn('/courts/', page)
+    self.assertIn('href="/history/#founders"', page)
+    self.assertLess(page.index('/history/#founders'), page.index('href="/old/"'))  # old site stays last
     self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
@@ -1240,6 +1242,20 @@ class AppTest(unittest.TestCase):
     importlib.import_module('control.admin').tag_founders(['carol@example.com'])
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
+
+  def test_founder_names_get_the_gold_highlight(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    mark = 'class="founder-name"'
+    home = self.client.get('/').get_data(as_text=True)
+    # Once in the ranking and once on the match card, never for Bob.
+    self.assertEqual(home.count(mark), 2)
+    self.assertIn('title="Ιδρυτής των Πουρών, εκεί από το 2002">Alice</span>', home)
+    self.assertNotIn('2002">Bob</span>', home)
+    self.assertEqual(home.count('class="founder-badge"'), 2)
+    self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
 
   def test_founder_page(self):
     dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True)
