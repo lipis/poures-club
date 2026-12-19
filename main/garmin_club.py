@@ -43,6 +43,10 @@ RECORDS = {
   ],
 }
 
+# Metres of the timed records, for their pace or speed.
+LENGTHS = {1: 1000.0, 2: 1609.344, 3: 5000.0, 4: 10000.0, 5: 21097.5, 6: 42195.0, 11: 40000.0}
+SPORT = {type_id: club for club, rows in RECORDS.items() for type_id, _, _, _ in rows}
+
 TYPE_IDS = sorted(type_id for rows in RECORDS.values() for type_id, _, _, _ in rows)
 
 ACTIVITY_URL = 'https://connect.garmin.com/modern/activity/%s'
@@ -95,6 +99,11 @@ def snapshot(raw, today=None):
         # The member marked the activity's event type as Race on Garmin.
         'race': pr.get('eventType') == 'race',
       }
+      # The whole activity the record was set in (bin/garmin_snapshot.py
+      # copies these from its summary): distance, time and average heart rate.
+      for key in ('distance', 'duration', 'hr'):
+        if pr.get(key):
+          records[str(type_id)][key] = round(float(pr[key]), 1)
     people[garmin_id.lower()] = records
   return {'updated': (today or date.today()).isoformat(), 'people': people}
 
@@ -144,6 +153,30 @@ def format_value(value, kind):
 UNITS = {TIME: '', DISTANCE: 'km', CLIMB: 'm'}
 
 
+def format_pace(seconds_per_km):
+  seconds = int(round(seconds_per_km))
+  return '%d:%02d/km' % divmod(seconds, 60)
+
+
+def stats(type_id, record):
+  """A few numbers about the record and the activity it was set in:
+  [(icon, text)]. Pace (running) or speed (cycling) of the record itself
+  when it's a timed distance, else of the whole activity; then the
+  activity's average heart rate."""
+  out = []
+  meters, seconds = LENGTHS.get(type_id), record.get('value')
+  if not meters:
+    meters, seconds = record.get('distance'), record.get('duration')
+  if meters and seconds:
+    if SPORT.get(type_id) == CYCLING:
+      out.append(('speedometer2', '%.1f km/h' % (meters / seconds * 3.6)))
+    else:
+      out.append(('stopwatch', format_pace(seconds / meters * 1000)))
+  if record.get('hr'):
+    out.append(('heart-pulse', '%d' % round(record['hr'])))
+  return out
+
+
 def parse_date(text):
   try:
     return date(*[int(part) for part in (text or '').split('-')])
@@ -173,6 +206,7 @@ def rankings(club, members, data=None):
         'date': parse_date(record.get('date')),
         'name': record.get('name') or '',
         'race': bool(record.get('race')),
+        'stats': stats(type_id, record),
         'url': ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(garmin_id),
       })
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])

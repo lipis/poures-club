@@ -64,6 +64,18 @@ class GarminClubTest(unittest.TestCase):
     # Not pulled yet: waiting, not hidden.
     self.assertEqual(garmin_club.pending(members, data), ['eve'])
 
+  def test_stats(self):
+    record = {'value': 10736.3, 'distance': 42239.7, 'duration': 10736.3, 'hr': 183}
+    self.assertEqual(garmin_club.stats(6, record), [
+      ('stopwatch', '4:14/km'), ('heart-pulse', '183')])
+    # Farthest: the pace of the whole activity.
+    self.assertEqual(garmin_club.stats(7, {'value': 84442, 'distance': 84442, 'duration': 30000})[0], ('stopwatch', '5:55/km'))
+    # Cycling: speed.
+    self.assertEqual(garmin_club.stats(11, {'value': 4720})[0], ('speedometer2', '30.5 km/h'))
+    self.assertEqual(garmin_club.stats(9, {'value': 609}), [])
+    data = garmin_club.snapshot({'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]})
+    self.assertEqual(data['people']['x']['6']['hr'], 183.0)
+
   def test_ids(self):
     self.assertEqual(garmin_club.ids([('B', 1), ('a', 2), ('', 3), ('b', 4)]), ['a', 'b'])
 

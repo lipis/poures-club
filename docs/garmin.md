@@ -18,7 +18,9 @@ ranking per record. The code is `main/garmin_club.py`.
      `meta[name="csrf-token"]`. For each record, fetch
      `/gc-api/activity-service/activity/<activityId>` the same way and copy
      its `eventTypeDTO.typeKey` onto the record as `eventType` (records set
-     in an activity marked Race get a race badge). Save `{id: answer}` as
+     in an activity marked Race get a race badge), and its `summaryDTO`
+     `distance`, `duration` and `averageHR` as `distance`, `duration` and
+     `hr` (shown under each #1 with the pace or speed). Save `{id: answer}` as
      `raw.json`.
      A private profile answers with an error or nothing: leave it out.
   3. `python3 bin/garmin_snapshot.py raw.json`, then open a pull request.

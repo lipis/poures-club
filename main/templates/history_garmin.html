@@ -41,6 +41,13 @@
                 </span>
                 <span class="garmin-value">{{top.shown}}<small>{{top.unit}}</small></span>
               </a>
+              # if top.stats
+                <ul class="garmin-stats">
+                  # for icon, text in top.stats
+                    <li><span class="bi bi-{{icon}}"></span> {{text}}</li>
+                  # endfor
+                </ul>
+              # endif
               # if board.rows | length > 1
                 <ol class="garmin-rows" start="2">
                   # for row in board.rows[1:]
