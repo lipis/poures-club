@@ -1669,6 +1669,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Challenge.query().count(), 0)
 
 
+  def test_admin_sends_a_preview_to_themselves(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.bob)
+    self.assertNotEqual(self.client.post('/admin/emails/send/', data={'key': 'weekly'}).status_code, 302)
+    self.login(self.admin)
+    self.config.CONFIG_DB.feedback_email = ''
+    self.client.post('/admin/emails/send/', data={'key': 'weekly', 'lang': 'en'})
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
+    for key in ('match', 'weekly', 'challenge-open', 'verify', 'birthdays'):
+      response = self.client.post('/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'})
+      self.assertEqual(response.status_code, 302)
+      self.assertIn('#mail-%s' % key, response.headers['Location'])
+    self.run_tasks()
+    messages = self.sent_mail()
+    self.assertEqual(len(messages), 5)
+    self.assertTrue(all('admin@example.com' in m.to for m in messages))
+    self.assertIn('logged your match', messages[0].subject)
+    self.assertEqual(self.client.post('/admin/emails/send/', data={'key': 'nope'}).status_code, 404)
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

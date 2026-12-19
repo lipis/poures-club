@@ -224,7 +224,40 @@ def admin_emails():
     lang=lang,
     device=device,
     sender=task.mail_sender(),
+    form=flask_wtf.FlaskForm(),
+    me_db=auth.current_user_db(),
   )
+
+
+@app.route('/admin/emails/send/', methods=['POST'])
+@auth.admin_required
+def admin_emails_send():
+  """Send one previewed email to the signed-in admin, exactly as rendered."""
+  import i18n
+  import mail_preview
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  form = flask.request.form
+  lang = form.get('lang') if form.get('lang') in i18n.LANGUAGES else 'el'
+  device = 'phone' if form.get('device') == 'phone' else 'desktop'
+  key = form.get('key', '')
+  back = flask.url_for('admin_emails', lang=lang, device=device, _anchor='mail-%s' % key)
+  me_db = auth.current_user_db()
+  if not config.CONFIG_DB.feedback_email:
+    flask.flash('Emails are off: set the feedback email in Admin > Config first.', category='danger')
+    return flask.redirect(back)
+  if not me_db.email:
+    flask.flash('Your account has no email.', category='danger')
+    return flask.redirect(back)
+  preview = next((p for p in mail_preview.previews(me_db, lang) if p['key'] == key), None)
+  if not preview:
+    flask.abort(404)
+  kwargs = {'html': preview['html']} if preview['html'] else {}
+  task.send_mail_notification(
+    preview['subject'], preview['text'], '%s <%s>' % (me_db.name, me_db.email),
+    brand_prefix=False, **kwargs)
+  flask.flash('Sent "%s" to %s. Check spam too.' % (preview['title'], me_db.email), category='success')
+  return flask.redirect(back)
 
 
 @app.route('/admin/mail/test/', methods=['POST'])
