@@ -1108,6 +1108,29 @@ class AppTest(unittest.TestCase):
     dan.put()
     self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
 
+  def test_non_tennis_member_page_hides_tennis(self):
+    erin = self.model.User(name='Erin', nickname='Erin', username='erin', email='erin@example.com',
+                           active=True, verified=True, clubs=['chess', 'poker'], elo=1500.0)
+    erin.put()
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('player-tags', page)
+    self.assertNotIn('player-stat-grid', page)
+    self.assertNotIn('class="club-tour"', page)
+    self.assertNotIn('badges-card', page)
+    self.assertNotIn('recent-chart', page)
+    self.assertIn('μέλος των Πουρών', page)
+    # Their own page still has the club tour, without "no matches yet".
+    self.login(erin)
+    page = self.client.get('/erin/').get_data(as_text=True)
+    self.assertIn('class="club-tour"', page)
+    self.assertNotIn('Δεν έχεις αγώνες ακόμα', page)
+    # Ticking Tennis brings the tennis bits back.
+    erin.clubs = ['tennis', 'chess']
+    erin.put()
+    self.assertIn('player-stat-grid', self.client.get('/erin/').get_data(as_text=True))
+    # Players always count as tennis.
+    self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
+
   def test_unverified_founder_email_is_not_enough(self):
     # Bob types a founder's email on his profile: it isn't verified, so no tag.
     self.bob.email = 'carol.founder@example.com'

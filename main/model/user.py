@@ -83,6 +83,11 @@ class User(model.Base):
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
 
+  @property
+  def plays_tennis(self):
+    """Ticked the Tennis club, is on the ranking, or has played a set."""
+    return clubs.TENNIS in self.club_tags_keys() or bool(self.sets_won or self.sets_lost)
+
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:
