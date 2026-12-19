@@ -296,6 +296,41 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.elos()['alice'], 1515.0)
     self.assertEqual(self.model.Day.query().count(), 1)
 
+  def test_admin_splits_long_matches_and_keeps_the_elo(self):
+    yesterday = date.today() - timedelta(days=1)
+    self.submit(self.admin, self.alice, self.bob, 5, 3, day=yesterday)
+    self.submit(self.admin, self.bob, self.carol, 4, 0, day=yesterday)
+    self.submit(self.admin, self.alice, self.carol, 2, 1)
+    before = self.elos()
+    self.login(self.admin)
+    page = self.client.get('/admin/match/split/')
+    self.assertEqual(page.status_code, 200)
+    self.assertIn(b'3-2 + 2-1', page.data)
+    self.assertIn(b'2 to split', self.client.get('/admin/').data)
+
+    # One with a chosen split, then the rest in one go.
+    long_db = self.model.Match.query(self.model.Match.player1_key == self.alice.key, self.model.Match.date == yesterday).get()
+    bad = self.client.post('/admin/match/%d/split/' % long_db.key.id(), data={'split': '3-3 + 2-0'})
+    self.assertEqual(bad.status_code, 302)
+    self.assertEqual(self.model.Match.query().count(), 3)
+    self.client.post('/admin/match/%d/split/' % long_db.key.id(), data={'split': '3-1 + 2-2'})
+    self.run_tasks()
+    self.client.post('/admin/match/split/all/')
+    self.run_tasks()
+
+    scores = sorted((m.date, m.player1_key.get().username, m.player1_sets, m.player2_sets) for m in self.model.Match.query())
+    self.assertEqual(scores, sorted([
+      (yesterday, 'alice', 3, 1), (yesterday, 'alice', 2, 2),
+      (yesterday, 'bob', 3, 0), (yesterday, 'bob', 1, 0),
+      (date.today(), 'alice', 2, 1),
+    ]))
+    for match_db in self.model.Match.query():
+      self.assertNotEqual(match_db.elo1, 0)
+    after = self.elos()
+    for name in before:
+      self.assertAlmostEqual(after[name], before[name], places=6)
+    self.assertIn(b'Nothing to split', self.client.get('/admin/match/split/').data)
+
   def test_records_page(self):
     self.assertEqual(self.client.get('/records/').status_code, 200)  # no matches yet
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=3))

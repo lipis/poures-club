@@ -13,6 +13,7 @@ import club_mail
 import config
 import i18n
 import match_cache
+import match_split
 import model
 import task
 import util
@@ -208,3 +209,89 @@ def admin_match_delete(match_id):
   task.task_calculate_day(match_db.date)
   flask.flash('Match deleted.', category='success')
   return flask.redirect(flask.url_for('admin_match_list'))
+
+
+###############################################################################
+# Admin Split: old matches longer than best of five
+###############################################################################
+def too_long_dbs():
+  """Matches with more sets than one best of five, newest first."""
+  return [m for m in reversed(match_cache.matches()) if match_split.too_long(m.player1_sets, m.player2_sets)]
+
+
+def split_match(match_db, split):
+  """Turn match_db into len(split) matches on the same day. The match itself
+  keeps the first score (and its comments); the rest are new matches with
+  the same players, surface and logger. Returns the new matches, or None if
+  the split doesn't add up or a part isn't a best of five."""
+  sets1, sets2 = match_db.player1_sets or 0, match_db.player2_sets or 0
+  if not split or len(split) < 2 or split not in [list(s) for s in match_split.options(sets1, sets2)]:
+    return None
+  new_dbs = [model.Match(
+    user_key=match_db.user_key,
+    date=match_db.date,
+    player1_key=match_db.player1_key,
+    player2_key=match_db.player2_key,
+    surface=match_db.surface,
+    player1_sets=a,
+    player2_sets=b,
+  ) for a, b in split[1:]]
+  match_db.player1_sets, match_db.player2_sets = split[0]
+  ndb.put_multi([match_db] + new_dbs)
+  return new_dbs
+
+
+@app.route('/admin/match/split/')
+@auth.admin_required
+def admin_match_split():
+  match_dbs = too_long_dbs()
+  users = dict((db.key, db) for db in ndb.get_multi(list({k for m in match_dbs for k in (m.player1_key, m.player2_key)})) if db)
+  rows = [dict(
+    match_db=m,
+    player1=users.get(m.player1_key),
+    player2=users.get(m.player2_key),
+    options=match_split.options(m.player1_sets, m.player2_sets),
+  ) for m in match_dbs]
+  return flask.render_template(
+    'match/admin_match_split.html',
+    html_class='admin-match-split',
+    title='Split long matches',
+    rows=rows,
+    label=match_split.label,
+  )
+
+
+@app.route('/admin/match/<int:match_id>/split/', methods=['POST'])
+@auth.admin_required
+def admin_match_split_one(match_id):
+  match_db = model.Match.get_by_id(match_id)
+  if not match_db:
+    flask.abort(404)
+  split = match_split.parse(flask.request.form.get('split'))
+  if split_match(match_db, split) is None:
+    flask.flash('That split doesn\'t fit: pick one of the options.', category='danger')
+    return flask.redirect(flask.url_for('admin_match_split'))
+  task.task_calculate_day(match_db.date)
+  flask.flash('Split %s into %s on %s.' % (
+    '%d-%d' % (sum(a for a, _ in split), sum(b for _, b in split)),
+    match_split.label(split), match_db.date), category='success')
+  return flask.redirect(flask.url_for('admin_match_split'))
+
+
+@app.route('/admin/match/split/all/', methods=['POST'])
+@auth.admin_required
+def admin_match_split_all():
+  """Split every too long match with the suggested split, in one go."""
+  count = 0
+  dates = []
+  for cached_db in too_long_dbs():
+    match_db = cached_db.key.get()  # fresh copy, not the cached one
+    if not match_db or not match_split.too_long(match_db.player1_sets, match_db.player2_sets):
+      continue
+    if split_match(match_db, match_split.suggest(match_db.player1_sets, match_db.player2_sets)) is not None:
+      count += 1
+      dates.append(match_db.date)
+  if dates:
+    task.task_calculate_day(min(dates))
+  flask.flash('Split %d %s.' % (count, 'match' if count == 1 else 'matches'), category='success')
+  return flask.redirect(flask.url_for('admin_match_split'))

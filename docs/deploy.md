@@ -1,0 +1,80 @@
+# Deploy
+
+## Automatic
+
+- `.github/workflows/test.yml` builds the assets and runs the tests on every
+  pull request and on `main`. Its `test` check must pass to merge.
+- `.github/workflows/deploy.yml` deploys `main/` (with `app.yaml`,
+  `cron.yaml` and `index.yaml`) to App Engine project `poures-tour` and
+  promotes it on every push to `main`.
+- You can also run Deploy from **Actions > Deploy > Run workflow** for any
+  branch. That version gets no traffic unless you tick **promote**.
+
+`main` is protected by a ruleset: no force pushes or deletion, changes only
+through pull requests, and the `test` check must pass.
+
+## By hand
+
+    gulp deploy --project=poures-tour
+
+This builds the minified assets and runs `gcloud app deploy main/*.yaml`.
+
+## One-time Google Cloud setup
+
+Already done for `poures-tour`. Kept here in case it has to be redone.
+Deploys are keyless, through Workload Identity Federation.
+
+    PROJECT_ID=poures-tour
+    REPO=lipis/poures-club
+    SA=github-deploy@$PROJECT_ID.iam.gserviceaccount.com
+
+    gcloud services enable iamcredentials.googleapis.com cloudbuild.googleapis.com \
+      artifactregistry.googleapis.com appengine.googleapis.com --project=$PROJECT_ID
+
+    gcloud iam service-accounts create github-deploy --project=$PROJECT_ID
+
+    for ROLE in appengine.appAdmin storage.admin cloudbuild.builds.editor \
+        artifactregistry.reader cloudscheduler.admin datastore.indexAdmin \
+        serviceusage.serviceUsageConsumer; do
+      gcloud projects add-iam-policy-binding $PROJECT_ID \
+        --member=serviceAccount:$SA --role=roles/$ROLE --condition=None
+    done
+    gcloud iam service-accounts add-iam-policy-binding \
+      $PROJECT_ID@appspot.gserviceaccount.com --project=$PROJECT_ID \
+      --member=serviceAccount:$SA --role=roles/iam.serviceAccountUser
+
+    gcloud iam workload-identity-pools create github \
+      --project=$PROJECT_ID --location=global --display-name="GitHub Actions"
+    gcloud iam workload-identity-pools providers create-oidc poures-club \
+      --project=$PROJECT_ID --location=global --workload-identity-pool=github \
+      --issuer-uri=https://token.actions.githubusercontent.com \
+      --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+      --attribute-condition="assertion.repository == '$REPO'"
+
+    POOL=$(gcloud iam workload-identity-pools describe github \
+      --project=$PROJECT_ID --location=global --format="value(name)")
+    gcloud iam service-accounts add-iam-policy-binding $SA --project=$PROJECT_ID \
+      --role=roles/iam.workloadIdentityUser \
+      --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$REPO"
+
+    gcloud iam workload-identity-pools providers describe poures-club \
+      --project=$PROJECT_ID --location=global --workload-identity-pool=github \
+      --format="value(name)"
+
+Then in GitHub, Settings > Secrets and variables > Actions > Variables, add
+`GCP_WORKLOAD_IDENTITY_PROVIDER` (the last command's output) and
+`GCP_SERVICE_ACCOUNT` (`github-deploy@poures-tour.iam.gserviceaccount.com`).
+The job runs in the `production` environment.
+
+## Admin actions after a deploy
+
+Admin > Actions has one-off jobs, such as the Elo recalibration. Their
+status is stored in the app Config and shown on the Admin pages.
+
+## JSON exports (admins only)
+
+- https://poures.club/api/v1/admin/match/?limit=-1
+- https://poures.club/api/v1/admin/user/?limit=-1
+
+Exports contain players' emails and phone numbers. Save them under `data/`,
+which is git-ignored, and never commit them.
