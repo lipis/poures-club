@@ -295,6 +295,7 @@
     </section>
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
+      {{admin_link('Clubs', 'grid-3x3-gap', url_for('admin_club_list'), 'Start a new club')}}
       {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
       {{admin_link('Announcements', 'megaphone', url_for('admin_announcement_list'), '%d live' % announcement_dbs|count if announcement_dbs else 'Banners on top of the site')}}
       {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, club')}}
