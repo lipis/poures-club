@@ -50,7 +50,7 @@
     # if my_challenge_dbs
       <section class="ch-card ch-home">
         <div class="ch-card-head">
-          <h2>{{_('Οι προκλήσεις σου')}}</h2>
+          <h2>{{ch.mine_title(my_challenge_dbs, me_db)}}</h2>
           <a href="{{url_for('challenge_list')}}">{{_('Όλες')}} <span class="bi bi-chevron-right"></span></a>
         </div>
         <ul class="ch-list">

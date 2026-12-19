@@ -1996,6 +1996,21 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.assertEqual(self.challenges(), [])
 
+  def test_homepage_challenges_title_follows_who_challenged(self):
+    self.challenge(self.alice, self.bob)
+    self.login(self.bob)
+    self.assertIn('Σε προκάλεσαν', self.client.get('/').get_data(as_text=True))
+    self.login(self.alice)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Προκάλεσες', home)
+    self.assertNotIn('Σε προκάλεσαν', home)
+    # Sent one and got one: the plain title.
+    self.challenge(self.carol, self.alice)
+    self.login(self.alice)
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Οι προκλήσεις σου', home)
+    self.assertNotIn('Σε προκάλεσαν', home)
+
   def test_admin_deletes_a_challenge_silently(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.challenge(self.alice, self.bob)
