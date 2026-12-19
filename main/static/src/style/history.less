@@ -675,6 +675,10 @@
       }
     }
   }
+  // chess.com's default "Green" board (Lipis asked: it should remind us of
+  // the game there). The one exception to Open Color on the site.
+  @chesscom-light: #eeeed2;
+  @chesscom-dark: #769656;
   .chess-board {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -686,10 +690,10 @@
       align-items: center;
       justify-content: center;
       &.light {
-        background: @oc-gray-1;
+        background: @chesscom-light;
       }
       &.dark {
-        background: @oc-teal-2;
+        background: @chesscom-dark;
       }
     }
     .pc {
