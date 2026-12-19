@@ -311,14 +311,10 @@ def url_for_signin(service_name, next_url):
 
 def urls_for_oauth(next_url):
   return {
-    'bitbucket_signin_url': url_for_signin('bitbucket', next_url),
     'facebook_signin_url': url_for_signin('facebook', next_url),
     'github_signin_url': url_for_signin('github', next_url),
     'google_signin_url': url_for_signin('google', next_url),
     'gae_signin_url': url_for_signin('gae', next_url),
-    'linkedin_signin_url': url_for_signin('linkedin', next_url),
-    'microsoft_signin_url': url_for_signin('microsoft', next_url),
-    'twitter_signin_url': url_for_signin('twitter', next_url),
   }
 
 
@@ -384,8 +380,6 @@ def signin_oauth(oauth_app, scheme=None):
     redirect_uri = flask.url_for(
       '%s_authorized' % oauth_app.name, _external=True, _scheme=scheme
     )
-    if oauth_app.name == 'microsoft':
-      redirect_uri = redirect_uri.replace('127.0.0.1', 'localhost')
     return oauth_app.authorize_redirect(redirect_uri)
   except OAuthError:
     flask.flash(

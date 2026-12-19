@@ -1,0 +1,920 @@
+// Admin lists and edit pages: one look for Members, Matches, Courts, Days,
+// Elo and the rest (cards like the profile page, chips like the filters).
+
+// Lists ---------------------------------------------------------------------
+.ul-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  h1 {
+    margin: 0;
+  }
+  .ul-new {
+    height: 40px;
+    border-radius: @ui-radius-sm;
+    font-weight: 600;
+  }
+}
+
+.ul-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ul-search {
+  position: relative;
+  .bi {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: @oc-gray-5;
+  }
+  .form-control {
+    height: 44px;
+    padding-left: 40px;
+    border-color: @ui-border;
+    border-radius: @ui-radius-sm;
+    background: @oc-white;
+    font-size: 16px; // no zoom on iPhone
+  }
+}
+.ul-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.ul-sort-label {
+  flex: none;
+  margin-right: 2px;
+  color: @oc-gray-6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ul-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid @ui-border;
+  border-radius: @ui-radius-sm;
+  background: @ui-card;
+  color: @oc-gray-7;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  &:hover,
+  &:focus {
+    border-color: @ui-border-strong;
+    color: @oc-gray-9;
+    text-decoration: none;
+  }
+  &.is-on {
+    border-color: @oc-teal-6;
+    background: @oc-teal-0;
+    color: @oc-teal-9;
+  }
+}
+.ul-sort .ul-chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.ul-list-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 6px;
+  color: @oc-gray-6;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ul-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: @oc-teal-7;
+  }
+}
+
+.ul-list {
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+}
+.ul-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+  border-top: 1px solid @oc-gray-2;
+  transition: background .15s;
+  &:first-child {
+    border-top: 0;
+  }
+  &[hidden] {
+    display: none;
+  }
+  &:hover {
+    background: @oc-gray-0;
+  }
+  &.warning {
+    background: @oc-teal-0;
+  }
+  &.is-inactive .ul-link {
+    opacity: .6;
+  }
+}
+.ul-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px 12px 0;
+  color: inherit;
+  &:hover,
+  &:focus {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+.ul-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: @oc-gray-2;
+  object-fit: cover;
+}
+.ul-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.ul-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  b {
+    color: @oc-gray-9;
+    font-size: 16px;
+  }
+}
+.ul-sub {
+  color: @oc-gray-7;
+  font-size: 13px;
+}
+.ul-email {
+  color: @oc-gray-6;
+  font-size: 13px;
+  .ok {
+    color: @oc-teal-7;
+  }
+  .warn {
+    color: @oc-yellow-8;
+  }
+}
+.ul-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: @oc-gray-1;
+  color: @oc-gray-7;
+  font-size: 11px;
+  font-weight: 700;
+  .club-svg {
+    width: 14px;
+    height: 14px;
+  }
+  &.you {
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+  }
+  &.founder {
+    background: @oc-yellow-0;
+    color: @oc-yellow-9;
+  }
+  &.named {
+    background: @oc-orange-0;
+    color: @oc-orange-9;
+  }
+  &.admin {
+    background: @oc-blue-0;
+    color: @oc-blue-8;
+  }
+  &.off {
+    background: @oc-red-0;
+    color: @oc-red-8;
+  }
+}
+.ul-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: @oc-gray-6;
+  font-size: 12px;
+  text-align: right;
+}
+.ul-elo {
+  color: @oc-gray-6;
+  b {
+    color: @oc-gray-9;
+    font-size: 16px;
+  }
+}
+.ul-auths {
+  color: @oc-gray-5;
+}
+.ul-go {
+  flex: none;
+  color: @oc-gray-4;
+}
+
+.ul-empty,
+.ul-none {
+  padding: 32px 16px;
+  border: 1px dashed @oc-gray-4;
+  border-radius: 14px;
+  color: @oc-gray-6;
+  text-align: center;
+  > .bi {
+    font-size: 28px;
+  }
+  p {
+    margin: 8px 0 12px;
+  }
+}
+
+// Shows once a member is ticked (site/user.js).
+.ul-bulk {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: @oc-gray-9;
+  color: @oc-white;
+  box-shadow: 0 10px 30px fade(@oc-gray-9, 25%);
+  &.hidden {
+    display: none;
+  }
+  .ul-bulk-count {
+    flex: 1;
+  }
+  .btn {
+    height: 38px;
+    border-radius: @ui-radius-sm;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: @screen-xs-max) {
+  .ul-row {
+    padding-left: 12px;
+    gap: 10px;
+  }
+  .ul-link {
+    gap: 10px;
+    padding: 10px 10px 10px 0;
+  }
+  .ul-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  .ul-auths,
+  .ul-seen,
+  .ul-go {
+    display: none;
+  }
+  .ul-header .ul-new {
+    height: 36px;
+    padding: 6px 12px;
+  }
+  .ul-bulk {
+    bottom: 76px; // above the tab bar
+  }
+}
+
+.admin-page-header {
+  .ul-header {
+    margin: 0;
+  }
+  > .text-muted,
+  > .admin-toolbar {
+    margin-top: 12px;
+  }
+}
+
+// Bits of a list row other lists need.
+.ul-row .ul-lead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 52px;
+  border-radius: 12px;
+  background: @oc-gray-0;
+  color: @oc-gray-9;
+  line-height: 1.1;
+  b {
+    font-size: 18px;
+  }
+  small {
+    color: @oc-gray-6;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  &.hard {
+    background: fade(@oc-blue-5, 12%);
+  }
+  &.clay {
+    background: fade(@oc-orange-5, 14%);
+  }
+  &.grass {
+    background: fade(@oc-green-5, 14%);
+  }
+}
+.ul-row .ul-faces {
+  display: flex;
+  flex: none;
+  img {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: @oc-gray-2;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px @oc-white;
+    & + img {
+      margin-left: -8px;
+    }
+  }
+}
+.ul-num {
+  color: @oc-gray-9;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ul-diff {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  &.up {
+    color: @ui-win;
+  }
+  &.down {
+    color: @ui-loss;
+  }
+}
+.ul-badge {
+  &.named {
+    background: @oc-orange-0;
+    color: @oc-orange-9;
+  }
+  &.prospect {
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+  }
+  &.owner {
+    background: @oc-violet-0;
+    color: @oc-violet-8;
+  }
+  &.hard {
+    background: @oc-blue-0;
+    color: @oc-blue-8;
+  }
+  &.clay {
+    background: @oc-orange-0;
+    color: @oc-orange-8;
+  }
+  &.grass {
+    background: @oc-green-0;
+    color: @oc-green-8;
+  }
+  &.warn {
+    background: @oc-yellow-0;
+    color: @oc-yellow-9;
+  }
+}
+
+// Plain tables that stay tables (merge, split): the same card frame.
+.admin-table-card {
+  overflow: hidden;
+  margin-bottom: 16px;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+  .table {
+    margin: 0;
+    border: 0;
+    > thead > tr > th {
+      padding: 10px 14px;
+      border: 0;
+      border-bottom: 1px solid @oc-gray-2;
+      background: @oc-gray-0;
+      color: @oc-gray-6;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    > tbody > tr > td {
+      padding: 12px 14px;
+      border: 0;
+      border-top: 1px solid @oc-gray-2;
+      vertical-align: middle;
+    }
+    > tbody > tr:first-child > td {
+      border-top: 0;
+    }
+  }
+}
+
+// Edit pages ----------------------------------------------------------------
+
+.admin-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+  .account-panel > legend + * {
+    clear: both;
+  }
+  .account-panel fieldset legend {
+    float: none;
+    margin-bottom: 8px;
+    color: @oc-gray-8;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  textarea.form-control {
+    height: auto;
+    min-height: 96px;
+    border-radius: 10px;
+  }
+  .account-actions {
+    gap: 8px;
+    .btn-default {
+      min-width: 100px;
+    }
+  }
+}
+
+// Three or four short fields in a row (sets, surfaces, Elo).
+.admin-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, ~"minmax(min(140px, 100%), 1fr)");
+  gap: 0 16px;
+}
+
+// Pick-one or pick-many chips, the same as the profile's club chips.
+.admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  label {
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  input + span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1px solid @ui-border;
+    border-radius: @ui-radius-sm;
+    background: @ui-card;
+    color: @oc-gray-7;
+  }
+  input:checked + span {
+    border-color: @oc-teal-6;
+    background: @oc-teal-0;
+    color: @oc-teal-9;
+  }
+  input:focus-visible + span {
+    outline: 2px solid @oc-blue-5;
+    outline-offset: 2px;
+  }
+  .chip-hard input:checked + span {
+    border-color: @oc-blue-5;
+    background: @oc-blue-0;
+    color: @oc-blue-8;
+  }
+  .chip-clay input:checked + span {
+    border-color: @oc-orange-5;
+    background: @oc-orange-0;
+    color: @oc-orange-8;
+  }
+  .chip-grass input:checked + span {
+    border-color: @oc-green-6;
+    background: @oc-green-0;
+    color: @oc-green-8;
+  }
+}
+
+// Delete lives apart, at the bottom, in red.
+.admin-danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border: 1px solid @oc-red-2;
+  border-radius: 14px;
+  background: @oc-red-0;
+  form {
+    margin: 0;
+  }
+  strong {
+    display: block;
+    color: @oc-red-9;
+  }
+  span {
+    color: @oc-gray-7;
+    font-size: 13px;
+  }
+  .btn {
+    border-radius: @ui-radius-sm;
+    font-weight: 600;
+  }
+}
+
+// Collapsible groups (sign-in keys, config): soft cards, no Bootstrap panel.
+.admin-edit,
+.admin-config-form {
+  .panel-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 16px;
+    .panel + .panel {
+      margin-top: 0;
+    }
+  }
+  .panel {
+    overflow: hidden;
+    border: 1px solid @ui-border;
+    border-radius: @ui-radius-sm;
+    box-shadow: none;
+  }
+  .panel-heading {
+    padding: 0;
+    border: 0;
+    background: @oc-white;
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      a {
+        display: block;
+        padding: 12px 14px;
+        color: @oc-gray-8;
+        &:hover,
+        &:focus {
+          background: @oc-gray-0;
+          text-decoration: none;
+        }
+      }
+      .bi-check-lg {
+        margin: -30px 14px 0 0;
+        color: @oc-teal-7;
+      }
+    }
+  }
+  .panel-body {
+    border-top: 1px solid @oc-gray-2 !important;
+  }
+}
+
+// Matches: names with the score between them, the winner in bold.
+.ul-title {
+  .ul-score {
+    padding: 0 2px;
+    color: @oc-gray-6;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-winner {
+    color: @oc-gray-9;
+    font-weight: 700;
+  }
+}
+.admin-matches .ul-title {
+  font-size: 16px;
+  color: @oc-gray-7;
+}
+.ul-sub .by-other {
+  color: @oc-orange-8;
+}
+
+// Match edit: player and sets side by side, twice.
+.admin-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 0 16px;
+}
+
+// Merge members: tap the one to keep.
+.user-merge-list {
+  .ul-link {
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: @oc-teal-7;
+    }
+  }
+  .ul-badge.keep,
+  .ul-badge.drop {
+    display: none;
+  }
+  .user-row.success {
+    background: @oc-teal-0;
+    .ul-badge.keep {
+      display: inline-flex;
+      background: @oc-teal-1;
+      color: @oc-teal-9;
+    }
+  }
+  .user-row.danger {
+    .ul-badge.drop {
+      display: inline-flex;
+    }
+    .ul-link {
+      opacity: .7;
+    }
+  }
+  .user-edit-auths {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.admin-edit .user-edit-auths {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  .bi {
+    color: @oc-teal-7;
+  }
+}
+
+// Admin bar: under the site header on every /admin/ page (admin/bit/admin_nav.html).
+.admin-nav {
+  border-bottom: 1px solid @oc-gray-3;
+  background: @oc-white;
+  .admin-nav-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 0;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: @oc-gray-7;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    .bi {
+      color: @oc-gray-5;
+    }
+    &:hover,
+    &:focus {
+      background: @oc-gray-0;
+      color: @oc-gray-9;
+      text-decoration: none;
+    }
+    &.is-on {
+      background: @oc-teal-0;
+      color: @oc-teal-9;
+      .bi {
+        color: @oc-teal-7;
+      }
+    }
+  }
+  .admin-nav-home {
+    margin-right: 4px;
+    background: @oc-gray-9;
+    color: @oc-white;
+    .bi {
+      color: @oc-lime-4;
+    }
+    &:hover,
+    &:focus,
+    &.is-on {
+      background: @oc-teal-9;
+      color: @oc-white;
+      .bi {
+        color: @oc-lime-4;
+      }
+    }
+  }
+  .admin-nav-group {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding-left: 10px;
+    border-left: 1px solid @oc-gray-2;
+  }
+  .admin-nav-label {
+    margin-right: 4px;
+    color: @oc-gray-5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  @media (max-width: @screen-xs-max) {
+    .admin-nav-label {
+      display: none;
+    }
+  }
+}
+
+// Dashboard: the same sections as the bar, grouped in cards.
+.admin-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+  @media (max-width: @screen-sm-max) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.admin-group {
+  overflow: hidden;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+  h3 {
+    margin: 0;
+    padding: 12px 14px 8px;
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .admin-link {
+    margin: 0;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid @oc-gray-2;
+    border-radius: 0;
+    box-shadow: none;
+    &:hover,
+    &:focus {
+      background: @oc-gray-0;
+    }
+    .icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: @oc-teal-0;
+      color: @oc-teal-7;
+      font-size: 15px;
+    }
+  }
+}
+
+// Dashboard: recent changes across members, matches, courts, challenges, config.
+.admin-recent {
+  padding-bottom: 0;
+  > header {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ul-chips {
+    gap: 4px;
+  }
+  .ul-chip {
+    min-height: 28px;
+    padding: 2px 9px;
+    font-size: 12px;
+  }
+  .ul-list {
+    margin: 0 -18px;
+    border: 0;
+    border-top: 1px solid @oc-gray-2;
+    border-radius: 0 0 14px 14px;
+    box-shadow: none;
+  }
+  .ul-lead {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    b {
+      font-size: 15px;
+    }
+    small {
+      font-size: 10px;
+    }
+    > .bi {
+      color: @oc-teal-7;
+      font-size: 18px;
+    }
+  }
+  .ul-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+  .ul-title {
+    font-size: 15px;
+  }
+  .ul-none {
+    margin: 12px 0 16px;
+  }
+}
+// New things get a soft lime tone, changes stay plain.
+.admin-recent {
+  .ul-row.is-created {
+    background: fade(@oc-lime-0, 70%);
+    &:hover {
+      background: @oc-lime-0;
+    }
+  }
+  .ul-badge.created {
+    background: @oc-lime-1;
+    color: @oc-lime-9;
+  }
+  .ul-badge.updated {
+    background: @oc-blue-0;
+    color: @oc-blue-8;
+  }
+}

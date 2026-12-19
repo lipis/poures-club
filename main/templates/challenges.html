@@ -33,9 +33,9 @@
           # for player_db, count, last in opponents
             <li>
               <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
-                <img src="{{player_db.avatar_url_size(64)}}" alt="">
+                {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(64)}}" alt="">{% endcall %}
                 <span>
-                  <strong>{{player_db.nickname or player_db.name}}</strong>
+                  <strong>{{founder_name(player_db, player_db.nickname or player_db.name)}}</strong>
                   {{ch.played_hint(count, last)}}
                 </span>
               </a>

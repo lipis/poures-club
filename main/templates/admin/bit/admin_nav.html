@@ -1,0 +1,43 @@
+## Admin sections, in groups. Shown under the site header on every /admin/ page.
+## (label, icon, endpoint, url args, endpoints that light it up)
+# set admin_groups = [
+    ('People', [
+      ('Members', 'people', 'user_list', {'order': '-modified'}, ['user_list', 'user_update', 'user_merge']),
+    ]),
+    ('Tennis', [
+      ('Matches', 'trophy', 'admin_match_list', {}, ['admin_match_list', 'admin_match_update']),
+      ('Courts', 'geo-alt', 'admin_court_list', {}, ['admin_court_list', 'admin_court_update']),
+      ('Days', 'calendar3', 'admin_day_list', {}, ['admin_day_list', 'admin_day_update']),
+      ('Elo', 'graph-up', 'admin_elo_list', {}, ['admin_elo_list', 'admin_elo_update']),
+    ]),
+    ('Club', [
+      ('Emails', 'envelope-paper', 'admin_emails', {}, ['admin_emails']),
+    ]),
+    ('Setup', [
+      ('Config', 'sliders', 'admin_config', {}, ['admin_config']),
+      ('Sign-in', 'key', 'admin_auth', {}, ['admin_auth']),
+    ]),
+    ('Tools', [
+      ('Elo check', 'heart-pulse', 'admin_check', {}, ['admin_check']),
+      ('Split', 'scissors', 'admin_match_split', {}, ['admin_match_split']),
+    ]),
+  ]
+<nav class="admin-nav" aria-label="Admin">
+  <div class="container">
+    <div class="admin-nav-scroll">
+      <a class="admin-nav-home {{'is-on' if request.endpoint == 'admin'}}" href="{{url_for('admin')}}">
+        <span class="bi bi-shield-lock-fill"></span> Admin
+      </a>
+      # for group, items in admin_groups
+        <span class="admin-nav-group">
+          <span class="admin-nav-label">{{group}}</span>
+          # for label, icon, endpoint, args, lit in items
+            <a class="admin-nav-item {{'is-on' if request.endpoint in lit}}" href="{{url_for(endpoint, **args)}}" {{'aria-current="page"'|safe if request.endpoint in lit}}>
+              <span class="bi bi-{{icon}}"></span> {{label}}
+            </a>
+          # endfor
+        </span>
+      # endfor
+    </div>
+  </div>
+</nav>

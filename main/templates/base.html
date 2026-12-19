@@ -24,6 +24,9 @@
     # include 'bit/header.html'
     # include 'bit/announcement.html'
     # include 'bit/verify_nudge.html'
+    # if current_user.admin and request.path.startswith('/admin/')
+      # include 'admin/bit/admin_nav.html'
+    # endif
     # block header
     # endblock
     <div class="{% block container_class %}container{% endblock %}">

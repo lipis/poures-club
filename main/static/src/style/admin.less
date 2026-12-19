@@ -308,7 +308,7 @@
 
 .admin-cloud-link {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: @ui-radius-sm;
   border: 1px solid @ui-border;
   background: @ui-card;
   color: @oc-gray-7;
@@ -580,8 +580,15 @@
   margin: 0 0 36px;
   scroll-margin-top: 80px;
   .mail-preview-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
     margin: 0 0 10px;
     text-align: left;
+    form {
+      flex: 0 0 auto;
+    }
     h2 {
       margin: 0 0 2px;
       font-size: 18px;
@@ -731,4 +738,37 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
+}
+
+// Admin > Sign-in: a ready prompt to hand the setup to an AI agent.
+.agent-prompt {
+  margin-top: 12px;
+  padding: 10px 12px 12px;
+  border: 1px solid @oc-violet-2;
+  border-radius: @ui-radius-sm;
+  background: @oc-violet-0;
+  .agent-prompt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: @oc-violet-9;
+    font-size: 13px;
+    font-weight: 700;
+    .btn {
+      border-radius: 8px;
+      font-weight: 600;
+    }
+  }
+  textarea.form-control {
+    height: auto;
+    border-color: @oc-violet-2;
+    background: @oc-white;
+    color: @oc-gray-8;
+    font-size: 13px;
+    line-height: 1.45;
+    resize: vertical;
+  }
 }

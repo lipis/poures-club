@@ -1,33 +1,45 @@
 # extends 'admin/admin_base.html'
 # import 'macro/forms.html' as forms
-# import 'macro/utils.html' as utils
-
 
 # block admin_content
-  <div class="row">
-    <div class="col-sm-6">
-      <form method="POST" action="." novalidate>
-        {{form.csrf_token}}
-        {{forms.date_field(form.date, autofocus=True)}}
-        {{forms.select_field(form.player1_key)}}
-        {{forms.select_field(form.player2_key)}}
-        {{forms.text_field(form.surface, autofocus=True)}}
-        {{forms.number_field(form.player1_sets)}}
-        {{forms.number_field(form.player2_sets)}}
-        {{forms.textarea_field(form.comments)}}
-        <button type="submit" class="btn btn-primary btn-block btn-loading" {{forms.data_loading_text()}}>
-          # if match_db.key
-            Update
-          # else
-            Create
-          # endif
+  <div class="admin-edit">
+    <form class="account-panel" method="POST" action="." novalidate>
+      {{form.csrf_token}}
+      <legend>Match</legend>
+      <div class="account-pair">
+        {{forms.date_field(form.date, label='Date')}}
+      </div>
+      <fieldset class="form-group">
+        <legend>Surface</legend>
+        <div class="admin-chips">
+          # for value in ['hard', 'clay', 'grass']
+            # set label = value|title
+            <label class="chip-{{value}}"><input type="radio" name="surface" value="{{value}}" {{'checked' if form.surface.data == value}}><span>{{label}}</span></label>
+          # endfor
+        </div>
+        {{forms.field_errors(form.surface)}}
+      </fieldset>
+      <div class="admin-score">
+        {{forms.select_field(form.player1_key, label='Player 1')}}
+        {{forms.number_field(form.player1_sets, label='Sets', min=0, max=9, inputmode='numeric')}}
+        {{forms.select_field(form.player2_key, label='Player 2')}}
+        {{forms.number_field(form.player2_sets, label='Sets', min=0, max=9, inputmode='numeric')}}
+      </div>
+      {{forms.textarea_field(form.comments, label='Comments', rows=3)}}
+      <p class="help-block">Saving recalculates the Elo from this date on.</p>
+      <div class="account-actions">
+        <a class="btn btn-default" href="{{url_for('admin_match_list')}}">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+          <span class="bi bi-check-lg"></span> {{'Save' if match_db.key else 'Create'}}
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
+
     # if match_db.key
-      <div class="col-sm-6">
-        <form class="pull-right" action="{{url_for('admin_match_delete', match_id=match_db.key.id())}}" method="POST">
-          <button class="btn btn-sm btn-danger btn-confirm" data-message="Σίγουρα θες να το διαγράψεις;">Delete</button>
+      <div class="admin-danger">
+        <div><strong>Delete this match</strong><span>The Elo is recalculated from its date on.</span></div>
+        <form action="{{url_for('admin_match_delete', match_id=match_db.key.id())}}" method="POST">
+          <button class="btn btn-danger btn-confirm" data-message="Delete this match?"><span class="bi bi-trash"></span> Delete</button>
         </form>
       </div>
     # endif

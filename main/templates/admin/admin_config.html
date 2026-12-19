@@ -42,6 +42,7 @@
             <a href="{{url_for('admin_announcement_list')}}"><span class="bi bi-megaphone"></span> Announcements</a>
           </header>
           {{forms.text_field(form.brand_name)}}
+          {{forms.date_field(form.founded)}}
           {{forms.email_field(form.feedback_email)}}
         </section>
 

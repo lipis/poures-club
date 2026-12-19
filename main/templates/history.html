@@ -5,9 +5,9 @@
   # if p
     <a class="h-player" href="{{url_for('player_profile', username=p.username)}}">
       # if avatar
-        <img class="avatar" src="{{p.avatar_url_size(40)}}" alt="">
+        {% call founder_avatar(p) %}<img class="avatar" src="{{p.avatar_url_size(40)}}" alt="">{% endcall %}
       # endif
-      {{p.nickname or p.name}}</a>
+      {{founder_name(p, p.nickname or p.name)}}</a>
   # else
     <span class="h-player">?</span>
   # endif
@@ -25,7 +25,7 @@
         <div class="hero-art" aria-hidden="true">📜</div>
         <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
         <h1>{{_('Η ιστορία μας')}}</h1>
-        <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2002. Το τένις είναι το πιο καινούριο μας club.')}}</p>
+        <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.', year=founded)}}</p>
         <nav class="history-toc">
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
@@ -37,7 +37,7 @@
 
       <section class="story-card" id="start">
         <h2>🖥️ {{_('Πώς ξεκίνησαν όλα')}}</h2>
-        <p>{{_('Θεσσαλονίκη, καλοκαίρι 2002. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.')}}</p>
+        <p>{{_('Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.', year=founded)}}</p>
         <p class="muted">{{_('Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.')}}</p>
       </section>
 
@@ -70,13 +70,19 @@
               <a class="club active" href="{{url}}">
                 <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{_(detail)}}</span>
+                <span class="club-detail">{{_(detail, year=founded)}}</span>
+                # if owners.get(icon)
+                  <span class="club-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</span>
+                # endif
               </a>
             # else
               <div class="club pending">
                 <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
                 <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{_(detail) if detail else _('Σύντομα')}}</span>
+                <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
+                # if owners.get(icon)
+                  <a class="club-owner" href="{{url_for('player_profile', username=owners[icon].username)}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</a>
+                # endif
               </div>
             # endif
           # endfor

@@ -5,57 +5,60 @@
   {{utils.prefetch_link(next_url)}}
 # endblock
 
+# block admin_actions
+  <a class="btn btn-primary ul-new" href="{{url_for('admin_day_update')}}">
+    <span class="bi bi-plus-lg"></span> New day
+  </a>
+# endblock
+
 # block admin_header
-  <div class="admin-toolbar">
-    <a class="btn btn-sm btn-primary" href="{{url_for('admin_day_update')}}">
-      <span class="bi bi-plus-lg"></span> New day
-    </a>
-    <span class="text-muted small">Days are created by the Elo calculation, one per date with matches. You only need to edit them to add notes.</span>
-  </div>
+  <p class="text-muted">Days are made by the Elo calculation, one for each date with matches. Edit one only to add notes.</p>
+  <nav class="ul-chips ul-sort admin-toolbar" aria-label="Sort">
+    <span class="ul-sort-label">Sort</span>
+    # for label, order in [('Latest', '-date'), ('Oldest', 'date'), ('Last changed', '-modified')]
+      <a class="ul-chip {{'is-on' if request.args.get('order', '-date') == order}}" href="{{update_query_argument('order', order, 'cursor')}}" rel="nofollow">{{label}}</a>
+    # endfor
+  </nav>
 # endblock
 
 # block admin_content
-  <div class="table-responsive {{'hide' if not day_dbs|count}}">
-    <table class="table table-bordered table-hover admin-table">
-      <thead>
-        <tr class="text-nowrap">
-          <th>{{utils.order_by_link('date', 'Date')}}</th>
-          <th class="text-right">Matches</th>
-          <th class="text-right">Players</th>
-          <th>{{utils.order_by_link('notes', 'Notes')}}</th>
-          <th>{{utils.order_by_link('modified', 'Modified')}} <small>/ {{utils.order_by_link('created', 'created')}}</small></th>
-        </tr>
-      </thead>
-      <tbody>
-        # for day_db in day_dbs
-          # set matches = day_matches.get(day_db.date, [])
-          # set player_count = day_players.get(day_db.date, 0)
-          <tr class="row-link {{'warning' if not matches}}" id="{{day_db.key.urlsafe().decode()}}" data-href="{{url_for('admin_day_update', day_id=day_db.key.id())}}">
-            <td class="text-nowrap">
-              {{day_db.date.strftime('%Y-%m-%d')}}
-              <small class="text-muted">{{day_db.date.strftime('%a')}}</small>
-              # if player_count > 2
-                <span class="admin-pill tournament">tournament</span>
+  # if not day_dbs
+    <div class="ul-empty">
+      <span class="bi bi-calendar3"></span>
+      <p>No days yet. They show up after the first match.</p>
+    </div>
+  # else
+    <ul class="ul-list">
+      # for day_db in day_dbs
+        # set matches = day_matches.get(day_db.date, [])
+        # set player_count = day_players.get(day_db.date, 0)
+        <li class="ul-row" id="{{day_db.key.urlsafe().decode()}}">
+          <a class="ul-link" href="{{url_for('admin_day_update', day_id=day_db.key.id())}}">
+            <span class="ul-lead"><b>{{day_db.date.day}}</b><small>{{day_db.date.strftime('%b')}}</small></span>
+            <span class="ul-text">
+              <span class="ul-title">
+                <b>{{day_db.date.strftime('%A %-d %B %Y')}}</b>
+                # if player_count > 2
+                  <span class="ul-badge admin"><span class="bi bi-trophy"></span> Tournament</span>
+                # endif
+                # if not matches
+                  <span class="ul-badge warn" title="The next Elo calculation removes it">No matches</span>
+                # endif
+              </span>
+              <span class="ul-sub">{{matches|count}} {{'match' if matches|count == 1 else 'matches'}} · {{player_count}} {{'player' if player_count == 1 else 'players'}}</span>
+              # if day_db.notes
+                <span class="ul-email"><span class="bi bi-sticky"></span> {{day_db.notes}}</span>
               # endif
-            </td>
-            <td class="text-right elo">
-              # if matches
-                {{matches|count}}
-              # else
-                <span class="text-warning" title="No matches on this date: the next Elo calculation removes it">0</span>
-              # endif
-            </td>
-            <td class="text-right elo">{{player_count}}</td>
-            <td>{{day_db.notes}}</td>
-            <td class="text-nowrap">
-              <time datetime="{{day_db.modified}}">{{day_db.modified.strftime('%Y-%m-%d %H:%M')}}</time><br>
-              <small class="text-muted"><time datetime="{{day_db.created}}">{{day_db.created.strftime('%Y-%m-%d %H:%M')}}</time></small>
-            </td>
-          </tr>
-        # endfor
-      </tbody>
-    </table>
-  </div>
+            </span>
+            <span class="ul-meta">
+              <span class="ul-seen">Changed {{day_db.modified.strftime('%-d %b %Y')}}</span>
+            </span>
+            <span class="bi bi-chevron-right ul-go"></span>
+          </a>
+        </li>
+      # endfor
+    </ul>
+  # endif
 
   {{utils.next_link(next_url)}}
 # endblock

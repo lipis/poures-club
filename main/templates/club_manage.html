@@ -1,0 +1,125 @@
+# extends 'base.html'
+
+# macro action(db, name, label, icon, style='default')
+  <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
+    {{form.csrf_token}}
+    <input type="hidden" name="user_id" value="{{db.key.id()}}">
+    <input type="hidden" name="action" value="{{name}}">
+    <button class="btn btn-{{style}} btn-sm"><span class="bi bi-{{icon}}"></span> {{label}}</button>
+  </form>
+# endmacro
+
+# macro row(db)
+  <li class="cm-row" id="m{{db.key.id()}}">
+    <a class="cm-who" href="{{url_for('player_profile', username=db.username)}}">
+      <img src="{{db.avatar_url_size(80)}}" alt="">
+      <span>
+        <b>{{db.nickname or db.name}}</b>
+        <small>
+          @{{db.username}}
+          # if owner_db and owner_db.key == db.key
+            · <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span>
+          # endif
+          # if db.prospect
+            · <span class="cm-prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</span>
+          # endif
+        </small>
+      </span>
+    </a>
+    <div class="cm-actions">
+      {{caller()}}
+    </div>
+  </li>
+# endmacro
+
+# macro welcome(db)
+  # if tennis and db.prospect
+    {{action(db, 'welcome', _('Όχι πια υποψήφιος'), 'check2')}}
+  # endif
+# endmacro
+
+# block content
+  # set key, icon, name = club
+  <div class="row">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="cm-hero">
+        <img class="cm-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+        <div>
+          <div class="cm-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Ο αρχηγός του club')}}</div>
+          <h1>{{_(name)}}</h1>
+          <p>
+            # if tennis
+              {{_('Πρόσθεσε ή βγάλε μέλη, βάλε παίχτες στη βαθμολογία ή απόσυρέ τους. Οι αγώνες και τα Elo τους μένουν.')}}
+            # else
+              {{_('Πρόσθεσε ή βγάλε μέλη από το club.')}}
+            # endif
+          </p>
+        </div>
+      </header>
+
+      # if tennis
+        <section class="cm-card">
+          <h2>{{_('Θέλουν να παίξουν')}} <span class="cm-count">{{wants|length}}</span></h2>
+          # if wants
+            <ul class="cm-list">
+              # for db in wants
+                # call row(db)
+                  {{welcome(db)}}
+                  {{action(db, 'player', _('Στη βαθμολογία'), 'trophy', 'primary')}}
+                  # if not owner_db or owner_db.key != db.key
+                    {{action(db, 'remove', _('Βγάλε'), 'x-lg')}}
+                  # endif
+                # endcall
+              # endfor
+            </ul>
+          # else
+            <p class="cm-empty">{{_('Κανείς αυτή τη στιγμή.')}}</p>
+          # endif
+        </section>
+        <section class="cm-card">
+          <h2>{{_('Στη βαθμολογία')}} <span class="cm-count">{{players|length}}</span></h2>
+          <ul class="cm-list">
+            # for db in players
+              # call row(db)
+                {{welcome(db)}}
+                {{action(db, 'retire', _('Απόσυρση'), 'box-arrow-right')}}
+              # endcall
+            # endfor
+          </ul>
+        </section>
+      # else
+        <section class="cm-card">
+          <h2>{{_('Μέλη')}} <span class="cm-count">{{others|length}}</span></h2>
+          # if others
+            <ul class="cm-list">
+              # for db in others
+                # call row(db)
+                  # if not owner_db or owner_db.key != db.key
+                    {{action(db, 'remove', _('Βγάλε'), 'x-lg')}}
+                  # endif
+                # endcall
+              # endfor
+            </ul>
+          # else
+            <p class="cm-empty">{{_('Κανείς ακόμα.')}}</p>
+          # endif
+        </section>
+      # endif
+
+      <section class="cm-card">
+        <h2>{{_('Πρόσθεσε στο club')}} <span class="cm-count">{{outside|length}}</span></h2>
+        # if outside
+          <ul class="cm-list">
+            # for db in outside
+              # call row(db)
+                {{action(db, 'add', _('Πρόσθεσε'), 'plus-lg')}}
+              # endcall
+            # endfor
+          </ul>
+        # else
+          <p class="cm-empty">{{_('Όλοι είναι ήδη μέσα.')}}</p>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

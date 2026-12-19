@@ -27,6 +27,19 @@ from . import announcement as announcement_control
 ###############################################################################
 # Admin Stuff
 ###############################################################################
+ACTIVITY_SIZE = 12
+
+
+def recent_activity(size=ACTIVITY_SIZE, **groups):
+  """(kind, db) pairs from every group, newest change first."""
+  rows = [
+    (kind, db) for kind, dbs in groups.items() for db in dbs
+    if db is not None and getattr(db, 'modified', None)
+  ]
+  rows.sort(key=lambda row: row[1].modified, reverse=True)
+  return rows[:size]
+
+
 @app.route('/admin/')
 @auth.admin_required
 def admin():
@@ -45,12 +58,24 @@ def admin():
   active_day = today - timedelta(config_db.days)
   active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
 
-  recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(8)
+  # Recent activity: the last changed entities of every kind admins edit,
+  # newest first. Days and Elo rows are left out: the Elo calculation
+  # rewrites them all the time.
+  recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(ACTIVITY_SIZE)
+  recent_user_dbs = model.User.query().order(-model.User.modified).fetch(ACTIVITY_SIZE)
+  recent_court_dbs = model.Court.query().order(-model.Court.modified).fetch(ACTIVITY_SIZE)
+  recent_challenge_dbs = model.Challenge.query().order(-model.Challenge.modified).fetch(ACTIVITY_SIZE)
   last_match_db = model.Match.query().order(-model.Match.date).get()
   user_keys = set()
   for match_db in recent_match_dbs:
     user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+  for challenge_db in recent_challenge_dbs:
+    user_keys.update(k for k in (challenge_db.challenger_key, challenge_db.challenged_key) if k)
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
+  activity = recent_activity(
+    matches=recent_match_dbs, users=recent_user_dbs, courts=recent_court_dbs,
+    challenges=recent_challenge_dbs, configs=[config_db],
+  )
 
   # Ticked tennis on their profile but not on the ranking yet.
   wants_dbs = sorted(
@@ -94,7 +119,7 @@ def admin():
     config_db=config_db,
     stats=stats,
     today=today,
-    recent_match_dbs=recent_match_dbs,
+    activity=activity,
     users=users,
     wants_dbs=wants_dbs,
     unverified_dbs=unverified_dbs,
@@ -146,6 +171,11 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
   )
   feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
+  founded = wtforms.DateField(
+    model.Config.founded._verbose_name,
+    [wtforms.validators.DataRequired()],
+    description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
+  )
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
   recaptcha_private_key = wtforms.StringField(model.Config.recaptcha_private_key._verbose_name, filters=[util.strip_filter])
@@ -227,7 +257,40 @@ def admin_emails():
     lang=lang,
     device=device,
     sender=task.mail_sender(),
+    form=flask_wtf.FlaskForm(),
+    me_db=auth.current_user_db(),
   )
+
+
+@app.route('/admin/emails/send/', methods=['POST'])
+@auth.admin_required
+def admin_emails_send():
+  """Send one previewed email to the signed-in admin, exactly as rendered."""
+  import i18n
+  import mail_preview
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  form = flask.request.form
+  lang = form.get('lang') if form.get('lang') in i18n.LANGUAGES else 'el'
+  device = 'phone' if form.get('device') == 'phone' else 'desktop'
+  key = form.get('key', '')
+  back = flask.url_for('admin_emails', lang=lang, device=device, _anchor='mail-%s' % key)
+  me_db = auth.current_user_db()
+  if not config.CONFIG_DB.feedback_email:
+    flask.flash('Emails are off: set the feedback email in Admin > Config first.', category='danger')
+    return flask.redirect(back)
+  if not me_db.email:
+    flask.flash('Your account has no email.', category='danger')
+    return flask.redirect(back)
+  preview = next((p for p in mail_preview.previews(me_db, lang) if p['key'] == key), None)
+  if not preview:
+    flask.abort(404)
+  kwargs = {'html': preview['html']} if preview['html'] else {}
+  task.send_mail_notification(
+    preview['subject'], preview['text'], '%s <%s>' % (me_db.name, me_db.email),
+    brand_prefix=False, **kwargs)
+  flask.flash('Sent "%s" to %s. Check spam too.' % (preview['title'], me_db.email), category='success')
+  return flask.redirect(back)
 
 
 @app.route('/admin/mail/test/', methods=['POST'])
@@ -247,20 +310,12 @@ def admin_mail_test():
 # Auth Stuff
 ###############################################################################
 class AuthUpdateForm(flask_wtf.FlaskForm):
-  bitbucket_key = wtforms.StringField(model.Config.bitbucket_key._verbose_name, filters=[util.strip_filter])
-  bitbucket_secret = wtforms.StringField(model.Config.bitbucket_secret._verbose_name, filters=[util.strip_filter])
   facebook_app_id = wtforms.StringField(model.Config.facebook_app_id._verbose_name, filters=[util.strip_filter])
   facebook_app_secret = wtforms.StringField(model.Config.facebook_app_secret._verbose_name, filters=[util.strip_filter])
   github_client_id = wtforms.StringField(model.Config.github_client_id._verbose_name, filters=[util.strip_filter])
   github_client_secret = wtforms.StringField(model.Config.github_client_secret._verbose_name, filters=[util.strip_filter])
   google_client_id = wtforms.StringField(model.Config.google_client_id._verbose_name, filters=[util.strip_filter])
   google_client_secret = wtforms.StringField(model.Config.google_client_secret._verbose_name, filters=[util.strip_filter])
-  linkedin_api_key = wtforms.StringField(model.Config.linkedin_api_key._verbose_name, filters=[util.strip_filter])
-  linkedin_secret_key = wtforms.StringField(model.Config.linkedin_secret_key._verbose_name, filters=[util.strip_filter])
-  microsoft_client_id = wtforms.StringField(model.Config.microsoft_client_id._verbose_name, filters=[util.strip_filter])
-  microsoft_client_secret = wtforms.StringField(model.Config.microsoft_client_secret._verbose_name, filters=[util.strip_filter])
-  twitter_consumer_key = wtforms.StringField(model.Config.twitter_consumer_key._verbose_name, filters=[util.strip_filter])
-  twitter_consumer_secret = wtforms.StringField(model.Config.twitter_consumer_secret._verbose_name, filters=[util.strip_filter])
 
 
 @app.route('/admin/auth/', methods=['GET', 'POST'])
@@ -277,7 +332,7 @@ def admin_auth():
 
   return flask.render_template(
     'admin/admin_auth.html',
-    title='Auth Config',
+    title='Sign-in',
     html_class='admin-auth',
     form=form,
     api_url=flask.url_for('api.admin.config'),

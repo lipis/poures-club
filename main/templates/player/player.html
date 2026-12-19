@@ -196,7 +196,7 @@
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
-      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το 2002 και τα ρεκόρ του κλαμπ.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρές από το {year} και τα ρεκόρ του κλαμπ.'),
       ('courts', 'geo-alt', 'Γήπεδα', 'Πού παίζουμε, με οδηγίες και κρατήσεις.'),
       ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
       ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),
@@ -223,7 +223,7 @@
             <span class="bi bi-{{icon}}"></span>
             <span class="club-tour-text">
               <b>{{_(label)}}</b>
-              <span>{{_(text)}}</span>
+              <span>{{_(text, year=config.CONFIG_DB.founded_year)}}</span>
             </span>
             <span class="bi bi-chevron-right club-tour-go"></span>
           </a>
@@ -286,8 +286,8 @@
             # endif
             <td class="name not-link">
               <a href="{{url_for('player_profile', username=player_db.username)}}">
-                <img src="{{player_db.avatar_url_size(80)}}">
-                {{player_db.nickname}}
+                {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
+                {{founder_name(player_db, player_db.nickname)}}
               </a>
             </td>
             <td class="text-center text-nowrap result-date">

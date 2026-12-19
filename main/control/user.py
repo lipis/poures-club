@@ -88,6 +88,9 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   verified = wtforms.BooleanField(model.User.verified._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
+  owns = wtforms.SelectMultipleField(
+    model.User.owns._verbose_name, choices=clubs.choices(), validate_choice=False,
+  )
   prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
@@ -130,6 +133,27 @@ def name_holder(user_db):
     if other_db.key != user_db.key:
       return other_db
   return None
+
+
+def take_clubs_off_others(user_db):
+  """One owner per club: the clubs this member owns now leave anyone else."""
+  owned = set(user_db.owns)
+  if not owned:
+    return
+  others = {}
+  for other_db in model.User.query(model.User.owns.IN(sorted(owned))):
+    if other_db.key == user_db.key or other_db.key in others:
+      continue
+    other_db.owns = [key for key in other_db.owns if key not in owned]
+    others[other_db.key] = other_db
+  if others:
+    ndb.put_multi(list(others.values()))
+
+
+def club_owners(user_db):
+  """{club key: other member} who own a club now, for the admin user edit."""
+  others = [u for u in model.User.query(model.User.owns > '') if u.key != user_db.key]
+  return clubs.owners(others)
 
 
 def chess_spelling(form):
@@ -179,7 +203,8 @@ def user_update(user_id=0):
         # they don't show up as "wants to play".
         user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
         user_db.rank = config.MAX_PLAYERS ** 2
-      user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
+      user_db.owns = clubs.clean(user_db.owns)
+      user_db.clubs = clubs.clean(user_db.clubs, player=is_player, owns=user_db.owns)
       if user_db.founder or (is_player and not was_player):
         # Founders and new players on the ranking are in for good.
         user_db.prospect = False
@@ -190,6 +215,7 @@ def user_update(user_id=0):
       user_db.put()
       if user_db.named_poures:
         take_name_off_others(user_db)
+      take_clubs_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
       return flask.redirect(flask.url_for(
@@ -205,6 +231,7 @@ def user_update(user_id=0):
     clubs=clubs.CLUBS,
     chess=clubs.CHESS,
     name_holder=name_holder(user_db),
+    club_owners=club_owners(user_db),
     countries=countries.NATIVE,
     today=datetime.date.today(),
     api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode()) if user_db.key else ''
@@ -447,7 +474,7 @@ def user_merge():
 
   return flask.render_template(
     'user/user_merge.html',
-    title='Merge Users',
+    title='Merge members',
     html_class='user-merge',
     user_dbs=user_dbs,
     merged_user_db=merged_user_db,

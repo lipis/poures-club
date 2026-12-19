@@ -124,8 +124,8 @@ def player_achievements(user_db):
 # Profile View
 ###############################################################################
 def founder_years(today):
-  """Poures started at Dec when Warcraft III came out, summer 2002."""
-  return today.year - 2002
+  """Full years since Poures started (Admin > Config > Founding date)."""
+  return config.CONFIG_DB.founded_years(today)
 
 
 @app.route('/<username>/')

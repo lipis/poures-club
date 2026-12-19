@@ -289,6 +289,23 @@
       color: @oc-orange-9;
     }
   }
+  .tag-owner {
+    background: @oc-violet-0;
+    &:hover {
+      background: @oc-violet-1;
+    }
+    a {
+      color: @oc-violet-9;
+      font-weight: 700;
+    }
+    .tag-owner-word {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: @oc-violet-7;
+      font-weight: 600;
+    }
+  }
 }
 
 .player-hero .player-tags {
@@ -312,6 +329,10 @@
   .tag-named {
     border-color: @oc-orange-2;
     background: @oc-orange-0;
+  }
+  .tag-owner {
+    border-color: @oc-violet-2;
+    background: @oc-violet-0;
   }
   @media (max-width: @screen-xs-max) {
     grid-column: ~"1 / -1";

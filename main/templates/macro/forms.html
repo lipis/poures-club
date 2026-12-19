@@ -12,17 +12,18 @@
 # endmacro
 
 
-# macro field_optional(field)
+# macro field_optional(field, english=False)
   # if not field.flags.required
-    <small class="text-muted">{{_('(προαιρετικό)')}}</small>
+    <small class="text-muted">{{'(optional)' if english else _('(προαιρετικό)')}}</small>
   # endif
 # endmacro
 
 
-# macro input_field(field, prefix='', suffix='')
+## label= sets an English label (admin pages stay English).
+# macro input_field(field, prefix='', suffix='', label=None)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(_(field.label.text), class='control-label')}}
-    {{field_optional(field)}}
+    {{field.label(label or _(field.label.text), class='control-label')}}
+    {{field_optional(field, english=label)}}
     # if prefix or suffix
       <div class="input-group">
         # if prefix
@@ -100,10 +101,10 @@
 # endmacro
 
 
-# macro textarea_field(field, rows=4)
+# macro textarea_field(field, rows=4, label=None)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(_(field.label.text), class='control-label')}}
-    {{field_optional(field)}}
+    {{field.label(label or _(field.label.text), class='control-label')}}
+    {{field_optional(field, english=label)}}
     {{field(class='form-control', rows=rows, **kwargs)}}
     {{field_errors(field)}}
     {{field_description(field)}}
@@ -167,7 +168,8 @@
 # endmacro
 
 
-# macro panel_fields(name, fields, help)
+## prompt= adds a ready-made prompt an admin can copy into their AI agent.
+# macro panel_fields(name, fields, help, prompt=None)
   <div class="panel panel-default">
     <div class="panel-heading">
       <h4 class="panel-title">
@@ -182,6 +184,15 @@
         # endfor
         # if help
           <p class="help-block">{{help|safe}}</p>
+        # endif
+        # if prompt
+          <div class="agent-prompt">
+            <div class="agent-prompt-head">
+              <span><span class="bi bi-stars"></span> Let your AI agent do the boring part</span>
+              <button type="button" class="btn btn-default btn-sm" data-copy-prompt><span class="bi bi-copy"></span> <span data-copy-label>Copy</span></button>
+            </div>
+            <textarea class="form-control" rows="8" readonly aria-label="Prompt for your agent">{{prompt|trim}}</textarea>
+          </div>
         # endif
       </div>
     </div>

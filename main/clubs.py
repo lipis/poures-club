@@ -24,12 +24,23 @@ CLUBS = [
 KEYS = [key for key, _, _ in CLUBS]
 
 
-def clean(keys, player=False):
-  """Known club keys in list order; everyone on the ranking plays tennis."""
-  keys = set(keys or [])
+def clean(keys, player=False, owns=()):
+  """Known club keys in list order; everyone on the ranking plays tennis and
+  every owner is in the clubs they own."""
+  keys = set(keys or []) | set(owns or [])
   if player:
     keys.add(TENNIS)
   return [key for key in KEYS if key in keys]
+
+
+def owners(user_dbs):
+  """{club key: member} from the members' User.owns; one owner per club, the
+  first one wins if the data ever disagrees."""
+  found = {}
+  for user_db in user_dbs:
+    for key in clean(user_db.owns):
+      found.setdefault(key, user_db)
+  return found
 
 
 def choices():

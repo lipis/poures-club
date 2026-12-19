@@ -26,4 +26,5 @@ from .photo import *
 from .review import *
 from .whats_new import *
 from .challenge import *
+from .club import *
 from . import announcement
