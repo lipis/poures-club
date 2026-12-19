@@ -44,8 +44,8 @@ def founder_title():
 
 
 def founder_name(user_db, text):
-  """A name on the club pages; a founder's gets the gold highlight (and their
-  avatar next to it a gold edge, see .founder-name in icons.less)."""
+  """A name on the club pages; a founder's stays plain but carries the
+  founder title on hover. The mark itself is on the avatar (founder_avatar)."""
   text = '' if text is None else text
   if not getattr(user_db, 'founder', False):
     return markupsafe.escape(text)
@@ -55,14 +55,15 @@ def founder_name(user_db, text):
 
 
 def founder_avatar(user_db, caller):
-  """Wraps a founder's avatar so it gets the founder badge in its top-left
-  corner. Everyone else's avatar is left exactly as it is."""
+  """Wraps a founder's avatar so the founder mark sits inside it: a gold
+  corner fading out on the diagonal from the top-left. Everyone else's
+  avatar is left exactly as it is."""
   img = caller()
   if not getattr(user_db, 'founder', False):
     return img
   return markupsafe.Markup(
-    '<span class="founder-avatar">%s<span class="founder-badge" title="%s"></span></span>'
-  ) % (img, founder_title())
+    '<span class="founder-avatar" title="%s">%s<span class="founder-badge"></span></span>'
+  ) % (founder_title(), img)
 
 
 app.jinja_env.globals['founder_name'] = founder_name
