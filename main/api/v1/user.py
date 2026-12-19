@@ -61,6 +61,19 @@ class AdminUserAPI(flask_restful.Resource):
 ###############################################################################
 # Helpers
 ###############################################################################
-@ndb.transactional(xg=True)
 def delete_user_dbs(user_db_keys):
+  """Deletes members. Their matches, Elo and records stay (other players'
+  history needs them; the pages show "Former member", see former.py). What
+  was only theirs goes: open challenges and phone notification sign-ups."""
+  delete_users(user_db_keys)
+  leftover_keys = []
+  for user_key in user_db_keys:
+    leftover_keys += model.Challenge.query(model.Challenge.challenger_key == user_key).fetch(keys_only=True)
+    leftover_keys += model.Challenge.query(model.Challenge.challenged_key == user_key).fetch(keys_only=True)
+    leftover_keys += model.PushSubscription.query(model.PushSubscription.user_key == user_key).fetch(keys_only=True)
+  ndb.delete_multi(leftover_keys)
+
+
+@ndb.transactional(xg=True)
+def delete_users(user_db_keys):
   ndb.delete_multi(user_db_keys)

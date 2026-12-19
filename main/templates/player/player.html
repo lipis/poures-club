@@ -265,12 +265,12 @@
               </td>
             </tr>
           # endif
-          # set player_db = match_db.player1_key.get() if user_db.key == match_db.player2_key else match_db.player2_key.get()
+          # set player_db = member(match_db.player1_key) if user_db.key == match_db.player2_key else member(match_db.player2_key)
           # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
           # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
           # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
           # set surface_label = surface_name(match_db.surface)
-          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username)}}">
+          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username) if player_db.username else url_for('match_view', match_id=match_db.key.id())}}">
             <td class="{{result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span><a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}">{{result_gr}}</a></td>
             <td class="score not-link {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
               <a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}" title="{{_('Αγώνας')}}">
@@ -289,7 +289,7 @@
               <td class="elo draw">0.0</td>
             # endif
             <td class="name not-link">
-              <a href="{{url_for('player_profile', username=player_db.username)}}">
+              <a{{player_href(player_db)}}>
                 {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
                 {{founder_name(player_db, player_db.nickname)}}
               </a>

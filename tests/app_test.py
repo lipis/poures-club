@@ -313,6 +313,64 @@ class AppTest(unittest.TestCase):
       checked += 1
     self.assertGreater(checked, 30)
 
+  def test_deleting_a_member_with_matches_keeps_pages_working(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.submit(self.bob, self.bob, self.carol, 2, 0)
+    self.submit(self.alice, self.alice, self.carol, 2, 1)
+    match_db = self.model.Match.query(self.model.Match.player2_key == self.bob.key).get()
+    self.model.Challenge(challenger_key=self.bob.key, challenged_key=self.carol.key).put()
+    self.model.Challenge(challenger_key=self.alice.key, challenged_key=self.carol.key).put()
+    elos = self.elos()
+    self.login(self.admin)
+    response = self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode())
+    self.assertEqual(response.status_code, 200)
+    self.assertIsNone(self.bob.key.get(use_cache=False, use_memcache=False))
+    self.run_tasks()
+    # Their matches and Elo stay; their name becomes "Former member".
+    # Challenges with them go (only a reminder), the others stay.
+    self.assertEqual(self.model.Match.query().count(), 3)
+    self.assertEqual(self.model.Challenge.query().count(), 1)
+    # A later recalculation still counts their matches: nobody's Elo moves.
+    self.submit(self.admin, self.alice, self.carol, 1, 1, day=date.today() - timedelta(days=30))
+    self.assertEqual(self.model.Match.query().count(), 4)
+    del elos['bob']
+    later = self.elos()
+    self.assertEqual(later['carol'] - elos['carol'], -(later['alice'] - elos['alice']))
+    import club_mail
+    with self.app.test_request_context('/'):
+      subject, html, text = club_mail.weekly_email(self.alice, date.today() - timedelta(days=14), date.today() + timedelta(days=1))
+    self.assertIn('Πρώην μέλος', text)
+    for user_db in (None, self.alice, self.carol, self.admin):
+      with self.client.session_transaction() as session:
+        session.clear()
+      if user_db:
+        self.login(user_db)
+      for url in ['/', '/alice/', '/carol/', '/match/', '/match/%d/' % match_db.key.id(), '/records/',
+                  '/history/', '/progress/', '/alice/carol/', '/%s/' % date.today().strftime('%Y')]:
+        response = self.client.get(url)
+        self.assertLess(response.status_code, 500, '%s %s' % (url, user_db and user_db.username))
+    self.assertEqual(self.client.get('/bob/').status_code, 404)
+    for url in ['/', '/alice/', '/carol/', '/match/%d/' % match_db.key.id()]:
+      html = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Πρώην μέλος', html, url)
+      self.assertNotIn('href="/bob/', html, url)
+    self.client.get('/lang/en/')
+    self.assertIn('Former member', self.client.get('/alice/').get_data(as_text=True))
+    # Every simple page, as an admin, still works.
+    ids = {'match_id': match_db.key.id(), 'user_id': self.alice.key.id(),
+           'match_key': match_db.key.urlsafe().decode(), 'user_key': self.alice.key.urlsafe().decode(),
+           'username': 'alice'}
+    skip = ('/signout/', '/signin/', '/_ah/', '/api/auth/callback/')
+    for rule in self.app.url_map.iter_rules():
+      if 'GET' not in rule.methods or rule.rule.startswith(skip) or rule.endpoint == 'static':
+        continue
+      if rule.arguments - set(ids):
+        continue
+      url = rule.rule
+      for name in rule.arguments:
+        url = url.replace('<int:%s>' % name, str(ids[name])).replace('<string:%s>' % name, str(ids[name])).replace('<%s>' % name, str(ids[name]))
+      self.assertLess(self.client.get(url).status_code, 500, url)
+
   # Elo -----------------------------------------------------------------------
   def test_matches_rate_like_before(self):
     yesterday = date.today() - timedelta(days=1)

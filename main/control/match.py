@@ -11,6 +11,7 @@ import auth
 import challenges
 import club_mail
 import config
+import former
 import i18n
 import match_cache
 import match_split
@@ -46,9 +47,9 @@ def match_view(match_id):
   match_db = model.Match.get_by_id(match_id)
   if not match_db:
     flask.abort(404)
-  player1_db, player2_db, logger_db = ndb.get_multi([match_db.player1_key, match_db.player2_key, match_db.user_key])
-  if not player1_db or not player2_db:
-    flask.abort(404)
+  # A deleted member's matches stay: they show as "Former member".
+  player1_db, player2_db = former.members([match_db.player1_key, match_db.player2_key])
+  logger_db = match_db.user_key.get() if match_db.user_key else None
   name1, name2 = player1_db.nickname, player2_db.nickname
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
   title = u'%s %d-%d %s' % (name1, sets1, sets2, name2)

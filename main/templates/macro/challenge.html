@@ -38,7 +38,7 @@
 
 
 # macro avatar(user_db)
-  <a class="ch-who" href="{{url_for('player_profile', username=user_db.username)}}">
+  <a class="ch-who"{{player_href(user_db)}}>
     {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(64)}}" alt="">{% endcall %}
     <span>{{founder_name(user_db, user_db.nickname or user_db.name)}}</span>
   </a>
@@ -48,8 +48,8 @@
 ## One challenge. me_db is the signed-in player (or none): their own
 ## challenges get the answer buttons and their wording.
 # macro row(challenge_db, me_db=none)
-  # set challenger_db = challenge_db.challenger_key.get()
-  # set challenged_db = challenge_db.challenged_key.get()
+  # set challenger_db = member(challenge_db.challenger_key)
+  # set challenged_db = member(challenge_db.challenged_key)
   # set incoming = me_db and challenge_db.challenged_key == me_db.key
   # set outgoing = me_db and challenge_db.challenger_key == me_db.key
   <li class="ch-row ch-{{challenge_db.status}} {{'ch-incoming' if incoming and challenge_db.status == 'open'}}">

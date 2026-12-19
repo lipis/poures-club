@@ -50,26 +50,16 @@ class Match(model.Base):
       self.elo1_diff = self.elo2_diff
       self.elo2_diff = elo_diff
 
-    # Player 1 seen
-    query = model.Match.query(ndb.OR(model.Match.player1_key == self.player1_key, model.Match.player2_key == self.player1_key)).order(-model.Match.date)
-    last_match_db = query.fetch(limit=1)
-    player1_db = self.player1_key.get()
-    if last_match_db:
-      player1_db.seen = last_match_db[0].date
-    else:
-      player1_db.seen = self.date
-    player1_db.put()
-
-    # Player 2 seen
-    query = model.Match.query(ndb.OR(model.Match.player1_key == self.player2_key, model.Match.player2_key == self.player2_key)).order(-model.Match.date)
-    last_match_db = query.fetch(limit=1)
-    player2_db = self.player2_key.get()
-    if last_match_db:
-      player2_db.seen = last_match_db[0].date
-    else:
-      player2_db.seen = self.date
-
-    player2_db.put()
+    # Both players were seen on their latest match. A deleted member (no
+    # User any more, see former.py) has no "seen" to keep.
+    for player_key in (self.player1_key, self.player2_key):
+      player_db = player_key.get()
+      if not player_db:
+        continue
+      query = model.Match.query(ndb.OR(model.Match.player1_key == player_key, model.Match.player2_key == player_key)).order(-model.Match.date)
+      last_match_db = query.fetch(limit=1)
+      player_db.seen = last_match_db[0].date if last_match_db else self.date
+      player_db.put()
 
   def _post_put_hook(self, future):
     import match_cache

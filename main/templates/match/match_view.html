@@ -1,7 +1,7 @@
 # extends 'base.html'
 
 # macro board_row(player_db, sets, result, elo, diff)
-  <a class="mp-row {{result}}" href="{{url_for('player_profile', username=player_db.username)}}">
+  <a class="mp-row {{result}}"{{player_href(player_db)}}>
     <span class="mp-avatar">
       {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(112)}}" alt="">{% endcall %}
       # if player_db.rank < config.MAX_PLAYERS
@@ -42,6 +42,7 @@
       # endif
     </section>
 
+    # if player1_db.username and player2_db.username
     <a class="mp-card mp-rivalry" href="{{url_for('h2h', username1=player1_db.username, username2=player2_db.username)}}">
       <span class="mp-rivalry-text">
         <span class="mp-label">{{_('Μεταξύ τους')}}</span>
@@ -59,6 +60,7 @@
       </span>
       <span class="mp-rivalry-go">H2H <span class="bi bi-chevron-right"></span></span>
     </a>
+    # endif
 
     <div class="mp-actions">
       <button type="button" class="btn btn-default mp-share" data-share-url="{{share_url}}" data-share-title="{{title}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">

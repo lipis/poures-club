@@ -83,7 +83,7 @@
 # macro name(key, avatar=0)
   # set p = players.get(key)
   # if p
-    <a class="rec-player" href="{{url_for('player_profile', username=p.username)}}">
+    <a class="rec-player"{{player_href(p)}}>
       # if avatar
         {% call founder_avatar(p) %}<img class="avatar" src="{{p.avatar_url_size(avatar)}}" alt="">{% endcall %}
       # endif

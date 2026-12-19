@@ -8,6 +8,7 @@ import markupsafe
 
 import clubs
 import config
+import former
 import i18n
 import og_image
 import recency
@@ -57,6 +58,14 @@ def founder_name(user_db, text):
   )
 
 
+def player_href(user_db):
+  """` href="/username/"` for a link to a member's page, or nothing for a
+  former (deleted) member, so `<a{{player_href(p)}}>` just isn't a link."""
+  if not getattr(user_db, 'username', None):
+    return ''
+  return markupsafe.Markup(' href="%s"') % flask.url_for('player_profile', username=user_db.username)
+
+
 def founder_avatar(user_db, caller):
   """Wraps a founder's avatar so the founder mark sits inside it: a gold
   corner fading out on the diagonal from the top-left. Everyone else's
@@ -88,6 +97,8 @@ def recency_meter(seen):
 
 
 app.jinja_env.globals['founder_name'] = founder_name
+app.jinja_env.globals['member'] = former.member
+app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
