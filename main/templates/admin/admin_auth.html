@@ -1,21 +1,24 @@
 # extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms
 
 # block admin_content
-  <div class="row">
-    <div class="col-md-6">
-      <form method="POST" action="." novalidate>
-        {{form.csrf_token}}
-        <div class="panel-group">
-          # import 'macro/forms.html' as forms
-          # include 'admin/bit/facebook_oauth.html'
-          # include 'admin/bit/github_oauth.html'
-          # include 'admin/bit/google_oauth.html'
-        </div>
-        <button type="submit" class="btn btn-primary btn-lg btn-block btn-loading" {{forms.data_loading_text()}}>
-          Update Config
+  <div class="admin-edit">
+    <form class="account-panel" method="POST" action="." novalidate>
+      {{form.csrf_token}}
+      <legend>Sign-in providers</legend>
+      <p class="help-block">Open a provider to set its keys. A tick means it's set up.</p>
+      <div class="panel-group">
+        # include 'admin/bit/facebook_oauth.html'
+        # include 'admin/bit/github_oauth.html'
+        # include 'admin/bit/google_oauth.html'
+      </div>
+      <div class="account-actions">
+        <a class="btn btn-default" href="{{url_for('admin')}}">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+          <span class="bi bi-check-lg"></span> Save
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   </div>
 # endblock
 

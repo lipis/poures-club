@@ -12,17 +12,18 @@
 # endmacro
 
 
-# macro field_optional(field)
+# macro field_optional(field, english=False)
   # if not field.flags.required
-    <small class="text-muted">{{_('(προαιρετικό)')}}</small>
+    <small class="text-muted">{{'(optional)' if english else _('(προαιρετικό)')}}</small>
   # endif
 # endmacro
 
 
-# macro input_field(field, prefix='', suffix='')
+## label= sets an English label (admin pages stay English).
+# macro input_field(field, prefix='', suffix='', label=None)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(_(field.label.text), class='control-label')}}
-    {{field_optional(field)}}
+    {{field.label(label or _(field.label.text), class='control-label')}}
+    {{field_optional(field, english=label)}}
     # if prefix or suffix
       <div class="input-group">
         # if prefix
@@ -100,10 +101,10 @@
 # endmacro
 
 
-# macro textarea_field(field, rows=4)
+# macro textarea_field(field, rows=4, label=None)
   <div class="form-group {{'has-error' if field.errors}}">
-    {{field.label(_(field.label.text), class='control-label')}}
-    {{field_optional(field)}}
+    {{field.label(label or _(field.label.text), class='control-label')}}
+    {{field_optional(field, english=label)}}
     {{field(class='form-control', rows=rows, **kwargs)}}
     {{field_errors(field)}}
     {{field_description(field)}}

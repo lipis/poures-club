@@ -1246,7 +1246,7 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % (date.today().year - 2002), page)
+    self.assertIn('%d χρόνια' % self.model.Config.get_master_db().founded_years(date.today()), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
@@ -1291,13 +1291,41 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/config/').get_data(as_text=True)
     self.assertIn('name="founder_emails"', page)
     response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'founder_emails': 'Bob@Example.com\nnew@example.com',
+      'brand_name': 'Poures', 'founder_emails': 'Bob@Example.com\nnew@example.com', 'founded': '2002-07-01',
       'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
     })
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com'])
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
     self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
+
+  def test_admin_config_founding_date(self):
+    self.login(self.admin)
+    self.assertIn('name="founded" required type="date" value="2002-07-01"', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
+    response = self.client.post('/admin/config/', data={
+      'brand_name': 'Poures', 'founded': '2003-09-01', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
+    })
+    self.assertEqual(response.status_code, 302)
+    config_db = self.model.Config.get_master_db()
+    self.assertEqual(config_db.founded, date(2003, 9, 1))
+    history = self.client.get('/history/').get_data(as_text=True)
+    self.assertIn('από το 2003', history)
+    self.assertIn('καλοκαίρι 2003', history)
+    self.assertNotIn('2002', history)
+    self.assertNotIn('2002', self.client.get('/whats-new/').get_data(as_text=True))
+    self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True).put()
+    page = self.client.get('/dan/').get_data(as_text=True)
+    self.assertIn('%d χρόνια' % config_db.founded_years(date.today()), page)
+    # Full years: the day before the anniversary is still one short.
+    self.assertEqual(config_db.founded_years(date(2026, 8, 31)), 22)
+    self.assertEqual(config_db.founded_years(date(2026, 9, 1)), 23)
+    # Required: an empty date doesn't save.
+    response = self.client.post('/admin/config/', data={
+      'brand_name': 'Poures', 'founded': '', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
+    })
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual(self.model.Config.get_master_db().founded, date(2003, 9, 1))
 
   def test_page_address_cannot_be_a_site_page(self):
     self.login(self.alice)
@@ -1699,6 +1727,29 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
+
+
+  def test_admin_sends_a_preview_to_themselves(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.bob)
+    self.assertNotEqual(self.client.post('/admin/emails/send/', data={'key': 'weekly'}).status_code, 302)
+    self.login(self.admin)
+    self.config.CONFIG_DB.feedback_email = ''
+    self.client.post('/admin/emails/send/', data={'key': 'weekly', 'lang': 'en'})
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
+    for key in ('match', 'weekly', 'challenge-open', 'verify', 'birthdays'):
+      response = self.client.post('/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'})
+      self.assertEqual(response.status_code, 302)
+      self.assertIn('#mail-%s' % key, response.headers['Location'])
+    self.run_tasks()
+    messages = self.sent_mail()
+    self.assertEqual(len(messages), 5)
+    self.assertTrue(all('admin@example.com' in m.to for m in messages))
+    self.assertIn('logged your match', messages[0].subject)
+    self.assertEqual(self.client.post('/admin/emails/send/', data={'key': 'nope'}).status_code, 404)
 
 
 def io_bytes(data):

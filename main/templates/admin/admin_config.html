@@ -39,6 +39,7 @@
         <section class="admin-card">
           <header><h2><span class="bi bi-fw bi-megaphone"></span> Club &amp; announcement</h2></header>
           {{forms.text_field(form.brand_name)}}
+          {{forms.date_field(form.founded)}}
           {{forms.email_field(form.feedback_email)}}
           {{forms.textarea_field(form.announcement_html)}}
           {{forms.select_field(form.announcement_type)}}
