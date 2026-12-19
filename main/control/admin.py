@@ -196,7 +196,26 @@ def admin_config():
     form=form,
     config_db=config_db,
     api_url=flask.url_for('api.admin.config'),
+    mail_sender=task.mail_sender(),
   )
+
+
+@app.route('/admin/mail/test/', methods=['POST'])
+@auth.admin_required
+def admin_mail_test():
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  if not config.CONFIG_DB.feedback_email:
+    flask.flash('Set the feedback email first.', category='danger')
+    return flask.redirect(flask.url_for('admin_config'))
+  task.send_mail_notification(
+    'Test email',
+    'This is a test email from %s.\n\nIf you got it, emails work.\n\n%s' % (
+      config.CONFIG_DB.brand_name, flask.url_for('admin_config', _external=True),
+    ),
+  )
+  flask.flash('Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success')
+  return flask.redirect(flask.url_for('admin_config'))
 
 
 ###############################################################################
@@ -272,6 +291,15 @@ def admin_rank():
   task.task_calculate_rank()
   flask.flash('Ranking update started. It takes a few seconds.', category='success')
   return flask.redirect(flask.url_for('admin'))
+
+
+@app.route('/admin/cron/weekly/')
+@auth.cron_required
+def admin_cron_weekly():
+  """Every Monday morning; on every other one, the two-week ranking email to
+  every active player who didn't play in them. ?force=1 sends it on any day (admins)."""
+  import club_mail
+  return 'queued %d' % club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
 
 
 @app.route('/admin/cron/rank/')

@@ -52,6 +52,17 @@
       </p>
     </fieldset>
 
+    <fieldset class="form-group account-emails" id="emails">
+      <legend class="control-label">{{_('Email')}}</legend>
+      <label class="account-switch">
+        {{form.email_match()}} <span>{{_(form.email_match.label.text)}}</span>
+      </label>
+      <label class="account-switch">
+        {{form.email_weekly()}} <span>{{_(form.email_weekly.label.text)}}</span>
+      </label>
+      <p class="help-block">{{_('Μόνο αυτά τα δύο, τίποτα άλλο.')}}</p>
+    </fieldset>
+
     <div class="account-actions">
       <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
         <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}

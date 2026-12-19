@@ -1058,6 +1058,135 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Match.query().count(), 1)
 
 
+  def sent_mail(self):
+    return self.testbed.get_stub(testbed.MAIL_SERVICE_NAME).get_sent_messages()
+
+  def test_no_email_without_feedback_email(self):
+    self.config.CONFIG_DB.feedback_email = ''
+    self.login(self.alice)
+    self.assertEqual(self.client.post('/feedback/', data={'message': 'hi'}).status_code, 418)
+    import task
+    task.send_mail_notification('Hello', 'body')
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+
+  def test_feedback_email_comes_from_appspotmail(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    response = self.client.post('/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'})
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('<noreply@poures-test.appspotmail.com>', message.sender)
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertEqual(message.reply_to, 'alice@example.com')
+    self.assertTrue(message.subject.endswith('Line one line two'))
+    self.assertIn('line two', message.body.decode())
+
+  def test_admin_sends_a_test_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.alice)
+    self.assertNotEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.login(self.admin)
+    self.assertIn('Send a test email', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/admin/mail/test/').status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertEqual(message.to, 'lipis@example.com')
+    self.assertIn('Test email', message.subject)
+
+  def test_bad_address_is_not_retried(self):
+    import task
+    from google.appengine.api import mail
+    from unittest import mock
+    with mock.patch.object(mail, 'send_mail', side_effect=mail.InvalidSenderError()):
+      with self.assertRaises(deferred.PermanentTaskFailure):
+        task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
+
+
+  def test_match_logged_email_goes_to_the_opponent(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    [message] = self.sent_mail()
+    self.assertIn('bob@example.com', message.to)
+    self.assertIn('Alice', message.subject)
+    self.assertFalse(message.subject.startswith('['))
+    html = message.html.decode()
+    self.assertIn('/match/', html)
+    self.assertIn('/email/off/%d/match/' % self.bob.key.id(), html)
+    self.assertIn('Elo', message.body.decode())
+
+  def test_match_logged_email_in_english_and_can_be_turned_off(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.bob)
+    self.client.get('/lang/en/')
+    self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).lang, 'en')
+    # A new device without the cookie uses the language saved on the profile.
+    self.client.delete_cookie('lang')
+    self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    self.submit(self.alice, self.alice, self.bob, 1, 2)
+    [message] = self.sent_mail()
+    self.assertIn('Nice win!', message.html.decode())
+    off = re.search(r'/email/off/[^"]+', message.html.decode()).group(0)
+    self.client.get(off.replace('match', 'weekly'))  # someone else's signature does nothing
+    self.assertNotEqual(self.client.get(off.replace('match', 'weekly')).status_code, 302)
+    self.assertEqual(self.client.get(off).status_code, 302)
+    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).email_match)
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    self.assertEqual(len(self.sent_mail()), 1)
+
+  def test_weekly_email(self):
+    import club_mail
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    start, end = club_mail.week_dates()
+    self.assertEqual(start.weekday(), 0)
+    self.assertEqual((end - start).days, 13)
+    self.assertLess(end, date.today())
+    # Every other Monday only.
+    self.assertTrue(club_mail.is_send_monday(date(2026, 12, 21)))
+    self.assertFalse(club_mail.is_send_monday(date(2026, 12, 28)))
+    self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
+    self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    self.config.CONFIG_DB.feedback_email = ''
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
+    self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.carol.email_weekly = False
+    self.carol.put()
+    self.login(self.admin)
+    # Only active players who didn't play in the two weeks: Alice, Bob and
+    # Carol played, the admin never did (not on the ranking).
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    dave = self.make_user('dave')
+    self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent_before = len(self.sent_mail())
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1')
+    self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
+    self.run_tasks()
+    [message] = self.sent_mail()[sent_before:]
+    self.assertIn('dave@', message.to)
+    self.assertIn('2', message.subject)
+    html = message.html.decode()
+    self.assertIn('Bob', html)
+    self.assertIn('/email/off/%d/weekly/' % dave.key.id(), html)
+
+  def test_profile_email_switches(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('name="email_weekly"', page)
+    self.client.post('/profile/', data={
+      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
+      'email_match': 'y',
+    })
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertTrue(alice.email_match)
+    self.assertFalse(alice.email_weekly)
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)

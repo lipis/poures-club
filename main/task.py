@@ -1,5 +1,6 @@
 # coding: utf-8
 
+import email.utils
 import logging
 import sys
 from datetime import date
@@ -20,21 +21,49 @@ import util
 ###############################################################################
 # Helpers
 ###############################################################################
-def send_mail_notification(subject, body, to=None, **kwargs):
+def mail_sender():
+  """Who the club's emails come from.
+
+  Any address @<project id>.appspotmail.com is an authorized sender of the
+  App Engine Mail API with no setup, unlike a Gmail address, which would have
+  to be added in the console and often lands in spam."""
+  return email.utils.formataddr((
+    config.CONFIG_DB.brand_name,
+    'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
+  ))
+
+
+def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
+  """Email someone, or the admins (Config.feedback_email) when to is None.
+
+  Nothing is sent while Config.feedback_email is empty: it is the on switch."""
   if not config.CONFIG_DB.feedback_email:
     return
   brand_name = config.CONFIG_DB.brand_name
-  sender = '%s <%s>' % (brand_name, config.CONFIG_DB.feedback_email)
-  subject = '[%s] %s' % (brand_name, subject)
+  sender = mail_sender()
+  to = to or config.CONFIG_DB.feedback_email
+  # A subject is one line.
+  if brand_prefix:
+    subject = '[%s] %s' % (brand_name, subject)
+  subject = ' '.join(subject.split())
   if config.DEVELOPMENT:
     logging.info(
       '\n'
       '######### Deferring sending this email: #############################'
       '\nFrom: %s\nTo: %s\nSubject: %s\n\n%s\n'
       '#####################################################################',
-      sender, to or sender, subject, body
+      sender, to, subject, body
     )
-  deferred.defer(mail.send_mail, sender, to or sender, subject, body, **kwargs)
+  deferred.defer(send_mail, sender, to, subject, body, **kwargs)
+
+
+def send_mail(sender, to, subject, body, **kwargs):
+  """Runs in a task. A bad address will never work, so don't retry it."""
+  try:
+    mail.send_mail(sender, to, subject, body, **kwargs)
+  except (mail.InvalidSenderError, mail.InvalidEmailError) as error:
+    logging.error('Email to %s not sent: %r', to, error)
+    raise deferred.PermanentTaskFailure(repr(error))
 
 
 ###############################################################################

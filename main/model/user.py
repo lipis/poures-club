@@ -53,6 +53,11 @@ class User(model.Base):
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
+  # Emails (club_mail.py): the language they last picked, and the two club
+  # emails they can turn off.
+  lang = ndb.StringProperty(default='el')
+  email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
+  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
