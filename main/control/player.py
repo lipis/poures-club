@@ -150,6 +150,7 @@ def player_profile(username):
   ranked_count = 0
   streaks = {}
   challenge = None
+  viewer_db = auth.current_user_db()
   if tennis:
     if user_db.seen:
       days_seen = (date.today() - user_db.seen).days
@@ -167,10 +168,14 @@ def player_profile(username):
       model.User.rank > 0,
     )).count()
     streaks = streak_headers(user_db, match_dbs)
-    viewer_db = auth.current_user_db()
     if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
       challenge = importlib.import_module('control.challenge').challenge_state(
         viewer_db, user_db, challenges.all_challenges())
+
+  # Members only: the phone never reaches visitors, share cards or the API.
+  whatsapp = ''
+  if viewer_db and viewer_db.is_club_member() and viewer_db.key != user_db.key:
+    whatsapp = user_db.whatsapp_url()
 
   return flask.render_template(
     'player/player.html',
@@ -192,6 +197,7 @@ def player_profile(username):
     my_stats=my_stats,
     streaks=streaks,
     challenge=challenge,
+    whatsapp=whatsapp,
     today=date.today().isoformat(),
   )
 

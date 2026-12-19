@@ -13,6 +13,7 @@ import auth
 import i18n
 import model
 import photo
+import util
 
 from main import app
 
@@ -25,25 +26,47 @@ class PhotoForm(flask_wtf.FlaskForm):
 
 app.jinja_env.globals['photo_form'] = PhotoForm
 
-PHOTO_NUDGE_DAYS = 30
+# The homepage "finish your profile" card asks for what's missing: a photo
+# (the default robot/initials) and a phone for the club's WhatsApp. After
+# "Later" it stays away for NUDGE_DAYS, then comes back while anything's missing.
+NUDGE_DAYS = 7
 
 
-def photo_nudge(user_db):
-  """The homepage "add your photo" card: for players without an uploaded photo.
-  After they close it, it stays away for PHOTO_NUDGE_DAYS."""
-  if not user_db or user_db.photo:
-    return False
+class PhoneForm(flask_wtf.FlaskForm):
+  phone = wtforms.StringField(filters=[util.phone_filter])
+
+
+app.jinja_env.globals['phone_form'] = PhoneForm
+
+
+def profile_missing(user_db):
+  """What the card asks for, in order: 'photo', 'phone'."""
+  missing = []
+  if not user_db.photo:
+    missing.append('photo')
+  if not util.whatsapp_url(user_db.phone):
+    missing.append('phone')
+  return missing
+
+
+def profile_nudge(user_db, today=None):
+  """The missing bits to ask for on the homepage, [] when there's nothing to
+  ask or the member closed the card less than NUDGE_DAYS ago."""
+  if not user_db or not user_db.active:
+    return []
   hidden = user_db.photo_hidden
-  return not hidden or (date.today() - hidden).days >= PHOTO_NUDGE_DAYS
+  if hidden and ((today or date.today()) - hidden).days < NUDGE_DAYS:
+    return []
+  return profile_missing(user_db)
 
 
-app.jinja_env.globals['photo_nudge'] = photo_nudge
+app.jinja_env.globals['profile_nudge'] = profile_nudge
 
 
 @app.route('/profile/photo/later/', methods=['POST'])
 @auth.login_required
 def photo_later():
-  """The player closed the "add your photo" card."""
+  """The member closed the "finish your profile" card."""
   form = PhotoForm()
   if not form.validate_on_submit():
     flask.abort(400)
@@ -52,6 +75,24 @@ def photo_later():
   user_db.put()
   if flask.request.headers.get('X-Photo-Upload'):
     return flask.jsonify(hidden=True)
+  return flask.redirect(flask.url_for('welcome'))
+
+
+@app.route('/profile/phone/', methods=['POST'])
+@auth.login_required
+def phone_save():
+  """The phone box on the "finish your profile" card."""
+  form = PhoneForm()
+  if not form.validate_on_submit():
+    flask.abort(400)
+  phone = form.phone.data or ''
+  if not util.is_valid_phone(phone):
+    flask.flash(_(u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'), category='danger')
+    return flask.redirect(flask.url_for('welcome'))
+  user_db = auth.current_user_db()
+  user_db.phone = phone
+  user_db.put()
+  flask.flash(_(u'Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success')
   return flask.redirect(flask.url_for('welcome'))
 
 

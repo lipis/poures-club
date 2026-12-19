@@ -292,12 +292,32 @@ def is_valid_chess(username):
 
 
 def phone_filter(phone):
-  phone = phone.replace(' ', '')
+  phone = re.sub(r'[\s().-]', '', phone or '')
   if phone.startswith('00'):
     phone = '+' + phone[2:]
   if phone.startswith('69'):
     phone = '+30' + phone
   return phone
+
+
+_phone_re = re.compile(r'^\+?\d{8,15}$')
+
+
+def is_valid_phone(phone):
+  """A phone after phone_filter: digits with an optional +, 8 to 15 long."""
+  return bool(_phone_re.match(phone or ''))
+
+
+def whatsapp_url(phone):
+  """https://wa.me/<country code and number>, or '' for a bad number.
+  Numbers without a country code are taken as Greek."""
+  phone = phone_filter(phone or '')
+  if not is_valid_phone(phone):
+    return ''
+  digits = phone.lstrip('+')
+  if not phone.startswith('+') and len(digits) == 10:
+    digits = '30' + digits
+  return 'https://wa.me/%s' % digits
 
 
 ###############################################################################

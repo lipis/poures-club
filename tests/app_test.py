@@ -850,6 +850,57 @@ class AppTest(unittest.TestCase):
     out.seek(0)
     return out
 
+  def test_profile_nudge_asks_for_photo_and_whatsapp(self):
+    self.login(self.alice)
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('profile-nudge', page)
+    self.assertIn('action="/profile/phone/"', page)
+    self.assertIn('Συμπλήρωσε το προφίλ σου', page)
+
+    # A bad number isn't saved; a Greek mobile gets +30.
+    self.client.post('/profile/phone/', data={'phone': 'call me'})
+    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).phone, '')
+    self.client.post('/profile/phone/', data={'phone': '694 123 4567'})
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.phone, '+306941234567')
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('action="/profile/phone/"', page)
+    self.assertIn('Βάλε τη φωτογραφία σου', page)
+
+    # "Later" hides it for a week, then it's back while the photo's missing.
+    self.client.post('/profile/photo/later/')
+    self.assertNotIn('profile-nudge', self.client.get('/').get_data(as_text=True))
+    import importlib
+    photo_control = importlib.import_module('control.photo')
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo'])
+
+    # Members who aren't on the ranking get the card too.
+    member = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True)
+    member.put()
+    self.login(member)
+    self.assertIn('profile-nudge', self.client.get('/').get_data(as_text=True))
+
+  def test_whatsapp_only_for_club_members(self):
+    import util
+    self.assertEqual(util.whatsapp_url('+30 694 123 4567'), 'https://wa.me/306941234567')
+    self.assertEqual(util.whatsapp_url('0044 7700 900123'), 'https://wa.me/447700900123')
+    self.assertEqual(util.whatsapp_url('2310123456'), 'https://wa.me/302310123456')
+    self.assertEqual(util.whatsapp_url('12'), '')
+    self.bob.phone = '+306941234567'
+    self.bob.put()
+    link = 'https://wa.me/306941234567'
+
+    self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
+    stranger = self.model.User(name='Eve', nickname='Eve', username='eve', email='eve@example.com', active=True)
+    stranger.put()
+    self.login(stranger)
+    self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertIn(link, self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.bob)  # not on your own page
+    self.assertNotIn(link, self.client.get('/bob/').get_data(as_text=True))
+
   def test_photo_resize(self):
     import io
     import photo
