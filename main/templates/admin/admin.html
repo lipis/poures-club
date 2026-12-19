@@ -156,6 +156,14 @@
 
         <div class="admin-action">
           <div class="what">
+            <strong>Emails</strong>
+            <small class="text-muted">Every email the site sends, as it looks in Gmail, with real data. Nothing is sent.</small>
+          </div>
+          <a class="btn btn-default btn-sm" href="{{url_for('admin_emails')}}"><span class="bi bi-envelope-paper"></span> Preview</a>
+        </div>
+
+        <div class="admin-action">
+          <div class="what">
             <strong>Elo check</strong>
             <small class="text-muted">Replays every match and compares it with the stored Elo of matches, players and days. Read-only.</small>
           </div>

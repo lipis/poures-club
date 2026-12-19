@@ -1488,6 +1488,26 @@ class AppTest(unittest.TestCase):
     self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).verified)
 
 
+  def test_admin_email_previews(self):
+    self.config.CONFIG_DB.feedback_email = ''
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.bob)
+    self.assertNotEqual(self.client.get('/admin/emails/').status_code, 200)
+    self.login(self.admin)
+    for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
+      page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
+      for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
+                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
+        self.assertIn('id="mail-%s"' % key, page)
+      self.assertIn(word, page)
+      self.assertIn('gmail-phone', page)
+    # Nothing sent, nothing saved.
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
+    self.assertEqual(self.model.Challenge.query().count(), 0)
+
+
 def io_bytes(data):
   import io
   return io.BytesIO(data)
