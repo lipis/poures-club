@@ -2389,3 +2389,21 @@ textarea.form-control {
     margin-top: 16px;
   }
 }
+
+// Small "How Elo moves" link under the tennis ranking and the chess Elo list,
+// to the Elo rules on /rules/.
+.elo-rules-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -10px 0 16px;
+  color: @oc-gray-6;
+  font-size: 13px;
+  &:hover,
+  &:focus {
+    color: @oc-teal-7;
+  }
+}
+.chess-elo .elo-rules-link {
+  margin: 2px 0 0;
+}

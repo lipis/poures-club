@@ -183,6 +183,13 @@
         # endif
       # endif
 
+      <h3 class="rules-sub" id="elo-chess"><span class="bi bi-grid-3x3"></span> {{_('Σκάκι')}}</h3>
+      <ul class="rule-list">
+        <li>{{_('Μετράνε μόνο οι daily παρτίδες μεταξύ μας στο chess.com (μέρες ανά κίνηση).')}}</li>
+        <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=chess_start)}}</li>
+        <li>{{_('Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Νίκη και ήττα αθροίζουν πάντα {k} πόντους και η ισοπαλία είναι μισή νίκη.', k=chess_k)}}</li>
+      </ul>
+
       </section>
 
       <section class="rules-section" id="perks">
