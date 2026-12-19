@@ -116,7 +116,7 @@ def player_achievements(user_db):
 # Profile View
 ###############################################################################
 def founder_years(today):
-  """Poures started in 2002 (control/history.py FOUNDED)."""
+  """Poures started at Dec on Warcraft III launch day, July 2002."""
   return today.year - 2002
 
 

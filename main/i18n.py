@@ -324,8 +324,8 @@ EN = {
   'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το 2002. Το τένις είναι το πιο καινούριο μας club.':
     'Poures is a group of friends from Thessaloniki who have played together since 2002. Tennis is our newest club.',
   'Πώς ξεκίνησαν όλα': 'How it all started',
-  'Θεσσαλονίκη, 2002. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, λίγο αφού η Blizzard έβγαλε το Warcraft III.':
-    'Thessaloniki, 2002. It all started at Dec, an internet café on Navarinou, just after Blizzard released Warcraft III.',
+  'Θεσσαλονίκη, Ιούλιος 2002. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, τη μέρα που κυκλοφόρησε το Warcraft III.':
+    'Thessaloniki, July 2002. It all started at Dec, an internet café on Navarinou, on the day Warcraft III came out.',
   'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.':
     'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
   'Οι ιδρυτές': 'The founders',
@@ -366,7 +366,7 @@ EN = {
   'Ιδρυτής': 'Founder',
   'Ιδρυτής των Πουρών': 'Poures founder',
   '{n} χρόνια': '{n} years',
-  'Ένας από την παρέα που τα ξεκίνησε όλα το 2002 στο Dec, ένα internet café στη Ναυαρίνου.': 'One of the crew that started it all in 2002 at Dec, an internet café on Navarinou in Thessaloniki.',
+  'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, τη μέρα που κυκλοφόρησε το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, on the day Warcraft III came out.',
   'Αποσυρμένος': 'Retired',
   'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
   'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
