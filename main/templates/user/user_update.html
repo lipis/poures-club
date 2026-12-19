@@ -149,7 +149,7 @@
                 # set owner = club_owners.get(key)
                 <label class="club-pick owner-pick">
                   <input type="checkbox" name="owns" value="{{key}}" {{'checked' if key in owned}}>
-                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
+                  <span>{{club_icon(icon)}} {{_(name)}}
                     # if owner
                       <small>{{owner.nickname or owner.name}}</small>
                     # endif
@@ -165,7 +165,7 @@
               # for key, icon, name in clubs
                 <label class="club-pick">
                   <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if key in picked}}>
-                  <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+                  <span>{{club_icon(icon)}} {{_(name)}}</span>
                 </label>
               # endfor
             </div>

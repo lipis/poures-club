@@ -19,23 +19,47 @@ from main import app
 # The founding members: (name, username of their player page or None).
 FOUNDERS = []
 
-# Every Poures club: (icon, name, detail, anchor). Names and details are Greek
-# source text with English in i18n.EN. Clubs without an anchor have no story
-# on the page yet, so they are shown faded. Sorted by kind (ball games,
-# endurance, mind games) with no headings; "Everything" stays last.
+# Every Poures club: (key, icon, name, detail, anchor). Names and details are
+# Greek source text with English in i18n.EN. Clubs without an anchor have no
+# story on the page yet, so they are shown faded. Sorted by kind (ball games,
+# endurance, mind games) with no headings; the clubs the admin started come
+# next (clubs_now()) and "Everything" stays last.
 # Icons are main/static/img/clubs/<icon>.svg.
 CLUBS = [
-  (u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
-  (u'padel', u'Padel', u'', None),
-  (u'beach-volley', u'Beach volley', u'', None),
-  (u'3on3', u'3 on 3', u'', None),
-  (u'marathon', u'Μαραθώνιος', u'', None),
-  (u'cycling', u'Ποδήλατο', u'', None),
-  (u'warcraft', u'Warcraft III', u'', None),
-  (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
-  (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
-  (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
+  (u'tennis', u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'padel', u'padel', u'Padel', u'', None),
+  (u'beach-volley', u'beach-volley', u'Beach volley', u'', None),
+  (u'3on3', u'3on3', u'3 on 3', u'', None),
+  (u'marathon', u'marathon', u'Μαραθώνιος', u'', None),
+  (u'cycling', u'cycling', u'Ποδήλατο', u'', None),
+  (u'warcraft3', u'warcraft', u'Warcraft III', u'', None),
+  (u'chess', u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
+  (u'poker', u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
+  (None, u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
 ]
+
+
+def short(text, size=70):
+  """First sentence, so a long write-up doesn't stretch every tile; the
+  club's own page has it all. The English comes from i18n.EXTRA."""
+  first = (text or '').split('. ')[0].rstrip('.')
+  if first and first != (text or '').rstrip('.'):
+    import i18n
+    english = i18n.EXTRA.get(text, '')
+    if english:
+      i18n.EXTRA[first] = english.split('. ')[0].rstrip('.')
+  return first[:size]
+
+
+def clubs_now():
+  """CLUBS with the clubs the admin started before "Everything"; those link
+  to their own page."""
+  from control import club_start
+  started = [
+    (db.key.id(), db.icon, db.name_el, short(db.about_el), flask.url_for('club_join', key=db.key.id()))
+    for db in club_start.started_dbs()
+  ]
+  return CLUBS[:-1] + started + CLUBS[-1:]
 
 
 @app.route('/history/')
@@ -61,7 +85,7 @@ def history():
     launched=launched.date() if launched else None,
     founded=config.CONFIG_DB.founded_year,
     founders=FOUNDERS,
-    clubs=CLUBS,
+    clubs=clubs_now(),
     owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
@@ -69,10 +93,9 @@ def history():
 
 
 def club_owners():
-  """{History card icon: active member} for the clubs that have an owner."""
+  """{club key: active member} for the clubs that have an owner."""
   owner_dbs = [db for db in model.User.query(model.User.owns > '') if db.active]
-  by_key = club_keys.owners(owner_dbs)
-  return {icon: by_key[key] for key, icon, _ in club_keys.CLUBS if key in by_key}
+  return club_keys.owners(owner_dbs)
 
 
 def chess_members():

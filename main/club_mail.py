@@ -389,3 +389,84 @@ def send_verify(user_db):
     subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
     brand_prefix=False, html=html,
   )
+
+
+###############################################################################
+# A new club (control/club_start.py): founders only, plus who named it
+###############################################################################
+def can_invite(user_db):
+  """Founders the admin invites to a new club. A member who signed in needs a
+  confirmed email, like every club email; a member the admin added who hasn't
+  signed in yet has the email the admin typed, so that one is used."""
+  if not user_db or not user_db.active or not user_db.email:
+    return False
+  return bool(user_db.verified or not user_db.auth_ids)
+
+
+def new_club_invitees(club_db, starter_key=None):
+  """[(user_db, came up with the name)]: the founders, and whoever came up
+  with the club's name, minus the admin who started it."""
+  named_key = club_db.named_by
+  out = []
+  for user_db in model.User.query(model.User.founder == True):  # noqa: E712
+    if user_db.key != starter_key and user_db.key != named_key and can_invite(user_db):
+      out.append((user_db, False))
+  out.sort(key=lambda pair: (pair[0].nickname or pair[0].name or '').lower())
+  named_db = named_key.get() if named_key else None
+  if named_db and named_db.key != starter_key and can_invite(named_db):
+    out.insert(0, (named_db, True))
+  return out
+
+
+def queue_new_club(club_db):
+  """Queue the welcome emails; returns how many go out."""
+  if not config.CONFIG_DB.feedback_email:
+    return 0
+  invitees = new_club_invitees(club_db, starter_key=club_db.started_by)
+  for user_db, _ in invitees:
+    deferred.defer(new_club, club_db.key, user_db.key)
+  return len(invitees)
+
+
+def new_club(club_key, user_key):
+  ensure_config()
+  club_db, user_db = ndb.get_multi([club_key, user_key])
+  if not club_db or not can_invite(user_db):
+    return
+  owner_db = next(iter(model.User.query(model.User.owns == club_key.id()).fetch(1)), None)
+  subject, html, text = new_club_email(club_db, user_db, owner_db=owner_db)
+  send(user_db, subject, html, text)
+
+
+def new_club_email(club_db, user_db, owner_db=None):
+  """(subject, html, text) of the new club's welcome email to user_db: the
+  founders' one, or the special one for whoever came up with the name."""
+  namer = bool(club_db.named_by and club_db.named_by == user_db.key)
+  named_db = club_db.named_by.get() if club_db.named_by and not namer else None
+  key = club_db.key.id() if club_db.key else 'new'
+
+  def subject():
+    name = club_db.name(i18n.get_lang())
+    if namer:
+      return i18n.gettext(u'Το {club} ξεκινά, με το όνομα που σκέφτηκες εσύ', club=name)
+    return i18n.gettext(u'Νέο club στους Poures: {club}', club=name)
+
+  def club_name():
+    return club_db.name(i18n.get_lang())
+
+  def about():
+    return club_db.about(i18n.get_lang())
+
+  return render(
+    user_db, None, 'new_club',
+    subject=subject,
+    club_db=club_db,
+    club_name=club_name,
+    about=about,
+    namer=namer,
+    named_db=named_db,
+    owner_db=owner_db,
+    is_in=key in user_db.club_tags_keys(),
+    signed_in=bool(user_db.auth_ids),
+    join_path='/club/%s/join/' % key,
+  )

@@ -28,11 +28,12 @@ STYLE_KEYS = [key for key, _, _ in STYLES]
 ICONS = {key: icon for key, icon, _ in STYLES}
 
 # Who sees it: everyone, the founders, or one club ('club:<key>').
-AUDIENCES = [
-  ('all', 'Everyone'),
-  ('founders', 'Founders'),
-] + [('club:%s' % key, 'Club: %s' % name) for key, _, name in clubs.CLUBS]
-AUDIENCE_KEYS = [key for key, _ in AUDIENCES]
+def audiences():
+  """[(key, admin label)], with the clubs the admin started too."""
+  return [
+    ('all', 'Everyone'),
+    ('founders', 'Founders'),
+  ] + [('club:%s' % key, 'Club: %s' % name) for key, _, name in clubs.every()]
 
 # Where it shows.
 PLACES = [

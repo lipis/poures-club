@@ -1,0 +1,63 @@
+# extends 'base.html'
+
+# block content
+  # set key, icon, name = club
+  <div class="row">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="cm-hero">
+        {{club_icon(icon, "cm-icon")}}
+        <div>
+          <div class="cm-kicker"><span class="bi bi-people-fill"></span> {{_('Club των Poures')}}</div>
+          <h1>{{_(name)}}</h1>
+          # if club_db and club_db.created
+            <p>{{_('Από {date}', date=club_db.created.date()|date_text)}}</p>
+          # endif
+        </div>
+      </header>
+
+      <section class="cm-card">
+        # if about
+          <p class="cj-about">{{about}}</p>
+        # endif
+        # if owner_db or named_db
+          <p class="cj-facts">
+            # if owner_db
+              <span><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: <a href="{{url_for('player_profile', username=owner_db.username)}}">{{owner_db.nickname or owner_db.name}}</a></span>
+            # endif
+            # if named_db
+              <span><span class="bi bi-lightbulb"></span> {{_('Το όνομα το βρήκε: {name}', name=named_db.nickname or named_db.name)}}</span>
+            # endif
+          </p>
+        # endif
+        # if is_in
+          <p class="cj-in"><span class="bi bi-check-lg"></span> {{_('Είσαι μέσα.')}}</p>
+        # else
+          <form method="POST" action="{{url_for('club_join', key=key)}}">
+            {{form.csrf_token}}
+            <button class="btn btn-primary btn-lg">
+              <span class="bi bi-plus-lg"></span> {{_('Μπαίνω στο {club}', club=_(name))}}
+            </button>
+          </form>
+        # endif
+      </section>
+
+      <section class="cm-card">
+        <h2>{{_('Μέλη')}} <span class="cm-count">{{member_dbs|length}}</span></h2>
+        # if member_dbs
+          <ul class="cj-faces">
+            # for db in member_dbs
+              <li>
+                <a href="{{url_for('player_profile', username=db.username)}}">
+                  <img src="{{db.avatar_url_size(96)}}" alt="">
+                  <span>{{db.nickname or db.name}}</span>
+                </a>
+              </li>
+            # endfor
+          </ul>
+        # else
+          <p class="cm-empty">{{_('Κανείς ακόμα. Γίνε ο πρώτος!')}}</p>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

@@ -1,0 +1,136 @@
+# extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms
+
+# block admin_header
+  # if not key
+    <p class="text-muted">For a club you've already talked over with the founders. The email takes that for granted: "as we discussed, it's official now, come in".</p>
+  # endif
+# endblock
+
+# block admin_content
+  <form method="POST" action="." novalidate class="club-start-form">
+    {{form.csrf_token}}
+    <div class="row">
+      <div class="col-md-6">
+        <section class="admin-card">
+          <header><h2><span class="bi bi-fw bi-flag"></span> The club</h2></header>
+          <div class="row">
+            <div class="col-sm-6">{{forms.text_field(form.name_el)}}</div>
+            <div class="col-sm-6">{{forms.text_field(form.name_en)}}</div>
+          </div>
+          # if key
+            <p class="help-block">Address: <a href="{{url_for('club_join', key=key)}}">{{url_for('club_join', key=key)}}</a></p>
+          # endif
+          {{forms.textarea_field(form.about_el, rows=2)}}
+          {{forms.textarea_field(form.about_en, rows=2)}}
+          <div class="form-group">
+            <label class="control-label">Icon</label>
+            <div class="club-start-icons" role="radiogroup">
+              # for icon in icons
+                <label title="{{icon[3:]}}">
+                  <input type="radio" name="icon" value="{{icon}}" {{'checked' if (form.icon.data or icons[0]) == icon}}>
+                  <span>{{club_icon(icon, 'club-svg')}}</span>
+                </label>
+              # endfor
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <header><h2><span class="bi bi-fw bi-people"></span> People</h2></header>
+          <div class="row">
+            <div class="col-sm-6">
+              {{forms.select_field(form.owner_id)}}
+              <p class="help-block">Runs its members. One owner per club.</p>
+            </div>
+            <div class="col-sm-6">
+              {{forms.select_field(form.named_by_id)}}
+              <p class="help-block">Gets a special welcome email of their own.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <header>
+            <h2><span class="bi bi-fw bi-envelope-paper"></span> Welcome email</h2>
+            # if club_db.welcomed
+              <span class="admin-pill ok">Sent {{club_db.welcomed.strftime('%d %b %Y')}}</span>
+            # endif
+          </header>
+          # if invitees
+            <p>Goes to <strong>{{invitees|length}}</strong>, in each one's language:</p>
+            <ul class="club-start-invitees">
+              # for db, namer in invitees
+                <li>
+                  <img src="{{db.avatar_url_size(48)}}" alt="">
+                  <span>
+                    <b>{{db.nickname or db.name}}</b>
+                    <small class="text-muted">
+                      # if namer
+                        <span class="bi bi-lightbulb"></span> came up with the name &middot;
+                      # endif
+                      # if db.auth_ids
+                        signed in
+                      # else
+                        <span class="text-warning">not signed in yet</span>: the email asks them to sign in
+                      # endif
+                    </small>
+                  </span>
+                </li>
+              # endfor
+            </ul>
+          # else
+            <p class="text-muted">Nobody to email: no founders with an email yet.</p>
+          # endif
+          <p class="help-block">
+            Founders only, plus whoever came up with the name. Not you: you started it.
+            Members who signed in need a confirmed email. Members you added who haven't signed in yet get it at the email you typed.
+          </p>
+          # if not config.CONFIG_DB.feedback_email
+            <p class="text-danger">Emails are off: set the feedback email in Config first.</p>
+          # endif
+          # if not club_db.welcomed
+            {{forms.checkbox_field(form.email_founders)}}
+          # endif
+        </section>
+
+        <div class="announce-buttons">
+          <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+            # if key
+              <span class="bi bi-check-lg"></span> Save
+            # else
+              <span class="bi bi-flag-fill"></span> Start the club
+            # endif
+          </button>
+          <button type="submit" name="preview" value="1" class="btn btn-default">
+            <span class="bi bi-eye"></span> Preview the email
+          </button>
+          # if key and club_db.welcomed
+            <button form="club-welcome" class="btn btn-link btn-confirm" data-message="Send the welcome email to the founders again?">
+              <span class="bi bi-arrow-repeat"></span> Send it again
+            </button>
+          # endif
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        # for label, subject, html in previews
+          <section class="admin-card club-start-preview">
+            <header><h2><span class="bi bi-fw bi-eye"></span> {{label}}</h2></header>
+            <p class="club-start-subject"><b>{{subject}}</b></p>
+            <iframe title="{{label}}" sandbox="allow-same-origin" srcdoc="{{html}}" scrolling="no"></iframe>
+          </section>
+        # else
+          <section class="admin-card">
+            <header><h2><span class="bi bi-fw bi-eye"></span> The email</h2></header>
+            <p class="empty text-muted">Fill in the Greek name and what it is, then press Preview to see the email.</p>
+          </section>
+        # endfor
+        <p class="help-block">In Greek here. Admin &gt; Emails shows it in English too and can send you a copy.</p>
+      </div>
+    </div>
+  </form>
+  # if key
+    <form id="club-welcome" action="{{url_for('admin_club_welcome', key=key)}}" method="POST">{{welcome_form.csrf_token}}</form>
+  # endif
+# endblock

@@ -1,0 +1,28 @@
+{%- set name = club_name() -%}
+{% if namer -%}
+{{_('Το {club} πήρε το όνομά του από σένα, {name}!', club=name, name=user_db.nickname or user_db.name)}}
+
+{{_('Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.', club=name)}}
+{%- else -%}
+{{_('Γεια σου {name}! Το {club} ξεκινά.', name=user_db.nickname or user_db.name, club=name)}}
+
+{{_('Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures. Το λέμε πρώτα σε εσάς, τους ιδρυτές.', club=name)}}
+{%- endif %}
+
+{{name}}: {{about()}}
+{% if owner_db %}{{_('Αρχηγός')}}: {{_('εσύ') if owner_db.key == user_db.key else owner_db.nickname or owner_db.name}}
+{% endif %}{% if named_db %}{{_('Το όνομα το βρήκε: {name}', name=named_db.nickname or named_db.name)}}
+{% endif %}
+{% if is_in -%}
+{{_('Είσαι ήδη μέσα. Τα λέμε εκεί!')}}
+{%- else -%}
+{{_('Σε θέλουμε μέσα από την πρώτη μέρα. Ένα πάτημα και είσαι μέλος.')}}
+{%- endif %}
+{{abs_url(join_path)}}
+{% if not signed_in %}
+{{_('Θα σου ζητήσει να μπεις στο {brand} με Google, Facebook ή GitHub. Διάλεξε τον λογαριασμό με το {email}.', brand=brand, email=user_db.email)}}
+{% endif %}
+{{_('Αυτό το email πάει μόνο στους ιδρυτές και σε σένα που βρήκες το όνομα.') if namer else _('Αυτό το email πάει μόνο στους ιδρυτές.')}}
+
+--
+{{_('Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.')}}

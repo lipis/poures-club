@@ -123,7 +123,7 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
-    clubs=clubs.CLUBS,
+    clubs=clubs.every(),
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     countries=countries.NATIVE,

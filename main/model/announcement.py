@@ -42,7 +42,7 @@ class Announcement(model.Base):
 
   @property
   def audience_name(self):
-    return dict(announce.AUDIENCES).get(self.audience, self.audience)
+    return dict(announce.audiences()).get(self.audience, self.audience)
 
   @property
   def place_name(self):

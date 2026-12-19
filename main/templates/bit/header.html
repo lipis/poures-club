@@ -61,7 +61,7 @@
               <a class="account-item" href="{{url_for('feedback')}}"><span class="bi bi-fw bi-chat"></span> Feedback</a>
             # endif
             # for key, icon, name in me.owned_clubs
-              <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}} <span class="bi bi-lightning-charge-fill account-owner"></span></a>
+              <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}">{{club_icon(icon)}} {{_(name)}} <span class="bi bi-lightning-charge-fill account-owner"></span></a>
             # endfor
             # if current_user.admin
               <a class="account-item" href="{{url_for('admin')}}"><span class="bi bi-fw bi-gear"></span> Admin</a>

@@ -30,10 +30,7 @@ def can_manage(user_db, key):
 
 
 def club_for(key):
-  for club in clubs.CLUBS:
-    if club[0] == key:
-      return club
-  return None
+  return clubs.find(key)
 
 
 def apply_action(member_db, key, action):

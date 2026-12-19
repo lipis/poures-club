@@ -79,7 +79,7 @@
                   <span class="ul-badge named" title="Came up with the name"><span class="bi bi-lightbulb"></span> Named it</span>
                 # endif
                 # for key, icon, name in user_db.owned_clubs
-                  <span class="ul-badge owner" title="Owner of {{_(name)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> Owner</span>
+                  <span class="ul-badge owner" title="Owner of {{_(name)}}">{{club_icon(icon)}} Owner</span>
                 # endfor
                 # if user_db.prospect
                   <span class="ul-badge prospect" title="Prospect"><span class="bi bi-stars"></span> Prospect</span>

@@ -1954,6 +1954,112 @@ class AppTest(unittest.TestCase):
     self.client.get('/')
     self.assertEqual(self.model.Announcement.query().count(), 1)
 
+  def start_club(self, **extra):
+    data = {
+      'name_el': u'Σκι', 'name_en': 'Ski trips', 'about_el': u'Ένα σαββατοκύριακο τον χρόνο στο βουνό.',
+      'about_en': 'One weekend a year on the mountain.', 'icon': 'bi-snow', 'owner_id': '', 'named_by_id': '',
+      'email_founders': 'y',
+    }
+    data.update(extra)
+    return self.client.post('/admin/club/start/', data=data)
+
+  def test_admin_starts_a_club_and_founders_get_the_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    # Founders: Alice signed in and confirmed; Bob signed in, email not
+    # confirmed (skipped); Carol was added by the admin and never signed in.
+    self.admin.founder = True
+    self.admin.auth_ids = ['google_1']
+    self.admin.put()
+    self.alice.founder, self.alice.auth_ids, self.alice.lang = True, ['google_2'], 'en'
+    self.alice.put()
+    self.bob.founder, self.bob.auth_ids, self.bob.verified = True, ['google_3'], False
+    self.bob.put()
+    self.carol.founder, self.carol.auth_ids, self.carol.verified = True, [], False
+    self.carol.put()
+    dave = self.make_user('dave')
+    dave.auth_ids = ['github_4']
+    dave.put()
+
+    self.login(self.alice)
+    self.assertNotEqual(self.start_club().status_code, 302)
+    self.assertIsNone(self.model.Club.get_by_id('ski-trips'))
+
+    self.login(self.admin)
+    page = self.client.get('/admin/club/start/').get_data(as_text=True)
+    self.assertIn('Start the club', page)
+    # Preview: nothing saved, the email shows.
+    page = self.start_club(preview='1', named_by_id=str(dave.key.id())).get_data(as_text=True)
+    self.assertIn('To the founders', page)
+    self.assertIn('To Dave, who came up with the name', page)
+    self.assertIsNone(self.model.Club.get_by_id('ski-trips'))
+
+    response = self.start_club(owner_id=str(self.alice.key.id()), named_by_id=str(dave.key.id()))
+    self.assertEqual(response.status_code, 302)
+    club_db = self.model.Club.get_by_id('ski-trips')
+    self.assertEqual(club_db.welcomed_count, 3)  # Alice, Carol and Dave; not the admin, not Bob
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertIn('ski-trips', alice.owns)
+    self.assertIn('ski-trips', alice.clubs)
+
+    self.run_tasks()
+    sent = {m.to.split('<')[-1].rstrip('>'): m for m in self.sent_mail()}
+    self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com'])
+    self.assertEqual(sent['alice@example.com'].subject, 'New Poures club: Ski trips')
+    self.assertIn('already in', sent['alice@example.com'].html.decode())
+    carol = sent['carol@example.com']
+    self.assertIn(u'Νέο club στους Poures: Σκι', carol.subject)
+    self.assertIn(u'Όπως τα είπαμε', carol.html.decode())
+    self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
+    self.assertIn('/club/ski-trips/join/', carol.body.decode())
+    self.assertIn(u'με το όνομα που σκέφτηκες εσύ', sent['dave@example.com'].subject)
+    self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
+
+    # The club is everywhere the built-in ones are.
+    self.assertIn('Ski trips', self.client.get('/admin/club/').get_data(as_text=True))
+    history = self.client.get('/history/').get_data(as_text=True)
+    self.assertIn(u'Σκι', history)
+    self.assertIn('/club/ski-trips/join/', history)
+    self.assertIn('bi-snow', history)
+    import clubs
+    self.assertIn('ski-trips', clubs.keys())
+
+    # Anyone can look; members join with one tap.
+    self.client.get('/signout/')
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertEqual(self.client.get('/club/ski-trips/join/').status_code, 200)
+    self.assertEqual(self.client.post('/club/ski-trips/join/').status_code, 302)
+    self.login(dave)
+    self.assertIn(u'Μπαίνω στο Σκι', self.client.get('/club/ski-trips/join/').get_data(as_text=True))
+    self.client.post('/club/ski-trips/join/')
+    self.assertIn('ski-trips', dave.key.get(use_cache=False, use_memcache=False).clubs)
+    self.assertIn(u'Είσαι μέσα', self.client.get('/club/ski-trips/join/').get_data(as_text=True))
+    self.assertIn('/club/ski-trips/join/', self.client.get('/dave/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/club/nope/join/').status_code, 404)
+
+    # Sent once; sending again is a separate button.
+    self.login(self.admin)
+    self.client.post('/admin/club/ski-trips/update/', data={
+      'name_el': u'Σκι', 'name_en': 'Ski trips', 'about_el': 'x', 'icon': 'bi-snow',
+      'owner_id': str(self.alice.key.id()), 'email_founders': 'y'})
+    self.run_tasks()
+    self.assertEqual(len(self.sent_mail()), 3)
+    self.client.post('/admin/club/ski-trips/welcome/')
+    self.run_tasks()
+    self.assertEqual(len(self.sent_mail()), 6)
+
+  def test_new_club_key_never_clashes(self):
+    import clubs
+    self.assertEqual(clubs.slug('Ski trips!'), 'ski-trips')
+    self.assertEqual(clubs.slug('Tennis'), 'tennis-2')
+    self.assertEqual(clubs.slug('Ski', taken=['ski']), 'ski-2')
+    self.assertEqual(clubs.slug(u'Σκι'), 'club')
+
+  def test_admin_emails_page_shows_the_new_club_email(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/emails/').get_data(as_text=True)
+    self.assertIn('New club, to who named it', page)
+
 
 def io_bytes(data):
   import io

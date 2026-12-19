@@ -98,6 +98,25 @@ def _previews(viewer_db):
   finally:
     me.token = token
 
+  # A new club: the founders' welcome, and the one for who named it.
+  club_db = model.Club.query().order(-model.Club.created).get() or model.Club(
+    id='ski', name_el=u'Σκι', name_en='Ski', icon='bi-snow',
+    about_el=u'Ένα σαββατοκύριακο τον χρόνο στο Καϊμάκτσαλαν, όλοι μαζί.',
+    about_en='One weekend a year on Kaimaktsalan, all of us together.')
+  owner_db = model.User.query(model.User.owns == club_db.key.id()).get()
+  founder_db = next((p for p in players if p.founder), me)
+  out.append(_club('new-club', 'New club', 'When the admin starts a club in Admin > Clubs, to the founders',
+                   founder_db, club_mail.new_club_email(club_db, founder_db, owner_db=owner_db),
+                   note='The latest club started.' if club_db.created else 'A made-up club: none started yet.'))
+  named_by = club_db.named_by
+  club_db.named_by = named_by or other.key
+  try:
+    named_db = club_db.named_by.get() or other
+    out.append(_club('new-club-name', 'New club, to who named it', 'Same time, to who came up with its name',
+                     named_db, club_mail.new_club_email(club_db, named_db, owner_db=owner_db)))
+  finally:
+    club_db.named_by = named_by
+
   # Plain-text emails to the admins (Config.feedback_email).
   out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form',
                     'Τα γήπεδα στο Σέιχ Σου είναι...',

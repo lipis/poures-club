@@ -53,9 +53,14 @@ def months_short():
   return MONTHS_SHORT[get_lang()]
 
 
+# English of text the admin types in the app, such as the names of the clubs
+# they start (control/club_start.py): Greek -> English.
+EXTRA = {}
+
+
 def gettext(text, **kwargs):
   if get_lang() == 'en':
-    text = EN.get(text, text)
+    text = EN.get(text) or EXTRA.get(text) or text
   return text.format(**kwargs) if kwargs else text
 
 
@@ -908,6 +913,33 @@ EN = {
   'Στείλε μου το link': 'Send me the link',
   'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
   'Πρόσθεσε email': 'Add email',
+  # A new club (control/club_start.py, mail/new_club.html)
+  'Καλώς ήρθες στο {club}!': 'Welcome to {club}!',
+  'Το {club} ξεκινά, με το όνομα που σκέφτηκες εσύ': '{club} is on, with the name you came up with',
+  'Νέο club στους Poures: {club}': 'New Poures club: {club}',
+  'Το {club} είναι πια επίσημο. Μπες κι εσύ.': '{club} is official now. Come on in.',
+  'Νέο club · Το όνομα είναι δικό σου': 'New club · The name is yours',
+  'Το {club} πήρε το όνομά του από σένα, {name}!': '{club} got its name from you, {name}!',
+  'Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.':
+    "As we talked about, we're making it official: {club} is the new Poures club, with the name you came up with. The one who named it can't miss day one.",
+  'Νέο club': 'New club',
+  'Γεια σου {name}! Το {club} ξεκινά.': 'Hi {name}! {club} is on.',
+  'Όπως τα είπαμε μεταξύ μας, το κάνουμε επίσημο: το {club} είναι το νέο club των Poures. Το λέμε πρώτα σε εσάς, τους ιδρυτές.':
+    "As we talked about, we're making it official: {club} is the new Poures club. You founders hear it first.",
+  'Το όνομα: δική σου ιδέα': 'The name: your idea',
+  'Το όνομα το βρήκε: {name}': 'Named by {name}',
+  'Είσαι ήδη μέσα. Τα λέμε εκεί!': "You're already in. See you there!",
+  'Δες το {club}': 'See {club}',
+  'Σε θέλουμε μέσα από την πρώτη μέρα. Ένα πάτημα και είσαι μέλος.': "We want you in from day one. One tap and you're a member.",
+  'Μπαίνω στο {club}': 'Join {club}',
+  'Θα σου ζητήσει να μπεις στο {brand} με Google, Facebook ή GitHub. Διάλεξε τον λογαριασμό με το {email}.':
+    'It will ask you to sign in to {brand} with Google, Facebook or GitHub. Pick the account with {email}.',
+  'Αυτό το email πάει μόνο στους ιδρυτές.': 'Only the founders get this email.',
+  'Αυτό το email πάει μόνο στους ιδρυτές και σε σένα που βρήκες το όνομα.': 'Only the founders, and you who came up with the name, get this email.',
+  'Club των Poures': 'A Poures club',
+  'Από {date}': 'Since {date}',
+  'Είσαι μέσα.': "You're in.",
+  'Κανείς ακόμα. Γίνε ο πρώτος!': 'Nobody yet. Be the first!',
 }
 
 

@@ -1,5 +1,7 @@
 // Club owners' page (/club/<key>/, control/club.py): members of one club.
-.club-manage {
+// The club's own page (/club/<key>/join/, control/club_start.py) shares it.
+.club-manage,
+.club-join {
   .cm-hero {
     display: flex;
     align-items: center;
@@ -18,6 +20,9 @@
     flex: none;
     width: 72px;
     height: 72px;
+    &.club-bi {
+      font-size: 40px;
+    }
   }
   .cm-kicker {
     color: @oc-violet-7;
@@ -131,6 +136,9 @@
     .cm-icon {
       width: 52px;
       height: 52px;
+      &.club-bi {
+        font-size: 28px;
+      }
     }
     // One button stays beside the name; several drop under it.
     .cm-row {
@@ -142,5 +150,187 @@
     .cm-actions {
       margin-left: auto;
     }
+  }
+}
+
+.club-join {
+  .cm-kicker {
+    color: @oc-teal-7;
+  }
+  .cj-about {
+    margin: 0 0 14px;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .cj-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0 0 16px;
+    color: @ui-muted;
+    font-size: 14px;
+    .bi-lightning-charge-fill {
+      color: @oc-violet-7;
+    }
+    .bi-lightbulb {
+      color: @oc-yellow-7;
+    }
+  }
+  .cj-in {
+    margin: 0;
+    color: @oc-teal-8;
+    font-weight: 700;
+  }
+  .cj-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 64px;
+      color: @ui-text;
+      font-size: 12px;
+      text-align: center;
+      &:hover,
+      &:focus {
+        text-decoration: none;
+      }
+    }
+    img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: @oc-gray-1;
+    }
+    span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+// Admin > Clubs (control/club_start.py): the list and "Start a new club".
+.club-admin-list {
+  padding: 0;
+  overflow: hidden;
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    border-top: 1px solid @ui-border;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    color: @ui-text;
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      background: @oc-gray-0;
+    }
+  }
+  .cal-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    &.club-bi {
+      font-size: 20px;
+    }
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .admin-pill {
+    margin-right: 4px;
+  }
+}
+
+.club-start-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  label {
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  label > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid @ui-border;
+    border-radius: 8px;
+    background: @ui-card;
+  }
+  .club-svg {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    font-size: 18px;
+  }
+  input:checked + span {
+    border-color: @oc-teal-6;
+    background: @oc-teal-0;
+    box-shadow: 0 0 0 2px fade(@oc-teal-6, 30%);
+  }
+  input:focus-visible + span {
+    outline: 2px solid @oc-blue-5;
+  }
+}
+
+.club-start-invitees {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  img {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: @oc-gray-1;
+  }
+  b,
+  small {
+    display: block;
+  }
+}
+
+.club-start-preview {
+  .club-start-subject {
+    margin: 0 0 8px;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 860px;
+    border: 1px solid @ui-border;
+    border-radius: 8px;
+    background: @oc-gray-1;
   }
 }

@@ -55,6 +55,12 @@ every request made pages slow.
 - A player is a `User` with the `player` permission: they are on the ranking.
 - `User.clubs` are clubs a member picks for themselves (keys in
   `main/clubs.py`); `tennis` without `player` means "wants to play".
+- New clubs are started by the admin in Admin > Clubs (`model.Club`,
+  `control/club_start.py`), never added to code. `clubs.every()` is the
+  built-in clubs plus those; use it, not `clubs.CLUBS`, and draw club icons
+  with `club_icon(icon)` (a drawn SVG, or a Bootstrap Icon for new clubs).
+  Starting one emails the founders (and whoever came up with the name) a
+  welcome that asks them to join at `/club/<key>/join/`.
 - `User.founder` is set only by the admin, or automatically on sign-in for
   emails listed in Admin > Config. Never put emails in code.
 - Removing a player only takes them off the ranking. Their matches, Elo,
