@@ -122,6 +122,7 @@
         <span class="prospect-card-kicker">{{_('Μέλος από {date}', date=user_db.created.date()|date_text)}}</span>
         <h2>{{_('Υποψήφιος')}}</h2>
         <p>{{_('Μπήκε στην παρέα και θέλει να μπει στο παιχνίδι: γήπεδα, αγώνες, προκλήσεις και η μπύρα μετά. Τα υπόλοιπα κερδίζονται στο γήπεδο.')}}</p>
+        <a class="prospect-side-quest" href="{{url_for('history_chess')}}"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Παράπλευρη αποστολή: σκάκι')}} <span class="bi bi-chevron-right"></span></a>
       </div>
     </section>
   # endif
