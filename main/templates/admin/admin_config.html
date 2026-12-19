@@ -37,13 +37,13 @@
         </section>
 
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-megaphone"></span> Club &amp; announcement</h2></header>
+          <header>
+            <h2><span class="bi bi-fw bi-house"></span> Club</h2>
+            <a href="{{url_for('admin_announcement_list')}}"><span class="bi bi-megaphone"></span> Announcements</a>
+          </header>
           {{forms.text_field(form.brand_name)}}
           {{forms.date_field(form.founded)}}
           {{forms.email_field(form.feedback_email)}}
-          {{forms.textarea_field(form.announcement_html)}}
-          {{forms.select_field(form.announcement_type)}}
-          <p class="help-block">The announcement shows on top of every page while it has text. Leave it empty to hide it.</p>
         </section>
 
         <section class="admin-card">

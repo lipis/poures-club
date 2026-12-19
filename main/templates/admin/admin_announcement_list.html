@@ -1,0 +1,58 @@
+# extends 'admin/admin_base.html'
+
+# macro status_pill(status)
+  # if status == 'live'
+    <span class="admin-pill ok"><span class="bi bi-broadcast"></span> Live</span>
+  # elif status == 'ended'
+    <span class="admin-pill">Ended</span>
+  # else
+    <span class="admin-pill">Off</span>
+  # endif
+# endmacro
+
+# block admin_header
+  <p class="text-muted">Banners on top of the site, in Greek and English, for the people and days you pick.</p>
+# endblock
+
+# block admin_content
+  <p>
+    <a class="btn btn-primary" href="{{url_for('admin_announcement_update')}}">
+      <span class="bi bi-plus-lg"></span> New announcement
+    </a>
+  </p>
+
+  # if announcement_dbs
+    <section class="admin-card announce-list">
+      <ul>
+        # for a in announcement_dbs
+          # set status = a.status(today)
+          <li class="{{status}}">
+            <a href="{{url_for('admin_announcement_update', announcement_id=a.key.id())}}">
+              <span class="announce-kind kind-{{a.style}}"><span class="bi bi-{{a.icon}}"></span></span>
+              <span class="what">
+                <span class="text">{{plain(a.text_el)|truncate(120)}}</span>
+                <small class="text-muted">
+                  {{status_pill(status)}}
+                  {{a.audience_name}} &middot; {{a.place_name}} &middot;
+                  # if a.ends
+                    ends {{a.ends.strftime('%d %b %Y')}}
+                  # else
+                    no end date
+                  # endif
+                  # if not a.text_en
+                    &middot; Greek only
+                  # endif
+                </small>
+              </span>
+              <span class="bi bi-chevron-right text-muted"></span>
+            </a>
+          </li>
+        # endfor
+      </ul>
+    </section>
+  # else
+    <section class="admin-card">
+      <p class="empty text-muted">No announcements yet.</p>
+    </section>
+  # endif
+# endblock

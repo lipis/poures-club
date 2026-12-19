@@ -13,11 +13,14 @@
     </p>
   </div>
 
-  # if config_db.announcement_html
+  # if announcement_dbs
     <div class="admin-announcement">
       <span class="bi bi-megaphone"></span>
-      <span>Announcement is live ({{config_db.announcement_type}}): <em>{{config_db.announcement_html|striptags|truncate(80)}}</em></span>
-      <a href="{{url_for('admin_config')}}">Edit</a>
+      <span>
+        <strong>{{announcement_dbs|count}} live</strong>
+        &middot; <em>{{plain(announcement_dbs[0].text_el)|truncate(70)}}</em>
+      </span>
+      <a href="{{url_for('admin_announcement_list')}}">Announcements</a>
     </div>
   # endif
 
@@ -293,7 +296,8 @@
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
       {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
-      {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, announcement')}}
+      {{admin_link('Announcements', 'megaphone', url_for('admin_announcement_list'), '%d live' % announcement_dbs|count if announcement_dbs else 'Banners on top of the site')}}
+      {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, club')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google, Facebook, GitHub')}}
     </section>
     <section class="admin-group">
