@@ -450,4 +450,11 @@ def welcome_email(user_db):
     namer=namer,
     year=config.CONFIG_DB.founded_year,
     signed_in=bool(user_db.auth_ids),
+    founders=founder_faces(),
   )
+
+
+def founder_faces():
+  """Every active founder, by username, for the row of photos in the email."""
+  founder_dbs = [db for db in model.User.query(model.User.founder == True) if db.active]  # noqa: E712
+  return sorted(founder_dbs, key=lambda db: db.username or '')
