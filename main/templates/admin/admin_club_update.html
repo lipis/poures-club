@@ -45,7 +45,7 @@
             </div>
             <div class="col-sm-6">
               {{forms.select_field(form.named_by_id)}}
-              <p class="help-block">Gets a special welcome email of their own.</p>
+              <p class="help-block">A founder. Gets a special welcome email of their own.</p>
             </div>
           </div>
         </section>
@@ -79,11 +79,15 @@
                 </li>
               # endfor
             </ul>
-          # else
+          # elif not pending
             <p class="text-muted">Nobody to email: no founders with an email yet.</p>
           # endif
+          # if pending
+            <p>Plus <strong>{{pending|length}}</strong> new {{'founder' if pending|length == 1 else 'founders'}} from the box below, not on the site yet: {{pending|join(', ')}}.</p>
+          # endif
+          {{forms.textarea_field(form.new_founders, rows=3)}}
           <p class="help-block">
-            Founders only, plus whoever came up with the name. Not you: you started it.
+            Founders only, signed in yet or not. Not you: you started it. Emails pasted below also go on the founder list in Config.
             Members who signed in need a confirmed email. Members you added who haven't signed in yet get it at the email you typed.
           </p>
           # if not config.CONFIG_DB.feedback_email

@@ -1977,8 +1977,11 @@ class AppTest(unittest.TestCase):
     self.carol.founder, self.carol.auth_ids, self.carol.verified = True, [], False
     self.carol.put()
     dave = self.make_user('dave')
-    dave.auth_ids = ['github_4']
+    dave.auth_ids, dave.founder = ['github_4'], True
     dave.put()
+    erin = self.make_user('erin')  # not a founder: never emailed
+    erin.auth_ids = ['github_5']
+    erin.put()
 
     self.login(self.alice)
     self.assertNotEqual(self.start_club().status_code, 302)
@@ -2005,11 +2008,12 @@ class AppTest(unittest.TestCase):
     sent = {m.to.split('<')[-1].rstrip('>'): m for m in self.sent_mail()}
     self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com'])
     self.assertEqual(sent['alice@example.com'].subject, 'New Poures club: Ski trips')
-    self.assertIn('already in', sent['alice@example.com'].html.decode())
+    self.assertIn('See Ski trips', sent['alice@example.com'].html.decode())
     carol = sent['carol@example.com']
     self.assertIn(u'Νέο club στους Poures: Σκι', carol.subject)
     self.assertIn(u'Όπως τα είπαμε', carol.html.decode())
     self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
+    self.assertIn('WhatsApp', carol.html.decode())  # no phone yet: asked for it
     self.assertIn('/club/ski-trips/join/', carol.body.decode())
     self.assertIn(u'με το όνομα που σκέφτηκες εσύ', sent['dave@example.com'].subject)
     self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
@@ -2033,7 +2037,14 @@ class AppTest(unittest.TestCase):
     self.assertIn(u'Μπαίνω στο Σκι', self.client.get('/club/ski-trips/join/').get_data(as_text=True))
     self.client.post('/club/ski-trips/join/')
     self.assertIn('ski-trips', dave.key.get(use_cache=False, use_memcache=False).clubs)
-    self.assertIn(u'Είσαι μέσα', self.client.get('/club/ski-trips/join/').get_data(as_text=True))
+    page = self.client.get('/club/ski-trips/join/').get_data(as_text=True)
+    self.assertIn(u'Καλώς ήρθες στο Σκι, Dave!', page)  # once
+    self.assertIn(u'Τελευταίες πινελιές', page)  # the phone is still missing
+    self.assertNotIn(u'Καλώς ήρθες στο Σκι', self.client.get('/club/ski-trips/join/').get_data(as_text=True))
+    self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '/club/ski-trips/join/'})
+    page = self.client.get('/club/ski-trips/join/').get_data(as_text=True)
+    self.assertNotIn(u'Τελευταίες πινελιές', page)
+    self.assertIn(u'Είσαι μέσα', page)
     self.assertIn('/club/ski-trips/join/', self.client.get('/dave/').get_data(as_text=True))
     self.assertEqual(self.client.get('/club/nope/join/').status_code, 404)
 
@@ -2047,6 +2058,28 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/club/ski-trips/welcome/')
     self.run_tasks()
     self.assertEqual(len(self.sent_mail()), 6)
+
+  def test_new_club_onboards_founders_by_email(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.login(self.admin)
+    self.start_club(new_founders='New.Guy@Example.com\nalice@example.com, bad-line')
+    self.run_tasks()
+    new = self.model.User.query(self.model.User.email == 'new.guy@example.com').get()
+    self.assertTrue(new.founder and new.verified and not new.auth_ids)
+    self.assertEqual(new.username, 'new.guy')
+    self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).founder)
+    self.assertIn('new.guy@example.com', self.model.Config.get_master_db().founder_emails)
+    self.assertEqual(sorted(m.to.split('<')[-1].rstrip('>') for m in self.sent_mail()),
+                     ['alice@example.com', 'new.guy@example.com'])
+    # Later, on the edit page: only the newly added founder gets it.
+    self.client.post('/admin/club/ski-trips/update/', data={
+      'name_el': u'Σκι', 'name_en': 'Ski trips', 'about_el': 'x', 'icon': 'bi-snow', 'owner_id': '',
+      'named_by_id': '', 'new_founders': 'late@example.com'})
+    self.run_tasks()
+    self.assertEqual(self.sent_mail()[-1].to.split('<')[-1].rstrip('>'), 'late@example.com')
+    self.assertEqual(len(self.sent_mail()), 3)
+    # A signed-in member who's not a founder can't be named in the email list.
+    self.assertEqual(self.model.Club.get_by_id('ski-trips').welcomed_count, 3)
 
   def test_new_club_key_never_clashes(self):
     import clubs

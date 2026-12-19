@@ -8,6 +8,7 @@ that tells them what it is and asks them to join. Whoever came up with the
 club's name gets a special one of their own. Members join at /club/<key>/join/.
 """
 
+import importlib
 from datetime import datetime
 
 from google.appengine.api import memcache
@@ -19,6 +20,7 @@ import wtforms
 
 import auth
 import club_mail
+import config
 import clubs
 import i18n
 import model
@@ -108,9 +110,11 @@ def club_join(key):
     if key not in me.club_tags_keys():
       me.clubs = clubs.clean(list(me.clubs) + [key], player='player' in me.permissions, owns=me.owns)
       me.put()
-      flask.flash(i18n.gettext(u'Καλώς ήρθες στο {club}!', club=i18n.gettext(club[2])), category='success')
+      # The welcome card shows once, on the next page view.
+      flask.session['club_welcome'] = key
     return flask.redirect(flask.url_for('club_join', key=key))
 
+  welcome_now = flask.session.pop('club_welcome', None) == key if me else False
   member_dbs = sorted(members_of(key), key=lambda db: (db.nickname or db.name or '').lower())
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
   named_db = club_db.named_by.get() if club_db and club_db.named_by else None
@@ -125,6 +129,8 @@ def club_join(key):
     owner_db=owner_db,
     named_db=named_db,
     me=me,
+    welcome_now=welcome_now,
+    phone_form=importlib.import_module('control.photo').PhoneForm(),
     is_in=bool(me) and key in me.club_tags_keys(),
     form=form,
   )
@@ -155,17 +161,68 @@ class ClubForm(flask_wtf.FlaskForm):
   icon = wtforms.RadioField('Icon', choices=[(i, i) for i in clubs.ICONS], default=clubs.ICONS[0])
   owner_id = wtforms.SelectField('Owner', choices=[], default='', validate_choice=False)
   named_by_id = wtforms.SelectField('Came up with the name', choices=[], default='', validate_choice=False)
+  new_founders = wtforms.TextAreaField(
+    'Founders who aren\'t on the site yet', [wtforms.validators.Optional()],
+    description='One email per line. Each gets a founder account, ready for them, and the invite. '
+                'They sign in with Google, Facebook or GitHub using that email. Private: never shown.',
+  )
   email_founders = wtforms.BooleanField('Email the founders now', default=True)
 
 
-def member_choices():
+def member_choices(founders=False):
   """Active members, founders first, for the owner and name pickers."""
-  user_dbs = [db for db in model.User.query(model.User.active == True)]  # noqa: E712
+  user_dbs = [db for db in model.User.query(model.User.active == True) if db.founder or not founders]  # noqa: E712
   user_dbs.sort(key=lambda db: (not db.founder, (db.nickname or db.name or '').lower()))
   return [('', 'Nobody')] + [
     (str(db.key.id()), '%s%s' % (db.nickname or db.name, ' (founder)' if db.founder else ''))
     for db in user_dbs
   ]
+
+
+def onboard(emails):
+  """Founders the admin pastes in, one email per line: a member with that
+  email becomes a founder; anyone else gets a founder account ready for them
+  (no sign-in yet). Their first sign-in with a provider that confirms the same
+  email lands in it, and the email joins Config.founder_emails as a backup.
+  Returns the members who are founders because of it."""
+  import re
+  import unidecode
+  emails = clubs.founder_emails(emails)
+  if not emails:
+    return []
+  added = []
+  for email in emails:
+    user_db = model.User.query(model.User.email == email).get()
+    if user_db:
+      if not user_db.founder:
+        user_db.founder = True
+        user_db.prospect = False
+        user_db.put()
+        added.append(user_db)
+      continue
+    local = email.split('@')[0]
+    base = re.sub(r'[\W_]+', '.', unidecode.unidecode(local.lower())).strip('.') or 'founder'
+    if base.isdigit():
+      base = 'player.' + base
+    username, n = base, 1
+    while not model.User.is_username_available(username):
+      username = '%s%d' % (base, n)
+      n += 1
+    name = re.sub(r'[._-]+', ' ', local).strip().title() or username
+    user_db = model.User(
+      name=name, nickname=name, email=email, username=username, auth_ids=[],
+      verified=True, active=True, founder=True, prospect=False, token=util.uuid(),
+      elo=float(config.CONFIG_DB.elo),
+    )
+    user_db.put()
+    added.append(user_db)
+  config_db = model.Config.get_master_db()
+  listed = clubs.founder_emails('\n'.join(list(config_db.founder_emails or []) + emails))
+  if listed != list(config_db.founder_emails or []):
+    config_db.founder_emails = listed
+    config_db.put()
+    config.CONFIG_DB.founder_emails = listed
+  return added
 
 
 def user_from(value):
@@ -233,7 +290,7 @@ def admin_club_update(key=None):
   form = ClubForm(obj=club_db)
   choices = member_choices()
   form.owner_id.choices = choices
-  form.named_by_id.choices = choices
+  form.named_by_id.choices = member_choices(founders=True)
   if flask.request.method == 'GET':
     form.owner_id.data = str(owner_db.key.id()) if owner_db else ''
     form.named_by_id.data = str(club_db.named_by.id()) if club_db.named_by else ''
@@ -252,6 +309,14 @@ def admin_club_update(key=None):
         club_db.started_by = auth.current_user_key()
       club_db.put()
       clear_cache()
+      added = onboard(form.new_founders.data)
+      if added and club_db.welcomed:
+        # Already sent to the others: just the new founders get it now.
+        count = club_mail.queue_new_club(club_db, only=[db.key for db in added])
+        club_db.welcomed_count += count
+        club_db.put()
+        clear_cache()
+        flask.flash('Welcome email on its way to %d new %s.' % (count, 'founder' if count == 1 else 'founders'), category='success')
       set_owner(club_db.key.id(), user_from(form.owner_id.data))
       if form.email_founders.data and not club_db.welcomed:
         count = welcome(club_db)
@@ -284,6 +349,8 @@ def admin_club_update(key=None):
     key=key,
     icons=clubs.ICONS,
     previews=previews,
+    pending=[e for e in clubs.founder_emails(form.new_founders.data)
+             if not model.User.query(model.User.email == e).get(keys_only=True)],
     invitees=club_mail.new_club_invitees(club_db, starter_key=club_db.started_by or auth.current_user_key()),
     back_url_for='admin_club_list',
     welcome_form=JoinForm(),

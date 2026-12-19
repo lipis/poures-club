@@ -181,6 +181,95 @@
     color: @oc-teal-8;
     font-weight: 700;
   }
+  .cj-welcome {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-color: @oc-lime-4;
+    background: @oc-lime-0;
+    h2 {
+      display: block;
+      margin: 0 0 4px;
+    }
+    p {
+      margin: 0;
+      color: @ui-muted;
+    }
+  }
+  .cj-welcome-icon {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: @oc-white;
+    font-size: 30px;
+    line-height: 56px;
+    text-align: center;
+    transform: rotate(-6deg);
+  }
+  .cj-steps {
+    .cj-steps-lead {
+      margin: -4px 0 12px;
+      color: @ui-muted;
+    }
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid @oc-gray-2;
+      &:first-child {
+        border-top: 0;
+      }
+      > div {
+        flex: 1;
+        min-width: 0;
+      }
+      b,
+      small {
+        display: block;
+      }
+      small {
+        margin: 2px 0 8px;
+        color: @ui-muted;
+      }
+      &.is-done b {
+        color: @ui-muted;
+        text-decoration: line-through;
+      }
+      form {
+        margin: 6px 0 0;
+      }
+    }
+    .cj-step-mark {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: @oc-gray-1;
+      color: @ui-muted;
+      font-weight: 800;
+      line-height: 28px;
+      text-align: center;
+    }
+    .is-done .cj-step-mark {
+      background: @oc-teal-0;
+      color: @oc-teal-7;
+    }
+    .cj-phone {
+      display: flex;
+      gap: 6px;
+      max-width: 320px;
+      input {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+  }
   .cj-faces {
     display: flex;
     flex-wrap: wrap;

@@ -404,8 +404,9 @@ def can_invite(user_db):
 
 
 def new_club_invitees(club_db, starter_key=None):
-  """[(user_db, came up with the name)]: the founders, and whoever came up
-  with the club's name, minus the admin who started it."""
+  """[(user_db, came up with the name)]: founders only (Lipis), signed in yet
+  or not, minus the admin who started it. The founder who came up with the
+  name comes first, with their own email."""
   named_key = club_db.named_by
   out = []
   for user_db in model.User.query(model.User.founder == True):  # noqa: E712
@@ -413,16 +414,19 @@ def new_club_invitees(club_db, starter_key=None):
       out.append((user_db, False))
   out.sort(key=lambda pair: (pair[0].nickname or pair[0].name or '').lower())
   named_db = named_key.get() if named_key else None
-  if named_db and named_db.key != starter_key and can_invite(named_db):
+  if named_db and named_db.founder and named_db.key != starter_key and can_invite(named_db):
     out.insert(0, (named_db, True))
   return out
 
 
-def queue_new_club(club_db):
-  """Queue the welcome emails; returns how many go out."""
+def queue_new_club(club_db, only=None):
+  """Queue the welcome emails (to the members keyed in only, if given);
+  returns how many go out."""
   if not config.CONFIG_DB.feedback_email:
     return 0
   invitees = new_club_invitees(club_db, starter_key=club_db.started_by)
+  if only is not None:
+    invitees = [pair for pair in invitees if pair[0].key in only]
   for user_db, _ in invitees:
     deferred.defer(new_club, club_db.key, user_db.key)
   return len(invitees)

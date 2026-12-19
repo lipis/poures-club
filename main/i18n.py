@@ -914,7 +914,6 @@ EN = {
   'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
   'Πρόσθεσε email': 'Add email',
   # A new club (control/club_start.py, mail/new_club.html)
-  'Καλώς ήρθες στο {club}!': 'Welcome to {club}!',
   'Το {club} ξεκινά, με το όνομα που σκέφτηκες εσύ': '{club} is on, with the name you came up with',
   'Νέο club στους Poures: {club}': 'New Poures club: {club}',
   'Το {club} είναι πια επίσημο. Μπες κι εσύ.': '{club} is official now. Come on in.',
@@ -935,11 +934,23 @@ EN = {
   'Θα σου ζητήσει να μπεις στο {brand} με Google, Facebook ή GitHub. Διάλεξε τον λογαριασμό με το {email}.':
     'It will ask you to sign in to {brand} with Google, Facebook or GitHub. Pick the account with {email}.',
   'Αυτό το email πάει μόνο στους ιδρυτές.': 'Only the founders get this email.',
-  'Αυτό το email πάει μόνο στους ιδρυτές και σε σένα που βρήκες το όνομα.': 'Only the founders, and you who came up with the name, get this email.',
   'Club των Poures': 'A Poures club',
   'Από {date}': 'Since {date}',
   'Είσαι μέσα.': "You're in.",
   'Κανείς ακόμα. Γίνε ο πρώτος!': 'Nobody yet. Be the first!',
+  'Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, Facebook or GitHub, using the account with {email}.',
+  'Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your mobile, so the crew can reach you on WhatsApp.',
+  'Πάτα «Μπαίνω» και είσαι μέλος.': "Tap Join and you're a member.",
+  'Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:': "We've set up the rest for you. Just the final touches left:",
+  'Καλώς ήρθες στο {club}, {name}!': 'Welcome to {club}, {name}!',
+  'Είσαι μέλος. Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.': "You're a member. We had everything else ready, so from here on we just play.",
+  'Τελευταίες πινελιές': 'Final touches',
+  'Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα.': "We've set up the rest for you.",
+  'Μπες με Google, Facebook ή GitHub': 'Sign in with Google, Facebook or GitHub',
+  'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
+  'Βάλε το κινητό σου': 'Add your mobile',
+  'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
+  'Μπες στο club': 'Join the club',
 }
 
 

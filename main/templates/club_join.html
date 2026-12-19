@@ -15,6 +15,16 @@
         </div>
       </header>
 
+      # if welcome_now
+        <section class="cm-card cj-welcome">
+          <div class="cj-welcome-icon" aria-hidden="true">🎉</div>
+          <div>
+            <h2>{{_('Καλώς ήρθες στο {club}, {name}!', club=_(name), name=me.nickname or me.name)}}</h2>
+            <p>{{_('Είσαι μέλος. Όλα τα άλλα τα είχαμε ετοιμάσει, οπότε από εδώ και πέρα απλά παίζουμε.')}}</p>
+          </div>
+        </section>
+      # endif
+
       <section class="cm-card">
         # if about
           <p class="cj-about">{{about}}</p>
@@ -29,16 +39,63 @@
             # endif
           </p>
         # endif
-        # if is_in
+        # if is_in and me.phone and not welcome_now
           <p class="cj-in"><span class="bi bi-check-lg"></span> {{_('Είσαι μέσα.')}}</p>
-        # else
-          <form method="POST" action="{{url_for('club_join', key=key)}}">
-            {{form.csrf_token}}
-            <button class="btn btn-primary btn-lg">
-              <span class="bi bi-plus-lg"></span> {{_('Μπαίνω στο {club}', club=_(name))}}
-            </button>
-          </form>
         # endif
+      </section>
+
+
+      # if not (is_in and me.phone)
+        # set join_url = url_for('club_join', key=key)
+        <section class="cm-card cj-steps">
+          <h2>{{_('Τελευταίες πινελιές')}}</h2>
+          <p class="cj-steps-lead">{{_('Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα.')}}</p>
+          <ol>
+            <li class="{{'is-done' if me}}">
+              <span class="cj-step-mark">{{'<span class="bi bi-check-lg"></span>'|safe if me else '1'}}</span>
+              <div>
+                <b>{{_('Μπες με Google, Facebook ή GitHub')}}</b>
+                # if not me
+                  <small>{{_('Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.')}}</small>
+                  <a class="btn btn-primary btn-sm" href="{{url_for('signin', next=join_url)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                # endif
+              </div>
+            </li>
+            <li class="{{'is-done' if me and me.phone}}">
+              <span class="cj-step-mark">{{'<span class="bi bi-check-lg"></span>'|safe if me and me.phone else '2'}}</span>
+              <div>
+                <b>{{_('Βάλε το κινητό σου')}}</b>
+                # if not (me and me.phone)
+                  <small>{{_('Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.')}}</small>
+                # endif
+                # if me and not me.phone
+                  <form class="cj-phone" method="POST" action="{{url_for('phone_save')}}">
+                    {{phone_form.csrf_token}}
+                    <input type="hidden" name="next" value="{{join_url}}">
+                    <label class="sr-only" for="cj-phone">{{_('Κινητό (WhatsApp)')}}</label>
+                    <input id="cj-phone" class="form-control input-sm" type="tel" name="phone" placeholder="69xxxxxxxx" autocomplete="tel" inputmode="tel" required>
+                    <button type="submit" class="btn btn-default btn-sm">{{_('Αποθήκευση')}}</button>
+                  </form>
+                # endif
+              </div>
+            </li>
+            <li class="{{'is-done' if is_in}}">
+              <span class="cj-step-mark">{{'<span class="bi bi-check-lg"></span>'|safe if is_in else '3'}}</span>
+              <div>
+                <b>{{_('Μπες στο club')}}</b>
+                # if not is_in
+                  <form method="POST" action="{{join_url}}">
+                    {{form.csrf_token}}
+                    <button class="btn btn-primary" {{'disabled' if not me}}>
+                      <span class="bi bi-plus-lg"></span> {{_('Μπαίνω στο {club}', club=_(name))}}
+                    </button>
+                  </form>
+                # endif
+              </div>
+            </li>
+          </ol>
+        </section>
+      # endif
       </section>
 
       <section class="cm-card">
