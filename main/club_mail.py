@@ -1,6 +1,6 @@
 # coding: utf-8
-"""The club's own emails: a match was logged with you in it, the Monday
-ranking, and challenges. Both are HTML in the site's look with a plain-text copy, in each
+"""The club's own emails: a match was logged with you in it, the ranking
+every two weeks, and challenges. All are HTML in the site's look with a plain-text copy, in each
 member's language (User.lang), and members turn each one off on /profile/ or
 with the link at the bottom of the email (no sign-in needed).
 
