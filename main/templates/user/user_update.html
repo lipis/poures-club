@@ -137,6 +137,10 @@
               </small>
             </span>
           </label>
+          <label class="account-switch user-edit-prospect">
+            {{form.prospect()}}
+            <span><span class="bi bi-stars"></span> Prospect <small>New members start as one. Untick it, make them a player or a Founder and it goes.</small></span>
+          </label>
           # set owned = form.owns.data or []
           <fieldset class="form-group user-edit-owns">
             <legend class="control-label"><span class="bi bi-lightning-charge-fill"></span> Owner of</legend>

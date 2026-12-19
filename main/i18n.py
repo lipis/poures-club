@@ -387,6 +387,10 @@ EN = {
 
   # Profile tags
   'Ιδρυτής': 'Founder',
+  'Υποψήφιος': 'Prospect',
+  'ανοιχτή θέση': 'open spot',
+  'Μέλος από {date}': 'Member since {date}',
+  'Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.': 'Joined the crew and is going for one of the open spots.',
   'Ιδρυτής των Πουρών': 'Poures founder',
   'Έδωσε το όνομα': 'Named the club',
   'Αρχηγός': 'Owner',

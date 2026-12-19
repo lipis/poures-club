@@ -120,6 +120,21 @@
     </section>
   # endif
 
+  # if user_db.prospect
+    <section class="prospect-card" id="prospect">
+      <span class="prospect-card-art" aria-hidden="true">🌱</span>
+      <div class="prospect-card-text">
+        <span class="prospect-card-kicker">{{_('Μέλος από {date}', date=user_db.created.date()|date_text)}}</span>
+        <h2>{{_('Υποψήφιος')}}</h2>
+        <p>{{_('Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.')}}</p>
+        <nav class="prospect-links">
+          <a class="prospect-link-main" href="{{url_for('history')}}#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}} <small>{{_('ανοιχτή θέση')}}</small></a>
+          <a href="{{url_for('history_chess')}}"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}} <small>{{_('ανοιχτή θέση')}}</small></a>
+        </nav>
+      </div>
+    </section>
+  # endif
+
   # if badges or my_stats
     <section class="badges-card">
       <h2>{{_('Διακρίσεις')}}</h2>

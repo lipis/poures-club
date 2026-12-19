@@ -82,6 +82,9 @@
                 # for key, icon, name in user_db.owned_clubs
                   <span class="ul-badge owner" title="Owner of {{_(name)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> Owner</span>
                 # endfor
+                # if user_db.prospect
+                  <span class="ul-badge prospect" title="Prospect"><span class="bi bi-stars"></span> Prospect</span>
+                # endif
                 # if user_db.admin
                   <span class="ul-badge admin"><span class="bi bi-shield-lock"></span> Admin</span>
                 # endif

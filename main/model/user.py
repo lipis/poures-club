@@ -55,6 +55,10 @@ class User(model.Base):
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
+  # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
+  # sign-up starts as one; it goes when the admin unticks it, makes them a
+  # player on the ranking, or tags them Founder. Shown on their public page.
+  prospect = ndb.BooleanProperty(default=False, verbose_name='Prospect')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
