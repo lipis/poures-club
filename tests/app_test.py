@@ -1318,6 +1318,39 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_admin_sets_founder_race_only_with_warcraft(self):
+    self.login(self.admin)
+    url = '/admin/user/%d/update/' % self.bob.key.id()
+    data = {
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'founder': 'y', 'clubs': ['tennis', 'warcraft3'], 'race': 'orc',
+    }
+    self.client.post(url, data=data)
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(bob.race, 'orc')
+    self.assertEqual(bob.founder_race[2], 'Orc')
+    page = self.client.get('/bob/').get_data(as_text=True)
+    self.assertIn('tag-race race-orc', page)
+    page = self.client.get('/history/warcraft3/').get_data(as_text=True)
+    self.assertIn('wc-card race-orc', page)
+    self.assertIn('/bob/', page)
+    # Out of the Warcraft III club, the race goes.
+    data['clubs'] = ['tennis']
+    self.client.post(url, data=data)
+    self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).race, '')
+
+  def test_founders_cannot_change_their_race(self):
+    self.bob.founder = True
+    self.bob.clubs = ['tennis', 'warcraft3']
+    self.bob.race = 'human'
+    self.bob.put()
+    self.login(self.bob)
+    self.client.post('/profile/', data={
+      'nickname': 'Bob', 'name': 'Bob', 'email': 'bob@example.com', 'phone': '', 'username': 'bob',
+      'race': 'undead',
+    })
+    self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).race, 'human')
+
   def test_players_cannot_give_themselves_the_name_badge(self):
     self.login(self.alice)
     self.client.post('/profile/', data={

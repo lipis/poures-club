@@ -4,13 +4,13 @@
 # set race = user_db.founder_race
 # if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess'), 'agents': url_for('history_agents')}
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess'), 'agents': url_for('history_agents'), 'warcraft3': url_for('history_warcraft')}
   <ul class="user-tags {{tags_class}}">
     # if user_db.founder
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
     # endif
     # if race
-      <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{history_url}}#start"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
+      <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('history_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
     # endif
     # if user_db.named_poures
       <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> {{_('Έδωσε το όνομα')}}</a></li>
