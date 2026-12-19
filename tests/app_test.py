@@ -1922,6 +1922,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('verify-nudge', page)
     self.login(self.alice)
     self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    # "Later" closes the bar for a week, then it's back.
+    self.login(self.bob)
+    self.client.post('/verify/later/', data={'next': '/rules/'})
+    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    import importlib
+    photo_control = importlib.import_module('control.photo')
+    bob = self.bob.key.get(use_cache=False, use_memcache=False)
+    self.assertFalse(photo_control.verify_nudge(bob, date.today() + timedelta(days=6)))
+    self.assertTrue(photo_control.verify_nudge(bob, date.today() + timedelta(days=7)))
+    bob.verify_hidden = None
+    bob.put()
     self.login(self.admin)
     admin_page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('Email not confirmed', admin_page)

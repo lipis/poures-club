@@ -52,6 +52,9 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
+  # When the member closed the "confirm your email" bar (bit/verify_nudge.html);
+  # it stays away for photo.NUDGE_DAYS, like the profile card.
+  verify_hidden = ndb.DateProperty()
   # Tags (not shown publicly yet): Founder is set by the admin or matched on
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
