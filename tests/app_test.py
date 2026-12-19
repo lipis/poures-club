@@ -1460,6 +1460,26 @@ class AppTest(unittest.TestCase):
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
 
+  def test_admin_edit_from_player_page_goes_back_there(self):
+    self.assertNotIn('/admin/user/', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertNotIn('/admin/user/', self.client.get('/bob/').get_data(as_text=True))
+    self.login(self.admin)
+    url = '/admin/user/%d/update/?back=player' % self.bob.key.id()
+    self.assertIn(url, self.client.get('/bob/').get_data(as_text=True))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('name="back" value="player"', page)
+    self.assertIn('href="/bob/">Cancel', page)
+    data = {
+      'name': 'Bob', 'nickname': 'Bob', 'username': 'bobby', 'email': 'bob@example.com', 'phone': '',
+      'active': 'y', 'verified': 'y', 'clubs': ['tennis'], 'back': 'player',
+    }
+    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data=data)
+    self.assertTrue(response.headers['Location'].endswith('/bobby/'))
+    del data['back']
+    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data=data)
+    self.assertTrue(response.headers['Location'].endswith('/admin/user/'))
+
   def test_admin_sets_wc3_race_only_with_warcraft(self):
     self.login(self.admin)
     url = '/admin/user/%d/update/' % self.bob.key.id()
