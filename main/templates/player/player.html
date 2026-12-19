@@ -4,7 +4,12 @@
 
 # block content
   <div class="page-header">
-    <h1>{{title}}</h1>
+    <h1>
+      {{title}}
+      # if user_db.elo > 0 and 'player' not in user_db.permissions
+        <span class="player-retired" title="{{_('Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.')}}">🏁 {{_('Αποσυρμένος')}}</span>
+      # endif
+    </h1>
   </div>
   <section class="player-hero">
     <div class="player-hero-photo">

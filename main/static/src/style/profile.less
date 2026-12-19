@@ -107,6 +107,27 @@
       font-size: 18px;
     }
   }
+  .account-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    li {
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: @oc-gray-0;
+      color: @oc-gray-7;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tag-founder {
+      background: @oc-yellow-0;
+      color: @oc-yellow-9;
+    }
+  }
   .photo-actions {
     margin-top: 12px;
   }
@@ -152,11 +173,15 @@
       margin: 8px 0 0;
     }
     .account-card-stats,
+    .account-card-tags,
     .account-card-note {
       grid-column: ~"1 / -1";
     }
     .account-card-stats {
       margin-top: 12px;
+    }
+    .account-card-tags {
+      justify-content: flex-start;
     }
     .account-card-note {
       margin-top: 10px;
@@ -225,6 +250,53 @@
   }
   .has-error .help-block {
     color: @oc-red-7;
+  }
+}
+
+.account-clubs {
+  legend {
+    margin-bottom: 8px;
+    border: 0;
+    font-size: inherit;
+  }
+  .club-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .club-pick {
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border: 1px solid @ui-border;
+      border-radius: @ui-radius-sm;
+      background: @ui-card;
+      color: @oc-gray-7;
+    }
+    input:checked + span {
+      border-color: @oc-teal-6;
+      background: @oc-teal-0;
+      color: @oc-teal-9;
+    }
+    input:focus-visible + span {
+      outline: 2px solid @oc-blue-5;
+      outline-offset: 2px;
+    }
+    input:disabled + span {
+      cursor: default;
+      opacity: .75;
+    }
   }
 }
 

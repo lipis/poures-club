@@ -361,6 +361,16 @@ EN = {
   'Στέφανος': 'Stefanos',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
+
+  # Profile tags
+  'Ιδρυτής': 'Founder',
+  'Αποσυρμένος': 'Retired',
+  'Δεν είναι πια στην κατάταξη. Οι αγώνες του μένουν στην ιστορία.': 'Not on the ranking any more. Their matches stay in the history.',
+  'Διάλεξε το τένις αν θες να μπεις στην κατάταξη.': 'Pick tennis if you want to join the ranking.',
+  'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
+  'Τα club σου': 'Your clubs',
+  'Διάλεξε όσα παίζεις με την παρέα.': 'Pick the ones you play with the crew.',
+  'Το τένις μπαίνει μόνο του, αφού είσαι στην κατάταξη.': 'Tennis is added for you, since you are on the ranking.',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
     'Since March 2021 we keep every tennis match, with an Elo ranking.',
   'αγώνες': 'matches',
@@ -670,6 +680,9 @@ EN = {
   'Από το internet café του 2001 μέχρι σήμερα, χρονιά με τη χρονιά.': 'From the 2001 internet café to today, year by year.',
   'Δεν υπάρχουν ακόμα αγώνες.': 'No matches yet.',
   'Δες τα ρεκόρ': 'See the records',
+  'Η παλιά έκδοση': 'The old version',
+  'Εκεί μαζεύαμε τους αγώνες μας από το 2021. Τώρα επιτέλους τους δείχνουμε όπως τους θέλαμε. Η παλιά μένει για ανάμνηση, μόνο για ανάγνωση, και παγώνει στις 31 Δεκεμβρίου 2026.': 'That\'s where we collected our matches since 2021. Now we finally show them the way we wanted. The old one stays as a keepsake, read-only, and freezes on 31 December 2026.',
+  'Δες την παλιά έκδοση': 'See the old version',
   'Διαφορετικοί αντίπαλοι': 'Different opponents',
   'Η μεγαλύτερη θητεία στο No. 1': 'Longest reign at No. 1',
   'Η πιο ισορροπημένη κόντρα': 'Closest rivalry',

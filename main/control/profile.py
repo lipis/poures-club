@@ -5,6 +5,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import clubs
 import config
 import i18n
 import model
@@ -45,6 +46,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
     description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
+  clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
 
 
 @app.route('/profile/', methods=['GET', 'POST'])
@@ -59,12 +61,15 @@ def profile():
       form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
+    elif model.User.is_username_reserved(form.username.data):
+      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.'))
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
       send_verification = not user_db.token or user_db.email != email
       form.populate_obj(user_db)
+      user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -79,6 +84,8 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
+    clubs=clubs.CLUBS,
+    tennis=clubs.TENNIS,
   )
 
 
