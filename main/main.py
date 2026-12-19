@@ -10,6 +10,7 @@ import clubs
 import config
 import i18n
 import og_image
+import recency
 import util
 
 # Only hosts from Admin > Config are trusted, so a spoofed Host header can't
@@ -68,7 +69,26 @@ def founder_avatar(user_db, caller):
   ) % (founder_title(), img)
 
 
+def recency_meter(seen):
+  """Four small bars after a name in the ranking: more lit, more recent
+  their last match (recency.level). No date on show, only on hover."""
+  bars = recency.level(seen)
+  if not bars:
+    return ''
+  days = recency.days_since(seen)
+  if days == 0:
+    title = i18n.gettext('Τελευταίος αγώνας σήμερα')
+  elif days == 1:
+    title = i18n.gettext('Τελευταίος αγώνας χθες')
+  else:
+    title = i18n.gettext('Τελευταίος αγώνας πριν {days} μέρες', days=days)
+  return markupsafe.Markup(
+    '<span class="recency recency-%d" title="%s" aria-label="%s">%s</span>'
+  ) % (bars, title, title, markupsafe.Markup('<i></i>' * recency.BARS))
+
+
 app.jinja_env.globals['founder_name'] = founder_name
+app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date
