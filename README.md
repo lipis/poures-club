@@ -4,8 +4,9 @@ Elo ranking, match log and head-to-heads for the Poures Club tennis crew.
 Live at https://poures.club.
 
 Poures started around 2001 in an internet cafe in Thessaloniki and has had
-many "clubs" since: Warcraft III, beach volley, poker, running, biking and,
-since March 2021, tennis. This repo is the tennis app.
+many "clubs" since: Warcraft III, beach volley, poker, chess, running, biking
+and, since March 2021, tennis. This repo is the tennis app, plus a history of
+the crew with a chess page built from our chess.com games.
 
 Made by [Lipis](https://lipis.dev).
 
@@ -117,10 +118,32 @@ without App Engine. `/progress/` shows every player's Elo over time.
 
 ## Chess
 
-`main/chess/games.pgn` holds every finished chess.com game between Poures
-(players listed in `main/chess_club.py`). `/history/chess/` counts its
-head-to-head table from it. To bring it up to date, run
-`python3 bin/chess_update.py` and commit the PGN.
+Every finished [chess.com](https://www.chess.com) game played between two
+Poures lives in the repo, so the history stays ours even if an account goes.
+
+| File | What it is |
+| --- | --- |
+| `main/chess/games.pgn` | all the games, oldest first, exactly as chess.com exports them |
+| `main/chess_club.py` | the players (chess.com username and name) and the head-to-head counts |
+| `bin/chess_update.py` | downloads the games again from the chess.com public API |
+
+`/history/chess/` (the chess tile on the History page) shows one
+head-to-head table counted from the PGN when the app starts, and
+`/history/chess/poures.pgn` downloads the whole file. Games still being
+played are left out until they finish.
+
+Players: Lipis (`lipis`), Stavros (`samanat`), Kostas (`trooper8`), Christos
+(`chris-top`), Ioannis (`itsouk`) and Stefanos (`Dr_S_prime`).
+
+To bring the games up to date (from time to time, no API key needed):
+
+    python3 bin/chess_update.py      # rewrites main/chess/games.pgn
+    python3 run.py -t                # checks the PGN still adds up
+    git add main/chess/games.pgn && git commit -m "Chess: update games"
+
+To add a player, add their chess.com username (in lower case) and name to
+`PLAYERS` in `main/chess_club.py`, the English name to `main/i18n.py`, and run
+the update.
 
 ## JSON export (admins only)
 
