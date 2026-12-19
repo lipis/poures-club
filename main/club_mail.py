@@ -46,7 +46,8 @@ def off_signature(user_id, kind):
 
 
 def wants(user_db, kind):
-  if not user_db or not user_db.email or not user_db.active:
+  # Only verified addresses get club emails (the app works the same without).
+  if not user_db or not user_db.email or not user_db.verified or not user_db.active:
     return False
   if kind == 'match':
     return user_db.email_match is not False
@@ -66,7 +67,7 @@ def render(user_db, kind, template, **context):
       root=config.CANONICAL_ROOT,
       off_url=flask.url_for(
         'email_off', user_id=user_db.key.id(), kind=kind,
-        signature=off_signature(user_db.key.id(), kind), _external=True),
+        signature=off_signature(user_db.key.id(), kind), _external=True) if kind else None,
       profile_url=flask.url_for('profile', _external=True),
     )
     if callable(context.get('subject')):
@@ -103,6 +104,8 @@ def match_logged(match_key):
     (match_db.player1_key, match_db.player2_key, match_db.elo1, match_db.elo1_diff),
     (match_db.player2_key, match_db.player1_key, match_db.elo2, match_db.elo2_diff),
   ]
+  if match_db.user_key not in (match_db.player1_key, match_db.player2_key):
+    return  # an admin logged it for others: no emails for admin work
   for me_key, opponent_key, elo, elo_diff in players:
     if me_key == match_db.user_key:
       continue  # they logged it themselves
@@ -339,3 +342,18 @@ def send_birthdays(found):
   subject = 'Birthdays next week: %s' % ', '.join(
     key.get().nickname for _, key in found if key.get())
   task.send_mail_notification(subject, body)
+
+
+###############################################################################
+# Confirm your email (sent on request, so not gated by wants())
+###############################################################################
+def send_verify(user_db):
+  """The link that confirms the member's email, in their language."""
+  subject, html, text = render(
+    user_db, None, 'verify',
+    subject=lambda: i18n.gettext(u'Επιβεβαίωσε το email σου'),
+  )
+  task.send_mail_notification(
+    subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
+    brand_prefix=False, html=html,
+  )

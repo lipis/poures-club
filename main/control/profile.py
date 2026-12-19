@@ -79,7 +79,9 @@ def profile():
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
-      send_verification = not user_db.token or user_db.email != email
+      # Only a new address needs confirming (saving the profile used to
+      # un-verify everyone who had no token, e.g. Google sign-ins).
+      send_verification = (user_db.email or '').lower() != (email or '').lower()
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)

@@ -91,31 +91,13 @@ def verify_email_notification(user_db):
   user_db.token = util.uuid()
   user_db.put()
 
-  to = '%s <%s>' % (user_db.name, user_db.email)
-  body = '''Hello %(name)s,
-
-It seems someone (hopefully you) tried to verify your email with %(brand)s.
-
-If it was you, please verify it by following this link:
-
-%(link)s
-
-If it wasn't you, we apologize. You can either ignore this email or reply to it
-so we can take a look.
-
-Best regards,
-%(brand)s
-''' % {
-    'name': user_db.name,
-    'link': flask.url_for('user_verify', token=user_db.token, _external=True),
-    'brand': config.CONFIG_DB.brand_name,
-  }
-
+  import club_mail
+  import i18n
   flask.flash(
-    'A verification link has been sent to your email address.',
+    i18n.gettext(u'Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.', email=user_db.email),
     category='success',
   )
-  send_mail_notification('Verify your email.', body, to)
+  club_mail.send_verify(user_db)
 
 
 def reset_password_notification(user_db):

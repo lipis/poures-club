@@ -831,6 +831,21 @@ EN = {
   'Εντάξει, την επόμενη φορά.': 'OK, next time.',
   'Πρόκληση: περιμένει απάντηση': 'Challenge: waiting for an answer',
   'Πρόκληση: δεκτή': 'Challenge: accepted',
+  'Επιβεβαίωσε το email σου': 'Confirm your email',
+  'Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.': 'We sent a link to {email}. Tap it to confirm your email.',
+  'Μόνο ένα πάτημα.': 'Just one tap.',
+  'Γεια σου {name}!': 'Hi {name}!',
+  'Επιβεβαίωσε το {email} για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Confirm {email} to get your challenges and matches by email.',
+  'Επιβεβαίωση email': 'Confirm email',
+  'Αν δεν το ζήτησες εσύ, αγνόησέ το.': "If you didn't ask for this, just ignore it.",
+  'Το email σου είναι ήδη επιβεβαιωμένο.': 'Your email is already confirmed.',
+  'Αυτό το link έληξε. Ζήτησε καινούριο.': 'This link has expired. Ask for a new one.',
+  'Τέλεια! Το email σου επιβεβαιώθηκε.': 'Great! Your email is confirmed.',
+  'Πρόσθεσε πρώτα το email σου.': 'Add your email first.',
+  'Επιβεβαίωσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Confirm your email to get your challenges and matches by email.',
+  'Στείλε μου το link': 'Send me the link',
+  'Πρόσθεσε το email σου για να σου έρχονται οι προκλήσεις και οι αγώνες σου.': 'Add your email to get your challenges and matches by email.',
+  'Πρόσθεσε email': 'Add email',
 }
 
 
