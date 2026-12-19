@@ -240,22 +240,36 @@
     margin: 0 0 10px;
     color: @oc-gray-7;
   }
-  // Tennis is the main event; chess is the side quest.
-  .prospect-side-quest {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    padding: 4px 10px;
-    border: 1px solid @oc-gray-3;
-    border-radius: 8px;
-    background: @oc-white;
-    color: @oc-gray-7;
-    font-size: 13px;
-    font-weight: 600;
-    &:hover {
-      border-color: @oc-gray-4;
-      color: @oc-gray-9;
-      text-decoration: none;
+  // Club links under the text: tennis first (the main event), chess the side quest.
+  .prospect-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    a {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      padding: 5px 10px;
+      border: 1px solid @oc-gray-3;
+      border-radius: 8px;
+      background: @oc-white;
+      color: @oc-gray-8;
+      font-size: 14px;
+      font-weight: 600;
+      &:hover {
+        border-color: @oc-gray-5;
+        text-decoration: none;
+      }
+      white-space: nowrap;
+      small {
+        color: @oc-gray-6;
+        font-weight: 400;
+      }
+    }
+    .prospect-link-main {
+      border-color: @oc-teal-3;
+      background: @oc-teal-0;
+      color: @oc-teal-9;
     }
   }
 }
