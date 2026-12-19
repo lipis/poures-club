@@ -78,8 +78,9 @@ ACHIEVEMENT_TEXT = {
   'loss_streak': (u'Το μεγαλύτερο σερί ηττών', u'{n} ήττες στη σειρά'),
   'matches': (u'{n}+ αγώνες', u'Ορόσημο'),
   'wins': (u'{n}+ νίκες', u'Ορόσημο'),
+  'named_poures': (u'Έδωσε το όνομα', u'Σκέφτηκε το «Πούρες»'),
 }
-KIND_ORDER = {'no1_now': 0, 'former_no1': 1}
+KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
 
 
@@ -94,7 +95,11 @@ def player_achievements(user_db):
       active_days=active_days, current_no1=no1),
     extra=(today, active_days, no1))
   badges = []
-  for badge in all_badges.get(user_db.key, []):
+  mine = list(all_badges.get(user_db.key, []))
+  if user_db.named_poures:
+    # One of a kind, given by the admin: not worked out from the matches.
+    mine.append({'kind': 'named_poures', 'icon': u'🥔', 'tier': 'gold'})
+  for badge in mine:
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
     n = i18n.format_number(value) if isinstance(value, (int, float)) else value

@@ -271,6 +271,15 @@
       color: @oc-yellow-9;
     }
   }
+  .tag-named {
+    background: @oc-orange-0;
+    &:hover {
+      background: @oc-orange-1;
+    }
+    a {
+      color: @oc-orange-9;
+    }
+  }
 }
 
 .player-hero .player-tags {
@@ -286,6 +295,10 @@
   .tag-founder {
     border-color: @oc-yellow-2;
     background: @oc-yellow-0;
+  }
+  .tag-named {
+    border-color: @oc-orange-2;
+    background: @oc-orange-0;
   }
   @media (max-width: @screen-xs-max) {
     grid-column: ~"1 / -1";

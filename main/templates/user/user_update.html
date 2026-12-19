@@ -126,6 +126,17 @@
             {{form.founder()}}
             <span><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder <small>Only you can set it.</small></span>
           </label>
+          <label class="account-switch user-edit-named">
+            {{form.named_poures()}}
+            <span><span class="bi bi-lightbulb"></span> Came up with the name "Poures"
+              <small>
+                One member only.
+                # if name_holder
+                  {{name_holder.nickname or name_holder.name}} has it now: ticking it here moves it.
+                # endif
+              </small>
+            </span>
+          </label>
           <fieldset class="form-group">
             <legend class="control-label">Clubs</legend>
             <div class="club-picks">
