@@ -21,8 +21,9 @@ with in-process App Engine API stubs. The datastore is saved in
 Sign in with the "Είσοδος" link and type any email. Tick "administrator" to
 get the admin pages. `gulp flush` clears the local datastore.
 
-The local datastore starts empty. Add a few users, make them players in
-Admin, and log some matches to see the ranking move.
+The local datastore starts empty, like the courts at 7 am on a Sunday. Add a
+few users, make them players in Admin, and log some matches to see the
+ranking move. Hand yourself a few bagels, nobody's watching.
 
 ## Tests
 

@@ -21,7 +21,7 @@ This builds the minified assets and runs `gcloud app deploy main/*.yaml`.
 
 ## One-time Google Cloud setup
 
-Already done for `poures-tour`. Kept here in case it has to be redone.
+Already done for `poures-tour`. Kept here in case it ever needs a replay.
 Deploys are keyless, through Workload Identity Federation.
 
     PROJECT_ID=poures-tour
