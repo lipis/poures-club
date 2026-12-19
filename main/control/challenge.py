@@ -155,3 +155,19 @@ def challenge_decline(challenge_id):
     club_mail.queue_challenge(challenge_db)
     flask.flash(_(u'Εντάξει, την επόμενη φορά.'), category='success')
   return _back()
+
+
+@app.route('/challenges/<int:challenge_id>/delete/', methods=['POST'])
+@auth.admin_required
+def challenge_delete(challenge_id):
+  """Admin only: delete a challenge silently, with no email or phone
+  notification to either player. It leaves no trace, like an expired one."""
+  if not ChallengeForm().validate_on_submit():
+    flask.abort(400)
+  challenge_db = model.Challenge.get_by_id(challenge_id)
+  if challenge_db:
+    challenge_db.key.delete()
+    flask.flash(_(u'Η πρόκληση σβήστηκε.'), category='success')
+  else:
+    flask.flash(_(u'Αυτή η πρόκληση δεν υπάρχει πια.'), category='warning')
+  return _back()

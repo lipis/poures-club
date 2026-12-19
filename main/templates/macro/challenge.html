@@ -67,6 +67,13 @@
         <span class="ch-note">{{_('σβήνει {date}', date=challenge_expires(challenge_db)|date_text('short'))}}</span>
       # endif
     </div>
+    # if current_user.admin
+      ## Admin only: gone at once, and nobody is told.
+      <form class="ch-delete" method="POST" action="{{url_for('challenge_delete', challenge_id=challenge_db.key.id())}}">
+        {{csrf()}}
+        <button type="submit" class="btn btn-link btn-sm" title="{{_('Σβήσε την πρόκληση χωρίς ειδοποίηση')}}" aria-label="{{_('Σβήσε την πρόκληση χωρίς ειδοποίηση')}}"><span class="bi bi-trash3"></span></button>
+      </form>
+    # endif
     # if incoming and challenge_db.status == 'open'
       <div class="ch-answer">
         <form method="POST" action="{{url_for('challenge_accept', challenge_id=challenge_db.key.id())}}">

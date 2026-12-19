@@ -1996,6 +1996,31 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.assertEqual(self.challenges(), [])
 
+  def test_admin_deletes_a_challenge_silently(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.challenge(self.alice, self.bob)
+    self.run_tasks()
+    sent_before = len(self.sent_mail())
+    [challenge_db] = self.challenges()
+    url = '/challenges/%d/delete/' % challenge_db.key.id()
+    # Players don't see the button and can't delete.
+    self.login(self.carol)
+    self.assertNotIn(url, self.client.get('/challenges/').get_data(as_text=True))
+    self.assertNotEqual(self.client.post(url).status_code, 302)
+    self.login(self.alice)
+    self.client.post(url)
+    self.assertEqual(len(self.challenges()), 1)
+    # The admin does, and nobody is told.
+    self.login(self.admin)
+    self.assertIn(url, self.client.get('/challenges/').get_data(as_text=True))
+    self.assertEqual(self.client.post(url, data={'next': '/challenges/'}).status_code, 302)
+    self.assertEqual(self.challenges(), [])
+    self.run_tasks()
+    self.assertEqual(len(self.sent_mail()), sent_before)
+    # Alice can challenge Bob again right away.
+    self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
+    self.assertEqual(len(self.challenges()), 1)
+
   # Phone notifications (push.py) ----------------------------------------------
   SUBSCRIPTION = {'endpoint': 'https://push.example.com/bob-phone', 'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}}
 

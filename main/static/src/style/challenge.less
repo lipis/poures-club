@@ -211,6 +211,19 @@
   color: @ch-color;
 }
 
+// Admin only: the quiet delete, at the end of the row.
+.ch-delete {
+  margin: 0 0 0 auto;
+  .btn {
+    padding: 2px 6px;
+    color: @oc-gray-5;
+    &:hover,
+    &:focus {
+      color: @oc-red-7;
+    }
+  }
+}
+
 .ch-answer {
   display: flex;
   flex-wrap: wrap;

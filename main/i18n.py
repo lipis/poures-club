@@ -926,6 +926,8 @@ EN = {
   'Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.': 'Challenges are only between players on the ranking.',
   'Η πρόκληση για {name} στάλθηκε.': 'Challenge sent to {name}.',
   'Αυτή η πρόκληση δεν υπάρχει πια.': 'This challenge is gone.',
+  'Η πρόκληση σβήστηκε.': 'Challenge deleted.',
+  'Σβήσε την πρόκληση χωρίς ειδοποίηση': 'Delete the challenge without telling anyone',
   'Τέλεια! Κανονίστε μέρα και γήπεδο.': 'Great! Sort out a day and a court.',
   'Εντάξει, την επόμενη φορά.': 'OK, next time.',
   'Πρόκληση: περιμένει απάντηση': 'Challenge: waiting for an answer',
