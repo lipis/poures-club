@@ -1064,6 +1064,20 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/', data=dict(data, country='fr'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'gr')
 
+  def test_chess_running_board_shows_founder_name_as_markup(self):
+    members = self.make_chess_members()
+    members['lipis'].founder = True
+    members['lipis'].put()
+    import chess_club
+    from unittest import mock
+    game = {'white': 'lipis', 'black': 'samanat', 'turn': 'white', 'url': 'https://www.chess.com/game/daily/1',
+            'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'start': 1, 'days': 3}
+    with mock.patch.object(chess_club, 'running', return_value=[game]):
+      page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn(u'Σειρά: <span class="founder-name"', page)
+    self.assertNotIn('&lt;span class=&#34;founder-name', page)
+    self.assertNotIn('&lt;span class="founder-name', page)
+
   def test_chess_username_on_profile(self):
     from unittest import mock
     import chess_club
