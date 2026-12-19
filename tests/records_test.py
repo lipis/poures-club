@@ -32,6 +32,16 @@ class RecordsTest(unittest.TestCase):
   def top(self, key):
     return self.by_key[key]['top']
 
+  def test_removed_players_hold_no_records(self):
+    story = records.records(self.rows, date(2022, 6, 1), 60, exclude={'a'})
+    by_key = {r['key']: r for _, group in story['groups'] for r in group}
+    for record in by_key.values():
+      for entry in record['top']:
+        self.assertNotIn('a', entry.get('players', []), record['key'])
+    # Their matches still count for the club.
+    self.assertEqual(story['totals']['matches'], 6)
+    self.assertEqual(by_key['busiest_day']['top'][0]['value'], 4)
+
   def test_groups(self):
     self.assertEqual(list(self.groups), ['players', 'matches', 'rivalries', 'club', 'fun'])
     for record in self.by_key.values():
