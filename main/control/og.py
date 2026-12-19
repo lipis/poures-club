@@ -1,11 +1,14 @@
 # coding: utf-8
 """Share images for every page, drawn on request from live data (og_image.py)."""
 
+from datetime import date
 import importlib
 
 import flask
 from google.appengine.ext import ndb
 
+import chess_club
+import clubs as club_keys
 import config
 import i18n
 import match_cache
@@ -17,13 +20,16 @@ from main import app
 
 SURFACES = {'clay': u'Χώμα', 'hard': u'Σκληρό', 'grass': u'Γρασίδι'}
 
+# html_class -> (title, kicker, subtitle); None title means the brand name.
 PAGES = {
-  'rules': (u'Κανόνες', u'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
-  'progress-page': (u'Εξέλιξη', u'Το Elo κάθε παίκτη στον χρόνο.'),
-  'court': (u'Γήπεδα', u'Πού παίζουμε.'),
-  'history-page': (u'Ιστορία', u'Οι Πουρέδες από το {year} και τα χρόνια του τένις.'),
-  'whats-new': (u'Τι νέο', u'Φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και γήπεδα.'),
-  'default': (None, u'Βαθμολογία Elo, αγώνες και κανόνες.'),
+  'rules': (u'Κανόνες', u'Τένις · Elo', u'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
+  'progress-page': (u'Εξέλιξη', u'Τένις · Elo', u'Το Elo κάθε παίκτη στον χρόνο, από την πρώτη μέρα.'),
+  'court': (u'Γήπεδα', u'Τένις', u'Πού παίζουμε: οδηγίες, τηλέφωνα και επιφάνειες.'),
+  'history-page': (u'Ιστορία', u'Από το {year}', u'Οι Πουρέδες από το {year} και τα χρόνια του τένις.'),
+  'whats-new': (u'Τι νέο', u'Νέα', u'Ό,τι καινούριο έχει το site, με το πιο πρόσφατο πρώτο.'),
+  'challenges': (u'Προκλήσεις', u'Τένις', u'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
+  'app-page': (u'Εφαρμογή', u'Στο κινητό', u'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
+  'default': (None, u'Τένις · Elo', u'Βαθμολογία Elo, αγώνες και κανόνες. Κολλητοί από το {year}.'),
 }
 
 
@@ -55,9 +61,12 @@ def brand():
 def og_page(name):
   if name not in PAGES:
     flask.abort(404)
-  title, subtitle = PAGES[name]
-  subtitle = subtitle.format(year=config.CONFIG_DB.founded_year)
-  return png(og_image.render(title or brand(), kicker=u'Τένις · Elo', subtitle=subtitle, brand=brand()), 86400)
+  title, kicker, subtitle = PAGES[name]
+  year = config.CONFIG_DB.founded_year
+  return png(og_image.render(
+    title or brand(), kicker=kicker.format(year=year), subtitle=subtitle.format(year=year), brand=brand(),
+    icon=u'tennis' if name in ('rules', 'court', 'challenges') else None,
+  ), 86400)
 
 
 @app.route('/og/home.png')
@@ -66,8 +75,16 @@ def og_home():
   top = [p for p in player_dbs if p.elo > 0 and p.active][:3]
   stats = [(u'#%d · %s' % (p.rank, number(p.elo)), p.nickname) for p in top]
   return png(og_image.render(
-    brand(), kicker=u'Βαθμολογία', subtitle=u'Η βαθμολογία Elo και οι τελευταίοι αγώνες.', stats=stats, brand=brand(),
+    brand(), kicker=u'Βαθμολογία',
+    subtitle=u'Τένις με Elo από το %s. Κολλητοί από το %s.' % (tennis_year(), config.CONFIG_DB.founded_year),
+    stats=stats, brand=brand(),
   ), 3600)
+
+
+def tennis_year():
+  """The year of the first match on the site."""
+  rows = match_cache.rows()
+  return rows[0][0].year if rows else config.CONFIG_DB.founded_year
 
 
 def photo_of(user_db):
@@ -95,6 +112,17 @@ def form_of(user_db, count=8):
   return form
 
 
+def club_icons(user_db):
+  """The History card icons of the member's clubs, tennis first."""
+  icons = {key: icon for key, icon, _ in club_keys.CLUBS}
+  return [icons[key] for key in club_keys.clean(user_db.clubs, user_db.owns)]
+
+
+def club_names(user_db):
+  names = {key: name for key, _, name in club_keys.CLUBS}
+  return u' · '.join(names[key] for key in club_keys.clean(user_db.clubs, user_db.owns))
+
+
 @app.route('/og/player/<username>.png')
 def og_player(username):
   user_db = model.User.get_by('username', username)
@@ -109,6 +137,15 @@ def og_player(username):
     if user_db.streak:
       stats.append((u'Σερί', signed(user_db.streak)))
   matches = len(match_cache.player_matches(user_db.key))
+  tennis = bool(matches) or user_db.plays_tennis
+  if tennis:
+    subtitle = matches_text(matches) if matches else u'Δεν έχει παίξει ακόμα'
+  else:
+    subtitle = club_names(user_db) or u'Μέλος των Πουρών'
+  if user_db.founder:
+    kicker = u'Ιδρυτής · από το %s' % config.CONFIG_DB.founded_year
+  else:
+    kicker = u'Παίκτης' if tennis else u'Μέλος'
   return png(og_image.player_card(
     user_db.name,
     nickname=user_db.nickname,
@@ -117,9 +154,11 @@ def og_player(username):
     stats=stats,
     form=form_of(user_db),
     form_label=u'Τελευταίοι αγώνες',
-    subtitle=matches_text(matches) if matches else u'Δεν έχει παίξει ακόμα',
-    kicker=u'Παίκτης',
+    subtitle=subtitle,
+    kicker=kicker,
     brand=brand(),
+    icons=club_icons(user_db),
+    founder=user_db.founder,
   ), 3600)
 
 
@@ -184,4 +223,81 @@ def og_review(year):
     stats=[(u'Αγώνες', number(totals['matches'])), (u'Σετ', number(totals['sets'])), (u'Παίχτες', number(totals['players']))],
     subtitle=u'Η χρονιά μας στο τένις',
     kicker=u'Ανασκόπηση', brand=brand(),
+  ), 3600)
+
+
+# Club pages ------------------------------------------------------------------
+
+@app.route('/og/history.png')
+def og_history():
+  history = importlib.import_module('control.history')
+  icons = [icon for icon, _, _, _ in history.CLUBS]
+  today = date.today()
+  rows = match_cache.rows()
+  return png(og_image.render(
+    u'%d χρόνια' % config.CONFIG_DB.founded_years(today),
+    kicker=u'Ιστορία · από το %s' % config.CONFIG_DB.founded_year,
+    subtitle=u'Από το Dec στη Ναυαρίνου μέχρι σήμερα. Τένις πρώτα, και ό,τι άλλο παίζεται.',
+    stats=[
+      (u'Club', number(len(club_keys.CLUBS))),
+      (u'Αγώνες τένις', number(len(rows))),
+      (u'Σετ', number(sum((row[3] or 0) + (row[4] or 0) for row in rows))),
+    ],
+    icons=icons, brand=brand(),
+  ), 3600)
+
+
+@app.route('/og/chess.png')
+def og_chess():
+  history = importlib.import_module('control.history')
+  players = chess_club.handles(history.chess_members())
+  stats = chess_club.load([handle.lower() for handle, _, _ in players])
+  rows = chess_club.elo_table(players)
+  podium = []
+  for row in rows[:3]:
+    member = row['member']
+    podium.append(dict(name=(member.nickname if member else row['name']) or row['handle'],
+                       photo=photo_of(member), line=u'Elo %s' % number(row['elo'])))
+  numbers = [(u'Παρτίδες', number(stats['games'])), (u'Παίκτες', number(len(players)))]
+  if stats['first']:
+    numbers.append((u'Από το', str(stats['first'].year)))
+  return png(og_image.podium_card(
+    u'Σκάκι', podium,
+    stats=numbers,
+    subtitle=u'Οι Poures στο chess.com, όλες οι παρτίδες μεταξύ μας.',
+    kicker=u'Club · chess.com', brand=brand(),
+  ), 3600)
+
+
+@app.route('/og/agents.png')
+def og_agents():
+  members = importlib.import_module('control.history').agents_members()
+  return png(og_image.render(
+    u'Agents', kicker=u'Club',
+    subtitle=u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.',
+    stats=[(u'Μέλη', number(len(members)))] if members else None,
+    icon=u'agents', theme='matrix', brand=brand(),
+  ), 3600)
+
+
+@app.route('/og/records.png')
+def og_records():
+  records = importlib.import_module('control.records')
+  story = match_cache.cached(
+    'records', lambda: records.all_records(date.today(), config.CONFIG_DB.days),
+    extra=(date.today(), config.CONFIG_DB.days))
+  no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
+  top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]
+  player_dbs = dict(zip(top, ndb.get_multi(top)))
+  podium = []
+  for entry in (no1['top'] if no1 else []):
+    user_db = player_dbs.get(entry['players'][0])
+    podium.append(dict(name=user_db.nickname if user_db else '?', photo=photo_of(user_db),
+                       line=u'%s μέρες' % number(entry['value'])))
+  totals = story['totals']
+  return png(og_image.podium_card(
+    u'No. 1', podium,
+    stats=[(u'Αγώνες', number(totals['matches'])), (u'Σετ', number(totals['sets'])), (u'Μέρες', number(totals['days']))],
+    subtitle=u'Οι περισσότερες μέρες στην κορυφή του τένις.',
+    kicker=u'Ρεκόρ όλων των εποχών', brand=brand(),
   ), 3600)

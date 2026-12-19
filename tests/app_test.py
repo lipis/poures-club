@@ -622,6 +622,40 @@ class AppTest(unittest.TestCase):
     self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
 
 
+  def test_club_share_images_and_titles(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.make_chess_members()
+    self.alice.founder = True
+    self.alice.put()
+    member = self.model.User(name='Dora', nickname='Dora', username='dora', active=True, clubs=['poker', 'chess'])
+    member.put()
+    for url in ['/og/history.png', '/og/chess.png', '/og/agents.png', '/og/records.png',
+                '/og/page/challenges.png', '/og/page/app-page.png', '/og/player/dora.png', '/og/player/alice.png']:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 200, url)
+      self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+
+    def meta(html, name):
+      return re.search(r'<meta (?:property|name)="%s" content="([^"]*)"' % re.escape(name), html).group(1)
+
+    for page, image in [('/history/', '/og/history.png?v='), ('/history/chess/', '/og/chess.png?v='),
+                        ('/history/agents/', '/og/agents.png?v='), ('/records/', '/og/records.png?v=')]:
+      html = self.client.get(page).get_data(as_text=True)
+      self.assertIn(image, meta(html, 'og:image'), page)
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(html, 'og:title'))
+    self.assertIn('foundingDate', html)
+    self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'))
+    self.assertIn('Πόκερ', meta(self.client.get('/dora/').get_data(as_text=True), 'og:description'))
+
+  def test_every_club_icon_has_a_share_png(self):
+    import clubs
+    import og_image
+    for _key, icon, _name in clubs.CLUBS:
+      self.assertIsNotNone(og_image.club_icon(icon, 80), icon)
+    self.assertIsNotNone(og_image.club_icon('everything', 80))
+
   def test_year_in_review(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.submit(self.bob, self.bob, self.carol, 2, 0)
