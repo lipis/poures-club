@@ -62,11 +62,23 @@ def history():
     launched=launched.date() if launched else None,
     founded=config.CONFIG_DB.founded_year,
     founders=FOUNDERS,
-    clubs=CLUBS,
+    clubs=open_clubs(),
     owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+def agents_members():
+  return [db for db in model.User.query(model.User.clubs == club_keys.AGENTS) if db.active]
+
+
+def open_clubs():
+  """CLUBS for the History grid; Agents stays faded with no link until
+  someone joins (Lipis asked)."""
+  if agents_members():
+    return CLUBS
+  return [(icon, name, detail, None if icon == u'agents' else url) for icon, name, detail, url in CLUBS]
 
 
 def club_owners():
@@ -144,7 +156,7 @@ def history_chess_pgn():
 def history_agents():
   """The Agents club: Claude or your own weapon. If you pay, you're in."""
   member_dbs = sorted(
-    [db for db in model.User.query(model.User.clubs == club_keys.AGENTS) if db.active],
+    agents_members(),
     key=lambda db: (not db.weapon, (db.nickname or db.name or '').lower()),
   )
   return flask.render_template(
