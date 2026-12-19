@@ -23,6 +23,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>{{root}}{{url_for('history_chess')}}</loc>
+    <lastmod>{{lastmod}}</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>{{root}}{{url_for('records')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>weekly</changefreq>

@@ -115,6 +115,13 @@ them, from the earliest changed date onwards, whenever a match is created,
 edited, moved or deleted. The maths lives in `main/rating.py` and runs
 without App Engine. `/progress/` shows every player's Elo over time.
 
+## Chess
+
+`main/chess/games.pgn` holds every finished chess.com game between Poures
+(players listed in `main/chess_club.py`). `/history/chess/` counts its
+head-to-head table from it. To bring it up to date, run
+`python3 bin/chess_update.py` and commit the PGN.
+
 ## JSON export (admins only)
 
 - https://poures.club/api/v1/admin/match/?limit=-1

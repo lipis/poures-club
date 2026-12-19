@@ -101,6 +101,59 @@ class AppTest(unittest.TestCase):
   def elos(self):
     return dict((u.username, round(u.elo, 3)) for u in self.model.User.query())
 
+  # Old site (poures.club/old/) ----------------------------------------------
+  def old_get(self, url):
+    return self.client.get('/old' + url)
+
+  def test_old_site_is_read_only_with_current_data(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
+    self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
+    import old
+    self.addCleanup(setattr, old, 'today', old.today)
+    old.today = lambda: date(2026, 12, 20)
+    page = self.old_get('/').get_data(as_text=True)
+    self.assertIn('παλιά έκδοση', page)
+    self.assertIn('μετά παγώνουν', page)
+    self.assertIn('href="/old/alice/"', page)
+    self.assertNotIn('/submit/', page)
+    self.assertNotIn('signin', page)
+    for user_db in self.model.User.query():  # same Elo and rank as the live site
+      if user_db.elo:
+        self.assertAlmostEqual(old.data()['players'][user_db.username].elo, user_db.elo)
+        self.assertEqual(old.data()['players'][user_db.username].rank, user_db.rank)
+    for url in ('/rules/', '/courts/', '/alice/', '/alice/bob/'):
+      self.assertEqual(self.old_get(url).status_code, 200, url)
+    self.assertEqual(self.old_get('/nobody/').status_code, 404)
+    self.assertEqual(self.client.post('/old/submit/').status_code, 405)
+    self.assertEqual(self.old_get('/admin/config/').status_code, 404)
+    self.assertEqual(self.client.get('/old').status_code, 301)
+    self.assertIn('noindex', page)
+    # The live site is untouched.
+    self.assertNotIn('παλιά έκδοση', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/alice/').status_code, 200)
+
+  def test_old_site_freezes_after_the_last_day(self):
+    import old
+    for name in ('today', 'FREEZE_DATE'):
+      self.addCleanup(setattr, old, name, getattr(old, name))
+    old.FREEZE_DATE = date(2026, 11, 10)
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2026, 11, 5))
+    self.submit(self.alice, self.bob, self.carol, 2, 0, day=date(2026, 11, 15))
+    from datetime import datetime
+    for match_db in self.model.Match.query():  # logged on the day it was played
+      match_db.created = datetime.combine(match_db.date, datetime.min.time()) + timedelta(hours=18)
+      match_db.put()
+    self.submit(self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9))  # logged after the freeze
+    old.today = lambda: date(2026, 11, 20)
+    page = self.old_get('/').get_data(as_text=True)
+    self.assertIn('πάγωσαν', page)
+    self.assertIn('10 Νοεμβρίου 2026', page)
+    self.assertNotIn('href="/old/carol/"', page)  # carol only played after the freeze
+    self.assertEqual(self.old_get('/bob/carol/').status_code, 404)
+    bob = old.data()['players']['bob']
+    self.assertEqual((bob.sets_won, bob.sets_lost, bob.streak), (0, 2, -1))
+    self.assertEqual(old.data()['players']['alice'].sets_won, 2)
+
   # Pages ---------------------------------------------------------------------
   def test_pages_render(self):
     for url in ['/', '/rules/', '/history/', '/courts/', '/signin/']:
@@ -256,6 +309,20 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/records/"', self.client.get('/history/').get_data(as_text=True))
     self.client.set_cookie('lang', 'en')
     self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
+
+  def test_chess_page(self):
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('chess-h2h', page)
+    self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
+    self.assertIn('href="/history/chess/"', self.client.get('/history/').get_data(as_text=True))
+    pgn = self.client.get('/history/chess/poures.pgn')
+    self.assertEqual(pgn.status_code, 200)
+    self.assertIn(b'[White ', pgn.get_data())
+    pgn.close()
+    self.client.set_cookie('lang', 'en')
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('Stavros', page)
+    self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache

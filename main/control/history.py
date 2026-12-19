@@ -4,6 +4,7 @@ from datetime import date
 
 import flask
 
+import chess_club
 import config
 import i18n
 import history as club_history
@@ -36,7 +37,7 @@ CLUB_GROUPS = [
   ]),
   (u'Παιχνίδια μυαλού', [
     (u'🎮', u'Warcraft III', u'', None),
-    (u'♟️', u'Σκάκι', u'', None),
+    (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
     (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
   ]),
   (None, [
@@ -72,3 +73,26 @@ def history():
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+@app.route('/history/chess/')
+def history_chess():
+  stats = chess_club.load()
+  first_year = stats['first'].year if stats['first'] else None
+  return flask.render_template(
+    'history_chess.html',
+    html_class='history-page',
+    title=u'Σκάκι',
+    description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
+    rows=chess_club.table(stats),
+    games=stats['games'],
+    first_year=first_year,
+    last_game=stats['last'],
+  )
+
+
+@app.route('/history/chess/poures.pgn')
+def history_chess_pgn():
+  response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
+  response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
+  return response
