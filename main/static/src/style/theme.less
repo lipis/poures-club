@@ -915,6 +915,13 @@ textarea.form-control {
       grid-column: ~"1 / -1";
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
+      // No hole at the end of the grid: the last tile takes the empty slots.
+      > .player-stat:last-child:nth-child(3n + 1) {
+        grid-column: ~"1 / -1";
+      }
+      > .player-stat:last-child:nth-child(3n + 2) {
+        grid-column: span 2;
+      }
     }
     .player-stat {
       padding: 10px;
@@ -1894,6 +1901,12 @@ textarea.form-control {
   }
 }
 
+@media (max-width: @screen-xs-max) {
+  // Two columns on phones: an odd last tile (usually the rival) goes full width.
+  .badge-stats > :last-child:nth-child(odd) {
+    grid-column: ~"1 / -1";
+  }
+}
 .badge-stats > .badge-stat-link {
   display: flex;
   flex-direction: column;
