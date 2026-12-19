@@ -370,7 +370,6 @@ EN = {
   'Και φαν του Magnus από τότε που ήταν 14.': 'And Magnus fans since he was 14.',
   'Σειρά: {name}': '{name} to move',
   'Οι τελευταίες': 'Latest games',
-  'Τελευταία κίνηση: {move}': 'Last move: {move}',
   '{n} παρτίδες': '{n} games',
   'ρεκόρ {elo}': 'best {elo}',
   'Πρόκληση στο chess.com': 'Challenge on chess.com',
