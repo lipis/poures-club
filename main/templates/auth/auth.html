@@ -21,10 +21,10 @@
         # endif
 
         <div class="auth-providers">
-          {{utils.signin_button('Google', 'google', 'bi-google', gae_signin_url)}}
-          {{utils.signin_button('Facebook', 'facebook', 'bi-facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
-          {{utils.signin_button('GitHub', 'github', 'bi-github', github_signin_url) if config.CONFIG_DB.has_github}}
-          {{utils.signin_button('Google OAuth', 'google', 'bi-google', google_signin_url) if config.CONFIG_DB.has_google}}
+          {{utils.signin_button('Google', 'google', gae_signin_url)}}
+          {{utils.signin_button('Facebook', 'facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
+          {{utils.signin_button('GitHub', 'github', github_signin_url) if config.CONFIG_DB.has_github}}
+          {{utils.signin_button('Google OAuth', 'google', google_signin_url) if config.CONFIG_DB.has_google}}
         </div>
 
         <label class="auth-remember remember">
