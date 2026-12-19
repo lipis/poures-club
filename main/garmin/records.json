@@ -1,4 +1,61 @@
 {
-  "updated": "",
-  "people": {}
+  "people": {
+    "lipis": {
+      "1": {
+        "activity": 19192688969,
+        "date": "2025-05-21",
+        "name": "Thessaloniki - 10K",
+        "value": 224.1
+      },
+      "2": {
+        "activity": 18522979764,
+        "date": "2025-03-13",
+        "name": "Vrilissia - 21K",
+        "value": 367.9
+      },
+      "3": {
+        "activity": 20929780289,
+        "date": "2025-11-08",
+        "name": "Athens - 5K",
+        "value": 1206.4
+      },
+      "4": {
+        "activity": 19089970888,
+        "date": "2025-05-11",
+        "name": "Copenhagen Marathon 2025",
+        "value": 2487.6
+      },
+      "5": {
+        "activity": 19089970888,
+        "date": "2025-05-11",
+        "name": "Copenhagen Marathon 2025",
+        "value": 5294.7
+      },
+      "6": {
+        "activity": 19089970888,
+        "date": "2025-05-11",
+        "name": "Copenhagen Marathon 2025",
+        "value": 10736.3
+      },
+      "7": {
+        "activity": 20234322189,
+        "date": "2025-08-31",
+        "name": "Double Marathon - SKG - Veria",
+        "value": 84442.3
+      },
+      "8": {
+        "activity": 10819202624,
+        "date": "2023-04-02",
+        "name": "Egnatia Cycling",
+        "value": 25685.6
+      },
+      "9": {
+        "activity": 14092174674,
+        "date": "2024-02-23",
+        "name": "Pylaia eMountain Biking",
+        "value": 609.4
+      }
+    }
+  },
+  "updated": "2026-12-19"
 }
