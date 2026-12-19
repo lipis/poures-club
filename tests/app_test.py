@@ -904,8 +904,10 @@ class AppTest(unittest.TestCase):
     self.assertFalse(alice.founder)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('account-card-tags', page)
-    # Not shown anywhere public yet.
-    self.assertNotIn('account-card-tags', self.client.get('/alice/').get_data(as_text=True))
+    # And on their public page.
+    public = self.client.get('/alice/').get_data(as_text=True)
+    self.assertIn('player-tags', public)
+    self.assertIn('Σκάκι', public)
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)

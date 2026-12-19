@@ -20,6 +20,8 @@
       # if user_db.nickname and user_db.nickname != user_db.name
         <p class="player-nick">{{_('Γνωστός ως')}} <strong>{{user_db.nickname}}</strong></p>
       # endif
+      # set tags_class = 'player-tags'
+      # include 'bit/user_tags.html'
       <div class="player-stat-grid">
         # if user_db.rank and user_db.rank < config.MAX_PLAYERS
           <div class="player-stat stat-rank">

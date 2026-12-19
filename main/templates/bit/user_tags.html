@@ -1,0 +1,11 @@
+# set club_tags = user_db.club_tags
+# if user_db.founder or club_tags
+  <ul class="user-tags {{tags_class}}">
+    # if user_db.founder
+      <li class="tag-founder"><span aria-hidden="true">🥔</span> {{_('Ιδρυτής')}}</li>
+    # endif
+    # for key, icon, name in club_tags
+      <li><span aria-hidden="true">{{icon}}</span> {{_(name)}}</li>
+    # endfor
+  </ul>
+# endif

@@ -27,17 +27,8 @@
           <span><b>{{user_db.elo|num}}</b> Elo</span>
         </div>
       # endif
-      # set club_tags = user_db.club_tags
-      # if user_db.founder or club_tags
-        <ul class="account-card-tags">
-          # if user_db.founder
-            <li class="tag-founder"><span aria-hidden="true">🥔</span> {{_('Ιδρυτής')}}</li>
-          # endif
-          # for key, icon, name in club_tags
-            <li><span aria-hidden="true">{{icon}}</span> {{_(name)}}</li>
-          # endfor
-        </ul>
-      # endif
+      # set tags_class = 'account-card-tags'
+      # include 'bit/user_tags.html'
       # if not user_db.photo and not user_db.has_facebook()
         <p class="account-card-note">
           {{_('Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.')}}
