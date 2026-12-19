@@ -1442,7 +1442,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('tag-owner', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('club-owner', self.client.get('/history/').get_data(as_text=True))
     edit = self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True)
-    self.assertIn('<small>Bob</small>', edit)
+    self.assertIn('<small class="owner-now">now Bob</small>', edit)
 
     # Giving poker to Carol takes it off Bob; Bob keeps tennis.
     give(self.carol, 'Carol', ['poker'])
