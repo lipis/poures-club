@@ -53,11 +53,12 @@ class User(model.Base):
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
-  # Emails (club_mail.py): the language they last picked, and the two club
+  # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')
   email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
   email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
+  email_challenge = ndb.BooleanProperty(default=True, verbose_name=u'Προκλήσεις για αγώνα')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -84,7 +85,8 @@ class User(model.Base):
         return day
 
   def is_founder_email(self, emails):
-    return bool(self.email) and self.email.lower() in (emails or [])
+    # Only a verified email counts: anyone can type any email on their profile.
+    return bool(self.email and self.verified) and self.email.lower() in (emails or [])
 
   def has_facebook(self):
     for auth_id in self.auth_ids:

@@ -56,6 +56,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
+  email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
 
 
 @app.route('/profile/', methods=['GET', 'POST'])

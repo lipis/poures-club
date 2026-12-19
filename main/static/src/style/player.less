@@ -196,3 +196,55 @@
   font-weight: 600;
   vertical-align: middle;
 }
+
+// Founders (set by the admin only) get a card on their page.
+
+.founder-card {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 20px 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid @oc-yellow-3;
+  border-radius: 16px;
+  background: linear-gradient(135deg, @oc-yellow-0, @oc-white 70%);
+  .founder-card-art {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: @oc-yellow-1;
+    font-size: 36px;
+    transform: rotate(-8deg);
+    box-shadow: 0 6px 16px -6px fade(@oc-yellow-9, 35%);
+  }
+  .founder-card-text {
+    min-width: 0;
+  }
+  .founder-card-kicker {
+    color: @oc-yellow-9;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  h2 {
+    margin: 2px 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: left;
+  }
+  p {
+    margin: 0 0 6px;
+    color: @oc-gray-7;
+  }
+  a {
+    color: @oc-yellow-9;
+    font-weight: 600;
+  }
+}
