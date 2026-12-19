@@ -10,6 +10,7 @@ import auth
 import challenges
 import club_mail
 import i18n
+import match_cache
 import model
 
 from main import app
@@ -76,16 +77,36 @@ def challenge_list():
   )
 
 
-@app.route('/challenges/<username>/', methods=['POST'])
+def _safe_next(url):
+  return url if url and url.startswith('/') and not url.startswith('//') else ''
+
+
+@app.route('/challenges/<username>/', methods=['GET', 'POST'])
 @auth.login_required
 def challenge_create(username):
-  if not ChallengeForm().validate_on_submit():
-    flask.abort(400)
+  """GET: the confirmation step, with how a challenge works. POST: send it."""
   me_db = auth.current_user_db()
   user_db = model.User.get_by('username', username)
   if not user_db:
     flask.abort(404)
-  problem = challenges.check(me_db, user_db)
+  if flask.request.method == 'GET':
+    problem = challenges.check(me_db, user_db)
+    if not problem:
+      together = [m for m in match_cache.player_matches(me_db.key) if user_db.key in (m.player1_key, m.player2_key)]
+      return flask.render_template(
+        'challenge_confirm.html',
+        title=_(u'Πρόκληση'),
+        html_class='challenges challenge-confirm',
+        user_db=user_db,
+        together=len(together),
+        last_played=together[0].date if together else None,
+        expire_days=challenges.EXPIRE_DAYS,
+        back=_safe_next(flask.request.args.get('next')) or flask.url_for('player_profile', username=user_db.username),
+      )
+  elif not ChallengeForm().validate_on_submit():
+    flask.abort(400)
+  else:
+    problem = challenges.check(me_db, user_db)
   if problem == 'exists':
     flask.flash(_(u'Υπάρχει ήδη πρόκληση ανάμεσά σας.'), category='warning')
   elif problem == 'max':

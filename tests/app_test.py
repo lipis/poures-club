@@ -1333,6 +1333,22 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.assertEqual(self.challenges(), [])
 
+  def test_challenge_confirmation_step(self):
+    self.login(self.alice)
+    page = self.client.get('/carol/').get_data(as_text=True)
+    self.assertIn('href="/challenges/carol/?next=/carol/"', page)
+    page = self.client.get('/challenges/carol/?next=/carol/').get_data(as_text=True)
+    self.assertIn('ch-steps', page)
+    self.assertIn(u'Κότα', page)
+    self.assertIn('value="/carol/"', page)
+    self.assertEqual(self.challenges(), [])  # nothing sent until confirmed
+    self.client.post('/challenges/carol/', data={'next': '/carol/'})
+    self.assertEqual(len(self.challenges()), 1)
+    # Already challenged: no confirmation page, back to the list.
+    self.assertEqual(self.client.get('/challenges/carol/').status_code, 302)
+    self.client.get('/lang/en/')
+    self.assertIn('Chicken', self.client.get('/challenges/bob/').get_data(as_text=True))
+
   def test_challenge_decline_only_with_a_club_reason(self):
     self.challenge(self.alice, self.bob)
     [challenge_db] = self.challenges()

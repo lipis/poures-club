@@ -1,0 +1,41 @@
+# extends 'base.html'
+# import 'macro/challenge.html' as ch with context
+
+# block content
+  <div class="ch-page ch-confirm">
+    <section class="ch-card ch-confirm-card">
+      <div class="ch-confirm-who">
+        <img src="{{user_db.avatar_url_size(128)}}" alt="">
+        <div>
+          <span class="ch-confirm-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Πρόκληση')}}</span>
+          <h1>{{_('Προκαλείς {name};', name=user_db.nickname or user_db.name)}}</h1>
+          {{ch.played_hint(together, last_played)}}
+        </div>
+      </div>
+
+      <ol class="ch-steps">
+        <li>
+          <span class="ch-step-n">1</span>
+          <p>{{_('{name} παίρνει email και τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.', name=user_db.nickname or user_db.name)}}</p>
+        </li>
+        <li>
+          <span class="ch-step-n">2</span>
+          <p>{{_('Αν δεχτεί, κανονίζετε μόνοι σας μέρα και γήπεδο.')}}</p>
+        </li>
+        <li>
+          <span class="ch-step-n">3</span>
+          <p>{{_('Παίζετε και καταγράφετε τον αγώνα όπως πάντα, για Elo. Τότε η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.', days=expire_days)}}</p>
+        </li>
+      </ol>
+
+      <form class="ch-confirm-actions" method="POST" action="{{url_for('challenge_create', username=user_db.username)}}">
+        {{challenge_form().csrf_token}}
+        <input type="hidden" name="next" value="{{back}}">
+        <button type="submit" class="btn btn-primary btn-lg ch-btn">
+          <span class="bi bi-lightning-charge-fill"></span> {{_('Στείλε την πρόκληση')}}
+        </button>
+        <a class="btn btn-link" href="{{back}}">{{_('Άκυρο')}}</a>
+      </form>
+    </section>
+  </div>
+# endblock
