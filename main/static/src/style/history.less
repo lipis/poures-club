@@ -731,17 +731,65 @@
       height: 100%;
     }
   }
+  // Like a tennis TV scoreboard: one band per player, the point on the
+  // right, the winner in green, a pawn for whoever is to move.
   .chess-game-who {
     margin-top: 6px;
+    border-radius: 4px;
+    overflow: hidden;
     font-size: 13px;
-    font-weight: 700;
-    span {
+    > span {
       display: flex;
       align-items: center;
       gap: 6px;
+      min-height: 24px;
+      padding: 0 0 0 6px;
+      background: @oc-gray-1;
+      & + span {
+        border-top: 1px solid @oc-white;
+      }
+    }
+    .nm {
+      flex: 1 1 auto;
+      min-width: 0;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
+      font-weight: 700;
+    }
+    .pt,
+    .turn {
+      flex: 0 0 auto;
+      align-self: stretch;
+      width: 24px;
+    }
+    .pt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-style: normal;
+      font-weight: 700;
+      color: @oc-gray-7;
+      background: @oc-gray-2;
+    }
+    .turn {
+      height: 24px;
+      padding: 2px;
+      background: @oc-lime-3;
+    }
+    .won {
+      color: @oc-green-9;
+      background: @oc-green-0;
+      .pt {
+        color: @oc-white;
+        background: @oc-green-7;
+      }
+    }
+    .lost {
+      color: @oc-gray-6;
+      .nm {
+        font-weight: 400;
+      }
     }
     .side {
       flex: 0 0 auto;

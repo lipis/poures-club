@@ -33,13 +33,23 @@
         # endfor
       # endfor
     </div>
+    {# TV scoreboard rows: the winner in green with their point, and in
+       running games a pawn marks who is to move (like the serve ball). #}
     <div class="chess-game-who">
-      <span><i class="side w"></i>{{chess_who(game.white)}}</span>
-      <span><i class="side b"></i>{{chess_who(game.black)}}</span>
+      # for side, username in [('w', game.white), ('b', game.black)]
+        # set point = {'1-0': {'w': '1', 'b': '0'}, '0-1': {'w': '0', 'b': '1'}}.get(game.result, {'w': '½', 'b': '½'})[side] if game.result else ''
+        <span class="row-{{side}} {{'won' if point == '1'}} {{'lost' if point == '0'}}">
+          <i class="side {{side}}"></i>
+          <b class="nm">{{chess_who(username)}}</b>
+          # if game.turn and game.turn[0] == side
+            <img class="turn" src="/p/img/chess/{{side}}P.svg" alt="">
+          # elif point
+            <em class="pt">{{point}}</em>
+          # endif
+        </span>
+      # endfor
     </div>
     <div class="chess-game-status">{{status}}</div>
-    # if game.last
-    # endif
   </a>
 # endmacro
 
@@ -113,8 +123,7 @@
             <h3 class="club-group">{{_('Οι τελευταίες')}}</h3>
             <div class="chess-game-grid">
               # for game in recent
-                # set score = {'1-0': '1–0', '0-1': '0–1'}.get(game.result, '½–½')
-                {{board_card(game, score + ' · ' + (game.date|date_text if game.date else ''), 'done')}}
+                {{board_card(game, game.date|date_text if game.date else '', 'done')}}
               # endfor
             </div>
           # endif
