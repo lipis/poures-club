@@ -31,9 +31,8 @@ class User(model.Base):
   # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)
   verified = ndb.BooleanProperty(default=False)
-  # Fresh uuid for each verify / reset email link (task.py), so old links die.
+  # Fresh uuid for each confirm-email link (task.py), so old links die.
   token = ndb.StringProperty(default='')
-  password_hash = ndb.StringProperty(default='')
   elo = ndb.FloatProperty(default=0)
   rank = ndb.IntegerProperty(default=1000)
   seen = ndb.DateProperty()

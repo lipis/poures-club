@@ -123,46 +123,6 @@
   transition: transform 0.15s, color 0.15s;
 }
 
-// "or" divider and the email form ---------------------------------------------
-
-.auth-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0;
-  color: @oc-gray-5;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: @oc-gray-3;
-  }
-}
-
-.auth-links {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 14px;
-  a {
-    color: @oc-blue-7;
-    font-weight: 600;
-    &:hover,
-    &:focus {
-      color: @oc-blue-9;
-    }
-  }
-  a:only-child {
-    margin: 0 auto;
-  }
-}
-
 // Keep me signed in: a rounded-rectangle switch -------------------------------
 
 .auth-remember {

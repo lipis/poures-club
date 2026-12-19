@@ -165,7 +165,6 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
   analytics_id = wtforms.StringField(model.Config.analytics_id._verbose_name, filters=[util.strip_filter])
   brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
-  email_authentication = wtforms.BooleanField(model.Config.email_authentication._verbose_name)
   founder_emails = wtforms.TextAreaField(
     model.Config.founder_emails._verbose_name,
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',

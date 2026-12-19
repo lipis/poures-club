@@ -49,11 +49,8 @@
           <div>
             <dt>Sign-in</dt>
             <dd>
-              # if user_db.password_hash or user_db.auth_ids
+              # if user_db.auth_ids
                 <ul class="user-edit-auths">
-                  # if user_db.password_hash
-                    <li>{{utils.auth_icon('email_auth')}} Password</li>
-                  # endif
                   # for auth_id in user_db.auth_ids
                     <li title="{{auth_id}}">{{utils.auth_icon(auth_id)}} <span>{{auth_id}}</span></li>
                   # endfor

@@ -2005,7 +2005,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'feedback', 'signup', 'conflict', 'birthdays', 'test'):
+                  'verify', 'feedback', 'signup', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)

@@ -117,8 +117,6 @@ def _previews(viewer_db):
     other.email or 'someone@example.com', other)))
   out.append(_admin('signup', 'New member', 'When someone signs up (if enabled in Config)',
                     admin_mail.signup(viewer_db)))
-  out.append(_admin('conflict', 'Email conflict', 'When two verified accounts share an email',
-                    admin_mail.conflict(viewer_db.email or 'someone@example.com')))
   import types
   today = date.today()
   found = [(today + timedelta(9 + i), types.SimpleNamespace(

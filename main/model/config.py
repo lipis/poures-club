@@ -22,7 +22,6 @@ class Config(model.Base, model.ConfigAuth):
   announcement_type = ndb.StringProperty(default='info', choices=['info', 'warning', 'success', 'danger'])
   brand_name = ndb.StringProperty(default=config.APPLICATION_ID)
   check_unique_email = ndb.BooleanProperty(default=True, verbose_name='One account per confirmed email')
-  email_authentication = ndb.BooleanProperty(default=False, verbose_name='Sign in with email and password')
   feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Random on the first run, so every install has its own and none is in git.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
@@ -71,10 +70,6 @@ class Config(model.Base, model.ConfigAuth):
     founded = self.founded or FOUNDED
     return today.year - founded.year - ((today.month, today.day) < (founded.month, founded.day))
 
-  @property
-  def has_email_authentication(self):
-    return bool(self.email_authentication and self.feedback_email and self.verify_email)
-
   # A single Config entity with the id 'master', as in every gae-init app.
   @classmethod
   def get_master_db(cls):
@@ -86,7 +81,6 @@ class Config(model.Base, model.ConfigAuth):
     'announcement_type': fields.String,
     'brand_name': fields.String,
     'check_unique_email': fields.Boolean,
-    'email_authentication': fields.Boolean,
     'feedback_email': fields.String,
     'flask_secret_key': fields.String,
     'notify_on_new_user': fields.Boolean,

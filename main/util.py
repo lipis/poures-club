@@ -5,7 +5,6 @@ import math
 from urllib.parse import urlencode
 from urllib.parse import urlparse
 from uuid import uuid4
-import hashlib
 import re
 import unicodedata
 
@@ -79,9 +78,7 @@ def is_trusted_url(next_url):
 def get_next_url(next_url=''):
   next_url = next_url or param('next') or param('next_url')
   if next_url:
-    do_not_redirect_urls = [flask.url_for(u) for u in [
-      'signin', 'signup', 'user_forgot', 'user_reset',
-    ]]
+    do_not_redirect_urls = [flask.url_for('signin')]
     if any(url in next_url for url in do_not_redirect_urls):
       return flask.url_for('welcome')
     return is_trusted_url(next_url)
@@ -209,18 +206,6 @@ def is_valid_username(username):
 
 def create_name_from_email(email):
   return re.sub(r'_+|-+|\.+|\++', ' ', email.split('@')[0]).title()
-
-
-# gae-init's recipe: salted with the user's key, sign-up time and Config.salt,
-# so the same password never hashes the same twice.
-def password_hash(user_db, password):
-  m = hashlib.sha256()
-  m.update(user_db.key.urlsafe())
-  m.update(user_db.created.isoformat().encode('ascii'))
-  m.update(m.hexdigest().encode('ascii'))
-  m.update(password.encode('utf-8'))
-  m.update(config.CONFIG_DB.salt.encode('utf-8'))
-  return m.hexdigest()
 
 
 def update_query_argument(name, value=None, ignore='cursor', is_list=False):
