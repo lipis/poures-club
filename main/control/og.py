@@ -21,7 +21,7 @@ PAGES = {
   'rules': (u'Κανόνες', u'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
   'progress-page': (u'Εξέλιξη', u'Το Elo κάθε παίκτη στον χρόνο.'),
   'court': (u'Γήπεδα', u'Πού παίζουμε.'),
-  'history-page': (u'Ιστορία', u'Οι Πουρέδες από το 2002 και τα χρόνια του τένις.'),
+  'history-page': (u'Ιστορία', u'Οι Πουρέδες από το {year} και τα χρόνια του τένις.'),
   'whats-new': (u'Τι νέο', u'Φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και γήπεδα.'),
   'default': (None, u'Βαθμολογία Elo, αγώνες και κανόνες.'),
 }
@@ -56,6 +56,7 @@ def og_page(name):
   if name not in PAGES:
     flask.abort(404)
   title, subtitle = PAGES[name]
+  subtitle = subtitle.format(year=config.CONFIG_DB.founded_year)
   return png(og_image.render(title or brand(), kicker=u'Τένις · Elo', subtitle=subtitle, brand=brand()), 86400)
 
 

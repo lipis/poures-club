@@ -2,12 +2,17 @@
 
 from __future__ import absolute_import
 
+import datetime
+
 from google.appengine.ext import ndb
 
 from api import fields
 import config
 import model
 import util
+
+# Summer 2002; no exact day is known.
+FOUNDED = datetime.date(2002, 7, 1)
 
 
 class Config(model.Base, model.ConfigAuth):
@@ -39,6 +44,10 @@ class Config(model.Base, model.ConfigAuth):
   # Members whose email is here get the Founder tag when they sign in.
   # Private: kept out of FIELDS (and the public repo).
   founder_emails = ndb.StringProperty(repeated=True, verbose_name='Founder emails')
+  # Poures started at Dec, Navarinou, Thessaloniki during the Warcraft III
+  # launch, summer 2002. No exact day is known; the year is what the site
+  # shows ("since 2002") and the date counts the founders' years.
+  founded = ndb.DateProperty(default=FOUNDED, verbose_name='Founding date')
 
   @property
   def elo_recalculate_status(self):
@@ -47,6 +56,15 @@ class Config(model.Base, model.ConfigAuth):
     if self.elo_recalculate_done and self.elo_recalculate_done >= self.elo_recalculate_started:
       return 'done'
     return 'running'
+
+  @property
+  def founded_year(self):
+    return (self.founded or FOUNDED).year
+
+  def founded_years(self, today):
+    """Full years since the founding date."""
+    founded = self.founded or FOUNDED
+    return today.year - founded.year - ((today.month, today.day) < (founded.month, founded.day))
 
   @property
   def has_anonymous_recaptcha(self):

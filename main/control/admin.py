@@ -144,6 +144,11 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
   )
   feedback_email = wtforms.StringField(model.Config.feedback_email._verbose_name, [wtforms.validators.Optional(), wtforms.validators.Email()], filters=[util.email_filter])
+  founded = wtforms.DateField(
+    model.Config.founded._verbose_name,
+    [wtforms.validators.DataRequired()],
+    description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
+  )
   flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
   recaptcha_private_key = wtforms.StringField(model.Config.recaptcha_private_key._verbose_name, filters=[util.strip_filter])
