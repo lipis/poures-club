@@ -4,6 +4,7 @@ from datetime import date
 
 import flask
 
+import chess_club
 import config
 import i18n
 import history as club_history
@@ -36,7 +37,7 @@ CLUB_GROUPS = [
   ]),
   (u'Παιχνίδια μυαλού', [
     (u'🎮', u'Warcraft III', u'', None),
-    (u'♟️', u'Σκάκι', u'', None),
+    (u'♟️', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
     (u'♠️', u'Πόκερ', u'Ευρωπαϊκά τουρνουά και home games', None),
   ]),
   (None, [
@@ -71,4 +72,18 @@ def history():
     club_groups=CLUB_GROUPS,
     players_by_username={p.username: p for p in player_dbs},
     today=today,
+  )
+
+
+@app.route('/history/chess/')
+def history_chess():
+  return flask.render_template(
+    'history_chess.html',
+    html_class='history-page',
+    title=u'Σκάκι',
+    description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=chess_club.GAMES, year=chess_club.FIRST_YEAR),
+    rows=chess_club.table(),
+    games=chess_club.GAMES,
+    first_year=chess_club.FIRST_YEAR,
+    last_game=chess_club.LAST_GAME,
   )

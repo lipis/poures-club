@@ -257,6 +257,14 @@ class AppTest(unittest.TestCase):
     self.client.set_cookie('lang', 'en')
     self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
 
+  def test_chess_page(self):
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('chess-h2h', page)
+    self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
+    self.assertIn('href="/history/chess/"', self.client.get('/history/').get_data(as_text=True))
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('Stavros', self.client.get('/history/chess/').get_data(as_text=True))
+
   def test_shared_match_cache_follows_changes(self):
     import match_cache
     self.submit(self.alice, self.alice, self.bob, 2, 0)

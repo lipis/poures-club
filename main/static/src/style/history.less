@@ -462,3 +462,131 @@
     }
   }
 }
+
+// Chess page: one head-to-head table between us.
+.chess-page {
+  .chess-scroll {
+    overflow-x: auto;
+    margin: 0 -6px 10px;
+  }
+  .chess-h2h {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    font-size: 15px;
+    th {
+      color: @oc-gray-6;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .chess-row {
+      text-align: left;
+      a {
+        display: flex;
+        flex-direction: column;
+        color: @oc-gray-9;
+        &:hover,
+        &:focus {
+          text-decoration: none;
+        }
+      }
+    }
+    .chess-name {
+      font-size: 15px;
+    }
+    .chess-handle {
+      color: @oc-gray-5;
+      font-size: 11px;
+      font-weight: 600;
+    }
+  }
+  .chess-cell,
+  .chess-total {
+    padding: 8px 6px;
+    border-radius: 10px;
+    text-align: center;
+    white-space: nowrap;
+    b {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      i {
+        font-style: normal;
+      }
+    }
+  }
+  .chess-cell {
+    background: @oc-gray-0;
+    &.up {
+      background: @oc-lime-1;
+    }
+    &.down {
+      background: @oc-red-0;
+      color: @oc-gray-7;
+    }
+    &.self {
+      background: repeating-linear-gradient(45deg, @oc-gray-1, @oc-gray-1 4px, @oc-white 4px, @oc-white 8px);
+    }
+  }
+  td.chess-total {
+    background: @oc-teal-0;
+  }
+  .chess-draws {
+    display: block;
+    color: @oc-gray-6;
+    font-size: 11px;
+  }
+  .chess-note {
+    color: @oc-gray-6;
+    font-size: 13px !important;
+  }
+
+  // Phones: names run upwards in the header and each cell stacks wins
+  // over losses, so all six columns fit 320px without scrolling.
+  @media (max-width: @screen-xs-max) {
+    .story-card {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .chess-h2h {
+      border-spacing: 2px;
+      th.chess-col {
+        vertical-align: bottom;
+        span {
+          display: inline-block;
+          writing-mode: vertical-rl;
+          transform: rotate(180deg);
+        }
+      }
+      .chess-name {
+        font-size: 13px;
+      }
+      .chess-handle {
+        display: none;
+      }
+    }
+    .chess-cell,
+    .chess-total {
+      padding: 5px 2px;
+      b {
+        font-size: 14px;
+        line-height: 1.15;
+        span {
+          display: block;
+        }
+        span + i + span {
+          color: @oc-gray-6;
+          font-weight: 600;
+        }
+        i {
+          display: none;
+        }
+      }
+    }
+    .chess-cell .chess-draws {
+      display: none;
+    }
+  }
+}

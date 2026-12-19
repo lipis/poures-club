@@ -341,6 +341,22 @@ EN = {
   'Παιχνίδια μυαλού': 'Mind games',
   'Τα πάντα': 'Everything',
   'Ό,τι παίζεται, από το 2001': 'Whatever there is to play, since 2001',
+  'Στο chess.com από το 2012': 'On chess.com since 2012',
+  'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.':
+    'Poures at chess: {n} games between us on chess.com since {year}, in one table.',
+  'Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.':
+    'Since {year} we play chess against each other on chess.com, mostly daily games with one move a day.',
+  'παρτίδες': 'games',
+  'Σύνολο': 'Total',
+  'Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.':
+    'Wins–losses of the row player against the column player. ½ are the draws, which count as half a win in the score.',
+  'Μέχρι την παρτίδα της {date}.': 'Up to the game of {date}.',
+  'Λύπης': 'Lipis',
+  'Σταύρος': 'Stavros',
+  'Κώστας': 'Kostas',
+  'Χρήστος': 'Christos',
+  'Γιάννης': 'Ioannis',
+  'Στέφανος': 'Stefanos',
   'Ευρωπαϊκά τουρνουά και home games': 'European tournaments and home games',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
   'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':

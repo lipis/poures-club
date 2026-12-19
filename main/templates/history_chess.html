@@ -1,0 +1,67 @@
+# extends 'base.html'
+
+# block content
+  <div class="row history-page chess-page">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">♟️</div>
+        <div class="history-kicker">{{_('Από το {year}', year=first_year)}}</div>
+        <h1>{{_('Σκάκι')}}</h1>
+        <p>{{_('Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.', year=first_year)}}</p>
+        <div class="history-totals">
+          <div><b>{{games|num}}</b><span>{{_('παρτίδες')}}</span></div>
+          <div><b>{{rows|length}}</b><span>{{_('παίχτες')}}</span></div>
+        </div>
+        <nav class="history-toc">
+          <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
+        </nav>
+      </header>
+
+      <section class="story-card">
+        <div class="chess-scroll">
+          <table class="chess-h2h">
+            <thead>
+              <tr>
+                <th></th>
+                # for row in rows
+                  <th class="chess-col"><span>{{_(row.name)}}</span></th>
+                # endfor
+                <th class="chess-col chess-total"><span>{{_('Σύνολο')}}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              # for row in rows
+                <tr>
+                  <th class="chess-row">
+                    <a href="https://www.chess.com/member/{{row.username}}" target="_blank" rel="noopener">
+                      <span class="chess-name">{{_(row.name)}}</span>
+                      <span class="chess-handle">{{row.username}}</span>
+                    </a>
+                  </th>
+                  # for cell in row.cells
+                    # if cell
+                      <td class="chess-cell {{'up' if cell[0] > cell[2] else 'down' if cell[0] < cell[2] else 'even'}}">
+                        <b><span>{{cell[0]}}</span><i>&ndash;</i><span>{{cell[2]}}</span></b>
+                        # if cell[1]
+                          <span class="chess-draws">½ {{cell[1]}}</span>
+                        # endif
+                      </td>
+                    # else
+                      <td class="chess-cell self"></td>
+                    # endif
+                  # endfor
+                  <td class="chess-total">
+                    <b><span>{{row.total[0]}}</span><i>&ndash;</i><span>{{row.total[2]}}</span></b>
+                    <span class="chess-draws">{{row.score|num}}%{{' · ½ %d' % row.total[1] if row.total[1]}}</span>
+                  </td>
+                </tr>
+              # endfor
+            </tbody>
+          </table>
+        </div>
+        <p class="chess-note">{{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
+          {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
+      </section>
+    </div>
+  </div>
+# endblock
