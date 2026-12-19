@@ -35,7 +35,9 @@ class GarminClubTest(unittest.TestCase):
     data = garmin_club.snapshot({'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]}, today=date(2026, 12, 19))
     self.assertEqual(data['updated'], '2026-12-19')
     self.assertEqual(list(data['people']), ['mcjojos'])
-    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run'}})
+    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run', 'race': False}})
+    race = dict(pr(6, 10736.3), eventType='race')
+    self.assertTrue(garmin_club.snapshot({'x': [race]})['people']['x']['6']['race'])
 
   def test_rankings(self):
     data = garmin_club.snapshot({

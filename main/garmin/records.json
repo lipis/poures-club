@@ -5,54 +5,63 @@
         "activity": 19192688969,
         "date": "2025-05-21",
         "name": "Thessaloniki - 10K",
+        "race": false,
         "value": 224.1
       },
       "2": {
         "activity": 18522979764,
         "date": "2025-03-13",
         "name": "Vrilissia - 21K",
+        "race": false,
         "value": 367.9
       },
       "3": {
         "activity": 20929780289,
         "date": "2025-11-08",
         "name": "Athens - 5K",
+        "race": true,
         "value": 1206.4
       },
       "4": {
         "activity": 19089970888,
         "date": "2025-05-11",
         "name": "Copenhagen Marathon 2025",
+        "race": true,
         "value": 2487.6
       },
       "5": {
         "activity": 19089970888,
         "date": "2025-05-11",
         "name": "Copenhagen Marathon 2025",
+        "race": true,
         "value": 5294.7
       },
       "6": {
         "activity": 19089970888,
         "date": "2025-05-11",
         "name": "Copenhagen Marathon 2025",
+        "race": true,
         "value": 10736.3
       },
       "7": {
         "activity": 20234322189,
         "date": "2025-08-31",
         "name": "Double Marathon - SKG - Veria",
+        "race": false,
         "value": 84442.3
       },
       "8": {
         "activity": 10819202624,
         "date": "2023-04-02",
         "name": "Egnatia Cycling",
+        "race": false,
         "value": 25685.6
       },
       "9": {
         "activity": 14092174674,
         "date": "2024-02-23",
         "name": "Pylaia eMountain Biking",
+        "race": false,
         "value": 609.4
       }
     }

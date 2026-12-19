@@ -92,6 +92,8 @@ def snapshot(raw, today=None):
         'date': when,
         'activity': pr.get('activityId') or None,
         'name': (pr.get('activityName') or '').strip(),
+        # The member marked the activity's event type as Race on Garmin.
+        'race': pr.get('eventType') == 'race',
       }
     people[garmin_id.lower()] = records
   return {'updated': (today or date.today()).isoformat(), 'people': people}
@@ -170,6 +172,7 @@ def rankings(club, members, data=None):
         'unit': UNITS[kind],
         'date': parse_date(record.get('date')),
         'name': record.get('name') or '',
+        'race': bool(record.get('race')),
         'url': ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(garmin_id),
       })
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])

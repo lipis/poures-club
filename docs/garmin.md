@@ -15,6 +15,10 @@ ranking per record. The code is `main/garmin_club.py`.
   2. In a signed-in Garmin Connect tab, for each id, fetch
      `/gc-api/personalrecord-service/personalrecord/prs/<id>?includeHistory=false`
      with the `connect-csrf-token` header set to the page's
-     `meta[name="csrf-token"]`, and save `{id: answer}` as `raw.json`.
+     `meta[name="csrf-token"]`. For each record, fetch
+     `/gc-api/activity-service/activity/<activityId>` the same way and copy
+     its `eventTypeDTO.typeKey` onto the record as `eventType` (records set
+     in an activity marked Race get a race badge). Save `{id: answer}` as
+     `raw.json`.
      A private profile answers with an error or nothing: leave it out.
   3. `python3 bin/garmin_snapshot.py raw.json`, then open a pull request.

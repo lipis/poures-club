@@ -25,7 +25,11 @@
               <a class="garmin-top" href="{{top.url}}" target="_blank" rel="noopener">
                 {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
                 <span class="garmin-who">
-                  <b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
+                  <span class="garmin-line"><b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
+                    # if top.race
+                      <span class="garmin-race"><span class="bi bi-flag-fill"></span> {{_('Κούρσα')}}</span>
+                    # endif
+                  </span>
                   <small>
                     # if top.date
                       {{top.date|date_text}}
@@ -45,6 +49,9 @@
                         <span class="garmin-rank">{{loop.index + 1}}</span>
                         {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy">{% endcall %}
                         <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
+                        # if row.race
+                          <span class="garmin-race" title="{{row.name}}"><span class="bi bi-flag-fill"></span></span>
+                        # endif
                         <span class="garmin-year">{{row.date.year if row.date}}</span>
                         <span class="garmin-value">{{row.shown}}<small>{{row.unit}}</small></span>
                       </a>

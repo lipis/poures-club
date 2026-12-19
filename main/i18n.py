@@ -1025,6 +1025,7 @@ EN = {
   'Η πιο μεγάλη ανάβαση': 'Most climbing',
   'Κανένα ρεκόρ ακόμα. Βάλε το Garmin σου στο προφίλ σου και κάνε τα ρεκόρ σου δημόσια.': 'No records yet. Put your Garmin on your profile and make your records public.',
   'Κρυφά ρεκόρ': 'Records hidden',
+  'Κούρσα': 'Race',
   'Περιμένουν το επόμενο τράβηγμα από το Garmin': 'Waiting for the next Garmin pull',
   'Χωρίς Garmin': 'No Garmin yet',
   'Βάλε το Garmin σου στο προφίλ σου': 'Put your Garmin on your profile',
