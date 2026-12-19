@@ -284,9 +284,10 @@ def admin_rank():
 @app.route('/admin/cron/weekly/')
 @auth.cron_required
 def admin_cron_weekly():
-  """Monday morning: the week's ranking email to every member who wants it."""
+  """Every Monday morning; on every other one, the two-week ranking email to
+  every active player who didn't play in them. ?force=1 sends it on any day (admins)."""
   import club_mail
-  return 'queued %d' % club_mail.queue_weekly()
+  return 'queued %d' % club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
 
 
 @app.route('/admin/cron/rank/')

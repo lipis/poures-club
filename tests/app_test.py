@@ -1038,6 +1038,9 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.client.get('/lang/en/')
     self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).lang, 'en')
+    # A new device without the cookie uses the language saved on the profile.
+    self.client.delete_cookie('lang')
+    self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
     self.submit(self.alice, self.alice, self.bob, 1, 2)
     [message] = self.sent_mail()
     self.assertIn('Nice win!', message.html.decode())
@@ -1054,10 +1057,15 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     start, end = club_mail.week_dates()
     self.assertEqual(start.weekday(), 0)
-    self.assertEqual((end - start).days, 6)
+    self.assertEqual((end - start).days, 13)
     self.assertLess(end, date.today())
+    # Every other Monday only.
+    self.assertTrue(club_mail.is_send_monday(date(2026, 12, 21)))
+    self.assertFalse(club_mail.is_send_monday(date(2026, 12, 28)))
+    self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
+    self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/').get_data(as_text=True), 'queued 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
@@ -1065,15 +1073,23 @@ class AppTest(unittest.TestCase):
     self.carol.email_weekly = False
     self.carol.put()
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/').get_data(as_text=True), 'queued 3')
+    # Only active players who didn't play in the two weeks: Alice, Bob and
+    # Carol played, the admin never did (not on the ranking).
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    dave = self.make_user('dave')
+    self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent_before = len(self.sent_mail())
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1')
+    self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
-    messages = {m.to: m for m in self.sent_mail()}
-    self.assertEqual(len(messages), 3)
-    alice = [m for to, m in messages.items() if 'alice@' in to][0]
-    self.assertIn('2', alice.subject)
-    html = alice.html.decode()
+    [message] = self.sent_mail()[sent_before:]
+    self.assertIn('dave@', message.to)
+    self.assertIn('2', message.subject)
+    html = message.html.decode()
     self.assertIn('Bob', html)
-    self.assertIn('/email/off/%d/weekly/' % self.alice.key.id(), html)
+    self.assertIn('/email/off/%d/weekly/' % dave.key.id(), html)
 
   def test_profile_email_switches(self):
     self.login(self.alice)
