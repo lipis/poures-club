@@ -142,8 +142,8 @@ def match_logged(match_key):
 # The Monday ranking
 ###############################################################################
 def queue_weekly(today=None, force=False):
-  """Cron, every Monday: on every other Monday, one task per active player
-  (on the ranking) if any match was played in the two weeks."""
+  """Cron, every Monday: on every other Monday, if any match was played in
+  the two weeks, one task per active player who didn't play in them."""
   ensure_config()
   today = today or date.today()
   if not config.CONFIG_DB.feedback_email:
@@ -155,7 +155,7 @@ def queue_weekly(today=None, force=False):
     return 0
   count = 0
   for user_db in model.User.query(model.User.permissions == 'player'):
-    if is_active(user_db) and wants(user_db, 'weekly'):
+    if is_quiet(user_db, week[0]) and wants(user_db, 'weekly'):
       deferred.defer(weekly, user_db.key, week[0], week[1])
       count += 1
   return count
@@ -176,6 +176,12 @@ def is_active(user_db):
   return bool(user_db.rank and 0 < user_db.rank < config.MAX_PLAYERS and user_db.elo > 0)
 
 
+def is_quiet(user_db, start):
+  """Who gets the ranking email: active players who haven't played since
+  start. The ones who play often already know, so they aren't nudged."""
+  return is_active(user_db) and not (user_db.seen and user_db.seen >= start)
+
+
 def week_dates(today=None):
   """Monday to Sunday of the two weeks that just ended."""
   today = today or date.today()
@@ -186,7 +192,7 @@ def week_dates(today=None):
 def weekly(user_key, start, end):
   ensure_config()
   user_db = user_key.get()
-  if not is_active(user_db) or not wants(user_db, 'weekly'):
+  if not is_quiet(user_db, start) or not wants(user_db, 'weekly'):
     return
   import importlib
   welcome = importlib.import_module('control.welcome')

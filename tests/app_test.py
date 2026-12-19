@@ -1073,18 +1073,23 @@ class AppTest(unittest.TestCase):
     self.carol.email_weekly = False
     self.carol.put()
     self.login(self.admin)
-    # Only active players (on the ranking): the admin hasn't played, Carol said no.
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 2')
+    # Only active players who didn't play in the two weeks: Alice, Bob and
+    # Carol played, the admin never did (not on the ranking).
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0')
+    dave = self.make_user('dave')
+    self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent_before = len(self.sent_mail())
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1')
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
-    messages = {m.to: m for m in self.sent_mail()}
-    self.assertEqual(len(messages), 2)
-    self.assertFalse([to for to in messages if 'admin@' in to])
-    alice = [m for to, m in messages.items() if 'alice@' in to][0]
-    self.assertIn('2', alice.subject)
-    html = alice.html.decode()
+    [message] = self.sent_mail()[sent_before:]
+    self.assertIn('dave@', message.to)
+    self.assertIn('2', message.subject)
+    html = message.html.decode()
     self.assertIn('Bob', html)
-    self.assertIn('/email/off/%d/weekly/' % self.alice.key.id(), html)
+    self.assertIn('/email/off/%d/weekly/' % dave.key.id(), html)
 
   def test_profile_email_switches(self):
     self.login(self.alice)
