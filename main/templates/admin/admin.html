@@ -13,6 +13,24 @@
     </p>
   </div>
 
+  # if setup_tasks
+    <section class="admin-card admin-setup">
+      <header>
+        <h2><span class="bi bi-flag"></span> First things first <span class="badge">{{setup_tasks|length}}</span></h2>
+        <small class="text-muted">club basics, this goes away once they're set</small>
+      </header>
+      # for t in setup_tasks
+        <div class="admin-action">
+          <div class="what">
+            <strong>{{t.title}}</strong>
+            <small class="text-muted">{{t.note}}</small>
+          </div>
+          <a class="btn btn-primary btn-sm" href="{{t.url}}"><span class="bi bi-{{t.icon}}"></span> {{t.button}}</a>
+        </div>
+      # endfor
+    </section>
+  # endif
+
   # if config_db.announcement_html
     <div class="admin-announcement">
       <span class="bi bi-megaphone"></span>

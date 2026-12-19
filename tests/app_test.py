@@ -172,6 +172,23 @@ class AppTest(unittest.TestCase):
                 '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_admin_first_tasks_until_founders_and_name_are_set(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('First things first', page)
+    self.assertIn('Pick the founders', page)
+    self.assertIn('Who came up with the name?', page)
+
+    self.alice.founder = True
+    self.alice.put()
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertNotIn('Pick the founders', page)
+    self.assertIn('Who came up with the name?', page)
+
+    self.bob.named_poures = True
+    self.bob.put()
+    self.assertNotIn('First things first', self.client.get('/admin/').get_data(as_text=True))
+
   def test_new_match_remembers_last_surface(self):
     def checked():
       self.login(self.alice)

@@ -70,6 +70,27 @@ def admin():
       birthday_dbs.append((day, db))
   birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
 
+  # Club basics an admin should set first; the card hides once all are done.
+  setup_tasks = [
+    dict(
+      done=bool(model.User.query(model.User.founder == True).get(keys_only=True)),
+      title='Pick the founders',
+      note='Nobody is tagged Founder yet. Add their emails and they get it on sign-in.',
+      url=flask.url_for('admin_config') + '#founder_emails',
+      icon='tags',
+      button='Founder emails',
+    ),
+    dict(
+      done=bool(model.User.query(model.User.named_poures == True).get(keys_only=True)),
+      title='Who came up with the name?',
+      note='Nobody holds the "came up with the name Poures" badge yet. Open their member page and switch it on under Tags.',
+      url=flask.url_for('user_list', order='-modified', active=True),
+      icon='people',
+      button='Members',
+    ),
+  ]
+  setup_tasks = [t for t in setup_tasks if not t['done']]
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -97,6 +118,7 @@ def admin():
     wants_dbs=wants_dbs,
     unverified_dbs=unverified_dbs,
     birthday_dbs=birthday_dbs,
+    setup_tasks=setup_tasks,
   )
 
 
