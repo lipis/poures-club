@@ -46,6 +46,8 @@ def user_list():
     main_chips=main_chips,
     attention_chips=attention_chips,
     sorts=member_views.SORTS,
+    player_view=member_views.player_view(view),
+    addable_dbs=member_views.addable(user_dbs, view),
     query=util.param('email') or '',
   )
 
@@ -175,6 +177,14 @@ def chess_spelling(form):
   return bool(spelled)
 
 
+def new_title(user_db):
+  """Title for the create page: 'New tennis player' from "Add player"."""
+  for view in member_views.PLAYER_VIEWS.values():
+    if view['club'] in (user_db.clubs or []):
+      return 'New %s' % view['one']
+  return 'New User'
+
+
 @app.route('/admin/user/create/', methods=['GET', 'POST'])
 @app.route('/admin/user/<int:user_id>/update/', methods=['GET', 'POST'])
 @auth.admin_required
@@ -183,6 +193,10 @@ def user_update(user_id=0):
     user_db = model.User.get_by_id(user_id)
   else:
     user_db = model.User(name='', username='', elo=float(config.CONFIG_DB.elo))
+    # "Add player" on a club's players list starts them in that club.
+    club = member_views.player_view(flask.request.args.get('view'))
+    if club:
+      user_db.clubs = clubs.clean([club['club']])
   if not user_db:
     flask.abort(404)
 
@@ -235,7 +249,7 @@ def user_update(user_id=0):
 
   return flask.render_template(
     'user/user_update.html',
-    title=user_db.name or 'New User',
+    title=user_db.name or new_title(user_db),
     html_class='user-update',
     form=form,
     user_db=user_db,

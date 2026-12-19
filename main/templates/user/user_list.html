@@ -14,14 +14,50 @@
 # endmacro
 
 # block content
-  <div class="page-header ul-header">
-    <h1>
-      Members
-    </h1>
-    <a class="btn btn-primary ul-new" href="{{url_for('user_update')}}">
-      <span class="bi bi-person-plus"></span> New member
-    </a>
-  </div>
+  # if player_view
+    <div class="page-header ul-header ul-header-players">
+      <h1>
+        <img class="club-svg" src="/p/img/clubs/{{player_view.icon}}.svg" alt="">
+        {{player_view.title}}
+        <small>{{player_view.note}}</small>
+      </h1>
+      <details class="ul-add">
+        <summary class="btn btn-primary ul-new">
+          <span class="bi bi-person-plus"></span> Add player
+        </summary>
+        <div class="ul-add-menu">
+          <a class="ul-add-new" href="{{url_for('user_update', view=view)}}">
+            <span class="bi bi-plus-lg"></span>
+            <span><b>Someone new</b><small>Creates a member who is a {{player_view.one}}</small></span>
+          </a>
+          # if addable_dbs
+            <p class="ul-add-label">Or a member who isn't playing yet</p>
+            <ul class="ul-add-list">
+              # for user_db in addable_dbs
+                <li>
+                  <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
+                  <span class="ul-add-name"><b>{{user_db.nickname or user_db.name}}</b><small>@{{user_db.username}}</small></span>
+                  <form action="{{url_for('admin_make_player', user_id=user_db.key.id())}}" method="POST">
+                    <input type="hidden" name="next" value="players">
+                    <button class="btn btn-default btn-sm">Add</button>
+                  </form>
+                </li>
+              # endfor
+            </ul>
+          # endif
+        </div>
+      </details>
+    </div>
+  # else
+    <div class="page-header ul-header">
+      <h1>
+        Members
+      </h1>
+      <a class="btn btn-primary ul-new" href="{{url_for('user_update')}}">
+        <span class="bi bi-person-plus"></span> New member
+      </a>
+    </div>
+  # endif
 
   <div class="ul-toolbar">
     <div class="ul-toolbar-top">
@@ -61,7 +97,8 @@
   # else
     <div class="ul-list-head">
       <label class="ul-check"><input id="select-all" type="checkbox" aria-label="Select all"></label>
-      <span id="ul-total" data-total="{{user_dbs|count}}">{{user_dbs|count}} {{'member' if user_dbs|count == 1 else 'members'}}</span>
+      # set noun = 'player' if player_view else 'member'
+      <span id="ul-total" data-total="{{user_dbs|count}}" data-noun="{{noun}}">{{user_dbs|count}} {{noun if user_dbs|count == 1 else noun + 's'}}</span>
     </div>
     <ul class="ul-list" id="ul-list">
       # for user_db in user_dbs
@@ -170,7 +207,8 @@
     if (none) none.hidden = shown > 0;
     if (total) {
       var all = +total.dataset.total;
-      total.textContent = q ? shown + ' of ' + all : all + (all === 1 ? ' member' : ' members');
+      var noun = total.dataset.noun;
+      total.textContent = q ? shown + ' of ' + all : all + ' ' + noun + (all === 1 ? '' : 's');
     }
   }
   input.addEventListener('input', filter);

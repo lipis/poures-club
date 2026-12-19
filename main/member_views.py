@@ -12,11 +12,34 @@ import datetime
 # 'club:', otherwise a Bootstrap Icons name. Main views always show.
 MAIN = [
   ('all', 'Everyone', 'people', lambda u: True),
-  ('tennis', 'Tennis', 'club:tennis', lambda u: u.is_player),
+  ('tennis', 'Tennis players', 'club:tennis', lambda u: u.is_player),
   ('founders', 'Founders', 'club:everything', lambda u: u.founder),
   ('admins', 'Admins', 'shield-lock', lambda u: u.admin),
   ('prospects', 'Prospects', 'stars', lambda u: u.prospect),
 ]
+
+# Views that are a club's players: the list says so in its title and offers
+# "Add player" (put a member in the club, or add someone new) instead of
+# "New member". Tennis is the ranking today; padel can join the same way.
+PLAYER_VIEWS = {
+  'tennis': {'club': 'tennis', 'icon': 'tennis', 'title': 'Tennis players', 'one': 'tennis player', 'note': 'On the tennis ranking'},
+}
+
+
+def player_view(view):
+  """The PLAYER_VIEWS entry for a view key, or None."""
+  return PLAYER_VIEWS.get(view)
+
+
+def addable(user_dbs, view):
+  """Active members not yet in a player view's club, by name, for its
+  "Add player" picker. Empty for other views."""
+  if view not in PLAYER_VIEWS:
+    return []
+  test = _TESTS[view]
+  out = [u for u in user_dbs if u.active and not test(u)]
+  return sorted(out, key=lambda u: ((u.nickname or u.name or '').lower(), (u.name or '').lower()))
+
 
 # Things that want a look. They are rare, so they only show when someone
 # is in them, on the side and quieter than the main views.

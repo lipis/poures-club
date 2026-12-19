@@ -1047,3 +1047,124 @@
     color: @oc-blue-8;
   }
 }
+
+// A club's players list (Members > Tennis players): the club in the title
+// and "Add player" opens a small picker, a new person or a member who isn't
+// in the club yet.
+.ul-header-players h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  .club-svg {
+    width: 28px;
+    height: 28px;
+  }
+  small {
+    flex-basis: 100%;
+    color: @oc-gray-6;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+.ul-add {
+  position: relative;
+  > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+.ul-add-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 30px);
+  padding: 6px;
+  border: 1px solid @ui-border;
+  border-radius: @ui-radius-sm;
+  background: @ui-card;
+  box-shadow: 0 10px 30px fade(@oc-gray-9, 15%);
+}
+.ul-add-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: @ui-radius-sm;
+  color: @oc-gray-9;
+  > .bi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: @ui-radius-sm;
+    background: @oc-teal-0;
+    color: @oc-teal-8;
+    font-size: 18px;
+  }
+  small {
+    display: block;
+    color: @oc-gray-6;
+  }
+  &:hover,
+  &:focus {
+    background: @oc-gray-0;
+    color: @oc-gray-9;
+    text-decoration: none;
+  }
+}
+.ul-add-label {
+  margin: 8px 10px 4px;
+  color: @oc-gray-6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ul-add-list {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: @ui-radius-sm;
+    &:hover {
+      background: @oc-gray-0;
+    }
+  }
+  img {
+    width: 32px;
+    height: 32px;
+    border-radius: @ui-radius-sm;
+  }
+  .ul-add-name {
+    flex: 1;
+    min-width: 0;
+    b,
+    small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    small {
+      color: @oc-gray-6;
+    }
+  }
+  form {
+    margin: 0;
+  }
+}

@@ -25,7 +25,7 @@
   # endif
 
   <div class="admin-stats">
-    {{stat('Players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', clubs='tennis', limit=-1), 'people')}}
+    {{stat('Tennis players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', view='tennis'), 'people')}}
     {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
     {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'graph-up')}}
     # if stats.last_match
