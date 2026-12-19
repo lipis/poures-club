@@ -5,7 +5,9 @@
   <div class="page-header admin-page-header">
     <div class="ul-header">
       <h1>
-        {{utils.back_link('Back', back_url_for or 'admin')}}
+        # if back_url_for
+          {{utils.back_link('Back', back_url_for)}}
+        # endif
         {{title}}
       </h1>
       # block admin_actions

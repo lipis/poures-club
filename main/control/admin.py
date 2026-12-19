@@ -25,6 +25,19 @@ from main import app
 ###############################################################################
 # Admin Stuff
 ###############################################################################
+ACTIVITY_SIZE = 12
+
+
+def recent_activity(size=ACTIVITY_SIZE, **groups):
+  """(kind, db) pairs from every group, newest change first."""
+  rows = [
+    (kind, db) for kind, dbs in groups.items() for db in dbs
+    if db is not None and getattr(db, 'modified', None)
+  ]
+  rows.sort(key=lambda row: row[1].modified, reverse=True)
+  return rows[:size]
+
+
 @app.route('/admin/')
 @auth.admin_required
 def admin():
@@ -43,12 +56,24 @@ def admin():
   active_day = today - timedelta(config_db.days)
   active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
 
-  recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(8)
+  # Recent activity: the last changed entities of every kind admins edit,
+  # newest first. Days and Elo rows are left out: the Elo calculation
+  # rewrites them all the time.
+  recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(ACTIVITY_SIZE)
+  recent_user_dbs = model.User.query().order(-model.User.modified).fetch(ACTIVITY_SIZE)
+  recent_court_dbs = model.Court.query().order(-model.Court.modified).fetch(ACTIVITY_SIZE)
+  recent_challenge_dbs = model.Challenge.query().order(-model.Challenge.modified).fetch(ACTIVITY_SIZE)
   last_match_db = model.Match.query().order(-model.Match.date).get()
   user_keys = set()
   for match_db in recent_match_dbs:
     user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+  for challenge_db in recent_challenge_dbs:
+    user_keys.update(k for k in (challenge_db.challenger_key, challenge_db.challenged_key) if k)
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
+  activity = recent_activity(
+    matches=recent_match_dbs, users=recent_user_dbs, courts=recent_court_dbs,
+    challenges=recent_challenge_dbs, configs=[config_db],
+  )
 
   # Ticked tennis on their profile but not on the ranking yet.
   wants_dbs = sorted(
@@ -92,7 +117,7 @@ def admin():
     config_db=config_db,
     stats=stats,
     today=today,
-    recent_match_dbs=recent_match_dbs,
+    activity=activity,
     users=users,
     wants_dbs=wants_dbs,
     unverified_dbs=unverified_dbs,

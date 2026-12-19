@@ -37,46 +37,76 @@
 
   <div class="row">
     <div class="col-md-7">
-      <section class="admin-card">
+      <section class="admin-card admin-recent">
         <header>
           <h2>Recent activity</h2>
-          <a href="{{url_for('admin_match_list')}}">All matches <span class="bi bi-chevron-right"></span></a>
+          <nav class="ul-chips" aria-label="Show">
+            # for kind, label in [('all', 'All'), ('matches', 'Matches'), ('users', 'Members'), ('courts', 'Courts'), ('challenges', 'Challenges'), ('configs', 'Config')]
+              <button type="button" class="ul-chip {{'is-on' if kind == 'all'}}" data-activity="{{kind}}">{{label}}</button>
+            # endfor
+          </nav>
         </header>
-        # if recent_match_dbs
-          <ul class="admin-activity">
-            # for match_db in recent_match_dbs
-              # set p1 = users.get(match_db.player1_key)
-              # set p2 = users.get(match_db.player2_key)
-              # set by = users.get(match_db.user_key)
-              # set by_other = match_db.user_key not in [match_db.player1_key, match_db.player2_key]
-              <li>
-                <a class="{{match_db.surface}}" href="{{url_for('admin_match_update', match_id=match_db.key.id())}}">
-                  <span class="surface-corner {{match_db.surface}}">{{match_db.surface}}</span>
-                  <span class="when">
-                    <b>{{match_db.date.strftime('%d %b')}}</b>
-                  </span>
-                  <span class="who">
-                    <span class="winner">{{p1.name if p1 else '?'}}</span>
-                    <span class="score">{{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
-                    <span>{{p2.name if p2 else '?'}}</span>
-                    <small class="by {{'by-other' if by_other}}" title="{{'Logged by someone who did not play' if by_other}}">
-                      # if match_db.created and match_db.modified and (match_db.modified - match_db.created).total_seconds() > 60
-                        edited
-                      # else
-                        logged
-                      # endif
-                      {{match_db.modified.strftime('%d %b %H:%M')}} UTC
-                      # if by
-                        by {{by.name}}
-                      # endif
-                    </small>
-                  </span>
-                </a>
+        # if activity
+          <ul class="ul-list admin-activity-list" id="activity">
+            # for kind, db in activity
+              # set edited = db.created and (db.modified - db.created).total_seconds() > 60
+              <li class="ul-row {{'is-updated' if edited else 'is-created'}}" data-kind="{{kind}}">
+                # if kind == 'matches'
+                  # set p1 = users.get(db.player1_key)
+                  # set p2 = users.get(db.player2_key)
+                  # set by = users.get(db.user_key)
+                  <a class="ul-link" href="{{url_for('admin_match_update', match_id=db.key.id())}}">
+                    <span class="ul-lead {{db.surface}}"><b>{{db.date.day}}</b><small>{{db.date.strftime('%b')}}</small></span>
+                    <span class="ul-text">
+                      <span class="ul-title">
+                        <span class="is-winner">{{p1.nickname or p1.name if p1 else '?'}}</span>
+                        <span class="ul-score">{{db.player1_sets}}–{{db.player2_sets}}</span>
+                        <span>{{p2.nickname or p2.name if p2 else '?'}}</span>
+                      </span>
+                      <span class="ul-sub">Match {{'edited' if edited else 'logged'}}{{' by %s' % (by.nickname or by.name) if by}}</span>
+                    </span>
+                # elif kind == 'users'
+                  <a class="ul-link" href="{{url_for('user_update', user_id=db.key.id())}}">
+                    <img class="ul-avatar" src="{{db.avatar_url_size(80)}}" alt="" loading="lazy">
+                    <span class="ul-text">
+                      <span class="ul-title"><b>{{db.nickname or db.name}}</b></span>
+                      <span class="ul-sub">Member {{'updated' if edited else 'joined'}} · @{{db.username}}</span>
+                    </span>
+                # elif kind == 'courts'
+                  <a class="ul-link" href="{{url_for('admin_court_update', court_id=db.key.id())}}">
+                    <span class="ul-lead"><span class="bi bi-geo-alt"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>{{db.name}}</b></span>
+                      <span class="ul-sub">Court {{'updated' if edited else 'added'}}{{' · %s' % db.address if db.address}}</span>
+                    </span>
+                # elif kind == 'challenges'
+                  # set a = users.get(db.challenger_key)
+                  # set b = users.get(db.challenged_key)
+                  <a class="ul-link" href="{{url_for('challenge_list')}}">
+                    <span class="ul-lead"><span class="bi bi-lightning-charge"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>{{a.nickname or a.name if a else '?'}}</b> <span class="text-muted">challenged</span> <b>{{b.nickname or b.name if b else '?'}}</b></span>
+                      <span class="ul-sub">Challenge {{db.status}}{{' · %s' % db.reason if db.reason}}</span>
+                    </span>
+                # else
+                  <a class="ul-link" href="{{url_for('admin_config')}}">
+                    <span class="ul-lead"><span class="bi bi-sliders"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>Config</b></span>
+                      <span class="ul-sub">Settings, announcement or sign-in keys changed</span>
+                    </span>
+                # endif
+                    <span class="ul-meta">
+                      <span class="ul-badge {{'updated' if edited else 'created'}}">{{'Updated' if edited else 'New'}}</span>
+                      <span class="ul-seen" title="{{db.modified.strftime('%Y-%m-%d %H:%M')}} UTC">{{db.modified.strftime('%-d %b %H:%M')}}</span>
+                    </span>
+                  </a>
               </li>
             # endfor
           </ul>
+          <p class="ul-none" id="activity-none" hidden>Nothing of this kind lately.</p>
         # else
-          <p class="text-muted empty">No matches yet.</p>
+          <p class="text-muted empty">Nothing yet.</p>
         # endif
       </section>
     </div>
@@ -246,14 +276,31 @@
   </div>
 
   <h2 class="admin-section">Manage</h2>
-  <div class="admin-links">
-    {{admin_link('App config', 'gear', url_for('admin_config'), 'Elo, edit window, announcement')}}
-    {{admin_link('Auth config', 'lock', url_for('admin_auth'), 'Google sign-in and others')}}
-    {{admin_link('Users', 'people', url_for('user_list', order='-modified', active=True), '%d users' % stats.users)}}
-    {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
-    {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
-    {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
-    {{admin_link('Courts', 'geo-alt', url_for('admin_court_list'), '%d courts' % stats.courts)}}
+  <div class="admin-groups">
+    <section class="admin-group">
+      <h3>People</h3>
+      {{admin_link('Members', 'people', url_for('user_list', order='-modified'), '%d members' % stats.users)}}
+      {{admin_link('Players', 'person-check', url_for('user_list', permissions='player'), '%d on the ranking' % stats.players)}}
+      {{admin_link('New member', 'person-plus', url_for('user_update'), 'Add someone by hand')}}
+    </section>
+    <section class="admin-group">
+      <h3>Tennis</h3>
+      {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
+      {{admin_link('Courts', 'geo-alt', url_for('admin_court_list'), '%d courts' % stats.courts)}}
+      {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
+      {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
+    </section>
+    <section class="admin-group">
+      <h3>Club &amp; setup</h3>
+      {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
+      {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, announcement')}}
+      {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google, Facebook, GitHub')}}
+    </section>
+    <section class="admin-group">
+      <h3>Tools</h3>
+      {{admin_link('Elo check', 'heart-pulse', url_for('admin_check'), 'Read-only health check')}}
+      {{admin_link('Split matches', 'scissors', url_for('admin_match_split'), 'Best of five at most')}}
+    </section>
   </div>
 
   <h2 class="admin-section">Google Cloud <small>{{config.APPLICATION_ID}}</small></h2>
@@ -270,6 +317,30 @@
     {{cloud_link('Logs', 'megaphone', 'https://console.cloud.google.com/logs/query?project=%s' % config.APPLICATION_ID)}}
     {{cloud_link('Billing', 'credit-card', 'https://console.cloud.google.com/billing?project=%s' % config.APPLICATION_ID)}}
   </div>
+# endblock
+
+
+# block scripts
+<script>
+(function () {
+  // Recent activity: show one kind at a time.
+  var list = document.getElementById('activity');
+  var none = document.getElementById('activity-none');
+  if (!list) return;
+  document.querySelectorAll('[data-activity]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var kind = chip.dataset.activity;
+      var shown = 0;
+      document.querySelectorAll('[data-activity]').forEach(function (c) { c.classList.toggle('is-on', c === chip); });
+      list.querySelectorAll('.ul-row').forEach(function (row) {
+        row.hidden = kind !== 'all' && row.dataset.kind !== kind;
+        if (!row.hidden) shown += 1;
+      });
+      none.hidden = shown > 0;
+    });
+  });
+})();
+</script>
 # endblock
 
 

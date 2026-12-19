@@ -713,3 +713,204 @@
     color: @oc-teal-7;
   }
 }
+
+// Admin bar: under the site header on every /admin/ page (admin/bit/admin_nav.html).
+.admin-nav {
+  border-bottom: 1px solid @oc-gray-3;
+  background: @oc-white;
+  .admin-nav-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 0;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: @oc-gray-7;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    .bi {
+      color: @oc-gray-5;
+    }
+    &:hover,
+    &:focus {
+      background: @oc-gray-0;
+      color: @oc-gray-9;
+      text-decoration: none;
+    }
+    &.is-on {
+      background: @oc-teal-0;
+      color: @oc-teal-9;
+      .bi {
+        color: @oc-teal-7;
+      }
+    }
+  }
+  .admin-nav-home {
+    margin-right: 4px;
+    background: @oc-gray-9;
+    color: @oc-white;
+    .bi {
+      color: @oc-lime-4;
+    }
+    &:hover,
+    &:focus,
+    &.is-on {
+      background: @oc-teal-9;
+      color: @oc-white;
+      .bi {
+        color: @oc-lime-4;
+      }
+    }
+  }
+  .admin-nav-group {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding-left: 10px;
+    border-left: 1px solid @oc-gray-2;
+  }
+  .admin-nav-label {
+    margin-right: 4px;
+    color: @oc-gray-5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  @media (max-width: @screen-xs-max) {
+    .admin-nav-label {
+      display: none;
+    }
+  }
+}
+
+// Dashboard: the same sections as the bar, grouped in cards.
+.admin-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+  @media (max-width: @screen-sm-max) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.admin-group {
+  overflow: hidden;
+  background: @oc-white;
+  border: 1px solid @oc-gray-3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px fade(@oc-gray-9, 4%), 0 1px 3px fade(@oc-gray-9, 6%);
+  h3 {
+    margin: 0;
+    padding: 12px 14px 8px;
+    color: @oc-gray-6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .admin-link {
+    margin: 0;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid @oc-gray-2;
+    border-radius: 0;
+    box-shadow: none;
+    &:hover,
+    &:focus {
+      background: @oc-gray-0;
+    }
+    .icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: @oc-teal-0;
+      color: @oc-teal-7;
+      font-size: 15px;
+    }
+  }
+}
+
+// Dashboard: recent changes across members, matches, courts, challenges, config.
+.admin-recent {
+  padding-bottom: 0;
+  > header {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ul-chips {
+    gap: 4px;
+  }
+  .ul-chip {
+    min-height: 28px;
+    padding: 2px 9px;
+    font-size: 12px;
+  }
+  .ul-list {
+    margin: 0 -18px;
+    border: 0;
+    border-top: 1px solid @oc-gray-2;
+    border-radius: 0 0 14px 14px;
+    box-shadow: none;
+  }
+  .ul-lead {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    b {
+      font-size: 15px;
+    }
+    small {
+      font-size: 10px;
+    }
+    > .bi {
+      color: @oc-teal-7;
+      font-size: 18px;
+    }
+  }
+  .ul-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+  .ul-title {
+    font-size: 15px;
+  }
+  .ul-none {
+    margin: 12px 0 16px;
+  }
+}
+// New things get a soft lime tone, changes stay plain.
+.admin-recent {
+  .ul-row.is-created {
+    background: fade(@oc-lime-0, 70%);
+    &:hover {
+      background: @oc-lime-0;
+    }
+  }
+  .ul-badge.created {
+    background: @oc-lime-1;
+    color: @oc-lime-9;
+  }
+  .ul-badge.updated {
+    background: @oc-blue-0;
+    color: @oc-blue-8;
+  }
+}
