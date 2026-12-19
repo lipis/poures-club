@@ -71,36 +71,136 @@ def _fit(draw, text, weight, size, max_width, min_size=36):
   return text, font
 
 
-def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
-  """Returns PNG bytes. stats is a list of (label, value) pairs."""
-  img = _background().copy()
+def _wrap(draw, text, font, max_width):
+  """Words into lines that fit max_width; the last line gets an ellipsis if cut."""
+  lines, line = [], u''
+  for word in text.split():
+    test = (line + u' ' + word).strip()
+    if line and draw.textlength(test, font=font) > max_width:
+      lines.append(line)
+      line = word
+    else:
+      line = test
+  if line:
+    lines.append(line)
+  return lines
+
+
+# Club icons (main/static/img/clubs/*.svg rendered to PNG in main/og/clubs/).
+MATRIX_BLACK = (33, 37, 41)  # oc-gray-9
+MATRIX_GREEN = (81, 207, 102)  # oc-green-4
+MATRIX_DARK = (43, 138, 62)  # oc-green-9
+MATRIX_MUTED = (178, 242, 187)  # oc-green-2
+
+
+@functools.lru_cache(maxsize=None)
+def club_icon(icon, size):
+  path = os.path.join(ASSETS, 'clubs', '%s.png' % icon)
+  if not os.path.exists(path):
+    return None
+  return Image.open(path).convert('RGBA').resize((size, size), Image.LANCZOS)
+
+
+def _framed_icon(img, icon, size, x, y):
+  picture = club_icon(icon, size)
+  if picture is None:
+    return
+  shadow = Image.new('RGBA', (size + 40, size + 40), (0, 0, 0, 0))
+  ImageDraw.Draw(shadow).rounded_rectangle([20, 26, size + 20, size + 26], radius=size // 4, fill=(0, 0, 0, 70))
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)), (x - 20, y - 20))
+  img.alpha_composite(picture, (x, y))
+
+
+ICON_GRID = 4, 80, 14  # columns, icon size, gap
+
+
+def _icon_grid(img, icons):
+  """Club icons in a grid on the right: the first one (tennis) twice the size
+  in the top-left corner, the rest around and under it."""
+  cols, size, gap = ICON_GRID
+  step = size + gap
+  x0, y0 = WIDTH - PAD - (cols * step - gap), 150
+  _framed_icon(img, icons[0], size * 2 + gap, x0, y0)
+  spots = [(x0 + step * col, y0 + step * row) for row in range(2) for col in range(2, cols)]
+  spots += [(x0 + step * col, y0 + step * row) for row in range(2, 4) for col in range(cols)]
+  for icon, (x, y) in zip(icons[1:], spots):
+    _framed_icon(img, icon, size, x, y)
+
+
+@functools.lru_cache(maxsize=1)
+def _matrix_background():
+  """Dark screen with faint columns of green code, brighter at the bottom of each drop."""
+  import random
+  rng = random.Random(2002)
+  img = Image.new('RGBA', (WIDTH, HEIGHT), MATRIX_BLACK + (255,))
+  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  font = _font('medium', 22)
+  glyphs = u'01ΠΟΥΡΕΣΑΒΓΔΖΘΛΞΣΦΨΩ<>/{}=+*'
+  for x in range(10, WIDTH, 30):
+    length = rng.randint(6, 18)
+    start = rng.randint(-8, 20)
+    for i in range(length):
+      y = (start + i) * 28
+      if y < 0 or y > HEIGHT:
+        continue
+      alpha = 25 + int(110 * (i + 1) / length)
+      color = MATRIX_MUTED + (min(255, alpha + 60),) if i == length - 1 else MATRIX_GREEN + (alpha,)
+      draw.text((x, y), rng.choice(glyphs), font=font, fill=color)
+  img.alpha_composite(overlay)
+  # Dim the left side so the text reads.
+  shade = Image.linear_gradient('L').rotate(-90).resize((WIDTH, HEIGHT))
+  dark = Image.new('RGBA', (WIDTH, HEIGHT), MATRIX_BLACK + (0,))
+  dark.putalpha(shade.point(lambda v: int(60 + v * 0.7)))
+  img.alpha_composite(dark)
+  return img
+
+
+def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club', icon=None, icons=None, theme=None):
+  """Returns PNG bytes. stats is a list of (label, value) pairs.
+
+  icon: a club icon name (main/og/clubs/<icon>.png) drawn big on the right
+  instead of the logo; icons: several, drawn as a grid there (first one is
+  the main one). theme='matrix' is the Agents club look: dark with green code.
+  """
+  matrix = theme == 'matrix'
+  img = _matrix_background().copy() if matrix else _background().copy()
+  accent, accent_text, muted = (MATRIX_GREEN, MATRIX_DARK, MATRIX_MUTED) if matrix else (BALL, COURT_DARK, MUTED)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
 
-  # Big logo bleeding off the bottom right corner.
-  big = _logo(460)
-  img.alpha_composite(big, (WIDTH - 380, HEIGHT - 400))
+  if icons:
+    _icon_grid(img, icons)
+  elif icon:
+    _framed_icon(img, icon, 300, WIDTH - PAD - 300, 160)
+  else:
+    # Big logo bleeding off the bottom right corner.
+    img.alpha_composite(_logo(460), (WIDTH - 380, HEIGHT - 400))
   img.alpha_composite(_logo(56), (PAD, 52))
   draw.text((PAD + 72, 80), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
 
-  text_width = WIDTH - PAD - 360
+  if icons:
+    cols, size, gap = ICON_GRID
+    text_width = WIDTH - PAD * 2 - (cols * (size + gap) - gap) - 40
+  else:
+    text_width = WIDTH - PAD - (440 if icon else 360)
   y = 168
   if kicker:
     font = _font('bold', 22)
     kicker = _caps(kicker)
     w = draw.textlength(kicker, font=font)
-    draw.rounded_rectangle([PAD, y, PAD + w + 36, y + 44], radius=10, fill=BALL)
-    draw.text((PAD + 18, y + 22), kicker, font=font, fill=COURT_DARK, anchor='lm')
+    draw.rounded_rectangle([PAD, y, PAD + w + 36, y + 44], radius=10, fill=accent)
+    draw.text((PAD + 18, y + 22), kicker, font=font, fill=accent_text, anchor='lm')
     y += 72
 
   text, font = _fit(draw, title, 'bold', 88, text_width)
-  draw.text((PAD, y), text, font=font, fill=WHITE, anchor='lt')
+  draw.text((PAD, y), text, font=font, fill=accent if matrix else WHITE, anchor='lt')
   y += font.size + 22
 
   if subtitle:
-    text, font = _fit(draw, subtitle, 'medium', 34, text_width, min_size=26)
-    draw.text((PAD, y), text, font=font, fill=MUTED, anchor='lt')
-    y += font.size + 18
+    for line in _wrap(draw, subtitle, _font('medium', 32), text_width)[:2]:
+      draw.text((PAD, y), line, font=_font('medium', 32), fill=muted, anchor='lt')
+      y += 32 + 10
 
   if stats:
     x = PAD
@@ -112,7 +212,7 @@ def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club'):
       if x + w > WIDTH - 40:
         break
       draw.rounded_rectangle([x, top, x + w, top + 104], radius=16, fill=CHIP)
-      draw.text((x + 24, top + 22), label, font=label_font, fill=MUTED, anchor='lt')
+      draw.text((x + 24, top + 22), label, font=label_font, fill=muted, anchor='lt')
       draw.text((x + 24, top + 50), value, font=value_font, fill=WHITE, anchor='lt')
       x += w + 16
 
@@ -214,7 +314,7 @@ def _png(img):
 
 
 def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None, subtitle=u'',
-                kicker=u'', form_label=u'', brand=u'Poures Club'):
+                kicker=u'', form_label=u'', brand=u'Poures Club', icons=None, founder=False):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
 
@@ -228,6 +328,10 @@ def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None
   size = 380
   px, py = PAD, 150
   _framed(img, avatar(size, photo, name), px, py)
+  if founder:
+    # The founder mark (static/img/founder-mark.svg) in the photo's top-left, like on the site.
+    mark = Image.open(os.path.join(ASSETS, 'founder-mark.png')).convert('RGBA').resize((92, 92), Image.LANCZOS)
+    img.alpha_composite(mark, (px + 16, py + 16))
   if rank:
     _pill(draw, px + 24, py + size - 40, u'#%d' % rank, _font('bold', 44), BALL, COURT_DARK, height=76, pad=22)
 
@@ -258,6 +362,13 @@ def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None
       draw.text((cx + 20, y + 46), value, font=value_font, fill=WHITE, anchor='lt')
       cx += w + 12
     y += 96 + 30
+
+  if icons and not form:
+    tile, gap = 72, 12
+    for i, icon in enumerate(icons[:(text_width + gap) // (tile + gap)]):
+      picture = club_icon(icon, tile)
+      if picture is not None:
+        img.alpha_composite(picture, (x + i * (tile + gap), y))
 
   if form:
     if form_label:
@@ -333,7 +444,13 @@ def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odd
 
 def year_card(year, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures Club'):
   """Share image of a year in review: the year in big lime digits, the top
-  three of the year on a podium and the club's numbers as chips.
+  three of the year on a podium and the club's numbers as chips."""
+  return podium_card(str(year), podium, stats=stats, subtitle=subtitle, kicker=kicker, brand=brand)
+
+
+def podium_card(big, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures Club'):
+  """A big lime word or number on the left (a year, 'No. 1', 'Σκάκι'), a top
+  three on a podium on the right and up to three number chips.
 
   podium: up to three dicts with name, photo and line (e.g. 'Elo 1.612'),
   first place first.
@@ -343,11 +460,13 @@ def year_card(year, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures
   draw = ImageDraw.Draw(overlay)
   _header(img, draw, brand, kicker)
 
-  draw.text((PAD - 6, 118), str(year), font=_font('bold', 190), fill=BALL, anchor='lt')
+  text, font = _fit(draw, big, 'bold', 190, 520, min_size=96)
+  draw.text((PAD - 6, 118 + (190 - font.size) // 2), text, font=font, fill=BALL, anchor='lt')
   y = 330
   if subtitle:
-    text, font = _fit(draw, subtitle, 'medium', 32, 520, min_size=22)
-    draw.text((PAD, y), text, font=font, fill=WHITE, anchor='lt')
+    for line in _wrap(draw, subtitle, _font('medium', 30), 520)[:2]:
+      draw.text((PAD, y), line, font=_font('medium', 30), fill=WHITE, anchor='lt')
+      y += 40
 
   if stats:
     x, top = PAD, HEIGHT - 72 - 100
