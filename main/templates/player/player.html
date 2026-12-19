@@ -121,11 +121,10 @@
       <div class="prospect-card-text">
         <span class="prospect-card-kicker">{{_('Μέλος από {date}', date=user_db.created.date()|date_text)}}</span>
         <h2>{{_('Υποψήφιος')}}</h2>
-        <p>{{_('Μπήκε στην παρέα και θέλει να ρίξει μερικά σετ τένις, ή ίσως καμιά παρτίδα σκάκι. Τα υπόλοιπα κερδίζονται στο γήπεδο.')}}</p>
+        <p>{{_('Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.')}}</p>
         <nav class="prospect-links">
-          <a class="prospect-link-main" href="{{url_for('history')}}#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</a>
-          <a href="{{url_for('history_chess')}}"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}} <small>{{_('παράπλευρη αποστολή')}}</small></a>
-          <a href="{{url_for('history')}}#clubs"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Όλα τα κλαμπ')}}</a>
+          <a class="prospect-link-main" href="{{url_for('history')}}#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}} <small>{{_('ανοιχτή θέση')}}</small></a>
+          <a href="{{url_for('history_chess')}}"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}} <small>{{_('ανοιχτή θέση')}}</small></a>
         </nav>
       </div>
     </section>

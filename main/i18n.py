@@ -385,10 +385,9 @@ EN = {
   # Profile tags
   'Ιδρυτής': 'Founder',
   'Υποψήφιος': 'Prospect',
-  'παράπλευρη αποστολή': 'side quest',
-  'Όλα τα κλαμπ': 'All clubs',
+  'ανοιχτή θέση': 'open spot',
   'Μέλος από {date}': 'Member since {date}',
-  'Μπήκε στην παρέα και θέλει να ρίξει μερικά σετ τένις, ή ίσως καμιά παρτίδα σκάκι. Τα υπόλοιπα κερδίζονται στο γήπεδο.': 'Joined the crew and wants to play a few sets of tennis, or maybe a game of chess. The rest is earned on court.',
+  'Μπήκε στην παρέα και πάει για μια από τις ανοιχτές θέσεις.': 'Joined the crew and is going for one of the open spots.',
   'Ιδρυτής των Πουρών': 'Poures founder',
   'Έδωσε το όνομα': 'Named the club',
   'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',

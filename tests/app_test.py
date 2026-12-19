@@ -1126,7 +1126,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/%s/' % eve.username).get_data(as_text=True)
     self.assertIn('prospect-card', page)
     self.assertIn('Υποψήφιος', page)
-    self.assertIn('παράπλευρη αποστολή', page)
+    self.assertIn('ανοιχτή θέση', page)
     self.assertNotIn('prospect-card', self.client.get('/alice/').get_data(as_text=True))
 
   def test_prospect_goes_when_they_become_a_player(self):
