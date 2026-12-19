@@ -556,20 +556,24 @@
     color: @oc-gray-6;
     font-size: 13px !important;
   }
+  // Our chess.com profiles: equal tiles in a grid, photo left, name with
+  // flag over the chess.com username, link mark top right.
   .chess-profiles {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, ~"minmax(min(190px, 100%), 1fr)");
     gap: 8px;
     margin-bottom: 14px;
   }
   .chess-profile {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 7px 12px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 26px 8px 8px;
     border-radius: 12px;
     background: @oc-lime-0;
-    border: 1px solid @oc-lime-4;
+    border: 1px solid @oc-lime-3;
     color: @oc-gray-9;
     font-size: 14px;
     &:hover,
@@ -577,10 +581,33 @@
       border-color: @oc-teal-6;
       text-decoration: none;
     }
-    .bi {
-      color: @oc-gray-6;
+    > .bi {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      color: @oc-gray-5;
       font-size: 11px;
     }
+  }
+  .chess-profile-photo {
+    display: flex;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 22%;
+    background: @oc-lime-1;
+  }
+  .chess-profile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .chess-profile-name,
+  .chess-profile-handle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .chess-profile-name {
     font-weight: 800;
@@ -595,10 +622,9 @@
     vertical-align: 0;
   }
   .chess-avatar {
-    width: 22px;
-    height: 22px;
-    align-self: center;
-    border-radius: 6px;
+    width: 36px;
+    height: 36px;
+    border-radius: 22%;
     object-fit: cover;
   }
   .chess-elo .club-group {
