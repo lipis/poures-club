@@ -48,15 +48,23 @@
       <legend class="control-label">{{_(form.clubs.label.text)}}</legend>
       <div class="club-picks">
         # for key, icon, name in clubs
-          # set locked = key == tennis
-          <label class="club-pick">
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if (ranked if locked else key in picked)}} {{'disabled' if locked}}>
-            <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+          # set owned = key in (user_db.owns or [])
+          # set locked = key == tennis or owned
+          <label class="club-pick" {% if owned %}title="{{_('Είσαι ο αρχηγός: μένεις πάντα στο club σου.')}}"{% endif %}>
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if owned or (ranked if key == tennis else key in picked)}} {{'disabled' if locked}}>
+            <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
+              # if owned
+                <span class="bi bi-lightning-charge-fill club-owner-mark"></span>
+              # endif
+            </span>
           </label>
         # endfor
       </div>
       <p class="help-block">
         {{_('Διάλεξε όσα παίζεις με την παρέα.')}}
+        # if user_db.owns
+          {{_('Είσαι ο αρχηγός: μένεις πάντα στο club σου.')}}
+        # endif
         # if ranked
           {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}
         # else
