@@ -4,9 +4,6 @@
 # set page_description = description or config.DEFAULT_DESCRIPTION
 # set image_alt = og_image_alt or page_title
 # set share_image = site_root + (og_image or url_for('og_page', name=html_class if html_class in ('rules', 'progress-page', 'court', 'history-page', 'whats-new', 'challenges', 'app-page') else 'default'))
-# if config.CONFIG_DB.logo_version
-#   set share_image = share_image + ('&' if '?' in share_image else '?') + 'l=' + config.CONFIG_DB.logo_version
-# endif
 <link rel="canonical" href="{{page_url}}">
 <meta name="description" content="{{page_description}}">
 

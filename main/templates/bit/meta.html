@@ -1,11 +1,7 @@
 <meta charset="utf-8">
 
-# if config.CONFIG_DB.logo_version
-<link rel="icon" href="{{logo_url('logo', 64)}}" type="image/png">
-# else
 <link rel="icon" href="{{logo_url()}}" type="image/svg+xml">
-# endif
-<link rel="alternate icon" href="/favicon.ico?{{config.CONFIG_DB.logo_version or config.CURRENT_VERSION_ID}}">
+<link rel="alternate icon" href="/favicon.ico?{{config.CURRENT_VERSION_ID}}">
 <link rel="apple-touch-icon" href="{{logo_url('icon', 180)}}">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffffff">
@@ -15,6 +11,6 @@
 <meta name="apple-mobile-web-app-title" content="Poures">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 # for w, h, r in splash_devices
-<link rel="apple-touch-startup-image" href="/og/splash/{{w * r}}x{{h * r}}.png{% if config.CONFIG_DB.logo_version %}?v={{config.CONFIG_DB.logo_version}}{% endif %}" media="(device-width: {{w}}px) and (device-height: {{h}}px) and (-webkit-device-pixel-ratio: {{r}}) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/og/splash/{{w * r}}x{{h * r}}.png" media="(device-width: {{w}}px) and (device-height: {{h}}px) and (-webkit-device-pixel-ratio: {{r}}) and (orientation: portrait)">
 # endfor
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
