@@ -907,6 +907,54 @@ class AppTest(unittest.TestCase):
     # Not shown anywhere public yet.
     self.assertNotIn('account-card-tags', self.client.get('/alice/').get_data(as_text=True))
 
+  def test_private_birthday(self):
+    from datetime import timedelta
+    self.login(self.alice)
+    self.assertIn('name="birthday"', self.client.get('/profile/').get_data(as_text=True))
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    # A date in the future is refused.
+    future = date.today() + timedelta(days=3)
+    response = self.client.post('/profile/', data=dict(data, birthday=future.isoformat()))
+    self.assertEqual(response.status_code, 200)
+    self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
+    # Birthday in 3 days, 40 years ago.
+    soon = date.today() + timedelta(days=3)
+    try:
+      born = soon.replace(year=soon.year - 40)
+    except ValueError:
+      born = date(soon.year - 40, 2, 28)
+    response = self.client.post('/profile/', data=dict(data, birthday=born.isoformat()))
+    self.assertEqual(response.status_code, 302)
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(alice.birthday, born)
+    self.assertIn(born.isoformat(), self.client.get('/profile/').get_data(as_text=True))
+    # Never on the public page, nor for other members.
+    for url in ('/alice/', '/', '/alice/bob/'):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn(born.isoformat(), page)
+      self.assertNotIn(born.strftime('%d %b'), page)
+    self.login(self.bob)
+    self.assertNotIn(born.isoformat(), self.client.get('/alice/').get_data(as_text=True))
+    self.assertNotIn('birthday', str(self.client.get('/api/v1/auth/').get_data(as_text=True)))
+    # Admins see it on the dashboard.
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('admin-birthdays', page)
+    self.assertIn('Alice', page)
+    # Clearing it works.
+    self.login(self.alice)
+    self.client.post('/profile/', data=dict(data, birthday=''))
+    self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
+
+  def test_next_birthday(self):
+    user = self.model.User(name='X', nickname='X', username='x', birthday=date(1980, 2, 29))
+    self.assertEqual(user.next_birthday(date(2027, 2, 1)), date(2027, 3, 1))
+    self.assertEqual(user.next_birthday(date(2028, 2, 1)), date(2028, 2, 29))
+    user.birthday = date(1980, 1, 5)
+    self.assertEqual(user.next_birthday(date(2026, 12, 19)), date(2027, 1, 5))
+    self.assertEqual(user.next_birthday(date(2027, 1, 5)), date(2027, 1, 5))
+    self.assertIsNone(self.model.User(name='Y', nickname='Y', username='y').next_birthday(date(2026, 1, 1)))
+
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
     self.client.post('/profile/', data={

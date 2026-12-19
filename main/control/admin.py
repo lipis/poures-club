@@ -56,6 +56,14 @@ def admin():
     key=lambda db: db.created, reverse=True,
   )
 
+  # Private birthdays in the next two weeks (admins only, never public).
+  birthday_dbs = []
+  for db in model.User.query(model.User.active == True):
+    day = db.next_birthday(today)
+    if day and (day - today).days <= 14:
+      birthday_dbs.append((day, db))
+  birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
+
   stats = dict(
     players=len(player_dbs),
     active_players=len(active_players),
@@ -81,6 +89,7 @@ def admin():
     recent_match_dbs=recent_match_dbs,
     users=users,
     wants_dbs=wants_dbs,
+    birthday_dbs=birthday_dbs,
   )
 
 

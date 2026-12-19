@@ -2,6 +2,7 @@
 
 from __future__ import absolute_import
 
+from datetime import date
 import hashlib
 
 import flask
@@ -49,6 +50,9 @@ class User(model.Base):
   # members pick themselves (tennis is implied for players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
+  # Private: only the member and the admin see it (profile form, admin user
+  # edit, admin dashboard). Never on a public page or in the API.
+  birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -58,6 +62,18 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
+
+  def next_birthday(self, today):
+    """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
+    if not self.birthday:
+      return None
+    for year in (today.year, today.year + 1):
+      try:
+        day = self.birthday.replace(year=year)
+      except ValueError:
+        day = date(year, 3, 1)
+      if day >= today:
+        return day
 
   def is_founder_email(self, emails):
     return bool(self.email) and self.email.lower() in (emails or [])
