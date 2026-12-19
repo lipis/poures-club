@@ -70,9 +70,9 @@ The job runs in the `production` environment.
 
 `.github/workflows/chess.yml` runs every Monday at 08:00 Athens time (or by
 hand from the Actions tab). It runs `bin/chess_update.py --months 2`, which
-adds the last two months of games of every Poures chess player (the
-`PLAYERS` in `main/chess_club.py` plus every member's chess.com username from
-`/history/chess/usernames.json`; new names get their whole history), and
+adds the last two months of games of every member with a chess.com username
+on their profile (from `/history/chess/usernames.json`; new names get their
+whole history), and
 updates the "As of" date. The change goes through a pull request: the
 workflow starts `test` on it, merges it when it passes, then starts a deploy.
 

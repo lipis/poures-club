@@ -94,13 +94,20 @@ def history_chess():
   names = [handle.lower() for handle, _, _ in players]
   stats = chess_club.load([handle.lower() for handle, _, _ in players])
   first_year = stats['first'].year if stats['first'] else None
+  elo_rows = chess_club.elo_table(players)
+  everyone = chess_club.table(stats, players)
+  # Only the top of the club Elo get the head-to-head table; everyone is in
+  # the Elo ranking, so the page stays small as more players join.
+  top = {row['username'] for row in elo_rows[:chess_club.TOP]}
   return flask.render_template(
     'history_chess.html',
     html_class='history-page',
     title=u'Σκάκι',
     description=i18n.gettext(u'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
-    rows=chess_club.table(stats, players),
-    elo_rows=chess_club.elo_table(players),
+    rows=chess_club.table(stats, [p for p in players if p[0].lower() in top]),
+    player_count=len(everyone),
+    top=chess_club.TOP,
+    elo_rows=elo_rows,
     challenge_url=chess_club.CHALLENGE_URL,
     running=chess_running(names)[:4],
     recent=chess_club.recent(names),

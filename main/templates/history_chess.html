@@ -55,7 +55,7 @@
         # endif
         <div class="history-totals">
           <div><b>{{games|num}}</b><span>{{_('παρτίδες')}}</span></div>
-          <div><b>{{rows|length}}</b><span>{{_('παίχτες')}}</span></div>
+          <div><b>{{player_count}}</b><span>{{_('παίχτες')}}</span></div>
         </div>
         <nav class="history-toc">
           <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
@@ -165,7 +165,11 @@
             </tbody>
           </table>
         </div>
-        <p class="chess-note">{{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
+        <p class="chess-note">
+          # if player_count > rows|length
+            {{_('Οι {n} πρώτοι στο Elo.', n=top)}}
+          # endif
+          {{_('Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.')}}
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
         <h3 class="club-group">{{_('Τα προφίλ μας στο chess.com')}}</h3>
         <div class="chess-profiles">

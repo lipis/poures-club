@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Refresh main/chess/games.pgn: every finished chess.com game between Poures.
 
-Downloads the monthly archives of every player in main/chess_club.py, plus
-every member who put a chess.com username on their profile (the list at
-https://poures.club/history/chess/usernames.json), from the chess.com public
-API and keeps the games where both players are Poures, oldest first. It also
+Downloads the monthly archives of every member who put a chess.com username
+on their profile (the list at https://poures.club/history/chess/usernames.json)
+from the chess.com public API and keeps the games where both players are Poures, oldest first. It also
 writes main/chess/updated.txt, the "as of" date on the page.
 
   python3 bin/chess_update.py              # every month of every player
@@ -78,9 +77,10 @@ def main():
                       help='only the last N months of players already in the PGN')
   args = parser.parse_args()
 
-  players = {username.lower() for username, _ in chess_club.PLAYERS}
-  players.update(name.lower() for name in members())
+  players = {name.lower() for name in members()}
   players.update(name.lower().lstrip('@') for name in args.usernames)
+  if not players:
+    sys.exit('No chess.com usernames: the site gave none and none were passed.')
 
   games, known = {}, set()
   if args.months and os.path.exists(chess_club.PGN_PATH):

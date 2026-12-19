@@ -70,6 +70,19 @@ class AppTest(unittest.TestCase):
     user_db.put()
     return user_db
 
+  def make_chess_members(self, skip=()):
+    """The six who play each other on chess.com, as chess club members."""
+    out = {}
+    for handle, name in [('Lipis', 'Lipis'), ('samanat', 'Stavros'), ('trooper8', 'Kostas'),
+                         ('Chris-Top', 'Christos'), ('itsouk', 'Ioannis'), ('Dr_S_prime', 'Stefanos')]:
+      if handle.lower() in skip:
+        continue
+      user_db = self.model.User(name=name, nickname=name, username='chess-' + handle.lower().replace('_', '-'),
+                                active=True, clubs=['chess'], chess=handle)
+      user_db.put()
+      out[handle.lower()] = user_db
+    return out
+
   def login(self, user_db):
     with self.client.session_transaction() as session:
       session['_user_id'] = user_db.key.urlsafe()
@@ -352,6 +365,23 @@ class AppTest(unittest.TestCase):
     self.assertIn('All-time records', self.client.get('/records/').get_data(as_text=True))
 
   def test_chess_page(self):
+    self.make_chess_members()
+    # A seventh player is only in the Elo ranking, not in the head-to-head.
+    import chess_club
+    from unittest import mock
+    extra = [{'White': 'seventh', 'Black': 'lipis', 'Result': '1-0', 'EndDate': '2026.01.01', 'TimeControl': '1/259200'}]
+    self.model.User(name='Seven', nickname='Seven', username='seven', active=True, clubs=['chess'], chess='seventh').put()
+    chess_club.load()
+    mock.patch.object(chess_club, '_games', chess_club._games + extra).start()
+    self.addCleanup(mock.patch.stopall)
+    chess_club._summaries.clear()
+    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('Seven', page)
+    self.assertEqual(page.count('class="chess-col"'), 6)
+    self.assertIn(u'Οι 6 πρώτοι στο Elo.', page)
+    self.assertIn('<b>7</b>', page)
+    mock.patch.stopall()
+    chess_club._summaries.clear()
     page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertIn('chess-h2h', page)
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
@@ -988,6 +1018,7 @@ class AppTest(unittest.TestCase):
     lookup = mock.patch.object(chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower()))
     lookup.start()
     self.addCleanup(lookup.stop)
+    self.make_chess_members(skip=('trooper8',))
     fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
     self.login(self.alice)
     data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
@@ -1576,7 +1607,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'chess-invite', 'feedback', 'new-user', 'birthdays', 'test'):
+                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)
@@ -1585,52 +1616,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
-
-  def test_admin_invites_chess_players(self):
-    import chess_club
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    # Bob is in the chess club as trooper8; Carol is a member who isn't yet.
-    self.bob.clubs = ['chess']
-    self.bob.chess = 'trooper8'
-    self.bob.put()
-    self.carol.email = 'carol@example.com'
-    self.carol.lang = 'en'
-    self.carol.put()
-    self.login(self.bob)
-    self.assertNotEqual(self.client.get('/admin/invite/chess/').status_code, 200)
-    self.login(self.admin)
-    page = self.client.get('/admin/invite/chess/').get_data(as_text=True)
-    self.assertIn('name="email-samanat"', page)
-    self.assertNotIn('name="email-trooper8"', page)
-    self.assertIn('id="clubs"', self.client.get('/profile/').get_data(as_text=True))
-    # A bad email sends nothing.
-    response = self.client.post('/admin/invite/chess/', data={'email-samanat': 'not an email'})
-    self.assertIn('Check the email for samanat', response.get_data(as_text=True))
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-    response = self.client.post('/admin/invite/chess/', data={
-      'email-samanat': ' Stavros@Example.com ', 'lang-samanat': 'el',
-      'email-itsouk': 'carol@example.com', 'lang-itsouk': 'el',
-      'email-trooper8': 'bob@example.com',  # already in the club: ignored
-    })
-    self.assertEqual(response.status_code, 302)
-    self.run_tasks()
-    messages = sorted(self.sent_mail(), key=lambda m: m.to)
-    self.assertEqual([m.to for m in messages], ['Carol <carol@example.com>', 'samanat <stavros@example.com>'])
-    carol, stavros = messages
-    # Carol is a member: her own language and a link to her profile.
-    self.assertIn('join the chess club', carol.subject)
-    self.assertIn('/profile/#clubs', carol.body.decode())
-    self.assertIn('Hi Carol!', carol.body.decode())
-    # A stranger: in the language picked, with a sign-in link and their games.
-    self.assertIn(u'έλα στο σκάκι', stavros.subject)
-    text = stavros.body.decode()
-    self.assertIn('/signin/', text)
-    self.assertIn('samanat', text)
-    self.assertIn(str(chess_club.stats_for('samanat')['games']), text)
-    self.assertIn(u'τένις', text)
-    # Nothing saved.
-    self.assertIsNone(self.model.User.query(self.model.User.email == 'stavros@example.com').get())
 
 
 def io_bytes(data):
