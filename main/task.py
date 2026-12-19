@@ -41,6 +41,7 @@ def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
 
   Nothing is sent while Config.feedback_email is empty: it is the on switch."""
   if not config.CONFIG_DB.feedback_email:
+    logging.info('mail.off subject=%r (Config.feedback_email is empty)', subject)
     return
   brand_name = config.CONFIG_DB.brand_name
   sender = mail_sender()
@@ -49,14 +50,9 @@ def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
   if brand_prefix:
     subject = '[%s] %s' % (brand_name, subject)
   subject = ' '.join(subject.split())
+  logging.info('mail.queued to=%s subject=%r html=%s', to, subject, 'html' in kwargs)
   if config.DEVELOPMENT:
-    logging.info(
-      '\n'
-      '######### Deferring sending this email: #############################'
-      '\nFrom: %s\nTo: %s\nSubject: %s\n\n%s\n'
-      '#####################################################################',
-      sender, to, subject, body
-    )
+    logging.info('mail.preview\n┌─ from: %s\n│  to:   %s\n│  subj: %s\n└─\n%s', sender, to, subject, body)
   deferred.defer(send_mail, sender, to, subject, body, **kwargs)
 
 
@@ -65,8 +61,9 @@ def send_mail(sender, to, subject, body, **kwargs):
   try:
     mail.send_mail(sender, to, subject, body, **kwargs)
   except (mail.InvalidSenderError, mail.InvalidEmailError) as error:
-    logging.error('Email to %s not sent: %r', to, error)
+    logging.error('mail.rejected to=%s subject=%r error=%r retry=no', to, subject, error)
     raise deferred.PermanentTaskFailure(repr(error))
+  logging.info('mail.sent to=%s subject=%r', to, subject)
 
 
 ###############################################################################
@@ -75,23 +72,8 @@ def send_mail(sender, to, subject, body, **kwargs):
 def new_user_notification(user_db):
   if not config.CONFIG_DB.notify_on_new_user:
     return
-  send_mail_notification('New user: %s' % user_db.name, new_user_body(user_db))
-
-
-def new_user_body(user_db):
-  return 'name: %s\nusername: %s\nemail: %s\n%s\n%s' % (
-    user_db.name,
-    user_db.username,
-    user_db.email,
-    ''.join([': '.join(('%s\n' % a).split('_')) for a in user_db.auth_ids]),
-    flask.url_for('user_update', user_id=user_db.key.id(), _external=True),
-  )
-
-
-def test_body():
-  return 'This is a test email from %s.\n\nIf you got it, emails work.\n\n%s' % (
-    config.CONFIG_DB.brand_name, flask.url_for('admin_config', _external=True),
-  )
+  import admin_mail
+  admin_mail.send(admin_mail.signup(user_db))
 
 
 ###############################################################################
@@ -179,11 +161,8 @@ Best regards,
 # Admin Related
 ###############################################################################
 def email_conflict_notification(email):
-  body = 'There is a conflict with %s\n\n%s' % (
-    email,
-    flask.url_for('user_list', email=email, _external=True),
-  )
-  send_mail_notification('Conflict with: %s' % email, body)
+  import admin_mail
+  admin_mail.send(admin_mail.conflict(email))
 
 
 ###############################################################################

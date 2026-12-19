@@ -1006,6 +1006,30 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#tennis"', public)
     self.assertIn('href="/history/#clubs"', public)
 
+  def test_agents_club(self):
+    page = self.client.get('/history/agents/').get_data(as_text=True)
+    self.assertIn('agents-page', page)
+    self.assertIn('Ξύπνα, Neo', page)
+    # No members yet: the card on History is faded, with no link.
+    self.assertNotIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    self.login(self.alice)
+    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    self.client.post('/profile/', data=dict(data, clubs=['agents'], weapon='  Claude Code '))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertIn('agents', alice.clubs)
+    self.assertEqual(alice.weapon, 'Claude Code')
+    page = self.client.get('/history/agents/').get_data(as_text=True)
+    self.assertIn('Claude Code', page)
+    self.assertIn('href="/alice/"', page)
+    self.assertIn('href="/history/agents/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    # Leaving the club drops the weapon too.
+    self.client.post('/profile/', data=dict(data, clubs=['poker'], weapon='Claude Code'))
+    alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.assertNotIn('agents', alice.clubs)
+    self.assertEqual(alice.weapon, '')
+    self.assertNotIn('Claude Code', self.client.get('/history/agents/').get_data(as_text=True))
+
   def test_private_birthday(self):
     from datetime import timedelta
     self.login(self.alice)
@@ -1063,6 +1087,20 @@ class AppTest(unittest.TestCase):
     # Anything outside the list falls back to Greece.
     self.client.post('/profile/', data=dict(data, country='fr'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'gr')
+
+  def test_chess_running_board_shows_founder_name_as_markup(self):
+    members = self.make_chess_members()
+    members['lipis'].founder = True
+    members['lipis'].put()
+    import chess_club
+    from unittest import mock
+    game = {'white': 'lipis', 'black': 'samanat', 'turn': 'white', 'url': 'https://www.chess.com/game/daily/1',
+            'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'start': 1, 'days': 3}
+    with mock.patch.object(chess_club, 'running', return_value=[game]):
+      page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn(u'Σειρά: <span class="founder-name"', page)
+    self.assertNotIn('&lt;span class=&#34;founder-name', page)
+    self.assertNotIn('&lt;span class="founder-name', page)
 
   def test_chess_username_on_profile(self):
     from unittest import mock
@@ -1152,7 +1190,9 @@ class AppTest(unittest.TestCase):
     [message] = self.sent_mail()
     self.assertEqual(message.to, 'lipis@example.com')
     self.assertIn('Alice', message.subject)
-    self.assertIn('turns 42', message.body.decode())
+    self.assertRegex(message.body.decode(), r'Alice +Alice +42')
+    self.assertIn('birthdays', message.subject)
+    self.assertIn('42', message.html.decode())
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -1582,6 +1622,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(message.to, 'lipis@example.com')
     self.assertEqual(message.reply_to, 'alice@example.com')
     self.assertTrue(message.subject.endswith('Line one line two'))
+    self.assertIn('feedback:', message.subject)
+    html = message.html.decode()
+    for fact in ('feedback#', 'user.id', str(self.alice.key.id()), 'ua', 'version', '/admin/user/%d/' % self.alice.key.id()):
+      self.assertIn(fact, html)
+    self.assertIn('user.email', message.body.decode())
     self.assertIn('line two', message.body.decode())
 
   def test_admin_sends_a_test_email(self):
@@ -1594,7 +1639,8 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     [message] = self.sent_mail()
     self.assertEqual(message.to, 'lipis@example.com')
-    self.assertIn('Test email', message.subject)
+    self.assertIn('test: it works', message.subject)
+    self.assertIn('App Engine Mail API', message.html.decode())
 
   def test_bad_address_is_not_retried(self):
     import task
@@ -1649,7 +1695,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
     self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
@@ -1659,13 +1705,13 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     # Only active players who didn't play in the two weeks: Alice, Bob and
     # Carol played, the admin never did (not on the ranking).
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 0, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent_before = len(self.sent_mail())
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'queued 1, birthdays 0')
+    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=1 birthdays=0')
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
     [message] = self.sent_mail()[sent_before:]
@@ -1886,7 +1932,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
+                  'verify', 'feedback', 'signup', 'conflict', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)

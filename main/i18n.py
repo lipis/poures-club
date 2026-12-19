@@ -922,6 +922,7 @@ EN = {
   'Τι είναι': 'What it is',
   'Βαθμολογία Elo στο τένις που αλλάζει με κάθε σετ.': 'A tennis Elo ranking that moves with every set.',
   'Κάθε αγώνας, τα head-to-head και τα ρεκόρ, για να έχουν οι καυγάδες αποδείξεις.': 'Every match, the head-to-heads and the records, so the arguments come with receipts.',
+  'Σκάκι στο chess.com, με όλες τις παρτίδες μας σε έναν πίνακα.': 'Chess on chess.com, with all our games in one table.',
   'Η ιστορία της παρέας από το {year}, με όλα μας τα club.': "The crew's story since {year}, with all our clubs.",
   'Όλα είναι ήδη έτοιμα για σένα. Τα λέμε στο γήπεδο!': "Everything's ready for you already. See you on court!",
   'Μπαίνω στο {brand}': 'Take me to {brand}',
@@ -939,6 +940,22 @@ EN = {
   'Μπες με Google, Facebook ή GitHub': 'Sign in with Google, Facebook or GitHub',
   'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
   'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
+  # Agents club (/history/agents/)
+  'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': 'Claude or your own weapon. If you pay, you\'re in.',
+  'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.':
+    'The Poures agents club: Claude or your own weapon. If you pay, you\'re in.',
+  'Claude ή το δικό σου όπλο.': 'Claude or your own weapon.',
+  'Αν πληρώνεις, είσαι μέσα.': 'If you pay, you\'re in.',
+  'Νέο club': 'New club',
+  'μέλη': 'members',
+  'Κανείς ακόμα. Ξύπνα, Neo…': 'Nobody yet. Wake up, Neo…',
+  'Claude ή το δικό σου όπλο: Codex, Cursor, Gemini, ό,τι κόβει.': 'Claude or your own weapon: Codex, Cursor, Gemini, whatever cuts.',
+  'Μόνο αν πληρώνεις. Free δεν μετράει.': 'Only if you pay. Free doesn\'t count.',
+  'Το τένις μένει πρώτο. Ο agent δεν παίζει για σένα.': 'Tennis comes first. Your agent doesn\'t play for you.',
+  'Πάρε το κόκκινο χάπι': 'Take the red pill',
+  'Γράψε το όπλο σου στο προφίλ σου': 'Put your weapon on your profile',
+  'Το όπλο σου': 'Your weapon',
+  'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.': 'Claude or anything else you pay for. Free doesn\'t count.',
 }
 
 

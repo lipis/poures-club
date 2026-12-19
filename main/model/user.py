@@ -81,6 +81,9 @@ class User(model.Base):
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /history/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')
+  # Agents club: the AI agent they pay for (Claude, or their own weapon), as
+  # they typed it. Shown on /history/agents/; cleared when they leave the club.
+  weapon = ndb.StringProperty(default='', verbose_name=u'Το όπλο σου')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')

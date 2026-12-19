@@ -100,6 +100,10 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'chess.com username', [wtforms.validators.Optional()], filters=[util.chess_filter],
     description='Matched with the games on /history/chess/ (Chess club only).',
   )
+  weapon = wtforms.StringField(
+    'Agent', [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
+    description='The AI agent they pay for, on /history/agents/ (Agents club only).',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -229,6 +233,7 @@ def user_update(user_id=0):
     user_db=user_db,
     clubs=clubs.CLUBS,
     chess=clubs.CHESS,
+    agents=clubs.AGENTS,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,

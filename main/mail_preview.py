@@ -28,11 +28,11 @@ def _club(key, title, when, to_db, rendered, note=''):
   )
 
 
-def _admin(key, title, when, subject, body):
-  brand = config.CONFIG_DB.brand_name
+def _admin(key, title, when, rendered):
+  subject, html, text = rendered
   return dict(
-    key=key, title=title, when=when, note='', subject=' '.join(('[%s] %s' % (brand, subject)).split()),
-    html=None, text=body, to=config.CONFIG_DB.feedback_email or '(feedback email not set)',
+    key=key, title=title, when=when, note='', subject=subject, html=html, text=text,
+    to=config.CONFIG_DB.feedback_email or '(feedback email not set)',
   )
 
 
@@ -110,21 +110,22 @@ def _previews(viewer_db):
   finally:
     namer_db.named_poures = named
 
-  # Plain-text emails to the admins (Config.feedback_email).
-  out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form',
-                    'Τα γήπεδα στο Σέιχ Σου είναι...',
-                    'Τα γήπεδα στο Σέιχ Σου είναι κλειστά αυτή την εβδομάδα.\n\nsomeone@example.com'))
-  out.append(_admin('new-user', 'New member', 'When someone signs up (if enabled in Config)',
-                    'New user: %s' % viewer_db.name, task.new_user_body(viewer_db)))
+  # Emails to the admins (Config.feedback_email), in English.
+  import admin_mail
+  out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form', admin_mail.feedback(
+    u'Τα γήπεδα στο Σέιχ Σου είναι κλειστά αυτή την εβδομάδα. Παίζουμε Πέμπτη στο Πανόραμα;',
+    other.email or 'someone@example.com', other)))
+  out.append(_admin('signup', 'New member', 'When someone signs up (if enabled in Config)',
+                    admin_mail.signup(viewer_db)))
+  out.append(_admin('conflict', 'Email conflict', 'When two verified accounts share an email',
+                    admin_mail.conflict(viewer_db.email or 'someone@example.com')))
+  import types
   today = date.today()
-  found = [(today + timedelta(9 + i), p) for i, p in enumerate(players[:2]) if p.birthday] or \
-          [(today + timedelta(9), viewer_db)]
-  subject, body = club_mail.birthdays_text(found) if all(p.birthday for _, p in found) else (
-    'Birthdays next week: %s' % viewer_db.nickname,
-    'Birthdays next week. Time to arrange a few birthday sets!\n\n- %s: %s (%s), turns ...\n\n'
-    'Private: only admins get this email.' % (
-      (today + timedelta(9)).strftime('%a %d %b'), viewer_db.name, viewer_db.nickname))
+  found = [(today + timedelta(9 + i), types.SimpleNamespace(
+    nickname=p.nickname, name=p.name,
+    birthday=p.birthday or date(1984 - i, (today + timedelta(9 + i)).month, (today + timedelta(9 + i)).day)))
+    for i, p in enumerate(players[:2] or [viewer_db])]
   out.append(_admin('birthdays', 'Birthdays next week', 'Mondays, when a tennis member has a birthday the week after',
-                    subject, body))
-  out.append(_admin('test', 'Test email', 'Admin > Config > Send a test email', 'Test email', task.test_body()))
+                    admin_mail.birthdays(found)))
+  out.append(_admin('test', 'Test email', 'Admin > Config > Send a test email', admin_mail.test(viewer_db)))
   return out

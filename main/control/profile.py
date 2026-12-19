@@ -64,6 +64,11 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()], filters=[util.chess_filter],
     description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
   )
+  weapon = wtforms.StringField(
+    model.User.weapon._verbose_name,
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
+    description=u'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
+  )
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
   email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
@@ -112,6 +117,8 @@ def profile():
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''
+      if clubs.AGENTS not in user_db.clubs:
+        user_db.weapon = ''
       if send_verification:
         user_db.verified = False
         task.verify_email_notification(user_db)
@@ -129,6 +136,7 @@ def profile():
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
+    agents=clubs.AGENTS,
     countries=countries.NATIVE,
     today=datetime.date.today(),
   )

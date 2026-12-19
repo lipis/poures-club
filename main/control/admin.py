@@ -3,6 +3,7 @@
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+import logging
 
 from google.appengine.ext import ndb
 import flask
@@ -300,7 +301,8 @@ def admin_mail_test():
   if not config.CONFIG_DB.feedback_email:
     flask.flash('Set the feedback email first.', category='danger')
     return flask.redirect(flask.url_for('admin_config'))
-  task.send_mail_notification('Test email', task.test_body())
+  import admin_mail
+  admin_mail.send(admin_mail.test(auth.current_user_db()))
   flask.flash('Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success')
   return flask.redirect(flask.url_for('admin_config'))
 
@@ -380,11 +382,17 @@ def admin_cron_weekly():
   player who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
   import club_mail
   birthdays = club_mail.queue_birthdays()
-  return 'queued %d, birthdays %d' % (club_mail.queue_weekly(force=bool(flask.request.args.get('force'))), birthdays)
+  ranking = club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
+  line = 'cron.weekly ranking_emails=%d birthdays=%d' % (ranking, birthdays)
+  logging.info(line)
+  return line
 
 
 @app.route('/admin/cron/rank/')
 @auth.cron_required
 def admin_cron_rank():
+  started = datetime.utcnow()
   task.calculate_rank()
-  return 'OK'
+  line = 'cron.rank ok took=%.2fs' % (datetime.utcnow() - started).total_seconds()
+  logging.info(line)
+  return line
