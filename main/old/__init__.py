@@ -25,6 +25,8 @@ import util
 FREEZE_DATE = date(2026, 12, 31)
 PREFIX = '/old'
 NEW_SITE_URL = '/'
+# Old pages that have the same page, at the same path, on the live site.
+MATCHING_PAGES = {'welcome', 'rules', 'courts', 'player_profile', 'h2h'}
 
 MONTHS = [
   u'Ιανουαρίου', u'Φεβρουαρίου', u'Μαρτίου', u'Απριλίου', u'Μαΐου', u'Ιουνίου',
@@ -163,6 +165,13 @@ def data():
   return match_cache.cached('old_site', lambda: build(ref_date), extra=ref_date)
 
 
+def new_page_url():
+  """The same page on the live site, or None if there isn't one."""
+  if flask.request.endpoint in MATCHING_PAGES:
+    return flask.request.path  # without the /old prefix
+  return None
+
+
 @app.context_processor
 def inject():
   return {
@@ -170,6 +179,7 @@ def inject():
     'frozen': is_frozen(),
     'freeze_date': FREEZE_DATE,
     'new_site_url': NEW_SITE_URL,
+    'new_page_url': new_page_url(),
     'html_class': '',
     'title': '',
   }
@@ -280,7 +290,7 @@ def h2h(username1, username2):
 
 @app.errorhandler(404)
 def not_found(error):
-  return flask.render_template('error.html', title=u'Δεν βρέθηκε', html_class='error'), 404
+  return flask.render_template('error.html', title=u'Δεν βρέθηκε', html_class='error', new_page_url=None), 404
 
 
 ###############################################################################

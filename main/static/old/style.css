@@ -12,3 +12,8 @@
 .old-note a{color:inherit;text-decoration:underline;font-weight:600}
 .old-navbar-header{float:none!important;display:flex;justify-content:space-between}
 .old-navbar-header .old-new-link{font-size:15px;margin-right:0!important}
+.old-note-match{margin-top:8px}
+.old-note .old-note-btn{background:#5c3c00;color:#fff3bf;text-decoration:none;font-weight:600;border:0}
+.old-note .old-note-btn:hover,.old-note .old-note-btn:focus{background:#3d2800;color:#fff}
+.old-note.frozen .old-note-btn{background:#1c3d5a;color:#e7f5ff}
+.old-navbar-header:before,.old-navbar-header:after{display:none!important}

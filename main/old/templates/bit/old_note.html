@@ -8,6 +8,15 @@
       Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.CONFIG_DB.brand_name}}, μόνο για ανάγνωση.
       Τα αποτελέσματα ενημερώνονται μέχρι τις <strong>{{freeze_date|date_text}}</strong> και μετά παγώνουν.
     # endif
-    <a href="{{new_site_url}}">Η νέα έκδοση είναι εδώ.</a>
+    # if not new_page_url
+      <a href="{{new_site_url}}">Η νέα έκδοση είναι εδώ.</a>
+    # endif
+    # if new_page_url
+      <div class="old-note-match">
+        <a class="btn btn-sm old-note-btn" href="{{new_page_url}}">
+          Δες αυτή τη σελίδα στη νέα έκδοση <span class="fa fa-arrow-right"></span>
+        </a>
+      </div>
+    # endif
   </div>
 </div>
