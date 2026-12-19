@@ -21,17 +21,26 @@
 
 # macro board_card(game, status, kind)
   <a class="chess-game {{kind}}" href="{{game.url}}" target="_blank" rel="noopener">
-    <div class="chess-board" aria-hidden="true">
-      # for row in chess_board(game.fen) or []
-        # set rank = loop.index0
-        # for square in row
-          <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if game.last and (rank, loop.index0) in game.last[:2]}}">
-            # if square
-              <img class="pc" src="/p/img/chess/{{square[0]}}.svg" alt="">
-            # endif
-          </span>
+    <div class="chess-board-row">
+      {# Stockfish's evaluation of the last position, White from below like
+         on chess.com (bin/chess_evals.py). #}
+      # if game.eval
+        <div class="chess-eval" title="Stockfish {{game.eval.text}}" aria-hidden="true">
+          <span class="chess-eval-w" style="height: {{game.eval.white}}%"></span>
+        </div>
+      # endif
+      <div class="chess-board" aria-hidden="true">
+        # for row in chess_board(game.fen) or []
+          # set rank = loop.index0
+          # for square in row
+            <span class="sq {{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if game.last and (rank, loop.index0) in game.last[:2]}}">
+              # if square
+                <img class="pc" src="/p/img/chess/{{square[0]}}.svg" alt="">
+              # endif
+            </span>
+          # endfor
         # endfor
-      # endfor
+      </div>
     </div>
     {# TV scoreboard rows: the winner in green with their point, and in
        running games a pawn marks who is to move (like the serve ball). #}
@@ -49,7 +58,12 @@
         </span>
       # endfor
     </div>
-    <div class="chess-game-status">{{status}}</div>
+    <div class="chess-game-status">
+      <span>{{status}}</span>
+      # if game.eval
+        <span class="chess-eval-text" title="Stockfish">{{game.eval.text}}</span>
+      # endif
+    </div>
   </a>
 # endmacro
 

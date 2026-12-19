@@ -178,6 +178,26 @@ class ChessClubTest(unittest.TestCase):
     self.assertGreaterEqual(games[0]['date'], games[-1]['date'])
     self.assertTrue(chess_club.board(games[0]['fen']))
     self.assertTrue(all(g['last'] for g in games))
+    self.assertTrue(all(g['eval'] for g in games))
+
+  def test_eval_bar(self):
+    self.assertIsNone(chess_club.eval_bar(None))
+    self.assertEqual(chess_club.eval_bar({'cp': 0}), {'white': 50.0, 'text': '0.0'})
+    even = chess_club.eval_bar({'cp': 140})
+    self.assertEqual(even['text'], '+1.4')
+    self.assertTrue(50 < even['white'] < 70)
+    self.assertEqual(chess_club.eval_bar({'cp': -30})['text'], '-0.3')
+    self.assertLess(chess_club.eval_bar({'cp': -900})['white'], 5)
+    self.assertEqual(chess_club.eval_bar({'mate': 3}), {'white': 100, 'text': 'M3'})
+    self.assertEqual(chess_club.eval_bar({'mate': -2}), {'white': 0, 'text': '-M2'})
+    self.assertEqual(chess_club.eval_bar({'mate': 0}, '1-0'), {'white': 100, 'text': '#'})
+    self.assertEqual(chess_club.eval_bar({'mate': 0}, '0-1'), {'white': 0, 'text': '#'})
+
+  def test_every_finished_game_has_an_eval(self):
+    games = chess_club.parse(open(chess_club.PGN_PATH, encoding='utf-8').read())
+    done = {g['Link'] for g in games if g.get('Link') and g.get('Result') in ('1-0', '0-1', '1/2-1/2')}
+    missing = done - set(chess_club.evals())
+    self.assertLessEqual(len(missing), 1, 'run bin/chess_evals.py')
 
   def test_repo_pgn_is_consistent(self):
     stats = chess_club.load(NAMES)
