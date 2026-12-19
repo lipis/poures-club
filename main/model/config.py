@@ -51,6 +51,11 @@ class Config(model.Base, model.ConfigAuth):
   # launch, summer 2002. No exact day is known; the year is what the site
   # shows ("since 2002") and the date counts the founders' years.
   founded = ndb.DateProperty(default=FOUNDED, verbose_name='Founding date')
+  # The club's main activity: a key from clubs.CLUBS. It leads every list of
+  # clubs. Tennis until further notice (Lipis, 2026-12-19).
+  main_club = ndb.StringProperty(default='tennis', verbose_name='Main activity')
+  # The club's own logo (model.ClubLogo); empty keeps the Poures logo.
+  logo_version = ndb.StringProperty(default='', verbose_name='Logo')
 
   @property
   def elo_recalculate_status(self):

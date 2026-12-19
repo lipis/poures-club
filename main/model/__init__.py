@@ -10,5 +10,6 @@ from .match import Match
 from .day import Day
 from .elo import Elo
 from .user_photo import UserPhoto
+from .club_logo import ClubLogo
 from .challenge import Challenge
 from .announcement import Announcement

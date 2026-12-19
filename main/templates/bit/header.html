@@ -18,7 +18,7 @@
 <header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}">
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
-      <img class="topbar-logo" src="/p/img/logo.svg" alt="">
+      <img class="topbar-logo" src="{{logo_url()}}" alt="">
       <span class="topbar-brand-name">{{config.CONFIG_DB.brand_name}}</span>
     </a>
 

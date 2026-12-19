@@ -21,18 +21,20 @@ FOUNDERS = []
 
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
-# on the page yet, so they are shown faded. Sorted by kind (ball games,
-# endurance, mind games) with no headings; "Everything" stays last.
+# on the page yet, so they are shown faded. Tennis first, chess second, the
+# rest by kind (ball games, endurance, mind games) with no headings;
+# open_clubs() moves the main activity (Admin > Config) to the front.
+# "Everything" stays last.
 # Icons are main/static/img/clubs/<icon>.svg.
 CLUBS = [
   (u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
+  (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'padel', u'Padel', u'', None),
   (u'beach-volley', u'Beach volley', u'', None),
   (u'3on3', u'3 on 3', u'', None),
   (u'marathon', u'Μαραθώνιος', u'', None),
   (u'cycling', u'Ποδήλατο', u'', None),
   (u'warcraft', u'Warcraft III', u'', None),
-  (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
   (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
   (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
   (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
@@ -74,11 +76,13 @@ def agents_members():
 
 
 def open_clubs():
-  """CLUBS for the History grid; Agents stays faded with no link until
-  someone joins (Lipis asked)."""
+  """CLUBS for the History grid, the main activity first and "Everything"
+  last; Agents stays faded with no link until someone joins (Lipis asked)."""
+  key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
+  cards = club_keys.ordered(CLUBS, key=lambda card: key_of.get(card[0]))
   if agents_members():
-    return CLUBS
-  return [(icon, name, detail, None if icon == u'agents' else url) for icon, name, detail, url in CLUBS]
+    return cards
+  return [(icon, name, detail, None if icon == u'agents' else url) for icon, name, detail, url in cards]
 
 
 def club_owners():

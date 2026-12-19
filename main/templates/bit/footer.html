@@ -2,7 +2,7 @@
   <div class="container">
     <div class="footer-row">
       <a class="footer-brand" href="{{url_for('welcome')}}">
-        <img class="footer-logo" src="/p/img/logo.svg" alt="">
+        <img class="footer-logo" src="{{logo_url()}}" alt="">
         <span>
           <strong>{{config.CONFIG_DB.brand_name}}</strong>
           <small>&copy; {{datetime.today().year}}</small>

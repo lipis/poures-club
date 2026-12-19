@@ -133,7 +133,7 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
-    clubs=clubs.CLUBS,
+    clubs=clubs.all_clubs(),
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     agents=clubs.AGENTS,
