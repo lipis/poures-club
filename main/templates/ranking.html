@@ -45,9 +45,9 @@
                 <a href="{{url_for('player_profile', username=player_db.username)}}">
                   <img src="{{player_db.avatar_url_size(80)}}">
                   # if player_db.key == current_user.user_db.key
-                    <strong>{{player_db.nickname}}</strong>{{founder_mark(player_db)}}
+                    <strong>{{founder_name(player_db, player_db.nickname)}}</strong>
                   # else
-                    {{player_db.nickname}}{{founder_mark(player_db)}}
+                    {{founder_name(player_db, player_db.nickname)}}
                   # endif
                   <small class="hidden-xs">({{player_db.name}})</small>
                 </a>

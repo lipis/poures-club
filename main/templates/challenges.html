@@ -35,7 +35,7 @@
               <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
                 <img src="{{player_db.avatar_url_size(64)}}" alt="">
                 <span>
-                  <strong>{{player_db.nickname or player_db.name}}{{founder_mark(player_db)}}</strong>
+                  <strong>{{founder_name(player_db, player_db.nickname or player_db.name)}}</strong>
                   {{ch.played_hint(count, last)}}
                 </span>
               </a>

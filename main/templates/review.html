@@ -7,7 +7,7 @@
       # if avatar
         <img class="avatar" src="{{p.avatar_url_size(size)}}" alt="">
       # endif
-      <span>{{p.nickname or p.name}}{{founder_mark(p)}}</span></a>
+      <span>{{founder_name(p, p.nickname or p.name)}}</span></a>
   # else
     <span class="yr-player">?</span>
   # endif
@@ -174,7 +174,7 @@
                   <span class="yr-p-rank">#{{loop.index}}</span>
                   <a href="{{url_for('player_profile', username=p.username)}}"><img class="avatar" src="{{p.avatar_url_size(112)}}" alt=""></a>
                   <div class="yr-p-name">
-                    <a href="{{url_for('player_profile', username=p.username)}}">{{p.nickname or p.name}}</a>{{founder_mark(p)}}
+                    <a href="{{url_for('player_profile', username=p.username)}}">{{founder_name(p, p.nickname or p.name)}}</a>
                     <div class="yr-p-tags">
                       # if mine and mine.player == st.player
                         <span class="yr-tag me">⭐ {{_('Η χρονιά σου')}}</span>

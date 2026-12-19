@@ -39,17 +39,18 @@ app.jinja_env.globals.update(
 )
 
 
-def founder_mark(user_db):
-  """The one mark a founder gets next to their name on the club pages."""
+def founder_name(user_db, text):
+  """A name on the club pages; a founder's gets the gold highlight (and their
+  avatar next to it a gold edge, see .founder-name in icons.less)."""
+  text = '' if text is None else text
   if not getattr(user_db, 'founder', False):
-    return ''
-  title = i18n.gettext('Ιδρυτής των Πουρών')
-  return markupsafe.Markup(
-    '<span class="founder-mark" role="img" aria-label="%s" title="%s"></span>'
-  ) % (title, title)
+    return markupsafe.escape(text)
+  return markupsafe.Markup('<span class="founder-name" title="%s">%s</span>') % (
+    i18n.gettext('Ιδρυτής των Πουρών, εκεί από το 2002'), text,
+  )
 
 
-app.jinja_env.globals['founder_mark'] = founder_mark
+app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.filters['date_text'] = i18n.format_date
 app.jinja_env.filters['num'] = i18n.format_number
 

@@ -1095,17 +1095,17 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
 
-  def test_founder_mark_next_to_founder_names(self):
+  def test_founder_names_get_the_gold_highlight(self):
     self.alice.founder = True
     self.alice.put()
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
-    mark = 'class="founder-mark"'
+    mark = 'class="founder-name"'
     home = self.client.get('/').get_data(as_text=True)
     # Once in the ranking and once on the match card, never for Bob.
     self.assertEqual(home.count(mark), 2)
-    self.assertIn('Alice<span class="founder-mark"', home)
-    self.assertNotIn('Bob<span class="founder-mark"', home)
+    self.assertIn('title="Ιδρυτής των Πουρών, εκεί από το 2002">Alice</span>', home)
+    self.assertNotIn('2002">Bob</span>', home)
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
 
   def test_founder_page(self):

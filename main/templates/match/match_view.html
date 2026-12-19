@@ -10,7 +10,7 @@
     </span>
     <span class="mp-who">
       <span class="mp-nick">
-        {{player_db.nickname}}{{founder_mark(player_db)}}
+        {{founder_name(player_db, player_db.nickname)}}
         # if result == 'win'
           <span class="mp-win-tag">{{_('Νίκη')}}</span>
         # endif

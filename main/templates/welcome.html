@@ -75,7 +75,7 @@
               <a class="ch-pick-who" href="{{url_for('player_profile', username=player_db.username)}}">
                 <img src="{{player_db.avatar_url_size(64)}}" alt="">
                 <span>
-                  <strong>{{player_db.nickname or player_db.name}}{{founder_mark(player_db)}}</strong>
+                  <strong>{{founder_name(player_db, player_db.nickname or player_db.name)}}</strong>
                   {{ch.played_hint(count, last)}}
                 </span>
               </a>
@@ -115,9 +115,9 @@
                 <span class="when">{{match_db.date|date_text('short')}}</span>
                 <span class="who">
                   # if match_db.player1_key != me_db.key and match_db.player2_key != me_db.key
-                    {{left_db.nickname}}{{founder_mark(left_db)}}
+                    {{founder_name(left_db, left_db.nickname)}}
                   # endif
-                  <span class="muted">vs</span> {{right_db.nickname}}{{founder_mark(right_db)}}
+                  <span class="muted">vs</span> {{founder_name(right_db, right_db.nickname)}}
                 </span>
                 <span class="sets {{result}}">{{left_sets}}&ndash;{{right_sets}}</span>
                 <span class="edit"><span class="bi bi-pencil"></span> <span class="label-text">{{_('Διόρθωση')}}</span></span>
