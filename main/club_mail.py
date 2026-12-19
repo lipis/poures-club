@@ -141,33 +141,52 @@ def match_logged(match_key):
 ###############################################################################
 # The Monday ranking
 ###############################################################################
-def queue_weekly():
-  """Cron: one task per member, if any match was played this week."""
+def queue_weekly(today=None, force=False):
+  """Cron, every Monday: on every other Monday, one task per active player
+  (on the ranking) if any match was played in the two weeks."""
   ensure_config()
+  today = today or date.today()
   if not config.CONFIG_DB.feedback_email:
     return 0
-  week = week_dates()
+  if not force and not is_send_monday(today):
+    return 0
+  week = week_dates(today)
   if not model.Match.query(model.Match.date >= week[0], model.Match.date <= week[1]).get(keys_only=True):
     return 0
   count = 0
   for user_db in model.User.query(model.User.permissions == 'player'):
-    if wants(user_db, 'weekly'):
+    if is_active(user_db) and wants(user_db, 'weekly'):
       deferred.defer(weekly, user_db.key, week[0], week[1])
       count += 1
   return count
 
 
+# The ranking email goes out every two weeks, on the Mondays an even number of
+# weeks from this one (App Engine cron can't say "every other Monday").
+FIRST_MONDAY = date(2026, 12, 21)
+WEEKS = 2
+
+
+def is_send_monday(today):
+  return today.weekday() == 0 and (today - FIRST_MONDAY).days // 7 % WEEKS == 0
+
+
+def is_active(user_db):
+  """On the ranking: played in the last Config.days days (see task.calculate_rank)."""
+  return bool(user_db.rank and 0 < user_db.rank < config.MAX_PLAYERS and user_db.elo > 0)
+
+
 def week_dates(today=None):
-  """Monday to Sunday of the week that just ended."""
+  """Monday to Sunday of the two weeks that just ended."""
   today = today or date.today()
   end = today - timedelta(today.weekday() + 1)
-  return end - timedelta(6), end
+  return end - timedelta(7 * WEEKS - 1), end
 
 
 def weekly(user_key, start, end):
   ensure_config()
   user_db = user_key.get()
-  if not wants(user_db, 'weekly'):
+  if not is_active(user_db) or not wants(user_db, 'weekly'):
     return
   import importlib
   welcome = importlib.import_module('control.welcome')
@@ -187,9 +206,9 @@ def weekly(user_key, start, end):
 
   def subject():
     return i18n.gettext(
-      u'Η εβδομάδα στο {brand}: {count} αγώνες', brand=config.CONFIG_DB.brand_name, count=len(match_dbs),
+      u'Δύο εβδομάδες στο {brand}: {count} αγώνες', brand=config.CONFIG_DB.brand_name, count=len(match_dbs),
     ) if len(match_dbs) != 1 else i18n.gettext(
-      u'Η εβδομάδα στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
+      u'Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
     )
 
   subject, html, text = render(

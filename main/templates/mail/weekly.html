@@ -24,12 +24,12 @@
   </tr>
 {%- endmacro %}
 
-{% block preheader %}{{_('Η βαθμολογία της Δευτέρας')}} · {{week}}{% endblock %}
+{% block preheader %}{{_('Η βαθμολογία του δεκαπενθήμερου')}} · {{week}}{% endblock %}
 
 {% block content %}
-  {{m.eyebrow(_('Η βαθμολογία της Δευτέρας'))}}
+  {{m.eyebrow(_('Η βαθμολογία του δεκαπενθήμερου'))}}
   {{m.title(_('Καλημέρα, {name}!', name=user_db.nickname))}}
-  {{m.lead(_('Η εβδομάδα {week} στο κορτ.', week=week))}}
+  {{m.lead(_('Οι δύο εβδομάδες {week} στο κορτ.', week=week))}}
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
@@ -60,7 +60,7 @@
 
   {% if not my_count %}
     <p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#fff9db;font-size:14px;line-height:1.5;color:#5c3c00;">
-      {{_('Δεν έπαιξες αυτή την εβδομάδα. Κλείσε ένα παιχνίδι με την παρέα!')}}
+      {{_('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την παρέα!')}}
     </p>
   {% endif %}
 
@@ -74,9 +74,9 @@
       {{rank_row(user_db, True)}}
     {% endif %}
   </table>
-  <p style="margin:6px 2px 0;font-size:12px;color:#adb5bd;">{{_('▲▼ θέσεις από την περασμένη Δευτέρα')}}</p>
+  <p style="margin:6px 2px 0;font-size:12px;color:#adb5bd;">{{_('▲▼ θέσεις μέσα σε δύο εβδομάδες')}}</p>
 
-  <h2 style="margin:28px 0 10px;font-size:17px;font-weight:800;color:#212529;">{{_('Οι αγώνες της εβδομάδας')}}</h2>
+  <h2 style="margin:28px 0 10px;font-size:17px;font-weight:800;color:#212529;">{{_('Οι αγώνες του δεκαπενθήμερου')}}</h2>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     {% for match_db in shown %}
       {% set mine = user_db.key in (match_db.player1_key, match_db.player2_key) %}

@@ -53,7 +53,7 @@ class User(model.Base):
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')
   email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
-  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε Δευτέρα')
+  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
