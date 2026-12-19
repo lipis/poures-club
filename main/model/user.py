@@ -11,6 +11,7 @@ from google.appengine.ext import ndb
 from api import fields
 import model
 import clubs
+import countries
 import util
 import config
 
@@ -57,6 +58,9 @@ class User(model.Base):
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
+  # Country of residence (countries.COUNTRIES key, '' if not set). Public only
+  # as a flag next to their name on the Chess page (Lipis asked).
+  country = ndb.StringProperty(default='', verbose_name=u'Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /history/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')
@@ -78,6 +82,10 @@ class User(model.Base):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = clubs.clean(self.clubs, player='player' in self.permissions)
     return [club for club in clubs.CLUBS if club[0] in keys]
+
+  @property
+  def country_name(self):
+    return countries.name(self.country)
 
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""

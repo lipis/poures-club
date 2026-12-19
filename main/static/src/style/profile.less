@@ -293,7 +293,8 @@
   }
 }
 
-.account-clubs {
+.account-clubs,
+.account-country {
   .account-chess {
     margin-top: 14px;
     .form-group {
@@ -345,6 +346,21 @@
     }
   }
 }
+
+// Country of residence: flag chips (radio buttons styled like the clubs).
+.account-country {
+  .country-pick .fi {
+    width: 24px;
+    height: 18px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px fade(@oc-gray-9, 12%);
+  }
+  .country-none > span {
+    color: @oc-gray-6;
+    font-weight: 500;
+  }
+}
+
 
 .account-emails {
   legend {

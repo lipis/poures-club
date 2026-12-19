@@ -4,6 +4,12 @@
   {{_(name) if name else member.nickname}}
 # endmacro
 
+# macro chess_flag(member)
+  # if member and member.country
+    <span class="fi fi-{{member.country}} chess-flag" title="{{_(member.country_name)}}"></span>
+  # endif
+# endmacro
+
 # block content
   <div class="row history-page chess-page">
     <div class="col-md-8 col-md-offset-2">
@@ -45,7 +51,7 @@
                     # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">
                     # endif
-                      <span class="chess-name">{{chess_name(row.name, row.member)}}</span>
+                      <span class="chess-name">{{chess_flag(row.member)}}{{chess_name(row.name, row.member)}}</span>
                       <span class="chess-handle">{{row.handle}}</span>
                     </a>
                   </th>
@@ -79,7 +85,7 @@
               # if member
                 <img class="chess-avatar" src="{{member.avatar_url_size(48)}}" alt="" loading="lazy">
               # endif
-              <span class="chess-profile-name">{{chess_name(name, member)}}</span>
+              <span class="chess-profile-name">{{chess_flag(member)}}{{chess_name(name, member)}}</span>
               <span class="chess-profile-handle">{{handle}}</span>
               <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>
             </a>

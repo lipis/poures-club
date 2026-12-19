@@ -10,6 +10,7 @@ import auth
 import chess_club
 import clubs
 import config
+import countries
 import i18n
 import model
 import util
@@ -53,6 +54,10 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.birthday._verbose_name,
     [wtforms.validators.Optional()],
     description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+  )
+  country = wtforms.RadioField(
+    model.User.country._verbose_name, choices=countries.choices(), default='', validate_choice=False,
+    description=u'Η σημαία φαίνεται μόνο στο Σκάκι, δίπλα στο όνομά σου.',
   )
   clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
   chess = wtforms.StringField(
@@ -102,6 +107,7 @@ def profile():
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       user_db.clubs = clubs.clean(user_db.clubs, player='player' in user_db.permissions)
+      user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''
       if send_verification:
@@ -121,6 +127,7 @@ def profile():
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
+    countries=countries.COUNTRIES,
     today=datetime.date.today(),
   )
 

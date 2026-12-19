@@ -175,7 +175,7 @@ const EXT_FILES = {
   bootswatch: ['**/*.less'],
   jquery: ['dist/jquery.js'],
   moment: ['moment.js'],
-  'flag-icons': ['flags/4x3/gr.svg', 'flags/4x3/gb.svg'],
+  'flag-icons': ['gb', 'gr', 'cy', 'dk', 'de', 'ch'].map((c) => `flags/4x3/${c}.svg`),
 };
 
 gulp.task('copy_bower_files', () => {

@@ -12,6 +12,7 @@ import auth
 import chess_club
 import cache
 import clubs
+import countries
 import config
 import i18n
 import model
@@ -74,6 +75,10 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   birthday = wtforms.DateField(
     'Birthday', [wtforms.validators.Optional()],
     description='Private: only the member and admins see it.',
+  )
+  country = wtforms.SelectField(
+    'Country of residence', choices=[('', '')] + [(k, i18n.EN.get(n, n)) for k, n in countries.COUNTRIES],
+    validate_choice=False, description='Public only as a flag on the Chess page (/history/chess/).',
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
@@ -153,6 +158,7 @@ def user_update(user_id=0):
         user_db.clubs = [c for c in user_db.clubs if c != clubs.TENNIS]
         user_db.rank = config.MAX_PLAYERS ** 2
       user_db.clubs = clubs.clean(user_db.clubs, player=is_player)
+      user_db.country = countries.clean(user_db.country)
       if auth.current_user_key() == user_db.key:
         user_db.admin = True
         user_db.active = True
