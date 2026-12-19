@@ -262,6 +262,7 @@ def history_garmin(club):
     boards=boards,
     ranked=any(board['rows'] for board in boards),
     hidden=garmin_club.hidden(club, linked),
+    pending=garmin_club.pending(linked),
     unlinked=sorted(
       [db for db in member_dbs if not db.garmin],
       key=lambda db: (db.nickname or db.name or '').lower(),

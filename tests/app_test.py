@@ -1262,6 +1262,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
     self.assertEqual(self.client.get('/history/garmin/ids.json').get_json(), ['mcjojos'])
+    # Someone not pulled yet is waiting, not hidden.
+    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
+    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    self.assertIn('Περιμένουν το επόμενο τράβηγμα', page)
+    self.assertNotIn('Κρυφά ρεκόρ', page)
     # Cycling has no public record of theirs: hidden, not ranked.
     self.client.post('/profile/', data=dict(data, clubs=['marathon', 'cycling'], garmin='MCJojos'))
     page = self.client.get('/history/cycling/').get_data(as_text=True)
