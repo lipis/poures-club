@@ -18,6 +18,9 @@ release.
 
 ## For AI agents
 
+- Tennis is the club's main thing until further notice. The other clubs
+  (chess, poker, Warcraft III...) are part of a friendship for life: keep
+  them secondary, and don't put them ahead of tennis on any page.
 - Read [conventions.md](conventions.md) before touching any page, style or
   text. The rules there (Open Color only, no circles, Bootstrap Icons only,
   Greek + English only, phones first) are firm.
