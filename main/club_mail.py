@@ -389,3 +389,49 @@ def send_verify(user_db):
     subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
     brand_prefix=False, html=html,
   )
+
+
+###############################################################################
+# Invite the chess roster to the club (Admin > Invite chess players)
+###############################################################################
+def chess_invite_email(user_db, handle, name, member=False):
+  """(subject, html, text) of the invite to a chess.com player on our list
+  (chess_club.PLAYERS) who isn't in the chess club on the site yet. user_db
+  is the member with that email, or an unsaved User with the email and the
+  language the admin picked (nothing is stored)."""
+  import chess_club
+  stats = chess_club.stats_for(handle)
+
+  def subject():
+    return i18n.gettext(u'{name}, έλα στο σκάκι του {brand}', name=i18n.gettext(name),
+                        brand=config.CONFIG_DB.brand_name)
+
+  return render(
+    user_db, None, 'chess_invite',
+    subject=subject,
+    name=i18n.gettext(name),
+    handle=handle,
+    member=member,
+    games=stats['games'],
+    first_year=stats['first'].year if stats['first'] else None,
+  )
+
+
+def send_chess_invites(invites):
+  """invites: [(email, lang, handle, name)] from the admin. Each person gets
+  their own email (nobody sees the others' addresses). Returns how many."""
+  ensure_config()
+  count = 0
+  for address, lang, handle, name in invites:
+    # A member with this email gets it in their own language.
+    member_db = model.User.query(model.User.email == address).get()
+    user_db = member_db or model.User(
+      name=handle, nickname='', email=address,
+      lang=lang if lang in i18n.LANGUAGES else i18n.DEFAULT)
+    subject, html, text = chess_invite_email(user_db, handle, name, member=bool(member_db))
+    task.send_mail_notification(
+      subject, text, email.utils.formataddr((user_db.nickname or user_db.name, address)),
+      brand_prefix=False, html=html,
+    )
+    count += 1
+  return count

@@ -1521,7 +1521,7 @@ class AppTest(unittest.TestCase):
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
       for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'feedback', 'new-user', 'birthdays', 'test'):
+                  'verify', 'chess-invite', 'feedback', 'new-user', 'birthdays', 'test'):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)
@@ -1530,6 +1530,52 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
+
+  def test_admin_invites_chess_players(self):
+    import chess_club
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    # Bob is in the chess club as trooper8; Carol is a member who isn't yet.
+    self.bob.clubs = ['chess']
+    self.bob.chess = 'trooper8'
+    self.bob.put()
+    self.carol.email = 'carol@example.com'
+    self.carol.lang = 'en'
+    self.carol.put()
+    self.login(self.bob)
+    self.assertNotEqual(self.client.get('/admin/invite/chess/').status_code, 200)
+    self.login(self.admin)
+    page = self.client.get('/admin/invite/chess/').get_data(as_text=True)
+    self.assertIn('name="email-samanat"', page)
+    self.assertNotIn('name="email-trooper8"', page)
+    self.assertIn('id="clubs"', self.client.get('/profile/').get_data(as_text=True))
+    # A bad email sends nothing.
+    response = self.client.post('/admin/invite/chess/', data={'email-samanat': 'not an email'})
+    self.assertIn('Check the email for samanat', response.get_data(as_text=True))
+    self.run_tasks()
+    self.assertEqual(self.sent_mail(), [])
+    response = self.client.post('/admin/invite/chess/', data={
+      'email-samanat': ' Stavros@Example.com ', 'lang-samanat': 'el',
+      'email-itsouk': 'carol@example.com', 'lang-itsouk': 'el',
+      'email-trooper8': 'bob@example.com',  # already in the club: ignored
+    })
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    messages = sorted(self.sent_mail(), key=lambda m: m.to)
+    self.assertEqual([m.to for m in messages], ['Carol <carol@example.com>', 'samanat <stavros@example.com>'])
+    carol, stavros = messages
+    # Carol is a member: her own language and a link to her profile.
+    self.assertIn('join the chess club', carol.subject)
+    self.assertIn('/profile/#clubs', carol.body.decode())
+    self.assertIn('Hi Carol!', carol.body.decode())
+    # A stranger: in the language picked, with a sign-in link and their games.
+    self.assertIn(u'έλα στο σκάκι', stavros.subject)
+    text = stavros.body.decode()
+    self.assertIn('/signin/', text)
+    self.assertIn('samanat', text)
+    self.assertIn(str(chess_club.stats_for('samanat')['games']), text)
+    self.assertIn(u'τένις', text)
+    # Nothing saved.
+    self.assertIsNone(self.model.User.query(self.model.User.email == 'stavros@example.com').get())
 
 
 def io_bytes(data):

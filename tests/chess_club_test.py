@@ -79,6 +79,21 @@ class ChessClubTest(unittest.TestCase):
     # Without games, no row.
     self.assertNotIn('chris-top', [r['username'] for r in chess_club.table(chess_club.summary([]), players)])
 
+  def test_invitees_are_players_not_in_the_club(self):
+    class Member(object):
+      def __init__(self, chess):
+        self.nickname, self.chess = 'X', chess
+    handles = [h for h, _ in chess_club.invitees([Member('TROOPER8'), Member('stranger')])]
+    self.assertNotIn('trooper8', handles)
+    self.assertNotIn('stranger', handles)
+    self.assertIn('samanat', handles)
+    self.assertEqual(len(handles), len(chess_club.PLAYERS) - 1)
+
+  def test_player_stats_counts_finished_games_with_us(self):
+    games = chess_club.parse(PGN)
+    self.assertEqual(chess_club.player_stats(games, 'Lipis'), {'games': 2, 'first': date(2013, 5, 2)})
+    self.assertEqual(chess_club.player_stats(games, 'Chris-Top'), {'games': 0, 'first': None})
+
   def test_lookup_keeps_the_chess_com_spelling(self):
     from unittest import mock
     import requests

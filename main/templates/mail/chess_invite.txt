@@ -1,0 +1,21 @@
+{% set profile = url_for('profile', _external=True) -%}
+{{_('Γεια σου {name}!', name=user_db.nickname if member and user_db.nickname else name)}}
+
+{% if games and first_year -%}
+{{_('Έχεις {games} παρτίδες με την παρέα στο chess.com από το {year}. Τώρα είναι όλες στο {brand}: ποιος κερδίζει ποιον, το Elo της παρέας και κουμπί για πρόκληση.', games=games, year=first_year, brand=brand)}}
+{%- else -%}
+{{_('Οι παρτίδες της παρέας στο chess.com είναι τώρα στο {brand}: ποιος κερδίζει ποιον, το Elo της παρέας και κουμπί για πρόκληση.', brand=brand)}}
+{%- endif %}
+
+{% if not member %}- {{_('Μπες στο {brand}.', brand=brand)}}
+{% endif %}- {{_('Στο προφίλ σου τσέκαρε το Σκάκι.')}}
+- {{_('Γράψε το όνομά σου στο chess.com: {handle}', handle=handle)}}
+
+{{profile + '#clubs' if member else url_for('signin', next=profile, _external=True)}}
+
+{{_('Δες τον πίνακα του σκακιού')}}: {{url_for('history_chess', _external=True)}}
+
+{{_('Το τένις μένει το κυρίως πιάτο της παρέας. Μια παρτίδα όμως δεν χαλάει κανέναν.')}}
+
+--
+{{_('Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.')}}
