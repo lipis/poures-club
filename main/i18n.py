@@ -407,7 +407,6 @@ EN = {
   'Πρόσθεσε στο club': 'Add to the club',
   'Κανείς ακόμα.': 'Nobody yet.',
   'Όλοι είναι ήδη μέσα.': 'Everyone is already in.',
-  'Όχι πια υποψήφιος': 'No longer a prospect',
   'Μέλη': 'Members',
   'Το τένις είναι η βαθμολογία: είσαι μέσα.': 'Tennis is the ranking: you are on it.',
   'Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.': 'Tennis is the ranking. The Tennis owner or the admin adds you.',

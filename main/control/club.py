@@ -1,7 +1,7 @@
 # coding: utf-8
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
 members"): add or remove members. Tennis is the ranking, so the Tennis owner
-puts members on it or takes them off, and can lift Prospect. Matches and Elo
+puts members on it (which lifts Prospect) or takes them off. Matches and Elo
 stay with the admin."""
 
 import flask
@@ -22,7 +22,7 @@ class ClubMemberForm(flask_wtf.FlaskForm):
   action = wtforms.StringField()
 
 
-ACTIONS = ('add', 'remove', 'welcome')
+ACTIONS = ('add', 'remove')
 
 
 def can_manage(user_db, key):
@@ -54,8 +54,6 @@ def apply_action(member_db, key, action):
         return True
       return False
     member_db.clubs = clubs.clean([c for c in member_db.clubs if c != key], owns=member_db.owns)
-  elif action == 'welcome' and tennis:
-    member_db.prospect = False
   return False
 
 
