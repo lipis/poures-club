@@ -330,7 +330,7 @@ window.initSlam = () => {
         if (big) {
           write(countN, left);
           count.classList.toggle('room-count-last', !!state.locked);
-          write(countText, state.locked ? t('last_name') : t('takes_over'));
+          write(countText, state.locked ? t('slam_soon') : t('takes_over'));
           countHint.hidden = !!state.locked || !state.mine;
           write(countHint, t('keep_going'));
         }

@@ -1253,7 +1253,7 @@ EN = {
   'Το site συνεχίζει μόνο του σε {time}': 'The site carries on by itself in {time}',
   'Ο χρόνος τελειώνει: το site συνεχίζει μόνο του.': 'Time is running out: the site carries on by itself.',
   'Ή πάτα εσύ «Επόμενο όνομα».': 'Or press "Next name" yourself.',
-  'Τελευταίο όνομα: μπαίνει μόνο του και το Slam ξεκινά!': 'Last name: it comes by itself and the Slam is on!',
+  'Το Slam ξεκινά!': 'The Slam is about to start!',
   'Το Slam ξεκίνησε!': 'The Slam is on!',
   '{a} από {b}': '{a} of {b}',
   'Πάτα «Κλήρωση» για να ξεκινήσει': 'Press "Draw" to start',
