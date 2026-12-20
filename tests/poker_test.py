@@ -198,5 +198,26 @@ class LedgerTest(unittest.TestCase):
     self.assertEqual(self.buy('u1', 10)[0]['n'], 2)
 
 
+class LinkTest(unittest.TestCase):
+  def test_link_guest(self):
+    players = table('Alice')
+    guest = poker.add_guest(players, 'Nikos', NOW)
+    actions = []
+    poker.add_money(players, actions, guest['id'], 2000, 50, guest['id'], NOW)
+    poker.add_money(players, actions, 'u1', 2000, 50, 'u1', NOW)
+    guest_id = guest['id']
+    deal = {guest_id: 1000}
+    self.assertEqual(poker.link_guest(players, actions, deal, guest_id, 7), 'u7')
+    self.assertEqual(poker.find(players, 'u7')['user'], 7)
+    self.assertIsNone(poker.find(players, guest_id))
+    self.assertEqual([a['player'] for a in actions], ['u7', 'u1'])
+    self.assertEqual(actions[0]['by'], 'u7')
+    self.assertEqual(deal, {'u7': 1000})
+    # Not a guest, or the member is already there: nothing moves.
+    self.assertIsNone(poker.link_guest(players, actions, None, 'u1', 9))
+    other = poker.add_guest(players, 'Petros', NOW)
+    self.assertIsNone(poker.link_guest(players, actions, None, other['id'], 1))
+
+
 if __name__ == '__main__':
   unittest.main()

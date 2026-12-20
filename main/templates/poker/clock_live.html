@@ -1,0 +1,53 @@
+## The big clock's live part (poker/clock.html): asked again every few
+## seconds like the night's page; the countdown runs in the browser.
+# set closed = night_db.status == 'closed'
+<div class="poker-big-clock poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
+  # if closed or done
+    <span class="poker-big-level">{{_('Τέλος')}}</span>
+    <span class="poker-big-blinds"><span class="bi bi-trophy-fill"></span></span>
+    # for p in players if p.place == 1
+      <span class="poker-big-next">{{p.name}}</span>
+    # endfor
+  # elif not clock.started
+    <span class="poker-big-level">{{_('Δεν ξεκίνησε')}} · Level 1</span>
+    <span class="poker-big-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
+    <span class="poker-big-time">{{setup.minutes}}:00</span>
+  # elif clock.break
+    <span class="poker-big-level">{{_('Διάλειμμα')}}</span>
+    <span class="poker-big-blinds">Add-on</span>
+    # if blinds_next
+      <span class="poker-big-next">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
+    # endif
+  # else
+    <span class="poker-big-level">Level {{level_no}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
+    <span class="poker-big-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
+    <span class="poker-big-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    # if blinds_next
+      <span class="poker-big-next">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
+    # endif
+    <span class="poker-warning">{{_('Τελευταίο λεπτό')}}</span>
+  # endif
+  <ul class="poker-big-stats">
+    # if sees_money
+      <li><small>Pot</small><b>{{pot|poker_money}}</b></li>
+    # endif
+    # if closed or done
+      <li><small>{{_('Παίχτες')}}</small><b>{{entrants}}</b></li>
+    # else
+      <li><small>{{_('Μέσα')}}</small><b>{{left}} / {{entrants}}</b></li>
+    # endif
+    # if left and clock.started and not done
+      <li><small>{{_('Μέσος όρος')}}</small><b>{{average|num}}</b></li>
+    # endif
+  </ul>
+  # if not closed and not done
+    <p class="poker-big-note">
+      # if late
+        {{_('Rebuys και late registration ως το τέλος του level {n}.', n=setup.late) if setup.kind == 'rebuy' else _('Late registration ως το τέλος του level {n}.', n=setup.late)}}
+      # else
+        {{_('Το late registration έκλεισε.')}}
+      # endif
+    </p>
+  # endif
+</div>
+<span hidden data-poker-step="{{step}}"></span>

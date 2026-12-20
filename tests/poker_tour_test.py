@@ -235,5 +235,26 @@ class EloTest(unittest.TestCase):
     self.assertEqual(per_night['n1']['u1'], 16)
 
 
+class ExtrasTest(unittest.TestCase):
+  def test_length(self):
+    # The plan's numbers: 8 players, 20 minute levels, 3000 chips: 3 to 4 hours.
+    self.assertEqual(tour.length(setup_of('freezeout'), 8), (180, 240, False))
+    self.assertIsNone(tour.length(setup_of('freezeout'), 1))
+    soon, late, _past = tour.length(setup_of('rebuy'), 8)
+    self.assertLessEqual(soon, late)
+    # Few levels run out: past the end.
+    self.assertTrue(tour.length(setup_of('freezeout', levels=[[25, 50], [50, 100]]), 8)[2])
+
+  def test_chips(self):
+    self.assertEqual(tour.chips_for(1500), [(25, 8), (100, 8), (500, 1)])
+    self.assertEqual(tour.chips_for(3000), [(25, 12), (100, 12), (500, 3)])
+    self.assertEqual(tour.chips_for(0), [])
+    for amount in range(25, 20001, 25):
+      pile = tour.chips_for(amount)
+      self.assertEqual(sum(chip * count for chip, count in pile), amount, amount)
+      self.assertTrue(all(count > 0 for _chip, count in pile))
+    self.assertEqual(tour.chips_for(1510), tour.chips_for(1500))  # no chip under 25
+
+
 if __name__ == '__main__':
   unittest.main()

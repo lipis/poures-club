@@ -75,6 +75,9 @@
             {{form.levels.label(class='control-label')}}
             {{form.levels(class='form-control', rows=3, spellcheck='false')}}
             {{forms.field_errors(form.levels)}}
+            # if length
+              <p class="help-block poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=field, length=length)}}</p>
+            # endif
             <p class="help-block">{{_('Small / big blind κάθε level, με τη σειρά.')}}</p>
           </div>
         # endif

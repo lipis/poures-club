@@ -136,5 +136,33 @@ class SummaryTest(unittest.TestCase):
     self.assertEqual(found['winners'], ['u1'])
 
 
+class RecordsTest(unittest.TestCase):
+  def test_records(self):
+    nights = [
+      freezeout(1, ['u4', 'u3', 'u2', 'u1']),
+      freezeout(2, ['g1', 'u4', 'u3', 'u2', 'u1', 'u5'], buy_in=5000),
+      cash(3, {'u4': (2000, 9000), 'u1': (7000, 0)}),
+    ]
+    ratings, per_night = tour.run_elo(
+      [
+        (n.key.id(), [[p['id']] for p in reversed(n.players)], {'g1': True})
+        for n in nights
+        if n.tournament
+      ]
+    )
+    found = stats.records(nights, per_night)
+    open_ = dict((r['key'], r) for r in found['open'])
+    money = dict((r['key'], r) for r in found['money'])
+    self.assertEqual((open_['wins']['user'], open_['wins']['value']), (1, 1))  # first to 1 win
+    self.assertEqual((open_['field']['user'], open_['field']['value']), (5, 6))
+    self.assertEqual(open_['nights']['user'], 4)
+    # The best Elo ever: at least where everyone ended, and u1's 1516 after night 1.
+    self.assertEqual(open_['elo']['value'], max(max(ratings.values()), 1516))
+    self.assertEqual(money['pot']['value'], 30000)
+    self.assertEqual(money['pot']['night'].key.id(), 2)
+    self.assertEqual(money['prize']['value'], 19500)  # 65 % of 300, to 5 euros
+    self.assertEqual((money['night']['user'], money['night']['value']), (5, 14500))
+
+
 if __name__ == '__main__':
   unittest.main()

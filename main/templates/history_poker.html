@@ -115,6 +115,55 @@
         </section>
       # endif
 
+      # if records
+        <section class="story-card poker-records" id="records">
+          <h2>{{_('Ρεκόρ')}}</h2>
+          <ul class="poker-record-list">
+            # for r in records
+              # set user_db = users[r.user] if r.user else None
+              <li class="{{'poker-record-money' if r.key in ('pot', 'night', 'prize')}}">
+                <span class="poker-record-title">
+                  # if r.key == 'wins'
+                    <span class="bi bi-trophy"></span> {{_('Οι περισσότερες νίκες')}}
+                  # elif r.key == 'elo'
+                    <span class="bi bi-graph-up-arrow"></span> {{_('Το πιο ψηλό Elo')}}
+                  # elif r.key == 'field'
+                    <span class="bi bi-people"></span> {{_('Η νίκη με τους περισσότερους παίχτες')}}
+                  # elif r.key == 'nights'
+                    <span class="bi bi-calendar-check"></span> {{_('Οι περισσότερες βραδιές')}}
+                  # elif r.key == 'pot'
+                    <span class="bi bi-coin"></span> {{_('Το μεγαλύτερο pot')}}
+                  # elif r.key == 'night'
+                    <span class="bi bi-cash-stack"></span> {{_('Η καλύτερη βραδιά')}}
+                  # else
+                    <span class="bi bi-gem"></span> {{_('Το μεγαλύτερο έπαθλο')}}
+                  # endif
+                </span>
+                <b class="poker-record-value">
+                  # if r.key in ('pot', 'prize')
+                    {{r.value|poker_money}}
+                  # elif r.key == 'night'
+                    {{r.value|poker_money(sign=True)}}
+                  # elif r.key == 'field'
+                    {{_('{n} παίχτες', n=r.value)}}
+                  # else
+                    {{r.value|num}}
+                  # endif
+                </b>
+                <span class="poker-record-who">
+                  # if user_db
+                    <a href="{{url_for('player_profile', username=user_db.username)}}">{{user_db.nickname or user_db.name}}</a>
+                  # endif
+                  # if r.night
+                    {{' · ' if user_db}}<a href="{{url_for('poker_night', ref=r.night.ref)}}">{{r.night.starts_at|date_text}}</a>
+                  # endif
+                </span>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
       # if past
         <section class="story-card poker-past" id="past">
           <h2>{{_('Οι βραδιές που παίχτηκαν')}}</h2>

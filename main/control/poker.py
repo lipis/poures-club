@@ -22,6 +22,7 @@ import wtforms
 import auth
 import i18n
 from i18n import gettext as _
+import model
 import poker
 import poker_store
 import poker_tour
@@ -94,6 +95,40 @@ def money(cents, sign=False):
 
 
 app.jinja_env.filters['poker_money'] = money
+
+
+def hours(minutes):
+  """Minutes as hours to the half hour: '3', '3½'."""
+  halves = max(1, int(round(minutes / 30.0)))
+  return '%d%s' % (halves // 2, '½' if halves % 2 else '') if halves > 1 else '½'
+
+
+def length_text(estimate):
+  """poker_tour.length() in words, or ''."""
+  if not estimate:
+    return ''
+  soon, late, past = estimate
+  if past:
+    return _('πάνω από {h} ώρες', h=hours(late))
+  if hours(soon) == hours(late):
+    return _('περίπου {h} ώρες', h=hours(late))
+  return _('περίπου {a} με {b} ώρες', a=hours(soon), b=hours(late))
+
+
+FORM_FIELD = 8  # the players the set-up form counts on for its estimate
+
+
+def form_length(form, kind):
+  """The estimate for the set-up form, from what it holds now."""
+  if kind == 'cash':
+    return ''
+  try:
+    setup = setup_from(form, kind)
+    return length_text(poker_tour.length(setup, FORM_FIELD)) if setup.get('levels') else ''
+  except TypeError, KeyError, ValueError:
+    return ''
+
+
 app.jinja_env.filters['poker_euros'] = poker.euros
 
 
@@ -273,6 +308,8 @@ def poker_new():
     kinds=poker.KINDS,
     night_db=None,
     demo_db=demo_db,
+    length=form_length(form, kind),
+    field=FORM_FIELD,
   )
 
 
@@ -315,6 +352,8 @@ def poker_edit(ref):
     kinds=poker.KINDS,
     night_db=night_db,
     demo_db=None,
+    length=form_length(form, kind),
+    field=FORM_FIELD,
   )
 
 
@@ -502,6 +541,9 @@ def tour_context(night_db, context, now):
     'warning': poker_tour.WARNING,
     'tables': setup.get('tables') or 1,
     'suggested_tables': poker_tour.tables_for(len(players)),
+    'length': length_text(poker_tour.length(setup, len(players)))
+    if not clock['started'] and open_night
+    else '',
   }
 
 
@@ -523,8 +565,29 @@ def poker_night(ref):
   shows_link = night_db.status != 'closed' and (
     context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
   )
+  # The admin links a guest who made an account later (plan point 10).
+  link_guests = link_members = None
+  if user_db and user_db.admin and not night_db.demo:
+    link_guests = [p for p in night_db.players if not p['user']]
+    if link_guests:
+      taken = set(p['user'] for p in night_db.players if p['user'])
+      link_members = sorted(
+        (db for db in model.User.query(model.User.active == True) if db.key.id() not in taken),  # noqa: E712
+        key=lambda db: (db.nickname or db.name or '').lower(),
+      )
+  # The chip helper: what a stack (or a buy-in) is in chips of each value.
+  if night_db.tournament:
+    chips_help = [('Stack', night_db.setup['stack'])]
+    if night_db.kind == 'rebuy' and night_db.setup.get('addon'):
+      chips_help.append(('Add-on', night_db.setup['addon']))
+  else:
+    chips_help = [('Max buy-in %s' % money(night_db.max_buy_in * 100), night_db.max_buy_in * 100)]
+  chips_help = [(label, amount, poker_tour.chips_for(amount)) for label, amount in chips_help]
   return flask.render_template(
     'poker/night.html',
+    chips_help=chips_help if night_db.status != 'closed' else None,
+    link_guests=link_guests,
+    link_members=link_members,
     kind_name=KIND_LABELS[night_db.kind],
     html_class='poker-night-page',
     title=_('Βραδιά πόκερ'),
@@ -544,14 +607,76 @@ def poker_live(ref):
   if not poker_store.can_view(user_db, night_db):
     flask.abort(403)
   step = flask.request.args.get('step', type=int)
+  big = flask.request.args.get('view') == 'clock' and night_db.tournament
   if step is not None and step == (night_db.step or 0):
     response = flask.make_response('', 204)
   else:
     response = flask.make_response(
-      flask.render_template('poker/night_live.html', **live_context(night_db, user_db))
+      flask.render_template(
+        'poker/clock_live.html' if big else 'poker/night_live.html',
+        **live_context(night_db, user_db),
+      )
     )
   response.headers['Cache-Control'] = 'no-store'
   return response
+
+
+@app.route('/poker/<ref>/clock/')
+def poker_clock(ref):
+  """The big clock: a tournament's level, blinds and time on a screen at
+  the table, for anyone who can see the night."""
+  night_db = get_night(ref)
+  user_db = me_db()
+  if not night_db.tournament:
+    flask.abort(404)
+  if not poker_store.can_view(user_db, night_db):
+    if not user_db:
+      return flask.redirect(flask.url_for('signin', next=flask.request.path))
+    flask.abort(403)
+  context = live_context(night_db, user_db)
+  context['live_url'] = flask.url_for('poker_live', ref=night_db.ref, view='clock')
+  return flask.render_template(
+    'poker/clock.html',
+    html_class='poker-big-page',
+    title=_('Το ρολόι'),
+    kind_name=KIND_LABELS[night_db.kind],
+    **context,
+  )
+
+
+@app.route('/poker/<ref>/link/', methods=['POST'])
+@auth.login_required
+def poker_link(ref):
+  """A guest made an account later: only an admin moves their place on
+  the night to it (plan point 10). Their places, money and the Elo follow."""
+  night_db = get_night(ref)
+  user_db = auth.current_user_db()
+  if not user_db.admin or night_db.demo:
+    flask.abort(403)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  guest_id = flask.request.form.get('player', '')
+  member_db = model.User.get_by_id(flask.request.form.get('user', type=int) or 0)
+  if not member_db or not member_db.active:
+    flask.flash(_('Διάλεξε ένα μέλος.'), category='danger')
+    return flask.redirect(night_url(night_db))
+
+  def link(db):
+    if not poker.link_guest(db.players, db.actions, db.deal, guest_id, member_db.key.id()):
+      return 'no-link'
+    return None
+
+  _db, error = poker_store.change(night_db, link)
+  if error:
+    flask.flash(_('Δεν γίνεται: το μέλος είναι ήδη στη βραδιά.'), category='danger')
+  else:
+    flask.flash(
+      _(
+        'Η θέση του καλεσμένου πέρασε στο μέλος {name}.', name=member_db.nickname or member_db.name
+      ),
+      category='success',
+    )
+  return flask.redirect(night_url(night_db))
 
 
 @app.route('/poker/<ref>/qr.svg')

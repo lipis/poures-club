@@ -997,6 +997,46 @@
   .poker-money:not(:has(#poker-money-all:checked)) .poker-money-all {
     display: none;
   }
+  .poker-records h2 {
+    margin-top: 0;
+  }
+  .poker-record-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 14px;
+      border: 1px solid var(--ui-border);
+      border-radius: 14px;
+      background: var(--oc-gray-0);
+    }
+    .poker-record-money {
+      background: var(--oc-green-0);
+    }
+  }
+  .poker-record-title {
+    color: var(--ui-subtle);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .poker-record-value {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .poker-record-who {
+    font-size: 13px;
+    a {
+      color: var(--oc-gray-8);
+      font-weight: 700;
+    }
+  }
   .poker-past .bi-trophy {
     color: var(--oc-yellow-7);
   }
@@ -1006,4 +1046,198 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+/* Step 4 extras. The big clock: a dark screen with only the clock on it. */
+.poker-big-page {
+  .topbar,
+  .tabbar,
+  .footer,
+  .install-chip,
+  #notifications {
+    display: none;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0;
+    background: var(--oc-gray-9);
+  }
+}
+.poker-big {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 0;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  .poker-live {
+    display: flex;
+    flex: 1;
+  }
+}
+.poker-big-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  a {
+    color: var(--oc-gray-4);
+    font-weight: 700;
+  }
+}
+.poker-big-clock {
+  flex: 1;
+  justify-content: center;
+  gap: 1vh;
+  margin-top: 12px;
+  padding: 4vh 16px;
+  border: 8px solid var(--oc-gray-8);
+  border-radius: 32px;
+  background: var(--oc-green-9);
+  box-shadow: inset 0 0 80px color-mix(in srgb, var(--oc-gray-9) 50%, transparent);
+  text-align: center;
+  &.is-break {
+    background: var(--oc-teal-9);
+  }
+  &.is-warning {
+    border-color: var(--oc-yellow-5);
+  }
+}
+.poker-big-level {
+  color: color-mix(in srgb, var(--oc-white) 75%, transparent);
+  font-size: clamp(16px, min(3.4vw, 4vh), 34px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.poker-big-blinds {
+  font-size: clamp(48px, min(13vw, 17vh), 170px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.poker-big-time {
+  font-size: clamp(56px, min(17vw, 24vh), 230px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.poker-big-next {
+  color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+  font-size: clamp(18px, min(3.6vw, 4.5vh), 40px);
+  font-weight: 700;
+}
+.poker-big-clock .poker-warning {
+  font-size: clamp(14px, 2.4vw, 26px);
+}
+.poker-big-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 6vw;
+  margin: 2vh 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+  small {
+    color: color-mix(in srgb, var(--oc-white) 65%, transparent);
+    font-size: clamp(12px, 1.6vw, 18px);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  b {
+    font-size: clamp(22px, min(4vw, 5vh), 48px);
+    font-weight: 800;
+  }
+}
+.poker-big-note {
+  margin: 1vh 0 0;
+  color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  font-size: clamp(13px, 1.8vw, 20px);
+}
+.poker-big-link {
+  margin-top: 10px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.poker-length .bi {
+  margin-right: 2px;
+}
+
+/* The chip helper. */
+.poker-chips-help {
+  summary {
+    font-weight: 800;
+    cursor: pointer;
+  }
+  p {
+    margin: 8px 0;
+    color: var(--ui-subtle);
+    font-size: 13px;
+  }
+  input {
+    max-width: 110px;
+  }
+}
+.poker-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ui-border);
+}
+.poker-chips-label {
+  flex: 0 0 140px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.poker-pile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.poker-pile-chip {
+  padding: 3px 8px;
+  border: 2px dashed color-mix(in srgb, var(--oc-white) 55%, transparent);
+  border-radius: 9px;
+  color: var(--oc-white);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  &.chip-25 {
+    background: var(--oc-green-7);
+  }
+  &.chip-100 {
+    background: var(--oc-gray-8);
+  }
+  &.chip-500 {
+    background: var(--oc-violet-7);
+  }
+  &.chip-1000 {
+    background: var(--oc-orange-7);
+  }
+}
+
+/* An admin links a guest to the member they became. */
+.poker-link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-border);
+  select {
+    flex: 1 1 160px;
+    width: auto;
+  }
+}
+.poker-link-name {
+  flex: 0 0 110px;
+  font-weight: 800;
 }

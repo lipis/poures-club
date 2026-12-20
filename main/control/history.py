@@ -302,6 +302,10 @@ def history_poker():
       'this_year': [r for r in poker_stats.money_table(this_year) if r['user'] in users],
       'all_time': [r for r in poker_stats.money_table(played) if r['user'] in users],
     }
+  found = poker_stats.records(played, per_night)
+  records = [r for r in found['open'] if r['user'] in users]
+  if money:
+    records += [r for r in found['money'] if r['user'] is None or r['user'] in users]
   past = []
   for night_db in reversed(played[-PAST:]):
     summary = poker_stats.summary(night_db)
@@ -320,6 +324,7 @@ def history_poker():
     launched=launched,
     elo_rows=elo_rows,
     money=money,
+    records=records,
     past=past,
     users=users,
     my_id=me.key.id() if me and me.key else None,

@@ -6757,7 +6757,10 @@ class AppTest(unittest.TestCase):
         }
         for pid, name in players
       ],
-      actions=[dict(action, n=n + 1, by=None, at='') for n, action in enumerate(actions)],
+      actions=[
+        dict({'cents': 0}, **action, n=n + 1, by=action['player'], at='2026-01-10T20:00:00')
+        for n, action in enumerate(actions)
+      ],
     )
     night_db.put()
     return night_db
@@ -6833,6 +6836,79 @@ class AppTest(unittest.TestCase):
     rules = self.client.get('/rules/').get_data(as_text=True)
     self.assertIn('id="elo-poker"', rules)
     self.assertIn('+16', rules)
+
+  def test_poker_extras(self):
+    from datetime import datetime
+
+    self.poker_players()
+    # The set-up form says how long it runs (8 players, the plan's 3 to 4 hours).
+    self.login(self.alice)
+    form = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
+    self.assertIn('Με 8 παίχτες κρατάει', form)
+    # A rebuy night: the big clock, the estimate and the chip helper.
+    night_db = self.new_tournament('rebuy')
+    url = '/poker/%d/' % night_db.key.id()
+    for name in ('Nikos', 'Petros', 'Sakis'):
+      self.act(url, do='guest', name=name)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(url + 'clock/', page)
+    self.assertIn('Με 4 παίχτες κρατάει', page)
+    self.assertIn('<b>8</b> × 25', page)  # 1500 = 8 × 25, 8 × 100, 1 × 500
+    self.assertIn('<b>12</b> × 25', page)  # the add-on, 2500
+    big = self.client.get(url + 'clock/').get_data(as_text=True)
+    self.assertIn('poker-big-page', big)
+    self.assertIn('poker-big-blinds', big)
+    self.assertIn('view=clock', big)
+    live = self.client.get(url + 'live/?view=clock').get_data(as_text=True)
+    self.assertIn('poker-big-clock', live)
+    self.assertNotIn('poker-players', live)
+    cash_db = self.new_night()
+    self.assertEqual(self.client.get('/poker/%d/clock/' % cash_db.key.id()).status_code, 404)
+    self.assertIn(
+      'Max buy-in', self.client.get('/poker/%d/' % cash_db.key.id()).get_data(as_text=True)
+    )
+    # A guest who made an account later: only an admin links them.
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    closed_db = self.closed_night(
+      'freezeout',
+      [(alice, ''), (bob, ''), ('g1', 'Carol')],
+      [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in (alice, bob, 'g1')]
+      + [{'kind': 'bust', 'player': alice}, {'kind': 'bust', 'player': bob}],
+      datetime(2026, 1, 10, 20),
+    )
+    link = '/poker/%d/link/' % closed_db.key.id()
+    data = {'player': 'g1', 'user': str(self.carol.key.id())}
+    self.login(self.bob)
+    self.assertNotIn(
+      'poker-link-guest', self.client.get('/poker/%d/' % closed_db.key.id()).get_data(as_text=True)
+    )
+    self.assertEqual(self.client.post(link, data=data).status_code, 403)
+    self.login(self.admin)
+    self.assertIn(
+      'poker-link-guest', self.client.get('/poker/%d/' % closed_db.key.id()).get_data(as_text=True)
+    )
+    self.assertEqual(
+      self.client.post(link, data={'player': 'g1', 'user': str(self.bob.key.id())}).status_code, 302
+    )
+    self.assertEqual(
+      closed_db.key.get(use_cache=False).players[2]['id'], 'g1'
+    )  # bob is there already
+    self.assertEqual(self.client.post(link, data=data).status_code, 302)
+    linked = closed_db.key.get(use_cache=False)
+    carol = 'u%d' % self.carol.key.id()
+    self.assertEqual(linked.players[2]['id'], carol)
+    self.assertEqual(linked.actions[-1]['player'], bob)
+    # Carol won it: she leads the Elo now, and the records say so.
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    elo = page[page.index('id="elo"') : page.index('</section>', page.index('id="elo"'))]
+    self.assertLess(elo.index('href="/carol/"'), elo.index('href="/alice/"'))
+    self.assertIn('id="records"', page)
+    self.assertIn('Το μεγαλύτερο pot', page)  # an admin sees the money records
+    with self.client.session_transaction() as session:
+      session.clear()
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('id="records"', page)
+    self.assertNotIn('Το μεγαλύτερο pot', page)  # no money for everyone else
 
 
 def slam_store_ids(slam_db):
