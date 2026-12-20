@@ -2275,14 +2275,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(push.public_key(), key)
     self.assertNotIn('push_private_key', self.model.Config.FIELDS)
 
-  def test_push_switch_on_the_profile_is_for_players(self):
+  def test_push_switch_on_the_profile_is_for_everyone(self):
     self.login(self.alice)
     self.assertIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
     dave = self.make_user('dave')
     dave.clubs = ['chess']
     dave.put()
     self.login(dave)
-    self.assertNotIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
+    self.assertIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
 
   def test_push_on_sends_a_first_one_and_off_deletes_the_device(self):
     sent = self.mock_webpush()
