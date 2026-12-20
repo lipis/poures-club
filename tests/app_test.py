@@ -861,6 +861,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#founders"', page)
     self.assertLess(page.index('href="/old/"'), page.index('class="wn-review"'))  # old site comes first
     self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
+    cards = page[page.index('<div class="wn-list">'):]
+    self.assertLess(cards.index('href="/slams/"'), cards.index('href="/race/"'))  # the newest come first:
+    self.assertLess(cards.index('href="/race/"'), cards.index('href="/profile/"'))  # the Slams and their Race
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
     original = whats_new.show_whats_new
@@ -874,6 +877,9 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('A page for every match', page)
+    self.assertIn('Slams, photos, match pages', page)  # the description names them too
+    self.assertIn('Sign up, watch the draw live', page)
+    self.assertIn('Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.', page)
 
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')

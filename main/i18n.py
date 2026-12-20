@@ -727,7 +727,9 @@ EN = {
   'Άλλες χρονιές': 'Other years',
   # What's new
   'Τι νέο': "What's new",
-  'Τι καινούριο έχει το {brand}: φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head, γήπεδα και άλλα.': "What's new in {brand}: photos, match pages, share cards, head-to-head, courts and more.",
+  'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head, γήπεδα και άλλα.': "What's new in {brand}: Slams, photos, match pages, share cards, head-to-head, courts and more.",
+  'Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του.': 'Our proper tournaments. Sign up, watch the draw live and arrange your matches whenever you can: no deadlines, and the bracket moves on by itself.',
+  'Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει πόντους, και κάθε Slam μπόνους. Το Elo δεν επηρεάζεται.': 'The road to the Poures Finals. Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
   'Δεκέμβριος 2026': 'December 2026',
   'Πολλά καινούρια πράγματα για να δοκιμάσεις στο {brand}. Αυτά είναι τα αγαπημένα μας.': 'Lots of new things to try in {brand}. These are our favourites.',
   'Η χρονιά σου στο τένις': 'Your year in tennis',
