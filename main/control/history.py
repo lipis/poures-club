@@ -5,6 +5,7 @@ from datetime import date
 import flask
 from google.appengine.api import memcache
 
+import auth
 import chess_club
 import clubs as club_keys
 import config
@@ -13,6 +14,7 @@ import i18n
 import history as club_history
 import match_cache
 import model
+import poker_club
 import races
 
 from main import app
@@ -24,7 +26,8 @@ from main import app
 # rest by kind (ball games, endurance, mind games) with no headings;
 # open_clubs() moves the main activity (Admin > Config) to the front.
 # "Everything" stays last.
-# Icons are main/static/img/clubs/<icon>.svg.
+# Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
+# page, for the Poker club only: open_clubs() takes the link off for the rest.
 CLUBS = [
   (u'tennis', u'Τένις', u'Από το 2021, με βαθμολογία Elo', u'#tennis'),
   (u'chess', u'Σκάκι', u'Στο chess.com από το 2012', '/history/chess/'),
@@ -34,7 +37,7 @@ CLUBS = [
   (u'marathon', u'Μαραθώνιος', u'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/history/marathon/'),
   (u'cycling', u'Ποδήλατο', u'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/history/cycling/'),
   (u'warcraft', u'Warcraft III', u'Εκεί που ξεκίνησαν όλα, το {year}', '/history/warcraft3/'),
-  (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', None),
+  (u'poker', u'Πόκερ', u'Home games, online και σε όλο τον κόσμο', '/history/poker/'),
   (u'agents', u'Agents', u'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
   (u'everything', u'Τα πάντα', u'Ό,τι παίζεται, από το {year}', None),
 ]
@@ -66,7 +69,7 @@ def history():
     launched=launched.date() if launched else None,
     founded=config.CONFIG_DB.founded_year,
     founders=founder_members(),
-    clubs=open_clubs(),
+    clubs=open_clubs(viewer()),
     owners=club_owners(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
@@ -83,14 +86,23 @@ def agents_members():
   return [db for db in model.User.query(model.User.clubs == club_keys.AGENTS) if db.active]
 
 
-def open_clubs():
-  """CLUBS for the History grid, the main activity first and "Everything"
-  last; Agents stays faded with no link until someone joins (Lipis asked)."""
+def viewer():
+  """Whoever is looking: the signed-in member, or None."""
+  return auth.current_user_db() if auth.is_logged_in() else None
+
+
+def open_clubs(user_db=None):
+  """CLUBS for the History grid as user_db sees it, the main activity first
+  and "Everything" last. Agents stays faded with no link until someone joins
+  (Lipis asked), and Poker until its coming soon page is for them to see."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
   cards = club_keys.ordered(CLUBS, key=lambda card: key_of.get(card[0]))
-  if agents_members():
-    return cards
-  return [(icon, name, detail, None if icon == u'agents' else url) for icon, name, detail, url in cards]
+  closed = set()
+  if not agents_members():
+    closed.add(u'agents')
+  if not poker_club.can_see(user_db):
+    closed.add(u'poker')
+  return [(icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards]
 
 
 def club_owners():
@@ -217,6 +229,45 @@ def history_agents():
     og_image_alt=i18n.gettext(u'Το club των Agents στους Poures, σε στυλ Matrix.'),
     members=member_dbs,
     owner=club_owners().get(u'agents'),
+  )
+
+
+###############################################################################
+# Poker: the coming soon page, for the Poker club only (poker_club.py)
+###############################################################################
+def poker_members():
+  return [db for db in model.User.query(model.User.clubs == club_keys.POKER) if db.active]
+
+
+def poker_peek():
+  """Whether whoever is looking may open the Poker coming soon page: the
+  pages that link to it (club tags, What's new) ask before they do."""
+  return poker_club.can_see(viewer())
+
+
+app.jinja_env.globals['poker_peek'] = poker_peek
+
+
+@app.route('/history/poker/')
+@auth.login_required
+def history_poker():
+  """Poker nights are coming: a sneak peek and who is in the club. Anyone
+  else who finds the link lands on the clubs of the History page."""
+  me = auth.current_user_db()
+  if not poker_club.can_see(me):
+    return flask.redirect(flask.url_for('history') + '#clubs')
+  owner = club_owners().get(u'poker')
+  return flask.render_template(
+    'history_poker.html',
+    html_class='history-page',
+    title=u'Πόκερ',
+    share_title=i18n.gettext(u'Πόκερ: έρχεται σύντομα | {brand}', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(u'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=config.CONFIG_DB.brand_name),
+    peek=poker_club.PEEK,
+    suit=poker_club.SUIT,
+    members=poker_club.seats(poker_members(), owner),
+    owner=owner,
+    joined=club_keys.POKER in me.club_tags_keys(),
   )
 
 
