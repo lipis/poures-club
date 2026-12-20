@@ -103,3 +103,46 @@ def summary(night_db):
     'pot': sum(put for put, _took in money.values()),
     'winners': winners(night_db),
   }
+
+
+def records(nights, per_night):
+  """The poker records: {'open': [...], 'money': [...]}, each one {'key',
+  'user', 'value', 'night'}; ties go to who got there first. 'open' is for
+  everyone (wins, nights, the best Elo ever, the biggest field won), 'money'
+  for the Poker members (the biggest pot, night and prize)."""
+  best = {}
+
+  def beat(key, value, user=None, night=None):
+    if value and (key not in best or value > best[key]['value']):
+      best[key] = {'key': key, 'user': user, 'value': value, 'night': night}
+
+  nights_played = {}
+  wins = {}
+  elo = {}
+  for night_db in nights:
+    money = money_of(night_db)
+    beat('pot', sum(put for put, _took in money.values()), night=night_db)
+    won = winners(night_db)
+    changes = per_night.get(night_db.key.id(), {}) if night_db.tournament else {}
+    field = len(money)
+    for player in night_db.players or []:
+      pid, user = player['id'], player['user']
+      if not user or pid not in money:
+        continue
+      put, took = money[pid]
+      nights_played[user] = nights_played.get(user, 0) + 1
+      beat('nights', nights_played[user], user)
+      beat('night', took - put, user, night_db)
+      if night_db.tournament:
+        beat('prize', took, user, night_db)
+        if pid in won:
+          wins[user] = wins.get(user, 0) + 1
+          beat('wins', wins[user], user)
+          beat('field', field, user, night_db)
+      if pid in changes:
+        elo[user] = elo.get(user, poker_tour.START) + changes[pid]
+        beat('elo', elo[user], user, night_db)
+  return {
+    'open': [best[key] for key in ('wins', 'elo', 'field', 'nights') if key in best],
+    'money': [best[key] for key in ('pot', 'night', 'prize') if key in best],
+  }

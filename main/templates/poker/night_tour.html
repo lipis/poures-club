@@ -64,6 +64,9 @@
     <span class="poker-pot-label">{{_('Δεν ξεκίνησε')}} · Level 1</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-pot-meta">{{setup.minutes}}′ · {{_('ξεκινάει όταν το πει ο οικοδεσπότης')}}</span>
+    # if length
+      <span class="poker-pot-meta poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=players|length, length=length)}}</span>
+    # endif
   # elif clock.break
     <span class="poker-pot-label">{{_('Διάλειμμα')}}</span>
     <span class="poker-blinds">Add-on</span>

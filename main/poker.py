@@ -127,6 +127,27 @@ def remove(players, player_id):
   return [player for player in players if player['id'] != player_id]
 
 
+def link_guest(players, actions, deal, guest_id, user_id):
+  """A guest who later made an account: their place on the night becomes
+  the member's (only the admin does it, plan point 10). Returns the new
+  player id, or None when it can't be done (not a guest, or the member is
+  already on this night)."""
+  guest = find(players, guest_id)
+  new_id = member_id(user_id)
+  if not guest or guest['user'] or find(players, new_id):
+    return None
+  guest['id'] = new_id
+  guest['user'] = user_id
+  guest['name'] = ''
+  for action in actions or []:
+    for field in ('player', 'by'):
+      if action.get(field) == guest_id:
+        action[field] = new_id
+  if deal and guest_id in deal:
+    deal[new_id] = deal.pop(guest_id)
+  return new_id
+
+
 ###############################################################################
 # Seats: a suggestion, nothing more
 ###############################################################################

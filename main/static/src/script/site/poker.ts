@@ -75,7 +75,9 @@ export const initPoker = (): void => {
     if (busy || document.hidden || typing()) return;
     busy = true;
     try {
-      const response = await fetch(`${root.dataset.live}?step=${step}`, {
+      const url = root.dataset.live || '';
+      const join = url.includes('?') ? '&' : '?';
+      const response = await fetch(`${url}${join}step=${step}`, {
         headers: {'X-Poker': '1'},
         credentials: 'same-origin',
       });
@@ -140,4 +142,89 @@ export const initPoker = (): void => {
       }
     });
   }
+
+  initChips(root);
+  if (root.hasAttribute('data-poker-big')) initBig(root);
+};
+
+// The chip helper: an amount (chips, or euros on a cash night) into chips
+// of each value. Same split as poker_tour.chips_for().
+const CHIPS = [25, 100, 500, 1000];
+
+export const chipsFor = (amount: number): Array<[number, number]> => {
+  const total = Math.max(0, Math.floor(amount / 25) * 25);
+  if (!total) return [];
+  const count = new Map(CHIPS.map((chip) => [chip, 0]));
+  let small = Math.min(12, Math.max(4, Math.round((total * 0.1) / 25)));
+  small = Math.min(small, Math.floor(total / 25));
+  let rest = total - 25 * small;
+  let hundreds = Math.min(
+    Math.floor(rest / 100),
+    20,
+    Math.round((total * 0.3) / 100),
+  );
+  rest -= 100 * hundreds;
+  let thousands = 0;
+  if (total >= 5000) {
+    thousands = Math.floor(Math.floor(rest * 0.4) / 1000);
+    rest -= 1000 * thousands;
+  }
+  const fives = Math.floor(rest / 500);
+  rest -= 500 * fives;
+  hundreds += Math.floor(rest / 100);
+  rest -= 100 * Math.floor(rest / 100);
+  small += Math.floor(rest / 25);
+  count.set(25, small);
+  count.set(100, hundreds);
+  count.set(500, fives);
+  count.set(1000, thousands);
+  return CHIPS.filter((chip) => count.get(chip)).map((chip) => [
+    chip,
+    count.get(chip) || 0,
+  ]);
+};
+
+const initChips = (root: HTMLElement): void => {
+  const help = root.querySelector<HTMLElement>('[data-chips-help]');
+  const input = help?.querySelector<HTMLInputElement>('[data-chips-amount]');
+  const out = help?.querySelector<HTMLElement>('[data-chips-out]');
+  if (!help || !input || !out) return;
+  const scale = Number(help.dataset.scale || 1);
+  input.addEventListener('input', () => {
+    const amount = Number(input.value.replace(',', '.')) * scale;
+    out.replaceChildren(
+      ...chipsFor(Number.isFinite(amount) ? amount : 0).map(([chip, n]) => {
+        const span = document.createElement('span');
+        span.className = `poker-pile-chip chip-${chip}`;
+        const b = document.createElement('b');
+        b.textContent = String(n);
+        span.append(b, ` × ${chip}`);
+        return span;
+      }),
+    );
+  });
+};
+
+// The big clock: full screen on a tap, and the screen stays on.
+const initBig = (root: HTMLElement): void => {
+  const button = root.querySelector<HTMLElement>('[data-poker-fullscreen]');
+  button?.addEventListener('click', () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void root.requestFullscreen?.();
+  });
+  const keepAwake = async (): Promise<void> => {
+    try {
+      await navigator.wakeLock?.request('screen');
+    } catch {
+      // Not allowed now (battery saver, hidden tab): the screen may sleep.
+    }
+  };
+  void keepAwake();
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!document.hidden) void keepAwake();
+    },
+    {signal: pageSignal()},
+  );
 };

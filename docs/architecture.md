@@ -256,6 +256,21 @@ Step 3, the Poker page (`/history/poker/`):
 - Until the first real night closes the page stays the coming soon page.
   The poker Elo rules are on `/rules/#elo-poker`.
 
+Step 4, the extras:
+
+- The big clock, `/poker/<ref>/clock/`: a dark full screen page for a
+  screen at the table, asking `live/?view=clock` (`poker/clock_live.html`)
+  like the night's page; it asks the browser to keep the screen on.
+- `poker_tour.length()` estimates how long a tournament runs (the set-up
+  form, counting on 8 players, and the page before the start);
+  `poker_tour.chips_for()` turns a stack or a buy-in into chips of each
+  value (the same split is in `site/poker.ts` for a typed amount).
+- `poker_stats.records()`: the poker records on the Poker page (wins, best
+  Elo ever, biggest field won, nights; the money ones for members only).
+- An admin links a guest who made an account later (`/poker/<ref>/link/`,
+  `poker.link_guest()`): the guest's place, actions and deal become the
+  member's, so the tables and the Elo follow.
+
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the
