@@ -117,22 +117,36 @@ def nick(user_db):
   return (user_db.nickname or user_db.name) if user_db else u'?'
 
 
+def listed(names):
+  """'a, b και c', in the current language."""
+  if len(names) < 2:
+    return u''.join(names)
+  return i18n.gettext(u'{names} και {last}', names=u', '.join(names[:-1]), last=names[-1])
+
+
 def saved_text(found):
   """What to tell whoever just logged a match that counts for a Slam, in
   the current language. found is what slam_store.match_saved() returned."""
   _ = i18n.gettext
   slam_db, key, spot = found
-  total = slams.round_count(slam_db.draw['size'])
-  round_index = int(key.split('-')[0])
-  text = _(u'Μετράει για το {name}: {round}.', name=slam_db.name, round=_(slams.round_name(round_index, total)))
+  # The plan is enough to name the round: no need to work the bracket out.
+  plan = slams.plan_of(slam_db.draw)
+  round_index, spec = next((index, spec) for index, specs in enumerate(plan) for spec in specs if spec['key'] == key)
+  label, blanks = slams.round_label(plan, round_index)
+  text = _(u'Μετράει για το {name}: {round}.', name=slam_db.name, round=_(label, **blanks))
   state, winner = spot[2], spot[3]
   if state == slams.SUSPENDED:
     return text + u' ' + _(u'Έμεινε στη μέση: το επόμενο ματς σας τον συνεχίζει.')
-  if state == slams.DONE and winner is not None:
-    winner_db = slam_store.people([winner]).get(winner)
-    if round_index == total - 1:
-      return text + u' ' + _(u'{player} πήρε το Slam!', player=nick(winner_db))
-    return text + u' ' + _(u'{player} προκρίνεται.', player=nick(winner_db))
+  if state == slams.DONE and winner is not None and spec['part'] != 'group':
+    loser = spot[1] if spot[0] == winner else spot[0]
+    names = slam_store.people([winner, loser])
+    if spec['part'] == 'final':
+      return text + u' ' + _(u'{player} πήρε το Slam!', player=nick(names.get(winner)))
+    text += u' ' + _(u'{player} προκρίνεται.', player=nick(names.get(winner)))
+    if spec['part'] == 'main' and slams.format_of(slam_db.draw) == slams.DOUBLE:
+      # Not out yet: the first defeat only sends you to the second bracket.
+      text += u' ' + _(u'{player} συνεχίζει στη δεύτερη ευκαιρία.', player=nick(names.get(loser)))
+    return text
   return text
 
 
@@ -191,15 +205,23 @@ def build(slam_db, kind, user_db, data):
   if not slam_db.draw_done:
     return None
   rounds = slam_store.bracket(slam_db)
-  total = len(rounds)
 
   def round_text(slot):
-    return _(slams.round_name(slot['round'], total))
+    label, blanks = slams.round_label(rounds, slot['round'])
+    return _(label, **blanks)
 
   if kind == 'drawn':
     slot = slams.first_stop(rounds, me)
     if not slot:
       return None
+    if slot['part'] == 'group':
+      # Everyone in the group is an opponent: name them all, in table order.
+      others = [row['player'] for row in slams.group_table(slams.group_slots(rounds, me), slam_db.dropped, slam_db.entrants)
+                if row['player'] != me]
+      names = slam_store.people(others)
+      return (_(u'{name}: βγήκαν οι όμιλοι', name=name),
+              _(u'{group}: παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
+                group=round_text(slot), names=listed([nick(names.get(other)) for other in others])), url)
     other = slot['b'] if slot['a'] == me else slot['a']
     names = slam_store.people([other] if other is not None else [])
     if other is not None:
@@ -227,8 +249,11 @@ def build(slam_db, kind, user_db, data):
     if not entry:
       return None
     emoji, reason = slam_store.reason(entry.get('reason'))
-    return (_(u'{name}: {opponent} αποσύρθηκε', name=name, opponent=nick(slam_store.people([out]).get(out))),
-            _(u'{emoji} {reason}. Περνάς χωρίς αγώνα.', emoji=emoji, reason=_(reason)), url)
+    title = _(u'{name}: {opponent} αποσύρθηκε', name=name, opponent=nick(slam_store.people([out]).get(out)))
+    slot = next((s for s in slams.all_slots(rounds) if s['key'] == data.get('slot')), None)
+    if slot and slot['part'] == 'group':
+      return title, _(u'{emoji} {reason}. Το ματς σας στον όμιλο μετράει για νίκη σου.', emoji=emoji, reason=_(reason)), url
+    return title, _(u'{emoji} {reason}. Περνάς χωρίς αγώνα.', emoji=emoji, reason=_(reason)), url
 
   if kind == 'champion':
     champion_id = slam_db.champion_key.id() if slam_db.champion_key else None

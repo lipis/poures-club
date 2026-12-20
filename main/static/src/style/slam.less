@@ -368,6 +368,23 @@ a.slam-kicker:focus {
   }
 }
 
+// What the format will be, with the players who are in so far.
+.slam-format-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: fade(@slam-color, 7%);
+  color: @slam-dark;
+  font-size: 13px;
+  line-height: 1.45;
+  .bi {
+    margin-top: 2px;
+  }
+}
+
 .slam-people {
   margin: 0;
   padding: 0;
@@ -875,6 +892,22 @@ a.slam-kicker:focus {
   }
 }
 
+// A Slam with groups: a card per group, its name on top.
+.stage-groups {
+  grid-template-columns: repeat(auto-fit, minmax(~'min(240px, 100%)', 1fr));
+}
+
+.stage-group-name {
+  padding: 6px 10px;
+  border-bottom: 1px solid @ui-border;
+  background: @oc-gray-0;
+  color: @ui-muted;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .stage-no {
   flex: none;
   width: 22px;
@@ -960,6 +993,33 @@ a.slam-kicker:focus {
 
 .slam-mine-wait h2 {
   margin-top: 4px;
+}
+
+// A group gives several matches to play at once: a row each.
+.slam-mine-many {
+  h2 {
+    font-size: 17px;
+  }
+  .slam-mine-row + .slam-mine-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid fade(@slam-color, 16%);
+  }
+  .slam-mine-who img {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+  }
+  .slam-mine-actions .btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}
+
+.slam-mine-note {
+  margin: 12px 0 0;
+  color: @ui-muted;
+  font-size: 13px;
 }
 
 .slam-mine-row {
@@ -1066,10 +1126,38 @@ a.slam-kicker:focus {
   }
 }
 
-.bracket-1 .bracket-round,
-.bracket-2 .bracket-round {
+.bracket-1 .bracket-round {
   @media (max-width: @screen-xs-max) {
     flex: 1 0 46%;
+  }
+}
+
+// Two rounds fit side by side on a phone, in tighter boxes. On the smallest
+// phones the names would be cut to a letter, so there they scroll sideways
+// like any bigger bracket.
+.bracket-2 .bracket-round {
+  @media (min-width: 360px) and (max-width: @screen-xs-max) {
+    flex: 1 0 46%;
+    .bm-side {
+      gap: 6px;
+      padding: 5px 7px 5px 5px;
+    }
+    .bm-player {
+      gap: 6px;
+      img,
+      .bm-blank {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+      }
+    }
+  }
+}
+
+// A final on its own (after one group) doesn't stretch across the card.
+.bracket-1 .bracket-round {
+  @media (min-width: @screen-sm-min) {
+    max-width: 320px;
   }
 }
 
@@ -1092,9 +1180,14 @@ a.slam-kicker:focus {
   }
 }
 
-.bracket-1 + .bracket-swipe,
-.bracket-2 + .bracket-swipe {
+.bracket-1 + .bracket-swipe {
   display: none;
+}
+
+.bracket-2 + .bracket-swipe {
+  @media (min-width: 360px) {
+    display: none;
+  }
 }
 
 // One match of the bracket.
@@ -1309,8 +1402,308 @@ a.slam-kicker:focus {
   }
 }
 
+// The parts of a Slam that is more than one bracket: the groups and the
+// knockout after them, or the two brackets of a double elimination.
+.slam-part-title {
+  margin: 20px 0 8px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.slam-part-note {
+  margin: -4px 0 10px;
+  color: @ui-muted;
+  font-size: 13px;
+}
+
+// Groups: a card each with the standings and every match of the group.
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(~'min(320px, 100%)', 1fr));
+  gap: 14px;
+}
+
+.group-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid @ui-border;
+  border-radius: 16px;
+  background: @oc-gray-0;
+  @media (max-width: @screen-xs-max) {
+    padding: 10px;
+  }
+}
+
+.group-name {
+  margin: 0 0 8px;
+  color: @ui-muted;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gt {
+  width: 100%;
+  margin-bottom: 10px;
+  border: 1px solid @ui-border;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: @ui-card;
+  font-variant-numeric: tabular-nums;
+  th,
+  td {
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  th {
+    border-bottom: 1px solid @ui-border;
+    color: @ui-subtle;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  td {
+    border-top: 1px solid @ui-border;
+    font-size: 13px;
+  }
+  tbody tr:first-child td {
+    border-top: 0;
+  }
+  tbody tr:last-child td {
+    &:first-child {
+      border-bottom-left-radius: 11px;
+    }
+    &:last-child {
+      border-bottom-right-radius: 11px;
+    }
+  }
+  // The name takes what the numbers leave, and is cut when it's too long.
+  .gt-who {
+    width: 100%;
+    max-width: 0;
+    padding-left: 4px;
+    text-align: left;
+  }
+  // The smallest phones: tighter, and without the matches played (it is the
+  // wins and the losses added up), so the names still fit.
+  @media (max-width: 359px) {
+    th,
+    td {
+      padding: 6px 5px;
+    }
+    .gt-played {
+      display: none;
+    }
+    .gt-pos {
+      width: 22px;
+    }
+  }
+}
+
+.gt-pos {
+  width: 30px;
+  color: @ui-subtle;
+  font-weight: 700;
+}
+
+.gt-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gt-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: @ui-text;
+  font-weight: 700;
+  text-decoration: none;
+  img {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    object-fit: cover;
+    background: @oc-gray-2;
+  }
+}
+
+a.gt-player:hover,
+a.gt-player:focus {
+  color: @ui-accent;
+  text-decoration: none;
+}
+
+.gt-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gt-record {
+  font-weight: 800;
+}
+
+// Whoever is in a place that goes through: a green edge.
+.gt-through td:first-child {
+  box-shadow: inset 3px 0 0 @ui-win;
+  color: @ui-win;
+}
+
+.gt-gone {
+  .gt-name {
+    color: @ui-muted;
+    text-decoration: line-through;
+  }
+  img {
+    opacity: 0.6;
+  }
+}
+
+.gt-me td {
+  background: fade(@slam-color, 7%);
+}
+
+.gt-mark {
+  flex: none;
+  font-size: 13px;
+}
+
+.gt-mark-through {
+  color: @ui-win;
+}
+
+.group-matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(~'min(170px, 100%)', 1fr));
+  align-items: start;
+  gap: 8px;
+  // On a phone a group's matches are a list of score lines: the two players
+  // side by side, their sets in the middle. (The seeds are in the table.)
+  @media (max-width: @screen-xs-max) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    .bm {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .bm-side {
+      min-height: 36px;
+      padding: 4px 8px 4px 6px;
+      & + .bm-side {
+        flex-direction: row-reverse;
+        padding: 4px 6px 4px 8px;
+        border-top: 0;
+        border-left: 1px solid @ui-border;
+        .bm-player {
+          flex-direction: row-reverse;
+          text-align: right;
+        }
+      }
+    }
+    .bm-player {
+      gap: 6px;
+      font-size: 13px;
+      img,
+      .bm-blank {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+      }
+    }
+    .slam-seed {
+      display: none;
+    }
+    .bm-foot,
+    .bm-tools {
+      grid-column: ~'1 / -1';
+    }
+  }
+}
+
+.group-legend {
+  margin: 8px 0 0;
+  color: @ui-subtle;
+  font-size: 12px;
+}
+
+.group-key {
+  display: inline-block;
+  width: 4px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: @ui-win;
+  vertical-align: -1px;
+}
+
+// The replay. First the draw again on the stage; then only the caption
+// stays, stuck under the top bar while the boxes below fill in match by
+// match and the page follows the one that was just played.
 .slam-replay {
   margin-bottom: 4px;
+  scroll-margin-top: @topbar-height + 12px;
+}
+
+.replay-story {
+  position: sticky;
+  top: calc(@topbar-height + env(safe-area-inset-top) + 6px);
+  z-index: 5;
+  margin: 0 -6px 10px;
+  padding: 6px 6px 2px;
+  border-radius: 14px;
+  background: @ui-card;
+  box-shadow: 0 10px 18px -14px fade(@oc-black, 45%);
+  .stage-pot,
+  .stage-lines {
+    display: none;
+  }
+  .stage-spot {
+    margin-bottom: 6px;
+  }
+  // A score or a drop-out with two long names: two lines before it is cut.
+  .spot b {
+    font-size: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    @media (min-width: @screen-sm-min) {
+      font-size: 24px;
+    }
+  }
+}
+
+// The match that was just played, in the replay.
+.bm-lit {
+  border-color: @oc-yellow-6;
+  box-shadow: 0 0 0 3px fade(@oc-yellow-5, 40%);
+  animation: bm-lit 1.2s ease-out;
+}
+
+@keyframes bm-lit {
+  0% {
+    background: @oc-yellow-2;
+    transform: scale(0.95);
+  }
+  25% {
+    transform: scale(1.03);
+  }
+  45% {
+    transform: none;
+  }
+  100% {
+    background: @ui-card;
+  }
 }
 
 // Settling up --------------------------------------------------------------------
@@ -1566,6 +1959,14 @@ a.slam-kicker:focus {
 // The form ------------------------------------------------------------------------
 .slam-form-note {
   color: @ui-muted;
+}
+
+.slam-form-formats {
+  margin-top: 8px;
+  padding-left: 18px;
+  li + li {
+    margin-top: 3px;
+  }
 }
 
 // The labels of the option rows are spans: same weight as the field labels.

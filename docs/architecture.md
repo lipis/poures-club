@@ -78,14 +78,23 @@ every request made pages slow.
 
 ## Slams
 
-A Slam is the club's real tournament: sign-ups, a live draw, a knockout
-bracket played over weeks with no deadlines, and settling up at the end.
-One Slam at a time; the same-day "tournament" card on the homepage is a
-different, older thing.
+A Slam is the club's real tournament: sign-ups, a live draw, matches
+played over weeks with no deadlines, and settling up at the end. One Slam
+at a time; the same-day "tournament" card on the homepage is a different,
+older thing.
 
 - `slams.py` holds the rules with no App Engine imports (tested in
-  `tests/slams_test.py`): default places, seeding and the draw, the bracket
+  `tests/slams_test.py`): default places, seeding and the draw, the rounds
   built from results, what changed (for notifications), who pays whom.
+- Three formats: a knockout, a double elimination (a second bracket for
+  whoever lost once, then one final) and groups followed by a knockout.
+  `Slam.format` is the choice (`auto`: the site picks by how many are in);
+  it is settled when the draw starts and kept in `draw['format']`. Each
+  format is a plan (`slams.plan_of`): places that say where their two
+  players come from (a line of the draw, the winner or the loser of an
+  earlier place, a position in a group's table). `slams.play` fills a plan
+  in, so pages, links and notifications never ask which format it is; a
+  new format is a new plan.
 - `slam_store.py` is the datastore side (`model.Slam`), `slam_notify.py` the
   notifications (phone first, then email, like challenges), and
   `control/slam.py` the pages: `/slams/`, `/slam/<id>/`, `/slam/new/`.
@@ -101,6 +110,10 @@ different, older thing.
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred
   tasks (`slam_store.tick`) move the draw along when nobody presses.
+- The replay plays the draw again and carries on through the Slam:
+  `/slam/<id>/story/` gives the boxes and group tables as they stood after
+  the draw and after every match and drop-out (`slams.timeline`), and the
+  page swaps them in one frame at a time.
 - A demo Slam (admins only, one at a time) lives at a secret address, tells
   nobody, and keeps pretend results inside itself (`Slam.results`): it reads
   the real players and ranking and writes nothing else.

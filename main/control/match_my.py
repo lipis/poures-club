@@ -242,15 +242,18 @@ def slam_box(match_id):
   found = slam_store.safely(slam_store.for_match_form, match_id)
   if not found:
     return None
-  slam_db, pairs, total, linked = found
+  slam_db, pairs, rounds, linked = found
+
+  def round_text(round_index):
+    label, blanks = slams.round_label(rounds, round_index)
+    return _(label, **blanks)
 
   def urlsafe(user_id):
     return ndb.Key(model.User, user_id).urlsafe().decode()
   return dict(
     name=slam_db.name,
     since=slam_store.first_day(slam_db).isoformat(),
-    pairs=[dict(keys=[urlsafe(a), urlsafe(b)], round=_(slams.round_name(round_index, total)))
-           for a, b, round_index in pairs],
+    pairs=[dict(keys=[urlsafe(a), urlsafe(b)], round=round_text(round_index)) for a, b, round_index in pairs],
     # A new match counts unless they say it's a friendly; an old one counts
     # only if it does already.
     checked=linked or not match_id,

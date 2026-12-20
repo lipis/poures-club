@@ -1,14 +1,15 @@
 # coding: utf-8
-"""Slam pages: one Slam with its sign-ups, live draw, bracket and settling
-up (/slam/<id>/), the list of Slams (/slams/), and what the admins and the
-Tennis captain do to run one. The rules are in slams.py, the datastore side
-in slam_store.py, the notifications in slam_notify.py.
+"""Slam pages: one Slam with its sign-ups, live draw, bracket (or groups)
+and settling up (/slam/<id>/), the list of Slams (/slams/), and what the
+admins and the Tennis captain do to run one. The rules are in slams.py, the
+datastore side in slam_store.py, the notifications in slam_notify.py.
 
 A demo Slam (admins only) lives at /slam/demo-<token>/: nothing on the site
 links to it and it tells nobody anything."""
 
 from datetime import datetime
 from datetime import timedelta
+import re
 
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
@@ -55,6 +56,43 @@ def nick(user_db):
   return (user_db.nickname or user_db.name) if user_db else u'?'
 
 
+def round_text(rounds, round_index, heading=False):
+  """The name of a round in the current language."""
+  label, blanks = slams.round_label(rounds, round_index, heading)
+  return _(label, **blanks)
+
+
+def group_names(draw):
+  """The names of a draw's groups in the current language ([] if none)."""
+  sizes = (draw or {}).get('groups') or []
+  if len(sizes) == 1:
+    return [_(u'Όμιλος')]
+  return [_(slams.GROUP_NAMES[index]) for index in range(len(sizes))]
+
+
+def format_plan(choice, count):
+  """What the page says about the format before the draw, for `count`
+  players in so far: dict(name, note). The name is None while the site is
+  to choose and too few are in to tell."""
+  if count < slams.MIN_PLAYERS:
+    name = _(slams.FORMAT_NAMES[choice]) if choice in slams.FORMAT_NAMES else None
+    return dict(name=name, note=None)
+  fmt = slams.resolve_format(choice, count)
+  if fmt == slams.GROUPS and len(slams.group_sizes(count)) == 1:
+    note = _(u'Με {n} παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', n=count)
+  elif fmt == slams.GROUPS:
+    note = _(u'Με {n} παίχτες: δύο όμιλοι, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα ημιτελικά.', n=count)
+  elif fmt == slams.DOUBLE:
+    note = _(u'Με {n} παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
+  else:
+    note = _(u'Με {n} παίχτες: νοκ άουτ, όπου όποιος χάνει βγαίνει.', n=count)
+  if choice not in slams.FORMAT_NAMES:
+    note += u' ' + _(u'Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.')
+  elif choice != fmt:
+    note += u' ' + _(u'Ο διπλός αποκλεισμός θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
+  return dict(name=_(slams.FORMAT_NAMES[fmt]), note=note)
+
+
 def player_json(user_dbs, seeds=()):
   """What the draw show needs of each player."""
   seeds = list(seeds)
@@ -88,8 +126,8 @@ def slam_label(match_db):
   found = flask.g.slam_labels.get(match_db.key.id()) if match_db.key else None
   if not found:
     return None
-  slam_db, round_index, total = found
-  return dict(name=slam_db.name, url=slam_url(slam_db), round=slams.round_name(round_index, total))
+  slam_db, label, blanks = found
+  return dict(name=slam_db.name, url=slam_url(slam_db), round=_(label, **blanks))
 
 
 def slam_titles(user_db):
@@ -182,6 +220,11 @@ class SlamForm(flask_wtf.FlaskForm):
     u'Ποιος παίρνει τα λεφτά',
     choices=[('winner', u'Ο νικητής τα παίρνει όλα'), ('split', u'Νικητής 70%, φιναλίστ 30%')], default='winner',
   )
+  format = wtforms.RadioField(
+    u'Τρόπος διεξαγωγής',
+    choices=[('auto', u'Το διαλέγει το site')] + [(fmt, slams.FORMAT_NAMES[fmt]) for fmt in slams.FORMATS[1:]],
+    default='auto',
+  )
   draw_at = wtforms.DateTimeLocalField(
     u'Κλήρωση', [wtforms.validators.DataRequired()], format='%Y-%m-%dT%H:%M',
   )
@@ -229,6 +272,7 @@ def slam_create():
       slam_db = model.Slam(
         name=form.name.data, user_key=user_db.key, demo=is_demo, token=util.uuid() if is_demo else '',
         fee=form.fee.data, prize=form.prize.data if form.fee.data else 'winner', draw_at=draw_at,
+        format=form.format.data,
       )
       slam_db.put()
       slam_store.forget()
@@ -266,7 +310,7 @@ def slam_update(ref):
     form.draw_at.data = slam_store.to_local(slam_db.draw_at).replace(tzinfo=None)
   if not is_open:
     # Once drawn only the name can change.
-    del form.fee, form.prize, form.draw_at
+    del form.fee, form.prize, form.draw_at, form.format
   del form.demo
 
   if form.validate_on_submit():
@@ -283,6 +327,7 @@ def slam_update(ref):
         if is_open:
           fresh_db.fee = form.fee.data
           fresh_db.prize = form.prize.data if form.fee.data else 'winner'
+          fresh_db.format = form.format.data
           if moved:
             fresh_db.populate(draw_at=draw_at, reminded=None, called=None)
         fresh_db.put()
@@ -384,9 +429,14 @@ def slam_view(ref):
       signups_open=slam_store.is_open(slam_db, now),
       others=others,
       seed_count=slams.seed_count(len(signed_dbs)) if len(signed_dbs) >= slams.MIN_PLAYERS else 0,
+      format_plan=format_plan(slam_db.format, len(signed_dbs)),
+      game=slams.resolve_format(slam_db.format, len(signed_dbs)) if len(signed_dbs) >= slams.MIN_PLAYERS else (
+        slam_db.format if slam_db.format in slams.FORMAT_NAMES else None),
     )
   elif slam_db.status in ('playing', 'finished'):
     context.update(bracket_context(slam_db, user_db, manager, now))
+  if slam_db.draw:
+    context.update(game=slam_db.game, format_plan=dict(name=_(slams.FORMAT_NAMES[slam_db.game]), note=None))
 
   return flask.render_template(
     'slam/slam_view.html',
@@ -397,11 +447,96 @@ def slam_view(ref):
   )
 
 
+def box_view(slot, me=None):
+  """A slot as the page shows it: one match box. void: nobody was ever
+  going to play there (two byes meeting in a second bracket), so it isn't
+  shown at all."""
+  return dict(
+    slot, days=None, matches=[], candidates=[], can_score=False,
+    mine=me is not None and me in (slot['a'], slot['b']),
+    void=slot['state'] == slams.BYE and slot['a'] is None and slot['b'] is None,
+  )
+
+
+def sections_of(slam_db, rounds, box, me=None):
+  """The rounds laid out for the page, by format: a list of
+  dict(kind='groups', title, groups=[dict(index, name, rows, boxes, done)])
+  and dict(kind='bracket', key, title, note, columns=[dict(title, boxes)]).
+  box(slot) makes the box of a slot."""
+  def column(slots):
+    return dict(title=round_text(rounds, slots[0]['round'], heading=True), boxes=[box(slot) for slot in slots])
+
+  def bracket(key, parts, title=None, note=None):
+    columns = [column(slots) for slots in rounds if slots and slots[0]['part'] in parts]
+    # A column of places nobody ever comes to isn't a round.
+    columns = [found for found in columns if not all(shown['void'] for shown in found['boxes'])]
+    return dict(kind='bracket', key=key, title=title, note=note, columns=columns)
+
+  game = slam_db.game
+  if game == slams.GROUPS:
+    groups = []
+    for index, slots, table in slams.group_tables(rounds, slam_db.dropped, slam_db.entrants):
+      groups.append(dict(
+        index=index,
+        name=round_text(rounds, slots[0]['round']),
+        rows=table,
+        boxes=[box(slot) for slot in slots],
+        done=all(slot['state'] in slams.FINAL_STATES for slot in slots),
+        places=slams.GROUP_PLACES,
+      ))
+    return [
+      dict(kind='groups', key='groups', title=None, note=None, groups=groups),
+      bracket('main', ('main', 'final'), _(u'Τελική φάση')),
+    ]
+  if game == slams.DOUBLE:
+    return [
+      bracket('main', ('main', 'final'), _(u'Κύριο ταμπλό')),
+      bracket('second', ('second',), _(u'Δεύτερη ευκαιρία'),
+              _(u'Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.')),
+    ]
+  return [bracket('main', ('main', 'final'))]
+
+
+def my_place(slam_db, rounds, me, alive, people):
+  """Where the signed-in player stands: (their open matches, a line about
+  what they wait for when they have none)."""
+  if me is None or slam_db.status != 'playing' or me not in alive:
+    return [], None
+  mine = [slot for slot in slams.all_slots(rounds) if me in (slot['a'], slot['b'])]
+  open_slots = [slot for slot in mine if slot['state'] in slams.OPEN_STATES]
+  if open_slots:
+    return open_slots, None
+
+  def name(user_id):
+    return nick(people.get(user_id))
+  for slot in mine:
+    if slot['state'] != slams.WAITING:
+      continue
+    found = slams.waiting_for(rounds, slot, me)
+    label = round_text(rounds, slot['round'])
+    if found and found['kind'] == 'place':
+      group = round_text(rounds, next(
+        index for index, slots in enumerate(rounds) if slots and slots[0]['group'] == found['group']))
+      text = (_(u'Περιμένεις να τελειώσει ο {group}: παίζεις με τον δεύτερό του.', group=group) if found['place']
+              else _(u'Περιμένεις να τελειώσει ο {group}: παίζεις με τον πρώτο του.', group=group))
+    elif found and found['slot']['a'] is not None and found['slot']['b'] is not None:
+      feed = found['slot']
+      text = (_(u'Περιμένεις όποιον χάσει στο {a} - {b}', a=name(feed['a']), b=name(feed['b'])) if found['kind'] == 'lose'
+              else _(u'Περιμένεις όποιον περάσει από το {a} - {b}', a=name(feed['a']), b=name(feed['b'])))
+    else:
+      text = _(u'Περιμένεις αντίπαλο')
+    return [], dict(round=label, text=text)
+  if slams.group_open(rounds, me):
+    group = slams.group_slots(rounds, me)
+    return [], dict(round=round_text(rounds, group[0]['round']),
+                    text=_(u'Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.'))
+  return [], None
+
+
 def bracket_context(slam_db, user_db, manager, now):
   """What the page shows once the draw is done."""
   me = user_db.key.id() if user_db else None
   rounds = slam_store.bracket(slam_db)
-  total = len(rounds)
   people = slam_store.people(slam_db.entrants)
   seeds = list((slam_db.draw or {}).get('seeds') or [])
   snapshot = slam_db.snapshot or {}
@@ -409,62 +544,37 @@ def bracket_context(slam_db, user_db, manager, now):
   alive = slams.alive(rounds, slam_db.dropped)
   by_id = slam_store.matches_by_id() if not slam_db.demo else {}
 
-  columns = []
-  for slots in rounds:
-    boxes = []
-    for slot in slots:
-      since = (snapshot.get(slot['key']) or [None] * 5)[4]
-      waiting_days = None
-      if slot['state'] in slams.OPEN_STATES and since:
-        waiting_days = max((now - datetime.fromisoformat(since)).days, 0)
-      can_score = slam_db.demo and slot['state'] in slams.OPEN_STATES and (manager or me in (slot['a'], slot['b']))
-      boxes.append(dict(
-        slot,
-        days=waiting_days,
-        matches=[by_id[match_id] for match_id in slot['match_ids'] if match_id in by_id],
-        candidates=slam_store.candidates(slam_db, slot) if manager and slot['state'] in slams.OPEN_STATES else [],
-        can_score=can_score,
-        mine=me is not None and me in (slot['a'], slot['b']),
-      ))
-    # First-round byes aren't matches: they're left out of the column.
-    columns.append(dict(
-      index=slots[0]['round'],
-      title=slams.round_name(slots[0]['round'], total, heading=True),
-      name=slams.round_name(slots[0]['round'], total),
-      boxes=boxes,
-    ))
+  def days(slot):
+    since = (snapshot.get(slot['key']) or [None] * 5)[4]
+    if slot['state'] not in slams.OPEN_STATES or not since:
+      return None
+    return max((now - datetime.fromisoformat(since)).days, 0)
 
-  my_slot = my_wait = my_feed = None
-  if me is not None and slam_db.status == 'playing' and me in alive:
-    for slot in slams.all_slots(rounds):
-      if me in (slot['a'], slot['b']) and slot['state'] in slams.OPEN_STATES:
-        my_slot = slot
-        break
-      if me in (slot['a'], slot['b']) and slot['state'] == slams.WAITING:
-        my_wait = slot
-        my_feed = slams.feeder(rounds, slot, me)
-        break
-  my_days = None
-  if my_slot:
-    since = (snapshot.get(my_slot['key']) or [None] * 5)[4]
-    my_days = max((now - datetime.fromisoformat(since)).days, 0) if since else None
+  def box(slot):
+    is_open = slot['state'] in slams.OPEN_STATES
+    return dict(
+      box_view(slot, me),
+      days=days(slot),
+      matches=[by_id[match_id] for match_id in slot['match_ids'] if match_id in by_id],
+      candidates=slam_store.candidates(slam_db, slot) if manager and is_open else [],
+      can_score=slam_db.demo and is_open and (manager or me in (slot['a'], slot['b'])),
+    )
 
+  my_slots, my_wait = my_place(slam_db, rounds, me, alive, people)
   payments = slam_store.payments(slam_db)
   champion_db = people.get(slam_db.champion_key.id()) if slam_db.champion_key else None
   runner_up_db = people.get(slam_db.runner_up_key.id()) if slam_db.runner_up_key else None
   return dict(
     rounds=rounds,
-    columns=columns,
+    sections=sections_of(slam_db, rounds, box, me),
     people=people,
     seeds=seeds,
     dropouts=dropouts,
     alive=alive,
-    my_slot=my_slot,
+    my_slots=[dict(slot, days=days(slot), round=round_text(rounds, slot['round'])) for slot in my_slots],
     my_wait=my_wait,
-    my_feed=my_feed,
-    my_days=my_days,
-    round_name=lambda slot: slams.round_name(slot['round'], total),
     can_drop=slam_db.status == 'playing' and me in alive,
+    drop_in_group=me is not None and slams.group_open(rounds, me),
     payments=payments,
     pot=len(slam_db.entrants) * (slam_db.fee or 0),
     champion_db=champion_db,
@@ -476,10 +586,93 @@ def bracket_context(slam_db, user_db, manager, now):
       steps=slam_db.steps,
       byes=slams.bye_lines(slam_db.draw),
       players=player_json(people, seeds),
+      groups=slam_db.draw.get('groups') or [],
+      group_names=group_names(slam_db.draw),
+      # The matches and drop-outs since the draw, when there are any: the
+      # replay asks for them and carries on through the tournament.
+      story=flask.url_for('slam_story', ref=slam_db.ref) if (
+        slam_db.links or slam_db.results or slam_db.dropouts) else None,
     ),
     played_count=len([s for s in slams.all_slots(rounds) if s['state'] == slams.DONE]),
     open_count=len(slams.open_slots(rounds)),
   )
+
+
+###############################################################################
+# The replay after the draw: the Slam match by match
+###############################################################################
+def squeeze(html):
+  return re.sub(r'\s+', ' ', str(html)).strip()
+
+
+@app.route('/slam/<ref>/story/')
+def slam_story(ref):
+  """The Slam as it went, for the replay: the boxes (and group tables) as
+  they looked after the draw, then after every match and drop-out. JSON:
+  frames=[dict(boxes={slot: html}, tables={group: html}, lit=[slots], day,
+  kicker, title, note, avatar)]; the first frame has every box, the others
+  only what changed."""
+  slam_db = get_slam(ref)
+  if not slam_db.draw_done:
+    flask.abort(404)
+  user_db = me_db()
+  me = user_db.key.id() if user_db else None
+  people = slam_store.people(slam_db.entrants)
+  seeds = list(slam_db.draw.get('seeds') or [])
+  dropouts = slam_db.dropouts or {}
+  render_box = flask.get_template_attribute('macro/slam.html', 'box')
+  render_table = flask.get_template_attribute('macro/slam.html', 'table')
+
+  def name(user_id):
+    return nick(people.get(user_id))
+
+  frames = []
+  for frame in slam_store.story(slam_db):
+    rounds = frame['rounds']
+    by_key = dict((slot['key'], slot) for slot in slams.all_slots(rounds))
+    # Whoever had dropped out by then, as the boxes show them.
+    gone = dict((str(user_id), dropouts[str(user_id)]) for user_id in frame['dropped'] if str(user_id) in dropouts)
+    changed = list(by_key) if frame['move'] is None else frame['changed']
+    tables = {}
+    for index, slots, table in slams.group_tables(rounds, frame['dropped'], slam_db.entrants):
+      if frame['move'] is None or any(slot['key'] in changed for slot in slots):
+        group = dict(index=index, rows=table, places=slams.GROUP_PLACES,
+                     done=all(slot['state'] in slams.FINAL_STATES for slot in slots))
+        tables[str(index)] = squeeze(render_table(group, people, seeds, gone, me))
+    shown = dict(
+      boxes=dict((key, squeeze(render_box(box_view(by_key[key], me), people, seeds, gone))) for key in changed),
+      tables=tables,
+      lit=frame['lit'],
+      day=i18n.format_date(frame['day'], 'short') if frame.get('day') else '',
+    )
+    lit = [by_key[key] for key in frame['lit']]
+    if lit:
+      # The caption is about the first thing that happened in the frame.
+      slot = lit[0]
+      shown['kicker'] = round_text(rounds, slot['round'])
+      winner, loser = slot['winner'], slot['loser']
+      if slot['state'] == slams.DONE:
+        sets = sorted([slot['sets_a'], slot['sets_b']], reverse=True)
+        shown['title'] = u'%s %d–%d %s' % (name(winner), sets[0], sets[1], name(loser))
+        shown['avatar'] = people[winner].avatar_url_size(128) if winner in people else ''
+        if slot['part'] == 'final':
+          shown['note'] = _(u'{player} πήρε το Slam!', player=name(winner))
+      elif slot['state'] == slams.WALKOVER:
+        shown['title'] = _(u'{player} αποσύρθηκε', player=name(loser))
+        shown['avatar'] = people[loser].avatar_url_size(128) if loser in people else ''
+        if len(lit) > 1:
+          shown['note'] = _(u'Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους')
+        elif slot['part'] == 'group':
+          shown['note'] = _(u'{player} παίρνει τη νίκη χωρίς αγώνα', player=name(winner))
+        else:
+          shown['note'] = _(u'{player} περνάει χωρίς αγώνα', player=name(winner))
+      else:
+        shown['title'] = u'%s %d–%d %s' % (name(slot['a']), slot['sets_a'], slot['sets_b'], name(slot['b']))
+        shown['note'] = _(u'Έμεινε στη μέση')
+    frames.append(shown)
+  response = flask.jsonify(frames=frames)
+  response.headers['Cache-Control'] = 'no-store'
+  return response
 
 
 ###############################################################################
@@ -587,6 +780,8 @@ def room_state(slam_db, user_db, here, now):
       phase='live',
       size=slam_db.draw['size'],
       byes=slams.bye_lines(slam_db.draw),
+      groups=slam_db.draw.get('groups') or [],
+      group_names=group_names(slam_db.draw),
       players=show_players(slam_db),
       steps=slam_db.steps[:slam_db.draw_revealed],
       revealed=slam_db.draw_revealed,
@@ -602,6 +797,8 @@ def room_state(slam_db, user_db, here, now):
     phase='done',
     size=slam_db.draw['size'],
     byes=slams.bye_lines(slam_db.draw),
+    groups=slam_db.draw.get('groups') or [],
+    group_names=group_names(slam_db.draw),
     players=show_players(slam_db),
     steps=slam_db.steps,
     revealed=len(slam_db.steps),

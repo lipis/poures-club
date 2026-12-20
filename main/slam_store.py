@@ -364,7 +364,8 @@ def _advance(slam_key, now, press, order):
   if not slam_db.draw_started:
     if order is None:
       return slam_db, False
-    draw = slams.make_draw(order)
+    # The format is settled here, by how many are in.
+    draw = slams.draw_for(slams.resolve_format(slam_db.format, len(order)), order)
     draw['entrants'] = order
     slam_db.populate(
       draw=draw, draw_started=now, draw_by=press, draw_revealed=1, draw_step_at=now,
@@ -385,7 +386,7 @@ def _advance(slam_key, now, press, order):
     changed = True
   done = False
   if slam_db.draw_revealed >= total and not slam_db.draw_done:
-    rounds = slams.build(slam_db.draw['lines'])
+    rounds = slams.build_draw(slam_db.draw)
     slam_db.populate(
       draw_done=slam_db.draw_step_at, status='playing',
       snapshot=slams.snapshot(rounds, {}, slam_db.draw_step_at),
@@ -510,7 +511,7 @@ def played(slam_db, by_id=None):
   ({slot: [(player1, player2, sets1, sets2)]}, {slot: [match ids]}).
   A demo has its own pretend results and no matches."""
   if slam_db.demo:
-    return dict(slam_db.results or {}), {}
+    return dict((key, [tuple(row[:4]) for row in rows]) for key, rows in (slam_db.results or {}).items()), {}
   by_id = matches_by_id() if by_id is None else by_id
   since = first_day(slam_db)
   rows, ids = {}, {}
@@ -524,13 +525,58 @@ def played(slam_db, by_id=None):
 
 
 def bracket(slam_db, by_id=None):
-  """slams.build() for a drawn Slam; each slot also gets match_ids, the
-  matches that made its score."""
+  """slams.build_draw() for a drawn Slam (its rounds, whatever the format);
+  each slot also gets match_ids, the matches that made its score."""
   rows, ids = played(slam_db, by_id)
-  rounds = slams.build(slam_db.draw['lines'], rows, slam_db.dropped)
+  rounds = slams.build_draw(slam_db.draw, rows, slam_db.dropped)
   for slot in slams.all_slots(rounds):
     slot['match_ids'] = [ids[slot['key']][index] for index in slot['counted']] if slot['key'] in ids else []
   return rounds
+
+
+def story(slam_db):
+  """The Slam as it went, for the replay: slams.timeline() of its matches
+  and drop-outs in the order they happened. Each frame after the first also
+  gets `day`, the date of what happened in it."""
+  moves = []
+  if slam_db.demo:
+    for key, rows in (slam_db.results or {}).items():
+      for index, row in enumerate(rows):
+        at = _moment(row[4] if len(row) > 4 else None)
+        moves.append(((at.date(), at, index), _day(at), ('match', key, tuple(row[:4]))))
+  else:
+    by_id = matches_by_id()
+    since = first_day(slam_db)
+    for key, match_ids in (slam_db.links or {}).items():
+      for match_id in match_ids:
+        m = by_id.get(match_id)
+        if m and m.date and m.date >= since and m.player1_key and m.player2_key:
+          row = (m.player1_key.id(), m.player2_key.id(), m.player1_sets or 0, m.player2_sets or 0)
+          moves.append(((m.date, m.created or datetime.min, match_id), m.date, ('match', key, row)))
+  for user_id, entry in (slam_db.dropouts or {}).items():
+    at = _moment((entry or {}).get('at'))
+    moves.append(((at.date(), at, int(user_id)), _day(at), ('out', int(user_id), bool((entry or {}).get('group')))))
+  # A match sorts by the day it was played and then by when it was logged;
+  # the day of the match form is the server's (UTC), so the rest sort by
+  # theirs too and only show the day in Greece.
+  moves.sort(key=lambda move: move[0])
+  frames = slams.timeline(slam_db.draw, [move for _, _, move in moves])
+  for frame in frames:
+    frame['day'] = moves[frame['move']][1] if frame['move'] is not None else None
+  return frames
+
+
+def _moment(text):
+  """The time kept as text with a pretend result or a drop-out."""
+  try:
+    return datetime.fromisoformat(text).replace(tzinfo=None)
+  except (TypeError, ValueError):
+    return datetime.min
+
+
+def _day(moment):
+  """The day in Greece of a moment kept in UTC; None when it isn't known."""
+  return local_date(moment) if moment.year > 1 else None
 
 
 def update(slam_key, change=None, match_ids=(), now=None, delay=0):
@@ -645,7 +691,7 @@ def match_deleted(match_id, delay=0):
 
 def for_match_form(match_id=None):
   """What the match form needs to say "this one counts for the Slam":
-  (slam_db, [(player a, player b, round index)], rounds in all, linked).
+  (slam_db, [(player a, player b, round index)], the rounds, linked).
   The pairs are the ones due to meet now, plus the pair of the match being
   edited when it already counts (linked is True then). None: no Slam on."""
   for slam_db in real_slams():
@@ -658,7 +704,7 @@ def for_match_form(match_id=None):
     pairs = [(slot['a'], slot['b'], slot['round']) for slot in slams.all_slots(rounds)
              if slot['state'] in slams.OPEN_STATES or slot['key'] == linked]
     if pairs:
-      return slam_db, pairs, len(rounds), linked is not None
+      return slam_db, pairs, rounds, linked is not None
   return None
 
 
@@ -714,7 +760,10 @@ def drop_out(slam_key, user_id, reason, by_id, now=None):
     if slam_db.status != 'playing' or user_id not in slams.alive(rounds, slam_db.dropped):
       return False
     dropouts = dict(slam_db.dropouts or {})
-    dropouts[str(user_id)] = dict(reason=reason, at=now.isoformat(), by=by_id)
+    # Leaving while your group is still being played: you can't go through
+    # from it, the next one down does (slams.group_table).
+    dropouts[str(user_id)] = dict(reason=reason, at=now.isoformat(), by=by_id,
+                                  group=slams.group_open(rounds, user_id))
     slam_db.dropouts = dropouts
     done.append(True)
   update(slam_key, change, now=now)
@@ -789,9 +838,10 @@ def catch_up(slam_db):
 ###############################################################################
 # A demo's pretend results
 ###############################################################################
-def pretend(slam_key, slot_key, player1, player2, sets1, sets2):
+def pretend(slam_key, slot_key, player1, player2, sets1, sets2, now=None):
   """Adds a pretend match to a place of a demo's bracket. True if it fits:
   the two are due to meet there."""
+  now = now or datetime.utcnow()
   done = []
 
   def change(slam_db, rounds):
@@ -799,7 +849,7 @@ def pretend(slam_key, slot_key, player1, player2, sets1, sets2):
     if not slam_db.demo or not slot or slot['key'] != slot_key or not (sets1 or sets2):
       return False
     results = dict((key, list(rows)) for key, rows in (slam_db.results or {}).items())
-    results.setdefault(slot_key, []).append([player1, player2, sets1, sets2])
+    results.setdefault(slot_key, []).append([player1, player2, sets1, sets2, now.isoformat()])
     slam_db.results = results
     done.append(True)
   update(slam_key, change)
@@ -861,8 +911,9 @@ def mark_payment(slam_key, payer, receiver, mark, by_id, now=None):
 # Labels on matches
 ###############################################################################
 def labels():
-  """{match id: (slam_db, round index, rounds in all)} of every match that
-  counts for a real Slam: the little Slam label on match lists."""
+  """{match id: (slam_db, round's name, what goes in its braces)} of every
+  match that counts for a real Slam: the little Slam label on match lists.
+  The name is Greek source text, as slams.round_label() gives it."""
   slam_dbs = [slam_db for slam_db in real_slams() if slam_db.draw_done and slam_db.links]
   mark = tuple((slam_db.key.id(), slam_db.modified) for slam_db in slam_dbs)
 
@@ -872,6 +923,6 @@ def labels():
       rounds = bracket(slam_db)
       for slot in slams.all_slots(rounds):
         for match_id in slot['match_ids']:
-          found[match_id] = (slam_db, slot['round'], len(rounds))
+          found[match_id] = (slam_db,) + slams.round_label(rounds, slot['round'])
     return found
   return match_cache.cached('slam_labels', compute, extra=mark)

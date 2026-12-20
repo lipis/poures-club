@@ -5,6 +5,7 @@
   python -m unittest discover -s tests -p '*_test.py'
 """
 
+import json
 import os
 import re
 import sys
@@ -2779,13 +2780,14 @@ class AppTest(unittest.TestCase):
       user_dbs.append(user_db)
     return user_dbs
 
-  def make_slam(self, players=(), by=None, fee=0, prize='winner', demo=False, name='Poures Open'):
-    """A Slam made with the form by `by` (the admin), with `players` signed up."""
+  def make_slam(self, players=(), by=None, fee=0, prize='winner', demo=False, name='Poures Open', game='knockout'):
+    """A Slam made with the form by `by` (the admin), with `players` signed
+    up. A knockout unless `game` says otherwise ('auto': the site picks)."""
     from datetime import datetime
     import slam_store
     self.login(by or self.admin)
     when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
-    data = {'name': name, 'fee': str(fee), 'prize': prize, 'draw_at': when}
+    data = {'name': name, 'fee': str(fee), 'prize': prize, 'draw_at': when, 'format': game}
     if demo:
       data['demo'] = 'y'
     response = self.client.post('/slam/new/', data=data)
@@ -3599,6 +3601,380 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['state'], 'done')
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 200)
     self.assertEqual(slam_db.key.get(use_cache=False).dropouts[str(other.key.id())]['reason'], 'gone')
+
+  # Slam: groups, double elimination and the replay of the matches --------------
+  def slam_groups(self, slam_db):
+    """The players of each group of a drawn Slam, as user entities."""
+    slam_db = slam_db.key.get(use_cache=False)
+    lines, found, start = slam_db.draw['lines'], [], 0
+    for size in slam_db.draw['groups']:
+      found.append([self.model.User.get_by_id(user_id) for user_id in lines[start:start + size]])
+      start += size
+    return found
+
+  def slam_table(self, slam_db, group=0):
+    """The ids of a group's players in the order of its table."""
+    import slam_store
+    import slams
+    slam_db = slam_db.key.get(use_cache=False)
+    tables = slams.group_tables(slam_store.bracket(slam_db), slam_db.dropped, slam_db.entrants)
+    return [row['player'] for row in tables[group][2]]
+
+  def test_slam_format_is_chosen_until_the_draw(self):
+    import slam_store
+    players = self.slam_players(4)
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    for value in ('auto', 'knockout', 'double', 'groups'):
+      self.assertIn('name="format" value="%s"' % value, page)
+    # A format the site doesn't know is turned down.
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'}
+    self.assertEqual(self.client.post('/slam/new/', data=dict(data, format='swiss')).status_code, 200)
+    self.assertEqual(slam_store.real_slams(), [])
+    # Left alone, the site picks: it can't tell before enough players are in.
+    self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 302)
+    slam_db = slam_store.running()
+    self.assertEqual(slam_db.format, 'auto')
+    url = '/slam/%s/' % slam_db.ref
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Τρόπος ανάλογα με τις συμμετοχές', page)
+    self.assertNotIn('slam-format-note', page)
+    for user_db in players:
+      self.login(user_db)
+      self.client.post(url + 'join/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Με 4 παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', page)
+    self.assertIn(u'Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.', page)
+    self.assertIn(u'Όμιλοι και νοκ άουτ', page)
+    # Whoever runs it changes the format until the draw; players can't.
+    self.assertEqual(self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 403)
+    self.login(self.admin)
+    self.assertIn('name="format" value="auto" checked', self.client.get(url + 'edit/').get_data(as_text=True))
+    self.assertEqual(self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 302)
+    self.assertEqual(slam_db.key.get(use_cache=False).format, 'double')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Με 4 παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', page)
+    self.assertNotIn(u'Αν αλλάξει ο αριθμός', page)
+    # The draw settles it for good.
+    slam_db = self.draw_slam(slam_db)
+    self.assertEqual((slam_db.game, slam_db.draw['format']), ('double', 'double'))
+    self.assertNotIn('name="format"', self.client.get(url + 'edit/').get_data(as_text=True))
+    self.client.post(url + 'edit/', data={'name': 'Renamed', 'format': 'groups'})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.name, slam_db.format, slam_db.game), ('Renamed', 'double', 'double'))
+    self.assertIn(u'Διπλός αποκλεισμός', self.client.get(url).get_data(as_text=True))
+
+  def test_slam_site_picks_the_format_by_how_many_are_in(self):
+    players = self.slam_players(8)
+    ids = [user_db.key.id() for user_db in players]
+    cases = (
+      (3, 'auto', 'groups', [3]), (5, 'auto', 'groups', [5]), (6, 'auto', 'groups', [3, 3]),
+      (7, 'auto', 'groups', [4, 3]), (8, 'auto', 'knockout', None),
+      # A second bracket needs four players: three get a plain knockout.
+      (3, 'double', 'knockout', None), (4, 'double', 'double', None), (8, 'groups', 'groups', [4, 4]),
+    )
+    for count, choice, game, groups in cases:
+      slam_db = self.draw_slam(self.make_slam(players[:count], game=choice))
+      self.run_tasks()
+      self.assertEqual((slam_db.game, slam_db.draw.get('groups')), (game, groups), (count, choice))
+      self.assertEqual(sorted(line for line in slam_db.draw['lines'] if line is not None), sorted(ids[:count]))
+      if groups:
+        # No byes in a group, and the two seeds head a group each when there are two.
+        self.assertEqual(slam_db.draw['lines'][0], ids[0])
+        self.assertEqual(slam_db.draw['lines'][groups[0] if len(groups) > 1 else 1], ids[1])
+      self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 200)
+      self.login(self.admin)
+      self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 302)
+
+  def test_slam_group_draw_night(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    players = self.slam_players(7)
+    alice, bob = players[0], players[1]
+    slam_db = self.draw_time(self.make_slam(players, game='auto'))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    # The show knows about the groups from the first press on.
+    self.login(alice)
+    self.client.get(url + 'state/')
+    state = self.client.post(url + 'draw/').get_json()
+    self.assertEqual((state['phase'], state['revealed'], state['total']), ('live', 1, 6))
+    self.assertEqual((state['groups'], state['group_names'], state['byes']), ([4, 3], [u'Όμιλος Α', u'Όμιλος Β'], []))
+    self.assertEqual(state['steps'], [[[0, alice.key.id()], [4, bob.key.id()]]])
+    before = len(self.sent_mail())
+    slam_db = self.draw_slam(slam_db, by=alice)
+    self.run_tasks()
+    # Everyone hears who is in their group, best seed first.
+    drawn = [m for m in self.sent_mail()[before:] if u'βγήκαν οι όμιλοι' in m.subject]
+    self.assertEqual(len(drawn), 7)
+    group_a, group_b = self.slam_groups(slam_db)
+    self.assertEqual((len(group_a), len(group_b), group_a[0].key, group_b[0].key), (4, 3, alice.key, bob.key))
+    [message] = [m for m in drawn if 'bob@example.com' in m.to]
+    others = sorted(group_b[1:], key=lambda user_db: user_db.rank)
+    self.assertIn(u'Όμιλος Β: παίζεις με %s και %s.' % (others[0].nickname, others[1].nickname), message.body.decode())
+    # The page: two tables, every match of the groups, and the semi-finals to come.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual((page.count('data-group-table='), page.count('id="mG0-'), page.count('id="mG1-')), (2, 6, 3))
+    for text in (u'Όμιλος Α', u'Όμιλος Β', u'Τελική φάση', u'Ημιτελικά', u'Οι αγώνες σου', 'id="mS-0"', 'id="mS-1"', 'id="mF"'):
+      self.assertIn(text, page)
+    self.assertEqual(page.count('bm bm-pending bm-mine'), 3)
+    self.assertIn('"groups": [4, 3]', page)
+
+  def test_slam_one_group_then_a_final(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave = players = self.slam_players(4)
+    slam_db, _ = self.playing_slam(4, game='groups', fee=10, prize='split')
+    self.assertEqual((slam_db.game, slam_db.draw['groups']), ('groups', [4]))
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(sorted(slots), ['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3'])
+    self.assertEqual([slots[key]['state'] for key in sorted(slots)], ['waiting'] + ['pending'] * 6)
+    url = '/slam/%s/' % slam_db.ref
+    # The match form knows every pair of the group.
+    self.login(alice)
+    form = self.client.get('/submit/?vs=%d' % bob.key.id()).get_data(as_text=True)
+    self.assertIn('data-log-slam', form)
+    self.assertEqual(form.split('SLAM_PAIRS')[1][:3000].count('"round": %s' % json.dumps(u'Όμιλος')), 6)
+    # A group match counts like any Slam match; nobody goes through yet.
+    self.submit(alice, alice, bob, 2, 1)
+    self.assertIn(u'Μετράει για το Poures Open: Όμιλος.', self.flashes()[-1])
+    match_db = self.model.Match.query().get()
+    page = self.client.get('/match/%d/' % match_db.key.id()).get_data(as_text=True)
+    self.assertIn('class="slam-label" href="%s"' % url, page)
+    self.assertIn(u'Όμιλος', page.split('class="slam-label"')[1][:400])
+    # Carol upsets Bob; everyone else loses to the better seed.
+    self.submit(alice, alice, carol, 2, 0)
+    self.submit(alice, alice, dave, 2, 0)
+    self.submit(carol, carol, bob, 2, 1)
+    self.submit(bob, bob, dave, 2, 0)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['F']['state'], 'waiting')  # one group match to go
+    self.login(alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.', page)
+    self.assertNotIn('gt-mark-through', page)
+    before = len(self.sent_mail())
+    self.submit(carol, carol, dave, 2, 0)
+    # The table is final: the top two play the final, and they are told.
+    self.assertEqual(self.slam_table(slam_db), [u.key.id() for u in (alice, carol, bob, dave)])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['F']['state'], slots['F']['a'], slots['F']['b']), ('pending', alice.key.id(), carol.key.id()))
+    mail = self.sent_mail()[before:]
+    self.assertEqual(sorted(m.to[0] if isinstance(m.to, list) else m.to for m in mail if u'επόμενος αντίπαλος' in m.subject),
+                     sorted(m.to[0] if isinstance(m.to, list) else m.to for m in mail if u'Τελικός' in m.body.decode()))
+    self.assertEqual(len([m for m in mail if u'επόμενος αντίπαλος' in m.subject]), 2)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('gt-mark-through'), 2)
+    self.assertEqual(page.count('class="gt-through'), 2)
+    self.assertIn(u'Τελική φάση', page)
+    # They met in the group already: their next match is the final.
+    self.submit(carol, carol, alice, 2, 1)
+    self.assertIn(u'Μετράει για το Poures Open: Τελικός. Carol πήρε το Slam!', self.flashes()[-1])
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', carol.key, alice.key))
+    self.assertEqual(len(slam_db.links['G0-0-2']), 1)
+    self.assertEqual(len(slam_db.links['F']), 1)
+    # 4 x 10: the runner-up's 30% to the ten is 10.
+    import slam_store
+    rows = slam_store.payments(slam_db)
+    self.assertEqual(sorted((row['payer'], row['receiver'], row['amount']) for row in rows),
+                     sorted([(bob.key.id(), carol.key.id(), 10), (dave.key.id(), carol.key.id(), 10)]))
+
+  def test_slam_group_order_and_dropouts(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    slam_db, players = self.playing_slam(6, game='groups')
+    alice, bob = players[0], players[1]
+    (a1, a2, a3), (b1, b2, b3) = self.slam_groups(slam_db)
+    self.assertEqual((a1.key, b1.key), (alice.key, bob.key))
+    url = '/slam/%s/' % slam_db.ref
+    # a2 wins a match and then leaves while the group is still on.
+    self.submit(a2, a2, a3, 2, 0)
+    self.login(a2)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Όσα έπαιξες στον όμιλο μένουν', page)
+    before = len(self.sent_mail())
+    self.client.post(url + 'dropout/', data={'reason': 'work'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.dropouts[str(a2.key.id())]['group'], True)
+    # What was played stands; the match that was left is a win for Alice.
+    self.assertEqual((slots['G0-1-2']['state'], slots['G0-1-2']['winner']), ('done', a2.key.id()))
+    self.assertEqual((slots['G0-0-1']['state'], slots['G0-0-1']['winner']), ('walkover', alice.key.id()))
+    [message] = self.sent_mail()[before:]
+    self.assertIn('alice@example.com', message.to)
+    self.assertIn(u'Το ματς σας στον όμιλο μετράει για νίκη σου.', message.body.decode())
+    # a3 beats Alice: level on wins, so the match between them decides. The
+    # one who left has a win too, but can't go through.
+    self.submit(a3, a3, alice, 2, 1)
+    self.assertEqual(self.slam_table(slam_db, 0), [a3.key.id(), alice.key.id(), a2.key.id()])
+    # The other group goes by the seeds.
+    self.submit(b1, b1, b2, 2, 0)
+    self.submit(b1, b1, b3, 2, 0)
+    first, second = sorted((b2, b3), key=lambda user_db: user_db.rank)
+    self.submit(first, first, second, 2, 0)
+    self.assertEqual(self.slam_table(slam_db, 1), [bob.key.id(), first.key.id(), second.key.id()])
+    # Crossed semi-finals: each group's winner plays the other's runner-up.
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['S-0']['a'], slots['S-0']['b'], slots['S-0']['state']), (a3.key.id(), first.key.id(), 'pending'))
+    self.assertEqual((slots['S-1']['a'], slots['S-1']['b'], slots['S-1']['state']), (bob.key.id(), alice.key.id(), 'pending'))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('gt-mark-through'), 4)
+    self.assertIn('gt-gone', page)
+    # Leaving after the groups keeps the place: the semi-final is a walkover.
+    self.login(first)
+    self.assertNotIn(u'Όσα έπαιξες στον όμιλο μένουν', self.client.get(url).get_data(as_text=True))
+    self.client.post(url + 'dropout/', data={'reason': 'away'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.dropouts[str(first.key.id())]['group'], False)
+    self.assertEqual((slots['S-0']['state'], slots['S-0']['winner']), ('walkover', a3.key.id()))
+    self.assertEqual(self.slam_table(slam_db, 1), [bob.key.id(), first.key.id(), second.key.id()])
+    self.submit(bob, bob, alice, 2, 0)
+    self.assertIn(u'Μετράει για το Poures Open: Ημιτελικός. Bob προκρίνεται.', self.flashes()[-1])
+    self.submit(bob, bob, a3, 2, 0)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', bob.key, a3.key))
+
+  def test_slam_double_elimination(self):
+    import slams
+    slam_db, players = self.playing_slam(4, game='double')
+    alice, bob = players[0], players[1]
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(sorted(slots), ['0-0', '0-1', '1-0', 'F', 'L0-0', 'L1-0'])
+    url = '/slam/%s/' % slam_db.ref
+    page = self.client.get(url).get_data(as_text=True)
+    for text in (u'Κύριο ταμπλό', u'Δεύτερη ευκαιρία', u'Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ.'):
+      self.assertIn(text, page)
+    # The seeds win the first round: the two who lost aren't out, they meet
+    # in the second bracket.
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    lost_a, lost_b = (b if a.key == alice.key else a), (d if c.key == bob.key else c)
+    self.submit(alice, alice, lost_a, 2, 0)
+    self.assertIn(u'Μετράει για το Poures Open: Κύριο ταμπλό, γύρος 1. Alice προκρίνεται. %s συνεχίζει στη δεύτερη ευκαιρία.'
+                  % lost_a.nickname, self.flashes()[-1])
+    self.submit(bob, bob, lost_b, 2, 0)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual({slots['L0-0']['a'], slots['L0-0']['b']}, {lost_a.key.id(), lost_b.key.id()})
+    self.assertEqual(slots['L0-0']['state'], 'pending')
+    self.assertEqual(set(slams.alive(self.slam_rounds(slam_db), slam_db.dropped)), set(u.key.id() for u in players))
+    self.login(lost_a)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Δεύτερη ευκαιρία, γύρος 1', page.split('slam-mine')[1][:1500])
+    # A second defeat and you're out.
+    self.submit(lost_a, lost_a, lost_b, 2, 1)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertNotIn(lost_b.key.id(), slams.alive(self.slam_rounds(slam_db), slam_db.dropped))
+    self.assertEqual(slots['L1-0']['state'], 'waiting')
+    self.login(lost_b)
+    self.assertNotIn(u'Δεν μπορείς να συνεχίσεις;', self.client.get(url).get_data(as_text=True))
+    # Bob wins the main bracket; Alice drops to the second one and comes back.
+    self.submit(bob, bob, alice, 2, 1)
+    self.assertIn(u'Τελικός κύριου ταμπλό. Bob προκρίνεται. Alice συνεχίζει στη δεύτερη ευκαιρία.', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual({slots['L1-0']['a'], slots['L1-0']['b']}, {lost_a.key.id(), alice.key.id()})
+    self.assertEqual((slots['F']['a'], slots['F']['b'], slots['F']['state']), (bob.key.id(), None, 'waiting'))
+    self.submit(alice, alice, lost_a, 2, 0)
+    self.assertIn(u'Τελικός δεύτερης ευκαιρίας. Alice προκρίνεται.', self.flashes()[-1])
+    # One final between the winners of the two brackets, their second meeting.
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['F']['a'], slots['F']['b'], slots['F']['state']), (bob.key.id(), alice.key.id(), 'pending'))
+    self.submit(alice, alice, bob, 2, 0)
+    self.assertIn(u'Μετράει για το Poures Open: Τελικός. Alice πήρε το Slam!', self.flashes()[-1])
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', alice.key, bob.key))
+    self.assertEqual((len(slam_db.links['1-0']), len(slam_db.links['F'])), (1, 1))
+    # The labels on the matches name the bracket.
+    labels = self.client.get('/').get_data(as_text=True)
+    for text in (u'Κύριο ταμπλό, γύρος 1', u'Δεύτερη ευκαιρία, γύρος 1', u'Τελικός κύριου ταμπλό', u'Τελικός δεύτερης ευκαιρίας'):
+      self.assertIn(text, labels)
+
+  def slam_rounds(self, slam_db):
+    import slam_store
+    return slam_store.bracket(slam_db.key.get(use_cache=False))
+
+  def test_slam_replay_carries_on_through_the_matches(self):
+    slam_db = self.make_slam(self.slam_players(4), game='groups')
+    url = '/slam/%s/' % slam_db.ref
+    alice, bob, carol, dave = self.alice, self.bob, self.carol, self.dave
+    self.assertEqual(self.client.get(url + 'story/').status_code, 404)  # nothing drawn yet
+    slam_db = self.draw_slam(slam_db)
+    self.run_tasks()
+    # Right after the draw the replay is the draw alone.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('"story": null', page)
+    self.assertIn(u'Δες την κλήρωση', page)
+    [frame] = self.client.get(url + 'story/').get_json()['frames']
+    self.assertEqual((sorted(frame['boxes']), sorted(frame['tables']), frame['lit']),
+                     (['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3'], ['0'], []))
+    # A match, one left in the middle and a drop-out: a frame each, in the
+    # order they happened, with what changed on the page.
+    self.submit(alice, alice, bob, 2, 0)
+    self.submit(carol, carol, dave, 1, 1)
+    self.login(dave)
+    self.client.post(url + 'dropout/', data={'reason': 'chicken'})
+    self.run_tasks()
+    self.client.get('/signout/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('"story": "%sstory/"' % url, page)
+    self.assertIn(u'Επανάληψη', page)
+    self.assertIn('data-replay-skip', page)
+    response = self.client.get(url + 'story/')
+    self.assertEqual(response.headers['Cache-Control'], 'no-store')
+    frames = response.get_json()['frames']
+    self.assertEqual(len(frames), 4)
+    # (Carol and Dave were drawn onto the last two lines, in either order.)
+    third, fourth = self.slam_groups(slam_db)[0][2:]
+    line = 2 if third.key == dave.key else 3
+    self.assertEqual([frame['lit'] for frame in frames],
+                     [[], ['G0-0-1'], ['G0-2-3'], sorted(['G0-0-%d' % line, 'G0-1-%d' % line, 'G0-2-3'])])
+    self.assertEqual([frame.get('title') for frame in frames],
+                     [None, u'Alice 2–0 Bob', u'%s 1–1 %s' % (third.nickname, fourth.nickname), u'Dave αποσύρθηκε'])
+    self.assertEqual([frame.get('note') for frame in frames],
+                     [None, None, u'Έμεινε στη μέση', u'Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους'])
+    self.assertEqual(set(frame['kicker'] for frame in frames[1:]), {u'Όμιλος'})
+    self.assertTrue(all(frame['day'] for frame in frames[1:]))
+    self.assertEqual(sorted(frames[1]['boxes']), ['G0-0-1'])
+    self.assertEqual(sorted(frames[1]['tables']), ['0'])
+    self.assertIn('id="mG0-0-1"', frames[1]['boxes']['G0-0-1'])
+    self.assertNotIn('bm-tools', ''.join(frames[0]['boxes'].values()))
+    # The table of each frame is the table of that moment.
+    self.assertIn('gt-gone', frames[3]['tables']['0'])
+    self.assertNotIn('gt-gone', frames[2]['tables']['0'])
+    # A finished Slam ends on its final.
+    slam_db = self.play_slam_out(slam_db)
+    self.assertEqual(slam_db.status, 'finished')
+    last = self.client.get(url + 'story/').get_json()['frames'][-1]
+    self.assertEqual((last['lit'], last['kicker']), (['F'], u'Τελικός'))
+    self.assertIn(u'πήρε το Slam!', last['note'])
+
+  def test_slam_demo_replay_and_formats(self):
+    import slam_store
+    players = self.slam_players(5)
+    demo_db = self.draw_slam(self.make_slam(players, demo=True, game='auto'))
+    self.assertEqual((demo_db.game, demo_db.draw['groups']), ('groups', [5]))
+    url = '/slam/demo-%s/' % demo_db.token
+    alice = players[0]
+    # Pretend results on the group's boxes, each with its time.
+    self.login(alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.split('slam-bracket')[0].split('slam-mine-many')[1].count(u'Δοκιμαστικό αποτέλεσμα'), 4)
+    self.client.post(url + 'result/', data={'slot': 'G0-0-1', 'score': '2-1'})
+    self.login(self.admin)
+    self.client.post(url + 'result/', data={'slot': 'G0-1-2', 'score': '0-2'})
+    demo_db, slots = self.slam_slots(demo_db)
+    third = self.slam_groups(demo_db)[0][2]  # whoever was drawn onto the third line
+    self.assertEqual([len(row) for rows in demo_db.results.values() for row in rows], [5, 5])
+    self.assertEqual((slots['G0-0-1']['winner'], slots['G0-1-2']['winner']), (alice.key.id(), third.key.id()))
+    # The replay of a demo lives behind the same hard-to-guess address.
+    frames = self.client.get(url + 'story/').get_json()['frames']
+    self.assertEqual([frame['lit'] for frame in frames], [[], ['G0-0-1'], ['G0-1-2']])
+    self.assertEqual([frame.get('title') for frame in frames[1:]], [u'Alice 2–1 Bob', u'%s 2–0 Bob' % third.nickname])
+    self.assertEqual(self.client.get('/slam/%d/story/' % demo_db.key.id()).status_code, 404)
+    # A demo made before results kept their time still plays back.
+    demo_db.results = dict((key, [row[:4] for row in rows]) for key, rows in demo_db.results.items())
+    demo_db.put()
+    slam_store.forget()
+    self.assertEqual(len(self.client.get(url + 'story/').get_json()['frames']), 3)
+    self.assertEqual(self.model.Match.query().count(), 0)
 
 
 def slam_store_ids(slam_db):

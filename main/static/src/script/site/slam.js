@@ -1,11 +1,11 @@
 // Slam (control/slam.py): the countdown to the draw, the live draw room and
-// the replay of the draw.
+// the replay: the draw again, then the tournament match by match.
 //
 // The draw room asks the server for news every couple of seconds
 // (/slam/<ref>/state/) and shows what it says: who holds the Draw button, and
 // each name as it's drawn. Names that aren't drawn yet never reach the
-// browser. The stage (the pot of names and the lines of the first round) is
-// the same for the live draw and for the replay.
+// browser. The stage (the pot of names and the lines of the first round, or
+// of the groups) is the same for the live draw and for the replay.
 window.initSlam = () => {
   const root = document.querySelector('[data-slam]');
   if (!root) return;
@@ -39,24 +39,38 @@ window.initSlam = () => {
       );
     };
     const lineEl = (line) => lines.querySelector(`[data-line="${line}"]`);
+    const groups = () => (data && data.groups) || [];
+    const groupName = (group) => (data.group_names || [])[group] || '';
 
     const build = () => {
       const ids = Object.keys(data.players || {}).sort((a, b) =>
         person(a).nick.localeCompare(person(b).nick),
       );
       pot.innerHTML = ids.map((id) => `<span class="pot-chip" data-id="${esc(id)}">${face(id)}</span>`).join('');
+      const row = (line, number) => {
+        const bye = (data.byes || []).indexOf(line) >= 0;
+        return (
+          `<div class="stage-line ${bye ? 'stage-bye' : 'stage-empty'}" data-line="${line}">` +
+          `<span class="stage-no">${number}</span>` +
+          `<span class="stage-slot">${bye ? esc(t('bye')) : ''}</span></div>`
+        );
+      };
       let html = '';
-      for (let match = 0; match < data.size / 2; match++) {
-        html += '<li class="stage-match">';
-        [2 * match, 2 * match + 1].forEach((line) => {
-          const bye = (data.byes || []).indexOf(line) >= 0;
-          html +=
-            `<div class="stage-line ${bye ? 'stage-bye' : 'stage-empty'}" data-line="${line}">` +
-            `<span class="stage-no">${line + 1}</span>` +
-            `<span class="stage-slot">${bye ? esc(t('bye')) : ''}</span></div>`;
+      if (groups().length) {
+        // Groups: a card each, with a place for every player of the group.
+        let line = 0;
+        groups().forEach((size, group) => {
+          html += `<li class="stage-match stage-group" data-group="${group}"><div class="stage-group-name">${esc(groupName(group))}</div>`;
+          for (let place = 0; place < size; place++, line++) html += row(line, place + 1);
+          html += '</li>';
         });
-        html += '</li>';
+      } else {
+        // A bracket: the two lines of every first-round match together.
+        for (let match = 0; match < data.size / 2; match++) {
+          html += `<li class="stage-match">${row(2 * match, 2 * match + 1)}${row(2 * match + 1, 2 * match + 2)}</li>`;
+        }
       }
+      lines.classList.toggle('stage-groups', groups().length > 0);
       lines.innerHTML = html;
       spot.innerHTML = '';
       shown = 0;
@@ -82,23 +96,37 @@ window.initSlam = () => {
       }
       const line = step[0][0];
       const id = step[0][1];
-      const across = line % 2 ? line - 1 : line + 1;
-      const acrossEl = lineEl(across);
-      let note = t('waits');
-      if ((data.byes || []).indexOf(across) >= 0) note = t('bye');
-      else if (acrossEl && acrossEl.classList.contains('stage-filled')) {
-        note = t('versus', {name: acrossEl.querySelector('.stage-name').textContent});
-      }
       const p = person(id);
+      let small = t('line', {n: line + 1});
+      let note = t('waits');
+      const rowEl = lineEl(line);
+      const groupEl = rowEl && rowEl.closest('[data-group]');
+      if (groupEl) {
+        // Into a group: with everyone who is in it already.
+        small = groupName(Number(groupEl.dataset.group));
+        const names = [];
+        groupEl.querySelectorAll('.stage-filled').forEach((other) => {
+          if (other !== rowEl) names.push(other.querySelector('.stage-name').textContent);
+        });
+        note = names.length ? t('versus', {name: names.join(', ')}) : '';
+      } else {
+        const across = line % 2 ? line - 1 : line + 1;
+        const acrossEl = lineEl(across);
+        if ((data.byes || []).indexOf(across) >= 0) note = t('bye');
+        else if (acrossEl && acrossEl.classList.contains('stage-filled')) {
+          note = t('versus', {name: acrossEl.querySelector('.stage-name').textContent});
+        }
+      }
       spot.innerHTML =
         `<div class="spot${animate ? ' spot-in' : ''}"><img src="${esc(p.avatar)}" alt="">` +
-        `<div><small>${esc(t('line', {n: line + 1}))}</small><b>${esc(p.nick)}</b><span>${esc(note)}</span></div></div>`;
+        `<div><small>${esc(small)}</small><b>${esc(p.nick)}</b><span>${esc(note)}</span></div></div>`;
     };
 
     return {
-      // state: {size, byes, players, steps}; steps are the ones to show.
+      // state: {size, byes, groups, group_names, players, steps}; steps are
+      // the ones to show.
       show(state, animate) {
-        const signature = `${state.size}:${Object.keys(state.players || {}).length}`;
+        const signature = `${state.size}:${Object.keys(state.players || {}).length}:${(state.groups || []).join('-')}`;
         data = state;
         if (built !== signature || state.steps.length < shown) {
           build();
@@ -111,6 +139,13 @@ window.initSlam = () => {
       },
       say(text) {
         spot.innerHTML = `<div class="spot spot-done spot-in"><b>${esc(text)}</b></div>`;
+      },
+      // A caption of the replay's second part: what just happened.
+      card(what) {
+        spot.innerHTML =
+          '<div class="spot spot-in">' +
+          (what.avatar ? `<img src="${esc(what.avatar)}" alt="">` : '') +
+          `<div><small>${esc(what.small || '')}</small><b>${esc(what.title || '')}</b><span>${esc(what.note || '')}</span></div></div>`;
       },
     };
   };
@@ -353,63 +388,221 @@ window.initSlam = () => {
   });
 
   // On a phone the rounds scroll sideways: open on the round that is being
-  // played (your own match first), or on the final once it's over.
-  const rounds = root.querySelector('[data-bracket]');
-  if (rounds && rounds.scrollWidth > rounds.clientWidth + 4) {
-    const box =
-      rounds.querySelector('.bm-mine.bm-pending, .bm-mine.bm-suspended') ||
-      rounds.querySelector('.bm-pending, .bm-suspended') ||
-      rounds.querySelector('.bracket-round:last-child .bm');
-    const column = box && box.closest('.bracket-round');
-    if (column) rounds.scrollLeft = Math.max(0, column.offsetLeft - rounds.offsetLeft - 6);
-  }
+  // played (your own match first), else on the first one that is still
+  // waiting for its players, or on the last one once it's over.
+  const settle = () => {
+    root.querySelectorAll('[data-bracket]').forEach((rounds) => {
+      if (rounds.scrollWidth <= rounds.clientWidth + 4) return;
+      const box =
+        rounds.querySelector('.bm-mine.bm-pending, .bm-mine.bm-suspended') ||
+        rounds.querySelector('.bm-pending, .bm-suspended') ||
+        rounds.querySelector('.bm-waiting:not([hidden])') ||
+        rounds.querySelector('.bracket-round:last-child .bm');
+      const column = box && box.closest('.bracket-round');
+      if (column) rounds.scrollLeft = Math.max(0, column.offsetLeft - rounds.offsetLeft - 6);
+    });
+  };
+  settle();
 
-  // Replay of the draw -----------------------------------------------------------
+  // Replay: the draw again, then the tournament match by match ----------------
+  // The draw plays on the stage. Then the page asks for the story
+  // (/slam/<ref>/story/): the boxes as they were after the draw, and what
+  // changed with every match and drop-out since. They are put in the page's
+  // own boxes, one frame at a time; closing the replay puts the page back.
   const replayEl = document.getElementById('slam-replay');
   const replayBox = root.querySelector('[data-replay]');
-  if (replayEl && replayBox) {
+  const area = root.querySelector('[data-bracket-area]');
+  if (replayEl && replayBox && area) {
     const replay = JSON.parse(replayEl.textContent);
     const stage = makeStage(replayBox.querySelector('[data-stage]'));
     const progress = replayBox.querySelector('[data-replay-progress]');
-    const bracket = root.querySelector('[data-bracket]');
+    const skip = replayBox.querySelector('[data-replay-skip]');
+    const original = area.innerHTML;
     let timer = null;
     let at = 0;
-    const frame = () => {
-      stage.show({size: replay.size, byes: replay.byes, players: replay.players, steps: replay.steps.slice(0, at)}, true);
-      progress.textContent = t('of', {a: at, b: replay.steps.length});
-      if (at >= replay.steps.length) {
-        clearInterval(timer);
-        timer = null;
+    let run = 0; // every start and stop is a new run: late answers of an old one do nothing
+    let frames = null;
+    let asking = null;
+
+    const stop = () => {
+      clearInterval(timer);
+      timer = null;
+    };
+
+    const restore = () => {
+      replayBox.classList.remove('replay-story');
+      if (area.innerHTML !== original) {
+        area.innerHTML = original;
+        settle();
+      }
+    };
+
+    const story = () => {
+      if (!replay.story) return Promise.resolve(null);
+      if (!asking) {
+        asking = window
+          .fetch(replay.story, {credentials: 'same-origin', cache: 'no-store'})
+          .then((response) => {
+            if (!response.ok) throw new Error(response.status);
+            return response.json();
+          })
+          .then((data) => {
+            frames = data.frames || [];
+            return frames;
+          })
+          .catch(() => {
+            asking = null;
+            return null;
+          });
+      }
+      return asking;
+    };
+
+    // Brings a box into view: its round inside a bracket that scrolls
+    // sideways, and the page itself when the box is off the screen.
+    const look = (box) => {
+      const rounds = box.closest('[data-bracket]');
+      const column = box.closest('.bracket-round');
+      if (rounds && column && rounds.scrollWidth > rounds.clientWidth + 4) {
+        rounds.scrollTo({left: Math.max(0, column.offsetLeft - rounds.offsetLeft - 6), behavior: 'smooth'});
+      }
+      const rect = box.getBoundingClientRect();
+      const top = replayBox.getBoundingClientRect().bottom + 12;
+      const bottom = window.innerHeight - 90;
+      if (rect.top < top || rect.bottom > bottom) {
+        window.scrollBy({top: rect.top - top - 24, behavior: 'smooth'});
+      }
+    };
+
+    const put = (frame, light) => {
+      area.querySelectorAll('.bm-lit').forEach((old) => old.classList.remove('bm-lit'));
+      Object.keys(frame.boxes || {}).forEach((key) => {
+        const box = document.getElementById(`m${key}`);
+        if (box) box.outerHTML = frame.boxes[key];
+      });
+      Object.keys(frame.tables || {}).forEach((group) => {
+        const table = area.querySelector(`[data-group-table="${group}"]`);
+        if (table) table.outerHTML = frame.tables[group];
+      });
+      if (!light) return;
+      let first = null;
+      (frame.lit || []).forEach((key) => {
+        const box = document.getElementById(`m${key}`);
+        if (!box) return;
+        box.classList.add('bm-lit');
+        first = first || box;
+      });
+      if (first) look(first);
+    };
+
+    const storyFrame = (mine) => {
+      if (mine !== run) return;
+      const frame = frames[at];
+      const total = frames.length - 1;
+      put(frame, at > 0);
+      progress.textContent = t('story_part', {a: at, b: total});
+      if (at === 0) {
+        root.querySelectorAll('[data-bracket]').forEach((rounds) => {
+          rounds.scrollLeft = 0;
+        });
+        stage.card({title: t('after_draw')});
+      } else {
+        stage.card({
+          avatar: frame.avatar,
+          small: [frame.kicker, frame.day].filter(Boolean).join(' · '),
+          title: frame.title,
+          note: frame.note,
+        });
+      }
+      if (at >= total) {
+        stop();
+        // Still being played: say that this is where it stands.
+        if (root.dataset.status !== 'finished') {
+          setTimeout(() => {
+            if (mine === run) stage.say(t('so_far'));
+          }, 2600);
+        }
         return;
       }
       at += 1;
     };
+
+    const beginStory = (mine) => {
+      story().then((list) => {
+        if (mine !== run) return;
+        if (!list || !list.length) {
+          progress.textContent = t('story_failed');
+          area.hidden = false;
+          return;
+        }
+        skip.hidden = true;
+        replayBox.classList.add('replay-story');
+        area.hidden = false;
+        at = 0;
+        storyFrame(mine);
+        if (list.length > 1) timer = setInterval(() => storyFrame(mine), 2200);
+      });
+    };
+
+    const drawFrame = (mine) => {
+      if (mine !== run) return;
+      stage.show(
+        {
+          size: replay.size,
+          byes: replay.byes,
+          groups: replay.groups,
+          group_names: replay.group_names,
+          players: replay.players,
+          steps: replay.steps.slice(0, at),
+        },
+        true,
+      );
+      progress.textContent = t(replay.story ? 'draw_part' : 'of', {a: at, b: replay.steps.length});
+      if (at >= replay.steps.length) {
+        stop();
+        // A look at the finished draw, then on to the matches.
+        if (replay.story) setTimeout(() => mine === run && beginStory(mine), 1800);
+        return;
+      }
+      at += 1;
+    };
+
     const play = () => {
-      clearInterval(timer);
+      run += 1;
+      const mine = run;
+      stop();
+      restore();
+      replayBox.hidden = false;
+      area.hidden = true;
+      skip.hidden = !replay.story;
       at = 0;
-      frame();
-      timer = setInterval(frame, 1400);
+      drawFrame(mine);
+      timer = setInterval(() => drawFrame(mine), 1400);
+      story(); // asked for early, to be here when the draw is through
     };
+
     const close = () => {
-      clearInterval(timer);
+      run += 1;
+      stop();
+      restore();
       replayBox.hidden = true;
-      if (bracket) bracket.hidden = false;
+      area.hidden = false;
     };
+
     root.querySelectorAll('[data-replay-open]').forEach((button) => {
       button.addEventListener('click', () => {
-        replayBox.hidden = false;
-        if (bracket) bracket.hidden = true;
         play();
         replayBox.scrollIntoView({behavior: 'smooth', block: 'start'});
       });
     });
     replayBox.querySelector('[data-replay-again]').addEventListener('click', play);
     replayBox.querySelector('[data-replay-close]').addEventListener('click', close);
-    if (window.location.hash === '#replay') {
-      replayBox.hidden = false;
-      if (bracket) bracket.hidden = true;
-      play();
-    }
+    skip.addEventListener('click', () => {
+      run += 1;
+      stop();
+      beginStory(run);
+    });
+    if (window.location.hash === '#replay') play();
   }
 };
 

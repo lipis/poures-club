@@ -2,7 +2,8 @@
 """Slam: the club's real tournaments. The rules, in plain Python.
 
 A Slam runs for weeks: players sign up, a live draw makes a seeded knockout
-bracket, and the players arrange and log their matches like any other match.
+bracket (or groups, or a bracket with a second chance: see Formats), and the
+players arrange and log their matches like any other match.
 The winner of a Slam match needs two sets at least and more sets than the
 other player; a 1-0 or 1-1 is left "suspended" and the pair's next match
 carries it on. Whoever drops out gives a walkover. At the end the entry fees
@@ -14,6 +15,7 @@ keeps the Slams and feeds this module.
 """
 
 from datetime import timedelta
+from fractions import Fraction
 import random
 
 FEES = [0, 10, 20, 30, 50]  # euros, 0 is a free Slam
@@ -132,6 +134,99 @@ def make_draw(seed_order, rng=None):
   return dict(size=size, seeds=players[:seeds], lines=lines, steps=steps)
 
 
+###############################################################################
+# Formats
+###############################################################################
+KNOCKOUT = 'knockout'  # lose once and you're out
+DOUBLE = 'double'  # lose once and you drop to a second bracket; twice and you're out
+GROUPS = 'groups'  # everyone plays everyone in their group, the top 2 go on
+FORMATS = ['auto', KNOCKOUT, DOUBLE, GROUPS]  # 'auto': what the site suggests
+GROUP_MAX = 5  # one group up to this many players, two groups above
+GROUP_PLACES = 2  # how many of a group go through
+DOUBLE_MIN = 4  # a second bracket needs four players at least
+
+
+def suggested_format(count):
+  """What the site suggests for `count` players: groups up to 7 (one group
+  then a final up to 5, two groups then semi-finals for 6 or 7) and a
+  knockout from 8 on."""
+  return GROUPS if count < 8 else KNOCKOUT
+
+
+def resolve_format(choice, count):
+  """The format a draw of `count` players gets: the one that was chosen, or
+  the site's suggestion when it was left to the site. Three players can't
+  fill a second bracket: they get a plain knockout instead."""
+  if choice == DOUBLE and count < DOUBLE_MIN:
+    return KNOCKOUT
+  return choice if choice in (KNOCKOUT, DOUBLE, GROUPS) else suggested_format(count)
+
+
+def format_of(draw):
+  """The format of a draw; the ones made before there was a choice are
+  knockouts."""
+  return (draw or {}).get('format') or KNOCKOUT
+
+
+def group_sizes(count):
+  """One group up to GROUP_MAX players, two above (the first gets the odd
+  player)."""
+  if count <= GROUP_MAX:
+    return [count]
+  return [count - count // 2, count // 2]
+
+
+def make_group_draw(seed_order, rng=None):
+  """Draws the groups for the players in seed_order (best first).
+
+  The seeds are spread over the groups: seeds 1 and 2 head one group each,
+  and of every next pair of seeds one is drawn into each group. Everyone
+  else is drawn into the open places, a row of every group at a time.
+
+  Returns what make_draw() returns, plus groups (the size of each): a line
+  is a place in a group, the first group's places first. No byes."""
+  rng = rng or random.SystemRandom()
+  players = list(seed_order)
+  count = len(players)
+  sizes = group_sizes(count)
+  groups = len(sizes)
+  starts = [sum(sizes[:group]) for group in range(groups)]
+  seeds = seed_count(count)
+  lines = [None] * count
+  taken = [0] * groups
+
+  first = []
+  for start in range(0, seeds, groups):
+    pot = players[start:start + groups]
+    order = list(range(groups))
+    if start and len(pot) > 1:
+      rng.shuffle(order)
+    for player, group in zip(pot, order):
+      line = starts[group] + taken[group]
+      taken[group] += 1
+      lines[line] = player
+      first.append([line, player])
+  first.sort()
+
+  rest = players[seeds:]
+  rng.shuffle(rest)
+  open_lines = [starts[group] + place for place in range(max(sizes)) for group in range(groups)
+                if place < sizes[group] and lines[starts[group] + place] is None]
+  steps = [first]
+  for line, player in zip(open_lines, rest):
+    lines[line] = player
+    steps.append([[line, player]])
+  return dict(size=count, seeds=players[:seeds], lines=lines, steps=steps, groups=sizes)
+
+
+def draw_for(fmt, seed_order, rng=None):
+  """The draw of a format (make_draw or make_group_draw), which it keeps:
+  draw['format']."""
+  draw = make_group_draw(seed_order, rng) if fmt == GROUPS else make_draw(seed_order, rng)
+  draw['format'] = fmt
+  return draw
+
+
 def revealed_lines(draw, revealed):
   """The lines as the show has them after `revealed` steps: players not
   drawn yet are None, like the byes."""
@@ -190,6 +285,10 @@ def button_holder(order, present):
 ###############################################################################
 # The bracket
 ###############################################################################
+# A Slam is a list of rounds, each a list of places ("slots": one match
+# each). The plan of a format says where the two players of every place come
+# from: a line of the draw, the winner or the loser of an earlier place, or
+# a place in a group's standings. play() fills a plan in with what happened.
 def slot_key(round_index, index):
   return '%d-%d' % (round_index, index)
 
@@ -200,6 +299,89 @@ def round_count(size):
     size //= 2
     rounds += 1
   return rounds
+
+
+def _spec(key, part, src_a, src_b, group=None):
+  return dict(key=key, part=part, src_a=src_a, src_b=src_b, group=group)
+
+
+def knockout_plan(size, final=True):
+  """Rounds of a knockout of `size` lines: keys '0-0', '0-1', ... per round.
+  The last one is the final, unless it's the main bracket of a double
+  elimination (final=False)."""
+  rounds = []
+  count = size // 2
+  while count >= 1:
+    index = len(rounds)
+    part = 'final' if final and count == 1 else 'main'
+    rounds.append([_spec(
+      slot_key(index, place), part,
+      ('win', slot_key(index - 1, 2 * place)) if index else ('line', 2 * place),
+      ('win', slot_key(index - 1, 2 * place + 1)) if index else ('line', 2 * place + 1),
+    ) for place in range(count)])
+    count //= 2
+  return rounds
+
+
+def double_plan(size):
+  """A double elimination: the main bracket (a knockout), the second bracket
+  where its losers get another go (keys 'L0-0', ...), and one final ('F')
+  between the winners of the two.
+
+  The second bracket takes the losers of the first main round against each
+  other, and then, for every later main round, its losers against whoever
+  is left (the other way round each time, so two players don't meet again
+  right away)."""
+  main = knockout_plan(size, final=False)
+  if len(main) < 2:
+    return knockout_plan(size)
+
+  def key(round_index, place):
+    return 'L%d-%d' % (round_index, place)
+
+  second = [[_spec(key(0, place), 'second', ('lose', slot_key(0, 2 * place)), ('lose', slot_key(0, 2 * place + 1)))
+             for place in range(size // 4)]]
+  for step in range(1, len(main)):
+    count = size >> (step + 1)
+    across = [count - 1 - place if step % 2 else (place + count // 2) % count for place in range(count)]
+    second.append([_spec(key(2 * step - 1, place), 'second',
+                         ('win', key(2 * step - 2, place)), ('lose', slot_key(step, across[place])))
+                   for place in range(count)])
+    if step < len(main) - 1:
+      second.append([_spec(key(2 * step, place), 'second',
+                           ('win', key(2 * step - 1, 2 * place)), ('win', key(2 * step - 1, 2 * place + 1)))
+                     for place in range(count // 2)])
+  final = [_spec('F', 'final', ('win', main[-1][0]['key']), ('win', second[-1][0]['key']))]
+  return main + second + [final]
+
+
+def group_plan(sizes):
+  """Groups, then a knockout: every pair of a group has a place ('G0-0-1':
+  group 0, its first and second player). One group sends its top 2 to the
+  final ('F'); two groups send theirs to crossed semi-finals ('S-0', 'S-1':
+  each winner against the other group's second)."""
+  rounds = []
+  start = 0
+  for group, size in enumerate(sizes):
+    rounds.append([_spec('G%d-%d-%d' % (group, one, two), 'group', ('line', start + one), ('line', start + two), group)
+                   for one in range(size) for two in range(one + 1, size)])
+    start += size
+  if len(sizes) == 1:
+    rounds.append([_spec('F', 'final', ('place', 0, 0), ('place', 0, 1))])
+  else:
+    rounds.append([_spec('S-0', 'main', ('place', 0, 0), ('place', 1, 1)),
+                   _spec('S-1', 'main', ('place', 1, 0), ('place', 0, 1))])
+    rounds.append([_spec('F', 'final', ('win', 'S-0'), ('win', 'S-1'))])
+  return rounds
+
+
+def plan_of(draw):
+  fmt = format_of(draw)
+  if fmt == GROUPS:
+    return group_plan(draw['groups'])
+  if fmt == DOUBLE:
+    return double_plan(draw['size'])
+  return knockout_plan(draw['size'])
 
 
 def pair_sets(a, b, played):
@@ -227,44 +409,69 @@ def is_won(sets_a, sets_b):
   return max(sets_a, sets_b) >= WIN_SETS and sets_a != sets_b
 
 
-def build(lines, played=None, dropped=None):
-  """The whole bracket from the draw and what happened since.
+def _side(source, lines, slots, places):
+  """One side of a place: (known, player, void). known: nothing is waited
+  for any more. void: nobody was ever going to be there (a bye), as opposed
+  to nobody being left (everyone who could come dropped out)."""
+  kind = source[0]
+  if kind == 'line':
+    player = lines[source[1]]
+    return True, player, player is None
+  if kind == 'place':
+    if source[1] not in places:
+      return False, None, False
+    order = places[source[1]]
+    return True, order[source[2]] if source[2] < len(order) else None, False
+  slot = slots[source[1]]
+  if slot['state'] not in FINAL_STATES:
+    return False, None, False
+  if kind == 'win':
+    return True, slot['winner'], slot['state'] == BYE and slot['winner'] is None
+  # The loser goes to the second bracket; a bye has none.
+  return True, slot['loser'], slot['state'] == BYE
+
+
+def play(plan, lines, played=None, dropped=None, order=None):
+  """A plan filled in with the draw and what happened since.
 
   lines: the draw, a player or None (a bye) per line.
   played: {slot key: [(player1, player2, sets1, sets2), ...]}, the matches
     that count for each place, oldest first.
-  dropped: players who dropped out.
+  dropped: players who dropped out. A dict can say more: {player: True}
+    for whoever left while their group was still being played, who can't
+    go through from it (see group_table).
+  order: the players in seed order (the last word on a tie in a group).
 
-  Returns the rounds, first round first; each is a list of slots:
-  dict(key, round, index, a, b, sets_a, sets_b, state, winner, loser,
-  counted). a and b are None while not known (or for a bye); counted says
-  which of the slot's `played` matches made the score."""
+  Returns the rounds; each is a list of slots: dict(key, part, group, round,
+  index, a, b, sets_a, sets_b, state, winner, loser, counted, src_a, src_b,
+  void_a, void_b). a and b are None while not known (or for a bye); counted
+  says which of the slot's `played` matches made the score; part is 'main',
+  'second', 'group' or 'final'; void_a and void_b say that nobody will
+  ever stand on that side (a bye, also one carried into a second bracket)."""
   played = played or {}
-  dropped = set(dropped or [])
+  gone = dropped or []
+  dropped = set(gone)
+  slots_by_key = {}
+  places = {}  # group -> who goes through, best first, once it's all played
   rounds = []
-  count = len(lines) // 2
-  round_index = 0
-  while count >= 1:
+  for round_index, specs in enumerate(plan):
     slots = []
-    for index in range(count):
-      if round_index == 0:
-        known_a, a = True, lines[2 * index]
-        known_b, b = True, lines[2 * index + 1]
-      else:
-        feed_a, feed_b = rounds[-1][2 * index], rounds[-1][2 * index + 1]
-        known_a, a = feed_a['state'] in FINAL_STATES, feed_a['winner']
-        known_b, b = feed_b['state'] in FINAL_STATES, feed_b['winner']
-      key = slot_key(round_index, index)
-      slot = dict(key=key, round=round_index, index=index, a=a, b=b, sets_a=0, sets_b=0,
-                  state=WAITING, winner=None, loser=None, counted=[])
+    for index, spec in enumerate(specs):
+      known_a, a, void_a = _side(spec['src_a'], lines, slots_by_key, places)
+      known_b, b, void_b = _side(spec['src_b'], lines, slots_by_key, places)
+      key = spec['key']
+      slot = dict(key=key, part=spec['part'], group=spec['group'], round=round_index, index=index,
+                  a=a, b=b, sets_a=0, sets_b=0, state=WAITING, winner=None, loser=None, counted=[],
+                  src_a=spec['src_a'], src_b=spec['src_b'], void_a=void_a, void_b=void_b)
       if known_a and known_b:
         if a is None or b is None:
           alone = a if b is None else b
-          if alone is None or alone in dropped:
+          if alone is None:
+            slot['state'] = BYE if void_a and void_b else EMPTY
+          elif alone in dropped:
             slot['state'] = EMPTY
-            slot['loser'] = alone
           else:
-            slot['state'] = BYE if round_index == 0 else WALKOVER
+            slot['state'] = BYE if (void_b if b is None else void_a) else WALKOVER
             slot['winner'] = alone
         else:
           (sets_a, sets_b), counted = pair_sets(a, b, played.get(key))
@@ -279,11 +486,112 @@ def build(lines, played=None, dropped=None):
             slot['winner'], slot['loser'] = (b, a) if a in dropped else (a, b)
           else:
             slot['state'] = SUSPENDED if sets_a or sets_b else PENDING
+      slots_by_key[key] = slot
       slots.append(slot)
     rounds.append(slots)
-    count //= 2
-    round_index += 1
+    if slots and slots[0]['part'] == 'group' and all(slot['state'] in FINAL_STATES for slot in slots):
+      places[slots[0]['group']] = [row['player'] for row in group_table(slots, gone, order) if not row['out']]
   return rounds
+
+
+def build(lines, played=None, dropped=None):
+  """A knockout bracket from its draw and what happened since: play() of
+  the knockout plan."""
+  return play(knockout_plan(len(lines)), lines, played, dropped)
+
+
+def build_draw(draw, played=None, dropped=None):
+  """The rounds of a drawn Slam, whatever its format."""
+  return play(plan_of(draw), draw['lines'], played, dropped, draw.get('entrants') or draw.get('seeds'))
+
+
+def group_table(slots, dropped=None, order=None):
+  """The standings of a group from its places, best first: a list of
+  dict(player, played, won, lost, sets_won, sets_lost, gone, out).
+
+  Ordered by matches won, then by the matches between the tied players,
+  then by the share of sets won (so playing best of five gives nobody an
+  edge over best of three), then by seeding.
+
+  Whoever dropped out is `gone`: what they played stands, and what they
+  didn't play counts as a win for the other player. If they left while the
+  group was still being played (dropped is a dict and says True for them)
+  they are `out` as well: last in the table, and the next one down takes
+  their place in the next round. Dropping out later changes nothing here:
+  their next opponent simply goes through."""
+  barred = set(player for player in dropped if dropped[player]) if isinstance(dropped, dict) else set()
+  dropped = set(dropped or [])
+  order = list(order or [])
+  rows = {}
+  beat = set()  # (winner, loser)
+
+  def row(player):
+    if player not in rows:
+      rows[player] = dict(player=player, played=0, won=0, lost=0, sets_won=0, sets_lost=0,
+                          gone=player in dropped, out=player in barred)
+    return rows[player]
+
+  for slot in slots:
+    for player in (slot['a'], slot['b']):
+      if player is not None:
+        row(player)
+    if slot['state'] not in (DONE, WALKOVER) or slot['winner'] is None:
+      continue
+    winner = slot['winner']
+    loser = slot['b'] if winner == slot['a'] else slot['a']
+    row(winner)['won'] += 1
+    row(winner)['played'] += 1
+    if loser is None:
+      continue
+    row(loser)['lost'] += 1
+    row(loser)['played'] += 1
+    beat.add((winner, loser))
+    if slot['state'] == DONE:
+      mine, theirs = (slot['sets_a'], slot['sets_b']) if winner == slot['a'] else (slot['sets_b'], slot['sets_a'])
+      row(winner)['sets_won'] += mine
+      row(winner)['sets_lost'] += theirs
+      row(loser)['sets_won'] += theirs
+      row(loser)['sets_lost'] += mine
+
+  def share(player):
+    total = rows[player]['sets_won'] + rows[player]['sets_lost']
+    return Fraction(rows[player]['sets_won'], total) if total else Fraction(0)
+
+  def seed(player):
+    return order.index(player) if player in order else len(order)
+
+  def rank(players):
+    """Players level on wins, in order: first by the matches between them,
+    then by their share of sets, and by seeding when nothing else tells
+    them apart. Whenever some are told apart, the ones still level start
+    again from the matches between them."""
+    if len(players) < 2:
+      return list(players)
+    among = dict((player, len([1 for other in players if (player, other) in beat])) for player in players)
+    for value in (among.get, share):
+      levels = sorted(set(value(player) for player in players), reverse=True)
+      if len(levels) > 1:
+        return [player for level in levels for player in rank([p for p in players if value(p) == level])]
+    return sorted(players, key=seed)
+
+  by_wins = {}
+  for player in sorted(rows, key=seed):
+    by_wins.setdefault(rows[player]['won'], []).append(player)
+  ranked = [player for won in sorted(by_wins, reverse=True) for player in rank(by_wins[won])]
+  ranked = [p for p in ranked if not rows[p]['out']] + [p for p in ranked if rows[p]['out']]
+  return [rows[player] for player in ranked]
+
+
+def group_tables(rounds, dropped=None, order=None):
+  """[(group, its slots, its standings)] of a Slam with groups, else []."""
+  return [(slots[0]['group'], slots, group_table(slots, dropped, order))
+          for slots in rounds if slots and slots[0].get('part') == 'group']
+
+
+def group_open(rounds, player):
+  """True while the player's group still has matches to play: dropping out
+  now means not going through from it."""
+  return any(slot['state'] not in FINAL_STATES for slot in group_slots(rounds, player))
 
 
 def final(rounds):
@@ -326,14 +634,18 @@ def find_slot(rounds, player1, player2):
 
 
 def alive(rounds, dropped=None):
-  """Players still in: they have a match to play or to wait for."""
+  """Players still in: they have a match to play or to wait for, or their
+  group isn't all played yet (so they may still go through)."""
   dropped = set(dropped or [])
   players = []
-  for slot in all_slots(rounds):
-    if slot['state'] in OPEN_STATES or slot['state'] == WAITING:
-      for player in (slot['a'], slot['b']):
-        if player is not None and player not in dropped and player not in players:
-          players.append(player)
+  for slots in rounds:
+    in_play = bool(slots) and slots[0].get('part') == 'group' and any(
+      slot['state'] not in FINAL_STATES for slot in slots)
+    for slot in slots:
+      if in_play or slot['state'] in OPEN_STATES or slot['state'] == WAITING:
+        for player in (slot['a'], slot['b']):
+          if player is not None and player not in dropped and player not in players:
+            players.append(player)
   return players
 
 
@@ -347,14 +659,36 @@ def first_stop(rounds, player):
   return None
 
 
-def feeder(rounds, slot, player):
-  """The earlier match whose winner will face `player` in `slot`, when the
-  other side isn't known yet. None in the first round."""
-  if slot['round'] == 0:
+def waiting_for(rounds, slot, player):
+  """What `player` waits for in a place whose other side isn't known yet:
+  dict(kind='win', slot): the winner of that earlier match,
+  dict(kind='lose', slot): its loser (the second bracket),
+  dict(kind='place', group, place): a group to be all played (place 0 is
+  its winner, 1 its runner-up).
+  None when nobody is coming (a bye)."""
+  source = slot.get('src_b') if slot['a'] == player else slot.get('src_a')
+  if not source or source[0] == 'line':
     return None
-  feed_a = rounds[slot['round'] - 1][2 * slot['index']]
-  feed_b = rounds[slot['round'] - 1][2 * slot['index'] + 1]
-  return feed_b if feed_a['winner'] == player and feed_a['state'] in FINAL_STATES else feed_a
+  if source[0] == 'place':
+    return dict(kind='place', group=source[1], place=source[2])
+  return dict(kind=source[0], slot=next(other for other in all_slots(rounds) if other['key'] == source[1]))
+
+
+def feeder(rounds, slot, player):
+  """The earlier match whose winner (or loser, in a second bracket) will
+  face `player` in `slot`, when the other side isn't known yet. None when
+  there's no such match."""
+  found = waiting_for(rounds, slot, player)
+  return found['slot'] if found and found['kind'] in ('win', 'lose') else None
+
+
+def group_slots(rounds, player):
+  """The places of the player's group (all its matches), or [] when the
+  player isn't in one."""
+  for slots in rounds:
+    if slots and slots[0].get('part') == 'group' and any(player in (slot['a'], slot['b']) for slot in slots):
+      return slots
+  return []
 
 
 def exit_round(rounds, player):
@@ -371,6 +705,8 @@ def exit_round(rounds, player):
 ROUND_NAMES = {1: u'Τελικός', 2: u'Ημιτελικός', 4: u'Προημιτελικός'}
 ROUND_TITLES = {1: u'Τελικός', 2: u'Ημιτελικά', 4: u'Προημιτελικά'}
 ROUND_OF = {8: u'Φάση των 16', 16: u'Φάση των 32', 32: u'Φάση των 64', 64: u'Φάση των 128'}
+GROUP_NAMES = [u'Όμιλος Α', u'Όμιλος Β']
+FORMAT_NAMES = {KNOCKOUT: u'Νοκ άουτ', DOUBLE: u'Διπλός αποκλεισμός', GROUPS: u'Όμιλοι και νοκ άουτ'}
 
 
 def round_matches(round_index, rounds_count):
@@ -379,11 +715,85 @@ def round_matches(round_index, rounds_count):
 
 
 def round_name(round_index, rounds_count, heading=False):
-  """Greek name of a round: 'Ημιτελικός' for one of its matches, or
-  'Ημιτελικά' as a heading."""
+  """Greek name of a round of a knockout: 'Ημιτελικός' for one of its
+  matches, or 'Ημιτελικά' as a heading."""
   matches = round_matches(round_index, rounds_count)
   names = ROUND_TITLES if heading else ROUND_NAMES
   return names.get(matches) or ROUND_OF.get(matches) or u'R%d' % (round_index + 1)
+
+
+def round_label(rounds, round_index, heading=False):
+  """(Greek text, {what goes in its braces}) naming a round of any format:
+  for one of its matches, or as the heading of its column."""
+  slots = rounds[round_index]
+  parts = [(others[0].get('part') or 'main') if others else 'main' for others in rounds]
+  part = parts[round_index]
+  if part == 'group':
+    return (GROUP_NAMES[slots[0]['group']] if parts.count('group') > 1 else u'Όμιλος'), {}
+  if part == 'final':
+    return u'Τελικός', {}
+  number = parts[:round_index].count(part) + 1
+  if part == 'second':
+    if heading:
+      return u'Γύρος {n}', dict(n=number)
+    if number == parts.count('second'):
+      return u'Τελικός δεύτερης ευκαιρίας', {}
+    return u'Δεύτερη ευκαιρία, γύρος {n}', dict(n=number)
+  if 'second' in parts:
+    if heading:
+      return u'Γύρος {n}', dict(n=number)
+    if number == parts.count('main'):
+      return u'Τελικός κύριου ταμπλό', {}
+    return u'Κύριο ταμπλό, γύρος {n}', dict(n=number)
+  # A plain knockout (or the one after the groups): named by what is left.
+  names = ROUND_TITLES if heading else ROUND_NAMES
+  return (names.get(len(slots)) or ROUND_OF.get(len(slots)) or u'R%d' % (round_index + 1)), {}
+
+
+###############################################################################
+# The Slam as it went: for the replay
+###############################################################################
+def _look(slot):
+  return slot['a'], slot['b'], slot['sets_a'], slot['sets_b'], slot['state'], slot['winner']
+
+
+def timeline(draw, moves):
+  """The Slam move by move, for the replay that carries on after the draw.
+
+  moves, in the order they happened: ('match', slot key, (player1, player2,
+  sets1, sets2)) for a match that counts for that place, or ('out', player,
+  in_group) for a drop-out (in_group as in play()'s dropped).
+
+  Returns the frames: the first is the bracket right after the draw, then
+  one for every move that changed something. Each is dict(move, rounds,
+  dropped, changed, lit): the index of its move (None for the first), the
+  rounds as they stood and who had dropped out by then, the keys of the
+  places that look different from the frame before, and of those the ones
+  where something was played or decided (the rest only got a player)."""
+  order = draw.get('entrants') or draw.get('seeds')
+  plan = plan_of(draw)
+  played, dropped = {}, {}
+  rounds = play(plan, draw['lines'], played, dropped, order)
+  frames = [dict(move=None, rounds=rounds, dropped={}, changed=[], lit=[])]
+  for index, move in enumerate(moves):
+    if move[0] == 'match':
+      played.setdefault(move[1], []).append(tuple(move[2]))
+    else:
+      dropped[move[1]] = bool(move[2]) if len(move) > 2 else False
+    before = dict((slot['key'], slot) for slot in all_slots(rounds))
+    rounds = play(plan, draw['lines'], played, dropped, order)
+    changed, lit = [], []
+    for slot in all_slots(rounds):
+      old = before[slot['key']]
+      if _look(old) == _look(slot):
+        continue
+      changed.append(slot['key'])
+      if slot['state'] in (DONE, SUSPENDED, WALKOVER) and slot['a'] is not None and slot['b'] is not None and (
+          _look(old)[2:] != _look(slot)[2:]):
+        lit.append(slot['key'])
+    if changed:
+      frames.append(dict(move=index, rounds=rounds, dropped=dict(dropped), changed=changed, lit=lit))
+  return frames
 
 
 ###############################################################################
@@ -414,7 +824,7 @@ def events(before, after, dropped=None):
   before = before or {}
   dropped = set(dropped or [])
   found = []
-  keys = sorted(after, key=lambda key: [int(part) for part in key.split('-')])
+  keys = list(after)  # in the order of the rounds: the final is the last one
   for key in keys:
     a, b, state, winner, _ = after[key]
     old = before.get(key) or [None, None, WAITING, None, None]

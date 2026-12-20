@@ -47,6 +47,64 @@
   </div>
 # endmacro
 
+## What a manager (or a demo's player) can do with a match: behind the dots.
+# macro tools(box)
+  # if box.can_score or (manager and box.state in ('pending', 'suspended')) or (manager and not slam_db.demo and box.matches)
+    <details class="bm-tools">
+      <summary><span class="bi bi-three-dots"></span> <span class="sr-only">{{_('Εργαλεία')}}</span></summary>
+      # if box.can_score
+        <form method="POST" action="{{url_for('slam_result', ref=slam_db.ref)}}">
+          {{form.csrf_token}}
+          <input type="hidden" name="slot" value="{{box.key}}">
+          <span class="bm-tools-label">{{_('Δοκιμαστικό αποτέλεσμα')}}</span>
+          <div class="bm-scores">
+            # for a, b in scores
+              <button type="submit" name="score" value="{{a}}-{{b}}" class="btn btn-default btn-sm">{{a}}–{{b}}</button>
+            # endfor
+          </div>
+        </form>
+      # endif
+      # if manager and not slam_db.demo
+        # for match_db in box.matches
+          <form method="POST" action="{{url_for('slam_link', ref=slam_db.ref)}}">
+            {{form.csrf_token}}
+            <input type="hidden" name="match_id" value="{{match_db.key.id()}}">
+            <input type="hidden" name="unlink" value="1">
+            <span class="bm-tools-label">{{match_db.date|date_text('short')}} · {{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
+            <button type="submit" class="btn btn-default btn-sm">{{_('Δεν μετράει')}}</button>
+          </form>
+        # endfor
+        # for match_db in box.candidates
+          <form method="POST" action="{{url_for('slam_link', ref=slam_db.ref)}}">
+            {{form.csrf_token}}
+            <input type="hidden" name="match_id" value="{{match_db.key.id()}}">
+            <input type="hidden" name="slot" value="{{box.key}}">
+            <span class="bm-tools-label">{{match_db.date|date_text('short')}} · {{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
+            <button type="submit" class="btn btn-default btn-sm">{{_('Μετράει για το Slam')}}</button>
+          </form>
+        # endfor
+      # endif
+      # if manager
+        # for user_id in (box.a, box.b)
+          # if user_id in alive
+            <form method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
+              {{form.csrf_token}}
+              <input type="hidden" name="user_id" value="{{user_id}}">
+              <span class="bm-tools-label">{{_('Απόσυρση: {name}', name=people[user_id].nickname)}}</span>
+              <select class="form-control input-sm" name="reason" aria-label="{{_('Λόγος')}}">
+                # for key, emoji, text in reasons
+                  <option value="{{key}}">{{emoji}} {{_(text)}}</option>
+                # endfor
+              </select>
+              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Σίγουρα;')}}">{{_('Απόσυρση')}}</button>
+            </form>
+          # endif
+        # endfor
+      # endif
+    </details>
+  # endif
+# endmacro
+
 # block head
   # if slam_db.demo
     <meta name="robots" content="noindex, nofollow">
@@ -97,7 +155,7 @@
             {{_('{n} μέσα ως τώρα', n=signed_dbs|length)}}
           # endif
         </li>
-        <li><span class="bi bi-diagram-3"></span> {{_('Νοκ άουτ')}}</li>
+        <li><span class="bi bi-diagram-3"></span> {{format_plan.name or _('Τρόπος ανάλογα με τις συμμετοχές')}}</li>
         <li><span class="bi bi-cash-coin"></span> {{money()}}</li>
       </ul>
     </header>
@@ -196,6 +254,9 @@
               <span class="slam-hint">{{_('Φαβορί οι {n} πρώτοι της κατάταξης τη στιγμή της κλήρωσης', n=seed_count)}}</span>
             # endif
           </div>
+          # if format_plan.note
+            <p class="slam-format-note"><span class="bi bi-diagram-3"></span> {{format_plan.note}}</p>
+          # endif
           # if signed_dbs or waiting_dbs
             <ul class="slam-people">
               # for user_db in signed_dbs
@@ -248,152 +309,116 @@
     # endif
 
     # if drawn
-      # if my_slot
-        # set rival = people.get(my_slot.b if my_slot.a == me else my_slot.a)
-        <section class="slam-card slam-mine">
-          <span class="slam-card-kicker">{{_('Ο αγώνας σου')}} · {{_(round_name(my_slot))}}</span>
-          <div class="slam-mine-row">
-            <div class="slam-mine-who">
-              <img src="{{rival.avatar_url_size(128)}}" alt="">
-              <div>
-                <h2>{{_('με {name}', name=rival.nickname or rival.name)}}</h2>
-                # if my_slot.state == 'suspended'
-                  # set mine_sets = my_slot.sets_a if my_slot.a == me else my_slot.sets_b
-                  # set their_sets = my_slot.sets_b if my_slot.a == me else my_slot.sets_a
-                  <p><span class="slam-chip slam-chip-mid">{{_('Στη μέση')}} {{mine_sets}}–{{their_sets}}</span> {{_('Το επόμενο ματς σας τον συνεχίζει.')}}</p>
-                # elif my_days
-                  <p>{{_('Περιμένει {n} μέρες', n=my_days) if my_days != 1 else _('Περιμένει 1 μέρα')}}. {{_('Κανονίστε τον μόνοι σας.')}}</p>
+      # if my_slots
+        ## In a group there are several to play at once, in any order.
+        <section class="slam-card slam-mine {{'slam-mine-many' if my_slots|length > 1}}">
+          <span class="slam-card-kicker">{{_('Ο αγώνας σου') if my_slots|length == 1 else _('Οι αγώνες σου')}} · {{my_slots[0].round}}</span>
+          # for my_slot in my_slots
+            # set rival = people.get(my_slot.b if my_slot.a == me else my_slot.a)
+            <div class="slam-mine-row">
+              <div class="slam-mine-who">
+                <img src="{{rival.avatar_url_size(128)}}" alt="">
+                <div>
+                  <h2>{{_('με {name}', name=rival.nickname or rival.name)}}</h2>
+                  # if my_slot.state == 'suspended'
+                    # set mine_sets = my_slot.sets_a if my_slot.a == me else my_slot.sets_b
+                    # set their_sets = my_slot.sets_b if my_slot.a == me else my_slot.sets_a
+                    <p><span class="slam-chip slam-chip-mid">{{_('Στη μέση')}} {{mine_sets}}–{{their_sets}}</span> {{_('Το επόμενο ματς σας τον συνεχίζει.')}}</p>
+                  # elif my_slot.days
+                    <p>{{_('Περιμένει {n} μέρες', n=my_slot.days) if my_slot.days != 1 else _('Περιμένει 1 μέρα')}}. {{_('Κανονίστε τον μόνοι σας.')}}</p>
+                  # elif my_slots|length == 1
+                    <p>{{_('Κανονίστε τον μόνοι σας: μέρα, ώρα, γήπεδο.')}}</p>
+                  # endif
+                </div>
+              </div>
+              <div class="slam-mine-actions">
+                # if not slam_db.demo
+                  <a class="btn btn-primary" href="{{url_for('match_submit', vs=rival.key.id())}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
                 # else
-                  <p>{{_('Κανονίστε τον μόνοι σας: μέρα, ώρα, γήπεδο.')}}</p>
+                  <a class="btn btn-primary" href="#m{{my_slot.key}}" data-open-tools><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</a>
+                # endif
+                # if member and rival.username and rival.whatsapp_url()
+                  <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
                 # endif
               </div>
             </div>
-            <div class="slam-mine-actions">
-              # if not slam_db.demo
-                <a class="btn btn-primary" href="{{url_for('match_submit', vs=rival.key.id())}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
-              # else
-                <a class="btn btn-primary" href="#m{{my_slot.key}}" data-open-tools><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</a>
-              # endif
-              # if member and rival.username and rival.whatsapp_url()
-                <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
-              # endif
-            </div>
-          </div>
+          # endfor
+          # if my_slots|length > 1
+            <p class="slam-mine-note">{{_('Με όποια σειρά θέλετε. Κανονίστε τους μόνοι σας: μέρα, ώρα, γήπεδο.')}}</p>
+          # endif
           <p class="slam-tip"><span class="bi bi-lightbulb"></span> {{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</p>
         </section>
       # elif my_wait
         <section class="slam-card slam-mine slam-mine-wait">
-          <span class="slam-card-kicker">{{_('Ο αγώνας σου')}} · {{_(round_name(my_wait))}}</span>
-          <h2>
-            # if my_feed and my_feed.a is not none and my_feed.b is not none
-              {{_('Περιμένεις όποιον περάσει από το {a} - {b}', a=people[my_feed.a].nickname, b=people[my_feed.b].nickname)}}
-            # else
-              {{_('Περιμένεις αντίπαλο')}}
-            # endif
-          </h2>
+          <span class="slam-card-kicker">{{_('Ο αγώνας σου')}} · {{my_wait.round}}</span>
+          <h2>{{my_wait.text}}</h2>
         </section>
       # endif
 
       <section class="slam-card slam-bracket" id="bracket">
         <div class="slam-card-head">
-          <h2>{{_('Ταμπλό')}}</h2>
-          <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Δες την κλήρωση')}}</button>
+          <h2>{{_('Ταμπλό') if game != 'groups' else _('Όμιλοι') if slam_db.draw.groups|length > 1 else _('Όμιλος')}}</h2>
+          <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Επανάληψη') if replay.story else _('Δες την κλήρωση')}}</button>
         </div>
+        ## The replay: the draw again, name by name, on the stage; then the
+        ## boxes below go back to the day of the draw and the matches come
+        ## in one by one, in the order they were played (site/slam.js).
         <div class="slam-replay" data-replay hidden>
           <div class="room-bar">
             <span class="room-live-tag room-replay-tag"><span class="bi bi-arrow-counterclockwise"></span> {{_('Επανάληψη')}}</span>
             <span class="room-progress" data-replay-progress></span>
+            <button type="button" class="btn btn-link btn-sm" data-replay-skip hidden><span class="bi bi-skip-forward-fill"></span> {{_('Στους αγώνες')}}</button>
             <button type="button" class="btn btn-link btn-sm" data-replay-again><span class="bi bi-arrow-repeat"></span> {{_('Από την αρχή')}}</button>
             <button type="button" class="btn btn-link btn-sm" data-replay-close><span class="bi bi-x-lg"></span> {{_('Κλείσιμο')}}</button>
           </div>
           {{stage()}}
         </div>
-        <div class="bracket bracket-{{columns|length}}" data-bracket>
-          # for column in columns
-            <div class="bracket-round">
-              <h3>{{_(column.title)}}</h3>
-              <div class="bracket-matches">
-                # for box in column.boxes
-                  <div class="bm bm-{{box.state}} {{'bm-mine' if box.mine}}" id="m{{box.key}}">
-                    {{sl.side(box, box.a, box.sets_a, people, seeds, dropouts)}}
-                    {{sl.side(box, box.b, box.sets_b, people, seeds, dropouts)}}
-                    # if box.state == 'pending' and box.days is not none
-                      <div class="bm-foot"><span class="bi bi-hourglass-split"></span> {{_('σήμερα') if box.days == 0 else _('1 μέρα') if box.days == 1 else _('{n} μέρες', n=box.days)}}</div>
-                    # elif box.state == 'suspended'
-                      <div class="bm-foot bm-foot-mid"><span class="bi bi-pause-fill"></span> {{_('Στη μέση')}}</div>
-                    # elif box.state == 'walkover' and box.loser is not none and (box.loser|string) in dropouts
-                      # set emoji, reason = slam_reason(dropouts[box.loser|string].reason)
-                      <div class="bm-foot bm-foot-out">{{_('Χωρίς αγώνα')}} · {{emoji}} {{_(reason)}}</div>
-                    # elif box.state == 'bye'
-                      <div class="bm-foot">{{_('Περνάει χωρίς αγώνα')}}</div>
-                    # elif box.state == 'done' and box.matches
-                      <div class="bm-foot bm-foot-links">
-                        # for match_db in box.matches
-                          <a href="{{url_for('match_view', match_id=match_db.key.id())}}">{{match_db.date|date_text('short')}}</a>
-                        # endfor
-                      </div>
+        <div class="slam-parts" data-bracket-area>
+          # for section in sections
+            # if section.title
+              <h3 class="slam-part-title">{{section.title}}</h3>
+            # endif
+            # if section.note
+              <p class="slam-part-note">{{section.note}}</p>
+            # endif
+            # if section.kind == 'groups'
+              <div class="groups groups-{{section.groups|length}}">
+                # for group in section.groups
+                  <div class="group-card" id="group{{group.index}}">
+                    # if section.groups|length > 1
+                      <h3 class="group-name">{{group.name}}</h3>
                     # endif
-                    # if box.can_score or (manager and box.state in ('pending', 'suspended')) or (manager and not slam_db.demo and box.matches)
-                      <details class="bm-tools">
-                        <summary><span class="bi bi-three-dots"></span> <span class="sr-only">{{_('Εργαλεία')}}</span></summary>
-                        # if box.can_score
-                          <form method="POST" action="{{url_for('slam_result', ref=slam_db.ref)}}">
-                            {{form.csrf_token}}
-                            <input type="hidden" name="slot" value="{{box.key}}">
-                            <span class="bm-tools-label">{{_('Δοκιμαστικό αποτέλεσμα')}}</span>
-                            <div class="bm-scores">
-                              # for a, b in scores
-                                <button type="submit" name="score" value="{{a}}-{{b}}" class="btn btn-default btn-sm">{{a}}–{{b}}</button>
-                              # endfor
-                            </div>
-                          </form>
-                        # endif
-                        # if manager and not slam_db.demo
-                          # for match_db in box.matches
-                            <form method="POST" action="{{url_for('slam_link', ref=slam_db.ref)}}">
-                              {{form.csrf_token}}
-                              <input type="hidden" name="match_id" value="{{match_db.key.id()}}">
-                              <input type="hidden" name="unlink" value="1">
-                              <span class="bm-tools-label">{{match_db.date|date_text('short')}} · {{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
-                              <button type="submit" class="btn btn-default btn-sm">{{_('Δεν μετράει')}}</button>
-                            </form>
-                          # endfor
-                          # for match_db in box.candidates
-                            <form method="POST" action="{{url_for('slam_link', ref=slam_db.ref)}}">
-                              {{form.csrf_token}}
-                              <input type="hidden" name="match_id" value="{{match_db.key.id()}}">
-                              <input type="hidden" name="slot" value="{{box.key}}">
-                              <span class="bm-tools-label">{{match_db.date|date_text('short')}} · {{match_db.player1_sets}}–{{match_db.player2_sets}}</span>
-                              <button type="submit" class="btn btn-default btn-sm">{{_('Μετράει για το Slam')}}</button>
-                            </form>
-                          # endfor
-                        # endif
-                        # if manager
-                          # for user_id in (box.a, box.b)
-                            # if user_id in alive
-                              <form method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
-                                {{form.csrf_token}}
-                                <input type="hidden" name="user_id" value="{{user_id}}">
-                                <span class="bm-tools-label">{{_('Απόσυρση: {name}', name=people[user_id].nickname)}}</span>
-                                <select class="form-control input-sm" name="reason" aria-label="{{_('Λόγος')}}">
-                                  # for key, emoji, text in reasons
-                                    <option value="{{key}}">{{emoji}} {{_(text)}}</option>
-                                  # endfor
-                                </select>
-                                <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Σίγουρα;')}}">{{_('Απόσυρση')}}</button>
-                              </form>
-                            # endif
-                          # endfor
-                        # endif
-                      </details>
-                    # endif
+                    {{sl.table(group, people, seeds, dropouts, me)}}
+                    <div class="group-matches">
+                      # for box in group.boxes
+                        # call sl.box(box, people, seeds, dropouts)
+                          {{tools(box)}}
+                        # endcall
+                      # endfor
+                    </div>
                   </div>
                 # endfor
               </div>
-            </div>
+              <p class="group-legend"><span class="group-key"></span> {{_('Οι 2 πρώτοι κάθε ομίλου περνούν') if section.groups|length > 1 else _('Οι 2 πρώτοι παίζουν τον τελικό')}}</p>
+            # else
+              <div class="bracket bracket-{{section.columns|length}}" data-bracket>
+                # for column in section.columns
+                  <div class="bracket-round">
+                    <h3>{{column.title}}</h3>
+                    <div class="bracket-matches">
+                      # for box in column.boxes
+                        # call sl.box(box, people, seeds, dropouts)
+                          {{tools(box)}}
+                        # endcall
+                      # endfor
+                    </div>
+                  </div>
+                # endfor
+              </div>
+              <p class="bracket-swipe"><span class="bi bi-arrow-left-right"></span> {{_('Σύρε για τους άλλους γύρους')}}</p>
+            # endif
           # endfor
         </div>
-        <p class="bracket-swipe"><span class="bi bi-arrow-left-right"></span> {{_('Σύρε για τους άλλους γύρους')}}</p>
       </section>
 
       # if dropouts
@@ -464,7 +489,11 @@
       # if can_drop
         <details class="slam-card slam-drop">
           <summary><span class="bi bi-box-arrow-right"></span> {{_('Δεν μπορείς να συνεχίσεις;')}}</summary>
-          <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά.') if slam_db.fee}}</p>
+          # if drop_in_group
+            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στον όμιλο μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά.') if slam_db.fee}}</p>
+          # else
+            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά.') if slam_db.fee}}</p>
+          # endif
           <form class="slam-reasons" method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
             {{form.csrf_token}}
             # for key, emoji, text in reasons
@@ -478,12 +507,22 @@
     <section class="slam-card slam-how">
       <h2>{{_('Πώς παίζεται')}}</h2>
       <ul class="slam-rules">
-        <li><span class="bi bi-diagram-3"></span><p>{{_('Νοκ άουτ: όποιος χάνει βγαίνει. Τα φαβορί μπαίνουν από την κατάταξη, με το Νο 1 πάνω και το Νο 2 κάτω, και οι υπόλοιποι με κλήρωση.')}}</p></li>
+        # if slam_db.status == 'open' and slam_db.format == 'auto'
+          <li><span class="bi bi-magic"></span><p>{{_('Ο τρόπος κρίνεται στην κλήρωση, από το πόσοι είναι μέσα: ως 5 παίχτες ένας όμιλος και τελικός, με 6 ή 7 δύο όμιλοι και ημιτελικά, από 8 και πάνω νοκ άουτ.')}}</p></li>
+        # endif
+        # if game == 'groups'
+          <li><span class="bi bi-grid-3x2-gap"></span><p>{{_('Όμιλοι: όλοι παίζουν με όλους στον όμιλό τους. Οι 2 πρώτοι κάθε ομίλου περνούν στα ημιτελικά, ή κατευθείαν στον τελικό όταν ο όμιλος είναι ένας. Τα φαβορί μοιράζονται στους ομίλους και οι υπόλοιποι μπαίνουν με κλήρωση.')}}</p></li>
+          <li><span class="bi bi-list-ol"></span><p>{{_('Η σειρά στον όμιλο: πρώτα οι νίκες, μετά το μεταξύ τους ματς, μετά το ποσοστό των σετ που κέρδισε ο καθένας. Έτσι όποιος παίζει στα 5 σετ δεν έχει πλεονέκτημα.')}}</p></li>
+        # elif game == 'double'
+          <li><span class="bi bi-diagram-3"></span><p>{{_('Διπλός αποκλεισμός: όποιος χάνει μία φορά συνεχίζει στο δεύτερο ταμπλό, και στη δεύτερη ήττα βγαίνει. Οι νικητές των δύο ταμπλό παίζουν έναν τελικό. Τα φαβορί μπαίνουν από την κατάταξη και οι υπόλοιποι με κλήρωση.')}}</p></li>
+        # elif game == 'knockout'
+          <li><span class="bi bi-diagram-3"></span><p>{{_('Νοκ άουτ: όποιος χάνει βγαίνει. Τα φαβορί μπαίνουν από την κατάταξη, με το Νο 1 πάνω και το Νο 2 κάτω, και οι υπόλοιποι με κλήρωση.')}}</p></li>
+        # endif
         <li><span class="bi bi-calendar-heart"></span><p>{{_('Χωρίς προθεσμίες. Κανονίζετε μόνοι σας πότε και πού θα παίξετε.')}}</p></li>
         <li><span class="bi bi-pencil-square"></span><p>{{_('Καταγράφετε τον αγώνα όπως κάθε αγώνα και μετράει μόνος του για το Slam. Νικητής όποιος έχει 2 σετ τουλάχιστον και περισσότερα από τον άλλον· αν συνεχίσετε, μετράει ό,τι γράψετε.')}}</p></li>
         <li><span class="bi bi-pause-circle"></span><p>{{_('Έμεινε στη μέση, 1-0 ή 1-1; Το επόμενο ματς σας τον συνεχίζει και τα σετ προστίθενται.')}}</p></li>
         <li><span class="bi bi-lightbulb"></span><p>{{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</p></li>
-        <li><span class="bi bi-box-arrow-right"></span><p>{{_('Αν δεν μπορείς να συνεχίσεις, αποσύρεσαι με έναν λόγο και ο αντίπαλός σου περνάει. Το Elo δεν αλλάζει.')}}</p></li>
+        <li><span class="bi bi-box-arrow-right"></span><p>{{_('Αν δεν μπορείς να συνεχίσεις, αποσύρεσαι με έναν λόγο και ο αντίπαλός σου περνάει. Το Elo δεν αλλάζει.')}}{{' ' + _('Σε όμιλο, όσα έπαιξες μένουν και τα υπόλοιπα μετράνε νίκες για τους αντιπάλους.') if game == 'groups'}}</p></li>
         # if slam_db.fee
           <li><span class="bi bi-cash-coin"></span><p>{{_('Κανείς δεν πληρώνει μπροστά. Στο τέλος το site λέει ποιος δίνει σε ποιον, με τις λιγότερες πληρωμές. Όποιος είναι μέσα την ώρα της κλήρωσης πληρώνει, ακόμα κι αν αποσυρθεί.')}}</p></li>
         # endif
@@ -529,6 +568,11 @@
       'done': _('Η κλήρωση ολοκληρώθηκε!'),
       'of': _('{a} από {b}'),
       'start': _('Πάτα «Κλήρωση» για να ξεκινήσει'),
+      'draw_part': _('Κλήρωση: {a} από {b}'),
+      'story_part': _('Αγώνες: {a} από {b}'),
+      'after_draw': _('Μόλις έγινε η κλήρωση'),
+      'so_far': _('Αυτά ως τώρα. Συνεχίζεται!'),
+      'story_failed': _('Οι αγώνες δεν φόρτωσαν. Δοκίμασε ξανά.'),
     }|tojson}}</script>
   # endif
   # if drawn
