@@ -583,6 +583,7 @@ EN = {
   'Δημόσια σελίδα': 'Public page',
   'Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.': 'Without your own photo, it comes from Gravatar, using your email.',
   'Ανέβασε φωτογραφία': 'Upload photo',
+  'Κάμερα': 'Camera',
   'Βάλε τη φωτογραφία σου': 'Add your photo',
   'Συμπλήρωσε το προφίλ σου': 'Finish your profile',
   'Βάλε τη φωτογραφία σου και το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your photo and your mobile, so the crew can reach you on WhatsApp.',

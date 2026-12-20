@@ -214,10 +214,11 @@ function cropPhoto(template, file, done) {
 
 window.initImageUpload = () => {
   document.querySelectorAll('[data-photo-upload]').forEach((form) => {
-    const input = form.querySelector('input[type=file]');
+    // The gallery picker, and on phones the camera button next to it.
+    const inputs = form.querySelectorAll('input[type=file]');
     const box = document.querySelector(form.dataset.photoUpload);
     const template = form.querySelector('template[data-photo-crop]');
-    if (!input || !box || !window.FormData || !window.XMLHttpRequest) {
+    if (!inputs.length || !box || !window.FormData || !window.XMLHttpRequest) {
       return;
     }
     const canCrop =
@@ -226,7 +227,7 @@ window.initImageUpload = () => {
       window.URL &&
       HTMLCanvasElement.prototype.toBlob;
 
-    input.addEventListener('change', () => {
+    const onPick = (input) => {
       const file = input.files[0];
       input.value = '';
       if (!file) {
@@ -247,6 +248,9 @@ window.initImageUpload = () => {
           );
         }
       });
+    };
+    inputs.forEach((input) => {
+      input.addEventListener('change', () => onPick(input));
     });
   });
 };
