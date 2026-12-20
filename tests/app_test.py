@@ -765,6 +765,13 @@ class AppTest(unittest.TestCase):
       self.config.CONFIG_DB.google_client_id = ''
       self.config.CONFIG_DB.google_client_secret = ''
 
+  def test_privacy_page(self):
+    # Google's sign-in setup links to it as privacy policy and terms.
+    res = self.client.get('/privacy/')
+    self.assertEqual(res.status_code, 200)
+    self.assertIn('Απόρρητο', res.get_data(as_text=True))
+    self.assertEqual(self.client.get('/privacy').status_code, 308)
+
   def test_google_openid_claims_join_the_member_with_that_email(self):
     import auth
 
