@@ -1,6 +1,6 @@
 // The one entry Vite builds: styles first, then scripts in the order the old
 // gulp build concatenated them.
-import './style/style.less';
+import './style/style.css';
 
 import './vendor.js';
 import 'bootstrap/js/alert.js';

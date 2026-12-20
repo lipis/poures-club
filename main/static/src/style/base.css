@@ -1,0 +1,56 @@
+body {
+  padding-top: 50px;
+  > .container {
+    padding-top: 10px;
+    padding-bottom: 42px;
+  }
+}
+
+.navbar-brand-muted {
+  color: var(--oc-gray-5) !important;
+}
+
+a,
+table a:not(.btn),
+.table a:not(.btn),
+a:focus,
+a:hover,
+table a:not(.btn):focus,
+table a:not(.btn):hover,
+.table a:not(.btn):focus,
+.table a:not(.btn):hover {
+  text-decoration: none;
+}
+
+.img-error {
+  max-width: 100%;
+  margin: auto;
+  display: block;
+}
+
+.anchor {
+  display: block;
+  position: relative;
+  top: -50px;
+  visibility: hidden;
+}
+
+tr {
+  th {
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+h2 {
+  text-align: center;
+}
+
+td {
+  vertical-align: middle !important;
+}
+
+.form-control[name='username'],
+.form-control[name='email'] {
+  text-transform: lowercase;
+}

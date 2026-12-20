@@ -1,0 +1,8 @@
+/* Type: Inter for text, Manrope for headings and big numbers. Both are */
+/* self-hosted variable fonts with Greek and Latin (typography.css). */
+
+:root {
+  --font-family-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --font-family-base: 'Inter Variable', var(--font-family-system);
+  --font-family-display: 'Manrope Variable', var(--font-family-base);
+}

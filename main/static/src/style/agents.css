@@ -1,0 +1,175 @@
+/* Agents club page (/history/agents/): Matrix style. Digital rain behind the */
+/* hero, a terminal card for the members. Greens and grays from Open Color. */
+
+:root {
+  --agents-mono: Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+.agents-page {
+  .agents-hero {
+    background: var(--oc-gray-9);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-green-6) 30%, transparent);
+    > *:not(.agents-rain) {
+      position: relative;
+    }
+    .hero-art {
+      position: absolute;
+      background: var(--oc-gray-9);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-green-6) 50%, transparent), 0 14px 30px -12px var(--oc-gray-9);
+    }
+    h1,
+    p,
+    .history-totals b {
+      color: var(--oc-green-3);
+      font-family: var(--agents-mono);
+      text-shadow: 0 0 12px color-mix(in srgb, var(--oc-green-6) 60%, transparent);
+    }
+    h1 {
+      letter-spacing: -0.02em;
+    }
+    p,
+    .history-totals span {
+      color: var(--oc-green-2);
+    }
+    .history-kicker {
+      background: var(--oc-green-6);
+      color: var(--oc-gray-9);
+      font-family: var(--agents-mono);
+    }
+    .history-toc a {
+      background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+      color: var(--oc-green-2);
+      font-family: var(--agents-mono);
+      &:hover,
+      &:focus {
+        background: var(--oc-green-3);
+        color: var(--oc-gray-9);
+      }
+    }
+  }
+
+  .agents-rain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.35;
+  }
+
+  .agents-cursor {
+    color: var(--oc-green-6);
+    animation: agents-blink 1s steps(1) infinite;
+  }
+
+  .agents-terminal {
+    padding: 18px 20px 22px;
+    border-radius: 18px;
+    background: var(--oc-gray-9);
+    color: var(--oc-green-3);
+    font-family: var(--agents-mono);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-green-6) 30%, transparent);
+  }
+
+  .agents-prompt {
+    margin-bottom: 10px;
+    color: var(--oc-green-6);
+    font-size: 13px;
+  }
+
+  .agents-list {
+    margin: 0 0 22px;
+    padding: 0;
+    list-style: none;
+    li + li {
+      border-top: 1px dashed color-mix(in srgb, var(--oc-green-6) 25%, transparent);
+    }
+    a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 4px;
+      color: var(--oc-green-2);
+      &:hover,
+      &:focus {
+        background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
+        text-decoration: none;
+      }
+    }
+    .me a {
+      color: var(--oc-white);
+    }
+  }
+
+  .agents-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.5);
+  }
+
+  .agents-who {
+    overflow: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .agents-owner {
+    color: var(--oc-violet-3);
+  }
+
+  .agents-weapon {
+    flex-shrink: 0;
+    max-width: 50%;
+    margin-left: auto;
+    overflow: hidden;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+    color: var(--oc-green-3);
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .agents-empty {
+    margin: 0 0 22px;
+    color: var(--oc-green-2);
+  }
+
+  .agents-rules ol {
+    margin: 0 0 20px;
+    padding-left: 22px;
+    color: var(--oc-green-2);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .agents-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      background: var(--oc-red-8);
+      color: var(--oc-white);
+      text-decoration: none;
+    }
+  }
+}
+
+@keyframes agents-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agents-page .agents-cursor {
+    animation: none;
+  }
+}

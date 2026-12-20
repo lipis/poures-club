@@ -1,0 +1,482 @@
+/* Courts page: one card per court with its surfaces, notes and big */
+/* buttons for directions, calling and booking. */
+
+.court-delete {
+  margin-top: 32px;
+  text-align: right;
+}
+
+.court-form-label {
+  margin: 6px 0 8px;
+  font-weight: 700;
+}
+
+.courts-page {
+  padding: 8px 0 40px;
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .courts-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin: 16px 0 20px;
+    h1 {
+      margin: 0;
+      font-size: 30px;
+    }
+  }
+
+  .courts-lead {
+    margin: 4px 0 0;
+    color: var(--oc-gray-6);
+    font-size: 15px;
+  }
+
+  .courts-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    .btn {
+      border-radius: 10px;
+      font-weight: 600;
+    }
+  }
+
+  .courts-near.active {
+    border-color: var(--oc-teal-6);
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-9);
+  }
+
+  /* Filters: one segmented tray per question (surface, cost). The picked */
+  /* option is a white tile in the tray; each option shows how many courts */
+  /* it would leave, with the other tray kept. */
+  .courts-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -4px 0 20px;
+  }
+  .courts-seg {
+    display: inline-flex;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    overflow-x: auto;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  .courts-filter {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    &:hover {
+      color: var(--oc-gray-9);
+      background: color-mix(in srgb, var(--oc-white) 50%, transparent);
+    }
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--oc-teal-5) 35%, transparent);
+    }
+    &.active,
+    &.active:hover {
+      background: var(--oc-white);
+      color: var(--oc-gray-9);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 10%, transparent), 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+    }
+    &.empty {
+      color: var(--oc-gray-5);
+    }
+    .bi {
+      font-size: 13px;
+    }
+    &.fee-free .bi {
+      color: var(--oc-teal-7);
+    }
+    &.fee-paid .bi {
+      color: var(--oc-gray-6);
+    }
+  }
+  .courts-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--oc-gray-5);
+  }
+  .courts-filter-n {
+    min-width: 20px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .courts-filter.active .courts-filter-n {
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+  }
+  .courts-filter.hard {
+    .courts-swatch { background: var(--oc-blue-6); }
+    &.active .courts-filter-n { background: var(--oc-blue-7); }
+  }
+  .courts-filter.clay {
+    .courts-swatch { background: var(--oc-orange-6); }
+    &.active .courts-filter-n { background: var(--oc-orange-7); }
+  }
+  .courts-filter.grass {
+    .courts-swatch { background: var(--oc-green-6); }
+    &.active .courts-filter-n { background: var(--oc-green-7); }
+  }
+  .courts-filter.fee-free.active .courts-filter-n {
+    background: var(--oc-teal-7);
+  }
+  .courts-none {
+    padding: 28px 0;
+    color: var(--oc-gray-6);
+    text-align: center;
+    p {
+      margin: 0 0 12px;
+    }
+    .btn {
+      border-radius: 10px;
+      font-weight: 600;
+    }
+  }
+
+  /* Phones: each tray is a full-width row, so four surfaces fit at 320px. */
+  @media (--phone) {
+    .courts-filters {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .courts-seg {
+      display: flex;
+    }
+    .courts-filter {
+      flex: 1 1 auto;
+      gap: 5px;
+      padding: 9px 6px;
+      font-size: 13px;
+    }
+    /* The page lead already says how many courts are showing. */
+    .courts-filter-n {
+      display: none;
+    }
+  }
+
+  .courts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    gap: 16px;
+  }
+
+  .court-card {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 14px;
+    background: var(--oc-white);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 4%, transparent), 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  /* Faint angled court behind the card, like on the match form. */
+  .court-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.2;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
+    span {
+      position: absolute;
+      inset: 0;
+      background: center 75% / cover no-repeat;
+    }
+    .court-bg-hard {
+      background-image: url('/p/img/court-hard.svg');
+    }
+    .court-bg-clay {
+      background-image: url('/p/img/court-clay.svg');
+    }
+    .court-bg-grass {
+      background-image: url('/p/img/court-grass.svg');
+    }
+  }
+
+  .court-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .court-pin {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-8);
+    font-size: 24px;
+    &:hover,
+    &:focus {
+      background: var(--oc-teal-1);
+      color: var(--oc-teal-9);
+      text-decoration: none;
+    }
+  }
+
+  .court-title {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    h2 {
+      margin: 0;
+      text-align: left;
+      font-size: 19px;
+      line-height: 1.3;
+      a {
+        color: var(--oc-gray-9);
+      }
+    }
+  }
+
+  .court-address {
+    margin-top: 2px;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+
+  .court-distance {
+    flex: none;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-9);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .court-edit {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--oc-gray-6);
+    &:hover,
+    &:focus {
+      background: var(--oc-gray-1);
+      color: var(--oc-gray-9);
+    }
+  }
+
+  .court-surfaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .court-surface {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    b {
+      font-weight: 800;
+    }
+    &.clay {
+      background: var(--oc-orange-0);
+      color: var(--oc-orange-9);
+    }
+    &.hard {
+      background: var(--oc-blue-0);
+      color: var(--oc-blue-9);
+    }
+    &.grass {
+      background: var(--oc-green-0);
+      color: var(--oc-green-9);
+    }
+  }
+
+  .court-fee {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    .bi {
+      font-size: 12px;
+    }
+    &.free {
+      border-color: var(--oc-teal-2);
+      background: var(--oc-teal-0);
+      color: var(--oc-teal-9);
+    }
+    &.paid {
+      background: var(--oc-white);
+      color: var(--oc-gray-7);
+    }
+  }
+
+  .court-comment {
+    margin: 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .court-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+    > :last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+  }
+
+  .court-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 8px 14px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 10px;
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    .bi {
+      font-size: 16px;
+    }
+    &:hover,
+    &:focus {
+      border-color: var(--oc-gray-4);
+      background: var(--oc-gray-0);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+  }
+
+  .court-btn-primary {
+    border-color: var(--oc-teal-7);
+    background: var(--oc-teal-7);
+    color: var(--oc-white);
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-8);
+      background: var(--oc-teal-8);
+      color: var(--oc-white);
+    }
+  }
+
+  .courts-empty {
+    padding: 48px 16px;
+    border: 1px dashed var(--oc-gray-4);
+    border-radius: 14px;
+    text-align: center;
+    > .bi {
+      color: var(--oc-teal-6);
+      font-size: 40px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .courts-grid {
+      grid-template-columns: 1fr;
+    }
+    .court-card {
+      padding: 16px;
+    }
+    .court-btn {
+      padding: 8px 12px;
+    }
+  }
+}
+
+/* Free / paid picker on the court forms */
+.court-fee-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 15px;
+  padding: 4px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 10px;
+  background: var(--oc-gray-2);
+  label {
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  span {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--oc-gray-6);
+    font-weight: 700;
+    text-align: center;
+  }
+  input:checked + span {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+  }
+  .free input:checked + span {
+    color: var(--oc-teal-8);
+  }
+  input:focus-visible + span {
+    outline: 2px solid var(--oc-blue-6);
+  }
+}

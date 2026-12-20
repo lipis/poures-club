@@ -1,0 +1,363 @@
+/* Warcraft III races of the founders (main/races.py): one Open Color hue each. */
+/* The tag on the profile and player page, the admin pick and the admin chip. */
+
+.user-tags .tag-race.race-human {
+  border-color: var(--oc-blue-2);
+  background: var(--oc-blue-0);
+  &:hover {
+    background: var(--oc-blue-1);
+  }
+  a {
+    color: var(--oc-blue-9);
+  }
+}
+.race-pick.race-human input:checked + span {
+  border-color: var(--oc-blue-5);
+  background: var(--oc-blue-0);
+  color: var(--oc-blue-9);
+}
+.founder-card .founder-card-race.race-human {
+  border-color: var(--oc-blue-2);
+  background: var(--oc-blue-0);
+  color: var(--oc-blue-9);
+}
+.warcraft-page .wc-card.race-human {
+  .wc-race {
+    color: var(--oc-blue-3);
+  }
+}
+.ul-badge.race-human {
+  background: var(--oc-blue-0);
+  color: var(--oc-blue-9);
+}
+.user-tags .tag-race.race-orc {
+  border-color: var(--oc-red-2);
+  background: var(--oc-red-0);
+  &:hover {
+    background: var(--oc-red-1);
+  }
+  a {
+    color: var(--oc-red-9);
+  }
+}
+.race-pick.race-orc input:checked + span {
+  border-color: var(--oc-red-5);
+  background: var(--oc-red-0);
+  color: var(--oc-red-9);
+}
+.founder-card .founder-card-race.race-orc {
+  border-color: var(--oc-red-2);
+  background: var(--oc-red-0);
+  color: var(--oc-red-9);
+}
+.warcraft-page .wc-card.race-orc {
+  .wc-race {
+    color: var(--oc-red-3);
+  }
+}
+.ul-badge.race-orc {
+  background: var(--oc-red-0);
+  color: var(--oc-red-9);
+}
+.user-tags .tag-race.race-undead {
+  border-color: var(--oc-grape-2);
+  background: var(--oc-grape-0);
+  &:hover {
+    background: var(--oc-grape-1);
+  }
+  a {
+    color: var(--oc-grape-9);
+  }
+}
+.race-pick.race-undead input:checked + span {
+  border-color: var(--oc-grape-5);
+  background: var(--oc-grape-0);
+  color: var(--oc-grape-9);
+}
+.founder-card .founder-card-race.race-undead {
+  border-color: var(--oc-grape-2);
+  background: var(--oc-grape-0);
+  color: var(--oc-grape-9);
+}
+.warcraft-page .wc-card.race-undead {
+  .wc-race {
+    color: var(--oc-grape-3);
+  }
+}
+.ul-badge.race-undead {
+  background: var(--oc-grape-0);
+  color: var(--oc-grape-9);
+}
+.user-tags .tag-race.race-nightelf {
+  border-color: var(--oc-indigo-2);
+  background: var(--oc-indigo-0);
+  &:hover {
+    background: var(--oc-indigo-1);
+  }
+  a {
+    color: var(--oc-indigo-9);
+  }
+}
+.race-pick.race-nightelf input:checked + span {
+  border-color: var(--oc-indigo-5);
+  background: var(--oc-indigo-0);
+  color: var(--oc-indigo-9);
+}
+.founder-card .founder-card-race.race-nightelf {
+  border-color: var(--oc-indigo-2);
+  background: var(--oc-indigo-0);
+  color: var(--oc-indigo-9);
+}
+.warcraft-page .wc-card.race-nightelf {
+  .wc-race {
+    color: var(--oc-indigo-3);
+  }
+}
+.ul-badge.race-nightelf {
+  background: var(--oc-indigo-0);
+  color: var(--oc-indigo-9);
+}
+.user-tags .tag-race.race-random {
+  border-color: var(--oc-gray-2);
+  background: var(--oc-gray-0);
+  &:hover {
+    background: var(--oc-gray-1);
+  }
+  a {
+    color: var(--oc-gray-9);
+  }
+}
+.race-pick.race-random input:checked + span {
+  border-color: var(--oc-gray-5);
+  background: var(--oc-gray-0);
+  color: var(--oc-gray-9);
+}
+.founder-card .founder-card-race.race-random {
+  border-color: var(--oc-gray-2);
+  background: var(--oc-gray-0);
+  color: var(--oc-gray-9);
+}
+.warcraft-page .wc-card.race-random {
+  .wc-race {
+    color: var(--oc-gray-3);
+  }
+}
+.ul-badge.race-random {
+  background: var(--oc-gray-0);
+  color: var(--oc-gray-9);
+}
+
+.founder-card .founder-card-race {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user-edit-race {
+  margin-top: 16px;
+}
+
+/* The Warcraft III page (/history/warcraft3/): full width, one card per */
+/* member in a Warcraft-style frame. Founders get gold, everyone else steel. */
+
+:root {
+  --wc-serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+}
+.warcraft-page {
+  .warcraft-hero {
+    background: linear-gradient(135deg, var(--oc-orange-9) 0%, var(--oc-gray-9) 100%);
+    h1 {
+      font-family: var(--wc-serif);
+      letter-spacing: 0;
+    }
+  }
+  /* Two cards per row, one on phones. */
+  .wc-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .wc-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 120px;
+    padding: 22px 14px 30px;
+    gap: 12px;
+    border: 2px solid var(--oc-gray-6);
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--oc-gray-8) 0%, var(--oc-gray-9) 100%);
+    box-shadow:
+      inset 0 0 0 3px var(--oc-gray-9),
+      inset 0 0 0 4px color-mix(in srgb, var(--oc-gray-4) 50%, transparent),
+      0 12px 24px -14px var(--oc-black);
+    color: var(--oc-white);
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+    /* The race's land fills the card, darker on the left for the name. */
+    &[style] {
+      background:
+        linear-gradient(90deg, color-mix(in srgb, var(--oc-gray-9) 92%, transparent) 0%, color-mix(in srgb, var(--oc-gray-9) 70%, transparent) 45%, color-mix(in srgb, var(--oc-gray-9) 5%, transparent) 100%),
+        var(--scene) right bottom / cover no-repeat,
+        var(--oc-gray-9);
+    }
+    /* Rivets in the frame's top corners. */
+    &:before,
+    &:after {
+      content: '';
+      position: absolute;
+      top: 7px;
+      width: 8px;
+      height: 8px;
+      background: var(--oc-gray-4);
+      transform: rotate(45deg);
+    }
+    &:before {
+      left: 7px;
+    }
+    &:after {
+      right: 7px;
+    }
+    &:hover,
+    &:focus {
+      color: var(--oc-white);
+      text-decoration: none;
+      transform: translateY(-3px);
+    }
+  }
+  /* Founders always stand out: a gold frame, gold rivets and a ribbon. */
+  .wc-card.is-founder {
+    border-color: var(--oc-yellow-6);
+    box-shadow:
+      inset 0 0 0 3px var(--oc-gray-9),
+      inset 0 0 0 4px color-mix(in srgb, var(--oc-yellow-4) 70%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--oc-yellow-8) 60%, transparent),
+      0 14px 28px -14px color-mix(in srgb, var(--oc-yellow-7) 70%, transparent);
+    &:before,
+    &:after {
+      background: var(--oc-yellow-4);
+    }
+    .wc-name {
+      color: var(--oc-yellow-2);
+    }
+    .wc-player {
+      border-color: var(--oc-yellow-5);
+    }
+  }
+  .wc-ribbon {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 12px;
+    border: 1px solid var(--oc-yellow-8);
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--oc-yellow-4), var(--oc-yellow-6));
+    color: var(--oc-gray-9);
+    font-family: var(--wc-serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    box-shadow: 0 4px 10px -4px var(--oc-black);
+    img {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  .wc-portrait {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    border: 2px solid var(--oc-gray-5);
+    border-radius: 6px;
+    background: var(--oc-gray-7);
+    box-shadow: inset 0 0 0 2px var(--oc-gray-9);
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .founder-avatar {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      > img {
+        width: 100%;
+        height: 100%;
+        border-radius: 0 !important;
+        object-fit: cover;
+      }
+    }
+  }
+  .wc-player {
+    width: 64px;
+    height: 64px;
+  }
+  .wc-who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .wc-name {
+    overflow: hidden;
+    font-family: var(--wc-serif);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 var(--oc-black);
+  }
+  .wc-race {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--oc-gray-4);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .wc-owner {
+    color: var(--oc-violet-3);
+    font-size: 15px;
+  }
+  .wc-tavern {
+    border-style: dashed;
+  }
+  .wc-note {
+    margin: 18px 0 0;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    text-align: center;
+  }
+  @media (--phone) {
+    .wc-player {
+      width: 60px;
+      height: 60px;
+    }
+    .wc-name {
+      font-size: 18px;
+    }
+  }
+}

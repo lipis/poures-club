@@ -1,0 +1,481 @@
+/* Header: one top bar (logo, sections, app, language, account) and, on phones, */
+/* a bottom tab bar with the sections. Open Color only, rounded rectangles. */
+
+:root {
+  --topbar-height: 60px;
+  --tabbar-height: 62px;
+}
+body {
+  padding-top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  @media (--phone) {
+    padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  }
+}
+
+.anchor {
+  top: calc(-1 * var(--topbar-height));
+}
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  padding-top: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--oc-white) 88%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  box-shadow: 0 1px 0 var(--oc-gray-3);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--topbar-height);
+  &:before,
+  &:after {
+    display: none; /* Bootstrap clearfix */
+  }
+}
+
+.topbar-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  margin-right: 6px;
+  color: var(--oc-gray-9);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+  }
+}
+
+.topbar-logo {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+/* Sections, desktop and tablet. */
+.topbar-nav {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  > a {
+    flex: none;
+    padding: 8px 13px;
+    border-radius: 9px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: background 0.15s, color 0.15s;
+    &:hover,
+    &:focus {
+      color: var(--oc-gray-9);
+      background: var(--oc-gray-1);
+    }
+    &.active {
+      color: var(--oc-white);
+      background: var(--oc-gray-9);
+      font-weight: 600;
+    }
+  }
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  @media (--tablet-down) {
+    > a {
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+  }
+  @media (--phone) {
+    display: none;
+  }
+}
+
+.topbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Language: inside the account menu for members, in the footer for visitors. */
+.lang-switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--oc-gray-1);
+  a {
+    display: flex;
+    align-items: center;
+    padding: 4px 7px;
+    border-radius: 7px;
+    opacity: 0.45;
+    transition: opacity 0.12s, background 0.12s;
+    &:hover {
+      opacity: 0.8;
+    }
+    &.active {
+      opacity: 1;
+      background: var(--oc-white);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+    }
+  }
+  .fi {
+    font-size: 15px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+  }
+}
+
+@media (--phone) {
+  .topbar-inner {
+    gap: 8px;
+  }
+  .topbar-brand {
+    gap: 7px;
+    margin-right: 0;
+    font-size: 16px;
+  }
+  .topbar .whats-new-chip {
+    padding: 0 10px;
+  }
+  .topbar-signin {
+    padding: 0 12px;
+  }
+}
+
+/* What's new keeps its label on phones; on narrow ones the brand name steps */
+/* aside (the logo stays). */
+@media (max-width: 379px) {
+  .topbar-brand-name {
+    display: none;
+  }
+}
+
+@media (--tablet-up) and (--tablet-down) {
+  .topbar-brand-name,
+  .topbar .install-chip-text {
+    display: none;
+  }
+  .topbar .install-chip {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.topbar-signin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 14px;
+  font-weight: 600;
+  &:hover,
+  &:focus,
+  &.active {
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+  }
+}
+
+/* Account --------------------------------------------------------------------- */
+
+.account-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 11px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover,
+  &:focus,
+  &.active,
+  .open > & {
+    border-color: var(--oc-gray-4);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 10%, transparent);
+    outline: 0;
+  }
+  /* Tablets and phones: just the photo. */
+  @media (--tablet-down) {
+    padding-right: 3px;
+    .account-name,
+    .account-caret {
+      display: none;
+    }
+  }
+}
+
+.account-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--oc-gray-2);
+  object-fit: cover;
+}
+
+.account-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-caret {
+  color: var(--oc-gray-6);
+}
+
+.account-menu {
+  min-width: 270px;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--oc-gray-9) 28%, transparent);
+}
+
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--oc-gray-0);
+  color: var(--oc-gray-9);
+  img {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+  span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  strong {
+    font-size: 15px;
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-size: 12px;
+  }
+  &:hover,
+  &:focus {
+    color: var(--oc-gray-9);
+    background: var(--oc-gray-1);
+  }
+}
+
+.account-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: var(--oc-gray-8);
+  font-size: 14px;
+  font-weight: 500;
+  .bi {
+    color: var(--oc-gray-6);
+  }
+  .club-svg {
+    width: 18px;
+    height: 18px;
+  }
+  .account-owner {
+    margin-left: auto;
+    color: var(--oc-violet-6);
+  }
+  &:hover,
+  &:focus,
+  &.active {
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-9);
+  }
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 8px 6px 8px 10px;
+  border-top: 1px solid var(--oc-gray-2);
+  border-bottom: 1px solid var(--oc-gray-2);
+  color: var(--oc-gray-8);
+  font-size: 14px;
+  font-weight: 500;
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    .bi {
+      color: var(--oc-gray-6);
+    }
+  }
+}
+
+.account-signout {
+  color: var(--oc-red-8);
+  .bi {
+    color: var(--oc-red-6);
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-red-0);
+    color: var(--oc-red-9);
+  }
+}
+
+@media (--phone) {
+  .account-menu {
+    position: fixed;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    min-width: 0;
+    margin-top: 4px;
+  }
+}
+
+/* Bottom tab bar (phones) ----------------------------------------------------- */
+
+.tabbar {
+  display: none;
+  @media (--phone) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: flex;
+    padding: 6px 4px env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--oc-white) 92%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    box-shadow: 0 -1px 0 var(--oc-gray-3);
+  }
+
+  > a {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    height: calc(var(--tabbar-height) - 10px);
+    color: var(--oc-gray-6);
+    -webkit-tap-highlight-color: transparent;
+    &:hover,
+    &:focus {
+      color: var(--oc-gray-9);
+    }
+    &.active {
+      color: var(--oc-gray-9);
+      .tabbar-icon {
+        background: var(--oc-gray-9);
+        color: var(--oc-white);
+      }
+      .tabbar-label {
+        font-weight: 700;
+      }
+    }
+  }
+}
+
+.tabbar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 16px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tabbar-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* The match form has its own sticky Save bar: keep the screen for it. */
+.match-register {
+  .tabbar {
+    display: none;
+  }
+  @media (--phone) {
+    body {
+      padding-bottom: 0;
+    }
+  }
+}
+
+/* Things that float above the bottom edge move up over the tab bar. */
+@media (--phone) {
+  .home-fab {
+    bottom: calc(var(--tabbar-height) + 16px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Smallest phones (320px): a little tighter. */
+@media (max-width: 359px) {
+  .topbar-inner {
+    gap: 6px;
+  }
+  .topbar .whats-new-chip,
+  .topbar-signin {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  /* The longest tab name ("Βαθμολογία") fits without being cut off. */
+  .tabbar {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .tabbar-label {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+}

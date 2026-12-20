@@ -2,7 +2,17 @@
 // Templates find them through main/vite-manifest.json (see main/assets.py).
 import {copyFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import browserslist from 'browserslist';
+import {browserslistToTargets} from 'lightningcss';
 import {defineConfig} from 'vite';
+
+// Phones from the last few years: Safari 16.2+ is the oldest with color-mix().
+const BROWSERS = [
+  'safari >= 16.2',
+  'ios_saf >= 16.2',
+  'chrome >= 111',
+  'firefox >= 113',
+];
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -28,12 +38,12 @@ export default defineConfig(({mode}) => ({
     alias: [{find: /^~\//, replacement: `${here('node_modules')}/`}],
   },
   css: {
-    preprocessorOptions: {
-      less: {
-        // Less 3 did all maths; keep it that way so the output doesn't change.
-        math: 'always',
-        paths: [here('node_modules')],
-      },
+    // Plain CSS, bundled by Lightning CSS: native nesting and @custom-media
+    // are lowered for the phones in `targets`.
+    transformer: 'lightningcss',
+    lightningcss: {
+      targets: browserslistToTargets(browserslist(BROWSERS)),
+      drafts: {customMedia: true},
     },
   },
   build: {

@@ -1,0 +1,174 @@
+/* Typography: self-hosted variable fonts and the heading scale. */
+/* Inter (with optical sizes) sets the text, Manrope the headings and the big */
+/* numbers. Only the Greek and Latin cuts ship; each file is fetched only when */
+/* a page has characters in its unicode-range. */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('~/@fontsource-variable/inter/files/inter-greek-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('~/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('~/@fontsource-variable/inter/files/inter-latin-ext-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('~/@fontsource-variable/manrope/files/manrope-greek-wght-normal.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Manrope Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('~/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('~/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Text ------------------------------------------------------------------------ */
+
+body {
+  font-family: var(--font-family-base);
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  /* Inter's contextual alternates: proper arrows, dashes and centred colons. */
+  font-feature-settings: 'calt' 1;
+  text-rendering: optimizeLegibility;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* Headings -------------------------------------------------------------------- */
+/* One fluid scale for the whole site: big on desktop, still roomy on phones. */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6 {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1,
+.h1 {
+  font-size: clamp(28px, 2.6vw + 18px, 38px);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+h2,
+.h2 {
+  font-size: clamp(21px, 1vw + 17px, 25px);
+  letter-spacing: -0.025em;
+}
+
+h3,
+.h3 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+h4,
+.h4 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h5,
+.h5 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+h6,
+.h6 {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.page-header h1 {
+  font-size: clamp(28px, 2.6vw + 18px, 38px);
+}
+
+/* Manrope reads lighter than Inter at the same weight, so the big headings */
+/* stay at its boldest even where a page asks for 700. This file is imported */
+/* last and `[class] hN` matches `.page hN`, so it wins without !important. */
+
+[class] h1,
+[class] h2,
+[class] h3 {
+  font-weight: 800;
+}
+
+/* Display face for names, scores and stats that already stand out. */
+
+.topbar-brand,
+.home-me .hello,
+.match-card .score,
+.ranking .elo,
+.player-view .player-stat b,
+.account-card-nickname,
+.h2h-nick,
+.h2h-sets,
+.mp-rivalry-score,
+.garmin-value,
+.poker-face b,
+.poker-pot-value,
+.rec-big b,
+.rules-num,
+.yr-score,
+.chess-elo-value,
+.slam-champion b,
+.slam-countdown-clock,
+.room-clock,
+.room-count b,
+.spot b,
+.rc-table td.rc-points {
+  font-family: var(--font-family-display);
+  font-weight: 800;
+}
