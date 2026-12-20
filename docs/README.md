@@ -32,7 +32,7 @@ neither, it's probably a moonball. Let it bounce.
 - Flask on Google App Engine, Python 3.14 with the App Engine bundled
   services (datastore, memcache, deferred tasks, mail). Based on
   [gae-init](https://lipis.dev/gae-init) 6.2.1.
-- Front end: Bootstrap 3 with Bootswatch Cosmo (frozen CSS), plain CSS
+- Front end: our own CSS base (what we used of Bootstrap 3 + Cosmo), plain CSS
   (nesting, custom properties) and TypeScript with no jQuery, built by Vite
   with Lightning CSS. htmx swaps pages in place (no full reloads).
 - Greek is the source language, English is the only translation.

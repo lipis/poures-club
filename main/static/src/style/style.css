@@ -8,11 +8,10 @@
 @import './media.css';
 @import 'bootstrap-icons/font/bootstrap-icons.css';
 
-/* Bootstrap 3 + Cosmo, compiled once and frozen. */
-@import './vendor/bootstrap3-cosmo.css';
+/* Our base: what the site used of Bootstrap 3 + Cosmo (see base/index.css). */
+@import './base/index.css';
 
 @import './open-color.css';
-@import './bootstrap-oc.css';
 @import './base.css';
 @import './util.css';
 @import './icons.css';

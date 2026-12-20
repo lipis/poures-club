@@ -1,0 +1,101 @@
+/* Labels and badges. */
+
+.label {
+  display: inline;
+  padding: 0.2em 0.6em 0.3em;
+  font-size: 75%;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--oc-white);
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.25em;
+}
+a.label:hover,
+a.label:focus {
+  color: var(--oc-white);
+  text-decoration: none;
+  cursor: pointer;
+}
+.label:empty {
+  display: none;
+}
+.btn .label {
+  position: relative;
+  top: -1px;
+}
+.label-default {
+  background-color: var(--oc-gray-6);
+}
+.label-default[href]:hover,
+.label-default[href]:focus {
+  background-color: var(--oc-gray-7);
+}
+.label-primary {
+  background-color: var(--oc-blue-7);
+}
+.label-primary[href]:hover,
+.label-primary[href]:focus {
+  background-color: var(--oc-blue-9);
+}
+.label-success {
+  background-color: var(--oc-green-8);
+}
+.label-success[href]:hover,
+.label-success[href]:focus {
+  background-color: var(--oc-green-9);
+}
+.label-info {
+  background-color: var(--oc-grape-7);
+}
+.label-info[href]:hover,
+.label-info[href]:focus {
+  background-color: var(--oc-grape-9);
+}
+.label-warning {
+  background-color: var(--oc-orange-7);
+}
+.label-warning[href]:hover,
+.label-warning[href]:focus {
+  background-color: var(--oc-orange-9);
+}
+.label-danger {
+  background-color: var(--oc-red-7);
+}
+.label-danger[href]:hover,
+.label-danger[href]:focus {
+  background-color: var(--oc-red-8);
+}
+.badge {
+  display: inline-block;
+  min-width: 10px;
+  padding: 3px 7px;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--oc-white);
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  background-color: var(--oc-gray-6);
+  border-radius: 10px;
+}
+.badge:empty {
+  display: none;
+}
+.btn .badge {
+  position: relative;
+  top: -1px;
+}
+.btn-xs .badge,
+.btn-group-xs > .btn .badge {
+  top: 0;
+  padding: 1px 5px;
+}
+a.badge:hover,
+a.badge:focus {
+  color: var(--oc-white);
+  text-decoration: none;
+  cursor: pointer;
+}

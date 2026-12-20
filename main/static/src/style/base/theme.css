@@ -1,0 +1,175 @@
+/* The Cosmo theme on top: flat colours and tweaks. */
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+.text-primary,
+.text-primary:hover {
+  color: var(--oc-blue-7);
+}
+.text-success,
+.text-success:hover {
+  color: var(--oc-green-8);
+}
+.text-danger,
+.text-danger:hover {
+  color: var(--oc-red-7);
+}
+.text-warning,
+.text-warning:hover {
+  color: var(--oc-orange-7);
+}
+.text-info,
+.text-info:hover {
+  color: var(--oc-grape-7);
+}
+table a:not(.btn),
+.table a:not(.btn) {
+  text-decoration: underline;
+}
+table .dropdown-menu a,
+.table .dropdown-menu a {
+  text-decoration: none;
+}
+table .success,
+.table .success,
+table .warning,
+.table .warning,
+table .danger,
+.table .danger,
+table .info,
+.table .info {
+  color: var(--oc-white);
+}
+table .success a,
+.table .success a,
+table .warning a,
+.table .warning a,
+table .danger a,
+.table .danger a,
+table .info a,
+.table .info a {
+  color: var(--oc-white);
+}
+.has-warning .help-block,
+.has-warning .control-label,
+.has-warning .radio,
+.has-warning .checkbox,
+.has-warning .radio-inline,
+.has-warning .checkbox-inline,
+.has-warning.radio label,
+.has-warning.checkbox label,
+.has-warning.radio-inline label,
+.has-warning.checkbox-inline label,
+.has-warning .form-control-feedback {
+  color: var(--oc-orange-7);
+}
+.has-warning .form-control,
+.has-warning .form-control:focus,
+.has-warning .input-group-addon {
+  border: 1px solid var(--oc-orange-7);
+}
+.has-error .help-block,
+.has-error .control-label,
+.has-error .radio,
+.has-error .checkbox,
+.has-error .radio-inline,
+.has-error .checkbox-inline,
+.has-error.radio label,
+.has-error.checkbox label,
+.has-error.radio-inline label,
+.has-error.checkbox-inline label,
+.has-error .form-control-feedback {
+  color: var(--oc-red-7);
+}
+.has-error .form-control,
+.has-error .form-control:focus,
+.has-error .input-group-addon {
+  border: 1px solid var(--oc-red-7);
+}
+.has-success .help-block,
+.has-success .control-label,
+.has-success .radio,
+.has-success .checkbox,
+.has-success .radio-inline,
+.has-success .checkbox-inline,
+.has-success.radio label,
+.has-success.checkbox label,
+.has-success.radio-inline label,
+.has-success.checkbox-inline label,
+.has-success .form-control-feedback {
+  color: var(--oc-green-8);
+}
+.has-success .form-control,
+.has-success .form-control:focus,
+.has-success .input-group-addon {
+  border: 1px solid var(--oc-green-8);
+}
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus {
+  background-image: none;
+}
+.close {
+  text-decoration: none;
+  text-shadow: none;
+  opacity: 0.4;
+}
+.close:hover,
+.close:focus {
+  opacity: 1;
+}
+.alert {
+  border: none;
+}
+.alert .alert-link {
+  text-decoration: underline;
+  color: var(--oc-white);
+}
+.label {
+  border-radius: 0;
+}
+.progress {
+  height: 8px;
+  -webkit-box-shadow: none;
+  box-shadow: none;
+}
+.panel-heading,
+.panel-footer {
+  border-top-right-radius: 0;
+  border-top-left-radius: 0;
+}
+.panel-default .close {
+  color: var(--oc-gray-8);
+}
+
+/* Colours normalize.css and Bootstrap hard-coded, moved onto Open Color. */
+
+mark {
+  background: var(--oc-yellow-2);
+  color: var(--oc-black);
+}
+
+fieldset {
+  border-color: var(--oc-gray-4);
+}
+
+.well blockquote {
+  border-color: var(--oc-gray-3);
+  border-color: color-mix(in srgb, var(--oc-black) 15%, transparent);
+}
+
+.nav .nav-divider {
+  background-color: var(--oc-gray-3);
+}
+
+@media print {
+  pre,
+  blockquote {
+    border-color: var(--oc-gray-6);
+  }
+
+  .table-bordered th,
+  .table-bordered td {
+    border-color: var(--oc-gray-3) !important;
+  }
+}

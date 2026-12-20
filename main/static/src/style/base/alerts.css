@@ -1,0 +1,77 @@
+/* Alerts (flash messages). */
+
+.alert {
+  padding: 15px;
+  margin-bottom: 21px;
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+.alert h4 {
+  margin-top: 0;
+  color: inherit;
+}
+.alert .alert-link {
+  font-weight: bold;
+}
+.alert > p,
+.alert > ul {
+  margin-bottom: 0;
+}
+.alert > p + p {
+  margin-top: 5px;
+}
+.alert-dismissable,
+.alert-dismissible {
+  padding-right: 35px;
+}
+.alert-dismissable .close,
+.alert-dismissible .close {
+  position: relative;
+  top: -2px;
+  right: -21px;
+  color: inherit;
+}
+.alert-success {
+  color: var(--oc-white);
+  background-color: var(--oc-green-8);
+  border-color: var(--oc-green-9);
+}
+.alert-success hr {
+  border-top-color: var(--oc-green-9);
+}
+.alert-success .alert-link {
+  color: var(--oc-gray-2);
+}
+.alert-info {
+  color: var(--oc-white);
+  background-color: var(--oc-grape-7);
+  border-color: var(--oc-grape-8);
+}
+.alert-info hr {
+  border-top-color: var(--oc-grape-9);
+}
+.alert-info .alert-link {
+  color: var(--oc-gray-2);
+}
+.alert-warning {
+  color: var(--oc-white);
+  background-color: var(--oc-orange-7);
+  border-color: var(--oc-orange-8);
+}
+.alert-warning hr {
+  border-top-color: var(--oc-orange-9);
+}
+.alert-warning .alert-link {
+  color: var(--oc-gray-2);
+}
+.alert-danger {
+  color: var(--oc-white);
+  background-color: var(--oc-red-7);
+  border-color: var(--oc-red-8);
+}
+.alert-danger hr {
+  border-top-color: var(--oc-red-9);
+}
+.alert-danger .alert-link {
+  color: var(--oc-gray-2);
+}

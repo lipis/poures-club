@@ -1,0 +1,78 @@
+/* Plain nav lists and the pager. */
+
+.nav {
+  padding-left: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+.nav > li {
+  position: relative;
+  display: block;
+}
+.nav > li > a {
+  position: relative;
+  display: block;
+  padding: 10px 15px;
+}
+.nav > li > a:hover,
+.nav > li > a:focus {
+  text-decoration: none;
+  background-color: var(--oc-gray-2);
+}
+.nav > li.disabled > a {
+  color: var(--oc-gray-6);
+}
+.nav > li.disabled > a:hover,
+.nav > li.disabled > a:focus {
+  color: var(--oc-gray-6);
+  text-decoration: none;
+  cursor: not-allowed;
+  background-color: transparent;
+}
+.nav .open > a,
+.nav .open > a:hover,
+.nav .open > a:focus {
+  background-color: var(--oc-gray-2);
+  border-color: var(--oc-blue-7);
+}
+.nav > li > a > img {
+  max-width: none;
+}
+.pager {
+  padding-left: 0;
+  margin: 21px 0;
+  text-align: center;
+  list-style: none;
+}
+.pager li {
+  display: inline;
+}
+.pager li > a,
+.pager li > span {
+  display: inline-block;
+  padding: 5px 14px;
+  background-color: var(--oc-white);
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 0;
+}
+.pager li > a:hover,
+.pager li > a:focus {
+  text-decoration: none;
+  background-color: var(--oc-gray-2);
+}
+.pager .next > a,
+.pager .next > span {
+  float: right;
+}
+.pager .previous > a,
+.pager .previous > span {
+  float: left;
+}
+.pager .disabled > a,
+.pager .disabled > a:hover,
+.pager .disabled > a:focus,
+.pager .disabled > span {
+  color: var(--oc-gray-6);
+  cursor: not-allowed;
+  background-color: var(--oc-white);
+}

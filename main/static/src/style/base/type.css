@@ -1,0 +1,336 @@
+/* Headings, paragraphs, lists, text helpers and code. */
+
+h1,
+h2,
+h3,
+h4,
+.h1,
+.h2,
+.h3,
+.h4 {
+  font-family: 'Manrope Variable', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  font-weight: 800;
+  line-height: 1.15;
+  color: inherit;
+}
+h1 small,
+h2 small,
+h3 small,
+h4 small,
+.h1 small,
+.h2 small,
+.h3 small,
+.h4 small,
+h1 .small,
+h2 .small,
+h3 .small,
+h4 .small,
+.h1 .small,
+.h2 .small,
+.h3 .small,
+.h4 .small {
+  font-weight: 400;
+  line-height: 1;
+  color: var(--oc-gray-6);
+}
+h1,
+.h1,
+h2,
+.h2,
+h3,
+.h3 {
+  margin-top: 21px;
+  margin-bottom: 10.5px;
+}
+h1 small,
+.h1 small,
+h2 small,
+.h2 small,
+h3 small,
+.h3 small,
+h1 .small,
+.h1 .small,
+h2 .small,
+.h2 .small,
+h3 .small,
+.h3 .small {
+  font-size: 65%;
+}
+h4,
+.h4 {
+  margin-top: 10.5px;
+  margin-bottom: 10.5px;
+}
+h4 small,
+.h4 small,
+h4 .small,
+.h4 .small {
+  font-size: 75%;
+}
+h1,
+.h1 {
+  font-size: 39px;
+}
+h2,
+.h2 {
+  font-size: 32px;
+}
+h3,
+.h3 {
+  font-size: 26px;
+}
+h4,
+.h4 {
+  font-size: 19px;
+}
+p {
+  margin: 0 0 10.5px;
+}
+.lead {
+  margin-bottom: 21px;
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.4;
+}
+@media (min-width: 768px) {
+  .lead {
+    font-size: 22.5px;
+  }
+}
+small,
+.small {
+  font-size: 86%;
+}
+mark,
+.mark {
+  padding: 0.2em;
+  background-color: var(--oc-orange-7);
+}
+.text-left {
+  text-align: left;
+}
+.text-right {
+  text-align: right;
+}
+.text-center {
+  text-align: center;
+}
+.text-justify {
+  text-align: justify;
+}
+.text-nowrap {
+  white-space: nowrap;
+}
+.text-lowercase {
+  text-transform: lowercase;
+}
+.text-uppercase {
+  text-transform: uppercase;
+}
+.text-capitalize {
+  text-transform: capitalize;
+}
+.text-muted {
+  color: var(--oc-gray-6);
+}
+.text-primary {
+  color: var(--oc-blue-7);
+}
+a.text-primary:hover,
+a.text-primary:focus {
+  color: var(--oc-blue-9);
+}
+.text-success {
+  color: var(--oc-white);
+}
+a.text-success:hover,
+a.text-success:focus {
+  color: var(--oc-gray-2);
+}
+.text-info {
+  color: var(--oc-white);
+}
+a.text-info:hover,
+a.text-info:focus {
+  color: var(--oc-gray-2);
+}
+.text-warning {
+  color: var(--oc-white);
+}
+a.text-warning:hover,
+a.text-warning:focus {
+  color: var(--oc-gray-2);
+}
+.text-danger {
+  color: var(--oc-white);
+}
+a.text-danger:hover,
+a.text-danger:focus {
+  color: var(--oc-gray-2);
+}
+.bg-primary {
+  color: var(--oc-white);
+  background-color: var(--oc-blue-7);
+}
+a.bg-primary:hover,
+a.bg-primary:focus {
+  background-color: var(--oc-blue-9);
+}
+.bg-success {
+  background-color: var(--oc-green-8);
+}
+a.bg-success:hover,
+a.bg-success:focus {
+  background-color: var(--oc-green-9);
+}
+.bg-info {
+  background-color: var(--oc-grape-7);
+}
+a.bg-info:hover,
+a.bg-info:focus {
+  background-color: var(--oc-grape-9);
+}
+.bg-warning {
+  background-color: var(--oc-orange-7);
+}
+a.bg-warning:hover,
+a.bg-warning:focus {
+  background-color: var(--oc-orange-9);
+}
+.bg-danger {
+  background-color: var(--oc-red-7);
+}
+a.bg-danger:hover,
+a.bg-danger:focus {
+  background-color: var(--oc-red-8);
+}
+.page-header {
+  padding-bottom: 9.5px;
+  margin: 42px 0 21px;
+  border-bottom: 1px solid var(--oc-gray-2);
+}
+ul,
+ol {
+  margin-top: 0;
+  margin-bottom: 10.5px;
+}
+ul ul,
+ol ul,
+ul ol,
+ol ol {
+  margin-bottom: 0;
+}
+dl {
+  margin-top: 0;
+  margin-bottom: 21px;
+}
+dt,
+dd {
+  line-height: 1.42857143;
+}
+dt {
+  font-weight: 700;
+}
+dd {
+  margin-left: 0;
+}
+abbr[title] {
+  cursor: help;
+}
+blockquote {
+  padding: 10.5px 21px;
+  margin: 0 0 21px;
+  font-size: 18.75px;
+  border-left: 5px solid var(--oc-gray-2);
+}
+blockquote p:last-child,
+blockquote ul:last-child,
+blockquote ol:last-child {
+  margin-bottom: 0;
+}
+blockquote footer,
+blockquote small,
+blockquote .small {
+  display: block;
+  font-size: 80%;
+  line-height: 1.42857143;
+  color: var(--oc-gray-6);
+}
+blockquote footer:before,
+blockquote small:before,
+blockquote .small:before {
+  content: "\2014 \00A0";
+}
+
+blockquote.pull-right {
+  padding-right: 15px;
+  padding-left: 0;
+  text-align: right;
+  border-right: 5px solid var(--oc-gray-2);
+  border-left: 0;
+}
+
+blockquote.pull-right footer:before,
+blockquote.pull-right small:before,
+blockquote.pull-right .small:before {
+  content: "";
+}
+
+blockquote.pull-right footer:after,
+blockquote.pull-right small:after,
+blockquote.pull-right .small:after {
+  content: "\00A0 \2014";
+}
+address {
+  margin-bottom: 21px;
+  font-style: normal;
+  line-height: 1.42857143;
+}
+code,
+kbd,
+pre,
+samp {
+  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+code {
+  padding: 2px 4px;
+  font-size: 90%;
+  color: var(--oc-pink-8);
+  background-color: var(--oc-red-0);
+  border-radius: 0;
+}
+kbd {
+  padding: 2px 4px;
+  font-size: 90%;
+  color: var(--oc-white);
+  background-color: var(--oc-gray-9);
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+kbd kbd {
+  padding: 0;
+  font-size: 100%;
+  font-weight: 700;
+  box-shadow: none;
+}
+pre {
+  display: block;
+  padding: 10px;
+  margin: 0 0 10.5px;
+  font-size: 14px;
+  line-height: 1.42857143;
+  color: var(--oc-gray-8);
+  word-break: break-all;
+  word-wrap: break-word;
+  background-color: var(--oc-gray-1);
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 0;
+}
+pre code {
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  white-space: pre-wrap;
+  background-color: transparent;
+  border-radius: 0;
+}
