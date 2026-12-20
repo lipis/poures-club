@@ -610,6 +610,18 @@
   &:not([open]) {
     flex-basis: auto;
     order: 0;
+    /* Closed: no button, the whole row opens it; only a chevron shows. */
+    > summary {
+      padding: 4px 2px;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+      color: var(--ui-subtle);
+      .bi-hand-index-thumb,
+      .poker-act-name {
+        display: none;
+      }
+    }
   }
   &[open] {
     padding: 10px;
