@@ -1222,43 +1222,38 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#clubs"', public)
 
   def test_poker_coming_soon(self):
-    # Signed out: off to sign in first.
-    response = self.client.get('/history/poker/')
-    self.assertEqual(response.status_code, 302)
-    self.assertIn('/signin/', response.headers['Location'])
-    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
-    # Alice joins the Poker club; Bob stays out of it.
     self.alice.clubs = ['tennis', 'poker']
     self.alice.put()
-    # Not in the club: back to the clubs on History, and nothing links to the page.
-    self.login(self.bob)
-    response = self.client.get('/history/poker/')
-    self.assertEqual(response.status_code, 302)
-    self.assertTrue(response.headers['Location'].endswith('/history/#clubs'))
-    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
-    public = self.client.get('/alice/').get_data(as_text=True)
-    self.assertNotIn('/history/poker/', public)
-    self.assertIn('href="/history/#clubs"', public)  # her Poker tag still goes to the clubs
-    # In the club: the sneak peek, with the club's members on it.
-    self.login(self.alice)
+    # Everyone gets the sneak peek and the links to it; who is in stays hidden.
     page = self.client.get('/history/poker/').get_data(as_text=True)
     self.assertIn('poker-page', page)
     self.assertIn('Έρχεται σύντομα', page)
-    self.assertIn('Poker Elo', page)
     self.assertEqual(page.count('class="poker-card"'), 5)
+    self.assertIn('poker-seats-hidden', page)
+    self.assertEqual(page.count('poker-back'), 1)
+    self.assertNotIn('href="/alice/"', page)
+    self.assertIn('/signin/', page)
+    self.assertIn('class="club active" href="/history/poker/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
+    self.assertIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
+    # Signed in but not in the club: still face down, asked in.
+    self.login(self.bob)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('poker-seats-hidden', page)
+    self.assertNotIn('href="/alice/"', page)
+    self.assertIn('poker-join', page)
+    # In the club: who is in, by name.
+    self.login(self.alice)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertNotIn('poker-seats-hidden', page)
+    self.assertIn('href="/alice/"', page)
     self.assertEqual(page.count('class="poker-avatar"'), 1)
     self.assertNotIn('poker-join', page)
-    # And the links to it: the History card, her club tag, What's new.
-    self.assertIn('class="club active" href="/history/poker/"', self.client.get('/history/').get_data(as_text=True))
-    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
-    self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
-    # Admins see it too, and are asked in.
+    # Admins see them too, and are asked in.
     self.login(self.admin)
     page = self.client.get('/history/poker/').get_data(as_text=True)
-    self.assertEqual(page.count('class="poker-avatar"'), 1)
+    self.assertIn('href="/alice/"', page)
     self.assertIn('poker-join', page)
     # A member who is no longer active is not at the table.
     self.alice.active = False

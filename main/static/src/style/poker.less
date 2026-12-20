@@ -138,12 +138,36 @@
     margin-left: auto;
     color: @oc-violet-6;
   }
+  // Seats face down for everyone outside the club.
+  .poker-seats-hidden li > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px dashed @oc-gray-3;
+    border-radius: 14px;
+    background: @oc-gray-0;
+    color: @oc-gray-4;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .poker-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid @oc-white;
+    background: repeating-linear-gradient(45deg, @oc-red-6 0 4px, @oc-red-7 4px 8px);
+    box-shadow: 0 0 0 1px @oc-red-7;
+    color: @oc-white;
+    font-size: 14px;
+  }
+  .poker-hidden-note {
+    margin: 4px 0 8px;
+    color: @oc-gray-6;
+    font-size: 14px;
+  }
   .poker-join {
     margin: 6px 0 8px;
-  }
-  .poker-private {
-    color: @oc-gray-6;
-    font-size: 13px;
   }
 }
 

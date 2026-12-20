@@ -35,6 +35,12 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>{{root}}{{url_for('history_poker')}}</loc>
+    <lastmod>{{lastmod}}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>{{root}}{{url_for('history_agents')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>yearly</changefreq>
