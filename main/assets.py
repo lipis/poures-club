@@ -4,7 +4,7 @@
 its manifest here, so templates can link the current files:
 
   <link rel="stylesheet" href="{{asset('style.css')}}">
-  <script src="{{asset('main.js')}}"></script>
+  <script src="{{asset('main.ts')}}"></script>
 """
 
 import functools
@@ -33,7 +33,7 @@ def manifest():
 
 
 def asset(name):
-  """URL of a built entry ('main.js', 'style.css') or a file it pulls in,
+  """URL of a built entry ('main.ts', 'style.css') or a file it pulls in,
   found by the start of its original file name ('inter-greek-opsz-normal')."""
   files = manifest()
   if name in files:

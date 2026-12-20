@@ -10,7 +10,7 @@
       control/            views, one module per area (player, match, h2h, ...)
       api/v1/             JSON API (admin exports under /api/v1/admin/)
       templates/          Jinja templates; bit/ = shared partials, macro/ = macros
-      static/src/         CSS (style/) and JS (script/)
+      static/src/         CSS (style/) and TypeScript (script/)
       static/dist/        built assets (git-ignored)
       i18n.py             Greek/English strings, dates and numbers
       rating.py           Elo maths, no App Engine imports
@@ -72,7 +72,7 @@ every request made pages slow.
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.
 - Phone notifications (`push.py`): players turn them on per device on
-  `/profile/` (`site/push.js`, `POST /app/push/`, `model.PushSubscription`);
+  `/profile/` (`site/push.ts`, `POST /app/push/`, `model.PushSubscription`);
   `sw.js` shows them. The VAPID key pair is made on first use and kept in the
   Config, so there's nothing to set up. Challenges and match-logged messages
   try the phone first, and the email only goes when no device took it.

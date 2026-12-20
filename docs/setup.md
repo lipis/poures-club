@@ -39,7 +39,8 @@ CI also runs ruff and Biome, so run them before you push:
 
     uv run ruff check --fix .   # Python lint
     uv run ruff format .        # Python format
-    pnpm fix                    # JavaScript and JSON lint + format (Biome)
+    pnpm fix                    # TypeScript and JSON lint + format (Biome)
+    pnpm check                  # Biome, plus the TypeScript type check (tsc)
 
 Pure modules such as `main/rating.py`, `main/records.py` and
 `main/match_split.py` are tested without App Engine.
@@ -50,10 +51,10 @@ Pure modules such as `main/rating.py`, `main/records.py` and
     python3 run.py -c     # check that the tools are installed
     pnpm build            # minified assets in main/static/dist/
 
-Vite (`vite.config.js`) builds one entry, `main/static/src/main.js`: the
+Vite (`vite.config.js`) builds one entry, `main/static/src/main.ts`: the
 styles (`style/style.css`) and the scripts, plus the fonts, icons and flags
 they use, all with hashed file names. Templates link them with
-`{{asset('main.js')}}` (`main/assets.py` reads `main/vite-manifest.json`).
+`{{asset('main.ts')}}` (`main/assets.py` reads `main/vite-manifest.json`).
 Bootstrap 3 + Cosmo are frozen as plain CSS in
 `main/static/src/style/vendor/bootstrap3-cosmo.css`.
 

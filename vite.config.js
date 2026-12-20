@@ -57,7 +57,7 @@ export default defineConfig(({mode}) => ({
     assetsInlineLimit: 0,
     cssCodeSplit: false,
     rolldownOptions: {
-      input: here('main/static/src/main.js'),
+      input: here('main/static/src/main.ts'),
       output: {
         // A classic script, not a module: inline <script>s in the templates
         // run right after it and use its globals ($, EloChart...).

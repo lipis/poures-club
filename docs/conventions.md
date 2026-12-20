@@ -61,6 +61,12 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   custom media queries in `media.css` (`@media (--phone)`, `(--tablet-up)`,
   `(--tablet-down)`). Lightning CSS lowers them for older phones.
 - A page's `html_class` must not clash with class names in `admin.css`.
+- Scripts are strict TypeScript in `main/static/src/script/`, ES modules
+  started from `site/app.ts` (`initApp`). No jQuery or other DOM library: use
+  the helpers in `common/dom.ts`. Bootstrap's dropdown, collapse and alert
+  behaviour lives in `common/bootstrap.ts` and keeps Bootstrap's markup
+  (`data-toggle`, `.open`, `.in`). Inline `<script>`s in templates may only
+  use the globals set in `main.ts` (`EloChart`, `initSeg`).
 - Surfaces show as a diagonal corner ribbon (`.surface-corner`) plus a soft
   tint.
 - Anything that would need a manual Google Cloud console step is out: the
