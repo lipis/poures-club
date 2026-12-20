@@ -158,3 +158,53 @@
     </tbody>
   </table>
 # endmacro
+
+
+## The card that links to the Poures Finals, on the list of Slams and on the
+## Race they come from. card: finals_card() of control/slam.py.
+# macro finals_link(card)
+  # set finals_db = card.slam_db
+  <a class="slam-card slam-now slam-now-finals" href="{{slam_url(finals_db)}}">
+    <span class="slam-now-icon"><span class="bi bi-award-fill"></span></span>
+    <span class="slam-now-text">
+      <span class="slam-card-kicker">
+        # if finals_db.status == 'open'
+          {{_('Πριν την κλήρωση')}}
+        # elif finals_db.status == 'draw'
+          {{_('Κλήρωση τώρα')}}
+        # elif finals_db.status == 'playing'
+          {{_('Σε εξέλιξη')}}
+        # else
+          {{_('Ολοκληρώθηκε')}}
+        # endif
+      </span>
+      <b>{{finals_db.name}}</b>
+      <small>
+        # if finals_db.status == 'open'
+          {{_('Κλήρωση')}}: {{card.draw_local.date()|date_text}}, {{card.draw_local.strftime('%H:%M')}} · {{_('{a} από {b} επιβεβαίωσαν', a=card.confirmed, b=card.places)}}
+        # elif card.champion_db
+          {{_('Πρωταθλητής')}}: {{card.champion_db.nickname or card.champion_db.name}}
+        # else
+          {{_('{n} παίχτες', n=finals_db.entrants|length)}}
+        # endif
+      </small>
+    </span>
+    <span class="bi bi-chevron-right slam-now-go"></span>
+  </a>
+# endmacro
+
+
+## For whoever runs the Slams, while a Race has no Finals yet: the way to
+## set them up.
+# macro finals_setup(year, sizes)
+  <section class="slam-card slam-manage">
+    <div class="slam-card-head">
+      <h2><span class="bi bi-award"></span> {{_('Τα Finals του Race {year}', year=year)}}</h2>
+      <span class="slam-hint">{{_('Μόνο οι admin και ο αρχηγός του Τένις το βλέπουν')}}</span>
+    </div>
+    <p>{{_('Δεν έχουν στηθεί ακόμα. Διάλεξε αν θα παίξουν οι {a} ή οι {b} πρώτοι του Race και όρισε την ώρα της κλήρωσης: τα υπόλοιπα τα κάνει το site.', a=sizes[0], b=sizes[1])}}</p>
+    <div class="slam-manage-actions">
+      <a class="btn btn-default" href="{{url_for('slam_create', finals=1)}}"><span class="bi bi-plus-lg"></span> {{_('Στήσε τα Finals')}}</a>
+    </div>
+  </section>
+# endmacro

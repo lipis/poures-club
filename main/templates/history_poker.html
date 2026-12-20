@@ -31,7 +31,20 @@
 
       <section class="story-card poker-members" id="members">
         <h2>{{_('Ποιοι είναι μέσα')}}</h2>
-        # if members
+        # if not show_members
+          ## Everyone else sees the seats, face down: how many, not who.
+          <ul class="poker-seats poker-seats-hidden" aria-label="{{members|length}} {{_('μέλη στο club')}}">
+            # for member in members
+              <li><span><span class="poker-avatar poker-back" aria-hidden="true"><span class="bi bi-suit-spade-fill"></span></span><span class="poker-name">&#8226;&#8226;&#8226;&#8226;&#8226;</span></span></li>
+            # endfor
+          </ul>
+          <p class="poker-hidden-note"><span class="bi bi-eye-slash"></span> {{_('Ποιοι είναι μέσα το βλέπουν μόνο τα μέλη του club.')}}</p>
+          # if not signed_in
+            <a class="btn btn-default poker-join" href="{{url_for('signin', next=request.path)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Μπες για να δεις αν είσαι μέσα')}}</a>
+          # elif not joined
+            <a class="btn btn-primary poker-join" href="{{url_for('profile')}}#clubs"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Μπες στο club από το προφίλ σου')}}</a>
+          # endif
+        # elif members
           <ul class="poker-seats">
             # for member in members
               <li>
@@ -45,15 +58,13 @@
               </li>
             # endfor
           </ul>
+          # if not joined
+            <a class="btn btn-primary poker-join" href="{{url_for('profile')}}#clubs"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Μπες στο club από το προφίλ σου')}}</a>
+          # endif
         # else
           <p class="soon">{{_('Κανείς ακόμα.')}}</p>
         # endif
-        # if not joined
-          <a class="btn btn-primary poker-join" href="{{url_for('profile')}}#clubs"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Μπες στο club από το προφίλ σου')}}</a>
-        # endif
       </section>
-
-      <p class="poker-private"><span class="bi bi-eye-slash"></span> {{_('Τη σελίδα τη βλέπουν μόνο τα μέλη του club.')}}</p>
     </div>
   </div>
 # endblock

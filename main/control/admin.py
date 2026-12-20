@@ -467,6 +467,22 @@ def admin_cron_weekly():
   return line
 
 
+@app.route('/admin/cron/slam/')
+@auth.cron_required
+def admin_cron_slam():
+  """Every morning, for the Poures Finals (slam_store.daily): in November
+  whoever still has a Slam match to play hears once a week that the Finals
+  are coming; once the Race has closed whoever holds a place in the Finals
+  is called to confirm it; and while nobody has set the Finals up, whoever
+  runs the Slams is asked to."""
+  import slam_store
+
+  done = slam_store.daily()
+  line = 'cron.slam nudged=%d called=%d asked=%d' % (done['nudged'], done['called'], done['asked'])
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/rank/')
 @auth.cron_required
 def admin_cron_rank():

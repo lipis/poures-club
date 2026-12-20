@@ -10,12 +10,18 @@ Race points are counted here and nowhere else: nobody's Elo changes. This
 is the first version of the points, to be tuned as the Race is played: the
 numbers to turn are the constants below.
 
+The best of a year's Race play the Poures Finals, a Slam of their own that
+starts the day after the Race closes (model.Slam.finals_year; slam_store.py
+has who qualifies). November is the run-up: the Finals can be set up, and
+whoever still has a Slam match to play is told every week to get on with it.
+
 Pure Python on plain tuples, like review.py:
   rows = [(date, player1, player2, sets1, sets2, elo1, elo2, diff1, diff2)]
 elo1/elo2 are the ratings the match was rated with (the start of its day).
 """
 
 from datetime import date
+from datetime import timedelta
 
 import rating
 import slams
@@ -23,6 +29,10 @@ import slams
 START = (1, 1)  # January 1
 END = (11, 30)  # November 30: the Poures Finals start the day after
 PLACES = (4, 8)  # the top 4 or the top 8 play the Poures Finals
+RUN_UP = (11, 1)  # November 1: the run-up to the Finals starts
+SETUP_UNTIL = (1, 31)  # the Finals of last year's Race can still be set up until January 31
+NUDGE_DAYS = 7  # how often an unfinished Slam hears "get on with it" in the run-up
+SETUP_DAYS = 7  # whoever runs the Slams is asked to set the Finals up this long before they start
 
 CHAMPION = 'champion'
 RUNNER_UP = 'runner_up'
@@ -63,6 +73,56 @@ def counts(day):
   """True for a day inside the Race of its year."""
   first, last = window(day.year)
   return first <= day <= last
+
+
+###############################################################################
+# The Poures Finals
+###############################################################################
+def finals_day(year):
+  """The day a year's Poures Finals start: the day after its Race closes."""
+  return window(year)[1] + timedelta(days=1)
+
+
+def season(today):
+  """The year whose Finals can be set up today: from the start of its
+  run-up to SETUP_UNTIL of the year after. None for the rest of the year."""
+  if today >= date(today.year, *RUN_UP):
+    return today.year
+  if today <= date(today.year, *SETUP_UNTIL):
+    return today.year - 1
+  return None
+
+
+def last_race(today):
+  """The Race a rehearsal of the Finals takes its players from: the one
+  whose Finals can be set up, else last year's."""
+  return season(today) or today.year - 1
+
+
+def nudge_days(year):
+  """The days of the run-up on which whoever still has a Slam match to play
+  is told that the Finals are coming: every NUDGE_DAYS from its first day to
+  the last day of the Race."""
+  day, last = date(year, *RUN_UP), window(year)[1]
+  days = []
+  while day <= last:
+    days.append(day)
+    day += timedelta(days=NUDGE_DAYS)
+  return days
+
+
+def setup_days(year):
+  """The days whoever runs the Slams is reminded to set the Finals up, while
+  nobody has: SETUP_DAYS before they start, and the day they start."""
+  start = finals_day(year)
+  return [start - timedelta(days=SETUP_DAYS), start]
+
+
+def suggested_places(count):
+  """How many play the Finals of a Race with `count` players in it: the
+  bigger of PLACES when that is at most half of them, else the smaller."""
+  small, big = PLACES
+  return big if count >= 2 * big else small
 
 
 ###############################################################################
@@ -137,14 +197,16 @@ def standings(rows, year, k, slam_results=()):
   )
 
 
-def number(table, out=()):
+def number(table, out=(), places=PLACES):
   """The standings with their places: copies of the rows, each with
-  place: 1, 2, 3... among the players who can still play the Finals; None
-    for those in `out` (no longer on the ranking), who keep their row,
-  behind: points to the place above (None for the first),
-  cut: the smallest of PLACES the row is inside (None below them all),
-  line: that number on the last row inside it, when others come after it
-    (where the page draws the line)."""
+    place: 1, 2, 3... among the players who can still play the Finals; None
+      for those in `out` (no longer on the ranking), who keep their row,
+    behind: points to the place above (None for the first),
+    cut: the smallest of `places` the row is inside (None below them all),
+    line: that number on the last row inside it, when others come after it
+      (where the page draws the line).
+  places: the sizes the Finals can have; just the one they got once they
+  are set up."""
   out = set(out)
   rows = []
   place = 0
@@ -154,7 +216,7 @@ def number(table, out=()):
     if entry['player'] not in out:
       place += 1
       entry['place'] = place
-      entry['cut'] = next((size for size in PLACES if place <= size), None)
+      entry['cut'] = next((size for size in places if place <= size), None)
       if last is not None:
         entry['behind'] = last['points'] - entry['points']
         if last['cut'] != entry['cut']:

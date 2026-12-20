@@ -25,7 +25,7 @@ from main import app
 # open_clubs() moves the main activity (Admin > Config) to the front.
 # "Everything" stays last.
 # Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
-# page, for the Poker club only: open_clubs() takes the link off for the rest.
+# page until the poker nights are built.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/history/chess/'),
@@ -102,14 +102,12 @@ def viewer():
 def open_clubs(user_db=None):
   """CLUBS for the History grid as user_db sees it, the main activity first
   and "Everything" last. Agents stays faded with no link until someone joins
-  (Lipis asked), and Poker until its coming soon page is for them to see."""
+  (Lipis asked)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
   cards = club_keys.ordered(CLUBS, key=lambda card: key_of.get(card[0]))
   closed = set()
   if not agents_members():
     closed.add('agents')
-  if not poker_club.can_see(user_db):
-    closed.add('poker')
   return [
     (icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards
   ]
@@ -256,29 +254,18 @@ def history_agents():
 
 
 ###############################################################################
-# Poker: the coming soon page, for the Poker club only (poker_club.py)
+# Poker: the coming soon page, open to all; who is in shows to the club (poker_club.py)
 ###############################################################################
 def poker_members():
   return [db for db in model.User.query(model.User.clubs == club_keys.POKER) if db.active]
 
 
-def poker_peek():
-  """Whether whoever is looking may open the Poker coming soon page: the
-  pages that link to it (club tags, What's new) ask before they do."""
-  return poker_club.can_see(viewer())
-
-
-app.jinja_env.globals['poker_peek'] = poker_peek
-
-
 @app.route('/history/poker/')
-@auth.login_required
 def history_poker():
-  """Poker nights are coming: a sneak peek and who is in the club. Anyone
-  else who finds the link lands on the clubs of the History page."""
-  me = auth.current_user_db()
-  if not poker_club.can_see(me):
-    return flask.redirect(flask.url_for('history') + '#clubs')
+  """Poker nights are coming: a sneak peek for everyone. Who is in the club
+  shows only to the club's members and admins (Lipis, 2026-12-20: "for public
+  until we launch it show the current intro but show the members hidden")."""
+  me = viewer()
   owner = club_owners().get('poker')
   return flask.render_template(
     'history_poker.html',
@@ -293,7 +280,9 @@ def history_poker():
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_members(), owner),
     owner=owner,
-    joined=club_keys.POKER in me.club_tags_keys(),
+    show_members=poker_club.can_see(me),
+    signed_in=bool(me),
+    joined=bool(me) and club_keys.POKER in me.club_tags_keys(),
   )
 
 

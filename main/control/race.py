@@ -2,7 +2,9 @@
 for any year with matches. The points are in slam_race.py; slam_store.py
 reads the matches and the Slams for it.
 
-The header links here whenever no Slam is on (bit/header.html)."""
+The header links here whenever no Slam is on (bit/header.html). Once the
+Finals of a year are set up, its page links to them and draws the one line
+they have (the top 4 or the top 8)."""
 
 import flask
 
@@ -26,15 +28,20 @@ def race(year=None):
 
   table = slam_store.race(year)
   people = slam_store.people([entry['player'].id() for entry in table])
-  # The places are for whoever can still play the Finals: this year, a
-  # player who left the ranking keeps the row and not the place. A year that
-  # is over is history and stays as it was.
+  # The places are for whoever can still play the Finals: this year (and
+  # while last year's Finals can still be set up), a player who left the
+  # ranking keeps the row and not the place. A year that is over is history
+  # and stays as it was.
+  live = year in (today.year, slam_race.season(today))
   out = (
     [entry['player'] for entry in table if not slam_store.can_play(people[entry['player'].id()])]
-    if year == today.year
+    if live
     else []
   )
-  rows = slam_race.number(table, out)
+  finals_db = slam_store.finals(year)
+  # One line once the Finals have their size; both until then.
+  places = (finals_db.places,) if finals_db and finals_db.places else slam_race.PLACES
+  rows = slam_race.number(table, out, places)
 
   me_db = auth.current_user_db() if auth.is_logged_in() else None
   me_key = me_db.key if me_db and me_db.key else None
@@ -88,6 +95,12 @@ def race(year=None):
     ),
     slam_rows=slam_rows,
     bonus=slam_race.BONUS,
-    places=slam_race.PLACES,
+    places=places,
+    finals_db=finals_db,
+    # For whoever runs the Slams: the Finals of this Race are theirs to set up.
+    finals_setup=bool(
+      not finals_db and slam_race.season(today) == year and slam_store.can_manage(me_db)
+    ),
+    finals_sizes=slam_race.PLACES,
     set_value=config.CONFIG_DB.k / 2.0,
   )

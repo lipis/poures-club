@@ -2,9 +2,9 @@
 
 The nights (cash games, freezeouts and rebuy tournaments, live from every
 player's phone) are planned, not built. Until they are, the Poker club gets
-a short sneak peek at /history/poker/. Only the club's members and admins
-see the page and the links to it (Lipis, 2026-12-20: "like a sneak surprise
-and just show the club members"); for everyone else nothing changes.
+a short sneak peek at /history/poker/, open to everyone. Who is in the club
+shows only to its members and admins (Lipis, 2026-12-20: "for public until
+we launch it show the current intro but show the members hidden to them").
 
 Plain module: no App Engine imports.
 """
@@ -36,7 +36,7 @@ PEEK = [
 
 
 def can_see(user_db):
-  """Who gets the sneak peek: active members of the Poker club, and admins."""
+  """Who sees who is in the club: its active members, and admins."""
   if not user_db or not getattr(user_db, 'active', False):
     return False
   return bool(user_db.admin or clubs.POKER in user_db.club_tags_keys())

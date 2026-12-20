@@ -1,6 +1,7 @@
 """End-to-end tests on Python 3 with the App Engine datastore stubs.
 
-python3 run.py -t
+pip install -r test-requirements.txt
+python -m unittest discover -s tests -p '*_test.py'
 """
 
 import json
@@ -159,22 +160,21 @@ class AppTest(unittest.TestCase):
     self.fail('tasks never finished')
 
   def submit(
-    self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard'
+    self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard', **more
   ):
     self.login(user_db)
     url = '/%d/update/' % match_id if match_id else '/submit/'
-    response = self.client.post(
-      url,
-      data={
-        'date': (day or date.today()).isoformat(),
-        'player1_key': player1.key.urlsafe(),
-        'player2_key': player2.key.urlsafe(),
-        'surface': surface,
-        'player1_sets': sets1,
-        'player2_sets': sets2,
-        'comments': '',
-      },
-    )
+    data = {
+      'date': (day or date.today()).isoformat(),
+      'player1_key': player1.key.urlsafe(),
+      'player2_key': player2.key.urlsafe(),
+      'surface': surface,
+      'player1_sets': sets1,
+      'player2_sets': sets2,
+      'comments': '',
+    }
+    data.update(more)
+    response = self.client.post(url, data=data)
     self.assertIn(response.status_code, (200, 302))
     self.run_tasks()
     return response
@@ -1058,12 +1058,13 @@ class AppTest(unittest.TestCase):
       'class="wn-review" href="/%d/"' % date.today().year, page
     )  # links the Year in review
     cards = page[page.index('<div class="wn-list">') :]
-    self.assertLess(
-      cards.index('href="/slams/"'), cards.index('href="/race/"')
-    )  # the newest come first:
-    self.assertLess(
-      cards.index('href="/race/"'), cards.index('href="/profile/"')
-    )  # the Slams and their Race
+    # The newest come first: the Finals, the Slams and their Race.
+    order = [
+      cards.index(mark)
+      for mark in ('<h2>Poures Finals</h2>', '<h2>Slam</h2>', '<h2>Race</h2>', 'href="/profile/"')
+    ]
+    self.assertEqual(order, sorted(order))
+    self.assertIn('Δες ποιοι προκρίνονται', cards)
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
     original = whats_new.show_whats_new
@@ -1079,6 +1080,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('A page for every match', page)
     self.assertIn('Slams, photos, match pages', page)  # the description names them too
     self.assertIn('Sign up, watch the draw live', page)
+    self.assertIn('The best of the Race, 4 or 8 of them, play from December 1', page)
     self.assertIn(
       'Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
       page,
@@ -1504,46 +1506,41 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#clubs"', public)
 
   def test_poker_coming_soon(self):
-    # Signed out: off to sign in first.
-    response = self.client.get('/history/poker/')
-    self.assertEqual(response.status_code, 302)
-    self.assertIn('/signin/', response.headers['Location'])
-    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
-    # Alice joins the Poker club; Bob stays out of it.
     self.alice.clubs = ['tennis', 'poker']
     self.alice.put()
-    # Not in the club: back to the clubs on History, and nothing links to the page.
-    self.login(self.bob)
-    response = self.client.get('/history/poker/')
-    self.assertEqual(response.status_code, 302)
-    self.assertTrue(response.headers['Location'].endswith('/history/#clubs'))
-    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
-    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
-    public = self.client.get('/alice/').get_data(as_text=True)
-    self.assertNotIn('/history/poker/', public)
-    self.assertIn('href="/history/#clubs"', public)  # her Poker tag still goes to the clubs
-    # In the club: the sneak peek, with the club's members on it.
-    self.login(self.alice)
+    # Everyone gets the sneak peek and the links to it; who is in stays hidden.
     page = self.client.get('/history/poker/').get_data(as_text=True)
     self.assertIn('poker-page', page)
     self.assertIn('Έρχεται σύντομα', page)
-    self.assertIn('Poker Elo', page)
     self.assertEqual(page.count('class="poker-card"'), 5)
-    self.assertEqual(page.count('class="poker-avatar"'), 1)
-    self.assertNotIn('poker-join', page)
-    # And the links to it: the History card, her club tag, What's new.
+    self.assertIn('poker-seats-hidden', page)
+    self.assertEqual(page.count('poker-back'), 1)
+    self.assertNotIn('href="/alice/"', page)
+    self.assertIn('/signin/', page)
     self.assertIn(
       'class="club active" href="/history/poker/"',
       self.client.get('/history/').get_data(as_text=True),
     )
-    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
-    # Admins see it too, and are asked in.
+    self.assertIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
+    # Signed in but not in the club: still face down, asked in.
+    self.login(self.bob)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('poker-seats-hidden', page)
+    self.assertNotIn('href="/alice/"', page)
+    self.assertIn('poker-join', page)
+    # In the club: who is in, by name.
+    self.login(self.alice)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertNotIn('poker-seats-hidden', page)
+    self.assertIn('href="/alice/"', page)
+    self.assertEqual(page.count('class="poker-avatar"'), 1)
+    self.assertNotIn('poker-join', page)
+    # Admins see them too, and are asked in.
     self.login(self.admin)
     page = self.client.get('/history/poker/').get_data(as_text=True)
-    self.assertEqual(page.count('class="poker-avatar"'), 1)
+    self.assertIn('href="/alice/"', page)
     self.assertIn('poker-join', page)
     # A member who is no longer active is not at the table.
     self.alice.active = False
@@ -5631,6 +5628,634 @@ class AppTest(unittest.TestCase):
     self.assertEqual(demo_db.status, 'finished')
     self.assertEqual(slam_store.race_results(), [])
     self.assertEqual(slam_store.race(slam_store.today().year), [])
+
+  ###########################################################################
+  # The Poures Finals: a Slam for the best of a year's Race
+  ###########################################################################
+  def on_day(self, day):
+    """`with self.on_day(day):` the site believes it is that day in Greece."""
+    from unittest import mock
+    import slam_store
+
+    return mock.patch.object(slam_store, 'today', return_value=day)
+
+  def fix_race(self, year, user_dbs):
+    """From now on the Race of `year` stands in this order, the first with
+    the most points, without a match played. Returns its rows: reorder them
+    to move the Race."""
+    from unittest import mock
+    import slam_store
+
+    table = [
+      dict(player=user_db.key, points=0, set_points=0.0, bonus=0, sets=0, matches=10, slams=[])
+      for user_db in user_dbs
+    ]
+
+    def standings(found):
+      if found != year:
+        return real(found)
+      for place, row in enumerate(table):
+        row.update(points=200 - 10 * place, set_points=200.0 - 10 * place, sets=20 - place)
+      return table
+
+    real = slam_store.race
+    patcher = mock.patch.object(slam_store, 'race', side_effect=standings)
+    patcher.start()
+    self.addCleanup(patcher.stop)
+    return table
+
+  def make_finals(self, places=4, by=None, demo=False, confirm=(), name='Poures Finals 2024'):
+    """The Finals set up with the form by `by` (the admin), with `confirm`
+    having said yes. For a day of their season (on_day)."""
+    from datetime import datetime
+    import slam_store
+
+    self.login(by or self.admin)
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+    data = {
+      'finals': '1',
+      'name': name,
+      'fee': '0',
+      'prize': 'winner',
+      'draw_at': when,
+      'places': str(places),
+    }
+    if demo:
+      data['demo'] = 'y'
+    response = self.client.post('/slam/new/', data=data)
+    self.assertEqual(response.status_code, 302, response.get_data(as_text=True)[-3000:])
+    finals_db = slam_store.demo() if demo else slam_store.running_finals()
+    for user_db in confirm:
+      self.login(user_db)
+      self.assertEqual(self.client.post('/slam/%s/join/' % finals_db.ref).status_code, 302)
+    return finals_db.key.get(use_cache=False)
+
+  def mail_since(self, before):
+    """[(who, subject)] of the emails sent after the first `before`."""
+    return [
+      (message.to.split('<')[1].split('@')[0], message.subject)
+      for message in self.sent_mail()[before:]
+    ]
+
+  def test_finals_are_set_up_in_the_run_up(self):
+    from datetime import datetime
+    import slam_store
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave, eve = players = self.slam_players(5)
+    captain = self.make_user('zoe')
+    captain.owns = ['tennis']
+    captain.put()
+    # The Race of 2024, by the sets each of them won: Alice, Bob, Carol, Dave, Eve.
+    for day, (winner, loser, sets) in enumerate(
+      [
+        (alice, bob, 2),
+        (alice, carol, 2),
+        (alice, dave, 2),
+        (bob, carol, 2),
+        (bob, dave, 2),
+        (carol, dave, 2),
+        (dave, eve, 1),
+      ],
+      1,
+    ):
+      self.submit(winner, winner, loser, sets, 0, day=date(2024, 3, day))
+    self.assertEqual(slam_store.race_order(2024), [user_db.key.id() for user_db in players])
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+    data = {
+      'finals': '1',
+      'name': 'Poures Finals',
+      'fee': '0',
+      'prize': 'winner',
+      'draw_at': when,
+      'places': '4',
+    }
+
+    # Before November nothing says "Finals" to whoever runs the Slams.
+    with self.on_day(date(2024, 10, 31)):
+      self.login(captain)
+      self.assertNotIn('finals=1', self.client.get('/slams/').get_data(as_text=True))
+      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
+      self.assertNotIn('name="draw_at"', page)
+      self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 200)
+      self.assertEqual(slam_store.all_slams(), [])
+
+    with self.on_day(date(2024, 11, 10)):
+      # The run-up: the way to set them up is on the Slam list and on the Race, for whoever runs the Slams.
+      self.login(alice)
+      self.assertNotIn('finals=1', self.client.get('/slams/').get_data(as_text=True))
+      self.assertNotIn('finals=1', self.client.get('/race/').get_data(as_text=True))
+      self.assertEqual(self.client.get('/slam/new/?finals=1').status_code, 403)
+      self.login(captain)
+      self.assertIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn('/slam/new/?finals=1', page)
+      self.assertEqual(
+        re.findall(r'rc-line rc-line-(\d)', page), ['4']
+      )  # five in it: the 8 has nobody under it
+      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      self.assertIn('Τα Finals του Race 2024', page)
+      self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
+      self.assertIn('name="finals" value="1"', page)
+      self.assertTrue(re.search(r'name="places" value="4" checked', page))
+      self.assertNotIn('name="format"', page)
+      # A Slam that is on doesn't stand in their way.
+      slam_db = self.make_slam([alice, bob, carol])
+      self.run_tasks()
+      before = len(self.sent_mail())
+      finals_db = self.make_finals(4, by=captain)
+      self.run_tasks()
+      self.assertIn('Το Poures Finals 2024 στήθηκε. Οι παίχτες μόλις το έμαθαν.', self.flashes())
+      self.assertEqual(
+        (finals_db.finals_year, finals_db.places, finals_db.format, finals_db.demo),
+        (2024, 4, 'groups', False),
+      )
+      self.assertEqual(
+        (slam_store.running().key, slam_store.running_finals().key), (slam_db.key, finals_db.key)
+      )
+      # Everyone hears that they are coming; nobody is called for a place while the Race is on.
+      told = dict(self.mail_since(before))
+      self.assertEqual(set(told.values()), {'Έρχεται το Poures Finals 2024'})
+      self.assertTrue({'alice', 'bob', 'carol', 'dave', 'eve'} <= set(told))
+      self.assertIn('Παίζουν οι 4 πρώτοι του Race.', self.sent_mail()[-1].body.decode())
+      self.assertEqual(finals_db.invited, [])
+      # Once a year.
+      response = self.client.post('/slam/new/', data=data)
+      self.assertEqual(response.status_code, 200)
+      self.assertIn('Τα Finals του Race 2024 έχουν ήδη στηθεί.', response.get_data(as_text=True))
+      self.assertNotIn('finals=1', self.client.get('/slams/').get_data(as_text=True))
+      # The Slam list and the Race link to them, and the Race draws the one line they have.
+      self.assertIn('slam-now-finals', self.client.get('/slams/').get_data(as_text=True))
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn('slam-now-finals', page)
+      self.assertIn('οι 4 πρώτοι στις 30 Νοεμβρίου παίζουν τα Finals', page)
+      # The header keeps the Slam that is on until the Race closes.
+      self.assertEqual(slam_store.current().key, slam_db.key)
+      self.assertIn('<span class="tabbar-label">Slam</span>', page)
+      # The size can still change, and so can the time: never to a day before the Race closes.
+      self.login(captain)
+      edit = '/slam/%s/edit/' % finals_db.ref
+      page = self.client.get(edit).get_data(as_text=True)
+      self.assertTrue(re.search(r'name="places" value="4" checked', page))
+      self.assertNotIn('name="format"', page)
+      self.assertEqual(
+        self.client.post(edit, data=dict(data, name='Poures Finals 2024', places='8')).status_code,
+        302,
+      )
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual(
+        (finals_db.places, finals_db.format, len(slam_store.holders(finals_db))), (8, 'groups', 5)
+      )
+      self.assertEqual(
+        re.findall(r'rc-line rc-line-(\d)', self.client.get('/race/').get_data(as_text=True)), []
+      )
+
+    # January: the Finals of last year's Race can still be set up. From February no more.
+    finals_db.key.delete()
+    slam_store.forget()
+    with self.on_day(date(2025, 1, 31)):
+      self.login(captain)
+      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
+      self.assertIn('name="draw_at"', page)
+    with self.on_day(date(2025, 2, 1)):
+      self.assertNotIn(
+        'name="draw_at"', self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      )
+
+    # The draw is for after the Race: a time before December 1 is turned down.
+    this_year = date.today().year
+    with self.on_day(date(this_year + 1, 11, 10)):
+      response = self.client.post('/slam/new/', data=data)
+      self.assertEqual(response.status_code, 200)
+      self.assertIn(
+        'Η κλήρωση των Finals γίνεται από την 1η Δεκεμβρίου, όταν έχει κλείσει το Race.',
+        response.get_data(as_text=True),
+      )
+      self.assertIsNone(slam_store.running_finals())
+
+  def test_finals_places_go_down_the_race(self):
+    from datetime import datetime
+    import slam_store
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave, eve, frank = players = self.slam_players(6)
+    table = self.fix_race(2024, players)
+
+    def ids(*user_dbs):
+      return [user_db.key.id() for user_db in user_dbs]
+
+    with self.on_day(date(2024, 11, 10)):
+      finals_db = self.make_finals(4)
+      self.run_tasks()
+      url = '/slam/%s/' % finals_db.ref
+      # The four best of the Race hold the places, as it stands; the next two are in line.
+      self.assertEqual(slam_store.holders(finals_db), ids(alice, bob, carol, dave))
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Ποιοι προκρίνονται', page)
+      self.assertIn('Το Race κλείνει στις 30 Νοεμβρίου', page)
+      self.assertIn('0 από 4 επιβεβαίωσαν', page)
+      field = page.split('id="players"')[1].split('</section>')[0]
+      self.assertEqual(re.findall(r'slam-field-place"[^>]*>(\d+)<', field), ['1', '2', '3', '4'])
+      self.assertEqual(
+        re.findall(r'slam-who-name">(?:<span[^>]*>)?([^<]+)', field),
+        ['Alice', 'Bob', 'Carol', 'Dave'],
+      )
+      self.assertIn('<b>Eve</b>, <b>Frank</b>', field)
+      self.assertIn('200 πόντοι', field)
+      # A place can be confirmed before the Race closes...
+      self.login(alice)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Είσαι στη θέση 1 του Race, μέσα στους 4 που προκρίνονται', page)
+      self.client.post(url + 'join/')
+      self.assertIn('Είσαι μέσα', self.client.get(url).get_data(as_text=True))
+      # ... by whoever holds one, and by nobody else.
+      self.login(eve)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Στα Finals παίζουν οι 4 πρώτοι του Race.', page)
+      self.assertIn('Εσύ είσαι στη θέση 5.', page)
+      self.assertNotIn('/join/', page)
+      self.flashes()
+      self.client.post(url + 'join/')
+      self.assertEqual(self.flashes(), ['Στα Finals παίζουν οι 4 πρώτοι του Race.'])
+      self.assertEqual(finals_db.key.get(use_cache=False).signed, ids(alice))
+      # Nobody is called for a place yet, and there is nothing to draw.
+      self.assertEqual(finals_db.key.get(use_cache=False).invited, [])
+      self.login(self.admin)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Η κλήρωση των Finals γίνεται από την 1η Δεκεμβρίου', page)
+      self.assertNotIn('/start/', page)
+      self.client.post(url + 'start/')
+      self.assertEqual(
+        self.flashes(),
+        ['Η κλήρωση των Finals γίνεται από την 1η Δεκεμβρίου, όταν έχει κλείσει το Race.'],
+      )
+      self.assertGreater(finals_db.key.get(use_cache=False).draw_at, datetime.utcnow())
+      # The Race moves before it closes: Eve passes Dave, and his place is hers.
+      table[3], table[4] = table[4], table[3]
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual(slam_store.holders(finals_db), ids(alice, bob, carol, eve))
+      field = (
+        self.client.get(url).get_data(as_text=True).split('id="players"')[1].split('</section>')[0]
+      )
+      self.assertIn('<b>Dave</b>, <b>Frank</b>', field)
+
+    # December 1: the Race is closed, and whoever holds a place is called to confirm it.
+    with self.on_day(date(2024, 12, 1)):
+      before = len(self.sent_mail())
+      self.login(self.admin)
+      self.assertEqual(
+        self.client.get('/admin/cron/slam/').get_data(as_text=True),
+        'cron.slam nudged=0 called=3 asked=0',
+      )
+      self.run_tasks()
+      self.assertEqual(
+        sorted(self.mail_since(before)),
+        [(name, 'Poures Finals 2024: προκρίθηκες!') for name in ('bob', 'carol', 'eve')],
+      )
+      self.assertEqual(
+        self.client.get('/admin/cron/slam/').get_data(as_text=True),
+        'cron.slam nudged=0 called=0 asked=0',
+      )
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Ποιοι προκρίθηκαν', page)
+      self.assertNotIn('Το Race κλείνει', page)
+      # The header's place is the Finals' now.
+      home = self.client.get('/').get_data(as_text=True)
+      self.assertIn('<span class="tabbar-icon"><span class="bi bi-award"></span></span>', home)
+      self.assertIn('<span class="tabbar-label">Finals</span>', home)
+      self.assertTrue(self.client.get('/slam/').headers['Location'].endswith(url))
+      # Bob says no: his place goes down the Race to Dave, who is told.
+      before = len(self.sent_mail())
+      self.login(bob)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Προκρίθηκες: τελείωσες στη θέση 2 του Race.', page)
+      self.flashes()
+      self.client.post(url + 'leave/')
+      self.assertEqual(
+        self.flashes(),
+        ['Εντάξει, δεν παίζεις στο Poures Finals 2024. Η θέση σου πάει στον επόμενο του Race.'],
+      )
+      self.run_tasks()
+      self.assertEqual(self.mail_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')])
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual(slam_store.holders(finals_db), ids(alice, carol, eve, dave))
+      # A "no" is for good: he can't take the place back himself.
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Είπες ότι δεν θα παίξεις', page)
+      self.assertNotIn('/join/', page)
+      self.client.post(url + 'join/')
+      self.assertEqual(finals_db.key.get(use_cache=False).signed, ids(alice))
+      self.login(dave)
+      self.assertIn(
+        'Πήρες θέση: κάποιος πιο πάνω στο Race είπε όχι.',
+        self.client.get(url).get_data(as_text=True),
+      )
+      # Whoever runs the Finals can take a "no" back, and say it for a player.
+      self.assertEqual(
+        self.client.post(url + 'back/', data={'user_id': bob.key.id()}).status_code, 403
+      )
+      self.login(self.admin)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Είπαν όχι', page)
+      self.assertIn('/back/', page)
+      self.client.post(url + 'back/', data={'user_id': bob.key.id()})
+      self.assertEqual(
+        slam_store.holders(finals_db.key.get(use_cache=False)), ids(alice, bob, carol, eve)
+      )
+      self.client.post(url + 'leave/', data={'user_id': bob.key.id()})
+      self.assertEqual(
+        slam_store.holders(finals_db.key.get(use_cache=False)), ids(alice, carol, eve, dave)
+      )
+      # Carol is confirmed by the admin and Dave by himself. Eve never answers.
+      self.client.post(url + 'join/', data={'user_id': carol.key.id()})
+      self.login(dave)
+      self.client.post(url + 'join/')
+      self.run_tasks()
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual(finals_db.signed, ids(alice, carol, dave))
+      self.assertIn('3 από 4 επιβεβαίωσαν', self.client.get(url).get_data(as_text=True))
+      self.assertEqual(
+        self.mail_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')]
+      )  # nobody was called twice
+      # The Race is closed and three are in: whoever runs the Finals can start the draw.
+      self.login(self.admin)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('/start/', page)
+      self.assertIn('Παίζουν οι 4 πρώτοι του Race 2024.', page)
+
+    # The draw: whoever confirmed, in the order of the Race. Three of them: one group, then a final.
+    finals_db = self.draw_slam(finals_db)
+    self.run_tasks()
+    self.assertEqual(finals_db.entrants, ids(alice, carol, dave))
+    self.assertEqual((finals_db.game, finals_db.draw['groups']), ('groups', [3]))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('👑', page)
+    self.assertIn('href="/race/2024/"', page)
+    self.assertIn(
+      'Παίζουν οι καλύτεροι του Race 2024: όσοι προκρίθηκαν και το επιβεβαίωσαν πριν την κλήρωση.',
+      page,
+    )
+    self.assertNotIn('μετράει και για το Race', page)
+    # Played like any Slam. Its champion gets the trophy of the Finals, and no Race gets a bonus from it.
+    self.submit(alice, alice, carol, 2, 0)
+    self.submit(alice, alice, dave, 2, 0)
+    self.submit(carol, carol, dave, 2, 0)
+    self.submit(alice, alice, carol, 2, 1)
+    finals_db = finals_db.key.get(use_cache=False)
+    self.assertEqual(
+      (finals_db.status, finals_db.champion_key, finals_db.runner_up_key),
+      ('finished', alice.key, carol.key),
+    )
+    self.assertEqual(slam_store.race_results(), [])
+    self.assertIn(
+      '<span class="bi bi-award-fill"></span> <span>Poures Finals 2024</span>',
+      self.client.get('/alice/').get_data(as_text=True),
+    )
+    self.assertIn(
+      '<span class="bi bi-award-fill"></span> Alice',
+      self.client.get('/slams/').get_data(as_text=True),
+    )
+
+  def test_finals_of_eight_play_two_groups(self):
+    import slam_store
+    import slams
+
+    players = self.slam_players(8) + [self.make_user('ivan'), self.make_user('judy')]
+    self.fix_race(2024, players)
+    ids = [user_db.key.id() for user_db in players]
+    with self.on_day(date(2024, 12, 2)):
+      finals_db = self.make_finals(8, confirm=players[:8])
+      url = '/slam/%s/' % finals_db.ref
+      # The ninth of the Race has no place to confirm.
+      self.login(players[8])
+      self.client.post(url + 'join/')
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual(finals_db.signed, ids[:8])
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('8 από 8 επιβεβαίωσαν', page)
+      self.assertIn('Με 8 παίχτες: δύο όμιλοι', page)
+      self.assertIn('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό όμιλο', page)
+      self.assertIn('Εσύ είσαι στη θέση 9.', page)
+    # Like the real thing: two groups of four, the two best of the Race apart, then semi-finals and a final.
+    finals_db = self.draw_slam(finals_db)
+    self.assertEqual(finals_db.entrants, ids[:8])
+    self.assertEqual((finals_db.draw['groups'], finals_db.draw['seeds']), ([4, 4], ids[:2]))
+    first, second = self.slam_groups(finals_db)
+    self.assertIn(players[0].key, [user_db.key for user_db in first])
+    self.assertIn(players[1].key, [user_db.key for user_db in second])
+    parts = [slot['part'] for slot in slams.all_slots(slam_store.bracket(finals_db))]
+    self.assertEqual((parts.count('group'), parts.count('main'), parts.count('final')), (12, 2, 1))
+
+  def test_finals_beside_a_slam_that_is_still_on(self):
+    import slam_store
+
+    slam_db, players = self.playing_slam(4)  # Poures Open: its semi-finals are due
+    self.fix_race(2024, players)
+    with self.on_day(date(2024, 12, 2)):
+      finals_db = self.make_finals(4, confirm=players)
+    finals_db = self.draw_slam(finals_db)
+    self.run_tasks()
+    self.assertEqual(finals_db.draw['groups'], [4])
+    # Both are on. The header's place is the Finals', and each page has the way to the other.
+    self.assertEqual(
+      (slam_store.running().key, slam_store.running_finals().key, slam_store.current().key),
+      (slam_db.key, finals_db.key, finals_db.key),
+    )
+    page = self.client.get('/slam/%s/' % finals_db.ref).get_data(as_text=True)
+    self.assertIn('Poures Open', page.split('slam-beside')[1][:500])
+    page = self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True)
+    self.assertIn('Poures Finals 2024', page.split('slam-beside')[1][:500])
+    page = self.client.get('/slams/').get_data(as_text=True)
+    self.assertIn('slam-now-finals', page)
+    self.assertIn('Poures Open', page)
+    # Two players who are due to meet in both: the form names the one their match counts for, the first drawn.
+    first, second = self.slam_pair(slam_db, '0-0')
+    pair = {first.key.urlsafe().decode(), second.key.urlsafe().decode()}
+    self.login(first)
+    form = self.client.get('/submit/').get_data(as_text=True)
+    pairs = json.loads(re.search(r'SLAM_PAIRS = (\[.*?\]);', form, re.S).group(1))
+    names = [found['name'] for found in pairs]
+    self.assertEqual((names.count('Poures Open'), names.count('Poures Finals 2024')), (2, 4))
+    self.assertEqual(
+      [found['name'] for found in pairs if set(found['keys']) == pair], ['Poures Open']
+    )
+    # Their match counts for the Slam, and the next one for the Finals.
+    self.flashes()
+    self.submit(first, first, second, 2, 0)
+    self.assertIn('Poures Open', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    finals_db, finals_slots = self.slam_slots(finals_db)
+    key = next(
+      key
+      for key, slot in finals_slots.items()
+      if {slot['a'], slot['b']} == {first.key.id(), second.key.id()}
+    )
+    self.assertEqual((slots['0-0']['state'], finals_slots[key]['state']), ('done', 'pending'))
+    self.submit(first, first, second, 2, 1)
+    self.assertIn('Poures Finals 2024', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    finals_db, finals_slots = self.slam_slots(finals_db)
+    self.assertEqual(
+      (slots['0-0']['sets_a'] + slots['0-0']['sets_b'], finals_slots[key]['state']), (2, 'done')
+    )
+    # One match, one tournament.
+    self.assertEqual((len(slam_store_ids(slam_db)), len(slam_store_ids(finals_db))), (1, 1))
+    self.assertEqual(slam_store_ids(slam_db) & slam_store_ids(finals_db), set())
+    # "Log the match" on the page of the Finals: the match is for the Finals first.
+    third, fourth = self.slam_pair(slam_db, '0-1')
+    pair = {third.key.urlsafe().decode(), fourth.key.urlsafe().decode()}
+    self.login(third)
+    page = self.client.get('/slam/%s/' % finals_db.ref).get_data(as_text=True)
+    link = '/submit/?vs=%d&amp;slam_id=%d' % (fourth.key.id(), finals_db.key.id())
+    self.assertIn(link, page)
+    form = self.client.get(link.replace('&amp;', '&')).get_data(as_text=True)
+    self.assertIn('name="slam_id" value="%d"' % finals_db.key.id(), form)
+    pairs = json.loads(re.search(r'SLAM_PAIRS = (\[.*?\]);', form, re.S).group(1))
+    self.assertEqual(
+      [found['name'] for found in pairs if set(found['keys']) == pair], ['Poures Finals 2024']
+    )
+    self.flashes()
+    self.submit(third, third, fourth, 2, 0, slam_id=finals_db.key.id())
+    self.assertIn('Poures Finals 2024', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    finals_db, finals_slots = self.slam_slots(finals_db)
+    key = next(
+      key
+      for key, slot in finals_slots.items()
+      if {slot['a'], slot['b']} == {third.key.id(), fourth.key.id()}
+    )
+    self.assertEqual((slots['0-1']['state'], finals_slots[key]['state']), ('pending', 'done'))
+    # From anywhere else their next match is for the Slam, which was drawn first.
+    self.submit(third, third, fourth, 2, 1)
+    self.assertIn('Poures Open', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['0-1']['state'], 'done')
+
+  def test_finals_demo_takes_the_race_as_it_stands(self):
+    from datetime import datetime
+    import slam_store
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    players = self.slam_players(5)
+    self.fix_race(2024, players)
+    ids = [user_db.key.id() for user_db in players]
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+    data = {
+      'finals': '1',
+      'name': 'Poures Finals 2024',
+      'fee': '0',
+      'prize': 'winner',
+      'draw_at': when,
+      'places': '4',
+    }
+    # Out of season an admin can only rehearse them, with the last Race.
+    with self.on_day(date(2025, 6, 1)):
+      self.login(self.admin)
+      page = self.client.get('/slam/new/?finals=1').get_data(as_text=True)
+      self.assertIn('value="%s"' % slam_store.finals_name(2024), page)
+      self.assertIn('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.', page)
+      self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
+      response = self.client.post('/slam/new/', data=data)
+      self.assertEqual(response.status_code, 200)
+      self.assertEqual(slam_store.all_slams(), [])
+    # In the run-up the Race is still on: the real Finals wait for it, their demo doesn't.
+    with self.on_day(date(2024, 11, 10)):
+      demo_db = self.make_finals(4, demo=True)
+      self.run_tasks()
+      self.assertEqual(self.sent_mail(), [])
+      self.assertEqual((demo_db.demo, demo_db.finals_year, demo_db.format), (True, 2024, 'groups'))
+      self.assertEqual(
+        (slam_store.finals(2024), slam_store.finals(2024, demo=True).key), (None, demo_db.key)
+      )
+      self.assertEqual(slam_store.holders(demo_db), ids[:4])
+      url = '/slam/demo-%s/' % demo_db.token
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Ποιοι προκρίθηκαν', page)
+      self.assertNotIn('Το Race κλείνει', page)
+      # Nothing links to it and the header knows nothing of it.
+      self.assertIsNone(slam_store.current())
+      self.login(players[0])
+      for path in ('/slams/', '/race/', '/'):
+        self.assertNotIn(demo_db.token, self.client.get(path).get_data(as_text=True))
+      self.assertNotIn('slam-now-finals', self.client.get('/slams/').get_data(as_text=True))
+      # The admin answers for the players and starts the draw, there and then.
+      self.login(self.admin)
+      for user_db in players[:3]:
+        self.client.post(url + 'join/', data={'user_id': user_db.key.id()})
+      self.flashes()
+      self.client.post(url + 'start/')
+      self.assertEqual(self.flashes(), ['Ήρθε η ώρα της κλήρωσης.'])
+      demo_db = self.draw_slam(demo_db)
+      self.run_tasks()
+      self.assertEqual(demo_db.entrants, ids[:3])
+      self.assertEqual(self.sent_mail(), [])
+      # The real ones are still there to set up.
+      self.assertIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
+      finals_db = self.make_finals(4)
+      self.assertEqual((finals_db.demo, finals_db.finals_year), (False, 2024))
+
+  def test_slam_speed_up_before_the_finals(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    slam_db, players = self.playing_slam(4)
+    self.run_tasks()
+
+    def cron(day):
+      self.login(self.admin)
+      with self.on_day(day):
+        line = self.client.get('/admin/cron/slam/').get_data(as_text=True)
+        self.run_tasks()
+      return line
+
+    before = len(self.sent_mail())
+    self.assertEqual(cron(date(2024, 10, 31)), 'cron.slam nudged=0 called=0 asked=0')
+    self.assertEqual(self.mail_since(before), [])
+    # November 1: whoever has a Slam match to play hears that the Finals are coming. Once that day.
+    self.assertEqual(cron(date(2024, 11, 1)), 'cron.slam nudged=4 called=0 asked=0')
+    self.assertEqual(
+      sorted(self.mail_since(before)),
+      [(name, 'Poures Open: τα Finals πλησιάζουν') for name in ('alice', 'bob', 'carol', 'dave')],
+    )
+    first, second = self.slam_pair(slam_db, '0-0')
+    body = next(
+      message for message in self.sent_mail()[before:] if first.email in message.to
+    ).body.decode()
+    self.assertIn('Σου μένει ο αγώνας με %s (Ημιτελικός).' % second.nickname, body)
+    self.assertIn('Παίξτε τον πριν την 1η Δεκεμβρίου, που ξεκινούν τα Poures Finals.', body)
+    self.assertEqual(cron(date(2024, 11, 1)), 'cron.slam nudged=0 called=0 asked=0')
+    # Once a week, and only to those who still have a match they can play.
+    self.assertEqual(cron(date(2024, 11, 5)), 'cron.slam nudged=0 called=0 asked=0')
+    self.submit(first, first, second, 2, 0)
+    before = len(self.sent_mail())
+    self.assertEqual(cron(date(2024, 11, 8)), 'cron.slam nudged=2 called=0 asked=0')
+    other = sorted(user_db.username for user_db in self.slam_pair(slam_db, '0-1'))
+    self.assertEqual(sorted(name for name, _ in self.mail_since(before)), other)
+    # A week before the Finals nobody has set them up: whoever runs the Slams is asked to. Once that day.
+    captain = players[3]
+    captain.owns = ['tennis']
+    captain.put()
+    before = len(self.sent_mail())
+    self.assertEqual(cron(date(2024, 11, 24)), 'cron.slam nudged=0 called=0 asked=2')
+    self.assertEqual(
+      sorted(self.mail_since(before)),
+      [(name, 'Ώρα να στηθούν τα Finals του Race 2024') for name in ('admin', captain.username)],
+    )
+    self.assertIn('/slam/new/?finals=1', self.sent_mail()[-1].body.decode())
+    self.assertIn('Στήσε τα Finals', self.sent_mail()[-1].html.decode())
+    self.assertEqual(cron(date(2024, 11, 24)), 'cron.slam nudged=0 called=0 asked=0')
+    # Set up: nobody is asked again. And from December nobody is hurried: the Slam carries on beside the Finals.
+    with self.on_day(date(2024, 11, 25)):
+      self.make_finals(4)
+    self.run_tasks()
+    before = len(self.sent_mail())
+    self.assertEqual(cron(date(2024, 11, 29)), 'cron.slam nudged=2 called=0 asked=0')
+    self.assertEqual(cron(date(2024, 12, 1)), 'cron.slam nudged=0 called=0 asked=0')
+    self.assertEqual(cron(date(2024, 12, 6)), 'cron.slam nudged=0 called=0 asked=0')
+    self.assertEqual(len(self.mail_since(before)), 2)
+    # Only whoever is signed in as an admin can stand in for the cron.
+    self.login(players[0])
+    self.assertEqual(self.client.get('/admin/cron/slam/').status_code, 403)
 
 
 def slam_store_ids(slam_db):
