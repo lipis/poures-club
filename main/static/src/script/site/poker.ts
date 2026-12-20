@@ -59,11 +59,12 @@ export const initPoker = (): void => {
     form?.requestSubmit();
   });
 
-  const swap = (html: string): void => {
-    // Keep open what was open (a player's buttons).
-    const open = [...live.querySelectorAll('details[open][id]')].map(
-      (el) => el.id,
-    );
+  // Keep open what was open (a player's buttons), except the one just
+  // tapped in: done for that player, it folds away (Lipis, 2026-12-20).
+  const swap = (html: string, done = ''): void => {
+    const open = [...live.querySelectorAll('details[open][id]')]
+      .map((el) => el.id)
+      .filter((id) => id !== done);
     live.innerHTML = html;
     for (const id of open) {
       const el = document.getElementById(id);
@@ -141,7 +142,7 @@ export const initPoker = (): void => {
         credentials: 'same-origin',
       });
       if (!response.ok) throw new Error(String(response.status));
-      swap(await response.text());
+      swap(await response.text(), form.closest('details')?.id || '');
     } catch {
       form.submit(); // let the page do it the old way
     } finally {
