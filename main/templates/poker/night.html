@@ -79,8 +79,8 @@
         <div class="poker-chips-row">
           <span class="poker-chips-label">{{_('Οι μάρκες μας')}}</span>
           <span class="poker-pile">
-            # for chip, colour in [(25, _('κόκκινη')), (100, _('λευκή-μπλε')), (500, _('πράσινη')), (1000, _('μαύρη'))]
-              <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b> {{colour}}</span>
+            # for chip in [25, 100, 500, 1000]
+              <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b></span>
             # endfor
           </span>
         </div>
