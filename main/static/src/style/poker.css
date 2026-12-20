@@ -588,6 +588,12 @@
     transition: transform 0.15s;
   }
 }
+.poker-out-stats {
+  color: var(--ui-subtle);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
 .poker-out-count {
   padding: 0 7px;
   border-radius: 6px;

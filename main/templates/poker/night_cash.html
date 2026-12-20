@@ -251,7 +251,11 @@
     # set gone = players|rejectattr('line.playing')|selectattr('line.buys')|list
     # if gone
       <details class="poker-out-list" id="poker-out-list">
-        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span>
+          # if sees_money
+            <span class="poker-out-stats">{{_('έβαλαν')}} {{gone|sum(attribute='line.in')|poker_money}} · {{_('πήραν')}} {{gone|sum(attribute='line.out')|poker_money}}</span>
+          # endif
+          <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
         <ol class="poker-rows">
           # for p in gone
             {{player_row(p)}}

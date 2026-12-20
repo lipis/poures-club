@@ -1523,6 +1523,8 @@ EN = {
   'παίζουν': 'playing',
   'δεν έκατσε ακόμα': 'not seated yet',
   'Ενέργειες για {name}': 'Actions for {name}',
+  'έβαλαν': 'put in',
+  'πήραν': 'took',
   'Βγάλ’ τον από τη λίστα': 'Take them off the list',
   'Όνομα καλεσμένου': 'Guest name',
   'Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.': 'A guest without an account: counts for tonight only, not in the rankings.',

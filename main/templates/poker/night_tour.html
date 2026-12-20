@@ -338,7 +338,13 @@
     # set gone = players|rejectattr('line.playing')|selectattr('line.entries')|list
     # if gone
       <details class="poker-out-list" id="poker-out-list">
-        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span>
+          # set rebuys = gone|sum(attribute='line.rebuys')
+          # set addons = gone|selectattr('line.addon')|list|length
+          # if rebuys or addons
+            <span class="poker-out-stats">{{(rebuys|string + ' rebuy') if rebuys}}{{' · ' if rebuys and addons}}{{(addons|string + ' add-on') if addons}}</span>
+          # endif
+          <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
         <ol class="poker-rows">
           # for p in gone
             {{player_row(p)}}
