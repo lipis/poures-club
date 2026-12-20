@@ -55,6 +55,51 @@
   # endif
 # endmacro
 
+## One player's row at the table.
+# macro player_row(p)
+  <li class="poker-row {{'is-out' if p.line.entries and not p.line.playing}} {{'is-me' if p.mine}}">
+    # if p.seat
+      <span class="poker-seat" title="{{_('Θέση {n}', n=p.seat)}}">{{(p.table|string + '·') if p.table}}{{p.seat}}</span>
+    # endif
+    {{who(p)}}
+    <span class="poker-row-name">{{p.name}}
+      # if p.guest
+        <span class="poker-guest">{{_('καλεσμένος')}}</span>
+      # endif
+      <small>
+        # if p.line.playing
+          {{_('παίζει')}}{{(' · ' + p.line.rebuys|string + ' rebuy') if p.line.rebuys}}{{' · add-on' if p.line.addon}}
+        # elif p.line.entries
+          {{_('έξω')}} · {{_('{n}η θέση', n=p.place)}}
+        # else
+          {{_('δεν έκατσε ακόμα')}}
+        # endif
+      </small>
+    </span>
+    # if sees_money and p.line.entries
+      <span class="poker-row-money"><small>{{_('μέσα')}}</small> <b>{{p.line['in']|poker_money}}</b></span>
+    # endif
+    # if p.can_swap
+      <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
+        {{hidden('swap', p)}}
+        <button type="submit" class="btn btn-default btn-xs" title="{{_('Βγήκε μετά τον επόμενο')}}"><span class="bi bi-arrow-up"></span></button>
+      </form>
+    # endif
+    # if p.acts and not p.mine and (p.can_buy or p.can_addon or p.can_bust or p.can_leave)
+      <details class="poker-row-act" id="act-{{p.id}}">
+        <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+        {{tour_forms(p)}}
+        # if p.can_leave
+          <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
+            {{hidden('leave', p)}}
+            <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Βγάλ’ τον από τη λίστα')}}</button>
+          </form>
+        # endif
+      </details>
+    # endif
+  </li>
+# endmacro
+
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   # if closed or done
@@ -282,51 +327,25 @@
     </h2>
     <ol class="poker-rows">
       # for p in players
-        <li class="poker-row {{'is-out' if p.line.entries and not p.line.playing}} {{'is-me' if p.mine}}">
-          # if p.seat
-            <span class="poker-seat" title="{{_('Θέση {n}', n=p.seat)}}">{{(p.table|string + '·') if p.table}}{{p.seat}}</span>
-          # endif
-          {{who(p)}}
-          <span class="poker-row-name">{{p.name}}
-            # if p.guest
-              <span class="poker-guest">{{_('καλεσμένος')}}</span>
-            # endif
-            <small>
-              # if p.line.playing
-                {{_('παίζει')}}{{(' · ' + p.line.rebuys|string + ' rebuy') if p.line.rebuys}}{{' · add-on' if p.line.addon}}
-              # elif p.line.entries
-                {{_('έξω')}} · {{_('{n}η θέση', n=p.place)}}
-              # else
-                {{_('δεν έκατσε ακόμα')}}
-              # endif
-            </small>
-          </span>
-          # if sees_money and p.line.entries
-            <span class="poker-row-money"><small>{{_('μέσα')}}</small> <b>{{p.line['in']|poker_money}}</b></span>
-          # endif
-          # if p.can_swap
-            <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
-              {{hidden('swap', p)}}
-              <button type="submit" class="btn btn-default btn-xs" title="{{_('Βγήκε μετά τον επόμενο')}}"><span class="bi bi-arrow-up"></span></button>
-            </form>
-          # endif
-          # if p.acts and not p.mine and (p.can_buy or p.can_addon or p.can_bust or p.can_leave)
-            <details class="poker-row-act" id="act-{{p.id}}">
-              <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-              {{tour_forms(p)}}
-              # if p.can_leave
-                <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">
-                  {{hidden('leave', p)}}
-                  <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Βγάλ’ τον από τη λίστα')}}</button>
-                </form>
-              # endif
-            </details>
-          # endif
-        </li>
+        # if not (p.line.entries and not p.line.playing)
+          {{player_row(p)}}
+        # endif
       # else
         <li class="poker-row poker-empty">{{_('Κανείς ακόμα.')}}</li>
       # endfor
     </ol>
+    ## Who is out waits folded underneath (Lipis, 2026-12-21).
+    # set gone = players|rejectattr('line.playing')|selectattr('line.entries')|list
+    # if gone
+      <details class="poker-out-list" id="poker-out-list">
+        <summary><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}} <span class="poker-out-count">{{gone|length}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+        <ol class="poker-rows">
+          # for p in gone
+            {{player_row(p)}}
+          # endfor
+        </ol>
+      </details>
+    # endif
     # if add_guest and late
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-add">
         {{hidden('guest')}}

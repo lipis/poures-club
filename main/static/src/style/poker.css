@@ -562,6 +562,39 @@
     color: var(--oc-red-7);
   }
 }
+/* Who is out: folded under the table, opened to the usual rows. */
+.poker-out-list {
+  margin-top: 8px;
+  border-top: 1px solid var(--oc-gray-2);
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+    color: var(--ui-subtle);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] > summary .poker-act-chevron {
+    transform: rotate(180deg);
+  }
+  .poker-act-chevron {
+    display: inline-block;
+    margin-left: auto;
+    transition: transform 0.15s;
+  }
+}
+.poker-out-count {
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-7);
+  font-variant-numeric: tabular-nums;
+}
 .poker-row:has(> .poker-row-act) {
   cursor: pointer;
 }
