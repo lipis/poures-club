@@ -5,9 +5,20 @@
     <div class="col-md-8 col-md-offset-2">
       <header class="history-hero poker-hero">
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
-        <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
-        <h1>{{_('Πόκερ')}}</h1>
-        <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
+        # if launched
+          <div class="history-kicker">{{_('Home games από το {year}', year=first_year)}}</div>
+          <h1>{{_('Πόκερ')}}</h1>
+          <p>{{_('Τα home games μας, κάθε βραδιά ζωντανά από το κινητό του καθενός. Εδώ μένουν το Elo, οι θέσεις και οι βραδιές που παίχτηκαν.')}}</p>
+          <div class="history-totals">
+            <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
+            <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
+            <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+          </div>
+        # else
+          <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
+          <h1>{{_('Πόκερ')}}</h1>
+          <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
+        # endif
         <nav class="history-toc">
           <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
         </nav>
@@ -15,7 +26,7 @@
 
       # if nights
         <section class="story-card poker-nights" id="nights">
-          <h2>{{_('Βραδιές')}}</h2>
+          <h2>{{_('Οι επόμενες βραδιές')}}</h2>
           # if nights.upcoming
             <ul class="poker-night-list">
               # for night in nights.upcoming
@@ -41,17 +52,97 @@
           # if nights.demo
             <a class="btn btn-default poker-new" href="{{url_for('poker_night', ref=nights.demo.ref)}}"><span class="bi bi-cone-striped"></span> Demo</a>
           # endif
-          # if nights.finished
-            <h3>{{_('Έκλεισαν')}}</h3>
-            <ul class="poker-night-list poker-night-list-done">
-              # for night in nights.finished
-                <li><a href="{{url_for('poker_night', ref=night.ref)}}"><span class="poker-night-kind">{{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span><span class="poker-night-when">{{poker_when(night)}}<small>{{night.players|length}} {{_('παίχτες')}}</small></span></a></li>
-              # endfor
-            </ul>
-          # endif
         </section>
       # endif
 
+      # if elo_rows
+        <section class="story-card poker-elo" id="elo">
+          <h2>{{_('Elo του πόκερ')}}</h2>
+          <ol class="poker-rank-list">
+            # for row in elo_rows
+              # set user_db = users[row.user]
+              <li class="{{'me' if row.user == my_id}}">
+                <span class="poker-rank-no">{{loop.index}}</span>
+                <img class="poker-rank-avatar" src="{{user_db.avatar_url_size(72)}}" alt="" loading="lazy">
+                <span class="poker-rank-who">
+                  <a href="{{url_for('player_profile', username=user_db.username)}}">{{founder_name(user_db, user_db.nickname or user_db.name)}}</a>
+                  <small>{{_('1 τουρνουά') if row.played == 1 else _('{n} τουρνουά', n=row.played|num)}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}</small>
+                </span>
+                # if row.last
+                  <span class="poker-rank-last {{'up' if row.last > 0 else 'down'}}" title="{{_('Το τελευταίο τουρνουά')}}">{{'%+d' % row.last}}</span>
+                # endif
+                <b class="poker-rank-value">{{row.elo|num}}</b>
+              </li>
+            # endfor
+          </ol>
+          <p class="poker-rank-note">{{_('Κάθε τουρνουά μετράει σαν μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games και τα λεφτά δεν μετράνε.')}}</p>
+          <a class="elo-rules-link" href="{{url_for('rules')}}#elo-poker"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
+        </section>
+      # endif
+
+      # if money
+        <section class="story-card poker-money" id="money">
+          <h2>{{_('Τα λεφτά')}}</h2>
+          <p class="poker-rank-note"><span class="bi bi-lock"></span> {{_('Μόνο για τα μέλη του club. Η σειρά είναι με το καθαρό αποτέλεσμα.')}}</p>
+          <div class="poker-money-tabs" role="radiogroup" aria-label="{{_('Τα λεφτά')}}">
+            <input type="radio" name="poker-money" id="poker-money-year" checked>
+            <label for="poker-money-year">{{money.year}}</label>
+            <input type="radio" name="poker-money" id="poker-money-all">
+            <label for="poker-money-all">{{_('Όλα τα χρόνια')}}</label>
+          </div>
+          # for rows, which in [(money.this_year, 'year'), (money.all_time, 'all')]
+            <div class="poker-money-{{which}}">
+              # if rows
+                <ol class="poker-rank-list">
+                  # for row in rows
+                    # set user_db = users[row.user]
+                    <li class="{{'me' if row.user == my_id}}">
+                      <span class="poker-rank-no">{{loop.index}}</span>
+                      <img class="poker-rank-avatar" src="{{user_db.avatar_url_size(72)}}" alt="" loading="lazy">
+                      <span class="poker-rank-who">
+                        <a href="{{url_for('player_profile', username=user_db.username)}}">{{founder_name(user_db, user_db.nickname or user_db.name)}}</a>
+                        <small>{{row.nights}} {{plural(row.nights, 'βραδιά', 'βραδιές')}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}{{' · ' ~ (_('1 φορά στα λεφτά') if row.paid == 1 else _('{n} φορές στα λεφτά', n=row.paid)) if row.paid}} · {{_('καλύτερη {money}', money=row.best|poker_money(sign=True))}}</small>
+                      </span>
+                      <b class="poker-rank-value poker-net {{'up' if row.net > 0 else 'down' if row.net < 0}}">{{row.net|poker_money(sign=True)}}</b>
+                    </li>
+                  # endfor
+                </ol>
+              # else
+                <p class="soon">{{_('Καμία βραδιά φέτος ακόμα.')}}</p>
+              # endif
+            </div>
+          # endfor
+        </section>
+      # endif
+
+      # if past
+        <section class="story-card poker-past" id="past">
+          <h2>{{_('Οι βραδιές που παίχτηκαν')}}</h2>
+          <ul class="poker-night-list">
+            # for night, sum in past
+              <li>
+                <a href="{{url_for('poker_night', ref=night.ref)}}">
+                  <span class="poker-night-kind">{{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
+                  <span class="poker-night-when">{{poker_when(night)}}
+                    <small>
+                      # if sum.first
+                        <span class="bi bi-trophy"></span> {{sum.first|join(', ')}} ·
+                      # endif
+                      {{_('{n} παίχτες', n=sum.players|length)}}
+                      # if money
+                        · Pot {{sum.pot|poker_money}}
+                      # endif
+                    </small>
+                    <small class="poker-past-who">{{sum.names|join(', ')}}</small>
+                  </span>
+                </a>
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      # if not launched
       <section class="poker-board" id="peek">
         <h2>{{_('Μια πρώτη ματιά')}}</h2>
         <ol class="poker-cards">
@@ -65,10 +156,9 @@
             </li>
           # endfor
         </ol>
-        # if not nights
-          <p class="poker-note">{{_('Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.')}}</p>
-        # endif
+        <p class="poker-note">{{_('Τίποτα δεν έχει παιχτεί ακόμα. Το Elo και οι βραδιές θα φαίνονται εδώ μετά την πρώτη.')}}</p>
       </section>
+      # endif
 
       <section class="story-card poker-members" id="members">
         <h2>{{_('Ποιοι είναι μέσα')}}</h2>

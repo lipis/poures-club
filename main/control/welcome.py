@@ -12,6 +12,7 @@ import config
 import i18n
 import match_cache
 import model
+import poker_tour
 import rating
 
 from main import app
@@ -183,6 +184,12 @@ def rules():
     elo_examples=elo_examples,
     chess_start=chess_club.ELO_START,
     chess_k=chess_club.ELO_K,
+    poker_start=poker_tour.START,
+    poker_k=poker_tour.K,
+    # Eight players of the same Elo, in the order they finished.
+    poker_example=[
+      change for _pid, change in sorted(poker_tour.elo_changes([[n] for n in range(8)], {}).items())
+    ],
   )
 
 

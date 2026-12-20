@@ -104,6 +104,12 @@ def is_member(user_db):
   )
 
 
+def sees_money_page(user_db):
+  """The money tables of the Poker page: Poker members who are no longer
+  Prospects, and admins (plan, point 12)."""
+  return is_member(user_db) and (user_db.admin or not user_db.prospect)
+
+
 def can_host(user_db):
   """Any Poker member can set a night up and host it."""
   return is_member(user_db)
@@ -160,7 +166,7 @@ def sees_money(user_db, night_db):
     return can_view(user_db, night_db)
   if has_link(night_db) or at_table(user_db, night_db):
     return True
-  return is_member(user_db) and (user_db.admin or not user_db.prospect)
+  return sees_money_page(user_db)
 
 
 def guest_me(night_db):
@@ -331,15 +337,22 @@ def tournament_groups(night_db):
   return [pids for place, pids in poker_tour.standings(night_db.actions, night_db.deal) if place]
 
 
-def elo():
-  """(ratings {member id: Elo}, {night id: {player id: change}}) from every
-  closed real tournament. Demo nights never count."""
+def played():
+  """Every closed real night, cash or tournament, oldest first. Demo nights
+  never count."""
   nights = [
     night_db
     for night_db in model.PokerNight.query(model.PokerNight.status == 'closed')
-    if night_db.tournament and not night_db.demo
+    if not night_db.demo
   ]
   nights.sort(key=lambda night_db: (night_db.starts_at, night_db.key.id()))
+  return nights
+
+
+def elo(nights=None):
+  """(ratings {member id: Elo}, {night id: {player id: change}}) from every
+  closed real tournament (played(), or the nights given)."""
+  nights = played() if nights is None else nights
   return poker_tour.run_elo(
     [
       (
@@ -348,6 +361,7 @@ def elo():
         dict((p['id'], not p['user']) for p in night_db.players),
       )
       for night_db in nights
+      if night_db.tournament
     ]
   )
 

@@ -2,6 +2,7 @@ from datetime import date
 
 import flask
 from google.appengine.api import memcache
+from google.appengine.ext import ndb
 
 import auth
 import chess_club
@@ -13,6 +14,7 @@ import history as club_history
 import match_cache
 import model
 import poker_club
+import poker_stats
 import poker_store
 import races
 
@@ -26,7 +28,7 @@ from main import app
 # open_clubs() moves the main activity (Admin > Config) to the front.
 # "Everything" stays last.
 # Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
-# page until the poker nights are built.
+# page until the first real poker night closes.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/history/chess/'),
@@ -263,30 +265,82 @@ def poker_members():
 
 @app.route('/history/poker/')
 def history_poker():
-  """Poker nights are coming: a sneak peek for everyone. Who is in the club
-  shows only to the club's members and admins (Lipis, 2026-12-20: "for public
-  until we launch it show the current intro but show the members hidden")."""
+  """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
+  and the past nights (who played, the places); the Poker members who are no
+  longer Prospects also see the money tables, and the club's members the
+  nights to come. Until the first real night closes it stays the coming
+  soon page, with who is in shown only to the club's members and admins
+  (Lipis, 2026-12-20: "for public until we launch it show the current intro
+  but show the members hidden")."""
   me = viewer()
   owner = club_owners().get('poker')
-  # The nights (step 1 of the build): for the club's members, until launch.
+  played = poker_store.played()
+  # The nights to come: for the club's members.
   nights = None
   if poker_store.is_member(me):
     nights = {
       'upcoming': poker_store.upcoming(),
-      'finished': poker_store.finished()[:5],
       'demo': poker_store.demo() if me.admin else None,
       'can_host': poker_store.can_host(me),
     }
+  ratings, per_night = poker_store.elo(played)
+  user_ids = set(p['user'] for night_db in played for p in night_db.players or [] if p['user'])
+  users = dict(
+    (user_db.key.id(), user_db)
+    for user_db in ndb.get_multi([ndb.Key(model.User, uid) for uid in sorted(user_ids)])
+    if user_db
+  )
+  elo_rows = [
+    row for row in poker_stats.elo_table(played, ratings, per_night) if row['user'] in users
+  ]
+  money = None
+  if poker_store.sees_money_page(me):
+    year = date.today().year
+    this_year = [n for n in played if poker_store.to_local(n.starts_at).year == year]
+    money = {
+      'year': year,
+      'this_year': [r for r in poker_stats.money_table(this_year) if r['user'] in users],
+      'all_time': [r for r in poker_stats.money_table(played) if r['user'] in users],
+    }
+  past = []
+  for night_db in reversed(played[-PAST:]):
+    summary = poker_stats.summary(night_db)
+    summary['first'] = [
+      player_name(player, users)
+      for player in summary['players']
+      if player['id'] in summary['winners']
+    ]
+    summary['names'] = [player_name(player, users) for player in summary['players']]
+    past.append((night_db, summary))
+  launched = bool(played)
+  brand = config.CONFIG_DB.brand_name
   return flask.render_template(
     'history_poker.html',
     nights=nights,
+    launched=launched,
+    elo_rows=elo_rows,
+    money=money,
+    past=past,
+    users=users,
+    my_id=me.key.id() if me and me.key else None,
+    totals={
+      'nights': len(played),
+      'tournaments': len([1 for night_db in played if night_db.tournament]),
+      'players': len(users),
+    },
+    first_year=poker_store.to_local(played[0].starts_at).year if played else None,
     poker_when=poker_store.when_text,
     html_class='history-page',
     title='Πόκερ',
-    share_title=i18n.gettext('Πόκερ: έρχεται σύντομα | {brand}', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext('Πόκερ | {brand}', brand=brand)
+    if launched
+    else i18n.gettext('Πόκερ: έρχεται σύντομα | {brand}', brand=brand),
     description=i18n.gettext(
-      'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.',
-      brand=config.CONFIG_DB.brand_name,
+      'Τα home games του πόκερ στο {brand}: το Elo, οι βραδιές και οι θέσεις.', brand=brand
+    )
+    if launched
+    else i18n.gettext(
+      'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
     ),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,
@@ -296,6 +350,18 @@ def history_poker():
     signed_in=bool(me),
     joined=bool(me) and club_keys.POKER in me.club_tags_keys(),
   )
+
+
+PAST = 20  # past nights on the Poker page
+
+
+def player_name(player, users):
+  """A night's player as the Poker page names them: the member's name, or
+  the guest's as the host typed it."""
+  user_db = users.get(player['user']) if player['user'] else None
+  if user_db:
+    return user_db.nickname or user_db.name
+  return player['name'] or i18n.gettext('Πρώην μέλος')
 
 
 ###############################################################################
