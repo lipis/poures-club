@@ -897,6 +897,7 @@ class WordingTest(unittest.TestCase):
       for index in range(len(rounds)):
         texts.update(slams.round_label(rounds, index, heading)[0] for heading in (False, True))
     texts.update([u'Όνομα', u'Κόστος συμμετοχής', u'Ποιος παίρνει τα λεφτά', u'Κλήρωση', u'Τρόπος διεξαγωγής',
+                  u'Πόσοι παίζουν',
                   u'Ο νικητής τα παίρνει όλα', u'Νικητής 70%, φιναλίστ 30%',
                   u'Δεν είναι πια μέλος', u'Slam: κλήρωση, αντίπαλοι, αποτελέσματα'])
     missing = sorted(text for text in texts if greek.search(text) and text not in i18n.EN)

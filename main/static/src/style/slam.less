@@ -2086,6 +2086,147 @@ a.gt-player:focus {
   }
 }
 
+// The Poures Finals ---------------------------------------------------------------
+// A Slam with the best of the Race in it (Slam.finals_year): a colour of its
+// own on the hero and on the cards that link to it, and its places before
+// the draw, in the order of the Race.
+@finals-color: @oc-grape-7;
+
+.slam-hero-finals:not(.slam-hero-finished) {
+  background: linear-gradient(135deg, @oc-grape-8 0%, @oc-gray-9 100%);
+}
+
+.slam-now-finals {
+  border-color: fade(@finals-color, 35%);
+  background: linear-gradient(180deg, fade(@finals-color, 7%) 0%, @ui-card 70%);
+  &:hover,
+  &:focus {
+    border-color: @finals-color;
+  }
+  .slam-now-icon {
+    background: @finals-color;
+  }
+  .slam-card-kicker {
+    color: @finals-color;
+  }
+}
+
+// The way to the tournament that is on beside this one.
+.slam-beside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid @ui-border;
+  border-radius: @ui-radius-sm;
+  background: @ui-card;
+  color: @ui-text;
+  font-size: 14px;
+  text-decoration: none;
+  > span:not(.bi) {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .bi:first-child {
+    color: @slam-color;
+  }
+  .bi:last-child {
+    color: @ui-subtle;
+  }
+  &:hover,
+  &:focus {
+    border-color: @slam-color;
+    color: @ui-text;
+    text-decoration: none;
+  }
+}
+
+// The place in the Race, in front of each name.
+.slam-field-place {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: fade(@finals-color, 12%);
+  color: @oc-grape-9;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+// A place: who holds it, then their answer. On a phone the answer goes
+// under the name, so every row reads the same way.
+.slam-field {
+  > li {
+    position: relative;
+  }
+  // Whoever runs it has the "no" of each place at the end of its first line.
+  > li > .slam-action {
+    position: absolute;
+    top: 11px;
+    right: 0;
+    margin: 0;
+  }
+  &.slam-field-run > li {
+    padding-right: 34px;
+  }
+}
+
+.slam-field-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.slam-field-state {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  @media (max-width: 479px) {
+    flex-basis: 100%;
+    padding-left: 36px;
+  }
+}
+
+.slam-field-next {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed @ui-border-strong;
+  color: @ui-muted;
+  font-size: 13px;
+  b {
+    color: @ui-text;
+  }
+}
+
+.slam-field-title {
+  margin: 16px 0 2px;
+  color: @ui-muted;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.slam-form-intro {
+  color: @ui-muted;
+  a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
 // The form ------------------------------------------------------------------------
 .slam-form-note {
   color: @ui-muted;

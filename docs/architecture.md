@@ -155,8 +155,39 @@ link to it whenever no Slam is on (`bit/header.html`).
 - The places are for whoever can still play the Finals: this year, a player
   who left the ranking keeps the row and not the place
   (`slam_race.number`). A year that is over stays as it was played.
-- `control/race.py` is the page. The Poures Finals themselves aren't built
-  yet.
+- `control/race.py` is the page.
+
+## The Poures Finals
+
+The Finals are a Slam with `Slam.finals_year` set (the year of the Race they
+close) and `Slam.places` (4 or 8). Everything a Slam does, they do: the live
+draw, the groups, drop-outs, settling up. What differs is who gets in.
+
+- Whoever runs the Slams sets them up with the Slam form in Finals mode
+  (`/slam/new/?finals=1`), from November 1 to January 31, once per Race, and
+  beside a Slam that is still on. Nothing creates them by itself. The format
+  is always the groups: two groups of four, semi-finals and a final with 8
+  players, one group and a final of its top two with 4.
+- The places go down the Race among whoever can still play
+  (`slam_store.race_order`, `holders`). A holder confirms or says no, and a
+  "no" passes the place to the next player, who is told
+  (`slam_store.leave`, `invite_defaults`). Nobody else signs up, and only
+  holders who confirmed are drawn (`entrant_dbs`).
+- While the Race is still on, the places are "as it stands": they can be
+  confirmed, nobody is called for one, and there is nothing to draw
+  (`slam_store.draw_ready`). The draw can't be set before December 1.
+- `slam_store.current()` gives the header to the Finals from the day their
+  Race closes; a Slam that is still on keeps running beside them, and each
+  page links to the other. A match counts for one of the two: the one whose
+  page it was logged from, else the first drawn (`slam_store.match_saved`).
+- The Finals add no bonus to any Race (`slam_store.race_results`).
+- `/admin/cron/slam/` (`cron.yaml`, every morning) is `slam_store.daily()`:
+  on `slam_race.nudge_days` (weekly from November 1) whoever has a match to
+  play in a Slam hears that the Finals are coming; once the Race has closed
+  the holders of an open Finals are called; and on `slam_race.setup_days`
+  whoever runs the Slams is reminded to set the Finals up while nobody has.
+- A demo of the Finals (admins) takes the Race as it stands and can be drawn
+  at once.
 
 ## Poker
 

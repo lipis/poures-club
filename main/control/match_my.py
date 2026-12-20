@@ -130,6 +130,9 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
 @auth.player_required
 def match_submit(match_id=0):
   old_date = None
+  # "Log the match" on a Slam's page says which Slam it is for: it matters
+  # when the same two players are due to meet in another one as well.
+  slam_id = flask.request.values.get('slam_id', type=int)
   if match_id:
     match_db = model.Match.get_by_id(match_id)
     if not match_db:
@@ -215,7 +218,7 @@ def match_submit(match_id=0):
         counts = bool(flask.request.form.get('slam'))
       else:
         counts = None if match_id else True
-      in_slam = slam_store.safely(slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY)
+      in_slam = slam_store.safely(slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY, prefer=slam_id)
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
@@ -231,32 +234,40 @@ def match_submit(match_id=0):
     match_db=match_db,
     player_choices=player_choices,
     today=date.today(),
-    slam_box=slam_box(match_id),
+    slam_box=slam_box(match_id, slam_id),
+    slam_id=slam_id,
   )
 
 
-def slam_box(match_id):
+def slam_box(match_id, prefer=None):
   """For the box on the form that says "this one counts for the Slam":
-  the pairs who are due to meet, from which day on, and whether the match
-  being edited counts already. None when no Slam is being played."""
-  found = slam_store.safely(slam_store.for_match_form, match_id)
+  the pairs who are due to meet, each with the Slam and its round and the
+  day from which their matches count, and whether the match being edited
+  counts already. None when no Slam is being played. A Slam and the Finals
+  can be on side by side: two players due to meet in both get the one their
+  match would count for (slam_store.match_saved): the one whose page they
+  came from (prefer, its id), else the first drawn."""
+  found = slam_store.safely(slam_store.for_match_form, match_id, prefer)
   if not found:
     return None
-  slam_db, pairs, rounds, linked = found
-
-  def round_text(round_index):
-    label, blanks = slams.round_label(rounds, round_index)
-    return _(label, **blanks)
 
   def urlsafe(user_id):
     return ndb.Key(model.User, user_id).urlsafe().decode()
+  pairs = []
+  seen = set()
+  for slam_db, slam_pairs, rounds, linked in found:
+    since = slam_store.first_day(slam_db).isoformat()
+    for a, b, round_index in slam_pairs:
+      if frozenset((a, b)) in seen:
+        continue
+      seen.add(frozenset((a, b)))
+      label, blanks = slams.round_label(rounds, round_index)
+      pairs.append(dict(keys=[urlsafe(a), urlsafe(b)], round=_(label, **blanks), name=slam_db.name, since=since))
   return dict(
-    name=slam_db.name,
-    since=slam_store.first_day(slam_db).isoformat(),
-    pairs=[dict(keys=[urlsafe(a), urlsafe(b)], round=round_text(round_index)) for a, b, round_index in pairs],
+    pairs=pairs,
     # A new match counts unless they say it's a friendly; an old one counts
     # only if it does already.
-    checked=linked or not match_id,
+    checked=not match_id or any(linked for _slam_db, _pairs, _rounds, linked in found),
   )
 
 

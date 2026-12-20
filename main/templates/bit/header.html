@@ -6,8 +6,11 @@
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
 ] -%}
 ## The Slam that is on (or just ended) gets a place next to the ranking;
-## with no Slam, the Race to the Poures Finals has it.
-{%- if current_slam() -%}
+## with no Slam, the Race to the Poures Finals has it. From the day the Race
+## closes the place is the Finals', for as long as they are on.
+{%- if current_slam() and current_slam().finals_year -%}
+  {%- set sections = sections[:1] + [('slam_current', page.startswith('slam'), 'Finals', 'award')] + sections[1:] -%}
+{%- elif current_slam() -%}
   {%- set sections = sections[:1] + [('slam_current', page.startswith('slam'), 'Slam', 'diagram-3')] + sections[1:] -%}
 {%- else -%}
   {%- set sections = sections[:1] + [('race', page == 'race-page', 'Race', 'flag')] + sections[1:] -%}

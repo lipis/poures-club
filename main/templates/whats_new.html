@@ -41,7 +41,11 @@
       # endif
 
       <div class="wn-list">
-        ## The newest come first: the Slams and their Race.
+        ## The newest come first: the Finals, the Slams and their Race.
+        {{item('👑', 'grape', 'Poures Finals',
+          _('Το τουρνουά που κλείνει τη χρονιά. Οι καλύτεροι του Race, 4 ή 8, παίζουν από την 1η Δεκεμβρίου σε ομίλους και μετά στον τελικό, με δική τους ζωντανή κλήρωση.'),
+          url_for('race'), _('Δες ποιοι προκρίνονται'))}}
+
         {{item('🏆', 'blue', 'Slam',
           _('Τα κανονικά μας τουρνουά. Δήλωσε συμμετοχή, δες την κλήρωση ζωντανά και κανόνισε τους αγώνες σου όποτε μπορείς: χωρίς προθεσμίες, και το ταμπλό προχωράει μόνο του.'),
           url_for('slam_list'), _('Δες τα Slam'))}}

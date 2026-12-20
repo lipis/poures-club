@@ -42,6 +42,14 @@
       </a>
     # endif
 
+    ## The Poures Finals, from the day they are set up; before that, the way
+    ## to set them up for whoever runs the Slams.
+    # if finals
+      {{sl.finals_link(finals)}}
+    # elif setup_year
+      {{sl.finals_setup(setup_year, finals_sizes)}}
+    # endif
+
     <section class="slam-card">
       <h2>{{_('Οι πρωταθλητές')}}</h2>
       # if finished_dbs
@@ -60,7 +68,7 @@
                   <b>{{slam_db.name}}</b>
                   <span>
                     # if champion_db
-                      <span class="bi bi-trophy-fill"></span> {{champion_db.nickname or champion_db.name}}
+                      <span class="bi bi-{{'award-fill' if slam_db.finals_year else 'trophy-fill'}}"></span> {{champion_db.nickname or champion_db.name}}
                       # if runner_up_db
                         <small>· {{_('φιναλίστ')}} {{runner_up_db.nickname or runner_up_db.name}}</small>
                       # endif
@@ -107,8 +115,11 @@
           <h2><span class="bi bi-eye-slash"></span> Demo</h2>
           <span class="slam-hint">{{_('Μόνο οι admin το βλέπουν')}}</span>
         </div>
-        <p>{{_('Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.')}}</p>
-        <a class="btn btn-default" href="{{url_for('slam_create', demo=1)}}"><span class="bi bi-plus-lg"></span> {{_('Νέο demo')}}</a>
+        <p>{{_('Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.')}} {{_('Το ίδιο και για τα Finals: το demo τους παίρνει το Race όπως είναι τώρα.')}}</p>
+        <div class="slam-manage-actions">
+          <a class="btn btn-default" href="{{url_for('slam_create', demo=1)}}"><span class="bi bi-plus-lg"></span> {{_('Νέο demo')}}</a>
+          <a class="btn btn-default" href="{{url_for('slam_create', demo=1, finals=1)}}"><span class="bi bi-award"></span> {{_('Νέο demo των Finals')}}</a>
+        </div>
       </section>
     # endif
   </div>

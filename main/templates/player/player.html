@@ -54,7 +54,7 @@
       # if trophies
         <div class="player-trophies">
           # for slam_db in trophies
-            <a class="player-trophy" href="{{slam_url(slam_db)}}" title="{{_('Πρωταθλητής')}}: {{slam_db.name}}"><span class="bi bi-trophy-fill"></span> <span>{{slam_db.name}}</span></a>
+            <a class="player-trophy" href="{{slam_url(slam_db)}}" title="{{_('Πρωταθλητής')}}: {{slam_db.name}}"><span class="bi bi-{{'award-fill' if slam_db.finals_year else 'trophy-fill'}}"></span> <span>{{slam_db.name}}</span></a>
           # endfor
         </div>
       # endif
