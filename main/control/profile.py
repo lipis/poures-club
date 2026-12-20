@@ -1,5 +1,3 @@
-# coding: utf-8
-
 import datetime
 
 import flask
@@ -27,13 +25,15 @@ from main import app
 class ProfileUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Στη σελίδα σου.',
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
+    description='Στη σελίδα σου.',
   )
   nickname = wtforms.StringField(
-    u'Παρατσούκλι',
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Στην κατάταξη και στους αγώνες.',
+    'Παρατσούκλι',
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
+    description='Στην κατάταξη και στους αγώνες.',
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
@@ -41,42 +41,55 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
-    u'Κινητό (WhatsApp)',
-    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message=u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…')],
+    'Κινητό (WhatsApp)',
+    [
+      wtforms.validators.Optional(),
+      wtforms.validators.Regexp(
+        util._phone_re, message='Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'
+      ),
+    ],
     filters=[util.phone_filter],
-    description=u'Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
+    description='Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
   )
   username = wtforms.StringField(
-    u'Διεύθυνση σελίδας',
+    'Διεύθυνση σελίδας',
     [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
-    description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
+    description='Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
     [wtforms.validators.Optional()],
-    description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+    description='Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
   )
   country = wtforms.RadioField(
-    model.User.country._verbose_name, choices=countries.choices(), default=countries.DEFAULT, validate_choice=False,
+    model.User.country._verbose_name,
+    choices=countries.choices(),
+    default=countries.DEFAULT,
+    validate_choice=False,
   )
-  clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
+  clubs = wtforms.SelectMultipleField('Τα club σου', choices=clubs.choices(), validate_choice=False)
   chess = wtforms.StringField(
     model.User.chess._verbose_name,
-    [wtforms.validators.Optional()], filters=[util.chess_filter],
-    description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
+    [wtforms.validators.Optional()],
+    filters=[util.chess_filter],
+    description='Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
   )
   garmin = wtforms.StringField(
     model.User.garmin._verbose_name,
-    [wtforms.validators.Optional()], filters=[garmin_club.id_filter],
+    [wtforms.validators.Optional()],
+    filters=[garmin_club.id_filter],
   )
   weapon = wtforms.StringField(
     model.User.weapon._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
-    description=u'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)],
+    filters=[util.strip_filter],
+    description='Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
   )
   race = wtforms.RadioField(
-    model.User.race._verbose_name, choices=races.choices(), validate_choice=False,
+    model.User.race._verbose_name,
+    choices=races.choices(),
+    validate_choice=False,
   )
   email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
   email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
@@ -112,9 +125,13 @@ def profile():
     elif form.garmin.data and not model.User.is_garmin_available(form.garmin.data, user_db.key):
       form.garmin.errors.append(i18n.gettext('Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.'))
     if not util.is_valid_username(form.username.data):
-      form.username.errors.append(i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.'))
+      form.username.errors.append(
+        i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
+      )
     elif model.User.is_username_reserved(form.username.data):
-      form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.'))
+      form.username.errors.append(
+        i18n.gettext('Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.')
+      )
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
@@ -131,7 +148,9 @@ def profile():
         setattr(user_db, field, value)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it.
-      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + ([clubs.TENNIS] if was_player else [])
+      keys = [c for c in user_db.clubs if c != clubs.TENNIS] + (
+        [clubs.TENNIS] if was_player else []
+      )
       user_db.clubs = clubs.clean(keys, owns=user_db.owns)
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
@@ -165,8 +184,9 @@ def profile():
     countries=countries.NATIVE,
     today=datetime.date.today(),
     email_fields=[form[f] for f in clubs.emails_for(user_db.club_tags_keys())],
-    # Phone notifications are about challenges and matches: ranked players.
-    push_key=push.public_key() if user_db.is_player and user_db.active else '',
+    # Phone notifications: every active member (club matches for all, challenges
+    # and Slams for the players).
+    push_key=push.public_key() if user_db.active else '',
   )
 
 
@@ -186,12 +206,20 @@ def profile_update():
 def email_off(user_id, kind, signature):
   import club_mail
   import hmac
-  if kind not in club_mail.KINDS or not hmac.compare_digest(signature, club_mail.off_signature(user_id, kind)):
+
+  if kind not in club_mail.KINDS or not hmac.compare_digest(
+    signature, club_mail.off_signature(user_id, kind)
+  ):
     flask.abort(404)
   user_db = model.User.get_by_id(user_id)
   if not user_db:
     flask.abort(404)
   setattr(user_db, 'email_%s' % kind, False)
   user_db.put()
-  flask.flash(i18n.gettext(u'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'), category='success')
+  flask.flash(
+    i18n.gettext(
+      'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'
+    ),
+    category='success',
+  )
   return flask.redirect(flask.url_for('welcome'))

@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 import re
 from urllib.parse import quote
 
@@ -20,7 +16,9 @@ SURFACES = ('clay', 'hard', 'grass')
 _COORD = r'(-?\d{1,2}\.\d+)'
 _LINK_PATTERNS = [
   re.compile(r'!3d' + _COORD + r'!4d' + r'(-?\d{1,3}\.\d+)'),
-  re.compile(r'[?&](?:q|ll|query|destination|daddr)=' + _COORD + r'(?:,|%2C)\s*(-?\d{1,3}\.\d+)', re.I),
+  re.compile(
+    r'[?&](?:q|ll|query|destination|daddr)=' + _COORD + r'(?:,|%2C)\s*(-?\d{1,3}\.\d+)', re.I
+  ),
   re.compile(r'@' + _COORD + r',(-?\d{1,3}\.\d+)'),
 ]
 
@@ -41,25 +39,22 @@ def parse_location(text):
 
 
 class Court(model.Base):
-  name = ndb.StringProperty(required=True, verbose_name=u'Όνομα')
-  address = ndb.StringProperty(default='', verbose_name=u'Διεύθυνση')
-  phone = ndb.StringProperty(default='', verbose_name=u'Τηλέφωνο')
-  google_maps_link = ndb.StringProperty(required=True, verbose_name=u'Σύνδεσμος Google Maps')
-  location = ndb.GeoPtProperty(indexed=False, verbose_name=u'Συντεταγμένες')
-  booking_url = ndb.StringProperty(default='', indexed=False, verbose_name=u'Σύνδεσμος κράτησης')
-  clay = ndb.IntegerProperty(default=0, verbose_name=u'Χώμα')
-  grass = ndb.IntegerProperty(default=0, verbose_name=u'Γρασίδι')
-  hard = ndb.IntegerProperty(default=0, verbose_name=u'Σκληρό')
+  name = ndb.StringProperty(required=True, verbose_name='Όνομα')
+  address = ndb.StringProperty(default='', verbose_name='Διεύθυνση')
+  phone = ndb.StringProperty(default='', verbose_name='Τηλέφωνο')
+  google_maps_link = ndb.StringProperty(required=True, verbose_name='Σύνδεσμος Google Maps')
+  location = ndb.GeoPtProperty(indexed=False, verbose_name='Συντεταγμένες')
+  booking_url = ndb.StringProperty(default='', indexed=False, verbose_name='Σύνδεσμος κράτησης')
+  clay = ndb.IntegerProperty(default=0, verbose_name='Χώμα')
+  grass = ndb.IntegerProperty(default=0, verbose_name='Γρασίδι')
+  hard = ndb.IntegerProperty(default=0, verbose_name='Σκληρό')
   # 'free', 'paid' or '' when nobody said.
-  fee = ndb.StringProperty(default='', choices=['', 'free', 'paid'], verbose_name=u'Χρέωση')
-  comments = ndb.StringProperty(default='', verbose_name=u'Σχόλια')
+  fee = ndb.StringProperty(default='', choices=['', 'free', 'paid'], verbose_name='Χρέωση')
+  comments = ndb.StringProperty(default='', verbose_name='Σχόλια')
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
-    return super(Court, cls).get_dbs(
-      order=order or util.param('order') or 'name',
-      **kwargs
-    )
+    return super().get_dbs(order=order or util.param('order') or 'name', **kwargs)
 
   def _pre_put_hook(self):
     if not self.location:

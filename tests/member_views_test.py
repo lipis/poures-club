@@ -1,4 +1,3 @@
-# coding: utf-8
 import datetime
 import os
 import sys
@@ -9,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import member_views  # noqa: E402
 
 
-class U(object):
+class U:
   def __init__(self, nickname, **kw):
     self.nickname = nickname
     self.name = nickname
@@ -58,10 +57,16 @@ class MemberViewsTest(unittest.TestCase):
 
   def test_sorts(self):
     names = lambda us: [u.nickname for u in us]
-    self.assertEqual(names(member_views.apply(self.users, 'all', 'name')), ['alice', 'Bob', 'Carol', 'Dan'])
-    self.assertEqual(names(member_views.apply(self.users, 'all', '-modified')), ['Bob', 'Carol', 'alice', 'Dan'])
+    self.assertEqual(
+      names(member_views.apply(self.users, 'all', 'name')), ['alice', 'Bob', 'Carol', 'Dan']
+    )
+    self.assertEqual(
+      names(member_views.apply(self.users, 'all', '-modified')), ['Bob', 'Carol', 'alice', 'Dan']
+    )
     # Elo: players first by rating, then everyone else by name.
-    self.assertEqual(names(member_views.apply(self.users, 'all', '-elo')), ['alice', 'Bob', 'Carol', 'Dan'])
+    self.assertEqual(
+      names(member_views.apply(self.users, 'all', '-elo')), ['alice', 'Bob', 'Carol', 'Dan']
+    )
     self.assertEqual(names(member_views.apply(self.users, 'tennis', 'bogus')), ['Bob', 'alice'])
 
   def test_smart_is_the_default_and_groups(self):
@@ -88,7 +93,6 @@ class MemberViewsTest(unittest.TestCase):
     users[1].modified = datetime.datetime(2027, 1, 1)
     self.assertEqual(names(member_views.apply(users, 'all', 'smart')), names(ordered))
 
-
   def test_player_views_are_titled_and_add_from_members(self):
     self.assertEqual(member_views.player_view('tennis')['title'], 'Tennis players')
     self.assertIsNone(member_views.player_view('all'))
@@ -96,6 +100,7 @@ class MemberViewsTest(unittest.TestCase):
     names = [u.nickname for u in member_views.addable(self.users, 'tennis')]
     self.assertEqual(names, ['Carol', 'Dan'])
     self.assertEqual(member_views.addable(self.users, 'all'), [])
+
 
 if __name__ == '__main__':
   unittest.main()

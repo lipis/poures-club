@@ -1,5 +1,3 @@
-# coding: utf-8
-
 import copy
 import datetime
 
@@ -65,11 +63,13 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   )
   name = wtforms.StringField(
     'Name',
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
   )
   nickname = wtforms.StringField(
     'Nickname',
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     'Email',
@@ -78,17 +78,25 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   )
   phone = wtforms.StringField(
     'Phone (WhatsApp)',
-    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message='Digits with an optional +, e.g. +3069xxxxxxxx.')],
+    [
+      wtforms.validators.Optional(),
+      wtforms.validators.Regexp(
+        util._phone_re, message='Digits with an optional +, e.g. +3069xxxxxxxx.'
+      ),
+    ],
     filters=[util.phone_filter],
     description='Members only: ranked players, founders and admins see a WhatsApp button.',
   )
   birthday = wtforms.DateField(
-    'Birthday', [wtforms.validators.Optional()],
+    'Birthday',
+    [wtforms.validators.Optional()],
     description='Private: only the member and admins see it.',
   )
   country = wtforms.SelectField(
-    'Country of residence', choices=countries.choices(),
-    validate_choice=False, description='Public only as a flag on the Chess page (/history/chess/).',
+    'Country of residence',
+    choices=countries.choices(),
+    validate_choice=False,
+    description='Public only as a flag on the Chess page (/history/chess/).',
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
@@ -96,22 +104,32 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
   race = wtforms.SelectField(
-    'Warcraft III race', choices=races.choices(), validate_choice=False,
+    'Warcraft III race',
+    choices=races.choices(),
+    validate_choice=False,
   )
   owns = wtforms.SelectMultipleField(
-    model.User.owns._verbose_name, choices=clubs.choices(), validate_choice=False,
+    model.User.owns._verbose_name,
+    choices=clubs.choices(),
+    validate_choice=False,
   )
   prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
-    model.User.clubs._verbose_name, choices=clubs.choices(), validate_choice=False,
+    model.User.clubs._verbose_name,
+    choices=clubs.choices(),
+    validate_choice=False,
     description='Tennis is the ranking: tick it to put them on, untick it to take them off (matches and Elo stay).',
   )
   chess = wtforms.StringField(
-    'chess.com username', [wtforms.validators.Optional()], filters=[util.chess_filter],
+    'chess.com username',
+    [wtforms.validators.Optional()],
+    filters=[util.chess_filter],
     description='Matched with the games on /history/chess/ (Chess club only).',
   )
   weapon = wtforms.StringField(
-    'Agent', [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
+    'Agent',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)],
+    filters=[util.strip_filter],
     description='The AI agent they pay for, on /history/agents/ (Agents club only).',
   )
   permissions = wtforms.SelectMultipleField(
@@ -122,10 +140,8 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   _permission_choices = set()
 
   def __init__(self, *args, **kwds):
-    super(UserUpdateForm, self).__init__(*args, **kwds)
-    self.permissions.choices = [
-      (p, p) for p in sorted(UserUpdateForm._permission_choices)
-      ]
+    super().__init__(*args, **kwds)
+    self.permissions.choices = [(p, p) for p in sorted(UserUpdateForm._permission_choices)]
 
   @auth.permission_registered.connect
   def _permission_registered_callback(sender, permission):
@@ -202,8 +218,10 @@ def user_update(user_id=0):
     flask.abort(404)
 
   # ?back=player: "Edit" on a player page sends the admin back there.
-  from_player = bool(user_db.key) and (
-    flask.request.args.get('back') or flask.request.form.get('back')) == 'player'
+  from_player = (
+    bool(user_db.key)
+    and (flask.request.args.get('back') or flask.request.form.get('back')) == 'player'
+  )
 
   form = UserUpdateForm(obj=user_db)
   for permission in user_db.permissions:
@@ -252,9 +270,11 @@ def user_update(user_id=0):
       # it changed).
       if from_player:
         return flask.redirect(flask.url_for('player_profile', username=user_db.username))
-      return flask.redirect(flask.url_for(
-        'user_list',
-      ))
+      return flask.redirect(
+        flask.url_for(
+          'user_list',
+        )
+      )
 
   return flask.render_template(
     'user/user_update.html',
@@ -272,7 +292,9 @@ def user_update(user_id=0):
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
     today=datetime.date.today(),
-    api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode()) if user_db.key else ''
+    api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode())
+    if user_db.key
+    else '',
   )
 
 
@@ -285,14 +307,14 @@ def user_verify(token):
   user_db = auth.current_user_db()
   if user_db.token != token:
     if user_db.verified:
-      flask.flash(i18n.gettext(u'Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
+      flask.flash(i18n.gettext('Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
       return flask.redirect(flask.url_for('welcome'))
-    flask.flash(i18n.gettext(u'Αυτό το link έληξε. Ζήτησε καινούριο.'), category='danger')
+    flask.flash(i18n.gettext('Αυτό το link έληξε. Ζήτησε καινούριο.'), category='danger')
     return flask.redirect(flask.url_for('welcome'))
   user_db.verified = True
   user_db.token = util.uuid()
   user_db.put()
-  flask.flash(i18n.gettext(u'Τέλεια! Το email σου επιβεβαιώθηκε.'), category='success')
+  flask.flash(i18n.gettext('Τέλεια! Το email σου επιβεβαιώθηκε.'), category='success')
   return flask.redirect(flask.url_for('welcome'))
 
 
@@ -303,10 +325,10 @@ def email_verify_send():
   sends the signed-in member a link that confirms their email."""
   user_db = auth.current_user_db()
   if not user_db.email:
-    flask.flash(i18n.gettext(u'Πρόσθεσε πρώτα το email σου.'), category='warning')
+    flask.flash(i18n.gettext('Πρόσθεσε πρώτα το email σου.'), category='warning')
     return flask.redirect(flask.url_for('profile'))
   if user_db.verified:
-    flask.flash(i18n.gettext(u'Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
+    flask.flash(i18n.gettext('Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
   else:
     task.verify_email_notification(user_db)
   return flask.redirect(flask.url_for('welcome'))
@@ -321,7 +343,8 @@ class UserMergeForm(flask_wtf.FlaskForm):
   username = wtforms.StringField('Username', [wtforms.validators.Optional()])
   name = wtforms.StringField(
     'Name (merged)',
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     'Email (merged)',

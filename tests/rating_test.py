@@ -1,7 +1,6 @@
-# coding: utf-8
 """Tests for the pure Elo maths. Runs on Python 2.7 and 3 without App Engine:
 
-  python tests/rating_test.py
+python tests/rating_test.py
 """
 
 import os
@@ -29,7 +28,8 @@ class RatingTest(unittest.TestCase):
   def test_day_uses_start_of_day_ratings(self):
     # Two matches on the same day are both rated from the start-of-day Elo.
     results, day_elos = rating.rate_day(
-      {'a': 1500.0, 'b': 1500.0}, [('a', 'b', 1, 0), ('a', 'b', 1, 0)], 30, 1500)
+      {'a': 1500.0, 'b': 1500.0}, [('a', 'b', 1, 0), ('a', 'b', 1, 0)], 30, 1500
+    )
     self.assertEqual(results[0], results[1])
     self.assertEqual(day_elos['a'], (1500.0, 30.0))
 

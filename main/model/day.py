@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 from google.appengine.ext import ndb
 
 from api import fields
@@ -15,10 +11,7 @@ class Day(model.Base):
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
-    return super(Day, cls).get_dbs(
-      order=order or util.param('order') or '-date',
-      **kwargs
-    )
+    return super().get_dbs(order=order or util.param('order') or '-date', **kwargs)
 
   def get_elo_dbs(self, **kwargs):
     return model.Elo.get_dbs(day_key=self.key, **kwargs)

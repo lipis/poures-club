@@ -12,12 +12,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      UV_PROJECT_ENVIRONMENT: temp/venv  # the venv run.py uses
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.12'
+          enable-cache: true
 
       - uses: actions/setup-node@v4
         with:
@@ -34,5 +36,15 @@ jobs:
             test -s "$f" || { echo "::error::missing $f"; exit 1; }
           done
 
+      - name: Python lint
+        run: |
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+
+      - name: requirements.txt matches uv.lock
+        run: |
+          uv export --locked --no-dev --no-hashes --no-emit-project --no-annotate -o main/requirements.txt
+          git diff --exit-code main/requirements.txt || { echo "::error::run the uv export line in pyproject.toml"; exit 1; }
+
       - name: Python tests
-        run: python run.py -t
+        run: python3 run.py -t

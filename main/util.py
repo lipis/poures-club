@@ -1,7 +1,4 @@
-# coding: utf-8
-
 import datetime
-import math
 from urllib.parse import urlencode
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -60,7 +57,7 @@ def param(name, cast=None):
     flask.abort(422)
   try:
     return cast(value)
-  except (TypeError, ValueError):
+  except TypeError, ValueError:
     flask.abort(422)
 
 
@@ -89,8 +86,7 @@ def get_next_url(next_url=''):
 # Model manipulations
 ###############################################################################
 def get_dbs(
-        query, order=None, limit=None, cursor=None, prev_cursor=False,
-        keys_only=None, **filters
+  query, order=None, limit=None, cursor=None, prev_cursor=False, keys_only=None, **filters
 ):
   # ndb cursors only go forward: the previous page is the same query in reverse.
   model_class = ndb.Model._kind_map[query.kind]
@@ -120,7 +116,9 @@ def get_dbs(
 
   cursor = Cursor.from_websafe_string(cursor) if cursor else None
   model_dbs, next_cursor, more = query.fetch_page(
-    limit, start_cursor=cursor, keys_only=keys_only,
+    limit,
+    start_cursor=cursor,
+    keys_only=keys_only,
   )
   next_cursor = next_cursor.to_websafe_string().decode() if more else None
   if not prev_cursor:
@@ -128,8 +126,9 @@ def get_dbs(
   model_dbs_prev, prev_cursor, prev_more = query_prev.fetch_page(
     limit, start_cursor=cursor.reversed() if cursor else None, keys_only=True
   )
-  prev_cursor = prev_cursor.reversed().to_websafe_string().decode() \
-      if prev_cursor and cursor else None
+  prev_cursor = (
+    prev_cursor.reversed().to_websafe_string().decode() if prev_cursor and cursor else None
+  )
   return list(model_dbs), {'next': next_cursor, 'prev': prev_cursor}
 
 
@@ -146,7 +145,8 @@ def jsonpify(*args, **kwargs):
   callback = param('callback')
   if callback:
     content = '%s(%s)' % (
-      callback, flask.jsonify(*args, **kwargs).data,
+      callback,
+      flask.jsonify(*args, **kwargs).data,
     )
     mimetype = 'application/javascript'
     return flask.current_app.response_class(content, mimetype=mimetype)
@@ -252,6 +252,8 @@ def is_valid_email(address):
 
 
 sort_filter = lambda x: sorted(x) if x else []
+
+
 def is_valid_birthday(day):
   """A birthday in the past, at most 110 years ago."""
   today = datetime.date.today()
@@ -259,7 +261,9 @@ def is_valid_birthday(day):
 
 
 _chess_re = re.compile(r'^[A-Za-z0-9_-]{3,25}$')
-_chess_url_re = re.compile(r'^(?:https?://)?(?:www\.)?chess\.com/(?:member|players?)/([^/?#]+)', re.I)
+_chess_url_re = re.compile(
+  r'^(?:https?://)?(?:www\.)?chess\.com/(?:member|players?)/([^/?#]+)', re.I
+)
 
 
 def chess_filter(value):

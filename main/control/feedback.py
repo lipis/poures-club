@@ -1,5 +1,3 @@
-# coding: utf-8
-
 import flask
 import flask_wtf
 import wtforms
@@ -7,7 +5,6 @@ import wtforms
 import admin_mail
 import auth
 import config
-import task
 import util
 
 from main import app
@@ -16,7 +13,8 @@ from main import app
 class FeedbackForm(flask_wtf.FlaskForm):
   message = wtforms.TextAreaField(
     'Message',
-    [wtforms.validators.DataRequired()], filters=[util.strip_filter],
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
   )
   email = wtforms.StringField(
     'Your email',
@@ -33,7 +31,9 @@ def feedback():
   form = FeedbackForm(obj=auth.current_user_db())
   if form.validate_on_submit():
     kwargs = {'reply_to': form.email.data} if form.email.data else {}
-    admin_mail.send(admin_mail.feedback(form.message.data, form.email.data, auth.current_user_db()), **kwargs)
+    admin_mail.send(
+      admin_mail.feedback(form.message.data, form.email.data, auth.current_user_db()), **kwargs
+    )
     flask.flash('Thank you for your feedback!', category='success')
     return flask.redirect(flask.url_for('welcome'))
 

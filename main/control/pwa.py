@@ -1,4 +1,3 @@
-# coding: utf-8
 """Everything for installing Poures Club as an app (PWA).
 
 The manifest, the service worker, the iPhone launch screens and the install
@@ -106,25 +105,58 @@ def pwa_manifest():
     'icons': [
       {'src': logo_url('logo', 192), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
       {'src': logo_url('logo', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-      {'src': logo_url('icon', 192), 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
-      {'src': logo_url('icon', 512), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+      {
+        'src': logo_url('icon', 192),
+        'sizes': '192x192',
+        'type': 'image/png',
+        'purpose': 'maskable',
+      },
+      {
+        'src': logo_url('icon', 512),
+        'sizes': '512x512',
+        'type': 'image/png',
+        'purpose': 'maskable',
+      },
       {'src': logo_url(), 'sizes': 'any', 'type': 'image/svg+xml', 'purpose': 'any'},
     ],
     'shortcuts': [
-      {'name': _('Νέος αγώνας'), 'short_name': _('Αγώνας'), 'url': '/submit/?utm_source=app-shortcut',
-       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
-      {'name': _('Βαθμολογία'), 'url': '/?utm_source=app-shortcut',
-       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
-      {'name': _('Εξέλιξη'), 'url': '/progress/?utm_source=app-shortcut',
-       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
-      {'name': _('Κανόνες'), 'url': '/rules/?utm_source=app-shortcut',
-       'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}]},
+      {
+        'name': _('Νέος αγώνας'),
+        'short_name': _('Αγώνας'),
+        'url': '/submit/?utm_source=app-shortcut',
+        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}],
+      },
+      {
+        'name': _('Βαθμολογία'),
+        'url': '/?utm_source=app-shortcut',
+        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}],
+      },
+      {
+        'name': _('Εξέλιξη'),
+        'url': '/progress/?utm_source=app-shortcut',
+        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}],
+      },
+      {
+        'name': _('Κανόνες'),
+        'url': '/rules/?utm_source=app-shortcut',
+        'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}],
+      },
     ],
     'screenshots': [
-      {'src': '/og/screenshot/ranking.png?v=%s' % version, 'sizes': '1080x1920', 'type': 'image/png',
-       'form_factor': 'narrow', 'label': _('Βαθμολογία')},
-      {'src': '/og/home.png?v=%s' % version, 'sizes': '1200x630', 'type': 'image/png',
-       'form_factor': 'wide', 'label': brand()},
+      {
+        'src': '/og/screenshot/ranking.png?v=%s' % version,
+        'sizes': '1080x1920',
+        'type': 'image/png',
+        'form_factor': 'narrow',
+        'label': _('Βαθμολογία'),
+      },
+      {
+        'src': '/og/home.png?v=%s' % version,
+        'sizes': '1200x630',
+        'type': 'image/png',
+        'form_factor': 'wide',
+        'label': brand(),
+      },
     ],
   }
   response = flask.jsonify(manifest)
@@ -135,8 +167,11 @@ def pwa_manifest():
 
 @app.route('/sw.js')
 def pwa_service_worker():
-  response = flask.make_response(flask.render_template(
-    'sw.js', version=config.CURRENT_VERSION_ID, logo_png=logo_url('icon', 192)))
+  response = flask.make_response(
+    flask.render_template(
+      'sw.js', version=config.CURRENT_VERSION_ID, logo_png=logo_url('icon', 192)
+    )
+  )
   response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
   response.headers['Cache-Control'] = 'no-cache'
   response.headers['Service-Worker-Allowed'] = '/'
@@ -155,9 +190,10 @@ def pwa_screenshot():
   player_dbs = model.User.by_rank(20)
   rows = [
     (p.rank, p.nickname or p.name, i18n.format_number(p.elo))
-    for p in player_dbs if p.elo > 0 and p.active
+    for p in player_dbs
+    if p.elo > 0 and p.active
   ]
-  return png(og_image.ranking_screenshot(rows, brand=brand(), heading=u'Βαθμολογία'), 3600)
+  return png(og_image.ranking_screenshot(rows, brand=brand(), heading='Βαθμολογία'), 3600)
 
 
 @app.route('/app/')
@@ -166,5 +202,7 @@ def pwa_install_page():
     'app.html',
     title=_('Εφαρμογή'),
     html_class='app-page',
-    description=_('Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()),
+    description=_(
+      'Βάλε το {brand} στην οθόνη του κινητού σου: iPhone, Android και υπολογιστής.', brand=brand()
+    ),
   )

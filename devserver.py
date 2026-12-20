@@ -1,4 +1,3 @@
-# coding: utf-8
 """Local development server for the Python 3 version of Poures Club.
 
 dev_appserver.py doesn't run the Python 3 runtime with the bundled services,
@@ -24,7 +23,6 @@ import uuid
 import warnings
 from urllib.parse import parse_qs
 from urllib.parse import quote
-from urllib.parse import urlencode
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAIN = os.path.join(ROOT, 'main')
@@ -107,21 +105,23 @@ def login_page(environ, start_response):
     start_response('302 Found', [('Location', continue_url), ('Set-Cookie', cookie)])
     return [b'']
   email, admin = parse_login_cookie(environ)
-  body = '''<!doctype html><meta charset="utf-8"><title>Local sign in</title>
+  body = """<!doctype html><meta charset="utf-8"><title>Local sign in</title>
 <style>body{font:16px system-ui;max-width:360px;margin:80px auto}
 input,button{font:inherit;padding:6px;margin:6px 0}input[type=email]{width:100%%}</style>
 <h2>Local sign in</h2><p>Signed in as: %s</p>
 <form method="post"><input type="email" name="email" value="%s" placeholder="you@example.com">
 <label><input type="checkbox" name="admin" %s> Sign in as administrator</label><br>
 <button name="action" value="login">Sign in</button>
-<button name="action" value="logout">Sign out</button></form>''' % (
-    html.escape(email or 'nobody'), html.escape(email or 'test@example.com'),
-    'checked' if admin or not email else '')
+<button name="action" value="logout">Sign out</button></form>""" % (
+    html.escape(email or 'nobody'),
+    html.escape(email or 'test@example.com'),
+    'checked' if admin or not email else '',
+  )
   start_response('200 OK', [('Content-Type', 'text/html; charset=utf-8')])
   return [body.encode('utf-8')]
 
 
-class LocalAppEngine(object):
+class LocalAppEngine:
   """Sets the per-request App Engine environment the users API reads."""
 
   def __init__(self, app):
@@ -144,10 +144,14 @@ class LocalAppEngine(object):
 
 def create_app():
   from main import app
-  return SharedDataMiddleware(LocalAppEngine(app.wsgi_app), {
-    '/p': os.path.join(MAIN, 'static'),
-    '/favicon.ico': os.path.join(MAIN, 'static', 'img', 'favicon.ico'),
-  })
+
+  return SharedDataMiddleware(
+    LocalAppEngine(app.wsgi_app),
+    {
+      '/p': os.path.join(MAIN, 'static'),
+      '/favicon.ico': os.path.join(MAIN, 'static', 'img', 'favicon.ico'),
+    },
+  )
 
 
 def main():

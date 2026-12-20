@@ -1,7 +1,6 @@
-# coding: utf-8
 """Tests for the Race to the Poures Finals (the points of a year):
 
-  python tests/slam_race_test.py
+python tests/slam_race_test.py
 """
 
 from datetime import date
@@ -75,7 +74,9 @@ class FinalsCalendarTest(unittest.TestCase):
     self.assertEqual(slam_race.setup_days(2027), [date(2027, 11, 24), date(2027, 12, 1)])
 
   def test_four_or_eight_by_how_many_play(self):
-    self.assertEqual([slam_race.suggested_places(count) for count in (0, 3, 8, 15, 16, 30)], [4, 4, 4, 4, 8, 8])
+    self.assertEqual(
+      [slam_race.suggested_places(count) for count in (0, 3, 8, 15, 16, 30)], [4, 4, 4, 4, 8, 8]
+    )
 
 
 class PointsTest(unittest.TestCase):
@@ -100,8 +101,10 @@ class PointsTest(unittest.TestCase):
 
   def test_lost_sets_cost_nothing(self):
     table = slam_race.standings([match(date(2027, 3, 1), 'a', 'b', 2, 0)], 2027, K)
-    self.assertEqual([(row['player'], row['points'], row['sets'], row['matches']) for row in table],
-                     [('a', 30.0, 2, 1), ('b', 0.0, 0, 1)])
+    self.assertEqual(
+      [(row['player'], row['points'], row['sets'], row['matches']) for row in table],
+      [('a', 30.0, 2, 1), ('b', 0.0, 0, 1)],
+    )
     # A 1-2 is worth more than not playing: the set won counts.
     table = slam_race.standings([match(date(2027, 3, 1), 'a', 'b', 2, 1)], 2027, K)
     self.assertEqual(by_player(table)['b']['points'], 15.0)
@@ -115,7 +118,9 @@ class PointsTest(unittest.TestCase):
       match(date(2027, 12, 1), 'c', 'a', 3, 0),  # the Race is closed
     ]
     table = by_player(slam_race.standings(rows, 2027, K))
-    self.assertEqual((table['a']['points'], table['a']['sets'], table['a']['matches']), (45.0, 3, 2))
+    self.assertEqual(
+      (table['a']['points'], table['a']['sets'], table['a']['matches']), (45.0, 3, 2)
+    )
     self.assertEqual((table['b']['points'], table['b']['matches']), (30.0, 2))
     self.assertEqual((table['c']['points'], table['c']['matches']), (15.0, 2))
     self.assertEqual(slam_race.standings(rows, 2028, K), [])
@@ -141,8 +146,10 @@ class PointsTest(unittest.TestCase):
     ]
     table = slam_race.standings(rows, 2027, K)
     # Both show 23 points: the fraction nobody sees doesn't put a ahead.
-    self.assertEqual([(row['player'], row['points'], row['sets']) for row in table[:2]],
-                     [('c', 23, 2), ('a', 23, 1)])
+    self.assertEqual(
+      [(row['player'], row['points'], row['sets']) for row in table[:2]],
+      [('c', 23, 2), ('a', 23, 1)],
+    )
     self.assertGreater(by_player(table)['a']['set_points'], by_player(table)['c']['set_points'])
     self.assertIsInstance(table[0]['points'], int)
 
@@ -156,23 +163,31 @@ class BonusTest(unittest.TestCase):
     played = {'0-0': [(1, 4, 2, 0)], '0-1': [(2, 3, 2, 1)]}
     self.assertEqual(slam_race.placings(knockout(played)), {})  # not over yet
     played['1-0'] = [(2, 1, 2, 1)]
-    self.assertEqual(slam_race.placings(knockout(played)),
-                     {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(knockout(played)),
+      {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI},
+    )
 
   def test_the_bonus_goes_on_top_of_the_sets(self):
     rows = [match(date(2027, 5, 1), 1, 4, 2, 0), match(date(2027, 5, 8), 2, 1, 2, 1)]
     places = {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI}
     table = by_player(slam_race.standings(rows, 2027, K, [(date(2027, 5, 8), 'open', places)]))
-    self.assertEqual((table[2]['points'], table[2]['set_points'], table[2]['bonus']), (180.0, 30.0, 150))
+    self.assertEqual(
+      (table[2]['points'], table[2]['set_points'], table[2]['bonus']), (180.0, 30.0, 150)
+    )
     self.assertEqual((table[1]['points'], table[1]['bonus']), (135.0, 90))
     self.assertEqual((table[4]['points'], table[4]['bonus'], table[4]['matches']), (45.0, 45, 1))
     # 3 got to the semi-final on a walkover and played no match: still on the board.
-    self.assertEqual((table[3]['points'], table[3]['matches'], table[3]['slams']),
-                     (45.0, 0, [('open', slam_race.SEMI, 45)]))
+    self.assertEqual(
+      (table[3]['points'], table[3]['matches'], table[3]['slams']),
+      (45.0, 0, [('open', slam_race.SEMI, 45)]),
+    )
 
   def test_two_slams_add_up(self):
-    results = [(date(2027, 4, 1), 'spring', {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP}),
-               (date(2027, 10, 1), 'autumn', {2: slam_race.CHAMPION, 1: slam_race.SEMI})]
+    results = [
+      (date(2027, 4, 1), 'spring', {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP}),
+      (date(2027, 10, 1), 'autumn', {2: slam_race.CHAMPION, 1: slam_race.SEMI}),
+    ]
     table = by_player(slam_race.standings([], 2027, K, results))
     self.assertEqual((table[1]['bonus'], table[2]['bonus']), (195, 240))
     self.assertEqual([slam for slam, _, _ in table[2]['slams']], ['spring', 'autumn'])
@@ -181,24 +196,32 @@ class BonusTest(unittest.TestCase):
     places = {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP}
     for day in (date(2027, 12, 1), date(2026, 11, 30), None):
       self.assertEqual(slam_race.standings([], 2027, K, [(day, 'open', places)]), [])
-    self.assertEqual(len(slam_race.standings([], 2027, K, [(date(2027, 11, 30), 'open', places)])), 2)
+    self.assertEqual(
+      len(slam_race.standings([], 2027, K, [(date(2027, 11, 30), 'open', places)])), 2
+    )
 
   def test_a_place_reached_is_kept_by_whoever_drops_out(self):
     # 1 wins the semi-final and then drops out: the final is 2's without a
     # match, and 1 is still the finalist.
     played = {'0-0': [(1, 4, 2, 0)], '0-1': [(2, 3, 2, 1)]}
-    self.assertEqual(slam_race.placings(knockout(played, [1])),
-                     {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(knockout(played, [1])),
+      {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI},
+    )
     # 3 drops out before the semi-final: a semi-finalist all the same.
     played = {'0-0': [(1, 4, 2, 0)], '1-0': [(1, 2, 2, 0)]}
-    self.assertEqual(slam_race.placings(knockout(played, [3])),
-                     {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(knockout(played, [3])),
+      {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP, 4: slam_race.SEMI, 3: slam_race.SEMI},
+    )
 
   def test_nobody_across_nobody_to_reward(self):
     # Three players: 1 has a bye in the semi-final, so only one lost there.
     played = {'0-1': [(2, 3, 2, 0)], '1-0': [(1, 2, 2, 0)]}
-    self.assertEqual(slam_race.placings(knockout(played, lines=(1, None, 3, 2))),
-                     {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP, 3: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(knockout(played, lines=(1, None, 3, 2))),
+      {1: slam_race.CHAMPION, 2: slam_race.RUNNER_UP, 3: slam_race.SEMI},
+    )
     # Everyone dropped out: no champion, no finalist.
     self.assertEqual(slam_race.placings(knockout({}, [1, 2, 3, 4])), {})
 
@@ -206,31 +229,62 @@ class BonusTest(unittest.TestCase):
     lines = [1, 2, 3, 4, 5, 6, 7]
     plan = slams.group_plan([4, 3])
     played = {}
-    for winner, loser in [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4), (5, 6), (5, 7), (6, 7),
-                          (6, 1), (5, 2), (5, 6)]:
+    for winner, loser in [
+      (1, 2),
+      (1, 3),
+      (1, 4),
+      (2, 3),
+      (2, 4),
+      (3, 4),
+      (5, 6),
+      (5, 7),
+      (6, 7),
+      (6, 1),
+      (5, 2),
+      (5, 6),
+    ]:
       slot = slams.find_slot(slams.play(plan, lines, played, None, lines), winner, loser)
       played.setdefault(slot['key'], []).append((winner, loser, 2, 0))
     rounds = slams.play(plan, lines, played, None, lines)
-    self.assertEqual(slam_race.placings(rounds),
-                     {5: slam_race.CHAMPION, 6: slam_race.RUNNER_UP, 1: slam_race.SEMI, 2: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(rounds),
+      {5: slam_race.CHAMPION, 6: slam_race.RUNNER_UP, 1: slam_race.SEMI, 2: slam_race.SEMI},
+    )
     # One group and its final: no semi-finals, so no third bonus.
     lines = [1, 2, 3]
     plan = slams.group_plan([3])
-    played = {'G0-0-1': [(1, 2, 2, 0)], 'G0-0-2': [(1, 3, 2, 0)], 'G0-1-2': [(2, 3, 2, 0)], 'F': [(2, 1, 2, 1)]}
-    self.assertEqual(slam_race.placings(slams.play(plan, lines, played, None, lines)),
-                     {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP})
+    played = {
+      'G0-0-1': [(1, 2, 2, 0)],
+      'G0-0-2': [(1, 3, 2, 0)],
+      'G0-1-2': [(2, 3, 2, 0)],
+      'F': [(2, 1, 2, 1)],
+    }
+    self.assertEqual(
+      slam_race.placings(slams.play(plan, lines, played, None, lines)),
+      {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP},
+    )
 
   def test_double_elimination(self):
     # Nobody is out after the main bracket's last match: third and fourth
     # are the last two to leave the second bracket.
-    played = {'0-0': [(1, 4, 2, 0)], '0-1': [(3, 2, 0, 2)], '1-0': [(1, 2, 2, 1)], 'L0-0': [(3, 4, 2, 0)],
-              'L1-0': [(2, 3, 2, 0)], 'F': [(2, 1, 2, 0)]}
+    played = {
+      '0-0': [(1, 4, 2, 0)],
+      '0-1': [(3, 2, 0, 2)],
+      '1-0': [(1, 2, 2, 1)],
+      'L0-0': [(3, 4, 2, 0)],
+      'L1-0': [(2, 3, 2, 0)],
+      'F': [(2, 1, 2, 0)],
+    }
     rounds = slams.play(slams.double_plan(4), [1, 4, 3, 2], played)
     self.assertEqual(slams.semi_final_losers(rounds), [3, 4])
-    self.assertEqual(slam_race.placings(rounds),
-                     {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 3: slam_race.SEMI, 4: slam_race.SEMI})
+    self.assertEqual(
+      slam_race.placings(rounds),
+      {2: slam_race.CHAMPION, 1: slam_race.RUNNER_UP, 3: slam_race.SEMI, 4: slam_race.SEMI},
+    )
     plan = dict((spec['key'], spec) for specs in slams.double_plan(8) for spec in specs)
-    self.assertEqual((plan['L3-0']['src_a'], plan['L3-0']['src_b']), (('win', 'L2-0'), ('lose', '2-0')))
+    self.assertEqual(
+      (plan['L3-0']['src_a'], plan['L3-0']['src_b']), (('win', 'L2-0'), ('lose', '2-0'))
+    )
 
 
 class PlacesTest(unittest.TestCase):
@@ -239,15 +293,21 @@ class PlacesTest(unittest.TestCase):
 
   def test_places_and_the_points_to_the_place_above(self):
     rows = slam_race.number(self.table(3))
-    self.assertEqual([(row['place'], row['behind']) for row in rows], [(1, None), (2, 10.0), (3, 10.0)])
+    self.assertEqual(
+      [(row['place'], row['behind']) for row in rows], [(1, None), (2, 10.0), (3, 10.0)]
+    )
 
   def test_the_lines_under_the_top_four_and_the_top_eight(self):
     rows = slam_race.number(self.table(10))
     self.assertEqual([row['cut'] for row in rows], [4, 4, 4, 4, 8, 8, 8, 8, None, None])
-    self.assertEqual([row['line'] for row in rows], [None, None, None, 4, None, None, None, 8, None, None])
+    self.assertEqual(
+      [row['line'] for row in rows], [None, None, None, 4, None, None, None, 8, None, None]
+    )
     # Nobody under a line: no line to draw.
     self.assertEqual([row['line'] for row in slam_race.number(self.table(4))], [None] * 4)
-    self.assertEqual([row['line'] for row in slam_race.number(self.table(6))], [None, None, None, 4, None, None])
+    self.assertEqual(
+      [row['line'] for row in slam_race.number(self.table(6))], [None, None, None, 4, None, None]
+    )
 
   def test_one_line_once_the_finals_have_their_size(self):
     rows = slam_race.number(self.table(10), places=(8,))

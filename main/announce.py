@@ -1,4 +1,3 @@
-# coding: utf-8
 """Site announcements: who sees them, when, and how their text turns into HTML.
 
 Plain Python (no App Engine), so the rules are easy to test. The model lives
@@ -102,7 +101,8 @@ def from_html(text):
   text = re.sub(
     r'<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',
     lambda m: '[%s](%s)' % (re.sub(r'<[^>]+>', '', m.group(2)).strip(), m.group(1)),
-    text, flags=re.I | re.S,
+    text,
+    flags=re.I | re.S,
   )
   text = re.sub(r'<\s*(strong|b)\s*>(.*?)<\s*/\s*\1\s*>', r'**\2**', text, flags=re.I | re.S)
   text = re.sub(r'<br\s*/?>', '\n', text, flags=re.I)

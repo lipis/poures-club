@@ -1,4 +1,3 @@
-# coding: utf-8
 """The club's own emails: a match was logged with you in it, the ranking
 every two weeks, challenges and Slams (slam_notify.py). All are HTML in the
 site's look with a plain-text copy, in each member's language (User.lang),
@@ -81,6 +80,7 @@ def skip_reason(user_db, kind):
 def render(user_db, kind, template, **context):
   """(html, text) of mail/<template>.html and .txt in the member's language."""
   from main import app
+
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
     lang = _preview_lang or user_db.lang
     flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
@@ -89,8 +89,14 @@ def render(user_db, kind, template, **context):
       brand=config.CONFIG_DB.brand_name,
       root=config.CANONICAL_ROOT,
       off_url=flask.url_for(
-        'email_off', user_id=user_db.key.id(), kind=kind,
-        signature=off_signature(user_db.key.id(), kind), _external=True) if kind else None,
+        'email_off',
+        user_id=user_db.key.id(),
+        kind=kind,
+        signature=off_signature(user_db.key.id(), kind),
+        _external=True,
+      )
+      if kind
+      else None,
       profile_url=flask.url_for('profile', _external=True),
     )
     if callable(context.get('subject')):
@@ -103,8 +109,11 @@ def render(user_db, kind, template, **context):
 
 def send(user_db, subject, html, text):
   task.send_mail_notification(
-    subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
-    brand_prefix=False, html=html,
+    subject,
+    text,
+    email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
+    brand_prefix=False,
+    html=html,
   )
 
 
@@ -132,7 +141,10 @@ def match_logged(match_key):
       push.match_logged(match_db, logger_db, player1_db, player2_db)
       push.match_logged(match_db, logger_db, player2_db, player1_db)
     return
-  for me_key, opponent_key in ((match_db.player1_key, match_db.player2_key), (match_db.player2_key, match_db.player1_key)):
+  for me_key, opponent_key in (
+    (match_db.player1_key, match_db.player2_key),
+    (match_db.player2_key, match_db.player1_key),
+  ):
     if me_key == match_db.user_key:
       continue  # they logged it themselves
     user_db, opponent_db = ndb.get_multi([me_key, opponent_key])
@@ -140,7 +152,12 @@ def match_logged(match_key):
       logging.info('mail.skip kind=match match=%s user=%s reason=push', match_key.id(), me_key.id())
       continue
     if not wants(user_db, 'match'):
-      logging.info('mail.skip kind=match match=%s user=%s reason=%s', match_key.id(), me_key.id(), skip_reason(user_db, 'match'))
+      logging.info(
+        'mail.skip kind=match match=%s user=%s reason=%s',
+        match_key.id(),
+        me_key.id(),
+        skip_reason(user_db, 'match'),
+      )
       continue
     subject, html, text = match_logged_email(match_db, logger_db, user_db, opponent_db)
     send(user_db, subject, html, text)
@@ -162,13 +179,18 @@ def match_logged_email(match_db, logger_db, user_db, opponent_db):
 
   def subject():
     return i18n.gettext(
-      u'{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
+      '{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
       logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
-      me=user_db.nickname, opponent=opponent_db.nickname, a=my_sets, b=their_sets,
+      me=user_db.nickname,
+      opponent=opponent_db.nickname,
+      a=my_sets,
+      b=their_sets,
     )
 
   return render(
-    user_db, 'match', 'match_logged',
+    user_db,
+    'match',
+    'match_logged',
     subject=subject,
     match_db=match_db,
     logger_db=logger_db,
@@ -197,7 +219,9 @@ def queue_weekly(today=None, force=False):
   if not force and not is_send_monday(today):
     return 0
   week = week_dates(today)
-  if not model.Match.query(model.Match.date >= week[0], model.Match.date <= week[1]).get(keys_only=True):
+  if not model.Match.query(model.Match.date >= week[0], model.Match.date <= week[1]).get(
+    keys_only=True
+  ):
     return 0
   count = 0
   for user_db in model.User.players():
@@ -248,6 +272,7 @@ def weekly_email(user_db, start, end):
   """(subject, html, text) of the two-week ranking email to user_db."""
   user_key = user_db.key
   import importlib
+
   welcome = importlib.import_module('control.welcome')
   ranked_dbs = model.User.ranked()
   history = importlib.import_module('control.progress').elo_history()
@@ -262,14 +287,23 @@ def weekly_email(user_db, start, end):
   me_ranked = user_db.rank and user_db.rank < config.MAX_PLAYERS
 
   def subject():
-    return i18n.gettext(
-      u'Δύο εβδομάδες στο {brand}: {count} αγώνες', brand=config.CONFIG_DB.brand_name, count=len(match_dbs),
-    ) if len(match_dbs) != 1 else i18n.gettext(
-      u'Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
+    return (
+      i18n.gettext(
+        'Δύο εβδομάδες στο {brand}: {count} αγώνες',
+        brand=config.CONFIG_DB.brand_name,
+        count=len(match_dbs),
+      )
+      if len(match_dbs) != 1
+      else i18n.gettext(
+        'Δύο εβδομάδες στο {brand}: 1 αγώνας',
+        brand=config.CONFIG_DB.brand_name,
+      )
     )
 
   return render(
-    user_db, 'weekly', 'weekly',
+    user_db,
+    'weekly',
+    'weekly',
     subject=subject,
     start=start,
     end=end,
@@ -296,11 +330,14 @@ def queue_challenge(challenge_db):
 
 def challenge(challenge_key):
   ensure_config()
-  import challenges
+  import challenges  # noqa: F401 (registers the Challenge model for key.get())
+
   challenge_db = challenge_key.get()
   if not challenge_db:
     return  # already played or gone
-  challenger_db, challenged_db = ndb.get_multi([challenge_db.challenger_key, challenge_db.challenged_key])
+  challenger_db, challenged_db = ndb.get_multi(
+    [challenge_db.challenger_key, challenge_db.challenged_key]
+  )
   if not challenger_db or not challenged_db:
     return
   if challenge_db.status == 'open':
@@ -320,19 +357,30 @@ def challenge_email(challenge_db, user_db, other_db):
   """(subject, html, text) of a challenge email: the challenged player
   while it's open, the challenger once it's answered."""
   import challenges
-  together = [m for m in match_cache.player_matches(user_db.key) if other_db.key in (m.player1_key, m.player2_key)]
+
+  together = [
+    m
+    for m in match_cache.player_matches(user_db.key)
+    if other_db.key in (m.player1_key, m.player2_key)
+  ]
   emoji, reason_text = challenges.reason(challenge_db.reason)
 
   def subject():
     if challenge_db.status == 'open':
-      return i18n.gettext(u'{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
+      return i18n.gettext('{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
     if challenge_db.status == 'accepted':
-      return i18n.gettext(u'{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
-    return i18n.gettext(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji,
-                        reason=i18n.gettext(reason_text))
+      return i18n.gettext('{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
+    return i18n.gettext(
+      '{name} είπε όχι: {emoji} {reason}',
+      name=other_db.nickname,
+      emoji=emoji,
+      reason=i18n.gettext(reason_text),
+    )
 
   return render(
-    user_db, 'challenge', 'challenge',
+    user_db,
+    'challenge',
+    'challenge',
     subject=subject,
     challenge_db=challenge_db,
     other_db=other_db,
@@ -351,6 +399,7 @@ def birthdays_ahead(today=None):
   """[(day, user_db)] of active tennis members whose birthday falls in the
   week after next Monday's: a week to arrange a few birthday sets."""
   import clubs
+
   today = today or date.today()
   start = today + timedelta(7 - today.weekday())
   end = start + timedelta(6)
@@ -378,6 +427,7 @@ def queue_birthdays(today=None):
 def send_birthdays(found):
   ensure_config()
   import admin_mail
+
   found = [(day, key.get()) for day, key in found]
   rendered = admin_mail.birthdays([(day, db) for day, db in found if db])
   if rendered:
@@ -389,8 +439,10 @@ def send_birthdays(found):
 ###############################################################################
 def verify_email(user_db):
   return render(
-    user_db, None, 'verify',
-    subject=lambda: i18n.gettext(u'Επιβεβαίωσε το email σου'),
+    user_db,
+    None,
+    'verify',
+    subject=lambda: i18n.gettext('Επιβεβαίωσε το email σου'),
   )
 
 
@@ -398,8 +450,11 @@ def send_verify(user_db):
   """The link that confirms the member's email, in their language."""
   subject, html, text = verify_email(user_db)
   task.send_mail_notification(
-    subject, text, email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
-    brand_prefix=False, html=html,
+    subject,
+    text,
+    email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
+    brand_prefix=False,
+    html=html,
   )
 
 
@@ -419,7 +474,8 @@ def welcome_invitees(sender_key=None):
   """Founders only (Lipis), signed in yet or not, who haven't had the
   welcome yet, minus the admin sending it."""
   user_dbs = [
-    db for db in model.User.query(model.User.founder == True)  # noqa: E712
+    db
+    for db in model.User.query(model.User.founder == True)  # noqa: E712
     if db.key != sender_key and not db.welcomed and can_invite(db)
   ]
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name or '').lower())
@@ -430,6 +486,7 @@ def queue_welcome(sender_key=None):
   if not config.CONFIG_DB.feedback_email:
     return 0
   from datetime import datetime
+
   user_dbs = welcome_invitees(sender_key)
   now = datetime.utcnow()
   for user_db in user_dbs:
@@ -457,11 +514,13 @@ def welcome_email(user_db):
   def subject():
     brand = config.CONFIG_DB.brand_name
     if namer:
-      return i18n.gettext(u'Το {brand} πήρε το όνομά του από σένα', brand=brand)
-    return i18n.gettext(u'Καλώς ήρθες στο {brand}', brand=brand)
+      return i18n.gettext('Το {brand} πήρε το όνομά του από σένα', brand=brand)
+    return i18n.gettext('Καλώς ήρθες στο {brand}', brand=brand)
 
   return render(
-    user_db, None, 'welcome_founder',
+    user_db,
+    None,
+    'welcome_founder',
     subject=subject,
     namer=namer,
     year=config.CONFIG_DB.founded_year,

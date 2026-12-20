@@ -1,5 +1,3 @@
-# coding: utf-8
-
 import logging
 
 import flask
@@ -24,8 +22,14 @@ from main import app
 def error_handler(e):
   code = getattr(e, 'code', 500)
   error_name = getattr(e, 'name', 'Internal Server Error')
-  logging.error('http.%d %s %s (%s) ua=%r', code, flask.request.method, flask.request.url, error_name,
-                flask.request.headers.get('User-Agent', '')[:80])
+  logging.error(
+    'http.%d %s %s (%s) ua=%r',
+    code,
+    flask.request.method,
+    flask.request.url,
+    error_name,
+    flask.request.headers.get('User-Agent', '')[:80],
+  )
   if code != 404:
     logging.exception(e)
 
@@ -41,6 +45,7 @@ def error_handler(e):
 
 
 if config.PRODUCTION:
+
   @app.errorhandler(Exception)
   def production_error_handler(e):
     if isinstance(e, werkzeug.exceptions.HTTPException) and e.code in (301, 302):

@@ -4,7 +4,7 @@
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| Python | 3.12 | the app, tests and the local server |
+| uv | any recent | Python 3.14 (uv fetches it), packages, ruff |
 | Node.js | 18 or newer (CI uses 22) | gulp, Less and the front-end libraries |
 | Yarn | 1.x | installing node modules |
 | Google Cloud CLI | any recent | only for deploying by hand |
@@ -31,12 +31,17 @@ ranking move. Hand yourself a few bagels, nobody's watching.
 
 CI runs exactly this, after `yarn gulp build`. The tests use the App Engine
 testbed, so they need the venv from `python3 run.py -d` (or `yarn install`).
+
+CI also runs ruff, so run it before you push:
+
+    uv run ruff check --fix .   # lint
+    uv run ruff format .        # format
 Pure modules such as `main/rating.py`, `main/records.py` and
 `main/match_split.py` are tested without App Engine.
 
 ## Other commands
 
-    python3 run.py -d     # create temp/venv and install main/requirements.txt
+    python3 run.py -d     # uv sync into temp/venv (pyproject.toml + uv.lock)
     python3 run.py -c     # check that the tools are installed
     gulp build            # minified assets in main/static/min/
     gulp help             # list every gulp task

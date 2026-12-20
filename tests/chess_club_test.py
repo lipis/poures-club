@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import date
 import os
 import sys
@@ -9,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 
 import chess_club
 
-PGN = '''[Event "Let's Play!"]
+PGN = """[Event "Let's Play!"]
 [White "Lipis"]
 [Black "samanat"]
 [Result "0-1"]
@@ -39,13 +37,13 @@ PGN = '''[Event "Let's Play!"]
 [EndDate "2021.01.01"]
 
 1. f4 1-0
-'''
+"""
 
 
 NAMES = ['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime']
 
 
-class Member(object):
+class Member:
   def __init__(self, nickname, chess):
     self.nickname, self.chess = nickname, chess
 
@@ -66,7 +64,9 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(stats['h2h']['lipis']['chris-top'], [0, 0, 0])
 
   def test_table_orders_by_score(self):
-    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), NAMES), chess_club.handles(members()))
+    rows = chess_club.table(
+      chess_club.summary(chess_club.parse(PGN), NAMES), chess_club.handles(members())
+    )
     self.assertEqual(rows[0]['username'], 'samanat')
     self.assertEqual(rows[0]['score'], 100)
     lipis = [r for r in rows if r['username'] == 'lipis'][0]
@@ -80,8 +80,13 @@ class ChessClubTest(unittest.TestCase):
     self.assertEqual(chess_club.usernames([kostas, nikos]), ['stranger', 'trooper8'])
     names = [handle.lower() for handle, _, _ in players]
     rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names), players)
-    self.assertEqual([(r['username'], r['member'], r['total']) for r in rows], [])  # no games between them
-    rows = chess_club.table(chess_club.summary(chess_club.parse(PGN), names + ['lipis']), players + [('lipis', None, Member('L', 'lipis'))])
+    self.assertEqual(
+      [(r['username'], r['member'], r['total']) for r in rows], []
+    )  # no games between them
+    rows = chess_club.table(
+      chess_club.summary(chess_club.parse(PGN), names + ['lipis']),
+      players + [('lipis', None, Member('L', 'lipis'))],
+    )
     stranger = [r for r in rows if r['username'] == 'stranger'][0]
     self.assertEqual((stranger['member'], stranger['total']), (nikos, (0, 0, 1)))
     # Without games, no row.
@@ -95,6 +100,7 @@ class ChessClubTest(unittest.TestCase):
       response = mock.Mock(status_code=status)
       response.json.return_value = {'url': url}
       return mock.patch.object(requests, 'get', return_value=response)
+
     with answer(200, 'https://www.chess.com/member/Chris-Top'):
       self.assertEqual(chess_club.lookup('chris-top'), 'Chris-Top')
     with answer(404):
@@ -106,7 +112,14 @@ class ChessClubTest(unittest.TestCase):
 
   def test_elo_rates_daily_games_one_at_a_time(self):
     def game(white, black, result, day, control='1/259200'):
-      return {'White': white, 'Black': black, 'Result': result, 'EndDate': day, 'TimeControl': control}
+      return {
+        'White': white,
+        'Black': black,
+        'Result': result,
+        'EndDate': day,
+        'TimeControl': control,
+      }
+
     games = [
       game('Lipis', 'samanat', '1-0', '2020.01.02'),
       game('samanat', 'lipis', '1/2-1/2', '2020.01.03'),
@@ -116,7 +129,9 @@ class ChessClubTest(unittest.TestCase):
     ]
     ratings = chess_club.elo(games, NAMES)
     self.assertEqual(ratings['lipis']['games'], 2)
-    self.assertAlmostEqual(ratings['lipis']['elo'], 1500 + 16 + 32 * (0.5 - 1 / (1 + 10 ** (-32 / 400.0))), places=6)
+    self.assertAlmostEqual(
+      ratings['lipis']['elo'], 1500 + 16 + 32 * (0.5 - 1 / (1 + 10 ** (-32 / 400.0))), places=6
+    )
     self.assertAlmostEqual(ratings['lipis']['elo'] + ratings['samanat']['elo'], 3000)
     self.assertEqual(ratings['lipis']['peak'], 1516)
     self.assertEqual(ratings['samanat']['last'], date(2020, 1, 3))
@@ -126,10 +141,22 @@ class ChessClubTest(unittest.TestCase):
     """Per game, not per day like tennis: the second game of the day is
     rated from the Elo the first one left."""
     games = [
-      {'White': 'lipis', 'Black': 'samanat', 'Result': '1-0', 'EndDate': '2020.01.02',
-       'EndTime': '10:00:00', 'TimeControl': '1/259200'},
-      {'White': 'lipis', 'Black': 'samanat', 'Result': '1-0', 'EndDate': '2020.01.02',
-       'EndTime': '18:00:00', 'TimeControl': '1/259200'},
+      {
+        'White': 'lipis',
+        'Black': 'samanat',
+        'Result': '1-0',
+        'EndDate': '2020.01.02',
+        'EndTime': '10:00:00',
+        'TimeControl': '1/259200',
+      },
+      {
+        'White': 'lipis',
+        'Black': 'samanat',
+        'Result': '1-0',
+        'EndDate': '2020.01.02',
+        'EndTime': '18:00:00',
+        'TimeControl': '1/259200',
+      },
     ]
     ratings = chess_club.elo(games, NAMES)
     second = 32 * (1 - 1 / (1 + 10 ** (-32 / 400.0)))
@@ -138,8 +165,9 @@ class ChessClubTest(unittest.TestCase):
     self.assertLess(second, 16)
 
   def test_last_move_squares_and_notation(self):
-    self.assertEqual(chess_club.last_move('1. e4 e5 2. Nf3 {[%clk 1:00:00]} Nc6 *'),
-                     ((0, 1), (2, 2), 'Nc6'))  # b8 -> c6
+    self.assertEqual(
+      chess_club.last_move('1. e4 e5 2. Nf3 {[%clk 1:00:00]} Nc6 *'), ((0, 1), (2, 2), 'Nc6')
+    )  # b8 -> c6
     self.assertEqual(chess_club.last_move('1. e4 1-0'), ((6, 4), (4, 4), 'e4'))
     self.assertIsNone(chess_club.last_move(''))
     self.assertIsNone(chess_club.last_move('1. e5 *'))  # not a legal move
@@ -158,17 +186,33 @@ class ChessClubTest(unittest.TestCase):
   def test_running_keeps_games_between_us(self):
     from unittest import mock
     import requests
-    games = {'games': [
-      {'white': 'https://api.chess.com/pub/player/samanat', 'black': 'https://api.chess.com/pub/player/Lipis',
-       'fen': '8/8/8/8/8/8/8/K6k w - - 0 1', 'turn': 'white', 'url': 'u1', 'time_control': '1/259200', 'start_time': 5},
-      {'white': 'https://api.chess.com/pub/player/samanat', 'black': 'https://api.chess.com/pub/player/stranger',
-       'fen': '8/8/8/8/8/8/8/K6k w - - 0 1', 'url': 'u2'},
-    ]}
+
+    games = {
+      'games': [
+        {
+          'white': 'https://api.chess.com/pub/player/samanat',
+          'black': 'https://api.chess.com/pub/player/Lipis',
+          'fen': '8/8/8/8/8/8/8/K6k w - - 0 1',
+          'turn': 'white',
+          'url': 'u1',
+          'time_control': '1/259200',
+          'start_time': 5,
+        },
+        {
+          'white': 'https://api.chess.com/pub/player/samanat',
+          'black': 'https://api.chess.com/pub/player/stranger',
+          'fen': '8/8/8/8/8/8/8/K6k w - - 0 1',
+          'url': 'u2',
+        },
+      ]
+    }
     response = mock.Mock(status_code=200)
     response.json.return_value = games
     with mock.patch.object(requests, 'get', return_value=response):
       found = chess_club.running(['samanat', 'lipis'])
-    self.assertEqual([(g['white'], g['black'], g['days']) for g in found], [('samanat', 'lipis', 3)])
+    self.assertEqual(
+      [(g['white'], g['black'], g['days']) for g in found], [('samanat', 'lipis', 3)]
+    )
     with mock.patch.object(requests, 'get', side_effect=requests.ConnectionError()):
       self.assertEqual(chess_club.running(['samanat']), [])
 
@@ -195,7 +239,9 @@ class ChessClubTest(unittest.TestCase):
 
   def test_every_finished_game_has_an_eval(self):
     games = chess_club.parse(open(chess_club.PGN_PATH, encoding='utf-8').read())
-    done = {g['Link'] for g in games if g.get('Link') and g.get('Result') in ('1-0', '0-1', '1/2-1/2')}
+    done = {
+      g['Link'] for g in games if g.get('Link') and g.get('Result') in ('1-0', '0-1', '1/2-1/2')
+    }
     missing = done - set(chess_club.evals())
     self.assertLessEqual(len(missing), 1, 'run bin/chess_evals.py')
 

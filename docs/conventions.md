@@ -64,7 +64,13 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
 
 ## Python
 
-- Two-space indent, as in the rest of the code (`.editorconfig`).
+- ruff formats and lints it (`pyproject.toml`): two-space indent, single
+  quotes, 100 columns. CI fails on anything `ruff check` or
+  `ruff format --check` reports.
+- Python packages live in `pyproject.toml` and `uv.lock`. Add one with
+  `uv add <package>`, then make `main/requirements.txt` (what App Engine
+  installs) with the `uv export` line in `pyproject.toml`. CI checks the two
+  match.
 - Keep maths and data crunching in plain modules without App Engine imports
   and test them in `tests/`.
 - New text in templates needs its English entry in the same pull request.

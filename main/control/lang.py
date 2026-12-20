@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from urllib.parse import urlparse
 
 import flask
@@ -30,6 +28,6 @@ def set_language(code):
     user_db.lang = code
     user_db.put()
   response.set_cookie(
-    i18n.COOKIE, code, max_age=365 * 24 * 3600, samesite='Lax',
-    secure=flask.request.is_secure)
+    i18n.COOKIE, code, max_age=365 * 24 * 3600, samesite='Lax', secure=flask.request.is_secure
+  )
   return response

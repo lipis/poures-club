@@ -1,4 +1,3 @@
-# coding: utf-8
 """Player photos: resized once on upload, stored in the datastore.
 
 The largest avatar on the site is the player page photo, 168 CSS pixels wide
@@ -32,7 +31,7 @@ def square_jpeg(raw):
   try:
     image = Image.open(io.BytesIO(raw))
     image.load()
-  except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+  except Image.DecompressionBombError, Image.DecompressionBombWarning:
     raise PhotoError('too big')
   except Exception:
     raise PhotoError('not an image')

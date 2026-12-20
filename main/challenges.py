@@ -1,4 +1,3 @@
-# coding: utf-8
 """Challenges: a ranked player challenges another ranked player to a normal
 Elo match, to bring together people who rarely call each other. The other
 player accepts, or declines with one of the club's reasons. Players arrange
@@ -24,11 +23,11 @@ IDLE_DAYS = 21  # the homepage nudges you to challenge after this long
 
 # Decline reasons: (key, emoji, Greek text). No free text (Lipis).
 REASONS = [
-  ('chicken', u'🐔', u'Κότα'),
-  ('coupons', u'🎟️', u'Δεν έχω κουπόνια'),
-  ('injured', u'🤕', u'Τραυματίας'),
-  ('work', u'💼', u'Δουλειά'),
-  ('away', u'✈️', u'Εκτός πόλης'),
+  ('chicken', '🐔', 'Κότα'),
+  ('coupons', '🎟️', 'Δεν έχω κουπόνια'),
+  ('injured', '🤕', 'Τραυματίας'),
+  ('work', '💼', 'Δουλειά'),
+  ('away', '✈️', 'Εκτός πόλης'),
 ]
 REASON_KEYS = [r[0] for r in REASONS]
 
@@ -38,7 +37,7 @@ def reason(key):
   for k, emoji, text in REASONS:
     if k == key:
       return emoji, text
-  return u'', u''
+  return '', ''
 
 
 def can_take_part(user_db):
@@ -70,7 +69,10 @@ def all_challenges():
   user_dbs = dict(zip(keys, ndb.get_multi(keys)))
   live, dead = [], []
   for challenge_db in challenge_dbs:
-    gone = not all(can_take_part(user_dbs.get(k)) for k in (challenge_db.challenger_key, challenge_db.challenged_key))
+    gone = not all(
+      can_take_part(user_dbs.get(k))
+      for k in (challenge_db.challenger_key, challenge_db.challenged_key)
+    )
     (dead if gone or is_expired(challenge_db) else live).append(challenge_db)
   if dead:
     ndb.delete_multi([c.key for c in dead])
@@ -122,8 +124,11 @@ def answer(challenge_db, accept, reason_key=''):
 
 def match_logged(match_db):
   """A new match between the two closes their challenge."""
-  keys = [c.key for c in model.Challenge.query().fetch()
-          if c.involves(match_db.player1_key) and c.involves(match_db.player2_key)]
+  keys = [
+    c.key
+    for c in model.Challenge.query().fetch()
+    if c.involves(match_db.player1_key) and c.involves(match_db.player2_key)
+  ]
   if keys:
     ndb.delete_multi(keys)
 
@@ -141,7 +146,9 @@ def opponents(user_db, today=None):
   player_dbs = model.User.players()
   rows = [
     (p, counts.get(p.key, 0), last.get(p.key))
-    for p in player_dbs if p.key != user_db.key and can_take_part(p)]
+    for p in player_dbs
+    if p.key != user_db.key and can_take_part(p)
+  ]
   rows.sort(key=lambda r: (r[1], r[2] or date.min, (r[0].nickname or r[0].name).lower()))
   return rows
 

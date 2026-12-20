@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import date
 from datetime import timedelta
 import importlib
@@ -25,7 +23,6 @@ CHALLENGE_PICKS = 3
 MOVES_DAYS = 30
 
 
-
 def rank_moves(player_dbs, history, since=None):
   """How many places each active player moved in the last MOVES_DAYS days:
   {username: +2 (up) / -1 (down) / 0}, or 'new' if they had no rating then.
@@ -38,11 +35,8 @@ def rank_moves(player_dbs, history, since=None):
     elos = [elo for day, elo in history.get(player_db.key, []) if day < last_day]
     if elos:
       before[player_db.key] = elos[-1]
-  old_rank = {
-    key: i + 1 for i, key in enumerate(sorted(before, key=lambda k: -before[k]))}
-  return {
-    p.username: (old_rank[p.key] - p.rank if p.key in old_rank else 'new')
-    for p in active}
+  old_rank = {key: i + 1 for i, key in enumerate(sorted(before, key=lambda k: -before[k]))}
+  return {p.username: (old_rank[p.key] - p.rank if p.key in old_rank else 'new') for p in active}
 
 
 ###############################################################################
@@ -98,7 +92,9 @@ def welcome():
   if user_db and (user_db.admin or user_db.is_player):
     me_db = user_db
   days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
-  my_recent_dbs = importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
+  my_recent_dbs = (
+    importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
+  )
   ndb.get_multi({k for m in my_recent_dbs for k in (m.player1_key, m.player2_key) if k})
 
   # Challenges: your own on top, and a nudge to challenge someone you rarely
@@ -109,14 +105,26 @@ def welcome():
     my_challenge_dbs = challenges.mine(challenge_dbs, me_db.key)
     if challenges.should_nudge(me_db, challenge_dbs):
       busy = {c.other(me_db.key) for c in my_challenge_dbs}
-      challenge_picks = [r for r in challenges.opponents(me_db) if r[0].key not in busy][:CHALLENGE_PICKS]
+      challenge_picks = [r for r in challenges.opponents(me_db) if r[0].key not in busy][
+        :CHALLENGE_PICKS
+      ]
 
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
-    share_title=i18n.gettext(u'{brand}: τένις με Elo, κολλητοί από το {year}', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
-    description=i18n.gettext(u'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.', year=config.CONFIG_DB.founded_year),
-    og_image_alt=i18n.gettext(u'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext(
+      '{brand}: τένις με Elo, κολλητοί από το {year}',
+      brand=config.CONFIG_DB.brand_name,
+      year=config.CONFIG_DB.founded_year,
+    ),
+    description=i18n.gettext(
+      'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.',
+      year=config.CONFIG_DB.founded_year,
+    ),
+    og_image_alt=i18n.gettext(
+      'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.',
+      brand=config.CONFIG_DB.brand_name,
+    ),
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
@@ -150,9 +158,11 @@ def rules():
     elo_examples.append({'gap': gap, 'win': win, 'loss': loss})
   return flask.render_template(
     'rules.html',
-    title=u'Κανόνες',
+    title='Κανόνες',
     html_class='rules',
-    description=i18n.gettext(u'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(
+      'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name
+    ),
     player_dbs=player_dbs,
     elo_examples=elo_examples,
     chess_start=chess_club.ELO_START,
@@ -182,12 +192,14 @@ def robots():
 @app.route('/sitemap.xml')
 def sitemap():
   player_dbs = model.User.by_rank()
-  response = flask.make_response(flask.render_template(
-    'sitemap.xml',
-    root=site_root(),
-    lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
-    player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
-  ))
+  response = flask.make_response(
+    flask.render_template(
+      'sitemap.xml',
+      root=site_root(),
+      lastmod=config.CURRENT_VERSION_DATE.strftime('%Y-%m-%d'),
+      player_dbs=[p for p in player_dbs if p.elo > 0 and p.active],
+    )
+  )
   response.headers['Content-Type'] = 'application/xml'
   return response
 

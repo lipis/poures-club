@@ -29,7 +29,7 @@ neither, it's probably a moonball. Let it bounce.
 
 ## In one minute
 
-- Flask on Google App Engine, Python 3.12 with the App Engine bundled
+- Flask on Google App Engine, Python 3.14 with the App Engine bundled
   services (datastore, memcache, deferred tasks, mail). Based on
   [gae-init](https://lipis.dev/gae-init) 6.2.1.
 - Front end: Bootstrap 3 with Bootswatch Cosmo, Less, jQuery, built by gulp.

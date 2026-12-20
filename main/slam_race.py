@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Race to the Poures Finals: the standings of a calendar year.
 
 Every match played from January 1 to November 30 counts, Slam or not. Each
@@ -164,7 +163,9 @@ def standings(rows, year, k, slam_results=()):
 
   def row_of(player):
     if player not in table:
-      table[player] = dict(player=player, points=0.0, set_points=0.0, bonus=0, sets=0, matches=0, slams=[])
+      table[player] = dict(
+        player=player, points=0.0, set_points=0.0, bonus=0, sets=0, matches=0, slams=[]
+      )
     return table[player]
 
   for row in rows:
@@ -190,7 +191,10 @@ def standings(rows, year, k, slam_results=()):
     # Whole points, as the page shows them: two players level on the page
     # are level in the order too, and no fraction nobody sees splits them.
     entry['points'] = int(round(entry['set_points'] + entry['bonus']))
-  return sorted(table.values(), key=lambda entry: (-entry['points'], -entry['sets'], entry['matches'], str(entry['player'])))
+  return sorted(
+    table.values(),
+    key=lambda entry: (-entry['points'], -entry['sets'], entry['matches'], str(entry['player'])),
+  )
 
 
 def number(table, out=(), places=PLACES):
@@ -220,4 +224,3 @@ def number(table, out=(), places=PLACES):
       last = entry
     rows.append(entry)
   return rows
-

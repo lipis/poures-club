@@ -1,14 +1,10 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 from google.appengine.ext import ndb
 
 from api import fields
 import model
 
 
-class ConfigAuth(object):
+class ConfigAuth:
   facebook_app_id = ndb.StringProperty(default='', verbose_name='App ID')
   facebook_app_secret = ndb.StringProperty(default='', verbose_name='App Secret')
   github_client_id = ndb.StringProperty(default='', verbose_name='Client ID')
@@ -27,7 +23,6 @@ class ConfigAuth(object):
   @property
   def has_github(self):
     return bool(self.github_client_id and self.github_client_secret)
-
 
   FIELDS = {
     'facebook_app_id': fields.String,

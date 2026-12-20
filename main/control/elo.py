@@ -1,12 +1,9 @@
-# coding: utf-8
-
 from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
-import config
 import model
 import util
 
@@ -35,6 +32,7 @@ def admin_elo_list():
 ###############################################################################
 # Admin Update
 ###############################################################################
+
 
 class EloUpdateAdminForm(flask_wtf.FlaskForm):
   day_key = wtforms.SelectField(
@@ -93,7 +91,9 @@ def admin_elo_update(elo_id=0):
     form=form,
     elo_db=elo_db,
     back_url_for='admin_elo_list',
-    api_url=flask.url_for('api.admin.elo', elo_key=elo_db.key.urlsafe().decode() if elo_db.key else ''),
+    api_url=flask.url_for(
+      'api.admin.elo', elo_key=elo_db.key.urlsafe().decode() if elo_db.key else ''
+    ),
   )
 
 

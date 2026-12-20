@@ -28,7 +28,9 @@ def main(argv):
   with open(garmin_club.RECORDS_PATH, 'w', encoding='utf-8') as out:
     json.dump(data, out, ensure_ascii=False, indent=2, sort_keys=True)
     out.write('\n')
-  print('%d people, %d records' % (len(data['people']), sum(len(r) for r in data['people'].values())))
+  print(
+    '%d people, %d records' % (len(data['people']), sum(len(r) for r in data['people'].values()))
+  )
 
 
 if __name__ == '__main__':

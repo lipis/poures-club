@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 import datetime
 
 from google.appengine.ext import ndb
@@ -19,16 +15,24 @@ class Config(model.Base, model.ConfigAuth):
   analytics_id = ndb.StringProperty(default='', verbose_name='Tracking ID')
   # Old raw-HTML announcement; moved to an Announcement once (control/announcement.py).
   announcement_html = ndb.TextProperty(default='', verbose_name='Announcement HTML')
-  announcement_type = ndb.StringProperty(default='info', choices=['info', 'warning', 'success', 'danger'])
+  announcement_type = ndb.StringProperty(
+    default='info', choices=['info', 'warning', 'success', 'danger']
+  )
   brand_name = ndb.StringProperty(default=config.APPLICATION_ID)
-  check_unique_email = ndb.BooleanProperty(default=True, verbose_name='One account per confirmed email')
+  check_unique_email = ndb.BooleanProperty(
+    default=True, verbose_name='One account per confirmed email'
+  )
   feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Random on the first run, so every install has its own and none is in git.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
-  notify_on_new_user = ndb.BooleanProperty(default=True, verbose_name='Email the admins when someone joins')
+  notify_on_new_user = ndb.BooleanProperty(
+    default=True, verbose_name='Email the admins when someone joins'
+  )
   salt = ndb.StringProperty(default=util.uuid())
   trusted_hosts = ndb.StringProperty(repeated=True, verbose_name='Trusted Hosts')
-  verify_email = ndb.BooleanProperty(default=True, verbose_name='Ask members to confirm their email')
+  verify_email = ndb.BooleanProperty(
+    default=True, verbose_name='Ask members to confirm their email'
+  )
   k = ndb.IntegerProperty(default=30, verbose_name='K factor')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo')
   days = ndb.IntegerProperty(default=60, verbose_name='Active days')

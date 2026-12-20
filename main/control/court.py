@@ -1,12 +1,8 @@
-# coding: utf-8
-
-from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
-import config
 import model
 import util
 
@@ -35,6 +31,7 @@ def admin_court_list():
 ###############################################################################
 # Admin Update
 ###############################################################################
+
 
 class CourtUpdateAdminForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
@@ -76,7 +73,7 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
   )
   fee = wtforms.RadioField(
     model.Court.fee._verbose_name,
-    choices=[('', u'Δεν ξέρω'), ('free', u'Δωρεάν'), ('paid', u'Επί πληρωμή')],
+    choices=[('', 'Δεν ξέρω'), ('free', 'Δωρεάν'), ('paid', 'Επί πληρωμή')],
     default='',
   )
   comments = wtforms.TextAreaField(
@@ -112,7 +109,9 @@ def admin_court_update(court_id=0):
     form=form,
     court_db=court_db,
     back_url_for='admin_court_list',
-    api_url=flask.url_for('api.admin.court', court_key=court_db.key.urlsafe().decode() if court_db.key else ''),
+    api_url=flask.url_for(
+      'api.admin.court', court_key=court_db.key.urlsafe().decode() if court_db.key else ''
+    ),
   )
 
 

@@ -1,12 +1,8 @@
-# coding: utf-8
-
-from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
-import config
 import model
 import task
 import util
@@ -25,7 +21,9 @@ def admin_day_list():
   day_matches = {}
   if day_dbs:
     dates = [day_db.date for day_db in day_dbs]
-    match_dbs = model.Match.query(model.Match.date >= min(dates), model.Match.date <= max(dates)).fetch()
+    match_dbs = model.Match.query(
+      model.Match.date >= min(dates), model.Match.date <= max(dates)
+    ).fetch()
     for match_db in match_dbs:
       day_matches.setdefault(match_db.date, []).append(match_db)
   return flask.render_template(
@@ -46,6 +44,7 @@ def admin_day_list():
 ###############################################################################
 # Admin Update
 ###############################################################################
+
 
 class DayUpdateAdminForm(flask_wtf.FlaskForm):
   date = wtforms.DateField(
@@ -85,7 +84,9 @@ def admin_day_update(day_id=0):
     form=form,
     day_db=day_db,
     back_url_for='admin_day_list',
-    api_url=flask.url_for('api.admin.day', day_key=day_db.key.urlsafe().decode() if day_db.key else ''),
+    api_url=flask.url_for(
+      'api.admin.day', day_key=day_db.key.urlsafe().decode() if day_db.key else ''
+    ),
   )
 
 

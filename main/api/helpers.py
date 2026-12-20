@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import datetime
 import logging
 
@@ -21,14 +19,16 @@ class Api(flask_restful.Api):
 # Errors on /api/ come back as JSON, never as an HTML error page.
 def handle_error(e):
   logging.exception(e)
-  return util.jsonpify({
-    'status': 'error',
-    'error_code': getattr(e, 'code', 500),
-    'error_name': util.slugify(getattr(e, 'name', 'Internal Server Error')),
-    'error_message': getattr(e, 'name', 'Internal Server Error'),
-    'error_class': e.__class__.__name__,
-    'description': getattr(e, 'description', 'Internal Server Error'),
-  }), getattr(e, 'code', 500)
+  return util.jsonpify(
+    {
+      'status': 'error',
+      'error_code': getattr(e, 'code', 500),
+      'error_name': util.slugify(getattr(e, 'name', 'Internal Server Error')),
+      'error_message': getattr(e, 'name', 'Internal Server Error'),
+      'error_class': e.__class__.__name__,
+      'description': getattr(e, 'description', 'Internal Server Error'),
+    }
+  ), getattr(e, 'code', 500)
 
 
 def make_response(data, marshal_table, cursors=None):
@@ -51,11 +51,13 @@ def make_response(data, marshal_table, cursors=None):
         response['next_cursor'] = cursors
         response['next_url'] = util.generate_next_url(cursors)
     return util.jsonpify(response)
-  return util.jsonpify({
-    'status': 'success',
-    'now': datetime.utcnow().isoformat(),
-    'result': flask_restful.marshal(data, marshal_table),
-  })
+  return util.jsonpify(
+    {
+      'status': 'success',
+      'now': datetime.utcnow().isoformat(),
+      'result': flask_restful.marshal(data, marshal_table),
+    }
+  )
 
 
 def make_not_found_exception(description):
