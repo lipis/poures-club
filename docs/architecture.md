@@ -23,6 +23,7 @@
       og_image.py og/     share images drawn with Pillow at request time
       old/                the 2023 site, read-only, served at /old/
       chess/ chess_club.py  chess.com games snapshot for /history/chess/
+      poker_club.py       the Poker coming soon page and who may see it
     tests/                unittest files, *_test.py
     gulp/ gulpfile.js     asset build
     run.py devserver.py   local tools and server
@@ -156,6 +157,16 @@ link to it whenever no Slam is on (`bit/header.html`).
   (`slam_race.number`). A year that is over stays as it was played.
 - `control/race.py` is the page. The Poures Finals themselves aren't built
   yet.
+
+## Poker
+
+Poker nights (cash games and tournaments, live from every phone) are
+planned, not built. `/history/poker/` is a coming soon page with a short
+sneak peek and the club's members. Only Poker club members and admins see
+it (`poker_club.can_see`): everyone else is sent to the clubs on the History
+page, and the links to it (the History card, the Poker club tag, the What's
+new entry) only show to who may open it, through the `poker_peek()` template
+global.
 
 ## The old site
 

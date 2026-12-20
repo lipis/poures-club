@@ -583,6 +583,7 @@ EN = {
   'Δημόσια σελίδα': 'Public page',
   'Χωρίς δική σου φωτογραφία, έρχεται από το Gravatar, με το email σου.': 'Without your own photo, it comes from Gravatar, using your email.',
   'Ανέβασε φωτογραφία': 'Upload photo',
+  'Κάμερα': 'Camera',
   'Βάλε τη φωτογραφία σου': 'Add your photo',
   'Συμπλήρωσε το προφίλ σου': 'Finish your profile',
   'Βάλε τη φωτογραφία σου και το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your photo and your mobile, so the crew can reach you on WhatsApp.',
@@ -1393,6 +1394,29 @@ EN = {
   'Δες το Race': 'See the Race',
   'Ο δρόμος για τα Poures Finals': 'The road to the Poures Finals',
   'Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει πόντους, και κάθε Slam μπόνους.': 'Every set you win during the year earns points, and every Slam a bonus.',
+  # Poker: the coming soon page (/history/poker/), for the Poker club only
+  'Έρχεται σύντομα': 'Coming soon',
+  'Πόκερ: έρχεται σύντομα | {brand}': 'Poker: coming soon | {brand}',
+  'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.': "Poker is coming to {brand}: a sneak peek for the club's members.",
+  'Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.': "Our home games are coming to the site. Every night live, from everyone's phone.",
+  'Μια πρώτη ματιά': 'A sneak peek',
+  'Τρία είδη βραδιάς': 'Three kinds of night',
+  'Cash game, freezeout και rebuy. Πάντα Texas Hold’em.': "Cash game, freezeout and rebuy. Always Texas Hold'em.",
+  'Όλα από το κινητό σου': 'All from your phone',
+  'Buy-in, rebuy, add-on και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του.': 'Buy-in, rebuy, add-on and out, each in one tap. The pot counts itself.',
+  'Ένα ρολόι για όλο το τραπέζι': 'One clock for the whole table',
+  'Blinds και χρόνος σε κάθε κινητό. Όποιος παίζει μπορεί να το σταματήσει.': 'Blinds and time on every phone. Anyone playing can pause it.',
+  'Θέσεις και πληρωμές': 'Places and payouts',
+  'Ποιος βγήκε πότε και τι παίρνει κάθε θέση, χωρίς χαρτί και μολύβι.': 'Who went out when and what each place takes, no pen and paper.',
+  'Τα τουρνουά μετράνε για Elo. Τα cash games όχι.': "Tournaments count for an Elo. Cash games don't.",
+  'Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.': 'Nothing is live yet. The cash game comes first, then the tournaments.',
+  'Ποιοι είναι μέσα': "Who's in",
+  'Μπες στο club από το προφίλ σου': 'Join the club on your profile',
+  'Τη σελίδα τη βλέπουν μόνο τα μέλη του club.': "Only the club's members see this page.",
+  'Πόκερ: έρχεται σύντομα': 'Poker: coming soon',
+  'Οι βραδιές πόκερ μπαίνουν στο site: cash game, freezeout και rebuy, ζωντανά από το κινητό του καθενός. Μια πρώτη ματιά, μόνο για τα μέλη του club.':
+    "Poker nights are coming to the site: cash game, freezeout and rebuy, live from everyone's phone. A sneak peek, for the club's members only.",
+  'Ρίξε μια ματιά': 'Take a peek',
 }
 
 

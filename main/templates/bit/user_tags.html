@@ -4,7 +4,9 @@
 # set race = user_db.wc3_race
 # if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess'), 'agents': url_for('history_agents'), 'warcraft3': url_for('history_warcraft'), 'marathon': url_for('history_marathon'), 'cycling': url_for('history_cycling')}
+  ## The Poker page is its coming soon page, for the Poker club only.
+  # set poker_url = url_for('history_poker') if poker_peek() else history_url + '#clubs'
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess'), 'agents': url_for('history_agents'), 'warcraft3': url_for('history_warcraft'), 'marathon': url_for('history_marathon'), 'cycling': url_for('history_cycling'), 'poker': poker_url}
   <ul class="user-tags {{tags_class}}">
     # if user_db.founder
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>

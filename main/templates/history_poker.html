@@ -1,0 +1,59 @@
+# extends 'base.html'
+
+# block content
+  <div class="row history-page poker-page">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="history-hero poker-hero">
+        <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/poker.svg" alt=""></div>
+        <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
+        <h1>{{_('Πόκερ')}}</h1>
+        <p>{{_('Τα home games μας μπαίνουν στο site. Κάθε βραδιά ζωντανά, από το κινητό του καθενός.')}}</p>
+        <nav class="history-toc">
+          <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
+        </nav>
+      </header>
+
+      <section class="poker-board" id="peek">
+        <h2>{{_('Μια πρώτη ματιά')}}</h2>
+        <ol class="poker-cards">
+          # for rank, title, text in peek
+            <li class="poker-card" style="--deal: {{loop.index0}}">
+              <span class="poker-face" aria-hidden="true"><b>{{rank}}</b><span class="bi bi-suit-{{suit}}-fill"></span></span>
+              <span class="poker-text">
+                <strong>{{_(title)}}</strong>
+                <span>{{_(text)}}</span>
+              </span>
+            </li>
+          # endfor
+        </ol>
+        <p class="poker-note">{{_('Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.')}}</p>
+      </section>
+
+      <section class="story-card poker-members" id="members">
+        <h2>{{_('Ποιοι είναι μέσα')}}</h2>
+        # if members
+          <ul class="poker-seats">
+            # for member in members
+              <li>
+                <a href="{{url_for('player_profile', username=member.username)}}">
+                  {% call founder_avatar(member) %}<img class="poker-avatar" src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                  <span class="poker-name">{{founder_name(member, member.nickname or member.name)}}</span>
+                  # if owner and owner.key == member.key
+                    <span class="poker-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
+                  # endif
+                </a>
+              </li>
+            # endfor
+          </ul>
+        # else
+          <p class="soon">{{_('Κανείς ακόμα.')}}</p>
+        # endif
+        # if not joined
+          <a class="btn btn-primary poker-join" href="{{url_for('profile')}}#clubs"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Μπες στο club από το προφίλ σου')}}</a>
+        # endif
+      </section>
+
+      <p class="poker-private"><span class="bi bi-eye-slash"></span> {{_('Τη σελίδα τη βλέπουν μόνο τα μέλη του club.')}}</p>
+    </div>
+  </div>
+# endblock

@@ -1199,10 +1199,10 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'value="tennis"\s+checked\s+disabled')
     self.client.post('/profile/', data={
       'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'clubs': ['poker', 'chess', 'nope'],
+      'clubs': ['padel', 'chess', 'nope'],
     })
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(alice.clubs, ['tennis', 'chess', 'poker'])
+    self.assertEqual(alice.clubs, ['tennis', 'chess', 'padel'])
     self.assertFalse(alice.founder)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('account-card-tags', page)
@@ -1214,6 +1214,78 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/chess/"', public)
     self.assertIn('href="/history/#tennis"', public)
     self.assertIn('href="/history/#clubs"', public)
+
+  def test_poker_coming_soon(self):
+    # Signed out: off to sign in first.
+    response = self.client.get('/history/poker/')
+    self.assertEqual(response.status_code, 302)
+    self.assertIn('/signin/', response.headers['Location'])
+    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
+    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
+    self.assertNotIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    # Alice joins the Poker club; Bob stays out of it.
+    self.alice.clubs = ['tennis', 'poker']
+    self.alice.put()
+    # Not in the club: back to the clubs on History, and nothing links to the page.
+    self.login(self.bob)
+    response = self.client.get('/history/poker/')
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/history/#clubs'))
+    self.assertNotIn('/history/poker/', self.client.get('/history/').get_data(as_text=True))
+    self.assertNotIn('/history/poker/', self.client.get('/whats-new/').get_data(as_text=True))
+    public = self.client.get('/alice/').get_data(as_text=True)
+    self.assertNotIn('/history/poker/', public)
+    self.assertIn('href="/history/#clubs"', public)  # her Poker tag still goes to the clubs
+    # In the club: the sneak peek, with the club's members on it.
+    self.login(self.alice)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('poker-page', page)
+    self.assertIn('Έρχεται σύντομα', page)
+    self.assertIn('Poker Elo', page)
+    self.assertEqual(page.count('class="poker-card"'), 5)
+    self.assertEqual(page.count('class="poker-avatar"'), 1)
+    self.assertNotIn('poker-join', page)
+    # And the links to it: the History card, her club tag, What's new.
+    self.assertIn('class="club active" href="/history/poker/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
+    # Admins see it too, and are asked in.
+    self.login(self.admin)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertEqual(page.count('class="poker-avatar"'), 1)
+    self.assertIn('poker-join', page)
+    # A member who is no longer active is not at the table.
+    self.alice.active = False
+    self.alice.put()
+    self.assertEqual(self.client.get('/history/poker/').get_data(as_text=True).count('class="poker-avatar"'), 0)
+    # In English too.
+    self.client.get('/lang/en/')
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('Coming soon', page)
+    self.assertIn('Three kinds of night', page)
+    self.assertIn("Who&#39;s in", page)
+
+  def test_poker_club_seats_and_who_sees(self):
+    import poker_club
+    for username, nickname in (('zed', 'Zed'), ('abe', 'Abe')):
+      self.model.User(name=nickname, nickname=nickname, username=username, email='%s@example.com' % username,
+                      active=True, verified=True, clubs=['poker']).put()
+    members = self.model.User.query(self.model.User.clubs == 'poker').fetch()
+    zed = next(db for db in members if db.username == 'zed')
+    # By name, with the club's owner first.
+    self.assertEqual([db.nickname for db in poker_club.seats(members)], ['Abe', 'Zed'])
+    self.assertEqual([db.nickname for db in poker_club.seats(members, zed)], ['Zed', 'Abe'])
+    # Signed out or not in the club: nothing. A Prospect in the club does see it.
+    self.assertFalse(poker_club.can_see(None))
+    self.assertFalse(poker_club.can_see(self.bob))
+    self.assertTrue(poker_club.can_see(self.admin))
+    zed.prospect = True
+    self.assertTrue(poker_club.can_see(zed))
+    zed.active = False
+    self.assertFalse(poker_club.can_see(zed))
+    # The club's owner is in it without ticking it.
+    self.bob.owns = ['poker']
+    self.assertTrue(poker_club.can_see(self.bob))
 
   def test_agents_club(self):
     page = self.client.get('/history/agents/').get_data(as_text=True)
