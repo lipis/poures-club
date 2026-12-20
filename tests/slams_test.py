@@ -137,18 +137,63 @@ class DrawTest(unittest.TestCase):
     orders = {tuple(slams.make_draw(players(8), random.Random(seed))['lines']) for seed in range(30)}
     self.assertGreater(len(orders), 10)
 
-  def test_the_site_finishes_a_stalled_draw_in_time(self):
+  def test_the_whole_draw_takes_ten_minutes(self):
     draw_at = datetime(2027, 5, 1, 18, 0)
-    start = draw_at + timedelta(seconds=30)
-    # A player holds the button: a minute's patience.
-    self.assertEqual(slams.next_reveal_at(draw_at, start, 1, 7, False), start + timedelta(seconds=slams.STALL))
-    # The site draws alone: a few seconds between names.
-    self.assertEqual(slams.next_reveal_at(draw_at, start, 1, 7, True), start + timedelta(seconds=slams.AUTO_GAP))
-    # Out of time: the last name is out 15 minutes after the draw time.
-    late = draw_at + timedelta(seconds=slams.DRAW_WINDOW - 2)
-    self.assertEqual(slams.next_reveal_at(draw_at, late, 6, 7, False), draw_at + timedelta(seconds=slams.DRAW_WINDOW))
-    self.assertEqual(slams.next_reveal_at(draw_at, late, 5, 7, False),
-                     draw_at + timedelta(seconds=slams.DRAW_WINDOW - slams.FINISH_GAP))
+    end = draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    self.assertEqual(slams.DRAW_WINDOW, 10 * 60)
+    # Eight players: the seeds at once, then six names. Left alone, the site
+    # starts as late as it can: five names eight seconds apart and the last
+    # one ten seconds after them end on the tenth minute.
+    self.assertEqual(slams.show_steps(8), 7)
+    start = slams.start_alone_at(draw_at, 8)
+    self.assertEqual(start, end - timedelta(seconds=5 * slams.AUTO_GAP + slams.FINALE))
+    times = [start]
+    for revealed in range(1, 7):
+      times.append(slams.next_reveal_at(draw_at, times[-1], revealed, 7, True))
+    self.assertEqual([(after - before).total_seconds() for before, after in zip(times, times[1:])],
+                     [8, 8, 8, 8, 8, 10])
+    self.assertEqual(times[-1], end)
+
+  def test_the_show_has_as_many_steps_as_expected(self):
+    for count in range(3, 20):
+      for fmt in (slams.KNOCKOUT, slams.DOUBLE, slams.GROUPS):
+        draw = slams.draw_for(slams.resolve_format(fmt, count), players(count))
+        self.assertEqual(len(draw['steps']), slams.show_steps(count), (count, fmt))
+
+  def test_the_site_waits_for_whoever_holds_the_button(self):
+    draw_at = datetime(2027, 5, 1, 18, 0)
+    end = draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    pressed = draw_at + timedelta(seconds=30)
+    # No hurry for a name: the site steps in only when what is left of the
+    # ten minutes is what the names that are left need.
+    self.assertEqual(slams.next_reveal_at(draw_at, pressed, 1, 7, False),
+                     end - timedelta(seconds=4 * slams.AUTO_GAP + slams.FINALE))
+    self.assertEqual(slams.next_reveal_at(draw_at, pressed, 5, 7, False), end - timedelta(seconds=slams.FINALE))
+    # Once it draws alone, the names come eight seconds apart.
+    self.assertEqual(slams.next_reveal_at(draw_at, pressed, 1, 7, True), pressed + timedelta(seconds=slams.AUTO_GAP))
+
+  def test_the_last_name_comes_by_itself(self):
+    draw_at = datetime(2027, 5, 1, 18, 0)
+    pressed = draw_at + timedelta(seconds=95)
+    self.assertEqual([slams.is_finale(revealed, 7) for revealed in (1, 5, 6, 7)], [False, False, True, False])
+    # Ten seconds after the name before it, whoever drew that one.
+    for auto in (False, True):
+      self.assertEqual(slams.next_reveal_at(draw_at, pressed, 6, 7, auto), pressed + timedelta(seconds=slams.FINALE))
+    # Three players: two seeds and one name, which is the last one already.
+    self.assertEqual(slams.show_steps(3), 2)
+    self.assertTrue(slams.is_finale(1, 2))
+    self.assertEqual(slams.start_alone_at(draw_at, 3),
+                     draw_at + timedelta(seconds=slams.DRAW_WINDOW - slams.FINALE))
+
+  def test_a_very_big_draw_still_fits(self):
+    draw_at = datetime(2027, 5, 1, 18, 0)
+    self.assertEqual(slams.auto_gap(7), slams.AUTO_GAP)
+    # 200 players can't have eight seconds a name: the pace quickens, and
+    # the button still has half of the ten minutes.
+    total = slams.show_steps(200)
+    self.assertLess(slams.auto_gap(total), slams.AUTO_GAP)
+    start = slams.start_alone_at(draw_at, 200)
+    self.assertAlmostEqual((start - draw_at).total_seconds(), slams.DRAW_WINDOW / 2.0, places=3)
 
   def test_who_gets_the_button(self):
     order = slams.honour_order(9, [1, 2, 3, 4], {3: 5, 2: 5, 4: -2})

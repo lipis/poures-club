@@ -409,8 +409,8 @@ def slam_view(ref):
     prizes=slams.prizes(max(len(slam_db.entrants or slam_db.signed), slams.MIN_PLAYERS), slam_db.fee or 0, slam_db.prize),
     reasons=challenges.REASONS,
     min_players=slams.MIN_PLAYERS,
-    start_minutes=slams.START_WINDOW // 60,
     draw_minutes=slams.DRAW_WINDOW // 60,
+    finale_seconds=slams.FINALE,
     race_bonus=slam_race.BONUS,
   )
 
@@ -755,10 +755,12 @@ def room_state(slam_db, user_db, here, now):
   me = user_db.key.id() if user_db else None
   state = dict(
     status=slam_db.status,
-    now=slam_store.stamp(now),
+    now=slam_store.fine_stamp(now),
     draw_at=slam_store.stamp(slam_db.draw_at),
     viewers=len(here),
     manager=slam_store.can_manage(user_db, slam_db),
+    # The room counts down this long before the site steps in.
+    count_from=slams.COUNTDOWN,
   )
   if slam_db.status == 'open':
     if now < slam_db.draw_at:
@@ -771,7 +773,7 @@ def room_state(slam_db, user_db, here, now):
     holder = slams.button_holder(room['order'], here)
     state.update(
       phase='waiting',
-      starts_at=slam_store.stamp(slam_db.draw_at + timedelta(seconds=slams.START_WINDOW)),
+      starts_at=slam_store.fine_stamp(slams.start_alone_at(slam_db.draw_at, room['count'])),
       holder=holder,
       holder_name=room['names'].get(holder),
       holder_avatar=room['avatars'].get(holder),
@@ -794,7 +796,10 @@ def room_state(slam_db, user_db, here, now):
       total=total,
       by=nick(by_db) if by_db else None,
       auto=bool(slam_db.draw_auto),
-      next_at=slam_store.stamp(slams.next_reveal_at(
+      # One name left: nobody draws it, the button is locked and it comes
+      # by itself at next_at.
+      locked=slams.is_finale(slam_db.draw_revealed, total),
+      next_at=slam_store.fine_stamp(slams.next_reveal_at(
         slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, total, slam_db.draw_auto)),
       mine=slam_store.may_press(slam_db, user_db, here),
     )
@@ -847,7 +852,7 @@ def slam_draw(ref):
     # on the same name (two devices, a slow line) draws nothing new.
     seen = flask.request.form.get('revealed', type=int)
     if seen is None or seen == (slam_db.draw_revealed or 0):
-      slam_db = slam_store.advance(slam_db.key, now, press=user_db.key) or slam_db
+      slam_db = slam_store.advance(slam_db.key, now, press=user_db.key, seen=seen) or slam_db
   response = flask.jsonify(room_state(slam_db, user_db, here, now))
   response.headers['Cache-Control'] = 'no-store'
   return response

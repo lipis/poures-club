@@ -193,7 +193,12 @@ window.initSlam = () => {
     const holder = room.querySelector('[data-room-holder]');
     const press = room.querySelector('[data-room-press]');
     const next = room.querySelector('[data-room-next]');
+    const nextIcon = next.querySelector('.bi');
     const auto = room.querySelector('[data-room-auto]');
+    const count = room.querySelector('[data-room-count]');
+    const countN = room.querySelector('[data-room-count-n]');
+    const countText = room.querySelector('[data-room-count-text]');
+    const countHint = room.querySelector('[data-room-count-hint]');
     const csrf = room.querySelector('input[name=csrf_token]');
     const drawAt = Date.parse(room.dataset.drawAt);
     let visitor = '';
@@ -212,8 +217,15 @@ window.initSlam = () => {
     let fails = 0; // answers in a row that didn't come
     let busy = false;
     let reloading = false;
+    let finishing = false;
     let asked = 0;
     const now = () => Date.now() + offset;
+    const clockText = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+    // The clocks run four times a second: a line is written only when it
+    // changes, so that it is read out once.
+    const write = (el, text) => {
+      if (el.textContent !== String(text)) el.textContent = text;
+    };
 
     const viewers = (n) => {
       room.querySelectorAll('[data-room-viewers]').forEach((el) => {
@@ -225,6 +237,16 @@ window.initSlam = () => {
       if (reloading) return;
       reloading = true;
       setTimeout(() => window.location.reload(), delay);
+    };
+
+    // The draw is over. Whoever watched the last name come gets a moment
+    // with it; then the Slam is on, and the page of the tournament follows.
+    const finish = (sawLast) => {
+      if (finishing) return;
+      finishing = true;
+      const pause = sawLast ? 2200 : 0;
+      setTimeout(() => stage.say(t('done')), pause);
+      reload(pause + 3500);
     };
 
     const render = () => {
@@ -254,40 +276,70 @@ window.initSlam = () => {
           holder.querySelector('[data-room-holder-name]').textContent = state.holder_name;
           holder.querySelector('[data-room-holder-avatar]').src = state.holder_avatar || '';
         }
-        waitText.textContent = state.mine ? t('yours') : t('starts_alone');
         return;
       }
       if (phase === 'live' || phase === 'done') {
+        const sawLast = wasLive;
         waitBox.hidden = true;
         liveBox.hidden = false;
         stage.show(state, wasLive);
         wasLive = true;
         room.querySelector('[data-room-progress]').textContent = t('of', {a: state.revealed, b: state.total});
-        room.querySelector('[data-room-by]').textContent = phase === 'done' ? '' : state.by ? t('by', {name: state.by}) : t('by_site');
+        // Who draws: the site while it draws alone, also when it took over
+        // from whoever started the show.
+        room.querySelector('[data-room-by]').textContent =
+          phase === 'done' ? '' : state.by && !state.auto ? t('by', {name: state.by}) : t('by_site');
+        // One name left: it has one place to go to, so the button is locked
+        // and the name comes by itself.
+        const locked = phase === 'live' && !!state.locked;
         next.hidden = !(phase === 'live' && state.mine && state.revealed < state.total);
-        next.disabled = busy;
+        next.disabled = busy || locked;
+        next.classList.toggle('room-press-locked', locked);
+        if (nextIcon) nextIcon.className = locked ? 'bi bi-lock-fill' : 'bi bi-shuffle';
         if (phase === 'done') {
           auto.hidden = true;
-          stage.say(t('done'));
-          reload(3500);
+          count.hidden = true;
+          finish(sawLast);
         }
       }
     };
 
+    // The clocks, four times a second. Whenever the site is about to do
+    // something by itself, the room counts down to it first.
     const second = () => {
       if (!state) return;
+      const from = state.count_from || 30;
       if (state.phase === 'waiting') {
-        const left = Math.max(0, Math.round((Date.parse(state.starts_at) - now()) / 1000));
-        clock.textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
-        if (left <= 0) ask(true);
+        const ms = Date.parse(state.starts_at) - now();
+        const left = Math.max(0, Math.ceil(ms / 1000));
+        write(clock, clockText(left));
+        // The last seconds before the site starts the draw by itself.
+        const soon = left <= from;
+        clock.classList.toggle('room-clock-soon', soon);
+        if (soon) write(waitText, state.mine ? t('yours_soon') : t('starts_soon'));
+        else write(waitText, state.mine ? t('yours') : t('starts_alone'));
+        if (ms <= 0) ask(true);
       } else if (state.phase === 'live') {
-        const left = Math.round((Date.parse(state.next_at) - now()) / 1000);
-        // Whoever holds the button sees the patience running out; everyone
-        // sees it once the site is drawing alone.
-        const show = left >= 0 && (state.auto || left <= 20);
-        auto.hidden = !show;
-        if (show) auto.textContent = t('next_in', {s: left});
-        if (left <= 0) ask(true);
+        const ms = Date.parse(state.next_at) - now();
+        const left = Math.max(0, Math.ceil(ms / 1000));
+        const more = state.revealed < state.total;
+        // The big countdown: the last name on its way, or the site about to
+        // take the draw over from whoever holds the button.
+        const big = more && (!!state.locked || (!state.auto && left <= from));
+        count.hidden = !big;
+        if (big) {
+          write(countN, left);
+          count.classList.toggle('room-count-last', !!state.locked);
+          write(countText, state.locked ? t('slam_soon') : t('takes_over'));
+          countHint.hidden = !!state.locked || !state.mine;
+          write(countHint, t('keep_going'));
+        }
+        // The small line: the site's own pace, or how long whoever holds
+        // the button still has.
+        const small = more && !big;
+        auto.hidden = !small;
+        if (small) write(auto, state.auto ? t('next_in', {s: left}) : t('site_in', {time: clockText(left)}));
+        if (ms <= 0) ask(true);
       }
     };
 

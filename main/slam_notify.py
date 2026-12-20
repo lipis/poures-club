@@ -193,7 +193,7 @@ def build(slam_db, kind, user_db, data):
     order = slam_store.honour_order(slam_db)
     if order and order[0] == me and not slam_db.draw_started:
       return (_(u'{name}: το κουμπί της κλήρωσης είναι δικό σου', name=name),
-              _(u'Μπες και πάτα το. Σε 10 λεπτά ξεκινά μόνη της.'), url)
+              _(u'Μπες και πάτα το. Όλη η κλήρωση κρατάει {n} λεπτά.', n=slams.DRAW_WINDOW // 60), url)
     return _(u'{name}: η κλήρωση ξεκινά', name=name), _(u'Δες τη ζωντανά τώρα.'), url
 
   if kind == 'short':

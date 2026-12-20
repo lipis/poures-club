@@ -196,6 +196,12 @@
             <button type="button" class="btn btn-primary btn-lg room-press" data-room-next hidden>
               <span class="bi bi-shuffle"></span> {{_('Επόμενο όνομα')}}
             </button>
+            ## The countdown before the site steps in, and the one of the
+            ## last name (site/slam.js).
+            <div class="room-count" data-room-count hidden>
+              <b data-room-count-n aria-hidden="true"></b>
+              <p aria-live="polite"><span data-room-count-text></span> <span class="room-count-hint" data-room-count-hint hidden></span></p>
+            </div>
             <p class="room-auto" data-room-auto hidden></p>
           </div>
         </div>
@@ -255,7 +261,7 @@
                   # set start_ask = _('Να ξεκινήσει η κλήρωση τώρα; Οι συμμετοχές κλείνουν και οι παίχτες το μαθαίνουν αμέσως.') ~ (' ' ~ start_note if start_note else '')
                   ## A demo tells nobody anything, so it doesn't ask twice.
                   {{action('slam_start', _('Ξεκίνα την κλήρωση τώρα'), 'lightning-charge-fill', 'default', confirm='' if slam_db.demo else start_ask)}}
-                  <p>{{_('Σαν να ήρθε η ώρα της κλήρωσης: οι συμμετοχές κλείνουν και τα {n} λεπτά για το κουμπί «Κλήρωση» ξεκινούν αμέσως.', n=start_minutes)}} {{start_note}}</p>
+                  <p>{{_('Σαν να ήρθε η ώρα της κλήρωσης: οι συμμετοχές κλείνουν και τα {n} λεπτά της κλήρωσης ξεκινούν αμέσως.', n=draw_minutes)}} {{start_note}}</p>
                 # endif
               </div>
             # endif
@@ -318,8 +324,9 @@
           <ol class="slam-steps">
             <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Οι συμμετοχές κλείνουν την ώρα της κλήρωσης.')}} {{_('Όποιος τρέχει το Slam μπορεί να ξεκινήσει την κλήρωση και νωρίτερα.')}}</p></li>
             <li><span class="slam-step-n">2</span><p>{{_('Το κουμπί «Κλήρωση» το παίρνει όποιος από αυτούς έχει ανοιχτή τη σελίδα: ο τελευταίος πρωταθλητής, αλλιώς το Νο 1 του ταμπλό, αλλιώς όποιος έχει το μεγαλύτερο σερί νικών. Τραβάει τα ονόματα ένα ένα, με τον ρυθμό του.')}}</p></li>
-            <li><span class="slam-step-n">3</span><p>{{_('Αν δεν το πατήσει κανείς σε {start} λεπτά, η κλήρωση ξεκινά μόνη της. Σε {all} λεπτά έχει τελειώσει ό,τι κι αν γίνει.', start=start_minutes, all=draw_minutes)}}</p></li>
-            <li><span class="slam-step-n">4</span><p>{{_('Την έχασες; Η επανάληψη μένει σε αυτή τη σελίδα.')}}</p></li>
+            <li><span class="slam-step-n">3</span><p>{{_('Όλη η κλήρωση κρατάει το πολύ {all} λεπτά. Αν ο χρόνος τελειώνει και δεν πατάει κανείς, το site συνεχίζει μόνο του: ξεκινά την κλήρωση ή τραβάει τα ονόματα που έμειναν, πάντα μετά από αντίστροφη μέτρηση.', all=draw_minutes)}}</p></li>
+            <li><span class="slam-step-n">4</span><p>{{_('Όταν μείνει ένα όνομα, το κουμπί κλειδώνει: αντίστροφη μέτρηση {n} δευτερολέπτων και το Slam ξεκινά.', n=finale_seconds)}}</p></li>
+            <li><span class="slam-step-n">5</span><p>{{_('Την έχασες; Η επανάληψη μένει σε αυτή τη σελίδα.')}}</p></li>
           </ol>
         </section>
       </div>
@@ -583,6 +590,8 @@
     <script type="application/json" id="slam-texts">{{{
       'starts_alone': _('Ξεκινά μόνη της όταν μηδενίσει το ρολόι.'),
       'yours': _('Το κουμπί είναι δικό σου. Πάτα το όποτε θες.'),
+      'starts_soon': _('Δεν πάτησε κανείς: το site ξεκινά την κλήρωση μόνο του.'),
+      'yours_soon': _('Πάτα το τώρα, αλλιώς το site ξεκινά μόνο του.'),
       'short': _('Δεν φτάνουν οι παίχτες για κλήρωση.'),
       'watching_one': _('1 βλέπει τώρα'),
       'watching': _('{n} βλέπουν τώρα'),
@@ -595,7 +604,11 @@
       'by': _('Τραβάει: {name}'),
       'by_site': _('Τραβάει το site'),
       'next_in': _('Το επόμενο όνομα βγαίνει μόνο του σε {s}δ'),
-      'done': _('Η κλήρωση ολοκληρώθηκε!'),
+      'site_in': _('Το site συνεχίζει μόνο του σε {time}'),
+      'takes_over': _('Ο χρόνος τελειώνει: το site συνεχίζει μόνο του.'),
+      'keep_going': _('Ή πάτα εσύ «Επόμενο όνομα».'),
+      'slam_soon': _('Το Slam ξεκινά!'),
+      'done': _('Το Slam ξεκίνησε!'),
       'of': _('{a} από {b}'),
       'start': _('Πάτα «Κλήρωση» για να ξεκινήσει'),
       'draw_part': _('Κλήρωση: {a} από {b}'),

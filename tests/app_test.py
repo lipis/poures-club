@@ -861,6 +861,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/history/#founders"', page)
     self.assertLess(page.index('href="/old/"'), page.index('class="wn-review"'))  # old site comes first
     self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
+    cards = page[page.index('<div class="wn-list">'):]
+    self.assertLess(cards.index('href="/slams/"'), cards.index('href="/race/"'))  # the newest come first:
+    self.assertLess(cards.index('href="/race/"'), cards.index('href="/profile/"'))  # the Slams and their Race
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
     original = whats_new.show_whats_new
@@ -874,6 +877,9 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('A page for every match', page)
+    self.assertIn('Slams, photos, match pages', page)  # the description names them too
+    self.assertIn('Sign up, watch the draw live', page)
+    self.assertIn('Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.', page)
 
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
@@ -2878,14 +2884,27 @@ class AppTest(unittest.TestCase):
     slam_db.put()
     return slam_db
 
+  def seconds_pass(self, slam_db, seconds):
+    """Time goes by on the draw night: every stamp of it moves back."""
+    slam_db = slam_db.key.get(use_cache=False)
+    for name in ('draw_at', 'draw_started', 'draw_step_at'):
+      if getattr(slam_db, name):
+        setattr(slam_db, name, getattr(slam_db, name) - timedelta(seconds=seconds))
+    slam_db.put()
+    return slam_db
+
   def draw_slam(self, slam_db, by=None):
-    """The whole draw at once, pressed by `by` (the admin)."""
+    """The whole draw at once: `by` (the admin) draws every name but the
+    last, which nobody draws. It comes by itself ten seconds later."""
     import slam_store
+    import slams
     slam_db = self.draw_time(slam_db)
     for _ in range(200):
       slam_db = slam_store.advance(slam_db.key, press=(by or self.admin).key)
-      if slam_db.status != 'draw':
+      if slam_db.status != 'draw' or slams.is_finale(slam_db.draw_revealed, len(slam_db.steps)):
         break
+    if slam_db.status == 'draw':
+      slam_db = slam_store.advance(self.seconds_pass(slam_db, slams.FINALE).key)
     self.assertEqual(slam_db.status, 'playing')
     return slam_db
 
@@ -3055,6 +3074,8 @@ class AppTest(unittest.TestCase):
 
   def test_slam_draw_night(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+    import slams
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.make_slam([alice, bob, carol, dave, eve])
     self.run_tasks()
@@ -3082,6 +3103,7 @@ class AppTest(unittest.TestCase):
     # Her first press starts the show: the seeds take their lines.
     state = self.client.post(url + 'draw/').get_json()
     self.assertEqual((state['phase'], state['revealed'], state['total'], state['by']), ('live', 1, 4, 'Alice'))
+    self.assertEqual((state['auto'], state['locked']), (False, False))
     self.assertEqual(state['steps'], [[[0, alice.key.id()], [7, bob.key.id()]]])
     self.assertEqual(state['byes'], [1, 5, 6])
     self.assertEqual(sorted(state['players']), sorted(str(u.key.id()) for u in (alice, bob, carol, dave, eve)))
@@ -3098,13 +3120,31 @@ class AppTest(unittest.TestCase):
     state = self.client.post(url + 'draw/', data={'revealed': 1}).get_json()
     self.assertEqual(state['revealed'], 2)
     state = self.client.post(url + 'draw/', data={'revealed': 1}).get_json()
-    self.assertEqual(state['revealed'], 2)
+    self.assertEqual((state['revealed'], state['locked']), (2, False))
     self.assertEqual(state['steps'][1], drawn['steps'][1])
-    # The admin can step in. The last name ends the draw.
+    # She has the whole ten minutes for it: the site waits until the names
+    # that are left need all the time that is left.
+    slam_db = slam_db.key.get(use_cache=False)
+    end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    self.assertEqual(state['next_at'], slam_store.fine_stamp(end - timedelta(seconds=slams.FINALE)))
+    # The admin can step in. One name is left then, and nobody draws that:
+    # the button is locked for everyone and the name comes by itself.
     self.login(self.admin)
-    self.client.post(url + 'draw/', data={'revealed': 2})
+    state = self.client.post(url + 'draw/', data={'revealed': 2}).get_json()
+    self.assertEqual((state['phase'], state['revealed'], state['locked'], state['mine']), ('live', 3, True, True))
+    locked = slam_db.key.get(use_cache=False)
+    self.assertEqual(state['next_at'], slam_store.fine_stamp(locked.draw_step_at + timedelta(seconds=slams.FINALE)))
     state = self.client.post(url + 'draw/', data={'revealed': 3}).get_json()
+    self.assertEqual((state['status'], state['revealed'], state['locked']), ('draw', 3, True))
+    self.login(alice)
+    state = self.client.post(url + 'draw/', data={'revealed': 3}).get_json()
+    self.assertEqual((state['status'], state['revealed'], state['mine']), ('draw', 3, True))
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_step_at, locked.draw_step_at)
+    # Ten seconds later the Slam is on.
+    self.seconds_pass(slam_db, slams.FINALE)
+    state = self.client.get(url + 'state/').get_json()
     self.assertEqual((state['status'], state['phase'], state['revealed']), ('playing', 'done', 4))
+    self.assertEqual(state['steps'], drawn['steps'])
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.status, slam_db.draw_by, slam_db.entrants),
                      ('playing', alice.key, [u.key.id() for u in (alice, bob, carol, dave, eve)]))
@@ -3129,37 +3169,128 @@ class AppTest(unittest.TestCase):
     players = self.slam_players(6)
     slam_db = self.make_slam(players)
     url = '/slam/%s/' % slam_db.ref
-    # Nine minutes in and nobody pressed: still waiting.
+    # Nine minutes in and nobody pressed: still waiting. The site starts the
+    # show as late as it can: the seeds, three names eight seconds apart and
+    # the last one ten seconds later must fit in the ten minutes.
     slam_db = self.draw_time(slam_db, 9)
-    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
-    # Ten minutes: it starts alone, and the site draws the names.
-    slam_db = self.draw_time(slam_db, 10)
     state = self.client.get(url + 'state/').get_json()
-    self.assertEqual((state['phase'], state['by'], state['auto'], state['revealed']), ('live', None, True, 1))
+    self.assertEqual((state['phase'], state['count_from']), ('waiting', slams.COUNTDOWN))
+    wait = slams.DRAW_WINDOW - 3 * slams.AUTO_GAP - slams.FINALE
+    self.assertEqual(state['starts_at'], slam_store.fine_stamp(slam_db.draw_at + timedelta(seconds=wait)))
+    self.assertEqual(slam_db.key.get(use_cache=False).status, 'open')
+    # Half a minute later it has started alone, and the site draws the names.
+    slam_db = self.seconds_pass(slam_db, 30)
+    alone = slam_db.draw_at + timedelta(seconds=wait)
+    end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['by'], state['auto'], state['revealed'], state['locked']), ('live', None, True, 1, False))
+    self.assertEqual(state['next_at'], slam_store.fine_stamp(alone + timedelta(seconds=slams.AUTO_GAP)))
     slam_db = slam_db.key.get(use_cache=False)
-    later = slam_db.draw_step_at + timedelta(seconds=slams.AUTO_GAP + 1)
-    self.assertEqual(slam_store.advance(slam_db.key, later).draw_revealed, 2)
-    # Fifteen minutes after the draw time it's all done, whatever happened.
-    slam_db = slam_store.advance(slam_db.key, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
-    self.assertEqual((slam_db.status, slam_db.draw_revealed), ('playing', len(slam_db.steps)))
-    self.assertLessEqual(slam_db.draw_done, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
+    self.assertEqual((slam_db.draw_started, slam_db.draw_step_at), (alone, alone))
+    slam_db = slam_store.advance(slam_db.key, alone + timedelta(seconds=slams.AUTO_GAP))
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_step_at), (2, alone + timedelta(seconds=slams.AUTO_GAP)))
+    # The last name waits its ten seconds like on any draw night.
+    slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=1))
+    self.assertEqual((slam_db.status, slam_db.draw_revealed), ('draw', 4))
+    self.assertEqual(slam_db.draw_step_at, end - timedelta(seconds=slams.FINALE))
+    # Ten minutes after the draw time it's all done, whatever happened.
+    slam_db = slam_store.advance(slam_db.key, end)
+    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
 
-  def test_slam_holder_who_stalls_is_helped_along(self):
+  def test_slam_draw_nobody_watched(self):
+    import slams
+    players = self.slam_players(4)
+    slam_db = self.make_slam(players)
+    self.run_tasks()
+    # Nobody opened the page all night. Whoever looks first finds the draw
+    # done, with the times it was due: it ended ten minutes after its time.
+    slam_db = self.draw_time(slam_db, 25)
+    self.login(players[2])
+    state = self.client.get('/slam/%s/state/' % slam_db.ref).get_json()
+    self.assertEqual((state['status'], state['phase'], state['revealed']), ('playing', 'done', 3))
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_db.draw_done, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
+    self.assertEqual(slam_db.draw_started, slam_db.draw_done - timedelta(seconds=slams.AUTO_GAP + slams.FINALE))
+    self.assertEqual((slam_db.draw_by, sorted(slam_db.entrants)), (None, sorted(u.key.id() for u in players)))
+
+  def test_slam_holder_draws_at_their_own_pace(self):
     import slam_store
     import slams
     players = self.slam_players(6)
     slam_db = self.draw_time(self.make_slam(players))
-    slam_db = slam_store.advance(slam_db.key, press=players[0].key)
+    end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    start = slam_db.draw_at + timedelta(seconds=20)
+    slam_db = slam_store.advance(slam_db.key, start, press=players[0].key)
     self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_auto), ('draw', 1, False))
-    soon = slam_db.draw_step_at + timedelta(seconds=slams.STALL - 5)
-    self.assertEqual(slam_store.advance(slam_db.key, soon).draw_revealed, 1)
-    late = slam_db.draw_step_at + timedelta(seconds=slams.STALL + 1)
-    slam_db = slam_store.advance(slam_db.key, late)
-    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (2, True))
-    # Their next tap takes the pace back.
-    slam_db = slam_store.advance(slam_db.key, late + timedelta(seconds=1), press=players[0].key)
+    # Five minutes without a tap: the site waits, the button is theirs.
+    self.assertEqual(slam_store.advance(slam_db.key, start + timedelta(minutes=5)).draw_revealed, 1)
+    # It steps in only when the time that is left is what the names that are
+    # left need: two eight seconds apart and the last one ten seconds later.
+    call = end - timedelta(seconds=2 * slams.AUTO_GAP + slams.FINALE)
+    self.assertFalse(slam_store.due(slam_db, call - timedelta(seconds=1)))
+    self.assertEqual(slam_store.advance(slam_db.key, call - timedelta(seconds=1)).draw_revealed, 1)
+    self.assertTrue(slam_store.due(slam_db, call))
+    slam_db = slam_store.advance(slam_db.key, call)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, True, call))
+    # Their next tap takes the pace back: the site waits again.
+    tap = call + timedelta(seconds=2)
+    slam_db = slam_store.advance(slam_db.key, tap, press=players[0].key)
     self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (3, False))
+    self.assertEqual(slam_store.advance(slam_db.key, tap + timedelta(seconds=slams.AUTO_GAP + 1)).draw_revealed, 3)
+    # The last call for the name before the last comes ten seconds before the end.
+    slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=slams.FINALE))
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (4, True))
+    # One name left: a tap does nothing, it comes by itself and that's the end.
+    slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=5), press=players[0].key)
+    self.assertEqual((slam_db.status, slam_db.draw_revealed), ('draw', 4))
+    slam_db = slam_store.advance(slam_db.key, end)
+    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
+
+  def test_slam_press_that_comes_late_draws_nothing_extra(self):
+    import slam_store
+    import slams
+    players = self.slam_players(6)
+    slam_db = self.draw_time(self.make_slam(players))
+    end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
+    alone = slams.start_alone_at(slam_db.draw_at, 6)
+    # A press that comes after the site was due to start: the site started
+    # the show, at its moment.
+    slam_db = slam_store.advance(slam_db.key, alone + timedelta(seconds=3), press=players[0].key)
+    self.assertEqual((slam_db.draw_started, slam_db.draw_by, slam_db.draw_auto, slam_db.draw_revealed), (alone, None, True, 1))
+    # A tap takes the pace: that name is theirs.
+    tap = alone + timedelta(seconds=4)
+    slam_db = slam_store.advance(slam_db.key, tap, press=players[0].key, seen=1)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, False, tap))
+    # A second tap for the same name (two devices, a slow line) draws nothing.
+    slam_db = slam_store.advance(slam_db.key, tap + timedelta(seconds=1), press=players[0].key, seen=1)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_step_at), (2, tap))
+    # A tap that comes after the site's last call for that name: the site
+    # drew it when it was due, and the tap draws no second one.
+    call = slams.last_call(slam_db.draw_at, 2, 5)
+    slam_db = slam_store.advance(slam_db.key, call + timedelta(seconds=1), press=players[0].key, seen=2)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (3, True, call))
+    # Nobody comes back for a while: it ended on time all the same.
+    slam_db = slam_store.advance(slam_db.key, end + timedelta(minutes=3), press=players[0].key, seen=3)
+    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
+    self.assertLess(slam_db.draw_started, slam_db.draw_done)
+
+  def test_slam_of_three_draws_one_name(self):
+    import slam_store
+    import slams
+    players = self.slam_players(3)
+    slam_db = self.draw_time(self.make_slam(players))
+    url = '/slam/%s/' % slam_db.ref
+    # The two seeds take their places and one name is left: the first press
+    # is the only one, the button locks right after it.
+    self.login(players[0])
+    self.client.get(url + 'state/')
+    state = self.client.post(url + 'draw/').get_json()
+    self.assertEqual((state['phase'], state['revealed'], state['total'], state['locked']), ('live', 1, 2, True))
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(state['next_at'], slam_store.fine_stamp(slam_db.draw_started + timedelta(seconds=slams.FINALE)))
+    self.seconds_pass(slam_db, slams.FINALE)
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
 
   def test_slam_needs_three_players_for_a_draw(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -3191,6 +3322,7 @@ class AppTest(unittest.TestCase):
   def test_slam_draw_starts_now_for_whoever_runs_it(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
+    import slams
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.make_slam([alice, carol])
     self.run_tasks()
@@ -3237,14 +3369,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
     self.assertEqual(len([m for m in called if u'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1)
     self.assertEqual(len([m for m in called if u'η κλήρωση ξεκινά' in m.subject]), 5)
-    # Sign-ups are closed, and the ten minutes for the button run from now.
+    # Sign-ups are closed, and the ten minutes of the draw run from now: with
+    # nobody at the button the site starts it ten seconds before they end.
     self.login(eve)
     self.client.post(url + 'join/')
     self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id(), dave.key.id()])
     state = self.client.get(url + 'state/').get_json()
     self.assertEqual((state['phase'], state['count'], state['mine']), ('waiting', 3, False))
     self.assertEqual(state['draw_at'], slam_store.stamp(slam_db.draw_at))
-    self.assertEqual(state['starts_at'], slam_store.stamp(slam_db.draw_at + timedelta(minutes=10)))
+    self.assertEqual(state['starts_at'], slam_store.fine_stamp(slams.start_alone_at(slam_db.draw_at, 3)))
+    self.assertEqual(slams.start_alone_at(slam_db.draw_at, 3), slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW - slams.FINALE))
     # Pressing it again moves nothing.
     self.login(self.admin)
     self.flashes()
