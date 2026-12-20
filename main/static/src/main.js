@@ -17,6 +17,7 @@ import './script/site/auth.js';
 import './script/site/elo-chart.js';
 import './script/site/install.js';
 import './script/site/photo.js';
+import './script/site/poker.js';
 import './script/site/push.js';
 import './script/site/slam.js';
 import './script/site/user.js';

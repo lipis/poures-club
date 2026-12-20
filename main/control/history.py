@@ -13,6 +13,7 @@ import history as club_history
 import match_cache
 import model
 import poker_club
+import poker_store
 import races
 
 from main import app
@@ -267,8 +268,19 @@ def history_poker():
   until we launch it show the current intro but show the members hidden")."""
   me = viewer()
   owner = club_owners().get('poker')
+  # The nights (step 1 of the build): for the club's members, until launch.
+  nights = None
+  if poker_store.is_member(me):
+    nights = {
+      'upcoming': poker_store.upcoming(),
+      'finished': poker_store.finished()[:5],
+      'demo': poker_store.demo() if me.admin else None,
+      'can_host': poker_store.can_host(me),
+    }
   return flask.render_template(
     'history_poker.html',
+    nights=nights,
+    poker_when=poker_store.when_text,
     html_class='history-page',
     title='Πόκερ',
     share_title=i18n.gettext('Πόκερ: έρχεται σύντομα | {brand}', brand=config.CONFIG_DB.brand_name),

@@ -1,0 +1,346 @@
+"""Poker nights: the rules of a cash night (step 1 of the poker plan).
+
+A night keeps two lists: its players and what happened (the actions). The
+rest (the pot, who is still playing, who is up or down, whether the night
+can close) is worked out here from those two lists. Plain module: no App
+Engine imports.
+
+Strict where it touches the money, easy on the rest (Lipis, 2026-12-20:
+"things that doesn't actually affect the pot or player out order or
+anything be less strict"). So the money rules are checked on every tap, and
+the seats are only a suggestion the table can ignore.
+
+Money is in cents. The pot is real cash: every buy-in and top-up tapped is
+money on the table then, and whatever a player takes when they leave comes
+out of it. A night closes when everyone is out and the pot is 0.
+
+Players: {'id': 'u<user id>' or 'g<n>' (a guest), 'user': user id or
+None, 'name': a guest's name, 'seat': 1.. or None, 'at': ISO time}.
+Actions: {'n': 1.., 'kind': 'in' | 'top' | 'out', 'player': player id,
+'cents': amount, 'by': player id of whoever tapped (or 'u<id>' of a host
+who isn't playing), 'at': ISO time, 'undone': True once taken back}.
+"""
+
+from datetime import datetime
+import random
+import re
+
+KINDS = ['cash']
+BLINDS = ['0.25/0.50', '0.25/0.25']
+MAX_BUY_IN = 30  # euros: the max of a first night, per buy-in or top-up
+MAX_LIMIT = 500  # euros: no max above this (a typo guard)
+UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
+SEATS = 9  # a table
+GUEST_NAME = 30  # longest guest name
+
+BUY_IN, TOP_UP, OUT = 'in', 'top', 'out'
+
+TIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
+
+
+###############################################################################
+# Money
+###############################################################################
+def parse_cents(text):
+  """'25', '25.5', '25,50', '€ 25' -> cents; None if it isn't an amount."""
+  text = re.sub(r'[\s€]', '', str(text or '')).replace(',', '.')
+  match = re.fullmatch(r'(\d{1,6})(?:\.(\d{1,2}))?', text)
+  if not match:
+    return None
+  return int(match.group(1)) * 100 + int((match.group(2) or '0').ljust(2, '0'))
+
+
+def euros(cents, sign=False):
+  """1050 -> '10.50', 1000 -> '10'; sign=True adds + or - (and a real minus)."""
+  cents = int(cents or 0)
+  text = '%d' % (abs(cents) // 100)
+  if abs(cents) % 100:
+    text += '.%02d' % (abs(cents) % 100)
+  if sign and cents:
+    return ('+' if cents > 0 else '\u2212') + text
+  return ('-' + text) if cents < 0 else text
+
+
+def buy_in_choices(max_euros):
+  """The quick amounts: tens up to the max, and the max itself."""
+  max_euros = int(max_euros or 0)
+  choices = list(range(10, max_euros + 1, 10))
+  if max_euros > 0 and max_euros not in choices:
+    choices.append(max_euros)
+  return choices
+
+
+###############################################################################
+# Players
+###############################################################################
+def member_id(user_id):
+  return 'u%d' % user_id
+
+
+def find(players, player_id):
+  for player in players or []:
+    if player['id'] == player_id:
+      return player
+  return None
+
+
+def guest_name(text):
+  """A guest's name as the host typed it: trimmed, one space between words."""
+  return ' '.join(str(text or '').split())[:GUEST_NAME]
+
+
+def add_member(players, user_id, now):
+  """The member sits down (once). Returns the player."""
+  player = find(players, member_id(user_id))
+  if player:
+    return player
+  player = {'id': member_id(user_id), 'user': user_id, 'name': '', 'seat': None, 'at': stamp(now)}
+  player['seat'] = free_seat(players)
+  players.append(player)
+  return player
+
+
+def add_guest(players, name, now):
+  """A guest by name. A name already at the table is that guest. Returns the
+  player, or None without a name."""
+  name = guest_name(name)
+  if not name:
+    return None
+  for player in players:
+    if not player['user'] and player['name'].lower() == name.lower():
+      return player
+  number = 1 + max([int(p['id'][1:]) for p in players if p['id'].startswith('g')] or [0])
+  player = {'id': 'g%d' % number, 'user': None, 'name': name, 'seat': None, 'at': stamp(now)}
+  player['seat'] = free_seat(players)
+  players.append(player)
+  return player
+
+
+def can_leave(players, actions, player_id):
+  """Only someone who never put money in can stand up and leave the list."""
+  return bool(find(players, player_id)) and not any(
+    action['player'] == player_id for action in live(actions)
+  )
+
+
+def remove(players, player_id):
+  return [player for player in players if player['id'] != player_id]
+
+
+###############################################################################
+# Seats: a suggestion, nothing more
+###############################################################################
+def free_seat(players):
+  """The next seat once the seats were dealt; None before that."""
+  taken = [player['seat'] for player in players if player.get('seat')]
+  if not taken:
+    return None
+  seat = 1
+  while seat in taken:
+    seat += 1
+  return seat
+
+
+def deal_seats(players, rng=None):
+  """Everyone gets a random seat, 1 to how many there are."""
+  rng = rng or random.Random()
+  order = list(range(1, len(players) + 1))
+  rng.shuffle(order)
+  for player, seat in zip(players, order, strict=True):
+    player['seat'] = seat
+  return players
+
+
+def table_of(seat):
+  """More than nine: seat 10 is the first seat of table 2."""
+  return (seat - 1) // SEATS + 1 if seat else None
+
+
+###############################################################################
+# The ledger
+###############################################################################
+def stamp(now):
+  return now.strftime(TIME_FORMAT)
+
+
+def parse_time(text):
+  return datetime.strptime(text, TIME_FORMAT)
+
+
+def live(actions):
+  """The actions that count (not taken back)."""
+  return [action for action in actions or [] if not action.get('undone')]
+
+
+def replay(actions):
+  """Plays the actions in order. Returns (pot, {player id: line}, error):
+  error is the first action that breaks a money rule (None when all hold).
+  A line is {'in', 'out', 'buys', 'playing', 'net'}."""
+  pot = 0
+  lines = {}
+  for action in live(actions):
+    line = lines.setdefault(
+      action['player'], {'in': 0, 'out': 0, 'buys': 0, 'playing': False, 'net': 0}
+    )
+    cents = action['cents']
+    if action['kind'] in (BUY_IN, TOP_UP):
+      if cents <= 0:
+        return pot, lines, action
+      pot += cents
+      line['in'] += cents
+      line['buys'] += 1
+      line['playing'] = True
+    elif action['kind'] == OUT:
+      if not line['playing'] or cents < 0 or cents > pot:
+        return pot, lines, action
+      pot -= cents
+      line['out'] += cents
+      line['playing'] = False
+    line['net'] = line['out'] - line['in']
+  return pot, lines, None
+
+
+def ledger(players, actions):
+  """{player id: line} for every player, money or not."""
+  lines = replay(actions)[1]
+  empty = {'in': 0, 'out': 0, 'buys': 0, 'playing': False, 'net': 0}
+  return dict((player['id'], dict(lines.get(player['id']) or empty)) for player in players or [])
+
+
+def pot(actions):
+  return replay(actions)[0]
+
+
+def playing(actions):
+  """Ids of who is still at the table with money in."""
+  return [player_id for player_id, line in replay(actions)[1].items() if line['playing']]
+
+
+def money_kind(actions, player_id):
+  """What adding money is for this player now: a buy-in, or a top-up."""
+  line = replay(actions)[1].get(player_id)
+  return TOP_UP if line and line['playing'] else BUY_IN
+
+
+def next_number(actions):
+  return 1 + max([action['n'] for action in actions or []] or [0])
+
+
+###############################################################################
+# Taps
+###############################################################################
+# What can go wrong with a tap (the page says it in words).
+NO_PLAYER = 'no-player'
+NO_AMOUNT = 'no-amount'
+OVER_MAX = 'over-max'
+NOT_PLAYING = 'not-playing'
+OVER_POT = 'over-pot'
+CLOSED = 'closed'
+
+
+def add_money(players, actions, player_id, cents, max_euros, by, now):
+  """A buy-in, or a top-up for who is playing. Returns (action, error)."""
+  if not find(players, player_id):
+    return None, NO_PLAYER
+  if not cents or cents <= 0:
+    return None, NO_AMOUNT
+  if max_euros and cents > int(max_euros) * 100:
+    return None, OVER_MAX
+  action = {
+    'n': next_number(actions),
+    'kind': money_kind(actions, player_id),
+    'player': player_id,
+    'cents': cents,
+    'by': by,
+    'at': stamp(now),
+  }
+  actions.append(action)
+  return action, None
+
+
+def cash_out(players, actions, player_id, cents, by, now):
+  """A player leaves the table with what they have: out of the pot. Returns
+  (action, error)."""
+  if not find(players, player_id):
+    return None, NO_PLAYER
+  if cents is None or cents < 0:
+    return None, NO_AMOUNT
+  the_pot, lines, _ = replay(actions)
+  if not (lines.get(player_id) or {}).get('playing'):
+    return None, NOT_PLAYING
+  if cents > the_pot:
+    return None, OVER_POT
+  action = {
+    'n': next_number(actions),
+    'kind': OUT,
+    'player': player_id,
+    'cents': cents,
+    'by': by,
+    'at': stamp(now),
+  }
+  actions.append(action)
+  return action, None
+
+
+def suggested_out(actions, player_id):
+  """The last one at the table takes what is left in the pot."""
+  the_pot, lines, _ = replay(actions)
+  still = [pid for pid, line in lines.items() if line['playing']]
+  return the_pot if still == [player_id] else None
+
+
+###############################################################################
+# Taking a tap back
+###############################################################################
+def last_of(actions, by):
+  """The last action that counts, tapped by `by`."""
+  mine = [action for action in live(actions) if action['by'] == by]
+  return mine[-1] if mine else None
+
+
+def can_undo(actions, number, by, now, host=False):
+  """Whoever tapped takes back their own last tap within a minute; the host
+  takes back any tap, any time. Never when it would break the money (a
+  buy-in someone already cashed out against)."""
+  action = next((a for a in live(actions) if a['n'] == number), None)
+  if not action:
+    return False
+  if not host:
+    if action is not last_of(actions, by):
+      return False
+    if (now - parse_time(action['at'])).total_seconds() > UNDO_SECONDS:
+      return False
+  rest = [a for a in actions if a is not action]
+  return replay(rest)[2] is None
+
+
+def undo(actions, number, by, now, host=False):
+  if not can_undo(actions, number, by, now, host):
+    return False
+  for action in actions:
+    if action['n'] == number:
+      action['undone'] = True
+      action['undone_by'] = by
+  return True
+
+
+###############################################################################
+# The end of the night
+###############################################################################
+def can_close(actions):
+  """Everyone is out and the pot is 0: not a cent unaccounted for."""
+  the_pot, lines, error = replay(actions)
+  return (
+    error is None
+    and bool(lines)
+    and the_pot == 0
+    and not any(line['playing'] for line in lines.values())
+  )
+
+
+def results(players, actions):
+  """[(player, line)] of who put money in, best night first."""
+  lines = ledger(players, actions)
+  rows = [(player, lines[player['id']]) for player in players if lines[player['id']]['buys']]
+  rows.sort(key=lambda row: (-row[1]['net'], row[1]['in'], row[0]['at']))
+  return rows

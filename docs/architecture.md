@@ -191,11 +191,38 @@ draw, the groups, drop-outs, settling up. What differs is who gets in.
 
 ## Poker
 
-Poker nights (cash games and tournaments, live from every phone) are
-planned, not built. `/history/poker/` is a coming soon page with a short
-sneak peek, open to everyone and linked from the History card, the Poker
-club tag and What's new. Who is in the club shows only to its members and
-admins (`poker_club.can_see`); everyone else sees the seats face down.
+`/history/poker/` is still a coming soon page with a short sneak peek, open
+to everyone and linked from the History card, the Poker club tag and What's
+new. Who is in the club shows only to its members and admins
+(`poker_club.can_see`); everyone else sees the seats face down. Poker
+members also get a Nights section there, with "New night".
+
+Poker nights are being built in steps. Step 1, cash games, is in:
+
+- `poker.py`: the rules, with no App Engine imports. A night is two JSON
+  lists, players and actions (buy-in, top up, out). The pot, who is still
+  playing, who is up or down and whether the night can close are worked out
+  from them. Money is in cents. A buy-in or top up can't go over the night's
+  max, an out can't take more than the pot, and a night closes only when
+  everyone is out and the pot is 0. A player takes back their own last tap
+  within a minute; the host takes back any tap, unless that would break the
+  money.
+- `model.PokerNight` holds a night. `poker_store.py` finds nights, decides
+  who sees and does what, changes a night in a transaction (each change
+  bumps `step`) and tells the Poker members about a new night by push.
+- `control/poker.py` serves `/poker/new/`, `/poker/<id>/` and its
+  `edit`, `delete`, `qr.svg`, `live/` (the live part of the page, or 204
+  when `?step=` hasn't changed) and `act/` (every tap). `site/poker.js`
+  polls `live/` and posts taps with fetch, so the page never reloads.
+- Who: any Poker member hosts; the host, the club's owner and admins act as
+  host. Nights that are coming or on show only to Poker members and to
+  whoever has the table's link (`?k=<token>`, also as a QR code), kept in
+  the session. Guests have no account: the host or a member at the table
+  adds them by name, or they add themselves from the link. A closed night
+  shows to everyone; its money only to its players, the link holders, admins
+  and Poker members who are not Prospects.
+- A demo night (admins only) lives at `/poker/demo-<token>/`, tells nobody
+  and stays off every list but the admins'.
 
 ## The old site
 
