@@ -767,11 +767,17 @@ class AppTest(unittest.TestCase):
 
   def test_google_openid_claims_join_the_member_with_that_email(self):
     import auth
+
     claims = {'sub': '1077', 'email': 'eve@example.com', 'email_verified': True, 'name': 'Eve'}
     with self.app.test_request_context('/'):
       member = self.model.User(
-        name='Eve', nickname='Eve', username='eve', email='eve@example.com', verified=True,
-        auth_ids=['federated_42'])
+        name='Eve',
+        nickname='Eve',
+        username='eve',
+        email='eve@example.com',
+        verified=True,
+        auth_ids=['federated_42'],
+      )
       member.put()
       user_db = auth.retrieve_user_from_google(claims)
       self.assertEqual(user_db.key, member.key)
@@ -780,7 +786,8 @@ class AppTest(unittest.TestCase):
       self.assertEqual(auth.retrieve_user_from_google(claims).key, member.key)
       # An address Google didn't verify never joins someone else's account.
       other = auth.retrieve_user_from_google(
-        {'sub': '2088', 'email': 'eve@example.com', 'email_verified': False, 'name': 'X'})
+        {'sub': '2088', 'email': 'eve@example.com', 'email_verified': False, 'name': 'X'}
+      )
       self.assertNotEqual(other.key, member.key)
 
   def test_google_photo_is_the_avatar_before_gravatar(self):
