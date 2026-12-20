@@ -59,6 +59,12 @@ def stamp(value):
   return value.replace(microsecond=0).isoformat() + 'Z' if value else None
 
 
+def fine_stamp(value):
+  """The same to the millisecond, for the clocks of the draw room: a
+  countdown that reaches zero finds its name drawn."""
+  return value.isoformat(timespec='milliseconds') + 'Z' if value else None
+
+
 ###############################################################################
 # Reading
 ###############################################################################
@@ -331,32 +337,55 @@ def may_press(slam_db, user_db, here=None):
   return slams.button_holder(honour_order(slam_db), here or set()) == user_db.key.id()
 
 
-def advance(slam_key, now=None, press=None):
+def start_alone_at(slam_db):
+  """When the show starts by itself if nobody presses the Draw button: as
+  late as it can and still draw every name in time, so it depends on how
+  many are in. Sign-ups are closed by the time anyone asks, so that number
+  is kept for a little while."""
+  key = 'slam:count:%s:%s' % (slam_db.key.id(), slam_db.draw_at.isoformat())
+  count = memcache.get(key)
+  if count is None:
+    count = len(entrant_dbs(slam_db))
+    memcache.set(key, count, time=30)
+  return slams.start_alone_at(slam_db.draw_at, count)
+
+
+def advance(slam_key, now=None, press=None, seen=None):
   """Moves the draw night along: starts the show when the button is pressed
-  (press is that user's key) or the ten minutes are up, draws the next name
-  on a press or when the holder stalls, and ends it. Safe to call any time."""
+  (press is that user's key) or when the site can't wait any longer, draws
+  the next name on a press or when time is running out, brings the last
+  name by itself and ends it. Safe to call any time. `seen` is how many
+  steps the presser's page showed: a press draws the name after those."""
   now = now or datetime.utcnow()
   slam_db = slam_key.get(use_cache=False)
   if not slam_db or slam_db.status not in ('open', 'draw') or now < slam_db.draw_at:
     return slam_db
   order = None
+  start = now
   if not slam_db.draw_started:
-    if press is None and now < slam_db.draw_at + timedelta(seconds=slams.START_WINDOW):
+    if press is None and now < start_alone_at(slam_db):
       return slam_db
     order = [user_db.key.id() for user_db in entrant_dbs(slam_db)]
     if len(order) < slams.MIN_PLAYERS:
       return slam_db
-  slam_db, done = ndb.transaction(lambda: _advance(slam_key, now, press, order))
+    alone = slams.start_alone_at(slam_db.draw_at, len(order))
+    if now >= alone:
+      # The site was due to start it, and did at that moment: a beat or a
+      # press that comes late doesn't push the end past the draw's time.
+      press, start = None, alone
+    elif press is None:
+      return slam_db
+  slam_db, done = ndb.transaction(lambda: _advance(slam_key, now, press, order, start, seen))
   forget()
   if done:
     logging.info('slam.drawn slam=%s players=%d', slam_key.id(), len(slam_db.entrants))
     if not slam_db.demo:
       import slam_notify
-      slam_notify.queue(slam_db, 'drawn', slam_db.entrants)
+      slam_notify.queue(slam_db, 'drawn')
   return slam_db
 
 
-def _advance(slam_key, now, press, order):
+def _advance(slam_key, now, press, order, start, seen=None):
   slam_db = slam_key.get()
   if not slam_db or slam_db.status not in ('open', 'draw'):
     return slam_db, False
@@ -369,21 +398,30 @@ def _advance(slam_key, now, press, order):
     draw = slams.draw_for(slams.resolve_format(slam_db.format, len(order)), order)
     draw['entrants'] = order
     slam_db.populate(
-      draw=draw, draw_started=now, draw_by=press, draw_revealed=1, draw_step_at=now,
+      draw=draw, draw_started=start, draw_by=press, draw_revealed=1, draw_step_at=start,
       draw_auto=not pressed, status='draw',
     )
     # The press that starts the show places the seeds; names come next.
     pressed = False
     changed = True
+  elif pressed and seen is not None and seen != slam_db.draw_revealed:
+    # A press is for the name its presser saw as the next one: a second tap
+    # or another device that comes after it draws nothing.
+    pressed = False
   total = len(slam_db.steps)
-  if pressed and slam_db.draw_revealed < total:
-    slam_db.populate(draw_revealed=slam_db.draw_revealed + 1, draw_step_at=now, draw_auto=False)
-    changed = True
+  # What the site was due to do by now comes first, at the time it was due.
   while slam_db.draw_revealed < total:
     due = slams.next_reveal_at(slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, total, slam_db.draw_auto)
     if now < due:
       break
     slam_db.populate(draw_revealed=slam_db.draw_revealed + 1, draw_step_at=due, draw_auto=True)
+    # The site was there first: a press that comes after it is late.
+    pressed = False
+    changed = True
+  # A press draws the next name. Not the last one: nobody draws that, the
+  # button is locked for it.
+  if pressed and slam_db.draw_revealed < total and not slams.is_finale(slam_db.draw_revealed, total):
+    slam_db.populate(draw_revealed=slam_db.draw_revealed + 1, draw_step_at=now, draw_auto=False)
     changed = True
   done = False
   if slam_db.draw_revealed >= total and not slam_db.draw_done:
@@ -402,7 +440,7 @@ def due(slam_db, now=None):
   """True when advance() has something to do right now."""
   now = now or datetime.utcnow()
   if slam_db.status == 'open':
-    return now >= slam_db.draw_at + timedelta(seconds=slams.START_WINDOW)
+    return now >= start_alone_at(slam_db)
   if slam_db.status == 'draw':
     return now >= slams.next_reveal_at(
       slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, len(slam_db.steps), slam_db.draw_auto)
@@ -411,8 +449,10 @@ def due(slam_db, now=None):
 
 def schedule(slam_db, now=None):
   """Queues the clock of the draw night for a real Slam: the reminder an
-  hour before, the draw time, the automatic start and the last call. A demo
-  has no clock: it moves when someone looks at it."""
+  hour before, the draw time and the end of the draw, when the site has
+  drawn whatever nobody did (also with nobody looking: the steps get the
+  time they were due). A demo has no clock: it moves when someone looks at
+  it."""
   if slam_db.demo or slam_db.status != 'open':
     return
   now = now or datetime.utcnow()
@@ -423,7 +463,7 @@ def schedule(slam_db, now=None):
     at = now + FAR_AHEAD
     deferred.defer(replan, slam_db.key, mark, at, _countdown=FAR_AHEAD.total_seconds())
     return
-  for seconds in (-slams.REMINDER, 0, slams.START_WINDOW, slams.DRAW_WINDOW):
+  for seconds in (-slams.REMINDER, 0, slams.DRAW_WINDOW):
     wait = (slam_db.draw_at + timedelta(seconds=seconds) - now).total_seconds()
     deferred.defer(tick, slam_db.key, mark, _countdown=max(0, int(wait) + 1))
 
@@ -478,7 +518,7 @@ def _mark_sent(slam_key, field, now):
 def start_now(slam_key, now=None):
   """Whoever runs the Slam doesn't wait for the draw time: it becomes this
   moment. Sign-ups close and the draw night goes as it would have then: the
-  players are called, the button has its minutes, then it starts alone.
+  players are called and the draw has its minutes.
   None when there's nothing to bring forward: the draw time has come
   already, or too few are in for a draw."""
   now = (now or datetime.utcnow()).replace(microsecond=0)

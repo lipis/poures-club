@@ -741,6 +741,107 @@ a.slam-kicker:focus {
   background: @oc-gray-1;
   color: @ui-muted;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+// The last seconds before the site starts the draw by itself.
+.room-clock-soon {
+  color: @oc-orange-7;
+  animation: room-tick 1s ease-in-out infinite;
+}
+
+@keyframes room-tick {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+// The countdown before the site steps in: a big number and what happens at
+// zero. It floats over the stage with the button, so it isn't see-through.
+.room-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid @oc-orange-3;
+  border-radius: 14px;
+  background: @oc-orange-0;
+  box-shadow: 0 10px 24px -14px fade(@oc-gray-9, 45%);
+  text-align: left;
+  b {
+    flex: none;
+    min-width: 58px;
+    padding: 6px 8px;
+    border-radius: 11px;
+    background: @oc-orange-7;
+    color: @oc-white;
+    font-size: 30px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-align: center;
+    animation: room-tick 1s ease-in-out infinite;
+  }
+  p {
+    margin: 0;
+    color: @oc-gray-9;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+}
+
+.room-count-hint {
+  color: @oc-gray-7;
+  font-weight: 400;
+}
+
+// The last name: the Slam's own colour, it's good news.
+.room-count-last {
+  border-color: fade(@slam-color, 40%);
+  background: @oc-blue-0;
+  b {
+    background: @slam-color;
+  }
+}
+
+@media (max-width: 359px) {
+  .room-count {
+    gap: 10px;
+    padding: 6px 10px 6px 6px;
+    b {
+      min-width: 48px;
+      font-size: 24px;
+    }
+    p {
+      font-size: 13px;
+    }
+  }
+}
+
+// One name left: the button is there and locked. It floats over the stage,
+// so it stays solid: a disabled button is see-through otherwise.
+.room-press-locked[disabled] {
+  &,
+  &:hover,
+  &:focus,
+  &:active {
+    border-color: @oc-gray-6;
+    background: @oc-gray-6;
+    box-shadow: none;
+    color: @oc-white;
+    cursor: not-allowed;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-clock-soon,
+  .room-count b {
+    animation: none;
+  }
 }
 
 // The stage: the latest name on top, the pot, then the lines of the first round.

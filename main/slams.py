@@ -24,13 +24,14 @@ RUNNER_UP_SHARE = 30  # percent of the pot, rounded to the nearest 10 euros
 MIN_PLAYERS = 3
 DEFAULT_PLACES = 2  # the top of the ranking is entered by default
 
-# The draw night, in seconds from the draw time.
+# The draw night, in seconds. The whole draw has DRAW_WINDOW from the draw
+# time. Whoever holds the button has all of it: the site steps in only when
+# what is left is just enough to draw the names that are left on its own.
 REMINDER = 60 * 60  # the reminder goes out this long before
-START_WINDOW = 10 * 60  # this long to press the Draw button, then it starts alone
-DRAW_WINDOW = 15 * 60  # everything is drawn by then
-STALL = 60  # no tap for this long and the site draws the next name itself
+DRAW_WINDOW = 10 * 60  # everything is drawn by then, whatever happens
 AUTO_GAP = 8  # between names when the site draws on its own
-FINISH_GAP = 3  # between the last names when time is running out
+FINALE = 10  # the last name has one place to go to: it comes by itself after this long
+COUNTDOWN = 30  # the room counts down this long before the site steps in
 
 WIN_SETS = 2  # a Slam match is best of three at least
 
@@ -242,14 +243,50 @@ def bye_lines(draw):
   return [line for line, player in enumerate(draw['lines']) if player is None]
 
 
+def show_steps(count):
+  """How many steps the show of `count` players has: the seeds at once,
+  then a name at a time (make_draw, make_group_draw)."""
+  return 1 + max(count - seed_count(count), 0)
+
+
+def auto_gap(total):
+  """Seconds between names when the site draws alone: AUTO_GAP, or less in
+  a draw so big that it wouldn't fit in half the DRAW_WINDOW."""
+  return min(float(AUTO_GAP), (DRAW_WINDOW / 2.0 - FINALE) / max(total - 2, 1))
+
+
+def is_finale(revealed, total):
+  """True when one name is left. It has one place to go to, so nobody draws
+  it: the button locks and the name comes by itself after FINALE seconds."""
+  return total > 1 and revealed == total - 1
+
+
+def last_call(draw_at, revealed, total):
+  """The latest the next step can come and leave time for the rest: every
+  name after it needs its auto_gap and the last one its FINALE, and all of
+  it ends DRAW_WINDOW after the draw time."""
+  after = total - revealed - 1  # steps that follow the next one
+  rest = (after - 1) * auto_gap(total) + FINALE if after > 0 else 0
+  return draw_at + timedelta(seconds=DRAW_WINDOW - rest)
+
+
 def next_reveal_at(draw_at, step_at, revealed, total, auto):
-  """When the site draws the next step by itself: after a pause since the
-  last one (short when the site is already drawing alone, long when a
-  player holds the button), and in any case in time to be done DRAW_WINDOW
-  after the draw time."""
-  pause = AUTO_GAP if auto else STALL
-  last_call = draw_at + timedelta(seconds=DRAW_WINDOW - (total - 1 - revealed) * FINISH_GAP)
-  return min(step_at + timedelta(seconds=pause), last_call)
+  """When the site draws the next step by itself. The last name comes
+  FINALE seconds after the one before it. While the site is drawing alone
+  the names come auto_gap apart. While a player holds the button the site
+  waits for as long as it can: until the last call."""
+  call = last_call(draw_at, revealed, total)
+  if is_finale(revealed, total):
+    return min(step_at + timedelta(seconds=FINALE), call)
+  if auto:
+    return min(step_at + timedelta(seconds=auto_gap(total)), call)
+  return call
+
+
+def start_alone_at(draw_at, count):
+  """When the site starts the show of `count` players by itself, if nobody
+  pressed the Draw button: as late as it can and still be done in time."""
+  return last_call(draw_at, 0, show_steps(count))
 
 
 def honour_order(last_champion, seed_order, streaks):

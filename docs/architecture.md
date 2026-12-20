@@ -111,6 +111,13 @@ older thing.
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred
   tasks (`slam_store.tick`) move the draw along when nobody presses.
+- The whole draw has ten minutes from its time (`slams.DRAW_WINDOW`).
+  Whoever holds the button has all of them: the site steps in only at the
+  last call (`slams.last_call`), when what is left is just enough to draw
+  the names that are left by itself, and the room counts down to that
+  moment. Nobody draws the last name: the button locks and it comes by
+  itself (`slams.is_finale`, `slams.FINALE`). Every step the site takes is
+  stamped with the time it was due, so a late beat never moves the end.
 - Whoever runs the Slam can start the draw before its time
   (`slam_store.start_now`): the draw time becomes that moment, so the rest
   goes as on any draw night. The sign-up page asks for news now and then
