@@ -90,16 +90,17 @@
     }
   }
   resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, {signal: window.page.signal()});
   if (still) {
     for (var n = 0; n < 40; n++) frame();
     return;
   }
-  timer = setInterval(frame, 60);
+  // window.page: stops when htmx swaps in the next page.
+  timer = window.page.every(frame, 60);
   document.addEventListener('visibilitychange', function () {
     clearInterval(timer);
-    if (!document.hidden) timer = setInterval(frame, 60);
-  });
+    if (!document.hidden) timer = window.page.every(frame, 60);
+  }, {signal: window.page.signal()});
 })();
 </script>
 # endblock

@@ -38,7 +38,7 @@
       # if need_photo
         # include 'bit/photo_form.html'
       # endif
-      <form method="POST" action="{{url_for('photo_later')}}" data-photo-later>
+      <form method="POST" action="{{url_for('photo_later')}}" data-photo-later hx-boost="false">
         {{photo_form().csrf_token}}
         <button type="submit" class="btn btn-link btn-sm photo-nudge-later">{{_('Αργότερα')}}</button>
       </form>

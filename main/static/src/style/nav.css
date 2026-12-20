@@ -1,0 +1,49 @@
+/* Page changes (htmx, script/common/nav.ts): a short crossfade between pages,
+   also for the few full loads left (cross-document View Transitions). */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+
+/* A slow page: a thin line at the top after a moment, so a tap never looks
+   lost. Fast pages never show it. */
+body.htmx-request::before {
+  content: '';
+  position: fixed;
+  z-index: 2000;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--oc-teal-6);
+  transform-origin: left;
+  animation: nav-loading 8s cubic-bezier(0.1, 0.7, 0.3, 1) 300ms both;
+  pointer-events: none;
+}
+
+@keyframes nav-loading {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+  body.htmx-request::before {
+    animation: none;
+    transform: scaleX(0.9);
+    opacity: 0;
+  }
+}

@@ -1,7 +1,7 @@
 # set photo_db_form = photo_form()
 # set photo_user_arg = {} if user_db.key.id() == current_user.id else {'user_id': user_db.key.id()}
 <div class="photo-actions">
-  <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}">
+  <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}" hx-boost="false">
     {{photo_db_form.csrf_token}}
     <input type="hidden" name="next" value="{{request.path}}">
     {# Phones only: opens the camera straight away (front camera first). #}

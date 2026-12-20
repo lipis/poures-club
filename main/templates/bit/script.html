@@ -1,3 +1,4 @@
-## Built by Vite (main/static/src/main.ts). A classic script: the inline
-## <script>s in the pages run right after it and use its globals.
+## Built by Vite (main/static/src/main.ts). A classic script in <head>, so it
+## runs once: htmx then swaps only the <body> between pages, and the inline
+## <script>s in a page run with its globals already set.
 <script src="{{asset('main.ts')}}"></script>

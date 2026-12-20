@@ -36,7 +36,7 @@
         </div>
         <div class="auth-actions">
           <a class="btn btn-lg btn-primary btn-block" href="{{url_for('welcome')}}">{{_('Στην αρχική')}}</a>
-          <a class="btn btn-lg btn-default btn-block" href="{{url_for('signout')}}">{{_('Έξοδος')}}</a>
+          <a class="btn btn-lg btn-default btn-block" href="{{url_for('signout')}}" hx-boost="false">{{_('Έξοδος')}}</a>
         </div>
       </div>
     # endif

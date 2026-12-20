@@ -1,8 +1,11 @@
-// Page start-up: every page runs initApp() once it's parsed.
+// Start-up. initApp() runs once per visit; initPage() runs for the first
+// page and again for every page htmx swaps in.
 import {initBootstrap} from '../common/bootstrap';
-import {initCommon} from '../common/util';
+import {initNav} from '../common/nav';
+import {pageSignal} from '../common/page';
+import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
-import {initInstall} from './install';
+import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initPoker} from './poker';
 import {initPush} from './push';
@@ -22,10 +25,12 @@ const initHomeFab = (): void => {
   const update = () =>
     fab.classList.toggle('home-fab-away', mainVisible || scrollingDown);
   if (main && 'IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries) => {
       mainVisible = entries[0].isIntersecting;
       update();
-    }).observe(main);
+    });
+    observer.observe(main);
+    pageSignal().addEventListener('abort', () => observer.disconnect());
   }
   window.addEventListener(
     'scroll',
@@ -36,22 +41,14 @@ const initHomeFab = (): void => {
       lastY = y;
       update();
     },
-    {passive: true},
+    {passive: true, signal: pageSignal()},
   );
 };
 
-export const initApp = (): void => {
-  const html = document.documentElement.classList;
-  initBootstrap();
-  initCommon();
-  initInstall();
-  if (html.contains('auth')) initAuth();
-  if (html.contains('user-list')) initUserList();
-  if (html.contains('user-merge')) initUserMerge();
-
-  // Head-to-head picker: changing either player opens that matchup.
-  for (const form of document.querySelectorAll<HTMLElement>(
-    '[data-h2h-pick]',
+// Head-to-head picker: changing either player opens that matchup.
+const initH2hPick = (): void => {
+  for (const form of document.querySelectorAll<HTMLFormElement>(
+    'form[data-h2h-pick]',
   )) {
     form.addEventListener('change', (event) => {
       if (!(event.target instanceof HTMLSelectElement)) return;
@@ -59,12 +56,20 @@ export const initApp = (): void => {
         form.querySelector<HTMLSelectElement>(`[name=${name}]`)?.value || '';
       const p1 = value('p1');
       const p2 = value('p2');
-      if (p1 && p2 && p1 !== p2) {
-        window.location.href = `/${encodeURIComponent(p1)}/${encodeURIComponent(p2)}/`;
-      }
+      // The form goes to /h2h/, which redirects to the matchup.
+      if (p1 && p2 && p1 !== p2) form.requestSubmit();
     });
   }
+};
 
+export const initPage = (): void => {
+  const html = document.documentElement.classList;
+  initCommonPage();
+  installPage();
+  if (html.contains('auth')) initAuth();
+  if (html.contains('user-list')) initUserList();
+  if (html.contains('user-merge')) initUserMerge();
+  initH2hPick();
   initHomeFab();
   initImageUpload();
   initPhotoNudge();
@@ -72,4 +77,13 @@ export const initApp = (): void => {
   initPoker();
   initSlam();
   initSlamForm();
+};
+
+export const initApp = (): void => {
+  // First: it notes the page's own <html> classes before scripts add theirs.
+  initNav(initPage);
+  initBootstrap();
+  initCommon();
+  initInstall();
+  initPage();
 };

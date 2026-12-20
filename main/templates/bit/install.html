@@ -1,7 +1,7 @@
 ## Install the site as an app: one tap where the browser supports it
 ## (Android, desktop Chrome/Edge), Share > Add to Home Screen steps on iPhone/iPad,
 ## "open in your browser" inside in-app browsers (Instagram, Facebook, Gmail...).
-## The full guide lives at /app/ (app.html). Logic: script/site/install.js.
+## The full guide lives at /app/ (app.html). Logic: script/site/install.ts.
 # set share_glyph
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>
 # endset
@@ -9,7 +9,7 @@
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
 # endset
 # if install_state().show or html_class == 'app-page'
-<div class="install-sheet" id="install-sheet" role="dialog" aria-labelledby="install-title" hidden
+<div class="install-sheet" id="install-sheet" hx-preserve role="dialog" aria-labelledby="install-title" hidden
   data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}"
   data-hint-safari="{{_('στη γραμμή του Safari, κάτω ή πάνω')}}"
   data-hint-chrome="{{_('πάνω δεξιά, δίπλα στη διεύθυνση')}}"
@@ -57,7 +57,7 @@
 </div>
 # endif
 
-<div class="app-toast" id="app-toast" role="status" hidden>
+<div class="app-toast" id="app-toast" hx-preserve role="status" hidden>
   <span data-toast-text></span>
 </div>
 <span hidden id="app-strings"

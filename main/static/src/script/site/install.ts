@@ -19,6 +19,14 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
 }
 
+import {on} from '../common/dom';
+
+// Shows the right install buttons on a page that htmx just swapped in.
+let refreshInstall = (): void => {};
+export const installPage = (): void => refreshInstall();
+
+// Runs once per visit: the sheet and the toast are kept across page swaps
+// (hx-preserve), and the buttons in the pages are handled by delegation.
 export const initInstall = (): void => {
   const nav = window.navigator;
   const ua = nav.userAgent;
@@ -196,8 +204,8 @@ export const initInstall = (): void => {
     window.requestAnimationFrame(() => sheet.classList.add('open'));
   };
 
-  const card = document.querySelector<HTMLElement>('[data-install-card]');
   const hideCard = () => {
+    const card = document.querySelector<HTMLElement>('[data-install-card]');
     if (!card) return;
     card.classList.add('is-leaving');
     window.setTimeout(() => {
@@ -258,25 +266,21 @@ export const initInstall = (): void => {
     }
   }
 
-  document.querySelectorAll('[data-install-go]').forEach((button) => {
-    button.addEventListener('click', install);
-  });
-  document.querySelectorAll('[data-install-later]').forEach((button) => {
-    button.addEventListener('click', () => {
-      hideCard();
-      autoOpen = false;
-      saveState('hidden');
-    });
+  on('click', '[data-install-go]', install);
+  on('click', '[data-install-later]', () => {
+    hideCard();
+    autoOpen = false;
+    saveState('hidden');
   });
   // The homepage card already asks: don't pop the sheet up on top of it.
-  if (card && !standalone) autoOpen = false;
-  document.querySelectorAll('[data-install-open]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      if (!sheet) return;
-      event.preventDefault();
-      if (deferredPrompt) install();
-      else show();
-    });
+  if (document.querySelector('[data-install-card]') && !standalone) {
+    autoOpen = false;
+  }
+  on('click', '[data-install-open]', (event) => {
+    if (!sheet) return;
+    event.preventDefault();
+    if (deferredPrompt) install();
+    else show();
   });
 
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -304,6 +308,7 @@ export const initInstall = (): void => {
     showToast(strings.installed);
   });
 
+  refreshInstall = refreshPage;
   refreshPage();
   if (
     !standalone &&

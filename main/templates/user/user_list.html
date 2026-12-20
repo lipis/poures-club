@@ -200,13 +200,13 @@
   if (!add) return;
   document.addEventListener('click', function (e) {
     if (add.open && !add.contains(e.target)) add.open = false;
-  });
+  }, {signal: window.page.signal()});
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && add.open) {
       add.open = false;
       add.querySelector('summary').focus();
     }
-  });
+  }, {signal: window.page.signal()});
 })();
 (function () {
   // Quick search over the members on this page.
@@ -251,7 +251,7 @@
       input.focus();
       input.select();
     }
-  });
+  }, {signal: window.page.signal()});
 })();
 </script>
 # endblock

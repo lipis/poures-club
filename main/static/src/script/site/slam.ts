@@ -6,6 +6,8 @@
 // each name as it's drawn. Names that aren't drawn yet never reach the
 // browser. The stage (the pot of names and the lines of the first round, or
 // of the groups) is the same for the live draw and for the replay.
+import {every, later, pageSignal} from '../common/page';
+
 // What the server sends: /slam/<ref>/state/, the replay and its story.
 interface Person {
   nick: string;
@@ -67,6 +69,8 @@ const need = <T extends Element = HTMLElement>(
 export const initSlam = (): void => {
   const root = document.querySelector<HTMLElement>('[data-slam]');
   if (!root) return;
+  // Answers that come back after the page was left start nothing new.
+  const gone = pageSignal();
 
   const textsEl = document.getElementById('slam-texts');
   const texts: Record<string, string> = textsEl
@@ -259,7 +263,7 @@ export const initSlam = (): void => {
       return true;
     };
     if (tick()) {
-      const timer = setInterval(() => {
+      const timer = every(() => {
         if (!tick()) clearInterval(timer);
       }, 1000);
     }
@@ -324,7 +328,7 @@ export const initSlam = (): void => {
     const reload = (delay: number): void => {
       if (reloading) return;
       reloading = true;
-      setTimeout(() => window.location.reload(), delay);
+      later(() => window.location.reload(), delay);
     };
 
     // The draw is over. Whoever watched the last name come gets a moment
@@ -333,7 +337,7 @@ export const initSlam = (): void => {
       if (finishing) return;
       finishing = true;
       const pause = sawLast ? 2200 : 0;
-      setTimeout(() => stage.say(t('done')), pause);
+      later(() => stage.say(t('done')), pause);
       reload(pause + 3500);
     };
 
@@ -489,11 +493,12 @@ export const initSlam = (): void => {
     const patience = () => Math.min(1 + fails, 8);
 
     const loop = () => {
+      if (gone.aborted) return;
       clearTimeout(timer);
       const delay = fails > 30 ? 0 : wait() * patience();
       // Nobody is looking and nothing is due: it asks again when they're back.
       if (delay)
-        timer = window.setTimeout(
+        timer = later(
           () => (document.hidden && far() ? loop() : ask(false)),
           delay,
         );
@@ -560,14 +565,18 @@ export const initSlam = (): void => {
 
     // The countdown calls this at zero: the draw time has come, ask now.
     startRoom = () => ask(true);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
-      freshAt = Date.now();
-      ask(true);
-    });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) return;
+        freshAt = Date.now();
+        ask(true);
+      },
+      {signal: pageSignal()},
+    );
     // Asking starts with the page, also long before the draw: it may come
     // early.
-    setInterval(second, 250);
+    every(second, 250);
     ask(false);
   }
 
@@ -728,7 +737,7 @@ export const initSlam = (): void => {
         stop();
         // Still being played: say that this is where it stands.
         if (root.dataset.status !== 'finished') {
-          setTimeout(() => {
+          later(() => {
             if (mine === run) stage.say(t('so_far'));
           }, 2600);
         }
@@ -739,7 +748,7 @@ export const initSlam = (): void => {
 
     const beginStory = (mine: number): void => {
       story().then((list) => {
-        if (mine !== run) return;
+        if (mine !== run || gone.aborted) return;
         if (!list?.length) {
           progress.textContent = t('story_failed');
           area.hidden = false;
@@ -750,8 +759,7 @@ export const initSlam = (): void => {
         area.hidden = false;
         at = 0;
         storyFrame(mine);
-        if (list.length > 1)
-          timer = window.setInterval(() => storyFrame(mine), 2200);
+        if (list.length > 1) timer = every(() => storyFrame(mine), 2200);
       });
     };
 
@@ -775,8 +783,7 @@ export const initSlam = (): void => {
       if (at >= replay.steps.length) {
         stop();
         // A look at the finished draw, then on to the matches.
-        if (replay.story)
-          setTimeout(() => mine === run && beginStory(mine), 1800);
+        if (replay.story) later(() => mine === run && beginStory(mine), 1800);
         return;
       }
       at += 1;
@@ -792,7 +799,7 @@ export const initSlam = (): void => {
       skip.hidden = !replay.story;
       at = 0;
       drawFrame(mine);
-      timer = window.setInterval(() => drawFrame(mine), 1400);
+      timer = every(() => drawFrame(mine), 1400);
       story(); // asked for early, to be here when the draw is through
     };
 
