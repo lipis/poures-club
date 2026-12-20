@@ -4,6 +4,7 @@ from google.appengine.api import wrap_wsgi_app
 import flask
 import markupsafe
 
+import assets
 import clubs
 import config
 import former
@@ -98,6 +99,7 @@ def recency_meter(seen):
   ) % (bars, title, title, markupsafe.Markup('<i></i>' * recency.BARS))
 
 
+app.jinja_env.globals['asset'] = assets.asset
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = former.member
 app.jinja_env.globals['player_href'] = player_href

@@ -1,7 +1,3 @@
-# if config.DEVELOPMENT
-  <script src="/p/dev/script/ext.js?{{config.CURRENT_VERSION_ID}}"></script>
-  <script src="/p/dev/script/script.js?{{config.CURRENT_VERSION_ID}}"></script>
-# else
-  <script src="/p/min/script/ext.js?{{config.CURRENT_VERSION_ID}}"></script>
-  <script src="/p/min/script/script.js?{{config.CURRENT_VERSION_ID}}"></script>
-# endif
+## Built by Vite (main/static/src/main.js). A classic script: the inline
+## <script>s in the pages run right after it and use its globals.
+<script src="{{asset('main.js')}}"></script>

@@ -9,9 +9,16 @@ window.initPush = () => {
   const box = document.getElementById('push');
   if (!box) return;
   const nav = window.navigator;
-  const isIOS = /iphone|ipad|ipod/i.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true;
-  const supported = 'serviceWorker' in nav && 'PushManager' in window && 'Notification' in window;
+  const isIOS =
+    /iphone|ipad|ipod/i.test(nav.userAgent) ||
+    (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  const standalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    nav.standalone === true;
+  const supported =
+    'serviceWorker' in nav &&
+    'PushManager' in window &&
+    'Notification' in window;
   const button = box.querySelector('[data-push-toggle]');
   const set = (state) => {
     box.dataset.state = state;
@@ -34,24 +41,36 @@ window.initPush = () => {
   }
 
   const key = Uint8Array.from(
-    window.atob(box.dataset.key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - box.dataset.key.length % 4) % 4)),
-    (c) => c.charCodeAt(0)
+    window.atob(
+      box.dataset.key.replace(/-/g, '+').replace(/_/g, '/') +
+        '='.repeat((4 - (box.dataset.key.length % 4)) % 4),
+    ),
+    (c) => c.charCodeAt(0),
   );
-  const save = (body) => window.fetch('/app/push/', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  }).then((response) => {
-    if (!response.ok) throw new Error(response.status);
-  });
-  const registration = () => nav.serviceWorker.register('/sw.js', {scope: '/'}).then(() => nav.serviceWorker.ready);
+  const save = (body) =>
+    window
+      .fetch('/app/push/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      })
+      .then((response) => {
+        if (!response.ok) throw new Error(response.status);
+      });
+  const registration = () =>
+    nav.serviceWorker
+      .register('/sw.js', {scope: '/'})
+      .then(() => nav.serviceWorker.ready);
 
   registration()
     .then((reg) => reg.pushManager.getSubscription())
     .then((sub) => {
       // Keep the server in step: a device that's on here is saved there too.
-      if (sub) save({on: true, subscription: sub.toJSON(), quiet: true}).catch(() => {});
+      if (sub)
+        save({on: true, subscription: sub.toJSON(), quiet: true}).catch(
+          () => {},
+        );
       set(sub ? 'on' : 'off');
     })
     .catch(() => set('off'));
@@ -66,17 +85,26 @@ window.initPush = () => {
           if (permission !== 'granted') throw new Error(permission);
           return registration();
         })
-        .then((reg) => reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key}))
+        .then((reg) =>
+          reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: key,
+          }),
+        )
         .then((sub) => save({on: true, subscription: sub.toJSON()}))
         .then(() => set('on'))
-        .catch(() => set(window.Notification.permission === 'denied' ? 'denied' : 'off'));
+        .catch(() =>
+          set(window.Notification.permission === 'denied' ? 'denied' : 'off'),
+        );
     } else {
       registration()
         .then((reg) => reg.pushManager.getSubscription())
         .then((sub) => {
           if (!sub) return null;
           const endpoint = sub.endpoint;
-          return sub.unsubscribe().then(() => save({on: false, endpoint: endpoint}));
+          return sub
+            .unsubscribe()
+            .then(() => save({on: false, endpoint: endpoint}));
         })
         .then(() => set('off'))
         .catch(() => set('on'));

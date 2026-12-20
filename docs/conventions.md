@@ -15,6 +15,10 @@ Most players use the site on a phone. Check every page at phone width
 - `bootstrap-oc.less` maps Bootstrap and Cosmo variables to Open Color, and
   the `open-color-snap.js` Less plugin snaps `darken()`, `lighten()`, `mix()`
   and `spin()` results back onto the palette.
+- Bootstrap 3 + Cosmo themselves are frozen CSS
+  (`style/vendor/bootstrap3-cosmo.css`), compiled once with those
+  variables. Changing a variable no longer restyles Bootstrap's own rules:
+  edit the frozen file, or override the rule in our Less.
 - For tints use `fade(@oc-*, N%)`, not `mix()`.
 - The palette is teal and blue.
 

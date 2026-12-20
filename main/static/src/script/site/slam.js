@@ -13,7 +13,9 @@ window.initSlam = () => {
   const textsEl = document.getElementById('slam-texts');
   const texts = textsEl ? JSON.parse(textsEl.textContent) : {};
   const t = (key, vars) =>
-    (texts[key] || '').replace(/\{(\w+)\}/g, (all, name) => (vars && name in vars ? vars[name] : all));
+    (texts[key] || '').replace(/\{(\w+)\}/g, (all, name) =>
+      vars && name in vars ? vars[name] : all,
+    );
   const esc = (text) => {
     const div = document.createElement('div');
     div.textContent = text == null ? '' : String(text);
@@ -30,12 +32,15 @@ window.initSlam = () => {
     let shown = 0;
     let data = null;
 
-    const person = (id) => (data.players && data.players[id]) || {nick: '?', avatar: '', seed: 0};
+    const person = (id) =>
+      (data.players && data.players[id]) || {nick: '?', avatar: '', seed: 0};
     const face = (id) => {
       const p = person(id);
       return (
         `<img src="${esc(p.avatar)}" alt=""><span class="stage-name">${esc(p.nick)}</span>` +
-        (p.seed ? `<span class="slam-seed" title="${esc(t('seed', {n: p.seed}))}">${p.seed}</span>` : '')
+        (p.seed
+          ? `<span class="slam-seed" title="${esc(t('seed', {n: p.seed}))}">${p.seed}</span>`
+          : '')
       );
     };
     const lineEl = (line) => lines.querySelector(`[data-line="${line}"]`);
@@ -46,7 +51,12 @@ window.initSlam = () => {
       const ids = Object.keys(data.players || {}).sort((a, b) =>
         person(a).nick.localeCompare(person(b).nick),
       );
-      pot.innerHTML = ids.map((id) => `<span class="pot-chip" data-id="${esc(id)}">${face(id)}</span>`).join('');
+      pot.innerHTML = ids
+        .map(
+          (id) =>
+            `<span class="pot-chip" data-id="${esc(id)}">${face(id)}</span>`,
+        )
+        .join('');
       const row = (line, number) => {
         const bye = (data.byes || []).indexOf(line) >= 0;
         return (
@@ -61,7 +71,8 @@ window.initSlam = () => {
         let line = 0;
         groups().forEach((size, group) => {
           html += `<li class="stage-match stage-group" data-group="${group}"><div class="stage-group-name">${esc(groupName(group))}</div>`;
-          for (let place = 0; place < size; place++, line++) html += row(line, place + 1);
+          for (let place = 0; place < size; place++, line++)
+            html += row(line, place + 1);
           html += '</li>';
         });
       } else {
@@ -77,7 +88,9 @@ window.initSlam = () => {
     };
 
     const reveal = (step, animate) => {
-      lines.querySelectorAll('.stage-just').forEach((old) => old.classList.remove('stage-just'));
+      lines
+        .querySelectorAll('.stage-just')
+        .forEach((old) => old.classList.remove('stage-just'));
       step.forEach((pair) => {
         const row = lineEl(pair[0]);
         if (!row) return;
@@ -106,7 +119,8 @@ window.initSlam = () => {
         small = groupName(Number(groupEl.dataset.group));
         const names = [];
         groupEl.querySelectorAll('.stage-filled').forEach((other) => {
-          if (other !== rowEl) names.push(other.querySelector('.stage-name').textContent);
+          if (other !== rowEl)
+            names.push(other.querySelector('.stage-name').textContent);
         });
         note = names.length ? t('versus', {name: names.join(', ')}) : '';
       } else {
@@ -114,7 +128,9 @@ window.initSlam = () => {
         const acrossEl = lineEl(across);
         if ((data.byes || []).indexOf(across) >= 0) note = t('bye');
         else if (acrossEl && acrossEl.classList.contains('stage-filled')) {
-          note = t('versus', {name: acrossEl.querySelector('.stage-name').textContent});
+          note = t('versus', {
+            name: acrossEl.querySelector('.stage-name').textContent,
+          });
         }
       }
       spot.innerHTML =
@@ -133,7 +149,10 @@ window.initSlam = () => {
           built = signature;
         }
         while (shown < state.steps.length) {
-          reveal(state.steps[shown], animate && shown === state.steps.length - 1);
+          reveal(
+            state.steps[shown],
+            animate && shown === state.steps.length - 1,
+          );
           shown += 1;
         }
       },
@@ -203,7 +222,9 @@ window.initSlam = () => {
     const drawAt = Date.parse(room.dataset.drawAt);
     let visitor = '';
     try {
-      visitor = window.sessionStorage.getItem('slam-visitor') || Math.random().toString(36).slice(2, 12);
+      visitor =
+        window.sessionStorage.getItem('slam-visitor') ||
+        Math.random().toString(36).slice(2, 12);
       window.sessionStorage.setItem('slam-visitor', visitor);
     } catch (e) {
       visitor = Math.random().toString(36).slice(2, 12);
@@ -220,7 +241,8 @@ window.initSlam = () => {
     let finishing = false;
     let asked = 0;
     const now = () => Date.now() + offset;
-    const clockText = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+    const clockText = (seconds) =>
+      `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
     // The clocks run four times a second: a line is written only when it
     // changes, so that it is read out once.
     const write = (el, text) => {
@@ -253,7 +275,10 @@ window.initSlam = () => {
       const phase = state.phase;
       // The draw was moved, or whoever runs the Slam started it early: the
       // fresh page has the new time everywhere.
-      if (state.draw_at && Math.abs(Date.parse(state.draw_at) - drawAt) > 1000) {
+      if (
+        state.draw_at &&
+        Math.abs(Date.parse(state.draw_at) - drawAt) > 1000
+      ) {
         reload(0);
         return;
       }
@@ -273,8 +298,10 @@ window.initSlam = () => {
         press.disabled = busy;
         holder.hidden = !state.holder_name || !!state.mine;
         if (state.holder_name) {
-          holder.querySelector('[data-room-holder-name]').textContent = state.holder_name;
-          holder.querySelector('[data-room-holder-avatar]').src = state.holder_avatar || '';
+          holder.querySelector('[data-room-holder-name]').textContent =
+            state.holder_name;
+          holder.querySelector('[data-room-holder-avatar]').src =
+            state.holder_avatar || '';
         }
         return;
       }
@@ -284,18 +311,30 @@ window.initSlam = () => {
         liveBox.hidden = false;
         stage.show(state, wasLive);
         wasLive = true;
-        room.querySelector('[data-room-progress]').textContent = t('of', {a: state.revealed, b: state.total});
+        room.querySelector('[data-room-progress]').textContent = t('of', {
+          a: state.revealed,
+          b: state.total,
+        });
         // Who draws: the site while it draws alone, also when it took over
         // from whoever started the show.
         room.querySelector('[data-room-by]').textContent =
-          phase === 'done' ? '' : state.by && !state.auto ? t('by', {name: state.by}) : t('by_site');
+          phase === 'done'
+            ? ''
+            : state.by && !state.auto
+              ? t('by', {name: state.by})
+              : t('by_site');
         // One name left: it has one place to go to, so the button is locked
         // and the name comes by itself.
         const locked = phase === 'live' && !!state.locked;
-        next.hidden = !(phase === 'live' && state.mine && state.revealed < state.total);
+        next.hidden = !(
+          phase === 'live' &&
+          state.mine &&
+          state.revealed < state.total
+        );
         next.disabled = busy || locked;
         next.classList.toggle('room-press-locked', locked);
-        if (nextIcon) nextIcon.className = locked ? 'bi bi-lock-fill' : 'bi bi-shuffle';
+        if (nextIcon)
+          nextIcon.className = locked ? 'bi bi-lock-fill' : 'bi bi-shuffle';
         if (phase === 'done') {
           auto.hidden = true;
           count.hidden = true;
@@ -316,7 +355,8 @@ window.initSlam = () => {
         // The last seconds before the site starts the draw by itself.
         const soon = left <= from;
         clock.classList.toggle('room-clock-soon', soon);
-        if (soon) write(waitText, state.mine ? t('yours_soon') : t('starts_soon'));
+        if (soon)
+          write(waitText, state.mine ? t('yours_soon') : t('starts_soon'));
         else write(waitText, state.mine ? t('yours') : t('starts_alone'));
         if (ms <= 0) ask(true);
       } else if (state.phase === 'live') {
@@ -338,7 +378,13 @@ window.initSlam = () => {
         // the button still has.
         const small = more && !big;
         auto.hidden = !small;
-        if (small) write(auto, state.auto ? t('next_in', {s: left}) : t('site_in', {time: clockText(left)}));
+        if (small)
+          write(
+            auto,
+            state.auto
+              ? t('next_in', {s: left})
+              : t('site_in', {time: clockText(left)}),
+          );
         if (ms <= 0) ask(true);
       }
     };
@@ -353,18 +399,22 @@ window.initSlam = () => {
     // Long before the draw the page only asks so that it notices a new draw
     // time or an early start: every ten seconds while it's fresh, down to
     // every two minutes once it has been open for an hour.
-    const far = () => !!state && state.phase === 'before' && drawAt - now() > 90 * 1000;
+    const far = () =>
+      !!state && state.phase === 'before' && drawAt - now() > 90 * 1000;
 
     const wait = () => {
       if (reloading) return 0;
       if (!state) return 3000;
-      if (far()) return Math.min(Math.max((Date.now() - freshAt) / 30, 10000), 120000);
-      if (state.phase === 'before') return Math.min(Math.max(drawAt - now(), 800), 5000);
+      if (far())
+        return Math.min(Math.max((Date.now() - freshAt) / 30, 10000), 120000);
+      if (state.phase === 'before')
+        return Math.min(Math.max(drawAt - now(), 800), 5000);
       if (state.phase === 'waiting') return 2000;
       if (state.phase === 'live') return 1500;
       // Too few players: nothing happens until a new time is set. Look now
       // and then for half an hour, then leave it to the next visit.
-      if (state.phase === 'short') return Date.now() - startedAt < 30 * 60 * 1000 ? 30000 : 0;
+      if (state.phase === 'short')
+        return Date.now() - startedAt < 30 * 60 * 1000 ? 30000 : 0;
       return 0;
     };
 
@@ -375,17 +425,29 @@ window.initSlam = () => {
       clearTimeout(timer);
       const delay = fails > 30 ? 0 : wait() * patience();
       // Nobody is looking and nothing is due: it asks again when they're back.
-      if (delay) timer = setTimeout(() => (document.hidden && far() ? loop() : ask(false)), delay);
+      if (delay)
+        timer = setTimeout(
+          () => (document.hidden && far() ? loop() : ask(false)),
+          delay,
+        );
     };
 
     // soon: the clock says something is due, so ask now (at most once a second).
     const ask = (soon) => {
       const stamp = Date.now();
-      if (reloading || fails > 30 || (soon && stamp - asked < 1000 * patience())) return;
+      if (
+        reloading ||
+        fails > 30 ||
+        (soon && stamp - asked < 1000 * patience())
+      )
+        return;
       asked = stamp;
       clearTimeout(timer);
       window
-        .fetch(`${room.dataset.stateUrl}?v=${encodeURIComponent(visitor)}`, {credentials: 'same-origin', cache: 'no-store'})
+        .fetch(`${room.dataset.stateUrl}?v=${encodeURIComponent(visitor)}`, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        })
         .then((response) => {
           // The Slam was deleted: the fresh page says so.
           if (response.status === 404) reload(0);
@@ -407,9 +469,14 @@ window.initSlam = () => {
       button.disabled = true;
       const body = new window.URLSearchParams();
       body.append('csrf_token', csrf ? csrf.value : '');
-      if (state && state.revealed != null) body.append('revealed', state.revealed);
+      if (state && state.revealed != null)
+        body.append('revealed', state.revealed);
       window
-        .fetch(room.dataset.pressUrl, {method: 'POST', credentials: 'same-origin', body})
+        .fetch(room.dataset.pressUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          body,
+        })
         .then((response) => response.json())
         .then((data) => {
           busy = false;
@@ -458,7 +525,11 @@ window.initSlam = () => {
         rounds.querySelector('.bm-waiting:not([hidden])') ||
         rounds.querySelector('.bracket-round:last-child .bm');
       const column = box && box.closest('.bracket-round');
-      if (column) rounds.scrollLeft = Math.max(0, column.offsetLeft - rounds.offsetLeft - 6);
+      if (column)
+        rounds.scrollLeft = Math.max(
+          0,
+          column.offsetLeft - rounds.offsetLeft - 6,
+        );
     });
   };
   settle();
@@ -523,7 +594,10 @@ window.initSlam = () => {
       const rounds = box.closest('[data-bracket]');
       const column = box.closest('.bracket-round');
       if (rounds && column && rounds.scrollWidth > rounds.clientWidth + 4) {
-        rounds.scrollTo({left: Math.max(0, column.offsetLeft - rounds.offsetLeft - 6), behavior: 'smooth'});
+        rounds.scrollTo({
+          left: Math.max(0, column.offsetLeft - rounds.offsetLeft - 6),
+          behavior: 'smooth',
+        });
       }
       const rect = box.getBoundingClientRect();
       const top = replayBox.getBoundingClientRect().bottom + 12;
@@ -534,7 +608,9 @@ window.initSlam = () => {
     };
 
     const put = (frame, light) => {
-      area.querySelectorAll('.bm-lit').forEach((old) => old.classList.remove('bm-lit'));
+      area
+        .querySelectorAll('.bm-lit')
+        .forEach((old) => old.classList.remove('bm-lit'));
       Object.keys(frame.boxes || {}).forEach((key) => {
         const box = document.getElementById(`m${key}`);
         if (box) box.outerHTML = frame.boxes[key];
@@ -616,11 +692,15 @@ window.initSlam = () => {
         },
         true,
       );
-      progress.textContent = t(replay.story ? 'draw_part' : 'of', {a: at, b: replay.steps.length});
+      progress.textContent = t(replay.story ? 'draw_part' : 'of', {
+        a: at,
+        b: replay.steps.length,
+      });
       if (at >= replay.steps.length) {
         stop();
         // A look at the finished draw, then on to the matches.
-        if (replay.story) setTimeout(() => mine === run && beginStory(mine), 1800);
+        if (replay.story)
+          setTimeout(() => mine === run && beginStory(mine), 1800);
         return;
       }
       at += 1;
@@ -654,8 +734,12 @@ window.initSlam = () => {
         replayBox.scrollIntoView({behavior: 'smooth', block: 'start'});
       });
     });
-    replayBox.querySelector('[data-replay-again]').addEventListener('click', play);
-    replayBox.querySelector('[data-replay-close]').addEventListener('click', close);
+    replayBox
+      .querySelector('[data-replay-again]')
+      .addEventListener('click', play);
+    replayBox
+      .querySelector('[data-replay-close]')
+      .addEventListener('click', close);
     skip.addEventListener('click', () => {
       run += 1;
       stop();

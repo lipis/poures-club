@@ -10,7 +10,7 @@ so this serves the Flask app with in-process App Engine API stubs instead:
   way the old dev_appserver did.
 * /p/... serves main/static/ like app.yaml does.
 
-Run it with `python run.py -s` (or `gulp`).
+Run it with `python run.py -s` (or `pnpm dev`).
 """
 
 import argparse

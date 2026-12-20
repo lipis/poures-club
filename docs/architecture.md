@@ -25,7 +25,7 @@
       chess/ chess_club.py  chess.com games snapshot for /history/chess/
       poker_club.py       the Poker coming soon page and who may see it
     tests/                unittest files, *_test.py
-    gulp/ gulpfile.js     asset build
+    vite.config.js        asset build (main/static/src -> main/static/dist)
     run.py devserver.py   local tools and server
 
 ## Elo

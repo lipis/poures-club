@@ -21,20 +21,23 @@ jobs:
         with:
           enable-cache: true
 
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: yarn
+          cache: pnpm
 
       - name: Install
-        run: yarn install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint scripts
+        run: pnpm check
 
       - name: Build assets
         run: |
-          yarn gulp build
-          for f in main/static/min/style/style.css main/static/min/script/script.js main/static/min/script/ext.js; do
-            test -s "$f" || { echo "::error::missing $f"; exit 1; }
-          done
+          pnpm build
+          test -s main/vite-manifest.json || { echo "::error::missing main/vite-manifest.json"; exit 1; }
 
       - name: Python lint
         run: |

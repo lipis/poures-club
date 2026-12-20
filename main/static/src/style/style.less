@@ -1,10 +1,13 @@
 @plugin 'open-color-snap';
 
-@import (less) '../../ext/bootstrap-icons/font/bootstrap-icons.css';
-@import '../../ext/bootstrap/less/bootstrap';
+@import (less) 'bootstrap-icons/font/bootstrap-icons.css';
 
-@import '../../ext/bootswatch/cosmo/variables';
-@import '../../ext/bootswatch/cosmo/bootswatch';
+// Bootstrap 3 + Cosmo are frozen into vendor/bootstrap3-cosmo.css. Their Less
+// is still read, without output, for the variables, mixins and classes that
+// the files below reuse.
+@import (reference) 'bootstrap/less/bootstrap';
+@import (reference) 'bootswatch/cosmo/variables';
+@import (inline) 'vendor/bootstrap3-cosmo.css';
 
 @import 'open-color';
 @import 'bootstrap-oc';

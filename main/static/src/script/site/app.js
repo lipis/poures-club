@@ -8,20 +8,25 @@ const initHomeFab = () => {
   let mainVisible = false;
   let scrollingDown = false;
   let lastY = window.scrollY;
-  const update = () => fab.classList.toggle('home-fab-away', mainVisible || scrollingDown);
+  const update = () =>
+    fab.classList.toggle('home-fab-away', mainVisible || scrollingDown);
   if (main && 'IntersectionObserver' in window) {
     new IntersectionObserver((entries) => {
       mainVisible = entries[0].isIntersecting;
       update();
     }).observe(main);
   }
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (Math.abs(y - lastY) < 8) return;
-    scrollingDown = y > lastY;
-    lastY = y;
-    update();
-  }, {passive: true});
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 8) return;
+      scrollingDown = y > lastY;
+      lastY = y;
+      update();
+    },
+    {passive: true},
+  );
 };
 
 $(() => {
