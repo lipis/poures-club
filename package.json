@@ -1,6 +1,8 @@
 {
   "author": "Panayiotis Lipiridis <lipiridis@gmail.com>",
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/manrope": "5.3.2",
     "bootstrap": "3.4.1",
     "bootstrap-icons": "1.13.2",
     "bootswatch": "3.4.1",

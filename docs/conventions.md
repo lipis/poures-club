@@ -18,6 +18,16 @@ Most players use the site on a phone. Check every page at phone width
 - For tints use `fade(@oc-*, N%)`, not `mix()`.
 - The palette is teal and blue.
 
+## Type
+
+- Inter sets the text and Manrope the headings and big numbers (scores,
+  Elo, stat tiles). Both are self-hosted variable fonts from npm
+  (`@fontsource-variable/*`), Greek and Latin cuts only; no Google Fonts.
+- The heading scale and the `@font-face` rules live in `typography.less`,
+  imported last. Add a big name or number to its display list rather than
+  setting `font-family` by hand.
+- Headings are weight 800 (Manrope reads lighter than Inter).
+
 ## Shapes
 
 No circles anywhere. Avatars, pills, badges, dots and chart markers are

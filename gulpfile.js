@@ -169,7 +169,15 @@ gulp.task('pip', () => {
 // Front-end libraries used to come from bower (registry.bower.io). They now
 // come from npm (package.json "dependencies") and are copied into static/ext
 // with the same layout, so the LESS imports and script paths stay the same.
+const FONT_SUBSETS = ['greek', 'latin', 'latin-ext'];
 const EXT_FILES = {
+  // Self-hosted web fonts (typography.less): only the Greek and Latin cuts.
+  '@fontsource-variable/inter': FONT_SUBSETS.map(
+    (subset) => `files/inter-${subset}-opsz-normal.woff2`,
+  ),
+  '@fontsource-variable/manrope': FONT_SUBSETS.map(
+    (subset) => `files/manrope-${subset}-wght-normal.woff2`,
+  ),
   bootstrap: ['less/**', 'fonts/*', 'js/*'],
   'bootstrap-icons': ['font/bootstrap-icons.css', 'font/fonts/*'],
   bootswatch: ['**/*.less'],
@@ -213,8 +221,9 @@ function fixBootstrapIconsFontPath() {
   });
 }
 
-// bootswatch 3.4.1 on npm imports its web font through a mixin that LESS 3
-// rejects (the bower release 3.4.1+1 had the fix). Inline the import instead.
+// bootswatch 3.4.1 on npm imports its web font (Source Sans Pro from Google
+// Fonts) through a mixin that LESS 3 rejects. We self-host our own fonts
+// (typography.less), so drop that import altogether.
 function fixBootswatchWebFont() {
   const {Transform} = require('stream');
   return new Transform({
@@ -228,7 +237,7 @@ function fixBootswatchWebFont() {
           .toString()
           .replace(
             /\.web-font\(@path\) \{[\s\S]*?\n\}\s*\.web-font\(@web-font-path\);/,
-            '@import url("@{web-font-path}");',
+            '',
           );
         file.contents = Buffer.from(less);
       }
