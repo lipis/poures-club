@@ -281,6 +281,7 @@ def history_poker():
     nights = {
       'upcoming': poker_store.upcoming(),
       'demo': poker_store.demo() if me.admin else None,
+      'admin': me.admin,
       'can_host': poker_store.can_host(me),
     }
   ratings, per_night = poker_store.elo(played)

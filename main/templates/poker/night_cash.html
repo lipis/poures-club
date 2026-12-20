@@ -18,7 +18,9 @@
   # endif
 # endmacro
 
-## Buy-in (or top up) and out, for one player.
+## Buy-in (or top up) in tens, and out, for one player. Out is two ways:
+## "Out" with nothing left (one tap), or leaving with an amount in fives
+## that −5 / +5 move (Lipis, 2026-12-20).
 # macro money_forms(p)
   # set playing = p.line.playing
   <div class="poker-money">
@@ -31,27 +33,32 @@
         # endfor
       </div>
     </form>
-    <form method="POST" action="{{act_url}}" data-poker-form class="poker-custom">
-      {{hidden('buy', p)}}
-      <div class="input-group">
-        <input type="text" name="custom" class="form-control" inputmode="decimal" autocomplete="off" placeholder="{{_('Άλλο ποσό')}}" aria-label="{{_('Άλλο ποσό')}}">
-        <span class="input-group-addon">€</span>
-        <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-plus-lg"></span> {{'Top up' if playing else 'Buy-in'}}</button></span>
-      </div>
-    </form>
     # if playing
+      # set last = p.suggested is not none
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
         {{hidden('out', p)}}
-        <label class="poker-money-label" for="out-{{p.id}}">{{_('Έξω με')}}</label>
-        <div class="input-group">
-          <input type="text" id="out-{{p.id}}" name="custom" class="form-control" inputmode="decimal" autocomplete="off" value="{{p.suggested|poker_euros if p.suggested is not none else ''}}" placeholder="{{_('Πόσα παίρνει')}}">
-          <span class="input-group-addon">€</span>
-          <span class="input-group-btn"><button type="submit" class="btn btn-danger"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button></span>
+        <label class="poker-money-label" for="out-{{p.id}}">{{_('Φεύγω με') if p.mine else _('Φεύγει με')}}</label>
+        <div class="poker-leave-row">
+          <div class="input-group poker-stepper">
+            <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="-5" aria-label="−5 €">−5</button></span>
+            <input type="number" id="out-{{p.id}}" name="custom" class="form-control" inputmode="numeric" min="0" max="{{(pot // 100) if pot else 0}}" step="{{'any' if last else 5}}" autocomplete="off" value="{{(p.suggested if last else p.line['in'])|poker_euros}}" aria-label="{{_('Πόσα παίρνει')}}">
+            <span class="input-group-btn"><button type="button" class="btn btn-default" data-poker-nudge="5" aria-label="+5 €">+5</button></span>
+          </div>
+          <button type="submit" class="btn btn-primary"><span class="bi bi-box-arrow-right"></span> {{_('Φεύγω') if p.mine else _('Φεύγει')}}</button>
         </div>
-        # if p.suggested is not none
+        # if last
           <p class="help-block">{{_('Είναι ο τελευταίος στο τραπέζι: παίρνει ό,τι έμεινε στο pot.')}}</p>
+        # else
+          <p class="help-block">{{_('Ανά 5 €.')}}</p>
         # endif
       </form>
+      # if not last or not pot
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-bust">
+          {{hidden('out', p)}}
+          <input type="hidden" name="custom" value="0">
+          <button type="submit" class="btn btn-danger btn-block"><span class="bi bi-x-octagon"></span> {{_('Έξω, χωρίς μάρκες')}}</button>
+        </form>
+      # endif
     # endif
   </div>
 # endmacro
@@ -253,11 +260,12 @@
           {{hidden('seats')}}
           <button type="submit" class="btn btn-default btn-sm" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
         </form>
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-max-form">
+        ## A changed max saves itself, so dealing the seats next can't lose it.
+        <form method="POST" action="{{act_url}}" data-poker-form data-poker-autosave class="poker-max-form">
           {{hidden('max')}}
           <div class="input-group input-group-sm">
             <span class="input-group-addon">Max</span>
-            <input type="number" name="max" class="form-control" min="1" max="500" step="1" inputmode="numeric" value="{{night_db.max_buy_in}}" aria-label="Max buy-in">
+            <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{night_db.max_buy_in}}" aria-label="Max buy-in">
             <span class="input-group-addon">€</span>
             <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
           </div>

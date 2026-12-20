@@ -39,6 +39,8 @@ ERRORS = {
   poker.NOT_PLAYING: 'Δεν παίζει αυτή τη στιγμή.',
   poker.OVER_POT: 'Τόσα δεν έχει το pot.',
   poker.CLOSED: 'Η βραδιά έκλεισε.',
+  poker.NOT_TENS: 'Buy-in και top up γίνονται ανά 10 €.',
+  poker.NOT_FIVES: 'Όποιος φεύγει παίρνει ποσό ανά 5 €.',
   'not-yours': 'Αυτό δεν το κάνεις εσύ.',
   'not-host': 'Αυτό το κάνει ο οικοδεσπότης.',
   'no-name': 'Γράψε ένα όνομα.',
@@ -286,19 +288,19 @@ def poker_new():
   if form.validate_on_submit():
     is_demo = bool(form.demo is not None and form.demo.data)
     if is_demo and demo_db:
-      form.demo.errors.append(_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
-    else:
-      night_db = poker_store.create(
-        user_db,
-        poker_store.to_utc(form.starts_at.data),
-        form.place.data,
-        form.blinds.data if kind == 'cash' else poker.BLINDS[0],
-        form.max_buy_in.data if kind == 'cash' else poker.MAX_BUY_IN,
-        demo=is_demo,
-        kind=kind,
-        setup=setup_from(form, kind) if kind != 'cash' else None,
-      )
-      return flask.redirect(night_url(night_db))
+      # Always one demo (Lipis, 2026-12-20): a new one takes the old one's place.
+      demo_db.key.delete()
+    night_db = poker_store.create(
+      user_db,
+      poker_store.to_utc(form.starts_at.data),
+      form.place.data,
+      form.blinds.data if kind == 'cash' else poker.BLINDS[0],
+      poker.max_buy_in(form.max_buy_in.data) if kind == 'cash' else poker.MAX_BUY_IN,
+      demo=is_demo,
+      kind=kind,
+      setup=setup_from(form, kind) if kind != 'cash' else None,
+    )
+    return flask.redirect(night_url(night_db))
   return flask.render_template(
     'poker/night_form.html',
     html_class='poker-form-page',
@@ -333,7 +335,7 @@ def poker_edit(ref):
       'place': form.place.data or '',
     }
     if kind == 'cash':
-      values.update(blinds=form.blinds.data, max_buy_in=form.max_buy_in.data)
+      values.update(blinds=form.blinds.data, max_buy_in=poker.max_buy_in(form.max_buy_in.data))
     else:
       values['setup'] = setup_from(form, kind, night_db.setup)
 
@@ -848,7 +850,7 @@ def tap(night_db, user_db, what, form, host, now):
       return poker.NO_AMOUNT
 
     def set_max(db):
-      db.max_buy_in = value
+      db.max_buy_in = poker.max_buy_in(value)
 
     return poker_store.change(night_db, set_max)[1]
 

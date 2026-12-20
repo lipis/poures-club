@@ -54,7 +54,10 @@
       # if host
         <div class="poker-head-tools">
           <a class="btn btn-default btn-sm" href="{{url_for('poker_edit', ref=night_db.ref)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγές')}}</a>
-          # if can_delete
+          # if night_db.demo and current_user.admin
+            ## Always one demo: start it again instead of deleting it.
+            <a class="btn btn-default btn-sm" href="{{url_for('poker_new', kind=night_db.kind, demo=1)}}"><span class="bi bi-arrow-counterclockwise"></span> {{_('Νέο demo')}}</a>
+          # elif can_delete and not night_db.demo
             <form method="POST" action="{{url_for('poker_delete', ref=night_db.ref)}}" class="poker-inline">
               {{action_form.csrf_token}}
               <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Να σβηστεί η βραδιά;')}}"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>

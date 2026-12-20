@@ -406,6 +406,42 @@
 .poker-out .btn-danger {
   font-weight: 700;
 }
+/* Leave with an amount: −5 [amount] +5, then the button. */
+.poker-leave-row {
+  display: flex;
+  gap: 8px;
+  .poker-stepper {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .poker-stepper .btn {
+    min-width: 48px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .poker-stepper input {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    /* No spinner: −5 / +5 do that job. */
+    appearance: textfield;
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+  > .btn {
+    flex: none;
+    font-weight: 700;
+  }
+}
+.poker-out .help-block {
+  margin: 4px 0 0;
+}
+.poker-bust .btn-danger {
+  font-weight: 700;
+}
 .poker-leave,
 .poker-not-me {
   margin-top: 6px;

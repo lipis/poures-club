@@ -45,11 +45,11 @@
         <div class="form-group {{'has-error' if form.max_buy_in.errors}}">
           {{form.max_buy_in.label(_(form.max_buy_in.label.text), class='control-label')}}
           <div class="input-group poker-max">
-            {{form.max_buy_in(class='form-control', type='number', min=1, max=500, step=1, inputmode='numeric')}}
+            {{form.max_buy_in(class='form-control', type='number', min=10, max=500, step=10, inputmode='numeric')}}
             <span class="input-group-addon">€</span>
           </div>
           {{forms.field_errors(form.max_buy_in)}}
-          <p class="help-block">{{_('Για κάθε buy-in και top up. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.')}}</p>
+          <p class="help-block">{{_('Για κάθε buy-in και top up, ανά 10 €. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.')}}</p>
         </div>
 
         # else
@@ -90,7 +90,7 @@
             <p class="help-block">{{_('Δεν ειδοποιεί κανέναν και δεν φαίνεται πουθενά: μόνο όποιος έχει το link της τη βλέπει. Δεν μετράει πουθενά. Ένα demo τη φορά.')}}</p>
             {{forms.field_errors(form.demo)}}
             # if demo_db
-              <p class="help-block">{{_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.')}} <a href="{{url_for('poker_night', ref=demo_db.ref)}}">{{_('Δες το')}}</a></p>
+              <p class="help-block">{{_('Υπάρχει ήδη ένα demo: το νέο παίρνει τη θέση του.')}} <a href="{{url_for('poker_night', ref=demo_db.ref)}}">{{_('Δες το')}}</a></p>
             # endif
           </div>
         # endif

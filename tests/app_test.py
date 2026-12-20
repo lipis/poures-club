@@ -6391,27 +6391,34 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='buy', amount='20')
     self.assertIn('20\u00a0€', page)
     self.login(self.bob)
-    self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', custom='35'))
-    self.act(url, do='buy', custom='25,50')
+    # Tens only, up to the max: no other amount (Lipis, 2026-12-20).
+    page = self.act(url)
+    self.assertNotIn('Άλλο ποσό', page)
+    self.assertIn('Buy-in και top up γίνονται ανά 10 €', self.act(url, do='buy', custom='35'))
+    self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', amount='40'))
+    self.act(url, do='buy', amount='20')
     self.act(url, do='buy', player='g1', amount='30')  # a member playing taps for a guest
     self.assertIn('Αυτό δεν το κάνεις εσύ', self.act(url, do='buy', player=alice, amount='10'))
     night_db = night_db.key.get(use_cache=False)
-    self.assertEqual((night_db.status, night_db.pot), ('live', 7550))
+    self.assertEqual((night_db.status, night_db.pot), ('live', 7000))
     page = self.act(url, do='out', player='g1', custom='80')
     self.assertIn('Τόσα δεν έχει το pot', page)
     # Bob takes back his last tap, within the minute.
     self.assertIn('name="n" value="3"', page)
     self.act(url, do='undo', n='3')
-    self.assertEqual(night_db.key.get(use_cache=False).pot, 4550)
-    self.act(url, do='buy', player='g1', amount='30')
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 4000)
+    page = self.act(url, do='buy', player='g1', amount='30')
+    self.assertIn('Έξω, χωρίς μάρκες', page)  # out of chips: one tap
     # Out: the guest busts, Bob wins, the last one takes the rest.
     self.act(url, do='out', player='g1', custom='0')
+    self.assertIn('Όποιος φεύγει παίρνει ποσό ανά 5 €', self.act(url, do='out', custom='42'))
     self.act(url, do='out', custom='40')
     self.login(self.alice)
     page = self.act(url)
-    self.assertIn('value="35.50"', page)  # what's left for Alice
+    self.assertIn('value="30"', page)  # what's left for Alice
+    self.assertNotIn('Έξω, χωρίς μάρκες', page)  # the last one takes the pot
     self.assertNotIn('Κλείσε τη βραδιά', page)
-    self.act(url, do='out', custom='35.50')
+    self.act(url, do='out', custom='30')
     page = self.act(url)
     self.assertIn('Κλείσε τη βραδιά', page)
     self.assertIn('Αποτελέσματα', self.act(url, do='close'))
@@ -6424,7 +6431,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('€', page.split('poker-results')[1])
     self.login(self.bob)
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('+14,50\u00a0€', page)
+    self.assertIn('+20\u00a0€', page)
     self.assertEqual(self.act(url, do='buy', amount='10').count('Η βραδιά έκλεισε'), 1)
     # The host opens it again to fix a mistake; only the host.
     self.assertEqual(self.act(url, do='reopen').count('Αποτελέσματα'), 1)
@@ -6490,9 +6497,14 @@ class AppTest(unittest.TestCase):
     self.bob.owns = []
     self.bob.put()
     self.login(self.alice)
-    self.act(url, do='seats')
+    page = self.act(url, do='seats')
     night_db = night_db.key.get(use_cache=False)
-    self.assertEqual(night_db.max_buy_in, 50)
+    self.assertEqual(night_db.max_buy_in, 50)  # dealing the seats leaves the max alone
+    self.assertIn('value="50"', page)
+    self.assertIn('data-poker-autosave', page)  # a changed max saves itself
+    self.act(url, do='max', max='45')  # in tens
+    self.assertEqual(night_db.key.get(use_cache=False).max_buy_in, 40)
+    self.act(url, do='max', max='50')
     self.assertEqual(sorted(p['seat'] for p in night_db.players), [1, 2])
     # Bob changes his mind before buying in.
     self.login(self.bob)
@@ -6517,8 +6529,9 @@ class AppTest(unittest.TestCase):
     url = '/poker/demo-%s/' % demo_db.token
     self.assertEqual(self.client.get('/poker/%d/' % demo_db.key.id()).status_code, 404)
     self.assertIn('Demo', self.client.get(url).get_data(as_text=True))
-    # One demo at a time.
+    # Always one demo: a new one takes the old one's place.
     self.login(self.admin)
+    self.assertIn('Νέο demo', self.client.get(url).get_data(as_text=True))
     response = self.client.post(
       '/poker/new/',
       data={
@@ -6528,7 +6541,12 @@ class AppTest(unittest.TestCase):
         'demo': 'y',
       },
     )
-    self.assertEqual(response.status_code, 200)
+    self.assertEqual(response.status_code, 302)
+    self.assertIsNone(demo_db.key.get(use_cache=False))
+    import poker_store
+
+    demo_db = poker_store.demo()
+    url = '/poker/demo-%s/' % demo_db.token
     # Not on the lists, nor a setting for the next night.
     self.login(self.alice)
     self.assertNotIn('demo-', self.client.get('/history/poker/').get_data(as_text=True))
@@ -6542,6 +6560,8 @@ class AppTest(unittest.TestCase):
     self.act(url, do='buy', amount='20')
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(demo_db.key.get(use_cache=False))
+    # No demo left: the Demo button makes one.
+    self.assertIn('/poker/new/?demo=1', self.client.get('/history/poker/').get_data(as_text=True))
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)
