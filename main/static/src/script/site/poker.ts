@@ -201,33 +201,31 @@ export const initPoker = (): void => {
 // of each value. Same split as poker_tour.chips_for().
 const CHIPS = [25, 100, 500, 1000];
 
-export const chipsFor = (amount: number): Array<[number, number]> => {
+export const chipsFor = (
+  amount: number,
+  black = true,
+): Array<[number, number]> => {
+  // The club's way (poker_tour.chips_for): 8 red 25s, 8 blue 100s, one
+  // black 1000 in a tournament (not on a cash night), the rest in green 500s.
   const total = Math.max(0, Math.floor(amount / 25) * 25);
   if (!total) return [];
-  const count = new Map(CHIPS.map((chip) => [chip, 0]));
-  let small = Math.min(12, Math.max(4, Math.round((total * 0.1) / 25)));
-  small = Math.min(small, Math.floor(total / 25));
+  let small = Math.min(8, Math.floor(total / 25));
   let rest = total - 25 * small;
-  let hundreds = Math.min(
-    Math.floor(rest / 100),
-    20,
-    Math.round((total * 0.3) / 100),
-  );
+  let hundreds = Math.min(8, Math.floor(rest / 100));
   rest -= 100 * hundreds;
-  let thousands = 0;
-  if (total >= 5000) {
-    thousands = Math.floor(Math.floor(rest * 0.4) / 1000);
-    rest -= 1000 * thousands;
-  }
+  const thousands = black ? Math.min(1, Math.floor(rest / 1000)) : 0;
+  rest -= 1000 * thousands;
   const fives = Math.floor(rest / 500);
   rest -= 500 * fives;
   hundreds += Math.floor(rest / 100);
   rest -= 100 * Math.floor(rest / 100);
   small += Math.floor(rest / 25);
-  count.set(25, small);
-  count.set(100, hundreds);
-  count.set(500, fives);
-  count.set(1000, thousands);
+  const count = new Map<number, number>([
+    [25, small],
+    [100, hundreds],
+    [500, fives],
+    [1000, thousands],
+  ]);
   return CHIPS.filter((chip) => count.get(chip)).map((chip) => [
     chip,
     count.get(chip) || 0,
@@ -243,14 +241,16 @@ const initChips = (root: HTMLElement): void => {
   input.addEventListener('input', () => {
     const amount = Number(input.value.replace(',', '.')) * scale;
     out.replaceChildren(
-      ...chipsFor(Number.isFinite(amount) ? amount : 0).map(([chip, n]) => {
-        const span = document.createElement('span');
-        span.className = `poker-pile-chip chip-${chip}`;
-        const b = document.createElement('b');
-        b.textContent = String(n);
-        span.append(b, ` × ${chip}`);
-        return span;
-      }),
+      ...chipsFor(Number.isFinite(amount) ? amount : 0, scale === 1).map(
+        ([chip, n]) => {
+          const span = document.createElement('span');
+          span.className = `poker-pile-chip chip-${chip}`;
+          const b = document.createElement('b');
+          b.textContent = String(n);
+          span.append(b, ` × ${chip}`);
+          return span;
+        },
+      ),
     );
   });
 };
