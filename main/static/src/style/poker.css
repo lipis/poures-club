@@ -696,3 +696,175 @@
     text-align: left;
   }
 }
+
+/* Tournaments: the kind picker, the clock, the payouts. */
+.poker-kinds {
+  margin: 4px 0 16px;
+  a {
+    display: block;
+    padding: 8px 14px;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: 10px;
+    background: var(--ui-card);
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  a.active {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+}
+.poker-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 14px;
+}
+
+.poker-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  &.is-break {
+    background: var(--oc-teal-9);
+  }
+}
+.poker-blinds {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.poker-time {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.poker-warning {
+  display: none;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  font-size: 13px;
+  font-weight: 700;
+}
+.poker-clock.is-warning {
+  .poker-warning {
+    display: inline-block;
+  }
+  .poker-time {
+    color: var(--oc-yellow-3);
+  }
+}
+.poker-clock-stats {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+  small {
+    color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  b {
+    font-size: 18px;
+  }
+}
+.poker-clock-note {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+  font-size: 13px;
+}
+.poker-clock-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -4px 0 14px;
+  .poker-pause {
+    font-weight: 800;
+  }
+}
+.poker-clock.is-warning + .poker-clock-tools .poker-pause {
+  border-color: var(--oc-yellow-6);
+  background: var(--oc-yellow-4);
+}
+.poker-minutes {
+  max-width: 190px;
+}
+.poker-level-step {
+  display: flex;
+  gap: 4px;
+}
+.poker-chip small {
+  display: block;
+  color: var(--ui-subtle);
+  font-size: 11px;
+  font-weight: 600;
+}
+.poker-place {
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+}
+.poker-elo {
+  font-weight: 700;
+  &.up {
+    color: var(--oc-green-8);
+  }
+  &.down {
+    color: var(--oc-red-7);
+  }
+}
+.poker-payout-list {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    & + li {
+      border-top: 1px dashed var(--ui-border);
+    }
+  }
+  .input-group {
+    max-width: 140px;
+  }
+}
+.poker-deal {
+  margin-top: 10px;
+  > summary {
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  form {
+    margin-top: 10px;
+  }
+}
+.poker-deal-row {
+  margin-bottom: 6px;
+  .input-group-addon:first-child {
+    min-width: 120px;
+    text-align: left;
+  }
+}
+.poker-tables {
+  max-width: 340px;
+}

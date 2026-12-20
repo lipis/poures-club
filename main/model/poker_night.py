@@ -5,8 +5,9 @@ import poker
 
 
 class PokerNight(model.Base):
-  """A poker night of the Poker club (poker.py has the rules, poker_store.py
-  reads and writes these). Step 1 of the plan: cash games only.
+  """A poker night of the Poker club: a cash game (poker.py has its rules)
+  or a freezeout or rebuy tournament (poker_tour.py); poker_store.py reads
+  and writes these.
 
   Who sat down and what they did live in two JSON lists (players, actions):
   the pot, who is up and who is down are worked out from them. Every change
@@ -30,6 +31,13 @@ class PokerNight(model.Base):
   # sees the night and can sit down without being in the club. A demo's
   # address is its token.
   token = ndb.StringProperty(default='')
+  # Tournaments: the set-up (poker_tour.default_setup() + 'kind'), the
+  # clock, the host's own payouts (cents a place) and a deal ({player id:
+  # cents} of who was still in).
+  setup = ndb.JsonProperty()
+  clock = ndb.JsonProperty()
+  payouts = ndb.JsonProperty()
+  deal = ndb.JsonProperty()
   players = ndb.JsonProperty(default=[])
   actions = ndb.JsonProperty(default=[])
   step = ndb.IntegerProperty(default=0)
@@ -40,5 +48,13 @@ class PokerNight(model.Base):
     return 'demo-%s' % self.token if self.demo else str(self.key.id())
 
   @property
+  def tournament(self):
+    return self.kind != 'cash'
+
+  @property
   def pot(self):
+    if self.tournament:
+      import poker_tour
+
+      return poker_tour.replay(self.actions)[0]
     return poker.pot(self.actions)

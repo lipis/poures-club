@@ -224,6 +224,25 @@ Poker nights are being built in steps. Step 1, cash games, is in:
 - A demo night (admins only) lives at `/poker/demo-<token>/`, tells nobody
   and stays off every list but the admins'.
 
+Step 2, tournaments (freezeout and rebuy), is in too:
+
+- `poker_tour.py`: the rules, no App Engine imports. Buy-ins and rebuys
+  (single or double), one add-on each, and going out (`bust`); the places
+  are the reverse order of going out, and the host can swap two. The
+  payouts follow the plan's split by field size, rounded to 5 euros with
+  first place taking the rest; the host can change them once late
+  registration closes, or make a deal (the players left share what is due
+  and tie in the Elo).
+- The clock is one source of truth in `PokerNight.clock`; `normalize()`
+  moves through the levels that ran out. A rebuy tournament stops for the
+  add-on after its last rebuy level, and starting the next level closes
+  rebuys, late registration and add-ons. Anyone playing pauses it, sets the
+  minutes left or changes the level; `site/poker.js` counts down between
+  answers and warns in the last minute.
+- Poker Elo (`poker_store.elo()`): every closed real tournament in order,
+  one game against the whole table (K 32, start 1500); guests play as 1500
+  and keep nothing; demos never count.
+
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the

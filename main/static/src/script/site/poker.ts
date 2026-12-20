@@ -35,7 +35,39 @@ export const initPoker = (): void => {
     }
     const mark = live.querySelector<HTMLElement>('[data-poker-step]');
     if (mark) step = Number(mark.dataset.pokerStep);
+    shownAt = Date.now();
+    tick();
   };
+
+  // A tournament's clock counts down here between answers; the server
+  // keeps the real one. Past the end of a level, ask at once.
+  let shownAt = Date.now();
+  let asked = false;
+  const tick = (): void => {
+    const clock = live.querySelector<HTMLElement>('[data-poker-clock]');
+    if (clock?.dataset.running !== '1') return;
+    const left = Math.max(
+      0,
+      Number(clock.dataset.left) - Math.floor((Date.now() - shownAt) / 1000),
+    );
+    const text = clock.querySelector('[data-clock-text]');
+    if (text) {
+      text.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
+    clock.classList.toggle(
+      'is-warning',
+      left > 0 && left <= Number(clock.dataset.warning),
+    );
+    if (left === 0 && !asked) {
+      asked = true;
+      setTimeout(() => {
+        asked = false;
+        void poll();
+      }, 1200);
+    }
+  };
+  setInterval(tick, 1000);
+  tick();
 
   const poll = async (): Promise<void> => {
     if (busy || document.hidden || typing()) return;
