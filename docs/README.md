@@ -20,7 +20,7 @@ neither, it's probably a moonball. Let it bounce.
 | Doc | Read it when |
 | --- | --- |
 | [setup.md](setup.md) | you want to run the app or the tests locally |
-| [architecture.md](architecture.md) | you need to find where something lives or how Elo is computed |
+| [architecture.md](architecture.md) | you need to find where something lives, how the front end loads pages, or how Elo is computed |
 | [conventions.md](conventions.md) | you change any page, style, text or icon |
 | [deploy.md](deploy.md) | you touch CI, deploys, Google Cloud or exports |
 | [workflow.md](workflow.md) | you open a pull request (agents: read this first) |
