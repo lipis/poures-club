@@ -2,8 +2,11 @@
 # import 'macro/slam.html' as sl with context
 
 # macro status_text()
-  # if slam_db.status == 'open'
-    {{_('Συμμετοχές ανοιχτές') if signups_open else _('Ώρα κλήρωσης')}}
+  # if slam_db.status == 'open' and not signups_open
+    {{_('Ώρα κλήρωσης')}}
+  # elif slam_db.status == 'open'
+    ## Nobody signs up for the Finals: their places come from the Race.
+    {{_('Πριν την κλήρωση') if slam_db.finals_year else _('Συμμετοχές ανοιχτές')}}
   # elif slam_db.status == 'draw'
     {{_('Κλήρωση τώρα')}}
   # elif slam_db.status == 'playing'
@@ -13,13 +16,14 @@
   # endif
 # endmacro
 
-# macro action(endpoint, label, icon='', style='default', fields={}, confirm='')
+## title: what a button that is only an icon does.
+# macro action(endpoint, label, icon='', style='default', fields={}, confirm='', title='')
   <form class="slam-action" method="POST" action="{{url_for(endpoint, ref=slam_db.ref)}}">
     {{form.csrf_token}}
     # for name, value in fields.items()
       <input type="hidden" name="{{name}}" value="{{value}}">
     # endfor
-    <button type="submit" class="btn btn-{{style}} {{'btn-confirm' if confirm}}" {{('data-message="%s"' % confirm|e)|safe if confirm}}>
+    <button type="submit" class="btn btn-{{style}} {{'btn-confirm' if confirm}}" {{('data-message="%s"' % confirm|e)|safe if confirm}} {{('title="%s" aria-label="%s"' % (title|e, title|e))|safe if title}}>
       # if icon
         <span class="bi bi-{{icon}}"></span>
       # endif
@@ -121,13 +125,20 @@
       </div>
     # endif
 
-    <header class="slam-hero slam-hero-{{slam_db.status}}">
-      <div class="hero-art" aria-hidden="true">🏆</div>
+    <header class="slam-hero {{'slam-hero-finals' if slam_db.finals_year}} slam-hero-{{slam_db.status}}">
+      <div class="hero-art" aria-hidden="true">{{'👑' if slam_db.finals_year else '🏆'}}</div>
       <div class="slam-kickers">
-        <a class="slam-kicker" href="{{url_for('slam_list')}}">Slam</a>
+        # if slam_db.finals_year
+          <a class="slam-kicker" href="{{url_for('race', year=slam_db.finals_year)}}">Race {{slam_db.finals_year}}</a>
+        # else
+          <a class="slam-kicker" href="{{url_for('slam_list')}}">Slam</a>
+        # endif
         <span class="slam-kicker slam-kicker-status">{{status_text()}}</span>
       </div>
       <h1>{{slam_db.name}}</h1>
+      # if slam_db.finals_year and slam_db.status != 'finished'
+        <p class="slam-hero-text">{{_('Το τουρνουά που κλείνει τη χρονιά, με τους καλύτερους του Race {year}.', year=slam_db.finals_year)}}</p>
+      # endif
       # if drawn and slam_db.status == 'finished' and champion_db
         ## A champion who was deleted since has no page to link to.
         # set champion_tag = 'a' if champion_db.username else 'div'
@@ -151,6 +162,8 @@
         <li><span class="bi bi-people"></span>
           # if drawn or slam_db.status == 'draw'
             {{_('{n} παίχτες', n=slam_db.entrants|length)}}
+          # elif finals
+            {{_('{a} από {b} επιβεβαίωσαν', a=signed_dbs|length, b=finals.rows|length)}}
           # else
             {{_('{n} μέσα ως τώρα', n=signed_dbs|length)}}
           # endif
@@ -159,6 +172,16 @@
         <li><span class="bi bi-cash-coin"></span> {{money()}}</li>
       </ul>
     </header>
+
+    ## A Slam that is still on carries on beside the Finals: each of the two
+    ## pages has the way to the other.
+    # if beside_db
+      <a class="slam-beside" href="{{slam_url(beside_db)}}">
+        <span class="bi bi-{{'award-fill' if beside_db.finals_year else 'trophy-fill'}}"></span>
+        <span>{{_('Τρέχει παράλληλα')}}: <b>{{beside_db.name}}</b></span>
+        <span class="bi bi-chevron-right"></span>
+      </a>
+    # endif
 
     # if slam_db.status in ('open', 'draw')
       ## The draw room: hidden until the draw time, then the page asks for
@@ -212,7 +235,7 @@
       <div data-before-draw>
         # if not signups_open
           <section class="slam-card slam-closed">
-            <h2>{{_('Οι συμμετοχές έκλεισαν')}}</h2>
+            <h2>{{_('Οι επιβεβαιώσεις έκλεισαν') if finals else _('Οι συμμετοχές έκλεισαν')}}</h2>
             # if signed_dbs|length < min_players
               <p>{{_('Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση. Όποιος τρέχει το Slam θα ορίσει νέα ώρα.', n=min_players)}}</p>
             # else
@@ -230,7 +253,44 @@
               <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
             </div>
             <div class="slam-join">
-              # if my_state == 'default'
+              # if finals
+                ## The Finals: a place is confirmed or given away, never signed
+                ## up for. A "no" is for good, so it asks first.
+                # set no_ask = _('Σίγουρα δεν θα παίξεις; Η θέση σου πάει στον επόμενο του Race, και πίσω τη δίνει μόνο όποιος τρέχει το Slam.')
+                # if my_state == 'default'
+                  <p class="slam-join-note"><span class="bi bi-star-fill"></span>
+                    # if finals.my_place > finals.places
+                      {{_('Πήρες θέση: κάποιος πιο πάνω στο Race είπε όχι. Επιβεβαίωσε ότι παίζεις πριν την κλήρωση, αλλιώς μένεις εκτός.')}}
+                    # elif finals.closed
+                      {{_('Προκρίθηκες: τελείωσες στη θέση {n} του Race. Επιβεβαίωσε ότι παίζεις πριν την κλήρωση, αλλιώς μένεις εκτός.', n=finals.my_place)}}
+                    # else
+                      {{_('Είσαι στη θέση {n} του Race, μέσα στους {places} που προκρίνονται. Αν μείνεις εκεί ως τις 30 Νοεμβρίου παίζεις, και μπορείς να το επιβεβαιώσεις από τώρα.', n=finals.my_place, places=finals.places)}}
+                    # endif
+                  </p>
+                  <div class="slam-join-buttons">
+                    {{action('slam_join', _('Παίζω'), 'check-lg', 'primary btn-lg')}}
+                    {{action('slam_leave', _('Δεν θα παίξω'), '', 'default btn-lg', confirm=no_ask)}}
+                  </div>
+                # elif my_state == 'in'
+                  <p class="slam-join-in"><span class="bi bi-check-circle-fill"></span> {{_('Είσαι μέσα')}}</p>
+                  {{action('slam_leave', _('Αποσύρομαι'), '', 'link', confirm=no_ask)}}
+                # elif my_state == 'declined'
+                  <p class="slam-join-hint">{{_('Είπες ότι δεν θα παίξεις, και η θέση σου πήγε στον επόμενο του Race.')}} {{_('Έγινε κατά λάθος; Όποιος τρέχει το Slam μπορεί να το αναιρέσει.')}}</p>
+                # else
+                  <p class="slam-join-hint">
+                    {{_('Στα Finals παίζουν οι {n} πρώτοι του Race.', n=finals.places)}}
+                    # if my_state == 'out' and finals.my_place
+                      {{_('Εσύ είσαι στη θέση {n}.', n=finals.my_place)}}
+                      # if finals.my_turn
+                        {{_('Αν κάποιος πει όχι, η θέση είναι δική σου.')}}
+                      # endif
+                    # endif
+                  </p>
+                  # if not me_db
+                    <a class="btn btn-default" href="{{url_for('signin', next=request.path)}}">{{_('Προκρίθηκες; Συνδέσου')}}</a>
+                  # endif
+                # endif
+              # elif my_state == 'default'
                 <p class="slam-join-note"><span class="bi bi-star-fill"></span> {{_('Έχεις θέση λόγω κατάταξης. Επιβεβαίωσέ τη πριν την κλήρωση, αλλιώς μένεις εκτός.')}}</p>
                 <div class="slam-join-buttons">
                   {{action('slam_join', _('Παίζω'), 'check-lg', 'primary btn-lg')}}
@@ -252,7 +312,11 @@
               ## Whoever runs the Slam doesn't have to wait for the draw time:
               ## this makes it now (control/slam.py slam_start).
               <div class="slam-start">
-                # if signed_dbs|length < min_players
+                # if not draw_ready
+                  ## The Finals of a Race that is still on: nothing to draw yet.
+                  <button type="button" class="btn btn-default" disabled><span class="bi bi-lightning-charge-fill"></span> {{_('Ξεκίνα την κλήρωση τώρα')}}</button>
+                  <p>{{_('Η κλήρωση των Finals γίνεται από την 1η Δεκεμβρίου, όταν έχει κλείσει το Race.')}}</p>
+                # elif signed_dbs|length < min_players
                   <button type="button" class="btn btn-default" disabled><span class="bi bi-lightning-charge-fill"></span> {{_('Ξεκίνα την κλήρωση τώρα')}}</button>
                   <p>{{_('Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση.', n=min_players)}}</p>
                 # else
@@ -268,6 +332,68 @@
           </section>
         # endif
 
+        # if finals
+        ## The Finals: the places in the order of the Race, each with its answer.
+        <section class="slam-card slam-entrants" id="players">
+          <div class="slam-card-head">
+            <h2>{{_('Ποιοι προκρίθηκαν') if finals.closed else _('Ποιοι προκρίνονται')}} <span class="slam-count">{{finals.rows|length}}</span></h2>
+            <span class="slam-hint">{{_('{a} από {b} επιβεβαίωσαν', a=signed_dbs|length, b=finals.rows|length)}}</span>
+          </div>
+          # if not finals.closed
+            <p class="slam-format-note"><span class="bi bi-hourglass-split"></span> {{_('Το Race κλείνει στις 30 Νοεμβρίου. Ως τότε οι θέσεις αλλάζουν χέρια: προκρίνεται όποιος είναι μέσα στους {n} εκείνο το βράδυ.', n=finals.places)}}</p>
+          # endif
+          # if format_plan.note
+            <p class="slam-format-note"><span class="bi bi-diagram-3"></span> {{format_plan.note}}{{' ' + _('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό όμιλο και οι υπόλοιποι με κλήρωση.') if finals.rows|length > 5}}</p>
+          # endif
+          # if finals.rows
+            ## A row: who holds the place, then their answer. Whoever runs it
+            ## can answer for them, and the x at the end of the row is their "no".
+            <ol class="slam-people slam-field {{'slam-field-run' if manager and signups_open}}">
+              # for row in finals.rows
+                <li class="{{'slam-waiting' if not row.signed}}">
+                  <div class="slam-field-main">
+                    <span class="slam-field-place" title="{{_('Θέση στο Race')}}">{{row.place}}</span>
+                    {{sl.who(row.user_db)}}
+                    <span class="slam-people-meta">{{_('{n} πόντοι', n=row.points|num)}}</span>
+                  </div>
+                  <div class="slam-field-state">
+                    # if row.signed
+                      <span class="slam-chip slam-chip-ok"><span class="bi bi-check-lg"></span> {{_('Παίζει')}}</span>
+                    # else
+                      <span class="slam-chip slam-chip-wait">{{_('Περιμένουμε επιβεβαίωση')}}</span>
+                      # if manager and signups_open
+                        {{action('slam_join', _('Επιβεβαίωση'), 'check-lg', 'default btn-sm', {'user_id': row.user_db.key.id()})}}
+                      # endif
+                    # endif
+                  </div>
+                  # if manager and signups_open
+                    {{action('slam_leave', '', 'x-lg', 'link btn-sm slam-remove', {'user_id': row.user_db.key.id()}, confirm=_('Να σημειωθεί ότι δεν παίζει; Η θέση πάει στον επόμενο του Race.'), title=_('Δεν θα παίξει'))}}
+                  # endif
+                </li>
+              # endfor
+            </ol>
+          # else
+            <p class="slam-empty">{{_('Κανείς δεν έχει πόντους ακόμα στο Race {year}.', year=finals.year)}}</p>
+          # endif
+          # if finals.next_dbs
+            <p class="slam-field-next"><span class="bi bi-arrow-up-short"></span> {{_('Επόμενοι στη σειρά, αν κάποιος πει όχι')}}: {% for user_db in finals.next_dbs %}<b>{{user_db.nickname or user_db.name}}</b>{{', ' if not loop.last}}{% endfor %}</p>
+          # endif
+          # if finals.declined_dbs
+            <h3 class="slam-field-title">{{_('Είπαν όχι')}}</h3>
+            <ul class="slam-people">
+              # for user_db in finals.declined_dbs
+                <li>
+                  {{sl.who(user_db)}}
+                  <span class="slam-chip">{{_('Δεν θα παίξει')}}</span>
+                  # if manager and signups_open
+                    {{action('slam_take_back', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'user_id': user_db.key.id()})}}
+                  # endif
+                </li>
+              # endfor
+            </ul>
+          # endif
+        </section>
+        # else
         <section class="slam-card slam-entrants" id="players">
           <div class="slam-card-head">
             <h2>{{_('Ποιοι παίζουν')}} <span class="slam-count">{{signed_dbs|length}}</span></h2>
@@ -318,11 +444,16 @@
             </form>
           # endif
         </section>
+        # endif
 
         <section class="slam-card slam-how">
           <h2>{{_('Η βραδιά της κλήρωσης')}}</h2>
           <ol class="slam-steps">
-            <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Οι συμμετοχές κλείνουν την ώρα της κλήρωσης.')}} {{_('Όποιος τρέχει το Slam μπορεί να ξεκινήσει την κλήρωση και νωρίτερα.')}}</p></li>
+            # if finals
+              <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Όποιος προκρίθηκε επιβεβαιώνει ως την ώρα της κλήρωσης.')}}{{' ' + _('Όποιος τρέχει το Slam μπορεί να ξεκινήσει την κλήρωση και νωρίτερα.') if draw_ready}}</p></li>
+            # else
+              <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Οι συμμετοχές κλείνουν την ώρα της κλήρωσης.')}} {{_('Όποιος τρέχει το Slam μπορεί να ξεκινήσει την κλήρωση και νωρίτερα.')}}</p></li>
+            # endif
             <li><span class="slam-step-n">2</span><p>{{_('Το κουμπί «Κλήρωση» το παίρνει όποιος από αυτούς έχει ανοιχτή τη σελίδα: ο τελευταίος πρωταθλητής, αλλιώς το Νο 1 του ταμπλό, αλλιώς όποιος έχει το μεγαλύτερο σερί νικών. Τραβάει τα ονόματα ένα ένα, με τον ρυθμό του.')}}</p></li>
             <li><span class="slam-step-n">3</span><p>{{_('Όλη η κλήρωση κρατάει το πολύ {all} λεπτά. Αν ο χρόνος τελειώνει και δεν πατάει κανείς, το site συνεχίζει μόνο του: ξεκινά την κλήρωση ή τραβάει τα ονόματα που έμειναν, πάντα μετά από αντίστροφη μέτρηση.', all=draw_minutes)}}</p></li>
             <li><span class="slam-step-n">4</span><p>{{_('Όταν μείνει ένα όνομα, το κουμπί κλειδώνει: αντίστροφη μέτρηση {n} δευτερολέπτων και το Slam ξεκινά.', n=finale_seconds)}}</p></li>
@@ -357,7 +488,7 @@
               </div>
               <div class="slam-mine-actions">
                 # if not slam_db.demo
-                  <a class="btn btn-primary" href="{{url_for('match_submit', vs=rival.key.id())}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
+                  <a class="btn btn-primary" href="{{url_for('match_submit', vs=rival.key.id(), slam_id=slam_db.key.id())}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
                 # else
                   <a class="btn btn-primary" href="#m{{my_slot.key}}" data-open-tools><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</a>
                 # endif
@@ -531,6 +662,15 @@
     <section class="slam-card slam-how">
       <h2>{{_('Πώς παίζεται')}}</h2>
       <ul class="slam-rules">
+        # if slam_db.finals_year
+          <li><span class="bi bi-award"></span><p>
+            # if slam_db.status == 'open'
+              {{_('Παίζουν οι {n} πρώτοι του Race {year}. Όποιος πει όχι δίνει τη θέση του στον επόμενο, και όποιος δεν απαντήσει ως την κλήρωση μένει εκτός.', n=slam_db.places, year=slam_db.finals_year)}}
+            # else
+              {{_('Παίζουν οι καλύτεροι του Race {year}: όσοι προκρίθηκαν και το επιβεβαίωσαν πριν την κλήρωση.', year=slam_db.finals_year)}}
+            # endif
+            <a class="slam-rules-link" href="{{url_for('race', year=slam_db.finals_year)}}">{{_('Δες το Race')}}</a></p></li>
+        # endif
         # if slam_db.status == 'open' and slam_db.format == 'auto'
           <li><span class="bi bi-magic"></span><p>{{_('Ο τρόπος κρίνεται στην κλήρωση, από το πόσοι είναι μέσα: ως 5 παίχτες ένας όμιλος και τελικός, με 6 ή 7 δύο όμιλοι και ημιτελικά, από 8 και πάνω νοκ άουτ.')}}</p></li>
         # endif
@@ -553,7 +693,8 @@
         ## What it is worth in the Race, while it is still to be won. A demo
         ## gives no Race points; a final straight after one group has no
         ## semi-finals.
-        # if not slam_db.demo and slam_db.status != 'finished'
+        ## The Finals are where the Race leads to: they add nothing to it.
+        # if not slam_db.demo and slam_db.status != 'finished' and not slam_db.finals_year
           <li><span class="bi bi-flag"></span><p>
             # if slam_db.draw and game == 'groups' and slam_db.draw.groups|length == 1
               {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή και {b} στον φιναλίστ.', a=race_bonus.champion, b=race_bonus.runner_up)}}

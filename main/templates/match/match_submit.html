@@ -68,10 +68,14 @@
         # if slam_box
           ## Shown when the two players picked are due to meet in the Slam.
           <input type="hidden" name="slam_box" value="1">
-          <label class="log-slam" data-log-slam data-since="{{slam_box.since}}" hidden>
+          # if slam_id
+            ## "Log the match" on a Slam's page: the match counts for that one first.
+            <input type="hidden" name="slam_id" value="{{slam_id}}">
+          # endif
+          <label class="log-slam" data-log-slam hidden>
             <input type="checkbox" name="slam" value="1" {{'checked' if slam_box.checked}}>
             <span>
-              <b><span class="bi bi-trophy-fill"></span> {{slam_box.name}} · <span data-log-slam-round></span></b>
+              <b><span class="bi bi-trophy-fill"></span> <span data-log-slam-name></span> · <span data-log-slam-round></span></b>
               <small>{{_('Μετράει για το Slam. Βγάλε το τικ αν είναι φιλικό.')}} {{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</small>
             </span>
           </label>
@@ -286,9 +290,12 @@
     SLAM_PAIRS.forEach(function (p) {
       if ((p.keys[0] === p1 && p.keys[1] === p2) || (p.keys[0] === p2 && p.keys[1] === p1)) pair = p;
     });
-    var counts = !!pair && dateInput.value >= slamBox.getAttribute('data-since');
+    var counts = !!pair && dateInput.value >= pair.since;
     slamBox.hidden = !counts;
-    if (counts) slamBox.querySelector('[data-log-slam-round]').textContent = pair.round;
+    if (counts) {
+      slamBox.querySelector('[data-log-slam-name]').textContent = pair.name;
+      slamBox.querySelector('[data-log-slam-round]').textContent = pair.round;
+    }
   }
 
   function update() {

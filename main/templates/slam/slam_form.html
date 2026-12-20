@@ -5,13 +5,38 @@
   <div class="slam slam-edit">
     <div class="slam-card">
       <span class="slam-card-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Admin και αρχηγός του Τένις')}}</span>
-      <h1>{{_('Νέο Slam') if not slam_db else _('Αλλαγή: {name}', name=slam_db.name)}}</h1>
-
-      # if not slam_db and on_db and not can_demo
-        <p class="slam-form-note">{{_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name)}} <a href="{{slam_url(on_db)}}">{{_('Δες το')}}</a></p>
+      # if slam_db
+        <h1>{{_('Αλλαγή: {name}', name=slam_db.name)}}</h1>
+      # elif finals
+        <h1>{{_('Τα Finals του Race {year}', year=finals.year)}}</h1>
       # else
+        <h1>{{_('Νέο Slam')}}</h1>
+      # endif
+
+      ## Why the real Finals can't be set up right now, when they can't.
+      # set finals_closed = ''
+      # if finals and not finals.open
+        # set finals_closed = _('Τα Finals του Race {year} έχουν ήδη στηθεί.', year=finals.year) if finals.slam_db else _('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.')
+      # endif
+
+      # if not slam_db and not finals and on_db and not can_demo
+        <p class="slam-form-note">{{_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name)}} <a href="{{slam_url(on_db)}}">{{_('Δες το')}}</a></p>
+      # elif finals_closed and not can_demo
+        <p class="slam-form-note">{{finals_closed}}
+          # if finals.slam_db
+            <a href="{{slam_url(finals.slam_db)}}">{{_('Δες το')}}</a>
+          # endif
+        </p>
+      # else
+        # if finals and not slam_db
+          <p class="slam-form-intro">{{_('Το τουρνουά που κλείνει τη χρονιά. Παίζουν οι καλύτεροι του Race {year}, με τη σειρά του: όποιος προκρίνεται επιβεβαιώνει ότι παίζει, και ένα «όχι» δίνει τη θέση στον επόμενο.', year=finals.year)}} <a href="{{url_for('race', year=finals.year)}}">{{_('Δες το Race')}}</a></p>
+        # endif
         <form method="POST" action="." novalidate>
           {{form.csrf_token}}
+          # if finals and not slam_db
+            ## The form posts to its own address, which drops the ?finals=1.
+            <input type="hidden" name="finals" value="1">
+          # endif
           {{forms.text_field(form.name, maxlength=50, autocomplete='off')}}
 
           # if form.draw_at
@@ -19,7 +44,31 @@
               {{form.draw_at.label(_(form.draw_at.label.text), class='control-label')}}
               {{form.draw_at(class='form-control', type='datetime-local')}}
               {{forms.field_errors(form.draw_at)}}
-              <p class="help-block">{{_('Ώρα Ελλάδας. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam και οι συμμετοχές κλείνουν εκείνη την ώρα.')}}</p>
+              # if finals
+                <p class="help-block">{{_('Ώρα Ελλάδας, από την 1η Δεκεμβρίου και μετά. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam, και ως εκείνη την ώρα επιβεβαιώνει όποιος προκρίθηκε.')}}</p>
+              # else
+                <p class="help-block">{{_('Ώρα Ελλάδας. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam και οι συμμετοχές κλείνουν εκείνη την ώρα.')}}</p>
+              # endif
+            </div>
+          # endif
+
+          # if form.places
+            <div class="form-group">
+              <span class="control-label">{{_(form.places.label.text)}}</span>
+              <div class="slam-seg" role="radiogroup" aria-label="{{_(form.places.label.text)}}">
+                # for value, label in form.places.choices
+                  <label>
+                    <input type="radio" name="places" value="{{value}}" {{'checked' if (form.places.data or finals.suggested) == value}}>
+                    <span>{{_('Οι {n} πρώτοι', n=value)}}</span>
+                  </label>
+                # endfor
+              </div>
+              <ul class="help-block slam-form-formats">
+                # set small, big = form.places.choices[0][0], form.places.choices[-1][0]
+                <li><b>{{_('Οι {n} πρώτοι', n=small)}}</b>: {{_('ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι του παίζουν τον τελικό.')}}</li>
+                <li><b>{{_('Οι {n} πρώτοι', n=big)}}</b>: {{_('δύο όμιλοι, όλοι με όλους, οι 2 πρώτοι του καθενός στα ημιτελικά, και τελικός.')}}</li>
+              </ul>
+              <p class="help-block">{{_('Στο Race {year} είναι {count} παίχτες της κατάταξης: το site προτείνει {n}.', year=finals.year, count=finals.field, n=finals.suggested)}}</p>
             </div>
           # endif
 
@@ -81,7 +130,9 @@
               # if demo_db
                 <p class="help-block">{{_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.')}} <a href="{{slam_url(demo_db)}}">{{demo_db.name}}</a></p>
               # endif
-              # if on_db
+              # if finals_closed
+                <p class="help-block">{{finals_closed}} {{_('Demo μπορείς να φτιάξεις.')}}</p>
+              # elif on_db and not finals
                 <p class="help-block">{{_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name)}} {{_('Demo μπορείς να φτιάξεις.')}}</p>
               # endif
             </div>
@@ -91,13 +142,17 @@
             <button type="submit" class="btn btn-primary btn-lg btn-loading" {{forms.data_loading_text()}}>
               # if slam_db
                 {{_('Αποθήκευση')}}
+              # elif finals
+                {{_('Στήσε τα Finals')}}
               # else
                 {{_('Άνοιξε τις συμμετοχές')}}
               # endif
             </button>
             <a class="btn btn-link" href="{{slam_url(slam_db) if slam_db else url_for('slam_list')}}">{{_('Άκυρο')}}</a>
           </div>
-          # if not slam_db
+          # if not slam_db and finals
+            <p class="help-block">{{_('Με το που στηθούν, οι παίχτες της κατάταξης παίρνουν ειδοποίηση. Όποιος προκρίνεται καλείται να επιβεβαιώσει μόλις κλείσει το Race.')}}</p>
+          # elif not slam_db
             <p class="help-block">{{_('Με το που ανοίξει, οι παίχτες της κατάταξης παίρνουν ειδοποίηση. Οι δύο πρώτοι μπαίνουν από τη θέση τους και πρέπει να το επιβεβαιώσουν.')}}</p>
           # endif
         </form>

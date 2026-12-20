@@ -15,7 +15,10 @@ class Slam(model.Base):
   Its matches are normal Match entities: the Slam only keeps which match
   counts for which place of the bracket (links), so nothing about matches,
   Elo or records changes. A demo Slam (admin only) uses the real players and
-  ranking but keeps pretend results in itself and tells nobody."""
+  ranking but keeps pretend results in itself and tells nobody.
+
+  The Poures Finals are a Slam too (finals_year): nobody signs up, the best
+  of that year's Race hold its places and confirm them."""
   name = ndb.StringProperty(required=True)
   user_key = ndb.KeyProperty(kind=model.User)  # who created it
   demo = ndb.BooleanProperty(default=False)
@@ -28,10 +31,17 @@ class Slam(model.Base):
   draw_at = ndb.DateTimeProperty(required=True)  # UTC
   # open (sign-ups) -> draw (the show is on) -> playing -> finished
   status = ndb.StringProperty(default='open', choices=['open', 'draw', 'playing', 'finished'])
+  # The Poures Finals of this year's Race (None: a Slam like any other), and
+  # how many of the Race play them (slam_race.PLACES).
+  finals_year = ndb.IntegerProperty()
+  places = ndb.IntegerProperty()
+  # The last day its players heard that the Finals are coming (the run-up).
+  nudged = ndb.DateProperty()
 
   # Sign-ups: user ids. `signed` signed up or confirmed their default place;
-  # `declined` said no to a default place, which passes it down the ranking;
-  # `invited` were told about their default place already.
+  # `declined` said no to a default place, which passes it down the ranking
+  # (down the Race, for the Finals); `invited` were told about their default
+  # place already.
   signed = ndb.IntegerProperty(repeated=True)
   declined = ndb.IntegerProperty(repeated=True)
   invited = ndb.IntegerProperty(repeated=True)

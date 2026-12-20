@@ -6,3 +6,7 @@ cron:
     url: /admin/cron/weekly/
     schedule: every monday 09:00
     timezone: Europe/Athens
+  - description: slam-finals-run-up
+    url: /admin/cron/slam/
+    schedule: every day 10:00
+    timezone: Europe/Athens

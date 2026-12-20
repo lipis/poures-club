@@ -17,7 +17,9 @@
       </div>
       <h1>Race {{year}}</h1>
       <p class="slam-hero-text">
-        # if open
+        # if open and places|length == 1
+          {{_('Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις φέτος δίνει πόντους, και οι {n} πρώτοι στις 30 Νοεμβρίου παίζουν τα Finals.', n=places[0])}}
+        # elif open
           {{_('Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις φέτος δίνει πόντους, και οι {a} ή οι {b} πρώτοι στις 30 Νοεμβρίου παίζουν τα Finals.', a=places[0], b=places[1])}}
         # else
           {{_('Ο δρόμος για τα Poures Finals. Το Race έκλεισε στις 30 Νοεμβρίου: αυτή είναι η τελική κατάταξη της χρονιάς.')}}
@@ -46,6 +48,15 @@
         # endif
       </ul>
     </header>
+
+    ## Where the Race leads: its Finals once they are set up; before that,
+    ## the way to set them up for whoever runs the Slams.
+    # set finals = finals_card(finals_db)
+    # if finals
+      {{sl.finals_link(finals)}}
+    # elif finals_setup
+      {{sl.finals_setup(year, finals_sizes)}}
+    # endif
 
     # if mine and mine.place
       # set me = people[mine.player.id()]
@@ -184,7 +195,13 @@
         <li><span class="bi bi-plus-lg"></span><p>{{_('Κάθε σετ που κερδίζεις δίνει όσους πόντους Elo άξιζε: περίπου {n} με ισοδύναμο αντίπαλο και περισσότερους με δυνατότερο.', n=set_value|num)}}</p></li>
         <li><span class="bi bi-heart"></span><p>{{_('Τα σετ που χάνεις δεν κοστίζουν τίποτα. Όσο περισσότερο παίζεις, τόσο το καλύτερο.')}}</p></li>
         <li><span class="bi bi-trophy"></span><p>{{_('Κάθε Slam που τελειώνει ως τις 30 Νοεμβρίου δίνει μπόνους: {a} πόντους στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε ημιτελικό.', a=bonus.champion, b=bonus.runner_up, c=bonus.semi)}} <a href="{{url_for('slam_list')}}">{{_('Δες τα Slam')}}</a></p></li>
-        <li><span class="bi bi-flag"></span><p>{{_('Οι {a} ή οι {b} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου, ανάλογα με το πόσοι παίζουμε.', a=places[0], b=places[1])}} {{_('Στην ισοβαθμία προηγείται όποιος έχει κερδίσει περισσότερα σετ.')}}</p></li>
+        <li><span class="bi bi-flag"></span><p>
+          # if places|length == 1
+            {{_('Οι {n} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου.', n=places[0])}}
+          # else
+            {{_('Οι {a} ή οι {b} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου, ανάλογα με το πόσοι παίζουμε.', a=places[0], b=places[1])}}
+          # endif
+          {{_('Όποιος προκρίνεται επιβεβαιώνει ότι παίζει, και ένα «όχι» δίνει τη θέση στον επόμενο.')}} {{_('Στην ισοβαθμία προηγείται όποιος έχει κερδίσει περισσότερα σετ.')}}</p></li>
         <li><span class="bi bi-shield-check"></span><p>{{_('Οι πόντοι του Race μένουν εδώ: το Elo δεν αλλάζει ποτέ από αυτούς.')}}</p></li>
         <li><span class="bi bi-sliders"></span><p>{{_('Είναι η πρώτη εκδοχή των πόντων. Θα τη ρυθμίζουμε όσο παίζουμε.')}}</p></li>
       </ul>

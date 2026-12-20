@@ -18,6 +18,7 @@ import config
 import i18n
 import model
 import push
+import slam_race
 import slam_store
 import slams
 
@@ -82,8 +83,40 @@ def send_one(slam_key, kind, user_id, data):
   club_mail.send(user_db, subject, html, text)
 
 
-def email(slam_db, user_db, title, body, url):
-  """(subject, html, text) of a Slam email: the notification as a card."""
+def queue_setup(year):
+  """Asks whoever runs the Slams to set the Poures Finals of a year's Race
+  up. Returns how many are asked."""
+  user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.can_manage(u)]  # noqa: E712
+  for user_db in user_dbs:
+    deferred.defer(send_setup, user_db.key.id(), year)
+  return len(user_dbs)
+
+
+def send_setup(user_id, year):
+  club_mail.ensure_config()
+  user_db = model.User.get_by_id(user_id)
+  if not user_db or not slam_store.can_manage(user_db) or slam_store.finals(year):
+    return
+  _ = i18n.gettext
+  with push.in_lang(user_db):
+    title = _(u'Ώρα να στηθούν τα Finals του Race {year}', year=year)
+    body = _(u'Διάλεξε αν θα παίξουν οι {a} ή οι {b} πρώτοι του Race και όρισε την ώρα της κλήρωσης.',
+             a=slam_race.PLACES[0], b=slam_race.PLACES[1])
+    button = _(u'Στήσε τα Finals')
+    url = flask.url_for('slam_create', finals=1)
+  if push.send(user_db, title, body, url, tag='slam-finals-%d' % year):
+    logging.info('mail.skip kind=slam what=setup user=%s reason=push', user_id)
+    return
+  if not club_mail.wants(user_db, 'slam'):
+    return
+  # No Finals yet to show on the card: one that is never saved stands in.
+  subject, html, text = email(model.Slam(name=slam_store.finals_name(year)), user_db, title, body, url, button)
+  club_mail.send(user_db, subject, html, text)
+
+
+def email(slam_db, user_db, title, body, url, button=None):
+  """(subject, html, text) of a Slam email: the notification as a card.
+  button: what its button says when the link isn't the Slam's page."""
   return club_mail.render(
     user_db, 'slam', 'slam',
     subject=title,
@@ -91,6 +124,7 @@ def email(slam_db, user_db, title, body, url):
     body=body,
     slam_db=slam_db,
     url=url,
+    button=button,
   )
 
 
@@ -168,12 +202,22 @@ def build(slam_db, kind, user_db, data):
   if kind == 'open':
     if slam_db.status != 'open':
       return None
+    if slam_db.finals_year:
+      return (_(u'Έρχεται το {name}', name=name),
+              _(u'Παίζουν οι {n} πρώτοι του Race. Κλήρωση {date} στις {time}.',
+                n=slam_store.default_count(slam_db), date=date_text, time=time_text), url)
     return (_(u'Νέο Slam: {name}', name=name),
             _(u'Οι συμμετοχές άνοιξαν. Κλήρωση {date} στις {time}.', date=date_text, time=time_text), url)
 
   if kind == 'default':
     if slam_db.status != 'open' or me in slam_db.signed or me in slam_db.declined:
       return None
+    if slam_db.finals_year:
+      if me not in slam_store.holders(slam_db):
+        return None  # the place went back up the Race since
+      return (_(u'{name}: προκρίθηκες!', name=name),
+              _(u'Επιβεβαίωσε ότι παίζεις πριν την κλήρωση ({date}, {time}), αλλιώς μένεις εκτός.',
+                date=date_text, time=time_text), url)
     return (_(u'{name}: έχεις θέση λόγω κατάταξης', name=name),
             _(u'Επιβεβαίωσέ τη πριν την κλήρωση ({date}, {time}), αλλιώς μένεις εκτός.', date=date_text, time=time_text), url)
 
@@ -181,10 +225,14 @@ def build(slam_db, kind, user_db, data):
     if slam_db.status != 'open':
       return None
     title = _(u'{name}: κλήρωση σε 1 ώρα', name=name)
-    if me in slam_db.signed:
+    holders = slam_store.holders(slam_db)
+    if me in slam_db.signed and (me in holders or not slam_db.finals_year):
       return title, _(u'Στις {time}, ζωντανά στη σελίδα του Slam.', time=time_text), url
-    if me in slams.waiting_defaults(slam_store.ranking(), slam_db.signed, slam_db.declined):
+    if me in holders:
       return title, _(u'Επιβεβαίωσε τη θέση σου ως τις {time}, αλλιώς μένεις εκτός.', time=time_text), url
+    if slam_db.finals_year:
+      # Nobody signs up for the Finals: everyone else comes to watch.
+      return title, _(u'Στις {time}, ζωντανά στη σελίδα του Slam.', time=time_text), url
     return title, _(u'Προλαβαίνεις να δηλώσεις συμμετοχή ως τις {time}.', time=time_text), url
 
   if kind == 'draw':
@@ -234,6 +282,19 @@ def build(slam_db, kind, user_db, data):
       return title, _(u'{round}: περιμένεις όποιον περάσει από το {a} - {b}.', round=round_text(slot),
                       a=nick(names.get(feed['a'])), b=nick(names.get(feed['b']))), url
     return title, _(u'{round}: περιμένεις αντίπαλο.', round=round_text(slot)), url
+
+  if kind == 'hurry':
+    # The run-up to the Finals: whoever still has a match to play.
+    mine = [slot for slot in slams.open_slots(rounds) if me in (slot['a'], slot['b'])]
+    if slam_db.status != 'playing' or not mine:
+      return None  # played since
+    title = _(u'{name}: τα Finals πλησιάζουν', name=name)
+    if len(mine) > 1:
+      return title, _(u'Σου μένουν {n} αγώνες. Παίξτε τους πριν την 1η Δεκεμβρίου, που ξεκινούν τα Poures Finals.',
+                      n=len(mine)), url
+    other = mine[0]['b'] if mine[0]['a'] == me else mine[0]['a']
+    return (title, _(u'Σου μένει ο αγώνας με {opponent} ({round}). Παίξτε τον πριν την 1η Δεκεμβρίου, που ξεκινούν τα Poures Finals.',
+                     opponent=nick(slam_store.people([other]).get(other)), round=round_text(mine[0])), url)
 
   if kind == 'pair':
     slot = next((s for s in slams.all_slots(rounds) if s['key'] == data.get('slot')), None)

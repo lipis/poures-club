@@ -4,7 +4,11 @@ draw night, and keeping each bracket in step with the matches behind it.
 
 The rules are plain Python in slams.py; the pages are control/slam.py; the
 notifications are slam_notify.py. Times are kept in UTC and shown in Athens
-time (to_local / to_utc)."""
+time (to_local / to_utc).
+
+The Poures Finals are a Slam with finals_year set: the best of that year's
+Race (slam_race.py) hold its places instead of the top of the ranking, and
+nobody else signs up. A Slam that is still on carries on beside them."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -99,20 +103,47 @@ def real_slams():
 
 
 def running():
-  """The Slam that is on (sign-ups, draw or matches): one at a time."""
+  """The Slam that is on (sign-ups, draw or matches): one at a time. The
+  Poures Finals have a place of their own (running_finals)."""
   for slam_db in real_slams():
-    if slam_db.status != 'finished':
+    if slam_db.status != 'finished' and not slam_db.finals_year:
       return slam_db
   return None
 
 
+def running_finals():
+  """The Poures Finals that are on."""
+  for slam_db in real_slams():
+    if slam_db.status != 'finished' and slam_db.finals_year:
+      return slam_db
+  return None
+
+
+def finals(year, demo=False):
+  """The Poures Finals of a year's Race, once they are set up (demo: the
+  rehearsal of them, if the one demo is that)."""
+  for slam_db in all_slams():
+    if slam_db.finals_year == year and bool(slam_db.demo) == demo:
+      return slam_db
+  return None
+
+
+def finals_name(year):
+  return u'%s Finals %d' % (config.CONFIG_DB.brand_name.split()[0], year)
+
+
 def current(now=None):
-  """What the header links to: the Slam that is on, or the last one for
-  SHOW_DAYS after its final."""
+  """What the header links to: the Finals once their Race has closed, else
+  the Slam that is on, else the last of either for SHOW_DAYS after its
+  final."""
+  day = local_date(now) if now else today()
+  now = now or datetime.utcnow()
+  finals_db = running_finals()
+  if finals_db and race_closed(finals_db.finals_year, day):
+    return finals_db
   slam_db = running()
   if slam_db:
     return slam_db
-  now = now or datetime.utcnow()
   for slam_db in real_slams():
     if slam_db.finished and slam_db.finished > now - timedelta(days=SHOW_DAYS):
       return slam_db
@@ -217,9 +248,55 @@ def reason(key):
   return challenges.reason(key)
 
 
+def race_closed(year, day=None):
+  """True once a year's Race is over: its standings are final."""
+  return slam_race.phase(year, day or today()) == 'closed'
+
+
+def race_order(year):
+  """Ids of a year's Race, best first, of whoever can still play: the order
+  the places of its Finals go by."""
+  ids = [entry['player'].id() for entry in race(year)]
+  found = users(ids)
+  return [user_id for user_id in ids if can_play(found.get(user_id))]
+
+
+def default_order(slam_db):
+  """Ids, best first, of who a place by right goes to: down the ranking in
+  a Slam, down the Race of their year in the Finals."""
+  return race_order(slam_db.finals_year) if slam_db.finals_year else ranking()
+
+
+def default_count(slam_db):
+  """How many places go by right: the top of the ranking in a Slam, every
+  place in the Finals."""
+  if slam_db.finals_year:
+    return slam_db.places or slam_race.PLACES[0]
+  return slams.DEFAULT_PLACES
+
+
+def holders(slam_db, order=None):
+  """Who holds a place by right as things stand, best first: whoever said
+  no passed theirs down."""
+  order = default_order(slam_db) if order is None else order
+  return slams.default_places(order, slam_db.declined, default_count(slam_db))
+
+
+def draw_ready(slam_db):
+  """False for the Finals of a Race that is still on: their places can
+  change hands until it closes, so there is nothing to draw yet. (A demo
+  takes the Race as it stands.)"""
+  return not slam_db.finals_year or slam_db.demo or race_closed(slam_db.finals_year)
+
+
 def entrant_dbs(slam_db):
-  """Who signed up and can still play, in seed order."""
-  return sorted((user_db for user_db in users(slam_db.signed).values() if can_play(user_db)), key=seed_key)
+  """Who is in and can still play, in seed order. A Slam: whoever signed
+  up, by the ranking. The Finals: whoever holds a place and confirmed it, in
+  the order of the Race."""
+  found = users(slam_db.signed)
+  if slam_db.finals_year:
+    return [found[user_id] for user_id in holders(slam_db) if user_id in found and can_play(found[user_id])]
+  return sorted((user_db for user_db in found.values() if can_play(user_db)), key=seed_key)
 
 
 ###############################################################################
@@ -230,11 +307,16 @@ def is_open(slam_db, now=None):
 
 
 def join(slam_key, user_id, now=None):
-  """Signs a player up, or confirms their default place. False once the
-  draw time has come."""
+  """Signs a player up, or confirms their place by right. False once the
+  draw time has come, and in the Finals for whoever holds no place."""
+  cached_db = slam_key.get()
+  order = default_order(cached_db) if cached_db and cached_db.finals_year else None
+
   def txn():
     slam_db = slam_key.get()
     if not slam_db or not is_open(slam_db, now):
+      return False
+    if slam_db.finals_year and user_id not in holders(slam_db, order):
       return False
     if user_id not in slam_db.signed:
       slam_db.signed.append(user_id)
@@ -246,15 +328,17 @@ def join(slam_key, user_id, now=None):
 
 
 def leave(slam_key, user_id, now=None):
-  """Pulls a player out before the draw. Giving up a default place passes
-  it to the next player down the ranking, who is told."""
-  order = ranking()
+  """Pulls a player out before the draw. Giving up a place by right passes
+  it to the next player down the ranking (down the Race, in the Finals),
+  who is told."""
+  cached_db = slam_key.get()
+  order = default_order(cached_db) if cached_db else []
 
   def txn():
     slam_db = slam_key.get()
     if not slam_db or not is_open(slam_db, now):
       return None
-    if user_id in slams.default_places(order, slam_db.declined) and user_id not in slam_db.declined:
+    if user_id in holders(slam_db, order) and user_id not in slam_db.declined:
       slam_db.declined.append(user_id)
     if user_id in slam_db.signed:
       slam_db.signed.remove(user_id)
@@ -267,16 +351,46 @@ def leave(slam_key, user_id, now=None):
   return bool(slam_db)
 
 
+def take_back(slam_key, user_id, now=None):
+  """Whoever runs it takes a player's "no" back (a slip, usually): they
+  hold their place again, so the last place goes back up the list. True if
+  there was a "no" to take back."""
+  def txn():
+    slam_db = slam_key.get()
+    if not slam_db or not is_open(slam_db, now) or user_id not in slam_db.declined:
+      return False
+    slam_db.declined.remove(user_id)
+    slam_db.put()
+    return True
+  done = ndb.transaction(txn)
+  forget()
+  return done
+
+
+def uninvited(slam_db, order=None):
+  """Who holds a place by right, hasn't confirmed it and was never told:
+  whoever invite_defaults() would tell now. The Finals wait for their Race
+  to close: until then a place can still change hands, and nobody is called
+  for one."""
+  if slam_db.status != 'open' or not draw_ready(slam_db):
+    return []
+  return [user_id for user_id in holders(slam_db, order)
+          if user_id not in slam_db.signed and user_id not in slam_db.invited]
+
+
 def invite_defaults(slam_key, order=None):
-  """Tells whoever holds a default place and wasn't told yet."""
-  order = ranking() if order is None else order
+  """Tells whoever holds a place by right and wasn't told yet (uninvited)."""
+  cached_db = slam_key.get()
+  if not cached_db or not draw_ready(cached_db):
+    return []
+  order = default_order(cached_db) if order is None else order
 
   def txn():
     slam_db = slam_key.get()
     if not slam_db or slam_db.status != 'open':
       return None, []
-    fresh = [user_id for user_id in slams.waiting_defaults(order, slam_db.signed, slam_db.declined)
-             if user_id not in slam_db.invited]
+    fresh = [user_id for user_id in holders(slam_db, order)
+             if user_id not in slam_db.signed and user_id not in slam_db.invited]
     if fresh:
       slam_db.invited.extend(fresh)
       slam_db.put()
@@ -363,6 +477,8 @@ def advance(slam_key, now=None, press=None, seen=None):
   order = None
   start = now
   if not slam_db.draw_started:
+    if not draw_ready(slam_db):
+      return slam_db  # the Finals of a Race that is still on: nothing to draw yet
     if press is None and now < start_alone_at(slam_db):
       return slam_db
     order = [user_db.key.id() for user_db in entrant_dbs(slam_db)]
@@ -523,7 +639,9 @@ def start_now(slam_key, now=None):
   already, or too few are in for a draw."""
   now = (now or datetime.utcnow()).replace(microsecond=0)
   slam_db = slam_key.get(use_cache=False)
-  if not slam_db or not is_open(slam_db, now) or len(entrant_dbs(slam_db)) < slams.MIN_PLAYERS:
+  if not slam_db or not is_open(slam_db, now) or not draw_ready(slam_db):
+    return None
+  if len(entrant_dbs(slam_db)) < slams.MIN_PLAYERS:
     return None
 
   def txn():
@@ -706,21 +824,33 @@ def _update(slam_key, change, by_id, known, now):
   return slam_db, events
 
 
-def match_saved(match_db, count=True, delay=0):
+def drawn_order(prefer=None):
+  """The real Slams that were drawn, the first drawn first. A Slam that is
+  still on and the Finals can be played side by side: when two players are
+  due to meet in both, their match counts for the one that was drawn first
+  and their next match for the other. prefer: the id of the one whose page
+  the match is logged from, which then comes first."""
+  slam_dbs = [slam_db for slam_db in real_slams() if slam_db.status in ('playing', 'finished')]
+  return sorted(slam_dbs, key=lambda slam_db: (
+    slam_db.key.id() != prefer, slam_db.draw_done or datetime.max, slam_db.key.id()))
+
+
+def match_saved(match_db, count=True, delay=0, prefer=None):
   """Call after a match is logged or changed. A match between two players
   who are due to meet counts for their place in the bracket, unless count
   is False (a friendly); count None leaves it as it was (an edit that says
-  nothing about it). Returns (slam_db, slot key, [a, b, state, winner,
-  since]) when it counts, else None. Notifications wait `delay` seconds."""
+  nothing about it). It counts for one Slam only: the one it counts for
+  already, else the first of drawn_order(prefer) where the two are due to
+  meet. Returns (slam_db, slot key, [a, b, state, winner, since]) when it
+  counts, else None. Notifications wait `delay` seconds."""
   if not match_db.player1_key or not match_db.player2_key:
     return None
   match_id = match_db.key.id()
   pair = {match_db.player1_key.id(), match_db.player2_key.id()}
-  for cached_db in real_slams():
-    if cached_db.status not in ('playing', 'finished'):
-      continue
-    if cached_db.status == 'finished' and linked_slot(cached_db, match_id) is None:
-      continue
+  drawn = drawn_order(prefer)
+  home = [slam_db for slam_db in drawn if linked_slot(slam_db, match_id) is not None]
+  rest = [slam_db for slam_db in drawn if slam_db.status == 'playing' and linked_slot(slam_db, match_id) is None]
+  for cached_db in home + rest:
 
     def change(slam_db, rounds):
       links = dict((key, list(match_ids)) for key, match_ids in (slam_db.links or {}).items())
@@ -757,14 +887,15 @@ def match_deleted(match_id, delay=0):
       update(cached_db.key, delay=delay)
 
 
-def for_match_form(match_id=None):
-  """What the match form needs to say "this one counts for the Slam":
-  (slam_db, [(player a, player b, round index)], the rounds, linked).
-  The pairs are the ones due to meet now, plus the pair of the match being
-  edited when it already counts (linked is True then). None: no Slam on."""
-  for slam_db in real_slams():
-    if slam_db.status not in ('playing', 'finished'):
-      continue
+def for_match_form(match_id=None, prefer=None):
+  """What the match form needs to say "this one counts for the Slam": a
+  list of (slam_db, [(player a, player b, round index)], the rounds, linked)
+  for every Slam with pairs, in the order a match would count for them
+  (match_saved, with the same prefer). The pairs are the ones due to meet
+  now, plus the pair of the match being edited when it already counts
+  (linked is True then). Empty: no Slam is being played."""
+  found = []
+  for slam_db in drawn_order(prefer):
     linked = linked_slot(slam_db, match_id) if match_id else None
     if slam_db.status == 'finished' and linked is None:
       continue
@@ -772,8 +903,9 @@ def for_match_form(match_id=None):
     pairs = [(slot['a'], slot['b'], slot['round']) for slot in slams.all_slots(rounds)
              if slot['state'] in slams.OPEN_STATES or slot['key'] == linked]
     if pairs:
-      return slam_db, pairs, rounds, linked is not None
-  return None
+      found.append((slam_db, pairs, rounds, linked is not None))
+  # The Slam the match counts for already comes first.
+  return sorted(found, key=lambda entry: not entry[3])
 
 
 def in_step(slam_db, rounds):
@@ -987,8 +1119,10 @@ def race_results():
   """[(the day it ended, slam_db, {user key: place})] of the real Slams
   that are over, oldest first: what slam_race.standings() adds its bonuses
   from. A Slam ended on the day of its final, as the match says it; with no
-  match in the final (a walkover), on the day the site saw it end."""
-  slam_dbs = [slam_db for slam_db in real_slams() if slam_db.status == 'finished' and slam_db.draw_done]
+  match in the final (a walkover), on the day the site saw it end. The
+  Finals are where the Race leads to: they add nothing to any Race."""
+  slam_dbs = [slam_db for slam_db in real_slams()
+              if slam_db.status == 'finished' and slam_db.draw_done and not slam_db.finals_year]
   mark = tuple((slam_db.key.id(), slam_db.modified) for slam_db in slam_dbs)
 
   def compute():
@@ -1024,6 +1158,58 @@ def race_years(day=None):
   """The years with a Race to show, oldest first."""
   day = day or today()
   return match_cache.cached('race:years', lambda: slam_race.years(match_cache.rows(), day), extra=day.year)
+
+
+###############################################################################
+# The run-up to the Poures Finals: one beat a day
+###############################################################################
+def daily(day=None):
+  """What the Slams do once a day (the cron of /admin/cron/slam/). On the
+  days of the run-up, whoever still has a match to play in a Slam hears
+  that the Finals are coming. Once the Race has closed, whoever holds a
+  place in its Finals is called to confirm it. And while nobody has set
+  the Finals up, whoever runs the Slams is asked to. Returns how many heard
+  of each, for the log."""
+  import slam_notify
+  day = day or today()
+  done = dict(nudged=0, called=0, asked=0)
+  if day in slam_race.nudge_days(day.year):
+    for slam_db in real_slams():
+      if slam_db.status == 'playing' and not slam_db.finals_year:
+        done['nudged'] += len(nudge(slam_db, day))
+  for finals_db in real_slams():
+    if finals_db.finals_year and finals_db.status == 'open':
+      done['called'] += len(invite_defaults(finals_db.key))
+  year = slam_race.season(day)
+  if year and not finals(year) and day in slam_race.setup_days(year):
+    # Once a day, however often the cron comes.
+    if memcache.add('slam:setup:%s' % day.isoformat(), 1, time=3 * 24 * 3600):
+      done['asked'] = slam_notify.queue_setup(year)
+  return done
+
+
+def nudge(slam_db, day):
+  """Tells whoever still has a match to play in a Slam to get on with it:
+  the Finals start when the Race closes. Once a day at most. Returns who
+  was told."""
+  rounds = bracket(slam_db)
+  ids = sorted(set(player for slot in slams.open_slots(rounds) for player in (slot['a'], slot['b'])))
+  if not ids:
+    return []
+
+  def txn():
+    fresh_db = slam_db.key.get()
+    if not fresh_db or fresh_db.status != 'playing' or fresh_db.nudged == day:
+      return False
+    fresh_db.nudged = day
+    fresh_db.put()
+    return True
+  if not ndb.transaction(txn):
+    return []
+  forget()
+  import slam_notify
+  slam_notify.queue(slam_db, 'hurry', ids)
+  return ids
 
 
 ###############################################################################

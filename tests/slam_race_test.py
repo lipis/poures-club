@@ -47,6 +47,37 @@ class CalendarTest(unittest.TestCase):
     self.assertEqual(slam_race.years([], date(2026, 12, 20)), [2026])
 
 
+class FinalsCalendarTest(unittest.TestCase):
+  def test_the_finals_start_the_day_after_the_race(self):
+    self.assertEqual(slam_race.finals_day(2027), date(2027, 12, 1))
+
+  def test_the_season_to_set_them_up(self):
+    # From the start of the run-up to the end of the next January.
+    self.assertIsNone(slam_race.season(date(2027, 10, 31)))
+    self.assertEqual(slam_race.season(date(2027, 11, 1)), 2027)
+    self.assertEqual(slam_race.season(date(2027, 12, 31)), 2027)
+    self.assertEqual(slam_race.season(date(2028, 1, 1)), 2027)
+    self.assertEqual(slam_race.season(date(2028, 1, 31)), 2027)
+    self.assertIsNone(slam_race.season(date(2028, 2, 1)))
+
+  def test_a_rehearsal_takes_the_last_race(self):
+    self.assertEqual(slam_race.last_race(date(2027, 6, 1)), 2026)
+    self.assertEqual(slam_race.last_race(date(2027, 11, 20)), 2027)
+    self.assertEqual(slam_race.last_race(date(2028, 1, 10)), 2027)
+    self.assertEqual(slam_race.last_race(date(2028, 2, 10)), 2027)
+
+  def test_the_run_up_hurries_once_a_week_until_the_race_closes(self):
+    days = slam_race.nudge_days(2027)
+    self.assertEqual(days, [date(2027, 11, day) for day in (1, 8, 15, 22, 29)])
+    self.assertTrue(all(slam_race.phase(2027, day) == 'open' for day in days))
+
+  def test_the_reminders_to_set_them_up(self):
+    self.assertEqual(slam_race.setup_days(2027), [date(2027, 11, 24), date(2027, 12, 1)])
+
+  def test_four_or_eight_by_how_many_play(self):
+    self.assertEqual([slam_race.suggested_places(count) for count in (0, 3, 8, 15, 16, 30)], [4, 4, 4, 4, 8, 8])
+
+
 class PointsTest(unittest.TestCase):
   def test_a_set_against_an_equal_player_is_half_the_k(self):
     self.assertEqual(slam_race.set_points(1500, 1500, 2, 1, K), (30.0, 15.0))
@@ -217,6 +248,13 @@ class PlacesTest(unittest.TestCase):
     # Nobody under a line: no line to draw.
     self.assertEqual([row['line'] for row in slam_race.number(self.table(4))], [None] * 4)
     self.assertEqual([row['line'] for row in slam_race.number(self.table(6))], [None, None, None, 4, None, None])
+
+  def test_one_line_once_the_finals_have_their_size(self):
+    rows = slam_race.number(self.table(10), places=(8,))
+    self.assertEqual([row['cut'] for row in rows], [8] * 8 + [None, None])
+    self.assertEqual([row['line'] for row in rows], [None] * 7 + [8, None, None])
+    rows = slam_race.number(self.table(10), places=(4,))
+    self.assertEqual([row['line'] for row in rows], [None, None, None, 4] + [None] * 6)
 
   def test_whoever_left_the_ranking_keeps_the_row_and_not_the_place(self):
     table = self.table(6)
