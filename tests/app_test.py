@@ -6410,7 +6410,11 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='buy', player='g1', amount='30')
     self.assertIn('Έξω, χωρίς μάρκες', page)  # out of chips: one tap
     # Out: the guest busts, Bob wins, the last one takes the rest.
-    self.act(url, do='out', player='g1', custom='0')
+    page = self.act(url, do='out', player='g1', custom='0')
+    # Who is out waits folded underneath the table.
+    self.assertIn('id="poker-out-list"', page)
+    self.assertLess(page.index('Bob'), page.index('poker-out-list'))
+    self.assertGreater(page.index('Nikos'), page.index('poker-out-list'))
     self.assertIn('Όποιος φεύγει παίρνει ποσό ανά 5 €', self.act(url, do='out', custom='42'))
     self.act(url, do='out', custom='40')
     self.login(self.alice)
