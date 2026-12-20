@@ -1525,7 +1525,7 @@ EN = {
   'Ενέργειες για {name}': 'Actions for {name}',
   'Βγάλ’ τον από τη λίστα': 'Take them off the list',
   'Όνομα καλεσμένου': 'Guest name',
-  'Χωρίς λογαριασμό. Μετράει για απόψε, ποτέ στις κατατάξεις.': 'No account. Counts for tonight, never in the rankings.',
+  'Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.': 'A guest without an account: counts for tonight only, not in the rankings.',
   'Μοίρασε θέσεις': 'Deal seats',
   'Ξαναμοίρασε θέσεις': 'Deal seats again',
   'Κλείσε τη βραδιά': 'Close the night',
