@@ -184,8 +184,9 @@ def profile():
     countries=countries.NATIVE,
     today=datetime.date.today(),
     email_fields=[form[f] for f in clubs.emails_for(user_db.club_tags_keys())],
-    # Phone notifications are about challenges and matches: ranked players.
-    push_key=push.public_key() if user_db.is_player and user_db.active else '',
+    # Phone notifications: every active member (club matches for all, challenges
+    # and Slams for the players).
+    push_key=push.public_key() if user_db.active else '',
   )
 
 
