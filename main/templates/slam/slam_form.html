@@ -23,6 +23,27 @@
             </div>
           # endif
 
+          # if form.format
+            <div class="form-group">
+              <span class="control-label">{{_(form.format.label.text)}}</span>
+              <div class="slam-seg slam-seg-wide" role="radiogroup" aria-label="{{_(form.format.label.text)}}">
+                # for value, label in form.format.choices
+                  <label>
+                    <input type="radio" name="format" value="{{value}}" {{'checked' if (form.format.data or 'auto') == value}}>
+                    <span>{{_(label)}}</span>
+                  </label>
+                # endfor
+              </div>
+              <ul class="help-block slam-form-formats">
+                <li><b>{{_('Το διαλέγει το site')}}</b>: {{_('από το πόσοι είναι μέσα στην κλήρωση. Ως 5 παίχτες ένας όμιλος και τελικός, με 6 ή 7 δύο όμιλοι και ημιτελικά, από 8 και πάνω νοκ άουτ.')}}</li>
+                <li><b>{{_('Νοκ άουτ')}}</b>: {{_('όποιος χάνει βγαίνει.')}}</li>
+                <li><b>{{_('Διπλός αποκλεισμός')}}</b>: {{_('όποιος χάνει μία φορά συνεχίζει σε δεύτερο ταμπλό, οπότε όλοι παίζουν τουλάχιστον δύο ματς. Θέλει 4 παίχτες και πάνω.')}}</li>
+                <li><b>{{_('Όμιλοι και νοκ άουτ')}}</b>: {{_('όλοι με όλους στον όμιλο, και οι 2 πρώτοι περνούν.')}}</li>
+              </ul>
+              <p class="help-block">{{_('Αλλάζει ως την ώρα της κλήρωσης.')}}</p>
+            </div>
+          # endif
+
           # if form.fee
             <div class="form-group">
               <span class="control-label">{{_(form.fee.label.text)}}</span>

@@ -25,6 +25,29 @@ def states(rounds):
   return [[slot['state'] for slot in slots] for slots in rounds]
 
 
+def slot_of(rounds, key):
+  return next(slot for slot in slams.all_slots(rounds) if slot['key'] == key)
+
+
+def groups(sizes, results=(), dropped=None, order=None):
+  """Groups of the players 1.. in line order (the first group gets 1.., the
+  next carries on) after results: (winner, loser, winner's sets, loser's
+  sets), each for the place where the two meet at that moment."""
+  lines = players(sum(sizes))
+  plan = slams.group_plan(sizes)
+  played = {}
+  for winner, loser, sets_won, sets_lost in results:
+    # A match of someone who dropped out was played before they did.
+    slot = (slams.find_slot(slams.play(plan, lines, played, dropped, order or lines), winner, loser) or
+            slams.find_slot(slams.play(plan, lines, played, None, order or lines), winner, loser))
+    played.setdefault(slot['key'], []).append((winner, loser, sets_won, sets_lost))
+  return slams.play(plan, lines, played, dropped, order or lines)
+
+
+def table(rounds, group=0, dropped=None):
+  return [row['player'] for row in slams.group_tables(rounds, dropped, players(99))[group][2]]
+
+
 class SignUpTest(unittest.TestCase):
   def test_top_two_are_in_by_default(self):
     ranking = [10, 20, 30, 40]
@@ -239,6 +262,411 @@ class BracketTest(unittest.TestCase):
     self.assertEqual([slams.exit_round(rounds, p) for p in (1, 2, 3, 4)], [1, 1, 0, 0])
 
 
+class FormatTest(unittest.TestCase):
+  def test_what_the_site_suggests(self):
+    self.assertEqual([slams.suggested_format(count) for count in (3, 5, 6, 7)], [slams.GROUPS] * 4)
+    self.assertEqual([slams.suggested_format(count) for count in (8, 9, 16)], [slams.KNOCKOUT] * 3)
+    self.assertEqual([slams.group_sizes(count) for count in (3, 5, 6, 7, 8)], [[3], [5], [3, 3], [4, 3], [4, 4]])
+
+  def test_the_choice_wins_over_the_suggestion(self):
+    self.assertEqual(slams.resolve_format('auto', 4), slams.GROUPS)
+    self.assertEqual(slams.resolve_format('auto', 12), slams.KNOCKOUT)
+    self.assertEqual(slams.resolve_format(None, 12), slams.KNOCKOUT)
+    for choice in (slams.KNOCKOUT, slams.DOUBLE, slams.GROUPS):
+      self.assertEqual(slams.resolve_format(choice, 9), choice)
+    # A second bracket needs four players.
+    self.assertEqual(slams.resolve_format(slams.DOUBLE, 3), slams.KNOCKOUT)
+    self.assertEqual(slams.resolve_format(slams.DOUBLE, 4), slams.DOUBLE)
+
+  def test_a_draw_remembers_its_format(self):
+    self.assertEqual(slams.format_of(None), slams.KNOCKOUT)
+    self.assertEqual(slams.format_of(slams.make_draw(players(4))), slams.KNOCKOUT)  # the ones before the choice
+    for fmt in (slams.KNOCKOUT, slams.DOUBLE, slams.GROUPS):
+      self.assertEqual(slams.format_of(slams.draw_for(fmt, players(6))), fmt)
+    self.assertEqual(slams.draw_for(slams.GROUPS, players(7))['groups'], [4, 3])
+    self.assertNotIn('groups', slams.draw_for(slams.DOUBLE, players(7)))
+
+  def test_every_format_has_a_name(self):
+    self.assertEqual(sorted(slams.FORMAT_NAMES), sorted([slams.KNOCKOUT, slams.DOUBLE, slams.GROUPS]))
+
+
+class GroupDrawTest(unittest.TestCase):
+  def test_the_top_two_head_a_group_each(self):
+    for count in (6, 7, 8, 11):
+      for seed in range(20):
+        draw = slams.make_group_draw(players(count), random.Random(seed))
+        first, second = draw['groups']
+        self.assertEqual(sorted(draw['lines']), players(count))
+        self.assertEqual((draw['lines'][0], draw['lines'][first]), (1, 2))
+        self.assertEqual(first + second, count)
+        self.assertEqual(draw['size'], count)
+        self.assertEqual(slams.bye_lines(draw), [])
+
+  def test_the_next_seeds_are_drawn_one_into_each_group(self):
+    seen = set()
+    for seed in range(40):
+      draw = slams.make_group_draw(players(16), random.Random(seed))
+      self.assertEqual(draw['seeds'], [1, 2, 3, 4])
+      self.assertEqual(sorted(draw['lines'][line] for line in (1, 9)), [3, 4])
+      seen.add(draw['lines'][1])
+    self.assertEqual(seen, {3, 4})
+
+  def test_the_show_seeds_first_then_one_name_at_a_time(self):
+    draw = slams.make_group_draw(players(7), random.Random(3))
+    self.assertEqual(draw['steps'][0], [[0, 1], [4, 2]])
+    self.assertEqual([len(step) for step in draw['steps'][1:]], [1] * 5)
+    # The names fill a row of both groups at a time.
+    self.assertEqual([step[0][0] for step in draw['steps'][1:]], [1, 5, 2, 6, 3])
+    self.assertEqual(slams.revealed_lines(draw, 1), [1, None, None, None, 2, None, None])
+    self.assertEqual(slams.revealed_lines(draw, len(draw['steps'])), draw['lines'])
+
+  def test_one_group(self):
+    draw = slams.make_group_draw(players(4), random.Random(1))
+    self.assertEqual(draw['groups'], [4])
+    self.assertEqual(draw['lines'][:2], [1, 2])
+    self.assertEqual(sorted(draw['lines']), [1, 2, 3, 4])
+
+  def test_the_draw_is_random(self):
+    drawn = set(tuple(slams.make_group_draw(players(8), random.Random(seed))['lines']) for seed in range(30))
+    self.assertGreater(len(drawn), 5)
+
+
+class GroupTest(unittest.TestCase):
+  def test_everyone_plays_everyone_then_the_top_two_meet(self):
+    rounds = groups([4])
+    self.assertEqual(states(rounds), [['pending'] * 6, ['waiting']])
+    self.assertEqual([slot['part'] for slot in slams.all_slots(rounds)], ['group'] * 6 + ['final'])
+    self.assertEqual(sorted(sorted([slot['a'], slot['b']]) for slot in rounds[0]),
+                     [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]])
+    self.assertEqual(slams.alive(rounds), [1, 2, 3, 4])
+    self.assertIsNone(slams.champion(rounds))
+    done = groups([4], [(1, 2, 2, 0), (1, 3, 2, 1), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0)])
+    # One match left: nobody is through yet, however clear it looks.
+    self.assertEqual(slams.final(done)['state'], 'waiting')
+    self.assertEqual(slams.alive(done), [1, 2, 3, 4])
+    done = groups([4], [(1, 2, 2, 0), (1, 3, 2, 1), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0), (4, 3, 2, 1)])
+    self.assertEqual(table(done), [1, 2, 4, 3])
+    last = slams.final(done)
+    self.assertEqual((last['a'], last['b'], last['state']), (1, 2, 'pending'))
+    self.assertEqual(slams.alive(done), [1, 2])
+    # The two meet again: this time it's the final.
+    self.assertEqual(slams.find_slot(done, 2, 1)['key'], 'F')
+    over = groups([4], [(1, 2, 2, 0), (1, 3, 2, 1), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0), (4, 3, 2, 1), (2, 1, 2, 1)])
+    self.assertEqual((slams.champion(over), slams.runner_up(over)), (2, 1))
+    self.assertEqual(slams.alive(over), [])
+
+  def test_the_table_counts_matches_and_sets(self):
+    rounds = groups([3], [(1, 2, 2, 1), (3, 1, 3, 1)])
+    rows = dict((row['player'], row) for row in slams.group_tables(rounds)[0][2])
+    self.assertEqual([rows[1][name] for name in ('played', 'won', 'lost', 'sets_won', 'sets_lost')], [2, 1, 1, 3, 4])
+    self.assertEqual([rows[2][name] for name in ('played', 'won', 'lost', 'sets_won', 'sets_lost')], [1, 0, 1, 1, 2])
+    self.assertEqual([rows[3][name] for name in ('played', 'won', 'lost', 'sets_won', 'sets_lost')], [1, 1, 0, 3, 1])
+    # A suspended match is not in the table yet.
+    rounds = groups([3], [(1, 2, 1, 0)])
+    self.assertEqual([row['played'] for row in slams.group_tables(rounds)[0][2]], [0, 0, 0])
+
+  def test_two_level_on_wins_the_match_between_them_decides(self):
+    # 1 and 2 both win twice, and 1 has the better sets: but 2 beat 1.
+    # The same lower down: 4 beat 3.
+    rounds = groups([4], [(2, 1, 2, 1), (1, 3, 2, 0), (1, 4, 2, 0), (3, 2, 2, 0), (2, 4, 2, 1), (4, 3, 2, 0)])
+    self.assertEqual([(row['player'], row['won']) for row in slams.group_tables(rounds)[0][2]],
+                     [(2, 2), (1, 2), (4, 1), (3, 1)])
+    self.assertEqual([slams.final(rounds)[side] for side in 'ab'], [2, 1])
+
+  def test_three_level_on_wins_start_from_the_matches_between_them(self):
+    # 1, 2 and 3 win twice each, in a circle. 3 has the worst sets, so 1
+    # and 2 are left level: 2 beat 1.
+    rounds = groups([4], [(3, 2, 2, 0), (2, 1, 2, 0), (2, 4, 2, 0), (3, 4, 2, 1), (1, 3, 2, 0), (1, 4, 2, 0)])
+    self.assertEqual([(row['player'], row['won']) for row in slams.group_tables(rounds)[0][2]],
+                     [(2, 2), (1, 2), (3, 2), (4, 0)])
+
+  def test_three_in_a_circle_the_share_of_sets_decides(self):
+    # 1 beat 2, 2 beat 3, 3 beat 1 over five sets. By sets won 3 would be
+    # ahead of 2 (3 against 2); by the share of sets it's 1, 2, 3.
+    rounds = groups([3], [(1, 2, 2, 0), (2, 3, 2, 0), (3, 1, 3, 2)])
+    self.assertEqual(table(rounds), [1, 2, 3])
+    self.assertEqual([slams.final(rounds)[side] for side in 'ab'], [1, 2])
+
+  def test_still_level_after_the_sets_it_goes_back_to_their_match(self):
+    # 1 and 3 have the same share of sets (3/5), 2 has less: 3 beat 1.
+    rounds = groups([3], [(1, 2, 3, 0), (2, 3, 2, 1), (3, 1, 2, 0)])
+    self.assertEqual(table(rounds), [3, 1, 2])
+
+  def test_nothing_tells_them_apart_the_seeding_does(self):
+    rounds = groups([3], [(1, 2, 2, 1), (2, 3, 2, 1), (3, 1, 2, 1)])
+    self.assertEqual(table(rounds), [1, 2, 3])
+    rounds = groups([3], [(1, 2, 2, 1), (2, 3, 2, 1), (3, 1, 2, 1)], order=[3, 2, 1])
+    self.assertEqual([row['player'] for row in slams.group_tables(rounds, None, [3, 2, 1])[0][2]], [3, 2, 1])
+    self.assertEqual([slams.final(rounds)[side] for side in 'ab'], [3, 2])
+
+  def test_two_groups_cross_in_the_semi_finals(self):
+    rounds = groups([4, 3])
+    self.assertEqual([len(slots) for slots in rounds], [6, 3, 2, 1])
+    self.assertEqual(sorted(set(player for slot in rounds[1] for player in (slot['a'], slot['b']))), [5, 6, 7])
+    results = [(1, 2, 2, 0), (1, 3, 2, 0), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0), (3, 4, 2, 0)]
+    rounds = groups([4, 3], results)
+    # Group A is over, B isn't: its two know where they go and wait.
+    self.assertEqual([(slot['a'], slot['b'], slot['state']) for slot in rounds[2]],
+                     [(1, None, 'waiting'), (None, 2, 'waiting')])
+    self.assertEqual(slams.waiting_for(rounds, rounds[2][0], 1), dict(kind='place', group=1, place=1))
+    self.assertEqual(slams.waiting_for(rounds, rounds[2][1], 2), dict(kind='place', group=1, place=0))
+    self.assertEqual(sorted(slams.alive(rounds)), [1, 2, 5, 6, 7])
+    results += [(5, 6, 2, 0), (5, 7, 2, 0), (6, 7, 2, 0)]
+    rounds = groups([4, 3], results)
+    self.assertEqual([(slot['key'], slot['a'], slot['b'], slot['state']) for slot in rounds[2]],
+                     [('S-0', 1, 6, 'pending'), ('S-1', 5, 2, 'pending')])
+    rounds = groups([4, 3], results + [(6, 1, 2, 1), (5, 2, 2, 0), (5, 6, 2, 0)])
+    self.assertEqual((slams.champion(rounds), slams.runner_up(rounds)), (5, 6))
+
+  def test_dropping_out_of_a_group(self):
+    results = [(4, 1, 2, 0), (4, 2, 2, 1)]
+    rounds = groups([4], results, {4: True})
+    # What 4 played stands; the match left is a win for 3.
+    left = slot_of(rounds, 'G0-2-3')
+    self.assertEqual((left['state'], left['winner'], left['loser']), ('walkover', 3, 4))
+    rows = slams.group_tables(rounds, {4: True}, players(4))[0][2]
+    # 2 took a set off 4 and 1 didn't, which puts 2 ahead for now; 4 is last whatever they won.
+    self.assertEqual([(row['player'], row['won'], row['lost'], row['gone'], row['out']) for row in rows], [
+      (3, 1, 0, False, False), (2, 0, 1, False, False), (1, 0, 1, False, False), (4, 2, 1, True, True)])
+    self.assertEqual(slams.alive(rounds, {4: True}), [1, 2, 3])
+    # 4 is still the best on wins at the end, and doesn't go through.
+    rounds = groups([4], results + [(1, 2, 2, 0), (3, 1, 2, 0), (2, 3, 2, 0)], {4: True})
+    self.assertEqual(table(rounds, dropped={4: True}), [3, 1, 2, 4])
+    self.assertEqual([slams.final(rounds)[side] for side in 'ab'], [3, 1])
+
+  def test_dropping_out_with_everything_played_while_the_group_is_on(self):
+    results = [(1, 2, 2, 0), (1, 3, 2, 0), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0)]
+    rounds = groups([4], results)
+    self.assertTrue(slams.group_open(rounds, 1))
+    # The winner of the group leaves before its last match: the next two go on.
+    rounds = groups([4], results + [(3, 4, 2, 0)], {1: True})
+    self.assertEqual(table(rounds, dropped={1: True}), [2, 3, 4, 1])
+    self.assertEqual([slams.final(rounds)[side] for side in 'ab'], [2, 3])
+
+  def test_dropping_out_after_the_group_is_a_walkover_in_the_final(self):
+    results = [(1, 2, 2, 0), (1, 3, 2, 0), (1, 4, 2, 0), (2, 3, 2, 0), (2, 4, 2, 0), (3, 4, 2, 0)]
+    rounds = groups([4], results)
+    self.assertFalse(slams.group_open(rounds, 2))
+    for dropped in ({2: False}, [2]):
+      rounds = groups([4], results, dropped)
+      self.assertEqual(table(rounds, dropped=dropped), [1, 2, 3, 4])
+      last = slams.final(rounds)
+      self.assertEqual((last['a'], last['b'], last['state'], last['winner']), (1, 2, 'walkover', 1))
+      self.assertEqual((slams.champion(rounds), slams.runner_up(rounds)), (1, 2))
+
+  def test_a_group_with_one_player_left(self):
+    rounds = groups([3], [], {2: True, 3: True})
+    self.assertEqual(states(rounds), [['walkover', 'walkover', 'empty'], ['walkover']])
+    self.assertEqual((slams.champion(rounds), slams.runner_up(rounds)), (1, None))
+    # Two groups: the semi-final across from an empty place is a walkover.
+    rounds = groups([3, 3], [(1, 2, 2, 0)], {3: True, 4: True, 5: True, 6: True})
+    self.assertEqual([(slot['a'], slot['b'], slot['state'], slot['winner']) for slot in rounds[2]],
+                     [(1, None, 'walkover', 1), (None, 2, 'walkover', 2)])
+    self.assertEqual(slams.final(rounds)['state'], 'pending')
+
+  def test_whole_slams_from_a_draw(self):
+    draw = slams.draw_for(slams.GROUPS, players(6), random.Random(5))
+    rounds = slams.build_draw(draw)
+    self.assertEqual([len(slots) for slots in rounds], [3, 3, 2, 1])
+    self.assertEqual(slams.first_stop(rounds, 1)['part'], 'group')
+    self.assertEqual(len(slams.group_slots(rounds, 1)), 3)
+    self.assertEqual(slams.group_slots(slams.build_draw(slams.draw_for(slams.KNOCKOUT, players(6))), 1), [])
+
+
+class DoubleTest(unittest.TestCase):
+  def setUp(self):
+    self.lines = [1, 4, 3, 2]
+    self.plan = slams.double_plan(4)
+
+  def play(self, played=None, dropped=None):
+    return slams.play(self.plan, self.lines, played, dropped)
+
+  def test_the_shape(self):
+    self.assertEqual([[spec['key'] for spec in specs] for specs in self.plan],
+                     [['0-0', '0-1'], ['1-0'], ['L0-0'], ['L1-0'], ['F']])
+    self.assertEqual([specs[0]['part'] for specs in self.plan], ['main', 'main', 'second', 'second', 'final'])
+    # 2n - 2 matches: everyone but the champion loses twice, bar one final.
+    for size in (4, 8, 16, 32):
+      plan = slams.double_plan(size)
+      self.assertEqual(sum(len(specs) for specs in plan), 2 * size - 2)
+      main = [spec['key'] for specs in plan for spec in specs if spec['part'] == 'main']
+      falls = [spec[side][1] for specs in plan for spec in specs for side in ('src_a', 'src_b')
+               if spec[side][0] == 'lose']
+      self.assertEqual(sorted(falls), sorted(main))
+    # Two players are a plain final.
+    self.assertEqual([[spec['key'] for spec in specs] for specs in slams.double_plan(2)], [['0-0']])
+
+  def test_losers_of_a_round_two_match_cross_to_the_other_half(self):
+    plan = dict((spec['key'], spec) for specs in slams.double_plan(8) for spec in specs)
+    # L0-0 has the losers of 0-0 and 0-1, whose winners meet in 1-0: the
+    # loser of 1-0 goes to the other side, so nobody meets again at once.
+    self.assertEqual((plan['L1-0']['src_a'], plan['L1-0']['src_b']), (('win', 'L0-0'), ('lose', '1-1')))
+    self.assertEqual((plan['L1-1']['src_a'], plan['L1-1']['src_b']), (('win', 'L0-1'), ('lose', '1-0')))
+    self.assertEqual((plan['F']['src_a'], plan['F']['src_b']), (('win', '2-0'), ('win', 'L3-0')))
+
+  def test_lose_once_and_you_drop_to_the_second_bracket(self):
+    rounds = self.play()
+    self.assertEqual(states(rounds), [['pending', 'pending'], ['waiting'], ['waiting'], ['waiting'], ['waiting']])
+    rounds = self.play({'0-0': [(1, 4, 2, 0)], '0-1': [(3, 2, 0, 2)]})
+    self.assertEqual([(slot['key'], slot['a'], slot['b'], slot['state']) for slot in slams.all_slots(rounds)[2:]], [
+      ('1-0', 1, 2, 'pending'), ('L0-0', 4, 3, 'pending'), ('L1-0', None, None, 'waiting'),
+      ('F', None, None, 'waiting')])
+    self.assertEqual(slams.alive(rounds), [1, 2, 4, 3])
+    rounds = self.play({'0-0': [(1, 4, 2, 0)], '0-1': [(3, 2, 0, 2)], '1-0': [(1, 2, 2, 1)], 'L0-0': [(3, 4, 2, 0)]})
+    # 2 lost the main final and meets the best of the second bracket; 4 lost twice and is out.
+    second = slot_of(rounds, 'L1-0')
+    self.assertEqual((second['a'], second['b'], second['state']), (3, 2, 'pending'))
+    self.assertEqual(slams.alive(rounds), [3, 2, 1])
+    self.assertEqual(slams.waiting_for(rounds, slams.final(rounds), 1), dict(kind='win', slot=second))
+    self.assertIsNone(slams.champion(rounds))
+
+  def test_the_second_bracket_s_winner_can_take_the_title(self):
+    played = {'0-0': [(1, 4, 2, 0)], '0-1': [(3, 2, 0, 2)], '1-0': [(1, 2, 2, 1)], 'L0-0': [(3, 4, 2, 0)],
+              'L1-0': [(2, 3, 2, 0)]}
+    rounds = self.play(played)
+    last = slams.final(rounds)
+    self.assertEqual((last['a'], last['b'], last['state'], last['part']), (1, 2, 'pending', 'final'))
+    # They met before (1-0): this one is the final, and one final is all there is.
+    self.assertEqual(slams.find_slot(rounds, 1, 2)['key'], 'F')
+    played['F'] = [(2, 1, 2, 0)]
+    rounds = self.play(played)
+    self.assertEqual((slams.champion(rounds), slams.runner_up(rounds)), (2, 1))
+    self.assertTrue(slams.is_over(rounds))
+    self.assertEqual(slams.alive(rounds), [])
+
+  def test_who_you_wait_for(self):
+    rounds = self.play({'0-0': [(1, 4, 2, 0)]})
+    self.assertEqual(slams.waiting_for(rounds, slot_of(rounds, '1-0'), 1), dict(kind='win', slot=slot_of(rounds, '0-1')))
+    self.assertEqual(slams.waiting_for(rounds, slot_of(rounds, 'L0-0'), 4), dict(kind='lose', slot=slot_of(rounds, '0-1')))
+    self.assertEqual(slams.feeder(rounds, slot_of(rounds, 'L0-0'), 4)['key'], '0-1')
+
+  def test_byes_carry_into_the_second_bracket(self):
+    draw = slams.draw_for(slams.DOUBLE, players(5), random.Random(2))
+    rounds = slams.build_draw(draw)
+    self.assertEqual([slot['state'] for slot in rounds[0]].count('bye'), 3)
+    by_key = dict((slot['key'], slot) for slot in slams.all_slots(rounds))
+    # Nobody loses a bye: the second bracket starts with places nobody is
+    # coming to (a bye with no player) and one where a loser will wait alone.
+    self.assertEqual(sorted((slot['state'], slot['winner']) for slot in rounds[3]),
+                     [('bye', None), ('waiting', None)])
+    self.assertNotIn('walkover', [slot['state'] for slot in slams.all_slots(rounds)])
+    self.assertNotIn('empty', [slot['state'] for slot in slams.all_slots(rounds)])
+    # The one real first-round match: its loser gets a bye in the second bracket.
+    real = next(slot for slot in rounds[0] if slot['state'] == 'pending')
+    rounds = slams.build_draw(draw, {real['key']: [(real['a'], real['b'], 2, 0)]})
+    fell = [slot for slot in rounds[3] if slot['winner'] == real['b']]
+    self.assertEqual([slot['state'] for slot in fell], ['bye'])
+    self.assertEqual(by_key['F']['part'], 'final')
+
+  def test_every_size_plays_out(self):
+    rng = random.Random(11)
+    for count in range(4, 18):
+      order = players(count)
+      draw = slams.draw_for(slams.DOUBLE, order, rng)
+      draw['entrants'] = order
+      played = {}
+      for _ in range(200):
+        rounds = slams.build_draw(draw, played)
+        if slams.is_over(rounds):
+          break
+        slot = rng.choice(slams.open_slots(rounds))
+        pair = [slot['a'], slot['b']]
+        rng.shuffle(pair)
+        played.setdefault(slot['key'], []).append((pair[0], pair[1], 2, rng.choice([0, 1])))
+      lost = {}
+      for slot in slams.all_slots(rounds):
+        if slot['state'] == 'done':
+          lost[slot['loser']] = lost.get(slot['loser'], 0) + 1
+      champion = slams.champion(rounds)
+      self.assertIsNotNone(champion)
+      # The champion lost once at most; everyone else twice, bar the
+      # finalist who came through the main bracket.
+      self.assertLessEqual(lost.get(champion, 0), 1)
+      others = sorted(lost.get(player, 0) for player in order if player != champion)
+      self.assertIn(others[0], (1, 2))
+      self.assertEqual(others[1:], [2] * (count - 2))
+      self.assertEqual(others[0] + lost.get(champion, 0), 2)
+
+  def test_dropping_out_gives_a_walkover_in_both_brackets(self):
+    rounds = self.play({'0-0': [(1, 4, 2, 0)]}, [3])
+    first = slot_of(rounds, '0-1')
+    self.assertEqual((first['state'], first['winner'], first['loser']), ('walkover', 2, 3))
+    second = slot_of(rounds, 'L0-0')
+    self.assertEqual((second['a'], second['b'], second['state'], second['winner']), (4, 3, 'walkover', 4))
+    self.assertEqual(slams.alive(rounds, [3]), [1, 2, 4])
+
+
+class LabelTest(unittest.TestCase):
+  def labels(self, rounds, heading=False):
+    found = []
+    for index in range(len(rounds)):
+      text, blanks = slams.round_label(rounds, index, heading)
+      found.append(text.format(**blanks))
+    return found
+
+  def test_a_knockout(self):
+    rounds = slams.build(players(8))
+    self.assertEqual(self.labels(rounds), [u'Προημιτελικός', u'Ημιτελικός', u'Τελικός'])
+    self.assertEqual(self.labels(rounds, True), [u'Προημιτελικά', u'Ημιτελικά', u'Τελικός'])
+    self.assertEqual(self.labels(slams.build(players(16)))[0], u'Φάση των 16')
+    # The same names as before the other formats came.
+    for size in (2, 4, 8, 16, 32):
+      rounds = slams.build(players(size))
+      for heading in (False, True):
+        self.assertEqual(self.labels(rounds, heading),
+                         [slams.round_name(index, len(rounds), heading) for index in range(len(rounds))])
+
+  def test_groups(self):
+    self.assertEqual(self.labels(groups([4])), [u'Όμιλος', u'Τελικός'])
+    self.assertEqual(self.labels(groups([4, 3])), [u'Όμιλος Α', u'Όμιλος Β', u'Ημιτελικός', u'Τελικός'])
+    self.assertEqual(self.labels(groups([4, 3]), True), [u'Όμιλος Α', u'Όμιλος Β', u'Ημιτελικά', u'Τελικός'])
+
+  def test_double_elimination(self):
+    rounds = slams.play(slams.double_plan(8), players(8))
+    self.assertEqual(self.labels(rounds), [
+      u'Κύριο ταμπλό, γύρος 1', u'Κύριο ταμπλό, γύρος 2', u'Τελικός κύριου ταμπλό',
+      u'Δεύτερη ευκαιρία, γύρος 1', u'Δεύτερη ευκαιρία, γύρος 2', u'Δεύτερη ευκαιρία, γύρος 3',
+      u'Τελικός δεύτερης ευκαιρίας', u'Τελικός'])
+    self.assertEqual(self.labels(rounds, True), [
+      u'Γύρος 1', u'Γύρος 2', u'Γύρος 3', u'Γύρος 1', u'Γύρος 2', u'Γύρος 3', u'Γύρος 4', u'Τελικός'])
+
+
+class TimelineTest(unittest.TestCase):
+  def test_a_knockout_move_by_move(self):
+    draw = dict(slams.make_draw(players(4), random.Random(1)), entrants=players(4))
+    rounds = slams.build_draw(draw)
+    one, two = rounds[0]
+    moves = [
+      ('match', one['key'], (one['a'], one['b'], 1, 0)),
+      ('match', one['key'], (one['a'], one['b'], 1, 0)),
+      # Logged for a place whose players aren't known yet: nothing to show.
+      ('match', '1-0', (one['a'], two['b'], 2, 0)),
+      ('match', two['key'], (two['b'], two['a'], 2, 1)),
+    ]
+    frames = slams.timeline(draw, moves)
+    self.assertEqual([frame['move'] for frame in frames], [None, 0, 1, 3])
+    self.assertEqual(states(frames[0]['rounds']), [['pending', 'pending'], ['waiting']])
+    self.assertEqual((frames[1]['changed'], frames[1]['lit']), ([one['key']], [one['key']]))
+    self.assertEqual(slot_of(frames[1]['rounds'], one['key'])['state'], 'suspended')
+    # The winner moves on: that place changes too, but only the match lights up.
+    self.assertEqual((frames[2]['changed'], frames[2]['lit']), ([one['key'], '1-0'], [one['key']]))
+    # The last first-round match is in: the final that was logged early counts at once.
+    self.assertEqual((frames[3]['changed'], frames[3]['lit']), ([two['key'], '1-0'], [two['key'], '1-0']))
+    self.assertEqual(slams.champion(frames[3]['rounds']), one['a'])
+    # Every frame is the bracket as play() has it for the moves so far.
+    self.assertEqual(states(frames[-1]['rounds']), [['done', 'done'], ['done']])
+
+  def test_a_drop_out_lights_the_walkover(self):
+    draw = dict(slams.draw_for(slams.GROUPS, players(3), random.Random(1)), entrants=players(3))
+    frames = slams.timeline(draw, [('out', 3, True)])
+    self.assertEqual(len(frames), 2)
+    lit = [slot_of(frames[1]['rounds'], key) for key in frames[1]['lit']]
+    self.assertEqual(sorted((slot['state'], slot['winner']) for slot in lit), [('walkover', 1), ('walkover', 2)])
+    self.assertEqual(slams.final(frames[1]['rounds'])['state'], 'waiting')
+    # Nothing played, nothing but the draw.
+    self.assertEqual(len(slams.timeline(draw, [])), 1)
+
+
 class EventsTest(unittest.TestCase):
   def setUp(self):
     self.lines = [1, None, 3, 2]
@@ -284,6 +712,30 @@ class EventsTest(unittest.TestCase):
 
   def test_first_snapshot_announces_the_first_round(self):
     self.assertEqual(slams.events({}, self.picture()), [dict(kind='pair', slot='0-1', a=3, b=2)])
+
+  def test_a_group_then_its_final(self):
+    start = slams.snapshot(groups([3]), None, self.now)
+    self.assertEqual(list(start)[-1], 'F')
+    # 3 leaves: the two matches left are wins for the others.
+    out = slams.snapshot(groups([3], [], {3: True}), start, self.now)
+    self.assertEqual(slams.events(start, out, {3: True}), [
+      dict(kind='walkover', slot='G0-0-2', winner=1, out=3), dict(kind='walkover', slot='G0-1-2', winner=2, out=3)])
+    done = slams.snapshot(groups([3], [(2, 1, 2, 0)], {3: True}), out, self.now)
+    self.assertEqual(slams.events(out, done, {3: True}), [dict(kind='pair', slot='F', a=2, b=1)])
+    over = slams.snapshot(groups([3], [(2, 1, 2, 0), (1, 2, 2, 1)], {3: True}), done, self.now)
+    self.assertEqual(slams.events(done, over, {3: True}), [dict(kind='champion', champion=1, runner_up=2)])
+
+  def test_the_final_of_a_double_elimination(self):
+    plan = slams.double_plan(4)
+    played = {'0-0': [(1, 4, 2, 0)], '0-1': [(3, 2, 0, 2)], '1-0': [(1, 2, 2, 1)], 'L0-0': [(3, 4, 2, 0)]}
+    before = slams.snapshot(slams.play(plan, [1, 4, 3, 2], played), None, self.now)
+    played['L1-0'] = [(2, 3, 2, 0)]
+    after = slams.snapshot(slams.play(plan, [1, 4, 3, 2], played), before, self.now)
+    # Winning the main bracket's final is no title yet.
+    self.assertEqual(slams.events(before, after), [dict(kind='pair', slot='F', a=1, b=2)])
+    played['F'] = [(1, 2, 2, 0)]
+    over = slams.snapshot(slams.play(plan, [1, 4, 3, 2], played), after, self.now)
+    self.assertEqual(slams.events(after, over), [dict(kind='champion', champion=1, runner_up=2)])
 
 
 class SettlementTest(unittest.TestCase):
@@ -380,9 +832,13 @@ class WordingTest(unittest.TestCase):
         texts.add(text.replace('\\' + quote, quote))
     self.assertGreater(len(texts), 150)
     # Texts that reach _() through a name: round names and what the store shows.
-    for names in (slams.ROUND_NAMES, slams.ROUND_TITLES, slams.ROUND_OF):
+    for names in (slams.ROUND_NAMES, slams.ROUND_TITLES, slams.ROUND_OF, slams.FORMAT_NAMES):
       texts.update(names.values())
-    texts.update([u'Όνομα', u'Κόστος συμμετοχής', u'Ποιος παίρνει τα λεφτά', u'Κλήρωση',
+    texts.update(slams.GROUP_NAMES)
+    for rounds in (groups([3]), slams.play(slams.double_plan(8), players(8))):
+      for index in range(len(rounds)):
+        texts.update(slams.round_label(rounds, index, heading)[0] for heading in (False, True))
+    texts.update([u'Όνομα', u'Κόστος συμμετοχής', u'Ποιος παίρνει τα λεφτά', u'Κλήρωση', u'Τρόπος διεξαγωγής',
                   u'Ο νικητής τα παίρνει όλα', u'Νικητής 70%, φιναλίστ 30%',
                   u'Δεν είναι πια μέλος', u'Slam: κλήρωση, αντίπαλοι, αποτελέσματα'])
     missing = sorted(text for text in texts if greek.search(text) and text not in i18n.EN)

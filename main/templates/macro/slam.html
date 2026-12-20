@@ -8,10 +8,10 @@
     # if wrap
       <div class="{{wrap}}">
     # endif
-    <a class="slam-label" href="{{found.url}}" title="{{found.name}} · {{_(found.round)}}">
+    <a class="slam-label" href="{{found.url}}" title="{{found.name}} · {{found.round}}">
       <span class="bi bi-trophy-fill"></span>
       <span class="slam-label-name">{{found.name}}</span>
-      <span class="slam-label-round">{{_(found.round)}}</span>
+      <span class="slam-label-round">{{found.round}}</span>
     </a>
     # if wrap
       </div>
@@ -40,8 +40,9 @@
 # endmacro
 
 
-## One side of a match box in the bracket.
-# macro side(box, user_id, sets, people, seeds, dropouts)
+## One side of a match box. void: nobody was ever going to stand there (a
+## bye carried into a second bracket), which the box says from the start.
+# macro side(box, user_id, sets, people, seeds, dropouts, void=false)
   # set user_db = people.get(user_id) if user_id is not none else none
   # set won = box.winner is not none and box.winner == user_id
   # set lost = box.winner is not none and box.winner != user_id and user_id is not none
@@ -61,7 +62,7 @@
         <img src="{{user_db.avatar_url_size(64)}}" alt="">
         <span class="bm-name">{{user_db.nickname}}</span>
       </span>
-    # elif box.state == 'bye' or box.state == 'empty' or (box.state == 'walkover' and user_id is none)
+    # elif void or box.state == 'bye' or box.state == 'empty' or (box.state == 'walkover' and user_id is none)
       <span class="bm-player bm-nobody"><span class="bm-blank"></span><span class="bm-name">{{_('Κενή θέση')}}</span></span>
     # else
       <span class="bm-player bm-nobody"><span class="bm-blank"></span><span class="bm-name">{{_('Αναμένεται')}}</span></span>
@@ -72,4 +73,88 @@
       <span class="bm-sets bm-wo" title="{{_('Χωρίς αγώνα')}}"><span class="bi bi-check-lg"></span></span>
     # endif
   </div>
+# endmacro
+
+
+## One match: a box of the bracket or of a group. What a manager (or a demo's
+## player) can do with it goes in its call block, on the Slam page only. The
+## replay asks for boxes one by one (control/slam.py slam_story), so
+## everything a box shows comes in as arguments.
+# macro box(box, people, seeds, dropouts)
+  <div class="bm bm-{{box.state}} {{'bm-mine' if box.mine}}" id="m{{box.key}}" {{'hidden' if box.void}}>
+    {{side(box, box.a, box.sets_a, people, seeds, dropouts, box.void_a)}}
+    {{side(box, box.b, box.sets_b, people, seeds, dropouts, box.void_b)}}
+    # if box.state == 'pending' and box.days is not none
+      <div class="bm-foot"><span class="bi bi-hourglass-split"></span> {{_('σήμερα') if box.days == 0 else _('1 μέρα') if box.days == 1 else _('{n} μέρες', n=box.days)}}</div>
+    # elif box.state == 'suspended'
+      <div class="bm-foot bm-foot-mid"><span class="bi bi-pause-fill"></span> {{_('Στη μέση')}}</div>
+    # elif box.state == 'walkover' and box.loser is not none and (box.loser|string) in dropouts
+      # set emoji, reason = slam_reason(dropouts[box.loser|string].reason)
+      <div class="bm-foot bm-foot-out">{{_('Χωρίς αγώνα')}} · {{emoji}} {{_(reason)}}</div>
+    # elif box.state == 'bye'
+      <div class="bm-foot">{{_('Περνάει χωρίς αγώνα')}}</div>
+    # elif box.state == 'done' and box.matches
+      <div class="bm-foot bm-foot-links">
+        # for match_db in box.matches
+          <a href="{{url_for('match_view', match_id=match_db.key.id())}}">{{match_db.date|date_text('short')}}</a>
+        # endfor
+      </div>
+    # endif
+    # if caller
+      {{caller()}}
+    # endif
+  </div>
+# endmacro
+
+
+## The standings of a group: dict(index, rows, places, done), rows as
+## slams.group_table() gives them. The top `places` go through.
+# macro table(group, people, seeds, dropouts, me=none)
+  <table class="gt {{'gt-done' if group.done}}" data-group-table="{{group.index}}">
+    <thead>
+      <tr>
+        <th class="gt-pos">#</th>
+        <th class="gt-who">{{_('Παίχτης')}}</th>
+        <th class="gt-played" title="{{_('Αγώνες')}}">{{_('Αγ.')}}</th>
+        <th title="{{_('Νίκες - ήττες')}}">{{_('Ν-Η')}}</th>
+        <th>{{_('Σετ')}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      # for row in group.rows
+        # set user_db = people.get(row.player)
+        # set through = loop.index <= group.places and not row.out
+        <tr class="{{'gt-through' if through}} {{'gt-gone' if row.gone}} {{'gt-me' if me is not none and row.player == me}}">
+          <td class="gt-pos">{{loop.index}}</td>
+          <td class="gt-who">
+            <div class="gt-cell">
+              # if user_db and user_db.username
+                <a class="gt-player" href="{{url_for('player_profile', username=user_db.username)}}">
+                  <img src="{{user_db.avatar_url_size(64)}}" alt="">
+                  <span class="gt-name">{{user_db.nickname or user_db.name}}</span>
+                </a>
+              # elif user_db
+                <span class="gt-player">
+                  <img src="{{user_db.avatar_url_size(64)}}" alt="">
+                  <span class="gt-name">{{user_db.nickname}}</span>
+                </span>
+              # endif
+              # if row.player in seeds
+                <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(row.player) + 1)}}">{{seeds.index(row.player) + 1}}</span>
+              # endif
+              # if row.gone and (row.player|string) in dropouts
+                # set emoji, reason = slam_reason(dropouts[row.player|string].reason)
+                <span class="gt-mark" title="{{_('Αποσύρθηκε')}}: {{_(reason)}}">{{emoji}}</span>
+              # elif through and group.done
+                <span class="gt-mark gt-mark-through" title="{{_('Προκρίθηκε')}}"><span class="bi bi-check-lg"></span></span>
+              # endif
+            </div>
+          </td>
+          <td class="gt-played">{{row.played}}</td>
+          <td class="gt-record">{{row.won}}-{{row.lost}}</td>
+          <td>{{row.sets_won}}-{{row.sets_lost}}</td>
+        </tr>
+      # endfor
+    </tbody>
+  </table>
 # endmacro

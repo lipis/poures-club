@@ -22,7 +22,9 @@ class Slam(model.Base):
   token = ndb.StringProperty(default='')  # the hard-to-guess link of a demo
   fee = ndb.IntegerProperty(default=0, choices=slams.FEES)
   prize = ndb.StringProperty(default='winner', choices=slams.PRIZES)
-  format = ndb.StringProperty(default='knockout', choices=['knockout'])
+  # 'auto' leaves it to the site, which picks by how many signed up; what a
+  # draw got in the end is in draw['format'].
+  format = ndb.StringProperty(default='auto', choices=slams.FORMATS)
   draw_at = ndb.DateTimeProperty(required=True)  # UTC
   # open (sign-ups) -> draw (the show is on) -> playing -> finished
   status = ndb.StringProperty(default='open', choices=['open', 'draw', 'playing', 'finished'])
@@ -37,7 +39,7 @@ class Slam(model.Base):
   reminded = ndb.DateTimeProperty()
   called = ndb.DateTimeProperty()
 
-  # The draw: slams.make_draw() plus 'entrants' (ids in seed order), made
+  # The draw: slams.draw_for() plus 'entrants' (ids in seed order), made
   # once when the show starts and never again. `draw_revealed` steps of it
   # have been shown so far.
   draw = ndb.JsonProperty()
@@ -49,8 +51,9 @@ class Slam(model.Base):
   draw_done = ndb.DateTimeProperty()
 
   # Playing. links: {slot: [match ids]}; results: a demo's pretend matches,
-  # {slot: [[player1, player2, sets1, sets2], ...]}; dropouts: {user id:
-  # {reason, at, by}}; snapshot: slams.snapshot() as of the last change.
+  # {slot: [[player1, player2, sets1, sets2, when], ...]}; dropouts: {user
+  # id: {reason, at, by, group}} (group: they left while their group was
+  # still being played); snapshot: slams.snapshot() as of the last change.
   links = ndb.JsonProperty()
   results = ndb.JsonProperty()
   dropouts = ndb.JsonProperty()
@@ -77,8 +80,16 @@ class Slam(model.Base):
     return (self.draw or {}).get('steps') or []
 
   @property
+  def game(self):
+    """The format it is played in, once drawn."""
+    return slams.format_of(self.draw)
+
+  @property
   def dropped(self):
-    return [int(user_id) for user_id in (self.dropouts or {})]
+    """{id: True if they left while their group was still being played} of
+    whoever dropped out (what slams.play() takes)."""
+    return dict((int(user_id), bool((entry or {}).get('group')))
+                for user_id, entry in (self.dropouts or {}).items())
 
   def _post_put_hook(self, future):
     import slam_store
