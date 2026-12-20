@@ -225,7 +225,8 @@
           # endif
           # if p.acts and not p.mine
             <details class="poker-row-act" id="act-{{p.id}}">
-              <summary class="btn btn-default btn-xs" title="{{_('Για λογαριασμό του')}}"><span class="bi bi-three-dots"></span></summary>
+              <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> {{_('Ενέργειες')}} <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+              <p class="poker-act-for">{{_('Για λογαριασμό: {name}', name=p.name)}}</p>
               {{money_forms(p)}}
               # if p.can_leave
                 <form method="POST" action="{{act_url}}" data-poker-form class="poker-leave">

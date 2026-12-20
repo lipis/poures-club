@@ -577,11 +577,29 @@
   }
   &[open] {
     padding: 10px;
+    border: 2px solid var(--oc-teal-5);
     border-radius: var(--ui-radius-sm);
-    background: var(--oc-gray-0);
+    background: color-mix(in srgb, var(--oc-teal-0) 60%, transparent);
     > summary {
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
+    .poker-act-chevron {
+      transform: rotate(180deg);
+    }
+  }
+  .poker-act-toggle {
+    font-weight: 700;
+    color: var(--oc-teal-8);
+  }
+  .poker-act-chevron {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  .poker-act-for {
+    margin: 0 0 8px;
+    color: var(--ui-subtle);
+    font-size: 13px;
+    font-weight: 700;
   }
 }
 .poker-add {
