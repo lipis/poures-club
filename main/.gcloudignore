@@ -6,10 +6,5 @@ __pycache__/
 *.bak
 lib/
 libdev/
-static/dev/
-static/ext/**/*.coffee
-static/ext/**/*.css
-static/ext/**/*.js
-static/ext/**/*.less
-static/ext/**/*.json
+static/dist/.vite/
 static/src/

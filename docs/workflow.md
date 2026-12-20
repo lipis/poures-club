@@ -8,7 +8,7 @@ agents working on the repo.
 1. Branch from the latest `main`.
 2. Make the change, with tests for anything with logic in it.
 3. Run `python3 run.py -t` and, if you touched styles or scripts,
-   `gulp build`.
+   `pnpm build` (and `pnpm check` for scripts).
 4. Open a pull request. Describe the change in plain words and add phone
    and desktop screenshots for anything visible.
 5. The `test` check must pass.
@@ -31,6 +31,6 @@ challenge system for a bad merge, so treat it like match point.
 - Every new Greek string in `_()` needs its English entry in
   `main/i18n.py` in the same change.
 - Use `match_cache` instead of querying all matches.
-- For screenshots, run the dev server (`python3 run.py -s` after
-  `gulp build`), seed a few users and matches, and capture at phone width
+- For screenshots, run the dev server (`pnpm dev`, or `python3 run.py -s`
+  after `pnpm build`), seed a few users and matches, and capture at phone width
   (375px) and desktop width.

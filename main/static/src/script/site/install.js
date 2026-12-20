@@ -21,12 +21,24 @@ window.initInstall = () => {
   const sheet = document.getElementById('install-sheet');
   const toast = document.getElementById('app-toast');
   const strings = (document.getElementById('app-strings') || {}).dataset || {};
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true;
-  const isIOS = /iphone|ipad|ipod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  const standalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    nav.standalone === true;
+  const isIOS =
+    /iphone|ipad|ipod/i.test(ua) ||
+    (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   const isAndroid = /android/i.test(ua);
-  const isPhone = window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
-  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\/|LinkedInApp|Snapchat|TikTok|Twitter|\bwv\)/i.test(ua);
-  const iosBrowser = /CriOS|EdgiOS/.test(ua) ? 'chrome' : (/FxiOS/.test(ua) ? 'firefox' : 'safari');
+  const isPhone =
+    window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
+  const inApp =
+    /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\/|LinkedInApp|Snapchat|TikTok|Twitter|\bwv\)/i.test(
+      ua,
+    );
+  const iosBrowser = /CriOS|EdgiOS/.test(ua)
+    ? 'chrome'
+    : /FxiOS/.test(ua)
+      ? 'firefox'
+      : 'safari';
   let deferredPrompt = null;
   let installed = standalone;
 
@@ -38,7 +50,9 @@ window.initInstall = () => {
     window.requestAnimationFrame(() => toast.classList.add('open'));
     window.setTimeout(() => {
       toast.classList.remove('open');
-      window.setTimeout(() => { toast.hidden = true; }, 250);
+      window.setTimeout(() => {
+        toast.hidden = true;
+      }, 250);
     }, 4000);
   };
 
@@ -53,10 +67,19 @@ window.initInstall = () => {
     let editing = false;
     // Typing, picking or tapping anything inside a form (the match form uses buttons).
     const touched = (event) => {
-      if (event.target && event.target.closest && event.target.closest('form')) editing = true;
+      if (event.target && event.target.closest && event.target.closest('form'))
+        editing = true;
     };
-    ['input', 'change', 'click'].forEach((type) => document.addEventListener(type, touched, true));
-    document.addEventListener('submit', () => { editing = false; }, true);
+    ['input', 'change', 'click'].forEach((type) =>
+      document.addEventListener(type, touched, true),
+    );
+    document.addEventListener(
+      'submit',
+      () => {
+        editing = false;
+      },
+      true,
+    );
     let returnedAt = 0;
     const reloadIfIdle = () => {
       if (!editing) window.location.reload();
@@ -72,18 +95,21 @@ window.initInstall = () => {
       if (Date.now() - returnedAt < 10000) reloadIfIdle();
     });
     const register = () => {
-      nav.serviceWorker.register('/sw.js').then((registration) => {
-        // Installed apps stay open for days: look for a new version when they come back.
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState !== 'visible') return;
-          if (updated) {
-            reloadIfIdle();
-            return;
-          }
-          returnedAt = Date.now();
-          registration.update().catch(() => {});
-        });
-      }).catch(() => {});
+      nav.serviceWorker
+        .register('/sw.js')
+        .then((registration) => {
+          // Installed apps stay open for days: look for a new version when they come back.
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            if (updated) {
+              reloadIfIdle();
+              return;
+            }
+            returnedAt = Date.now();
+            registration.update().catch(() => {});
+          });
+        })
+        .catch(() => {});
     };
     // Register after the page has loaded (this may run after 'load' already fired).
     if (document.readyState === 'complete') register();
@@ -91,7 +117,7 @@ window.initInstall = () => {
   }
 
   // Install --------------------------------------------------------------------
-  const platform = isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop');
+  const platform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop';
   html.classList.add('platform-' + platform);
   if (standalone) {
     html.classList.add('is-app');
@@ -100,10 +126,14 @@ window.initInstall = () => {
       try {
         if (!window.sessionStorage.getItem('app-installed-saved')) {
           window.sessionStorage.setItem('app-installed-saved', '1');
-          window.fetch('/app/state/', {
-            method: 'POST', credentials: 'same-origin',
-            headers: {'Content-Type': 'application/json'}, body: '{"state": "installed"}',
-          }).catch(() => {});
+          window
+            .fetch('/app/state/', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {'Content-Type': 'application/json'},
+              body: '{"state": "installed"}',
+            })
+            .catch(() => {});
         }
       } catch (e) {}
     }
@@ -113,12 +143,14 @@ window.initInstall = () => {
   let autoOpen = !!sheet && sheet.dataset.auto === '1';
   const saveState = (state) => {
     if (!signedIn) return;
-    window.fetch('/app/state/', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({state: state}),
-    }).catch(() => {});
+    window
+      .fetch('/app/state/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({state: state}),
+      })
+      .catch(() => {});
   };
 
   const mode = () => {
@@ -134,12 +166,16 @@ window.initInstall = () => {
     document.querySelectorAll('[data-install-go]').forEach((button) => {
       if (!sheet || !sheet.contains(button)) button.hidden = !deferredPrompt;
     });
-    document.querySelectorAll('[data-app-installed]').forEach((el) => { el.hidden = !installed; });
-    document.querySelectorAll('.app-platform[data-platform="' + platform + '"]').forEach((el) => {
-      el.classList.add('current');
-      const you = el.querySelector('.app-platform-you');
-      if (you) you.hidden = false;
+    document.querySelectorAll('[data-app-installed]').forEach((el) => {
+      el.hidden = !installed;
     });
+    document
+      .querySelectorAll('.app-platform[data-platform="' + platform + '"]')
+      .forEach((el) => {
+        el.classList.add('current');
+        const you = el.querySelector('.app-platform-you');
+        if (you) you.hidden = false;
+      });
     if (sheet) sheet.setAttribute('data-mode', mode());
   };
 
@@ -154,13 +190,17 @@ window.initInstall = () => {
   const hideCard = () => {
     if (!card) return;
     card.classList.add('is-leaving');
-    window.setTimeout(() => { card.hidden = true; }, 250);
+    window.setTimeout(() => {
+      card.hidden = true;
+    }, 250);
   };
 
   const hide = (remember) => {
     if (!sheet) return;
     sheet.classList.remove('open');
-    window.setTimeout(() => { sheet.hidden = true; }, 250);
+    window.setTimeout(() => {
+      sheet.hidden = true;
+    }, 250);
     if (remember && !installed) {
       hideCard();
       autoOpen = false;
@@ -184,16 +224,25 @@ window.initInstall = () => {
 
   if (sheet) {
     const hint = sheet.querySelector('[data-install-hint]');
-    if (hint) hint.textContent = sheet.dataset['hint' + iosBrowser.charAt(0).toUpperCase() + iosBrowser.slice(1)] || '';
+    if (hint)
+      hint.textContent =
+        sheet.dataset[
+          'hint' + iosBrowser.charAt(0).toUpperCase() + iosBrowser.slice(1)
+        ] || '';
     const browser = sheet.querySelector('[data-install-browser]');
     if (browser) browser.textContent = isIOS ? 'Safari' : 'Chrome';
-    sheet.querySelector('[data-install-close]').addEventListener('click', () => hide(true));
+    sheet
+      .querySelector('[data-install-close]')
+      .addEventListener('click', () => hide(true));
     const copy = sheet.querySelector('[data-install-copy]');
     if (copy) {
       copy.addEventListener('click', () => {
         const url = window.location.origin + '/';
-        const done = () => { copy.textContent = copy.dataset.copied; };
-        if (nav.clipboard) nav.clipboard.writeText(url).then(done, () => window.prompt('', url));
+        const done = () => {
+          copy.textContent = copy.dataset.copied;
+        };
+        if (nav.clipboard)
+          nav.clipboard.writeText(url).then(done, () => window.prompt('', url));
         else window.prompt('', url);
       });
     }
@@ -224,7 +273,12 @@ window.initInstall = () => {
     event.preventDefault();
     deferredPrompt = event;
     refreshPage();
-    if (isPhone && !standalone && autoOpen && !html.classList.contains('app-page')) {
+    if (
+      isPhone &&
+      !standalone &&
+      autoOpen &&
+      !html.classList.contains('app-page')
+    ) {
       window.setTimeout(show, 2500);
     }
   });
@@ -241,7 +295,13 @@ window.initInstall = () => {
   });
 
   refreshPage();
-  if (!standalone && (isIOS || inApp) && isPhone && autoOpen && !html.classList.contains('app-page')) {
+  if (
+    !standalone &&
+    (isIOS || inApp) &&
+    isPhone &&
+    autoOpen &&
+    !html.classList.contains('app-page')
+  ) {
     window.setTimeout(show, 2500);
   }
 };

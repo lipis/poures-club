@@ -15,9 +15,10 @@ through pull requests, and the `test` check must pass.
 
 ## By hand
 
-    gulp deploy --project=poures-tour
+    pnpm deploy:gae
 
-This builds the minified assets and runs `gcloud app deploy main/*.yaml`.
+This builds the minified assets and runs `gcloud app deploy` for
+`main/app.yaml`, `main/cron.yaml` and `main/index.yaml` on `poures-tour`.
 
 ## One-time Google Cloud setup
 

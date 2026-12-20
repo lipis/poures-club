@@ -6,7 +6,7 @@
   python3 run.py -t      run the tests
   python3 run.py -c      check that the tools are installed
 
-gulp calls this for you (`yarn install` runs `-d`, `gulp` runs `-s`).
+`pnpm dev` runs `-s` for you, next to Vite in watch mode.
 """
 
 import argparse
@@ -128,7 +128,7 @@ def main():
     '-c', '--check', action='store_true', help='check that the required tools are installed'
   )
   parser.add_argument('-v', '--version', action='store_true', help='show the gae-init version')
-  # Accepted for compatibility with the old gulp tasks; ignored.
+  # Accepted for compatibility with gae-init's old tasks; ignored.
   parser.add_argument('--appserver-args', nargs=argparse.REMAINDER, default=[])
   args = parser.parse_args()
 

@@ -19,26 +19,27 @@ handlers:
     static_files: static/\1
     upload: static/(.*\.ttf)
     mime_type: font/ttf
-    expiration: '365d'
+    expiration: "365d"
 
   - url: /p/(.*\.woff2)
     static_files: static/\1
     upload: static/(.*\.woff2)
     mime_type: font/woff2
-    expiration: '365d'
+    expiration: "365d"
 
   # Images are often linked without ?<version> (logos inside emails, court
   # pictures inside CSS), so keep them short-lived or phones show an old logo
   # for a year.
   - url: /p/img/
     static_dir: static/img/
-    expiration: '1h'
+    expiration: "1h"
 
-  # gae-init serves static files under the short /p/ prefix. Links carry
+  # gae-init serves static files under the short /p/ prefix. Built files
+  # (/p/dist/) have hashed names; the rest of the links carry
   # ?<version>, so every deploy busts the cache and a year is safe.
   - url: /p/
     static_dir: static/
-    expiration: '365d'
+    expiration: "365d"
 
   - url: /.*
     script: auto
