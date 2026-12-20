@@ -584,7 +584,10 @@ def poker_night(ref):
       chips_help.append(('Add-on', night_db.setup['addon']))
   else:
     chips_help = [('Max buy-in %s' % money(night_db.max_buy_in * 100), night_db.max_buy_in * 100)]
-  chips_help = [(label, amount, poker_tour.chips_for(amount)) for label, amount in chips_help]
+  chips_help = [
+    (label, amount, poker_tour.chips_for(amount, black=night_db.tournament))
+    for label, amount in chips_help
+  ]
   return flask.render_template(
     'poker/night.html',
     chips_help=chips_help if night_db.status != 'closed' else None,

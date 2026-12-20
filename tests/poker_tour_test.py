@@ -246,8 +246,13 @@ class ExtrasTest(unittest.TestCase):
     self.assertTrue(tour.length(setup_of('freezeout', levels=[[25, 50], [50, 100]]), 8)[2])
 
   def test_chips(self):
+    # The club's way: 8 red, 8 blue, one black, the rest green.
     self.assertEqual(tour.chips_for(1500), [(25, 8), (100, 8), (500, 1)])
-    self.assertEqual(tour.chips_for(3000), [(25, 12), (100, 12), (500, 3)])
+    self.assertEqual(tour.chips_for(2000), [(25, 8), (100, 8), (1000, 1)])
+    self.assertEqual(tour.chips_for(3000), [(25, 8), (100, 8), (500, 2), (1000, 1)])
+    self.assertEqual(tour.chips_for(500), [(25, 8), (100, 3)])
+    # A cash night (cents): no black, the rest green. 40 euros:
+    self.assertEqual(tour.chips_for(4000, black=False), [(25, 8), (100, 8), (500, 6)])
     self.assertEqual(tour.chips_for(0), [])
     for amount in range(25, 20001, 25):
       pile = tour.chips_for(amount)

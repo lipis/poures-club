@@ -1322,17 +1322,22 @@
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  /* The club's own chips (Lipis, 2026-12-21): red 25, white and blue
+     100, green 500, black 1000. */
   &.chip-25 {
-    background: var(--oc-green-7);
+    background: var(--oc-red-7);
   }
   &.chip-100 {
-    background: var(--oc-gray-8);
+    border-color: var(--oc-blue-6);
+    background: var(--oc-white);
+    color: var(--oc-blue-8);
   }
   &.chip-500 {
-    background: var(--oc-violet-7);
+    background: var(--oc-green-7);
   }
   &.chip-1000 {
-    background: var(--oc-orange-7);
+    border-color: color-mix(in srgb, var(--oc-white) 40%, transparent);
+    background: var(--oc-gray-9);
   }
 }
 

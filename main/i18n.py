@@ -1524,6 +1524,7 @@ EN = {
   'δεν έκατσε ακόμα': 'not seated yet',
   'Ενέργειες για {name}': 'Actions for {name}',
   'έβαλαν': 'put in',
+  'Οι μάρκες μας': 'Our chips',
   'πήραν': 'took',
   'Βγάλ’ τον από τη λίστα': 'Take them off the list',
   'Όνομα καλεσμένου': 'Guest name',

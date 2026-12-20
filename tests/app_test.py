@@ -6927,7 +6927,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(url + 'clock/', page)
     self.assertIn('Με 4 παίχτες κρατάει', page)
     self.assertIn('<b>8</b> × 25', page)  # 1500 = 8 × 25, 8 × 100, 1 × 500
-    self.assertIn('<b>12</b> × 25', page)  # the add-on, 2500
+    self.assertIn('<b>1</b> × 1000', page)  # the add-on, 2500: 8 red, 8 blue, 1 green, 1 black
     big = self.client.get(url + 'clock/').get_data(as_text=True)
     self.assertIn('poker-big-page', big)
     self.assertIn('poker-big-blinds', big)
