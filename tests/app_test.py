@@ -6397,26 +6397,20 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in και top up γίνονται ανά 10 €', self.act(url, do='buy', custom='35'))
     self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', amount='40'))
     self.act(url, do='buy', amount='20')
-    # Only the host taps for someone else, guests too (Lipis, 2026-12-21).
-    self.assertIn('Αυτό δεν το κάνεις εσύ', self.act(url, do='buy', player='g1', amount='30'))
+    self.act(url, do='buy', player='g1', amount='30')  # a member playing taps for a guest
     self.assertIn('Αυτό δεν το κάνεις εσύ', self.act(url, do='buy', player=alice, amount='10'))
-    self.act(url, do='buy', amount='10')  # Bob for himself
-    # Bob takes back his last tap, within the minute.
-    self.act(url, do='undo', n='3')
-    self.login(self.alice)
-    self.act(url, do='buy', player='g1', amount='30')
     night_db = night_db.key.get(use_cache=False)
     self.assertEqual((night_db.status, night_db.pot), ('live', 7000))
     page = self.act(url, do='out', player='g1', custom='80')
     self.assertIn('Τόσα δεν έχει το pot', page)
-    # The host takes back any tap.
-    self.act(url, do='undo', n='4')
+    # Bob takes back his last tap, within the minute.
+    self.assertIn('name="n" value="3"', page)
+    self.act(url, do='undo', n='3')
     self.assertEqual(night_db.key.get(use_cache=False).pot, 4000)
     page = self.act(url, do='buy', player='g1', amount='30')
     self.assertIn('Έξω, χωρίς μάρκες', page)  # out of chips: one tap
     # Out: the guest busts, Bob wins, the last one takes the rest.
     page = self.act(url, do='out', player='g1', custom='0')
-    self.login(self.bob)
     # Who is out waits folded underneath the table.
     self.assertIn('id="poker-out-list"', page)
     self.assertLess(page.index('Bob'), page.index('poker-out-list'))
@@ -6674,11 +6668,10 @@ class AppTest(unittest.TestCase):
     self.act(url, do='resume')
     # A double rebuy for Bob after a bad beat; the guest goes out and back.
     self.act(url, do='buy', times='2')
-    self.assertIn('Αυτό δεν το κάνεις εσύ', self.act(url, do='bust', player='g1'))  # host only
-    self.login(self.alice)
     self.act(url, do='bust', player='g1')
     self.act(url, do='buy', player='g1', times='1')
     # The last rebuy level: add-ons.
+    self.login(self.alice)
     self.act(url, do='level', level='4')
     self.assertIn('Add-on', self.act(url))
     self.act(url, do='addon')

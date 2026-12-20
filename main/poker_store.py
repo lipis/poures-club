@@ -197,14 +197,16 @@ def me_id(user_db, night_db):
 
 
 def can_act_for(user_db, night_db, player):
-  """The player themselves, and the host for anyone (Lipis, 2026-12-21:
-  "leave the option to host and the players for themselves")."""
+  """The player themselves; the host for anyone; any member playing for a
+  guest (plan: "the host or any member playing taps for a guest")."""
   if not player:
     return False
   if is_host(user_db, night_db):
     return True
   me = me_id(user_db, night_db)
-  return bool(me and me == player['id'])
+  if me and me == player['id']:
+    return True
+  return bool(not player['user'] and at_table(user_db, night_db))
 
 
 def can_sit(user_db, night_db):
