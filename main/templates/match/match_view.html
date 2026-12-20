@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/slam.html' as sl with context
 
 # macro board_row(player_db, sets, result, elo, diff)
   <a class="mp-row {{result}}"{{player_href(player_db)}}>
@@ -30,6 +31,7 @@
       <div class="mp-meta">
         <span class="mp-date"><span class="bi bi-calendar3"></span> {{match_db.date|date_text}}</span>
         <span class="mp-surface {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
+        {{sl.label(match_db)}}
       </div>
       <div class="mp-head">
         <span>{{_('Παίχτες')}}</span>

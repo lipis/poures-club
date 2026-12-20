@@ -17,6 +17,7 @@ import match_cache
 import match_split
 import model
 import push
+import slam_store
 import task
 import util
 
@@ -189,6 +190,12 @@ def admin_match_update(match_id=0):
       challenges.match_logged(match_db)
     else:
       push.queue_match_changed(match_db, auth.current_user_key())
+    # A new match of two players due to meet in the Slam counts for it; an
+    # edited one stays as it was (the Slam page has the switch).
+    in_slam = slam_store.safely(
+      slam_store.match_saved, match_db, True if is_new else None, delay=club_mail.MATCH_DELAY)
+    if in_slam:
+      flask.flash('Counts for %s.' % in_slam[0].name, category='info')
     return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
 
   return flask.render_template(
@@ -213,6 +220,7 @@ def admin_match_delete(match_id):
     flask.abort(404)
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
+  slam_store.safely(slam_store.match_deleted, match_id, delay=club_mail.MATCH_DELAY)
   flask.flash('Match deleted.', category='success')
   return flask.redirect(flask.url_for('admin_match_list'))
 
@@ -244,6 +252,10 @@ def split_match(match_db, split):
   ) for a, b in split[1:]]
   match_db.player1_sets, match_db.player2_sets = split[0]
   ndb.put_multi([match_db] + new_dbs)
+  # A Slam match keeps counting, and so do its new parts while it's open.
+  in_slam = slam_store.safely(slam_store.linked_anywhere, match_db.key.id())
+  for part_db in [match_db] + new_dbs:
+    slam_store.safely(slam_store.match_saved, part_db, None if part_db is match_db else bool(in_slam))
   return new_dbs
 
 

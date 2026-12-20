@@ -64,6 +64,18 @@
             <button type="button" class="chip" data-score="{{a}}-{{b}}">{{a}}–{{b}}</button>
           # endfor
         </div>
+
+        # if slam_box
+          ## Shown when the two players picked are due to meet in the Slam.
+          <input type="hidden" name="slam_box" value="1">
+          <label class="log-slam" data-log-slam data-since="{{slam_box.since}}" hidden>
+            <input type="checkbox" name="slam" value="1" {{'checked' if slam_box.checked}}>
+            <span>
+              <b><span class="bi bi-trophy-fill"></span> {{slam_box.name}} · <span data-log-slam-round></span></b>
+              <small>{{_('Μετράει για το Slam. Βγάλε το τικ αν είναι φιλικό.')}} {{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</small>
+            </span>
+          </label>
+        # endif
       </div>
 
       <div class="log-card log-extra">
@@ -263,7 +275,24 @@
 
   function esc(text) { var d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
 
+  // The Slam box: only for two players who are due to meet in the Slam, on
+  // a day that counts for it.
+  var slamBox = form.querySelector('[data-log-slam]');
+  var SLAM_PAIRS = {{(slam_box.pairs if slam_box else [])|tojson}};
+  function updateSlam() {
+    if (!slamBox) return;
+    var p1 = keyOf(SIDES[0]), p2 = keyOf(SIDES[1]);
+    var pair = null;
+    SLAM_PAIRS.forEach(function (p) {
+      if ((p.keys[0] === p1 && p.keys[1] === p2) || (p.keys[0] === p2 && p.keys[1] === p1)) pair = p;
+    });
+    var counts = !!pair && dateInput.value >= slamBox.getAttribute('data-since');
+    slamBox.hidden = !counts;
+    if (counts) slamBox.querySelector('[data-log-slam-round]').textContent = pair.round;
+  }
+
   function update() {
+    updateSlam();
     form.querySelectorAll('[data-date]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-date') === dateInput.value);
     });

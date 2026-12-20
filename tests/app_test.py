@@ -2766,6 +2766,844 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('logo-form', page)
     self.assertNotIn('name="logo"', page)
 
+  # Slam ------------------------------------------------------------------------
+  def slam_players(self, count):
+    """The first `count` of alice, bob, carol, dave... ranked in that order."""
+    names = ['alice', 'bob', 'carol', 'dave', 'eve', 'frank', 'grace', 'heidi']
+    user_dbs = []
+    for rank, name in enumerate(names[:count], 1):
+      user_db = getattr(self, name, None) or self.make_user(name)
+      user_db.rank, user_db.elo = rank, 1600 - 10 * rank
+      user_db.put()
+      setattr(self, name, user_db)
+      user_dbs.append(user_db)
+    return user_dbs
+
+  def make_slam(self, players=(), by=None, fee=0, prize='winner', demo=False, name='Poures Open'):
+    """A Slam made with the form by `by` (the admin), with `players` signed up."""
+    from datetime import datetime
+    import slam_store
+    self.login(by or self.admin)
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
+    data = {'name': name, 'fee': str(fee), 'prize': prize, 'draw_at': when}
+    if demo:
+      data['demo'] = 'y'
+    response = self.client.post('/slam/new/', data=data)
+    self.assertEqual(response.status_code, 302, response.get_data(as_text=True)[-3000:])
+    slam_db = slam_store.demo() if demo else slam_store.running()
+    for user_db in players:
+      self.login(user_db)
+      self.assertEqual(self.client.post('/slam/%s/join/' % slam_db.ref).status_code, 302)
+    return slam_db.key.get(use_cache=False)
+
+  def draw_time(self, slam_db, minutes_ago=1):
+    """Moves the draw time into the past: the draw night has come."""
+    from datetime import datetime
+    slam_db = slam_db.key.get(use_cache=False)
+    slam_db.draw_at = datetime.utcnow() - timedelta(minutes=minutes_ago)
+    slam_db.put()
+    return slam_db
+
+  def draw_slam(self, slam_db, by=None):
+    """The whole draw at once, pressed by `by` (the admin)."""
+    import slam_store
+    slam_db = self.draw_time(slam_db)
+    for _ in range(200):
+      slam_db = slam_store.advance(slam_db.key, press=(by or self.admin).key)
+      if slam_db.status != 'draw':
+        break
+    self.assertEqual(slam_db.status, 'playing')
+    return slam_db
+
+  def playing_slam(self, count=4, **kwargs):
+    user_dbs = self.slam_players(count)
+    slam_db = self.draw_slam(self.make_slam(user_dbs, **kwargs))
+    self.run_tasks()
+    return slam_db, user_dbs
+
+  def slam_slots(self, slam_db):
+    """(fresh slam_db, {slot key: slot}) of a drawn Slam."""
+    import slam_store
+    import slams
+    slam_db = slam_db.key.get(use_cache=False)
+    return slam_db, dict((slot['key'], slot) for slot in slams.all_slots(slam_store.bracket(slam_db)))
+
+  def slam_pair(self, slam_db, key):
+    """The two players due to meet in a slot, as user entities."""
+    slam_db, slots = self.slam_slots(slam_db)
+    return self.model.User.get_by_id(slots[key]['a']), self.model.User.get_by_id(slots[key]['b'])
+
+  def flashes(self):
+    with self.client.session_transaction() as session:
+      return [message for _, message in session.pop('_flashes', [])]
+
+  def test_slam_is_made_by_admins_and_the_tennis_captain(self):
+    import slam_store
+    self.assertEqual(self.client.get('/slam/new/').status_code, 302)  # sign in first
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/slam/new/').status_code, 403)
+    self.assertNotIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
+    self.assertNotIn('/slams/"><span class="bi bi-fw bi-diagram-3"></span> Διαχείριση', self.client.get('/').get_data(as_text=True))
+    # Bob owns the Tennis club: he's the captain.
+    self.bob.owns = ['tennis']
+    self.bob.put()
+    self.login(self.bob)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('name="draw_at"', page)
+    self.assertNotIn('name="demo"', page)  # demos are the admins' alone
+    self.assertIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
+    slam_db = self.make_slam(by=self.bob, fee=20, prize='split')
+    self.assertEqual((slam_db.status, slam_db.fee, slam_db.prize, slam_db.demo), ('open', 20, 'split', False))
+    self.assertEqual(slam_db.user_key, self.bob.key)
+    # One Slam at a time, for the admin too.
+    self.login(self.admin)
+    response = self.client.post('/slam/new/', data={'name': 'Second', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'})
+    self.assertEqual(response.status_code, 200)
+    self.assertIn(u'Ένα Slam τη φορά', response.get_data(as_text=True))
+    self.assertEqual(len(slam_store.real_slams()), 1)
+    # The draw can't be in the past, and the fee is one of the five.
+    slam_db.key.delete()
+    for data in ({'draw_at': '2020-01-01T21:00', 'fee': '0'}, {'draw_at': '2099-01-01T21:00', 'fee': '15'}):
+      response = self.client.post('/slam/new/', data=dict({'name': 'X', 'prize': 'winner'}, **data))
+      self.assertEqual(response.status_code, 200)
+    self.assertEqual(slam_store.real_slams(), [])
+
+  def test_slam_edit_and_delete(self):
+    import slam_store
+    slam_db = self.make_slam(self.slam_players(3), fee=10)
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/slam/%s/edit/' % slam_db.ref).status_code, 403)
+    self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 403)
+    self.login(self.admin)
+    response = self.client.post('/slam/%s/edit/' % slam_db.ref, data={
+      'name': 'Poures Open 2027', 'fee': '30', 'prize': 'split', 'draw_at': '2099-05-01T21:00'})
+    self.assertEqual(response.status_code, 302)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.name, slam_db.fee, slam_db.prize), ('Poures Open 2027', 30, 'split'))
+    self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%d %H:%M'), '2099-05-01 21:00')
+    # Once drawn only the name changes, and only an admin can delete it.
+    slam_db = self.draw_slam(slam_db)
+    page = self.client.get('/slam/%s/edit/' % slam_db.ref).get_data(as_text=True)
+    self.assertNotIn('name="draw_at"', page)
+    self.client.post('/slam/%s/edit/' % slam_db.ref, data={'name': 'Renamed', 'fee': '0'})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.name, slam_db.fee), ('Renamed', 30))
+    self.bob.owns = ['tennis']
+    self.bob.put()
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 403)
+    self.login(self.admin)
+    self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 302)
+    self.assertEqual(slam_store.real_slams(), [])
+    self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
+
+  def test_slam_signups_and_default_places(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave = self.slam_players(4)
+    slam_db = self.make_slam()
+    self.run_tasks()
+    # The top two of the ranking have a place by default and must confirm it;
+    # everyone else hears that sign-ups are open.
+    self.assertEqual(slam_db.invited, [alice.key.id(), bob.key.id()])
+    subjects = dict((message.to.split('<')[1].rstrip('>'), message.subject) for message in self.sent_mail())
+    self.assertIn(u'έχεις θέση λόγω κατάταξης', subjects['alice@example.com'])
+    self.assertIn(u'έχεις θέση λόγω κατάταξης', subjects['bob@example.com'])
+    self.assertIn(u'Νέο Slam: Poures Open', subjects['carol@example.com'])
+    self.assertIn(u'Νέο Slam: Poures Open', subjects['dave@example.com'])
+    url = '/slam/%s/' % slam_db.ref
+    self.login(alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Έχεις θέση λόγω κατάταξης', page)
+    self.assertIn(u'περιμένουμε επιβεβαίωση', page)
+    self.client.post(url + 'join/')
+    self.assertIn(u'Είσαι μέσα', self.client.get(url).get_data(as_text=True))
+    # Bob says no: his place passes to Carol, who is told.
+    self.login(bob)
+    self.client.post(url + 'leave/')
+    self.run_tasks()
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.signed, slam_db.declined), ([alice.key.id()], [bob.key.id()]))
+    self.assertEqual(slam_db.invited, [alice.key.id(), bob.key.id(), carol.key.id()])
+    self.assertIn(u'έχεις θέση λόγω κατάταξης', self.sent_mail()[-1].subject)
+    self.assertIn('carol@example.com', self.sent_mail()[-1].to)
+    # Anyone on the ranking signs up, and pulls out freely before the draw.
+    self.login(dave)
+    self.assertIn(u'Δηλώνω συμμετοχή', self.client.get(url).get_data(as_text=True))
+    self.client.post(url + 'join/')
+    self.client.post(url + 'join/')
+    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), dave.key.id()])
+    self.client.post(url + 'leave/')
+    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id()])
+    # Bob changed his mind: he's in like anyone else.
+    self.login(bob)
+    self.client.post(url + 'join/')
+    self.assertIn(bob.key.id(), slam_db.key.get(use_cache=False).signed)
+    # Not on the ranking: no Slam.
+    eve = self.make_user('eve')
+    eve.clubs = ['chess']
+    eve.put()
+    self.login(eve)
+    self.client.post(url + 'join/')
+    self.assertNotIn(eve.key.id(), slam_db.key.get(use_cache=False).signed)
+    # Visitors see who is in, and are asked to sign in to play.
+    self.client.get('/signout/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Συνδέσου για να παίξεις', page)
+    self.assertIn('/alice/', page)
+    self.assertEqual(self.client.post(url + 'join/').status_code, 302)
+    # Sign-ups close at the draw time.
+    self.draw_time(slam_db)
+    self.login(dave)
+    self.client.post(url + 'join/')
+    self.assertNotIn(dave.key.id(), slam_db.key.get(use_cache=False).signed)
+    self.login(alice)
+    self.client.post(url + 'leave/')
+    self.assertIn(alice.key.id(), slam_db.key.get(use_cache=False).signed)
+
+  def test_slam_managers_do_what_players_could_do_themselves(self):
+    alice, bob, carol = self.slam_players(3)
+    slam_db = self.make_slam()
+    url = '/slam/%s/' % slam_db.ref
+    # A player can't sign someone else up.
+    self.login(carol)
+    self.assertEqual(self.client.post(url + 'join/', data={'user_id': bob.key.id()}).status_code, 403)
+    # The captain confirms Alice's place, adds Carol, takes Carol out again.
+    bob.owns = ['tennis']
+    bob.put()
+    self.login(bob)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('slam-add', page)
+    self.client.post(url + 'join/', data={'user_id': alice.key.id()})
+    self.client.post(url + 'join/', data={'user_id': carol.key.id()})
+    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id()])
+    self.client.post(url + 'leave/', data={'user_id': carol.key.id()})
+    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id()])
+
+  def test_slam_draw_night(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave, eve = self.slam_players(5)
+    slam_db = self.make_slam([alice, bob, carol, dave, eve])
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    self.login(carol)
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'before')
+    self.assertEqual(self.client.post(url + 'draw/').get_json()['status'], 'open')  # too early
+    before = len(self.sent_mail())
+    slam_db = self.draw_time(slam_db)
+    # The page says the draw is on (and tells everyone, once).
+    self.assertEqual(self.client.get(url).status_code, 200)
+    self.client.get(url)
+    self.run_tasks()
+    called = self.sent_mail()[before:]
+    self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
+    self.assertEqual(len([m for m in called if u'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1)
+    # Carol is here, but the button is for the top seed when she shows up.
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['holder'], state['mine'], state['count']), ('waiting', None, False, 5))
+    self.assertEqual(self.client.post(url + 'draw/').get_json()['status'], 'open')
+    self.login(alice)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['holder'], state['holder_name'], state['mine'], state['viewers']), (alice.key.id(), 'Alice', True, 2))
+    self.assertNotIn('steps', state)
+    # Her first press starts the show: the seeds take their lines.
+    state = self.client.post(url + 'draw/').get_json()
+    self.assertEqual((state['phase'], state['revealed'], state['total'], state['by']), ('live', 1, 4, 'Alice'))
+    self.assertEqual(state['steps'], [[[0, alice.key.id()], [7, bob.key.id()]]])
+    self.assertEqual(state['byes'], [1, 5, 6])
+    self.assertEqual(sorted(state['players']), sorted(str(u.key.id()) for u in (alice, bob, carol, dave, eve)))
+    # Names that aren't drawn yet stay on the server.
+    drawn = slam_db.key.get(use_cache=False).draw
+    hidden = [player for step in drawn['steps'][1:] for _, player in step]
+    self.assertEqual(sorted(hidden), sorted(u.key.id() for u in (carol, dave, eve)))
+    self.assertNotIn('lines', state)
+    # Carol watches; she can't draw. A second tap on the same name does nothing.
+    self.login(carol)
+    state = self.client.post(url + 'draw/').get_json()
+    self.assertEqual((state['revealed'], state['mine']), (1, False))
+    self.login(alice)
+    state = self.client.post(url + 'draw/', data={'revealed': 1}).get_json()
+    self.assertEqual(state['revealed'], 2)
+    state = self.client.post(url + 'draw/', data={'revealed': 1}).get_json()
+    self.assertEqual(state['revealed'], 2)
+    self.assertEqual(state['steps'][1], drawn['steps'][1])
+    # The admin can step in. The last name ends the draw.
+    self.login(self.admin)
+    self.client.post(url + 'draw/', data={'revealed': 2})
+    state = self.client.post(url + 'draw/', data={'revealed': 3}).get_json()
+    self.assertEqual((state['status'], state['phase'], state['revealed']), ('playing', 'done', 4))
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.draw_by, slam_db.entrants),
+                     ('playing', alice.key, [u.key.id() for u in (alice, bob, carol, dave, eve)]))
+    # Everyone hears who they play; the replay stays on the page.
+    before = len(self.sent_mail())
+    self.run_tasks()
+    drawn_mail = self.sent_mail()[before:]
+    self.assertEqual(len(drawn_mail), 5)
+    self.assertEqual(len([m for m in drawn_mail if u'παίζεις με' in m.subject]), 4)
+    self.assertEqual(len([m for m in drawn_mail if u'περνάς χωρίς αγώνα' in m.subject]), 1)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('id="slam-replay"', page)
+    self.assertIn('data-replay-open', page)
+    self.assertIn('bracket-3', page)
+    # Pressing again changes nothing: the draw is locked.
+    self.client.post(url + 'draw/')
+    self.assertEqual(slam_db.key.get(use_cache=False).draw, slam_db.draw)
+
+  def test_slam_draw_starts_and_ends_on_its_own(self):
+    import slam_store
+    import slams
+    players = self.slam_players(6)
+    slam_db = self.make_slam(players)
+    url = '/slam/%s/' % slam_db.ref
+    # Nine minutes in and nobody pressed: still waiting.
+    slam_db = self.draw_time(slam_db, 9)
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
+    # Ten minutes: it starts alone, and the site draws the names.
+    slam_db = self.draw_time(slam_db, 10)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['by'], state['auto'], state['revealed']), ('live', None, True, 1))
+    slam_db = slam_db.key.get(use_cache=False)
+    later = slam_db.draw_step_at + timedelta(seconds=slams.AUTO_GAP + 1)
+    self.assertEqual(slam_store.advance(slam_db.key, later).draw_revealed, 2)
+    # Fifteen minutes after the draw time it's all done, whatever happened.
+    slam_db = slam_store.advance(slam_db.key, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
+    self.assertEqual((slam_db.status, slam_db.draw_revealed), ('playing', len(slam_db.steps)))
+    self.assertLessEqual(slam_db.draw_done, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
+
+  def test_slam_holder_who_stalls_is_helped_along(self):
+    import slam_store
+    import slams
+    players = self.slam_players(6)
+    slam_db = self.draw_time(self.make_slam(players))
+    slam_db = slam_store.advance(slam_db.key, press=players[0].key)
+    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_auto), ('draw', 1, False))
+    soon = slam_db.draw_step_at + timedelta(seconds=slams.STALL - 5)
+    self.assertEqual(slam_store.advance(slam_db.key, soon).draw_revealed, 1)
+    late = slam_db.draw_step_at + timedelta(seconds=slams.STALL + 1)
+    slam_db = slam_store.advance(slam_db.key, late)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (2, True))
+    # Their next tap takes the pace back.
+    slam_db = slam_store.advance(slam_db.key, late + timedelta(seconds=1), press=players[0].key)
+    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (3, False))
+
+  def test_slam_needs_three_players_for_a_draw(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+    alice, bob = self.slam_players(2)
+    slam_db = self.make_slam([alice, bob])
+    self.run_tasks()
+    before = len(self.sent_mail())
+    slam_db = self.draw_time(slam_db, 20)
+    url = '/slam/%s/' % slam_db.ref
+    self.login(alice)
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'short')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Χρειάζονται τουλάχιστον 3 παίχτες', page)
+    self.assertEqual(slam_db.key.get(use_cache=False).status, 'open')
+    # Whoever runs the Slams is told, once, to set a new time.
+    self.client.get(url)
+    self.run_tasks()
+    [message] = self.sent_mail()[before:]
+    self.assertIn('admin@example.com', message.to)
+    self.assertIn(u'δεν έγινε η κλήρωση', message.subject)
+    # A new time opens the sign-ups again.
+    self.login(self.admin)
+    self.client.post(url + 'edit/', data={'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-05-01T21:00'})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertTrue(slam_store.is_open(slam_db))
+    self.assertEqual((slam_db.reminded, slam_db.called), (None, None))
+
+  def test_slam_reminder_goes_out_once(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+    alice, bob, carol = self.slam_players(3)
+    slam_db = self.make_slam([alice])
+    self.run_tasks()
+    before = len(self.sent_mail())
+    from datetime import datetime
+    slam_db = slam_db.key.get(use_cache=False)
+    slam_db.draw_at = datetime.utcnow() + timedelta(minutes=30)
+    slam_db.put()
+    slam_store.clock(slam_db)
+    slam_store.clock(slam_db.key.get(use_cache=False))
+    self.run_tasks()
+    reminders = dict((m.to.split('<')[1].rstrip('>'), m.body.decode()) for m in self.sent_mail()[before:])
+    self.assertEqual(sorted(reminders), ['admin@example.com', 'alice@example.com', 'bob@example.com', 'carol@example.com'])
+    self.assertIn(u'ζωντανά στη σελίδα του Slam', reminders['alice@example.com'])
+    self.assertIn(u'Επιβεβαίωσε τη θέση σου', reminders['bob@example.com'])  # default place, not confirmed
+    self.assertIn(u'Προλαβαίνεις να δηλώσεις συμμετοχή', reminders['carol@example.com'])
+
+  def test_slam_matches_count_by_themselves(self):
+    slam_db, players = self.playing_slam(4)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual([slots[key]['state'] for key in ('0-0', '0-1', '1-0')], ['pending', 'pending', 'waiting'])
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    elos = self.elos()
+    # The form says it counts for the Slam; 1-1 leaves the match in the middle.
+    self.login(a)
+    page = self.client.get('/submit/?vs=%d' % b.key.id()).get_data(as_text=True)
+    self.assertIn('data-log-slam', page)
+    self.assertIn(b.key.urlsafe().decode(), page.split('SLAM_PAIRS')[1][:600])
+    self.submit(a, a, b, 1, 1)
+    self.assertIn(u'Μετράει για το Poures Open: Ημιτελικός. Έμεινε στη μέση', self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['sets_a'], slots['0-0']['sets_b']), ('suspended', 1, 1))
+    # Their next match carries it on: the sets add up.
+    self.submit(b, b, a, 1, 0)
+    self.assertIn(u'%s προκρίνεται' % b.nickname, self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('done', b.key.id()))
+    self.assertEqual(len(slam_db.links['0-0']), 2)
+    self.assertEqual(slots['1-0']['state'], 'waiting')
+    # It's a normal match for everything else: Elo moved as always.
+    self.assertNotEqual(self.elos(), elos)
+    # A third match of the two is a friendly: the Slam match is over.
+    self.submit(a, a, b, 2, 0)
+    self.assertEqual(len(self.flashes()), 1)
+    self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['winner'], b.key.id())
+    # Two who aren't due to meet: nothing to do with the Slam.
+    self.submit(a, a, c, 2, 0)
+    self.assertEqual(len(self.flashes()), 1)
+    # The tick off the box makes it a friendly.
+    self.login(c)
+    response = self.client.post('/submit/', data={
+      'date': date.today().isoformat(), 'player1_key': c.key.urlsafe(), 'player2_key': d.key.urlsafe(),
+      'surface': 'hard', 'player1_sets': 2, 'player2_sets': 0, 'comments': '', 'slam_box': '1'})
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    self.assertEqual(len(self.flashes()), 1)
+    self.assertEqual(self.slam_slots(slam_db)[1]['0-1']['state'], 'pending')
+    # With the tick on it counts, and the final is set.
+    response = self.client.post('/submit/', data={
+      'date': date.today().isoformat(), 'player1_key': c.key.urlsafe(), 'player2_key': d.key.urlsafe(),
+      'surface': 'hard', 'player1_sets': 0, 'player2_sets': 2, 'comments': '', 'slam_box': '1', 'slam': '1'})
+    self.run_tasks()
+    self.assertIn(u'%s προκρίνεται' % d.nickname, self.flashes()[-1])
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['1-0']['state'], {slots['1-0']['a'], slots['1-0']['b']}), ('pending', {b.key.id(), d.key.id()}))
+    # The label with the Slam and the round is on the match, linked to the Slam.
+    semi_id = slam_db.links['0-1'][0]
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(home.count('class="slam-label"'), 3)
+    page = self.client.get('/match/%d/' % semi_id).get_data(as_text=True)
+    self.assertIn('class="slam-label" href="/slam/%s/"' % slam_db.ref, page)
+    self.assertIn(u'Ημιτελικός', page)
+    friendly_id = [m.key.id() for m in self.model.Match.query() if m.key.id() not in slam_store_ids(slam_db)][0]
+    self.assertNotIn('slam-label', self.client.get('/match/%d/' % friendly_id).get_data(as_text=True).split('mp-rivalry')[0])
+
+  def test_slam_follows_edits_and_deletes(self):
+    slam_db, players = self.playing_slam(4)
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    self.submit(a, a, b, 2, 0)
+    self.submit(c, c, d, 2, 1)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual({slots['1-0']['a'], slots['1-0']['b']}, {a.key.id(), c.key.id()})
+    match_id = slam_db.links['0-0'][0]
+    # Fixing the score the other way: the other player goes through.
+    self.login(a)
+    page = self.client.get('/%d/update/' % match_id).get_data(as_text=True)
+    self.assertIn('name="slam" value="1" checked', page)
+    self.client.post('/%d/update/' % match_id, data={
+      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
+      'surface': 'hard', 'player1_sets': 0, 'player2_sets': 2, 'comments': '', 'slam_box': '1', 'slam': '1'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['0-0']['winner'], b.key.id())
+    self.assertEqual({slots['1-0']['a'], slots['1-0']['b']}, {b.key.id(), c.key.id()})
+    # An admin edit that says nothing about the Slam keeps it counting.
+    self.login(self.admin)
+    self.client.post('/admin/match/%d/update/' % match_id, data={
+      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
+      'surface': 'clay', 'player1_sets': 1, 'player2_sets': 2, 'comments': ''})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['sets_a'] + slots['0-0']['sets_b'], slots['0-0']['winner']), (3, b.key.id()))
+    # Moved before the draw day: it can't be the Slam match.
+    self.client.post('/admin/match/%d/update/' % match_id, data={
+      'date': (date.today() - timedelta(days=3)).isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
+      'surface': 'clay', 'player1_sets': 1, 'player2_sets': 2, 'comments': ''})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['1-0']['state']), ('pending', 'waiting'))
+    # Deleting the other semi-final opens it again too.
+    self.login(c)
+    self.assertEqual(self.client.post('/%d/delete/' % slam_db.links['0-1'][0]).status_code, 302)
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['0-1']['state'], 'pending')
+    self.assertEqual(slam_db.links, {})
+
+  def test_slam_manager_picks_the_slam_match(self):
+    slam_db, players = self.playing_slam(4)
+    a, b = self.slam_pair(slam_db, '0-0')
+    url = '/slam/%s/' % slam_db.ref
+    # Logged as a friendly by mistake.
+    self.login(a)
+    self.client.post('/submit/', data={
+      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
+      'surface': 'hard', 'player1_sets': 2, 'player2_sets': 0, 'comments': '', 'slam_box': '1'})
+    self.run_tasks()
+    [match_db] = self.model.Match.query().fetch()
+    self.assertEqual(self.client.post(url + 'link/', data={'match_id': match_db.key.id(), 'slot': '0-0'}).status_code, 403)
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Μετράει για το Slam', page)
+    self.client.post(url + 'link/', data={'match_id': match_db.key.id(), 'slot': '0-0'})
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('done', a.key.id()))
+    self.client.post(url + 'link/', data={'match_id': match_db.key.id(), 'unlink': '1'})
+    self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['state'], 'pending')
+
+  def test_slam_dropout_gives_a_walkover(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    slam_db, players = self.playing_slam(4)
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    url = '/slam/%s/' % slam_db.ref
+    elos = self.elos()
+    self.login(a)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Δεν μπορείς να συνεχίσεις;', page)
+    # A reason is a must, one of the club's own.
+    self.client.post(url + 'dropout/', data={'reason': 'bored'})
+    self.assertEqual(slam_db.key.get(use_cache=False).dropouts, None)
+    before = len(self.sent_mail())
+    self.client.post(url + 'dropout/', data={'reason': 'chicken'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('walkover', b.key.id()))
+    self.assertEqual(slam_db.dropouts[str(a.key.id())]['reason'], 'chicken')
+    # No match was logged, so no Elo moved; the opponent is told.
+    self.assertEqual(self.model.Match.query().count(), 0)
+    self.assertEqual(self.elos(), elos)
+    [message] = self.sent_mail()[before:]
+    self.assertIn('%s@example.com' % b.username, message.to)
+    self.assertIn(u'%s αποσύρθηκε' % a.nickname, message.subject)
+    # The whole club sees it on the bracket.
+    self.client.get('/signout/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Κότα', page)
+    self.assertIn(u'Αποσύρθηκαν', page)
+    # Out is out: no second drop-out, and no button any more.
+    self.login(a)
+    self.assertNotIn(u'Δεν μπορείς να συνεχίσεις;', self.client.get(url).get_data(as_text=True))
+    self.client.post(url + 'dropout/', data={'reason': 'work'})
+    self.assertEqual(slam_db.key.get(use_cache=False).dropouts[str(a.key.id())]['reason'], 'chicken')
+    # A player can't drop someone else; the admin can, and can take it back.
+    self.login(c)
+    self.assertEqual(self.client.post(url + 'dropout/', data={'reason': 'work', 'user_id': d.key.id()}).status_code, 403)
+    self.login(self.admin)
+    self.client.post(url + 'dropout/', data={'reason': 'away', 'user_id': d.key.id()})
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-1']['winner'], slots['1-0']['state']), (c.key.id(), 'pending'))
+    self.client.post(url + 'dropout/undo/', data={'user_id': d.key.id()})
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-1']['state'], slots['1-0']['state']), ('pending', 'waiting'))
+    self.assertEqual(list(slam_db.dropouts), [str(a.key.id())])
+
+  def play_slam_out(self, slam_db):
+    """Every open match goes 2-0 to the better seed, until there's a champion."""
+    import slams
+    for _ in range(20):
+      slam_db, slots = self.slam_slots(slam_db)
+      open_slots = [slot for slot in slots.values() if slot['state'] in slams.OPEN_STATES]
+      if not open_slots:
+        break
+      for slot in open_slots:
+        first, second = sorted((slot['a'], slot['b']), key=slam_db.entrants.index)
+        self.submit(self.model.User.get_by_id(first), self.model.User.get_by_id(first), self.model.User.get_by_id(second), 2, 0)
+    return slam_db.key.get(use_cache=False)
+
+  def test_slam_champion_trophy_and_settling_up(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    slam_db, players = self.playing_slam(8, fee=20, prize='split')
+    alice, bob = players[0], players[1]
+    before = len(self.sent_mail())
+    slam_db = self.play_slam_out(slam_db)
+    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', alice.key, bob.key))
+    url = '/slam/%s/' % slam_db.ref
+    # Everyone hears who won, and what they owe or get.
+    mail = self.sent_mail()[before:]
+    self.assertEqual(len([m for m in mail if u'Alice πήρε το Poures Open!' in m.subject]), 8)  # the admin too
+    self.assertEqual(len([m for m in mail if u'Πήρες το Poures Open!' in m.subject]), 1)
+    self.assertEqual(len([m for m in mail if u'περιμένει' in m.subject and u'€ από σένα' in m.subject]), 5)
+    self.assertEqual(len([m for m in mail if u'χρωστάς 10 € (Bob) και 10 € (Alice)' in m.subject]), 1)
+    self.assertEqual(len([m for m in mail if u'παίρνεις 90 €' in m.subject]), 1)
+    self.assertEqual(len([m for m in mail if u'παίρνεις 30 €' in m.subject]), 1)
+    # The plan's example: 8 x 20 = 160, the runner-up's 30% to the ten is 50.
+    import slam_store
+    rows = slam_store.payments(slam_db)
+    self.assertEqual(len(rows), 7)
+    self.assertEqual(sum(row['amount'] for row in rows if row['receiver'] == alice.key.id()), 90)  # 110 less her own 20
+    self.assertEqual(sum(row['amount'] for row in rows if row['receiver'] == bob.key.id()), 30)
+    self.assertEqual(set(row['state'] for row in rows), {'due'})
+    # The champion: on the Slam page, the list of Slams and their own page.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('slam-champion', page)
+    self.assertIn(u'Λογαριασμός', page)
+    self.assertIn('slam-hall-row', self.client.get('/slams/').get_data(as_text=True))
+    self.assertIn('player-trophy', self.client.get('/alice/').get_data(as_text=True))
+    self.assertNotIn('player-trophy', self.client.get('/bob/').get_data(as_text=True))
+    # Who pays whom is the club's business: visitors don't see it.
+    self.client.get('/signout/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('slam-champion', page)
+    self.assertNotIn(u'Λογαριασμός', page)
+    # Carol pays one of the finalists: she says so, they confirm, and it's settled.
+    row = [r for r in rows if r['payer'] == players[2].key.id()][0]
+    receiver = [p for p in players if p.key.id() == row['receiver']][0]
+    data = {'payer': row['payer'], 'receiver': row['receiver']}
+    self.login(players[3])
+    self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='paid')).status_code, 403)
+    self.login(players[2])
+    self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='got')).status_code, 403)
+    before = len(self.sent_mail())
+    self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='paid')).status_code, 302)
+    self.run_tasks()
+    [message] = self.sent_mail()[before:]
+    self.assertIn(receiver.email, message.to)
+    self.assertIn(u'Carol λέει ότι σου έδωσε 20 €', message.subject)
+    state = lambda: [r['state'] for r in slam_store.payments(slam_db.key.get(use_cache=False)) if r['key'] == row['key']][0]  # noqa: E731
+    self.assertEqual(state(), 'paid')
+    self.login(receiver)
+    self.client.post(url + 'pay/', data=dict(data, mark='got'))
+    self.assertEqual(state(), 'settled')
+    self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='undo')).status_code, 403)
+    self.login(self.admin)
+    self.client.post(url + 'pay/', data=dict(data, mark='undo'))
+    self.assertEqual(state(), 'due')
+    # The Slam keeps its place in the header for two weeks, then it's history.
+    self.assertIn('href="/slam/"', self.client.get('/').get_data(as_text=True))
+    from datetime import datetime
+    slam_db = slam_db.key.get(use_cache=False)
+    slam_db.finished = datetime.utcnow() - timedelta(days=15)
+    slam_db.put()
+    self.assertNotIn('href="/slam/"', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.client.get(url).status_code, 200)
+    # And the next Slam can start.
+    self.assertEqual(self.client.get('/slam/new/').status_code, 200)
+    self.assertNotIn(u'Ένα Slam τη φορά', self.client.get('/slam/new/').get_data(as_text=True))
+
+  def test_slam_header_link(self):
+    self.assertNotIn('href="/slam/"', self.client.get('/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/slam/').headers['Location'].endswith('/slams/'))
+    slam_db = self.make_slam()
+    self.client.get('/signout/')
+    self.assertEqual(self.client.get('/').get_data(as_text=True).count('href="/slam/"'), 2)  # top bar and phone tab bar
+    self.assertTrue(self.client.get('/slam/').headers['Location'].endswith('/slam/%s/' % slam_db.ref))
+    self.assertIn('Poures Open', self.client.get('/slams/').get_data(as_text=True))
+
+  def test_slam_demo_is_hidden_and_tells_nobody(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    import slam_store
+    alice, bob, carol, dave = self.slam_players(4)
+    self.turn_on_push(bob)
+    pushes = len(sent)
+    real_db = self.make_slam([alice, bob, carol, dave], name='Real Open')
+    self.run_tasks()
+    mail, pushes = len(self.sent_mail()), len(sent)
+    # A demo beside the real Slam: its own hard-to-guess address.
+    demo_db = self.make_slam([alice, bob, carol, dave], demo=True, name='Demo Open')
+    self.assertTrue(demo_db.demo)
+    self.assertEqual(len(demo_db.token), 32)
+    url = '/slam/demo-%s/' % demo_db.token
+    self.assertEqual(self.client.get(url).status_code, 200)
+    self.assertEqual(self.client.get('/slam/%d/' % demo_db.key.id()).status_code, 404)
+    self.assertEqual(self.client.get('/slam/demo-%s/' % ('0' * 32)).status_code, 404)
+    self.assertEqual(slam_store.running().key, real_db.key)
+    # Only one demo at a time.
+    self.login(self.admin)
+    response = self.client.post('/slam/new/', data={'name': 'Demo 2', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00', 'demo': 'y'})
+    self.assertEqual(response.status_code, 200)
+    self.assertEqual(len([s for s in slam_store.all_slams() if s.demo]), 1)
+    # The whole of it: draw, pretend results, a champion.
+    demo_db = self.draw_slam(demo_db)
+    a, b = self.slam_pair(demo_db, '0-0')
+    self.login(a)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('slam-demo-bar', page)
+    self.assertIn('noindex', page)
+    self.assertIn(u'Δοκιμαστικό αποτέλεσμα', page)
+    self.assertNotIn('/submit/', page.split('slam-bracket')[0].split('slam-mine')[1])
+    self.assertEqual(self.client.post(url + 'result/', data={'slot': '0-1', 'score': '2-0'}).status_code, 403)  # not her match
+    self.client.post(url + 'result/', data={'slot': '0-0', 'score': '1-1'})
+    demo_db, slots = self.slam_slots(demo_db)
+    self.assertEqual(slots['0-0']['state'], 'suspended')
+    self.client.post(url + 'result/', data={'slot': '0-0', 'score': '1-0'})
+    self.login(self.admin)
+    self.client.post(url + 'result/', data={'slot': '0-1', 'score': '0-2'})
+    demo_db, slots = self.slam_slots(demo_db)
+    self.assertEqual((slots['0-0']['winner'], slots['1-0']['state']), (a.key.id(), 'pending'))
+    self.client.post(url + 'result/', data={'slot': '1-0', 'score': '2-1'})
+    self.client.post(url + 'dropout/', data={'reason': 'away', 'user_id': a.key.id()})  # too late: it's over
+    demo_db = demo_db.key.get(use_cache=False)
+    self.assertEqual((demo_db.status, demo_db.champion_key, demo_db.dropouts), ('finished', a.key, None))
+    self.assertEqual(self.client.post('/slam/%s/result/' % real_db.ref, data={'slot': '0-0', 'score': '2-0'}).status_code, 404)
+    # Nothing real was touched and nobody heard a thing.
+    self.run_tasks()
+    self.assertEqual(self.model.Match.query().count(), 0)
+    self.assertEqual((len(self.sent_mail()), len(sent)), (mail, pushes))
+    self.assertEqual(slam_store.titles(a.key), [])
+    self.assertNotIn('player-trophy', self.client.get('/%s/' % a.username).get_data(as_text=True))
+    # Nothing on the site points to it, except for the admins on /slams/.
+    self.assertIn('demo-' + demo_db.token, self.client.get('/slams/').get_data(as_text=True))
+    self.bob.owns = ['tennis']
+    self.bob.put()
+    self.login(self.bob)
+    for path in ('/', '/slams/', '/slam/%s/' % real_db.ref):
+      self.assertNotIn('demo-', self.client.get(path).get_data(as_text=True))
+    # The captain doesn't run demos; the admin deletes it without a trace.
+    self.assertEqual(self.client.get(url + 'edit/').status_code, 403)
+    self.assertEqual(self.client.post(url + 'delete/').status_code, 403)
+    self.login(self.admin)
+    self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.assertIsNone(slam_store.demo())
+    self.assertEqual(slam_store.running().key, real_db.key)
+
+  def test_slam_notifications_prefer_the_phone(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    alice, bob, carol = self.slam_players(3)
+    self.turn_on_push(bob)
+    carol.email_slam = False
+    carol.put()
+    self.admin.clubs = []
+    self.admin.put()
+    del sent[:]
+    slam_db = self.make_slam()
+    self.run_tasks()
+    # Bob's phone took it, Carol turned the Slam emails off: only Alice is emailed.
+    [(endpoint, payload, kwargs)] = sent
+    self.assertIn(u'έχεις θέση λόγω κατάταξης', payload['title'])
+    self.assertEqual(payload['url'], '/slam/%s/' % slam_db.ref)
+    [message] = self.sent_mail()
+    self.assertIn('alice@example.com', message.to)
+    self.assertIn('/slam/%s/' % slam_db.ref, message.body.decode())
+    self.assertIn('/email/off/%d/slam/' % alice.key.id(), message.body.decode())
+    # The link at the bottom turns them off; the switch is on the profile.
+    path = re.search(r'(/email/off/\d+/slam/\w+/)', message.body.decode()).group(1)
+    self.assertEqual(self.client.get(path).status_code, 302)
+    self.assertFalse(alice.key.get(use_cache=False).email_slam)
+    self.login(bob)
+    self.assertIn('name="email_slam"', self.client.get('/profile/').get_data(as_text=True))
+
+  def test_slam_admin_emails_preview(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/emails/').get_data(as_text=True)
+    self.assertIn('Slam', page)
+
+  def test_slam_deleted_member(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave = self.slam_players(4)
+    slam_db = self.make_slam([alice, bob, dave], fee=10)
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    # Before the draw: simply out of it, and the default place passes on.
+    before = len(self.sent_mail())
+    bob.key.delete()
+    self.run_tasks()
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_db.signed, [alice.key.id(), dave.key.id()])
+    self.assertEqual(slam_db.invited, [alice.key.id(), carol.key.id()])
+    [message] = self.sent_mail()[before:]
+    self.assertIn('carol@example.com', message.to)
+    self.assertIn(u'έχεις θέση λόγω κατάταξης', message.subject)
+    self.login(carol)
+    self.client.post(url + 'join/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('/bob/', page)
+    # After the draw: a drop-out. Whoever is across goes through and is told.
+    slam_db = self.draw_slam(slam_db)
+    self.run_tasks()
+    c, d = self.slam_pair(slam_db, '0-1')
+    self.assertEqual({c.key, d.key}, {carol.key, dave.key})
+    before = len(self.sent_mail())
+    dave.key.delete()
+    # The page copes even before the clean-up ran, and does it itself.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Πρώην μέλος', page)
+    self.assertIn(u'Δεν είναι πια μέλος', page)
+    self.assertNotIn('/dave/', page)
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.dropouts[str(dave.key.id())]['reason'], 'gone')
+    self.assertEqual((slots['0-1']['state'], slots['0-1']['winner'], slots['1-0']['state']), ('walkover', carol.key.id(), 'pending'))
+    told = [m for m in self.sent_mail()[before:] if 'carol@example.com' in m.to]
+    self.assertEqual(len([m for m in told if u'Πρώην μέλος αποσύρθηκε' in m.subject]), 1)
+    # They were in at the draw, so their fee still counts.
+    self.submit(alice, alice, carol, 2, 0)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_db.champion_key, alice.key)
+    import slam_store
+    self.assertEqual(sorted((r['payer'], r['receiver'], r['amount']) for r in slam_store.payments(slam_db)),
+                     sorted([(carol.key.id(), alice.key.id(), 10), (dave.key.id(), alice.key.id(), 10)]))
+    self.login(alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn(u'Λογαριασμός', page)
+    self.assertIn('member-gone.svg', page)
+    # Even the champion: the Slam keeps its page and its place in the list.
+    alice.key.delete()
+    self.run_tasks()
+    self.login(carol)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('<div class="slam-champion"', page)
+    self.assertNotIn('/alice/', page)
+    page = self.client.get('/slams/').get_data(as_text=True)
+    self.assertIn(u'Πρώην μέλος', page)
+
+  def test_slam_catches_up_with_a_match_changed_behind_its_back(self):
+    slam_db, players = self.playing_slam(4)
+    a, b = self.slam_pair(slam_db, '0-0')
+    self.submit(a, a, b, 2, 0)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.snapshot['0-0'][2], 'done')
+    # Gone without the Slam hearing of it.
+    ndb.Key(self.model.Match, slam_db.links['0-0'][0]).delete()
+    self.assertEqual(slam_db.key.get(use_cache=False).snapshot['0-0'][2], 'done')
+    self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 200)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.snapshot['0-0'][2], slam_db.links), ('pending', {}))
+
+  def test_slam_problem_never_breaks_logging_a_match(self):
+    from unittest import mock
+    import slam_store
+    slam_db, players = self.playing_slam(4)
+    a, b = self.slam_pair(slam_db, '0-0')
+    broken = mock.Mock(side_effect=RuntimeError('the Slam is broken'))
+    with mock.patch.object(slam_store, 'update', broken), mock.patch.object(slam_store, 'for_match_form', broken):
+      # The form opens and the match is saved all the same.
+      self.login(a)
+      self.assertEqual(self.client.get('/submit/').status_code, 200)
+      self.assertEqual(self.submit(a, a, b, 2, 0).status_code, 302)
+      [match_db] = self.model.Match.query().fetch()
+      self.assertEqual(self.client.post('/%d/delete/' % match_db.key.id()).status_code, 302)
+      self.assertEqual(self.model.Match.query().count(), 0)
+      self.assertEqual(self.submit(a, a, b, 2, 1).status_code, 302)
+      # A member who is still in is deleted while the Slam can't be read.
+      other = self.slam_pair(slam_db, '0-1')[0]
+      with mock.patch.object(slam_store, 'all_slams', broken):
+        other.key.delete()
+    self.assertGreaterEqual(broken.call_count, 4)
+    [match_db] = self.model.Match.query().fetch()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slam_db.links or {}, slots['0-0']['state']), ({}, 'pending'))
+    # Whoever runs the Slam marks the match by hand, and the page itself
+    # notices the member who left.
+    self.login(self.admin)
+    self.client.post('/slam/%s/link/' % slam_db.ref, data={'match_id': match_db.key.id(), 'slot': '0-0'})
+    self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['state'], 'done')
+    self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 200)
+    self.assertEqual(slam_db.key.get(use_cache=False).dropouts[str(other.key.id())]['reason'], 'gone')
+
+
+def slam_store_ids(slam_db):
+  """Ids of the matches that count for a Slam."""
+  return set(match_id for match_ids in (slam_db.links or {}).values() for match_id in match_ids)
 
 
 def io_bytes(data):

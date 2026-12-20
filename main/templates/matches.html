@@ -1,3 +1,4 @@
+# import 'macro/slam.html' as sl with context
     <div class="match-list">
       # set ns = namespace(last_date=null)
       # for match_db in match_dbs
@@ -23,6 +24,7 @@
           # endif
         # endif
         # set editable = current_user.user_db and can_edit_match(match_db)
+        {{sl.label(match_db, 'match-slam')}}
         <div class="match-card court-art {{match_db.surface}}{{' editable' if editable}}">
           <span class="surface-corner {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
           <a class="side side-left {{match_db.player1_result}}"{{player_href(player1_db)}}>

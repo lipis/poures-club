@@ -9,6 +9,7 @@ import flask_restful
 from api import helpers
 import auth
 import model
+import slam_store
 import task
 import util
 
@@ -57,6 +58,8 @@ class AdminMatchListAPI(flask_restful.Resource):
     ndb.delete_multi(match_db_keys)
     if match_dbs:
       task.task_calculate_day(min(match_db.date for match_db in match_dbs))
+    for match_db in match_dbs:
+      slam_store.safely(slam_store.match_deleted, match_db.key.id())
     return flask.jsonify({
       'result': match_keys,
       'status': 'success',
@@ -79,4 +82,5 @@ class AdminMatchAPI(flask_restful.Resource):
       helpers.make_not_found_exception('Match %s not found' % match_key)
     match_db.key.delete()
     task.task_calculate_day(match_db.date)
+    slam_store.safely(slam_store.match_deleted, match_db.key.id())
     return helpers.make_response(match_db, model.Match.FIELDS)

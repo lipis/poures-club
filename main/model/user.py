@@ -104,6 +104,7 @@ class User(model.Base):
   email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
   email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
   email_challenge = ndb.BooleanProperty(default=True, verbose_name=u'Προκλήσεις για αγώνα')
+  email_slam = ndb.BooleanProperty(default=True, verbose_name=u'Slam: κλήρωση, αντίπαλοι, αποτελέσματα')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -243,6 +244,9 @@ class User(model.Base):
   @classmethod
   def _post_delete_hook(cls, key, future):
     ndb.Key('UserPhoto', key.id()).delete()
+    # Whoever was in a Slam leaves it: out of the sign-ups, or a drop-out.
+    import slam_store
+    slam_store.safely(slam_store.queue_member_gone, key.id())
 
   @ndb.ComputedProperty
   def sets_total(self):

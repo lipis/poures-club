@@ -5,6 +5,10 @@
   ('courts', page.startswith('court'), 'Γήπεδα', 'geo-alt'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
 ] -%}
+## The Slam that is on (or just ended) gets a place next to the ranking.
+{%- if current_slam() -%}
+  {%- set sections = sections[:1] + [('slam_current', page.startswith('slam'), 'Slam', 'diagram-3')] + sections[1:] -%}
+{%- endif -%}
 # set signed_in = current_user.id > 0
 
 # macro lang_switch(extra_class='')
@@ -66,6 +70,9 @@
                 # endif
               </a>
             # endfor
+            # if slam_can_manage()
+              <a class="account-item {{'active' if page.startswith('slam')}}" href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> {{_('Διαχείριση: {club}', club='Slam')}}</a>
+            # endif
             # if current_user.admin
               <a class="account-item" href="{{url_for('admin')}}"><span class="bi bi-fw bi-gear"></span> Admin</a>
             # endif

@@ -1,0 +1,105 @@
+# extends 'base.html'
+# import 'macro/slam.html' as sl with context
+
+# block content
+  <div class="slam slam-index">
+    <header class="slam-hero">
+      <div class="hero-art" aria-hidden="true">🏆</div>
+      <div class="slam-kickers">
+        <span class="slam-kicker">{{_('Τένις')}}</span>
+      </div>
+      <h1>Slam</h1>
+      <p class="slam-hero-text">{{_('Τα κανονικά μας τουρνουά: κλήρωση ζωντανά, ταμπλό με φαβορί, και αγώνες που κανονίζουμε μόνοι μας, χωρίς προθεσμίες. Ένα Slam τη φορά.')}}</p>
+      # if manager and not on_db
+        <a class="btn btn-default slam-new" href="{{url_for('slam_create')}}"><span class="bi bi-plus-lg"></span> {{_('Νέο Slam')}}</a>
+      # endif
+    </header>
+
+    # if on_db
+      # set draw_local = local(on_db.draw_at)
+      <a class="slam-card slam-now" href="{{slam_url(on_db)}}">
+        <span class="slam-now-icon"><span class="bi bi-broadcast"></span></span>
+        <span class="slam-now-text">
+          <span class="slam-card-kicker">
+            # if on_db.status == 'open'
+              {{_('Συμμετοχές ανοιχτές')}}
+            # elif on_db.status == 'draw'
+              {{_('Κλήρωση τώρα')}}
+            # else
+              {{_('Σε εξέλιξη')}}
+            # endif
+          </span>
+          <b>{{on_db.name}}</b>
+          <small>
+            # if on_db.status == 'open'
+              {{_('Κλήρωση')}}: {{draw_local.date()|date_text}}, {{draw_local.strftime('%H:%M')}} · {{_('{n} μέσα ως τώρα', n=on_db.signed|length)}}
+            # else
+              {{_('{n} παίχτες', n=on_db.entrants|length)}}
+            # endif
+          </small>
+        </span>
+        <span class="bi bi-chevron-right slam-now-go"></span>
+      </a>
+    # endif
+
+    <section class="slam-card">
+      <h2>{{_('Οι πρωταθλητές')}}</h2>
+      # if finished_dbs
+        <ul class="slam-hall">
+          # for slam_db in finished_dbs
+            # set champion_db = people.get(slam_db.champion_key.id()) if slam_db.champion_key else none
+            # set runner_up_db = people.get(slam_db.runner_up_key.id()) if slam_db.runner_up_key else none
+            <li>
+              <a class="slam-hall-row" href="{{slam_url(slam_db)}}">
+                # if champion_db
+                  <img src="{{champion_db.avatar_url_size(112)}}" alt="">
+                # else
+                  <span class="slam-hall-blank"><span class="bi bi-trophy"></span></span>
+                # endif
+                <span class="slam-hall-text">
+                  <b>{{slam_db.name}}</b>
+                  <span>
+                    # if champion_db
+                      <span class="bi bi-trophy-fill"></span> {{champion_db.nickname or champion_db.name}}
+                      # if runner_up_db
+                        <small>· {{_('φιναλίστ')}} {{runner_up_db.nickname or runner_up_db.name}}</small>
+                      # endif
+                    # else
+                      {{_('Χωρίς πρωταθλητή')}}
+                    # endif
+                  </span>
+                </span>
+                <span class="slam-hall-meta">
+                  {{local(slam_db.finished).date()|date_text('short')}}
+                  <small>{{_('{n} παίχτες', n=slam_db.entrants|length)}}</small>
+                </span>
+              </a>
+            </li>
+          # endfor
+        </ul>
+      # else
+        <p class="slam-empty">{{_('Κανένα Slam δεν έχει τελειώσει ακόμα. Ο πρώτος πρωταθλητής θα γραφτεί εδώ.')}}</p>
+      # endif
+    </section>
+
+    # if demo_db
+      <section class="slam-card slam-manage">
+        <div class="slam-card-head">
+          <h2><span class="bi bi-eye-slash"></span> Demo</h2>
+          <span class="slam-hint">{{_('Μόνο οι admin το βλέπουν')}}</span>
+        </div>
+        <p>{{_('Υπάρχει ένα demo Slam. Δεν φαίνεται πουθενά στο site: μόνο με το link του.')}}</p>
+        <a class="btn btn-default" href="{{slam_url(demo_db)}}">{{demo_db.name}} <span class="bi bi-chevron-right"></span></a>
+      </section>
+    # elif current_user.admin
+      <section class="slam-card slam-manage">
+        <div class="slam-card-head">
+          <h2><span class="bi bi-eye-slash"></span> Demo</h2>
+          <span class="slam-hint">{{_('Μόνο οι admin το βλέπουν')}}</span>
+        </div>
+        <p>{{_('Θες να το δοκιμάσεις πρώτα; Φτιάξε ένα demo Slam: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν αγγίζει αγώνες, Elo ή λεφτά.')}}</p>
+        <a class="btn btn-default" href="{{url_for('slam_create', demo=1)}}"><span class="bi bi-plus-lg"></span> {{_('Νέο demo')}}</a>
+      </section>
+    # endif
+  </div>
+# endblock
