@@ -110,6 +110,10 @@ older thing.
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred
   tasks (`slam_store.tick`) move the draw along when nobody presses.
+- Whoever runs the Slam can start the draw before its time
+  (`slam_store.start_now`): the draw time becomes that moment, so the rest
+  goes as on any draw night. The sign-up page asks for news now and then
+  from the moment it's opened, which is how it notices.
 - The replay plays the draw again and carries on through the Slam:
   `/slam/<id>/story/` gives the boxes and group tables as they stood after
   the draw and after every match and drop-out (`slams.timeline`), and the

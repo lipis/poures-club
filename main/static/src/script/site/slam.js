@@ -207,8 +207,8 @@ window.initSlam = () => {
     let offset = 0; // server clock minus this device's clock
     let timer = null;
     let wasLive = false;
-    let started = false;
-    let startedAt = 0;
+    const startedAt = Date.now();
+    let freshAt = startedAt; // when the page was opened, or looked at again
     let fails = 0; // answers in a row that didn't come
     let busy = false;
     let reloading = false;
@@ -229,11 +229,13 @@ window.initSlam = () => {
 
     const render = () => {
       const phase = state.phase;
-      if (phase === 'before') {
-        // The draw was moved: the fresh page counts down to the new time.
-        if (state.draw_at && Math.abs(Date.parse(state.draw_at) - drawAt) > 1000) reload(0);
+      // The draw was moved, or whoever runs the Slam started it early: the
+      // fresh page has the new time everywhere.
+      if (state.draw_at && Math.abs(Date.parse(state.draw_at) - drawAt) > 1000) {
+        reload(0);
         return;
       }
+      if (phase === 'before') return;
       if (phase === 'short') {
         // The page still shows the sign-up card: get the fresh one.
         if (countdown) reload(0);
@@ -296,9 +298,15 @@ window.initSlam = () => {
       second();
     };
 
+    // Long before the draw the page only asks so that it notices a new draw
+    // time or an early start: every ten seconds while it's fresh, down to
+    // every two minutes once it has been open for an hour.
+    const far = () => !!state && state.phase === 'before' && drawAt - now() > 90 * 1000;
+
     const wait = () => {
       if (reloading) return 0;
       if (!state) return 3000;
+      if (far()) return Math.min(Math.max((Date.now() - freshAt) / 30, 10000), 120000);
       if (state.phase === 'before') return Math.min(Math.max(drawAt - now(), 800), 5000);
       if (state.phase === 'waiting') return 2000;
       if (state.phase === 'live') return 1500;
@@ -314,7 +322,8 @@ window.initSlam = () => {
     const loop = () => {
       clearTimeout(timer);
       const delay = fails > 30 ? 0 : wait() * patience();
-      if (delay) timer = setTimeout(() => ask(false), delay);
+      // Nobody is looking and nothing is due: it asks again when they're back.
+      if (delay) timer = setTimeout(() => (document.hidden && far() ? loop() : ask(false)), delay);
     };
 
     // soon: the clock says something is due, so ask now (at most once a second).
@@ -363,19 +372,17 @@ window.initSlam = () => {
     press.addEventListener('click', () => push(press));
     next.addEventListener('click', () => push(next));
 
-    startRoom = () => {
-      if (started) return;
-      started = true;
-      startedAt = Date.now();
-      setInterval(second, 250);
-      ask(false);
-    };
-    // Open already, or about to: start asking. Otherwise the countdown does.
-    if (root.dataset.status === 'draw' || drawAt - Date.now() < 90 * 1000) {
-      startRoom();
-    } else if (!countdown) {
-      setTimeout(startRoom, Math.min(drawAt - Date.now() - 60 * 1000, 2147483647));
-    }
+    // The countdown calls this at zero: the draw time has come, ask now.
+    startRoom = () => ask(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      freshAt = Date.now();
+      ask(true);
+    });
+    // Asking starts with the page, also long before the draw: it may come
+    // early.
+    setInterval(second, 250);
+    ask(false);
   }
 
   // A demo's "pretend result" button opens the tools of that match.

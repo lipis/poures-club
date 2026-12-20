@@ -474,6 +474,33 @@ def _mark_sent(slam_key, field, now):
   return ndb.transaction(txn)
 
 
+def start_now(slam_key, now=None):
+  """Whoever runs the Slam doesn't wait for the draw time: it becomes this
+  moment. Sign-ups close and the draw night goes as it would have then: the
+  players are called, the button has its minutes, then it starts alone.
+  None when there's nothing to bring forward: the draw time has come
+  already, or too few are in for a draw."""
+  now = (now or datetime.utcnow()).replace(microsecond=0)
+  slam_db = slam_key.get(use_cache=False)
+  if not slam_db or not is_open(slam_db, now) or len(entrant_dbs(slam_db)) < slams.MIN_PLAYERS:
+    return None
+
+  def txn():
+    fresh_db = slam_key.get()
+    if not fresh_db or not is_open(fresh_db, now):
+      return None
+    fresh_db.populate(draw_at=now, reminded=None, called=None)
+    fresh_db.put()
+    return fresh_db
+  slam_db = ndb.transaction(txn)
+  forget()
+  if slam_db:
+    logging.info('slam.start_now slam=%s', slam_key.id())
+    # The beats queued for the old time do nothing: they carry its mark.
+    schedule(slam_db, now)
+  return slam_db
+
+
 ###############################################################################
 # The bracket and the matches behind it
 ###############################################################################

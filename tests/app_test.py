@@ -3116,6 +3116,115 @@ class AppTest(unittest.TestCase):
     self.assertTrue(slam_store.is_open(slam_db))
     self.assertEqual((slam_db.reminded, slam_db.called), (None, None))
 
+  def test_slam_draw_starts_now_for_whoever_runs_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+    alice, bob, carol, dave, eve = self.slam_players(5)
+    slam_db = self.make_slam([alice, carol])
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    planned = slam_db.draw_at
+    # A player has no such button, and can't press it either.
+    self.login(alice)
+    self.assertNotIn('slam-start', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.client.post(url + 'start/').status_code, 403)
+    self.assertEqual(self.client.get(url + 'start/').status_code, 405)
+    # Two aren't a draw: the button waits for a third.
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('slam-start', page)
+    self.assertNotIn(url + 'start/', page)
+    self.assertEqual(self.client.post(url + 'start/').status_code, 302)
+    self.assertIn(u'Χρειάζονται τουλάχιστον 3 παίχτες', self.flashes()[-1])
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_at, planned)
+    # Dave signs up. Carol is the captain: she is asked first, and told that
+    # Bob, who never confirmed his place, would be left out.
+    self.login(dave)
+    self.client.post(url + 'join/')
+    carol.owns = ['tennis']
+    carol.put()
+    self.login(carol)
+    tool = self.client.get(url).get_data(as_text=True).split('slam-start')[1].split('</div>')[0]
+    self.assertIn(url + 'start/', tool)
+    self.assertIn('btn-confirm', tool)
+    self.assertEqual(tool.count(u'Μένουν εκτός όσοι δεν επιβεβαίωσαν τη θέση τους: Bob.'), 2)  # asked, and said
+    # She starts the draw days before its time: it's draw time from now on.
+    self.flashes()
+    before = len(self.sent_mail())
+    self.assertEqual(self.client.post(url + 'start/').status_code, 302)
+    self.assertIn(u'Ήρθε η ώρα της κλήρωσης', self.flashes()[-1])
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertLess(slam_db.draw_at, planned - timedelta(days=2))
+    self.assertEqual((slam_db.status, slam_store.is_open(slam_db)), ('open', False))
+    # Everyone is called, once, as at the set time. No reminder comes first.
+    self.run_tasks()
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('slam-start', page)
+    self.run_tasks()
+    called = self.sent_mail()[before:]
+    self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
+    self.assertEqual(len([m for m in called if u'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1)
+    self.assertEqual(len([m for m in called if u'η κλήρωση ξεκινά' in m.subject]), 5)
+    # Sign-ups are closed, and the ten minutes for the button run from now.
+    self.login(eve)
+    self.client.post(url + 'join/')
+    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id(), dave.key.id()])
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['count'], state['mine']), ('waiting', 3, False))
+    self.assertEqual(state['draw_at'], slam_store.stamp(slam_db.draw_at))
+    self.assertEqual(state['starts_at'], slam_store.stamp(slam_db.draw_at + timedelta(minutes=10)))
+    # Pressing it again moves nothing.
+    self.login(self.admin)
+    self.flashes()
+    self.client.post(url + 'start/')
+    self.assertIn(u'έχει ήδη έρθει', self.flashes()[-1])
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_at, slam_db.draw_at)
+    # Saving the form as it stands (it speaks in minutes) doesn't move it either.
+    response = self.client.post(url + 'edit/', data={
+      'name': 'Poures Open', 'fee': '10', 'prize': 'winner', 'format': 'knockout',
+      'draw_at': slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M')})
+    self.assertEqual(response.status_code, 302)
+    fresh_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((fresh_db.fee, fresh_db.draw_at), (10, slam_db.draw_at))
+    self.assertIsNotNone(fresh_db.called)
+    # The top seed holds the button, as on any draw night. Bob isn't in it.
+    self.login(alice)
+    state = self.client.post(url + 'draw/').get_json()
+    self.assertEqual((state['phase'], state['by']), ('live', 'Alice'))
+    self.assertEqual(slam_db.key.get(use_cache=False).entrants, [alice.key.id(), carol.key.id(), dave.key.id()])
+    self.assertEqual(self.client.post(url + 'start/').status_code, 403)
+
+  def test_slam_demo_draw_starts_now_and_tells_nobody(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave = self.slam_players(4)
+    demo_db = self.make_slam([alice, bob, carol, dave], demo=True, name='Demo Open')
+    self.run_tasks()
+    mail = len(self.sent_mail())
+    url = '/slam/demo-%s/' % demo_db.token
+    planned = demo_db.draw_at
+    # A demo is the admins' alone: the captain has no button there.
+    bob.owns = ['tennis']
+    bob.put()
+    self.login(bob)
+    self.assertNotIn('slam-start', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.client.post(url + 'start/').status_code, 403)
+    # The admin isn't asked twice: a demo tells nobody anything.
+    self.login(self.admin)
+    tool = self.client.get(url).get_data(as_text=True).split('slam-start')[1].split('</div>')[0]
+    self.assertIn(url + 'start/', tool)
+    self.assertNotIn('btn-confirm', tool)
+    self.assertEqual(self.client.post(url + 'start/').status_code, 302)
+    self.assertLess(demo_db.key.get(use_cache=False).draw_at, planned - timedelta(days=2))
+    # The draw room is open for whoever has the link, and the admin can draw.
+    self.login(dave)
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
+    self.login(self.admin)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['mine'], state['count']), ('waiting', True, 4))
+    self.assertEqual(self.client.post(url + 'draw/').get_json()['phase'], 'live')
+    self.run_tasks()
+    self.assertEqual(len(self.sent_mail()), mail)
+
   def test_slam_reminder_goes_out_once(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store

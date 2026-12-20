@@ -513,6 +513,35 @@ a.slam-kicker:focus {
   font-size: 13px !important;
 }
 
+// For whoever runs the Slam: the draw without waiting for its time. A row of
+// its own under the countdown, dashed like the other tools only they see.
+.slam-start {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 14px;
+  border-top: 1px dashed @ui-border-strong;
+  .btn {
+    border-radius: 9px;
+    font-weight: 700;
+    .bi {
+      color: @oc-violet-7;
+    }
+  }
+  p {
+    flex: 1 1 260px;
+    font-size: 13px;
+  }
+  @media (max-width: @screen-xs-max) {
+    .slam-action,
+    .btn {
+      width: 100%;
+    }
+  }
+}
+
 .slam-closed p {
   margin: 0;
   color: @ui-muted;
