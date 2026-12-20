@@ -1,4 +1,3 @@
-# coding: utf-8
 """Highlights and streaks between two players, from their matches.
 
 Pure Python on plain tuples so it is easy to test. Every row is seen from the

@@ -1,4 +1,3 @@
-# coding: utf-8
 """How recent a player's last match is, as a small 4-bar meter next to their
 name in the ranking (Lipis: subtle, and no dates). Plain maths, no App Engine.
 """

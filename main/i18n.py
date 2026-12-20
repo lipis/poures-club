@@ -1,4 +1,3 @@
-# coding: utf-8
 """Two languages, Greek (the source text) and English.
 
 Templates and views write the Greek text inside _() and the English comes
@@ -120,7 +119,6 @@ EN = {
   'έπαιξες χθες': 'played yesterday',
   'τελ. ματς πριν {days} μέρες': 'last match {days} days ago',
   'Καταγραφή αγώνα': 'Log a match',
-  'Αγώνες': 'Matches',
   'Όλοι': 'All',
   'Δες όλους τους αγώνες': 'See all matches',
   'Καλώς ήρθες στο': 'Welcome to',
@@ -199,7 +197,6 @@ EN = {
 
   # Player page
   'Κατάταξη': 'Rank',
-  'Νικες (σετ)': 'Sets won',
   'Ήττες (σετ)': 'Sets lost',
   'Σερί ματς': 'Streak',
   'Τελ. μάτς': 'Last match',
@@ -231,8 +228,6 @@ EN = {
   'Διακρίσεις': 'Achievements',
   'Αγώνες': 'Matches',
   'Ν·Ι·Η': 'W·D·L',
-  'Καλύτερο σερί': 'Best streak',
-  'Ψηλότερο Elo': 'Peak Elo',
   'Συχνότερος αντίπαλος ({n})': 'Top rival ({n})',
   'Καμία διάκριση ακόμα. Ώρα για τένις!': 'No achievements yet. Time for some tennis!',
   'No. {place} του {year}': 'No. {place} of {year}',
@@ -247,7 +242,6 @@ EN = {
   'Πιθανότητα για το επόμενο σετ': 'Chance to win the next set',
   'Το επόμενο σετ': 'The next set',
   '{name} κερδίζει': '{name} wins',
-  '{n} νίκες στη σειρά': '{n} wins in a row',
   'Ψηλότερο Elo όλων': 'Highest Elo ever',
   '{n} Elo': '{n} Elo',
   'Οι περισσότερες νίκες': 'Most wins',
@@ -255,7 +249,6 @@ EN = {
   'Οι περισσότεροι αγώνες': 'Most matches',
   '{n} αγώνες': '{n} matches',
   'Η καλύτερη μέρα': 'Best day',
-  '+{n} Elo σε μία μέρα': '+{n} Elo in one day',
   'Η μεγαλύτερη έκπληξη': 'Biggest upset',
   'Νίκη απέναντι σε {n} Elo πάνω': 'Beat someone {n} Elo higher',
   'Οι περισσότερες ήττες': 'Most losses',
@@ -475,7 +468,6 @@ EN = {
   'Η μεγαλύτερη κόντρα': 'Biggest rivalry',
   'Όλοι οι αγώνες': 'All matches',
   'Μέρες στο No. 1': 'Days at No. 1',
-  'Η πιο γεμάτη μέρα': 'Busiest day',
   'Η πιο γεμάτη χρονιά': 'Busiest year',
 
   # Empty homepage
@@ -650,7 +642,6 @@ EN = {
   'Αντιστροφή': 'Swap',
   'Αγώνες που κέρδισε': 'Matches won',
   'Ισοπαλίες': 'Draws',
-  'Σετ που κέρδισε': 'Sets won',
   'Elo από τον άλλον': 'Elo from each other',
   # Link previews (titles, descriptions, share images)
   '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.': '{name} at {brand}, the tennis club with an Elo ranking.',
@@ -1424,4 +1415,4 @@ EN = {
 
 def surface_name(surface):
   """The court surface in the current language: hard, clay or grass."""
-  return gettext({'clay': u'Χώμα', 'grass': u'Γρασίδι'}.get(surface, u'Σκληρό'))
+  return gettext({'clay': 'Χώμα', 'grass': 'Γρασίδι'}.get(surface, 'Σκληρό'))

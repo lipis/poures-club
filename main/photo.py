@@ -1,4 +1,3 @@
-# coding: utf-8
 """Player photos: resized once on upload, stored in the datastore.
 
 The largest avatar on the site is the player page photo, 168 CSS pixels wide

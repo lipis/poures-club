@@ -1,4 +1,3 @@
-# coding: utf-8
 """Elo integrity check for Admin > Check.
 
 Replays every match with the same Elo rules (rating.replay) and compares the

@@ -1,4 +1,3 @@
-# coding: utf-8
 """A year in review: the club's numbers, awards and every player's year,
 worked out from the full match history.
 

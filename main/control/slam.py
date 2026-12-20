@@ -1,4 +1,3 @@
-# coding: utf-8
 """Slam pages: one Slam with its sign-ups, live draw, bracket (or groups)
 and settling up (/slam/<id>/), the list of Slams (/slams/), and what the
 admins and the Tennis captain do to run one. The rules are in slams.py, the
@@ -54,7 +53,7 @@ def me_db():
 
 
 def nick(user_db):
-  return (user_db.nickname or user_db.name) if user_db else u'?'
+  return (user_db.nickname or user_db.name) if user_db else '?'
 
 
 def round_text(rounds, round_index, heading=False):
@@ -67,7 +66,7 @@ def group_names(draw):
   """The names of a draw's groups in the current language ([] if none)."""
   sizes = (draw or {}).get('groups') or []
   if len(sizes) == 1:
-    return [_(u'Όμιλος')]
+    return [_('Όμιλος')]
   return [_(slams.GROUP_NAMES[index]) for index in range(len(sizes))]
 
 
@@ -80,17 +79,17 @@ def format_plan(choice, count):
     return dict(name=name, note=None)
   fmt = slams.resolve_format(choice, count)
   if fmt == slams.GROUPS and len(slams.group_sizes(count)) == 1:
-    note = _(u'Με {n} παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', n=count)
+    note = _('Με {n} παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', n=count)
   elif fmt == slams.GROUPS:
-    note = _(u'Με {n} παίχτες: δύο όμιλοι, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα ημιτελικά.', n=count)
+    note = _('Με {n} παίχτες: δύο όμιλοι, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα ημιτελικά.', n=count)
   elif fmt == slams.DOUBLE:
-    note = _(u'Με {n} παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
+    note = _('Με {n} παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
   else:
-    note = _(u'Με {n} παίχτες: νοκ άουτ, όπου όποιος χάνει βγαίνει.', n=count)
+    note = _('Με {n} παίχτες: νοκ άουτ, όπου όποιος χάνει βγαίνει.', n=count)
   if choice not in slams.FORMAT_NAMES:
-    note += u' ' + _(u'Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.')
+    note += ' ' + _('Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.')
   elif choice != fmt:
-    note += u' ' + _(u'Ο διπλός αποκλεισμός θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
+    note += ' ' + _('Ο διπλός αποκλεισμός θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
   return dict(name=_(slams.FORMAT_NAMES[fmt]), note=note)
 
 
@@ -195,8 +194,8 @@ def slam_list():
   return flask.render_template(
     'slam/slam_list.html',
     html_class='slam-list',
-    title=u'Slam',
-    description=_(u'Τα Slam του {brand}: τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.', brand=config.CONFIG_DB.brand_name),
+    title='Slam',
+    description=_('Τα Slam του {brand}: τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.', brand=config.CONFIG_DB.brand_name),
     on_db=on_db,
     finished_dbs=finished_dbs,
     people=people,
@@ -212,33 +211,33 @@ def slam_list():
 ###############################################################################
 class SlamForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
-    u'Όνομα', [wtforms.validators.DataRequired(), wtforms.validators.Length(max=50)],
+    'Όνομα', [wtforms.validators.DataRequired(), wtforms.validators.Length(max=50)],
     filters=[util.strip_filter],
   )
   fee = wtforms.RadioField(
-    u'Κόστος συμμετοχής', choices=[(fee, str(fee)) for fee in slams.FEES], coerce=int, default=0,
+    'Κόστος συμμετοχής', choices=[(fee, str(fee)) for fee in slams.FEES], coerce=int, default=0,
   )
   prize = wtforms.RadioField(
-    u'Ποιος παίρνει τα λεφτά',
-    choices=[('winner', u'Ο νικητής τα παίρνει όλα'), ('split', u'Νικητής 70%, φιναλίστ 30%')], default='winner',
+    'Ποιος παίρνει τα λεφτά',
+    choices=[('winner', 'Ο νικητής τα παίρνει όλα'), ('split', 'Νικητής 70%, φιναλίστ 30%')], default='winner',
   )
   format = wtforms.RadioField(
-    u'Τρόπος διεξαγωγής',
-    choices=[('auto', u'Το διαλέγει το site')] + [(fmt, slams.FORMAT_NAMES[fmt]) for fmt in slams.FORMATS[1:]],
+    'Τρόπος διεξαγωγής',
+    choices=[('auto', 'Το διαλέγει το site')] + [(fmt, slams.FORMAT_NAMES[fmt]) for fmt in slams.FORMATS[1:]],
     default='auto',
   )
   draw_at = wtforms.DateTimeLocalField(
-    u'Κλήρωση', [wtforms.validators.DataRequired()], format='%Y-%m-%dT%H:%M',
+    'Κλήρωση', [wtforms.validators.DataRequired()], format='%Y-%m-%dT%H:%M',
   )
-  demo = wtforms.BooleanField(u'Demo')
+  demo = wtforms.BooleanField('Demo')
 
 
 def suggested_name(year):
   taken = [slam_db.name for slam_db in slam_store.real_slams()]
-  name = u'%s Open %d' % (config.CONFIG_DB.brand_name.split()[0], year)
+  name = '%s Open %d' % (config.CONFIG_DB.brand_name.split()[0], year)
   number = 2
   while name in taken:
-    name = u'%s Open %d #%d' % (config.CONFIG_DB.brand_name.split()[0], year, number)
+    name = '%s Open %d #%d' % (config.CONFIG_DB.brand_name.split()[0], year, number)
     number += 1
   return name
 
@@ -265,11 +264,11 @@ def slam_create():
     is_demo = bool(form.demo.data) and user_db.admin
     draw_at = slam_store.to_utc(form.draw_at.data)
     if is_demo and demo_db:
-      form.demo.errors.append(_(u'Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
+      form.demo.errors.append(_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
     if not is_demo and on_db:
-      form.name.errors.append(_(u'Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name))
+      form.name.errors.append(_('Τρέχει ήδη το {name}. Ένα Slam τη φορά.', name=on_db.name))
     if draw_at <= now:
-      form.draw_at.errors.append(_(u'Η κλήρωση πρέπει να είναι στο μέλλον.'))
+      form.draw_at.errors.append(_('Η κλήρωση πρέπει να είναι στο μέλλον.'))
     if not form.errors:
       slam_db = model.Slam(
         name=form.name.data, user_key=user_db.key, demo=is_demo, token=util.uuid() if is_demo else '',
@@ -282,15 +281,15 @@ def slam_create():
       if not is_demo:
         slam_notify.queue(slam_db, 'open')
         slam_store.schedule(slam_db)
-        flask.flash(_(u'Το {name} άνοιξε. Οι παίχτες μόλις το έμαθαν.', name=slam_db.name), category='success')
+        flask.flash(_('Το {name} άνοιξε. Οι παίχτες μόλις το έμαθαν.', name=slam_db.name), category='success')
       else:
-        flask.flash(_(u'Το demo είναι έτοιμο. Δεν το ξέρει κανείς: στείλε το link σε όποιον δοκιμάζει μαζί σου.'), category='success')
+        flask.flash(_('Το demo είναι έτοιμο. Δεν το ξέρει κανείς: στείλε το link σε όποιον δοκιμάζει μαζί σου.'), category='success')
       return flask.redirect(slam_url(slam_db))
 
   return flask.render_template(
     'slam/slam_form.html',
     html_class='slam-form',
-    title=_(u'Νέο Slam'),
+    title=_('Νέο Slam'),
     form=form,
     slam_db=None,
     on_db=on_db,
@@ -320,7 +319,7 @@ def slam_update(ref):
     # The form speaks in minutes; a draw that was started "now" has seconds.
     moved = is_open and draw_at != slam_db.draw_at.replace(second=0, microsecond=0)
     if moved and draw_at <= now:
-      form.draw_at.errors.append(_(u'Η κλήρωση πρέπει να είναι στο μέλλον.'))
+      form.draw_at.errors.append(_('Η κλήρωση πρέπει να είναι στο μέλλον.'))
     if not form.errors:
       def txn():
         fresh_db = slam_db.key.get()
@@ -338,11 +337,11 @@ def slam_update(ref):
       fresh_db = ndb.transaction(txn)
       slam_store.forget()
       if not fresh_db:
-        flask.flash(_(u'Η κλήρωση ξεκίνησε στο μεταξύ. Δεν άλλαξε τίποτα.'), category='warning')
+        flask.flash(_('Η κλήρωση ξεκίνησε στο μεταξύ. Δεν άλλαξε τίποτα.'), category='warning')
       else:
         if moved:
           slam_store.schedule(fresh_db)
-        flask.flash(_(u'Αποθηκεύτηκε.'), category='success')
+        flask.flash(_('Αποθηκεύτηκε.'), category='success')
       return flask.redirect(slam_url(slam_db))
 
   return flask.render_template(
@@ -369,7 +368,7 @@ def slam_delete(ref):
   slam_db.key.delete()
   slam_store.forget()
   memcache.delete(slam_store.presence_key(slam_db))
-  flask.flash(_(u'Το {name} σβήστηκε.', name=slam_db.name), category='success')
+  flask.flash(_('Το {name} σβήστηκε.', name=slam_db.name), category='success')
   return flask.redirect(flask.url_for('slam_list'))
 
 
@@ -430,7 +429,7 @@ def slam_view(ref):
       signed_dbs=signed_dbs,
       waiting_dbs=[waiting[user_id] for user_id in waiting_ids if user_id in waiting],
       # Who an early start of the draw would leave out.
-      left_out=u', '.join(nick(waiting[user_id]) for user_id in waiting_ids if user_id in waiting),
+      left_out=', '.join(nick(waiting[user_id]) for user_id in waiting_ids if user_id in waiting),
       my_state=state,
       signups_open=slam_store.is_open(slam_db, now),
       others=others,
@@ -448,7 +447,7 @@ def slam_view(ref):
     'slam/slam_view.html',
     html_class='slam-view',
     title=slam_db.name,
-    description=_(u'{name}: το Slam του {brand}. Κλήρωση, ταμπλό και αποτελέσματα.', name=slam_db.name, brand=config.CONFIG_DB.brand_name),
+    description=_('{name}: το Slam του {brand}. Κλήρωση, ταμπλό και αποτελέσματα.', name=slam_db.name, brand=config.CONFIG_DB.brand_name),
     **context
   )
 
@@ -492,13 +491,13 @@ def sections_of(slam_db, rounds, box, me=None):
       ))
     return [
       dict(kind='groups', key='groups', title=None, note=None, groups=groups),
-      bracket('main', ('main', 'final'), _(u'Τελική φάση')),
+      bracket('main', ('main', 'final'), _('Τελική φάση')),
     ]
   if game == slams.DOUBLE:
     return [
-      bracket('main', ('main', 'final'), _(u'Κύριο ταμπλό')),
-      bracket('second', ('second',), _(u'Δεύτερη ευκαιρία'),
-              _(u'Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.')),
+      bracket('main', ('main', 'final'), _('Κύριο ταμπλό')),
+      bracket('second', ('second',), _('Δεύτερη ευκαιρία'),
+              _('Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.')),
     ]
   return [bracket('main', ('main', 'final'))]
 
@@ -523,19 +522,19 @@ def my_place(slam_db, rounds, me, alive, people):
     if found and found['kind'] == 'place':
       group = round_text(rounds, next(
         index for index, slots in enumerate(rounds) if slots and slots[0]['group'] == found['group']))
-      text = (_(u'Περιμένεις να τελειώσει ο {group}: παίζεις με τον δεύτερό του.', group=group) if found['place']
-              else _(u'Περιμένεις να τελειώσει ο {group}: παίζεις με τον πρώτο του.', group=group))
+      text = (_('Περιμένεις να τελειώσει ο {group}: παίζεις με τον δεύτερό του.', group=group) if found['place']
+              else _('Περιμένεις να τελειώσει ο {group}: παίζεις με τον πρώτο του.', group=group))
     elif found and found['slot']['a'] is not None and found['slot']['b'] is not None:
       feed = found['slot']
-      text = (_(u'Περιμένεις όποιον χάσει στο {a} - {b}', a=name(feed['a']), b=name(feed['b'])) if found['kind'] == 'lose'
-              else _(u'Περιμένεις όποιον περάσει από το {a} - {b}', a=name(feed['a']), b=name(feed['b'])))
+      text = (_('Περιμένεις όποιον χάσει στο {a} - {b}', a=name(feed['a']), b=name(feed['b'])) if found['kind'] == 'lose'
+              else _('Περιμένεις όποιον περάσει από το {a} - {b}', a=name(feed['a']), b=name(feed['b'])))
     else:
-      text = _(u'Περιμένεις αντίπαλο')
+      text = _('Περιμένεις αντίπαλο')
     return [], dict(round=label, text=text)
   if slams.group_open(rounds, me):
     group = slams.group_slots(rounds, me)
     return [], dict(round=round_text(rounds, group[0]['round']),
-                    text=_(u'Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.'))
+                    text=_('Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.'))
   return [], None
 
 
@@ -659,22 +658,22 @@ def slam_story(ref):
       winner, loser = slot['winner'], slot['loser']
       if slot['state'] == slams.DONE:
         sets = sorted([slot['sets_a'], slot['sets_b']], reverse=True)
-        shown['title'] = u'%s %d–%d %s' % (name(winner), sets[0], sets[1], name(loser))
+        shown['title'] = '%s %d–%d %s' % (name(winner), sets[0], sets[1], name(loser))
         shown['avatar'] = people[winner].avatar_url_size(128) if winner in people else ''
         if slot['part'] == 'final':
-          shown['note'] = _(u'{player} πήρε το Slam!', player=name(winner))
+          shown['note'] = _('{player} πήρε το Slam!', player=name(winner))
       elif slot['state'] == slams.WALKOVER:
-        shown['title'] = _(u'{player} αποσύρθηκε', player=name(loser))
+        shown['title'] = _('{player} αποσύρθηκε', player=name(loser))
         shown['avatar'] = people[loser].avatar_url_size(128) if loser in people else ''
         if len(lit) > 1:
-          shown['note'] = _(u'Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους')
+          shown['note'] = _('Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους')
         elif slot['part'] == 'group':
-          shown['note'] = _(u'{player} παίρνει τη νίκη χωρίς αγώνα', player=name(winner))
+          shown['note'] = _('{player} παίρνει τη νίκη χωρίς αγώνα', player=name(winner))
         else:
-          shown['note'] = _(u'{player} περνάει χωρίς αγώνα', player=name(winner))
+          shown['note'] = _('{player} περνάει χωρίς αγώνα', player=name(winner))
       else:
-        shown['title'] = u'%s %d–%d %s' % (name(slot['a']), slot['sets_a'], slot['sets_b'], name(slot['b']))
-        shown['note'] = _(u'Έμεινε στη μέση')
+        shown['title'] = '%s %d–%d %s' % (name(slot['a']), slot['sets_a'], slot['sets_b'], name(slot['b']))
+        shown['note'] = _('Έμεινε στη μέση')
     frames.append(shown)
   response = flask.jsonify(frames=frames)
   response.headers['Cache-Control'] = 'no-store'
@@ -692,13 +691,13 @@ def slam_join(ref):
   check_post()
   who_db = target_db(slam_db, user_db)
   if not slam_store.can_play(who_db):
-    flask.flash(_(u'Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
+    flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
   elif not slam_store.join(slam_db.key, who_db.key.id()):
-    flask.flash(_(u'Οι συμμετοχές έκλεισαν.'), category='warning')
+    flask.flash(_('Οι συμμετοχές έκλεισαν.'), category='warning')
   elif who_db.key == user_db.key:
-    flask.flash(_(u'Είσαι μέσα στο {name}. Τα λέμε στην κλήρωση!', name=slam_db.name), category='success')
+    flask.flash(_('Είσαι μέσα στο {name}. Τα λέμε στην κλήρωση!', name=slam_db.name), category='success')
   else:
-    flask.flash(_(u'{player} μπήκε στο {name}.', player=nick(who_db), name=slam_db.name), category='success')
+    flask.flash(_('{player} μπήκε στο {name}.', player=nick(who_db), name=slam_db.name), category='success')
   return flask.redirect(slam_url(slam_db))
 
 
@@ -710,11 +709,11 @@ def slam_leave(ref):
   check_post()
   who_db = target_db(slam_db, user_db)
   if not slam_store.leave(slam_db.key, who_db.key.id()):
-    flask.flash(_(u'Οι συμμετοχές έκλεισαν.'), category='warning')
+    flask.flash(_('Οι συμμετοχές έκλεισαν.'), category='warning')
   elif who_db.key == user_db.key:
-    flask.flash(_(u'Εντάξει, δεν παίζεις στο {name}. Αλλάζεις γνώμη ως την κλήρωση.', name=slam_db.name), category='success')
+    flask.flash(_('Εντάξει, δεν παίζεις στο {name}. Αλλάζεις γνώμη ως την κλήρωση.', name=slam_db.name), category='success')
   else:
-    flask.flash(_(u'{player} βγήκε από το {name}.', player=nick(who_db), name=slam_db.name), category='success')
+    flask.flash(_('{player} βγήκε από το {name}.', player=nick(who_db), name=slam_db.name), category='success')
   return flask.redirect(slam_url(slam_db))
 
 
@@ -869,14 +868,14 @@ def slam_start(ref):
   if not slam_store.can_manage(user_db, slam_db):
     flask.abort(403)
   if slam_store.is_open(slam_db) and len(slam_store.entrant_dbs(slam_db)) < slams.MIN_PLAYERS:
-    flask.flash(_(u'Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση.', n=slams.MIN_PLAYERS), category='warning')
+    flask.flash(_('Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση.', n=slams.MIN_PLAYERS), category='warning')
   elif not slam_store.start_now(slam_db.key):
     # A page that was left open: the draw time came (or the draw began) since.
-    flask.flash(_(u'Η ώρα της κλήρωσης έχει ήδη έρθει.'), category='warning')
+    flask.flash(_('Η ώρα της κλήρωσης έχει ήδη έρθει.'), category='warning')
   elif slam_db.demo:
-    flask.flash(_(u'Ήρθε η ώρα της κλήρωσης.'), category='success')
+    flask.flash(_('Ήρθε η ώρα της κλήρωσης.'), category='success')
   else:
-    flask.flash(_(u'Ήρθε η ώρα της κλήρωσης. Οι παίχτες μόλις το έμαθαν.'), category='success')
+    flask.flash(_('Ήρθε η ώρα της κλήρωσης. Οι παίχτες μόλις το έμαθαν.'), category='success')
   return flask.redirect(slam_url(slam_db))
 
 
@@ -892,13 +891,13 @@ def slam_dropout(ref):
   who_db = target_db(slam_db, user_db)
   reason = flask.request.form.get('reason')
   if reason not in challenges.REASON_KEYS:
-    flask.flash(_(u'Διάλεξε έναν λόγο.'), category='warning')
+    flask.flash(_('Διάλεξε έναν λόγο.'), category='warning')
   elif not slam_store.drop_out(slam_db.key, who_db.key.id(), reason, user_db.key.id()):
-    flask.flash(_(u'Δεν γίνεται: δεν είναι πια μέσα στο Slam.'), category='warning')
+    flask.flash(_('Δεν γίνεται: δεν είναι πια μέσα στο Slam.'), category='warning')
   elif who_db.key == user_db.key:
-    flask.flash(_(u'Αποσύρθηκες από το {name}.', name=slam_db.name), category='success')
+    flask.flash(_('Αποσύρθηκες από το {name}.', name=slam_db.name), category='success')
   else:
-    flask.flash(_(u'{player} αποσύρθηκε από το {name}.', player=nick(who_db), name=slam_db.name), category='success')
+    flask.flash(_('{player} αποσύρθηκε από το {name}.', player=nick(who_db), name=slam_db.name), category='success')
   return flask.redirect(slam_url(slam_db))
 
 
@@ -912,7 +911,7 @@ def slam_dropout_undo(ref):
     flask.abort(403)
   who_db = target_db(slam_db, user_db)
   if slam_store.undo_drop_out(slam_db.key, who_db.key.id()):
-    flask.flash(_(u'{player} είναι ξανά μέσα.', player=nick(who_db)), category='success')
+    flask.flash(_('{player} είναι ξανά μέσα.', player=nick(who_db)), category='success')
   return flask.redirect(slam_url(slam_db))
 
 
@@ -930,12 +929,12 @@ def slam_link(ref):
     flask.abort(400)
   if flask.request.form.get('unlink'):
     slam_store.unlink(slam_db.key, match_id)
-    flask.flash(_(u'Ο αγώνας δεν μετράει πια για το Slam.'), category='success')
+    flask.flash(_('Ο αγώνας δεν μετράει πια για το Slam.'), category='success')
   else:
     if slot_key not in (slam_db.snapshot or {}) or not model.Match.get_by_id(match_id):
       flask.abort(400)
     slam_store.link(slam_db.key, slot_key, match_id)
-    flask.flash(_(u'Ο αγώνας μετράει για το Slam.'), category='success')
+    flask.flash(_('Ο αγώνας μετράει για το Slam.'), category='success')
   return flask.redirect(slam_url(slam_db, 'bracket'))
 
 
@@ -959,7 +958,7 @@ def slam_result(ref):
   if not (slam_store.can_manage(user_db, slam_db) or user_db.key.id() in (spot[0], spot[1])):
     flask.abort(403)
   if not slam_store.pretend(slam_db.key, slot_key, spot[0], spot[1], sets_a, sets_b):
-    flask.flash(_(u'Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
+    flask.flash(_('Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
   return flask.redirect(slam_url(slam_db, 'bracket'))
 
 
@@ -986,7 +985,7 @@ def slam_pay(ref):
     flask.abort(404)
   if mark == 'paid' and before['state'] == 'due' and row['state'] == 'paid':
     slam_notify.queue(slam_db, 'paid', [receiver], payer=payer)
-    flask.flash(_(u'Σημειώθηκε. Μένει να το επιβεβαιώσει όποιος τα πήρε.'), category='success')
+    flask.flash(_('Σημειώθηκε. Μένει να το επιβεβαιώσει όποιος τα πήρε.'), category='success')
   elif mark == 'got':
-    flask.flash(_(u'Τακτοποιήθηκε.'), category='success')
+    flask.flash(_('Τακτοποιήθηκε.'), category='success')
   return flask.redirect(slam_url(slam_db, 'settle'))

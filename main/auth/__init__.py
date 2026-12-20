@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from .auth import *
 from .facebook import *

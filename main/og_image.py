@@ -1,4 +1,3 @@
-# coding: utf-8
 """Share images (Open Graph / Twitter cards) drawn on request from live data.
 
 Every card is 1200x630, in Open Color: teal court background, the logo, a yellow kicker
@@ -27,13 +26,13 @@ LINE = (255, 255, 255, 34)
 PAD = 80
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _font(weight, size):
   name = 'Inter-ExtraBold.ttf' if weight == 'bold' else 'Inter-Medium.ttf'
   return ImageFont.truetype(os.path.join(ASSETS, name), size)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _logo(size):
   return Image.open(os.path.join(ASSETS, 'logo.png')).convert('RGBA').resize((size, size), Image.LANCZOS)
 
@@ -58,7 +57,7 @@ def _background():
 def _caps(text):
   # Greek capitals drop the accents (Παίκτης -> ΠΑΙΚΤΗΣ).
   text = unicodedata.normalize('NFD', text)
-  text = u''.join(c for c in text if unicodedata.category(c) != 'Mn')
+  text = ''.join(c for c in text if unicodedata.category(c) != 'Mn')
   return text.upper()
 
 
@@ -67,15 +66,15 @@ def _fit(draw, text, weight, size, max_width, min_size=36):
     size -= 4
   font = _font(weight, size)
   while draw.textlength(text, font=font) > max_width and len(text) > 1:
-    text = text[:-2] + u'…'
+    text = text[:-2] + '…'
   return text, font
 
 
 def _wrap(draw, text, font, max_width):
   """Words into lines that fit max_width; the last line gets an ellipsis if cut."""
-  lines, line = [], u''
+  lines, line = [], ''
   for word in text.split():
-    test = (line + u' ' + word).strip()
+    test = (line + ' ' + word).strip()
     if line and draw.textlength(test, font=font) > max_width:
       lines.append(line)
       line = word
@@ -93,7 +92,7 @@ MATRIX_DARK = (43, 138, 62)  # oc-green-9
 MATRIX_MUTED = (178, 242, 187)  # oc-green-2
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def club_icon(icon, size):
   path = os.path.join(ASSETS, 'clubs', '%s.png' % icon)
   if not os.path.exists(path):
@@ -136,7 +135,7 @@ def _matrix_background():
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
   font = _font('medium', 22)
-  glyphs = u'01ΠΟΥΡΕΣΑΒΓΔΖΘΛΞΣΦΨΩ<>/{}=+*'
+  glyphs = '01ΠΟΥΡΕΣΑΒΓΔΖΘΛΞΣΦΨΩ<>/{}=+*'
   for x in range(10, WIDTH, 30):
     length = rng.randint(6, 18)
     start = rng.randint(-8, 20)
@@ -156,7 +155,7 @@ def _matrix_background():
   return img
 
 
-def render(title, kicker=u'', subtitle=u'', stats=None, brand=u'Poures Club', icon=None, icons=None, theme=None):
+def render(title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=None, icons=None, theme=None):
   """Returns PNG bytes. stats is a list of (label, value) pairs.
 
   icon: a club icon name (main/og/clubs/<icon>.png) drawn big on the right
@@ -240,9 +239,9 @@ TILE_COLORS = [
 
 
 def initials(name):
-  parts = [p for p in (name or u'').split() if p]
+  parts = [p for p in (name or '').split() if p]
   if not parts:
-    return u'?'
+    return '?'
   if len(parts) == 1:
     return parts[0][:2].upper()
   return (parts[0][0] + parts[-1][0]).upper()
@@ -255,7 +254,7 @@ def _rounded_mask(size, radius):
   return big.resize((size, size), Image.LANCZOS)
 
 
-def avatar(size, photo=None, name=u'', radius=None):
+def avatar(size, photo=None, name='', radius=None):
   """A rounded-square player picture: the uploaded photo, else initials on a colour tile."""
   radius = radius if radius is not None else size // 6
   tile = None
@@ -266,7 +265,7 @@ def avatar(size, photo=None, name=u'', radius=None):
     except Exception:
       tile = None
   if tile is None:
-    color = TILE_COLORS[sum(ord(c) for c in (name or u'?')) % len(TILE_COLORS)]
+    color = TILE_COLORS[sum(ord(c) for c in (name or '?')) % len(TILE_COLORS)]
     tile = Image.new('RGB', (size, size), color)
     draw = ImageDraw.Draw(tile)
     draw.text((size // 2, size // 2), initials(name), font=_font('bold', int(size * 0.38)), fill=WHITE, anchor='mm')
@@ -299,7 +298,7 @@ def _pill(draw, x, y, text, font, fill, color, anchor='l', height=None, pad=18):
   return w
 
 
-def _header(img, draw, brand, kicker=u'', center=False):
+def _header(img, draw, brand, kicker='', center=False):
   img.alpha_composite(_logo(56), (PAD, 44))
   draw.text((PAD + 72, 72), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
   if kicker:
@@ -313,8 +312,8 @@ def _png(img):
   return out.getvalue()
 
 
-def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None, subtitle=u'',
-                kicker=u'', form_label=u'', brand=u'Poures Club', icons=None, founder=False):
+def player_card(name, nickname='', photo=None, rank=None, stats=None, form=None, subtitle='',
+                kicker='', form_label='', brand='Poures Club', icons=None, founder=False):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
 
@@ -333,7 +332,7 @@ def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None
     mark = Image.open(os.path.join(ASSETS, 'founder-mark.png')).convert('RGBA').resize((92, 92), Image.LANCZOS)
     img.alpha_composite(mark, (px + 16, py + 16))
   if rank:
-    _pill(draw, px + 24, py + size - 40, u'#%d' % rank, _font('bold', 44), BALL, COURT_DARK, height=76, pad=22)
+    _pill(draw, px + 24, py + size - 40, '#%d' % rank, _font('bold', 44), BALL, COURT_DARK, height=76, pad=22)
 
   x = px + size + 70
   text_width = WIDTH - x - PAD
@@ -341,7 +340,7 @@ def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None
   text, font = _fit(draw, name, 'bold', 76, text_width, min_size=40)
   draw.text((x, y), text, font=font, fill=WHITE, anchor='lt')
   y += font.size + 16
-  line = u' · '.join(t for t in (nickname if nickname and nickname != name else u'', subtitle) if t)
+  line = ' · '.join(t for t in (nickname if nickname and nickname != name else '', subtitle) if t)
   if line:
     text, font = _fit(draw, line, 'medium', 30, text_width, min_size=22)
     draw.text((x, y), text, font=font, fill=MUTED, anchor='lt')
@@ -386,7 +385,7 @@ def player_card(name, nickname=u'', photo=None, rank=None, stats=None, form=None
   return _png(img)
 
 
-def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odds=None, odds_label=u'', brand=u'Poures Club'):
+def faceoff(left, right, middle, below='', tag='', kicker='', footer='', odds=None, odds_label='', brand='Poures Club'):
   """Two players face to face: framed photos, names under them and a big middle
   text (VS, or the set score). left/right are dicts with name, photo, line
   (rank and Elo) and optional won (True/False) to dim the loser's name.
@@ -403,13 +402,13 @@ def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odd
   centers = (PAD + 160, WIDTH - PAD - 160)
   for player, cx in zip((left, right), centers):
     _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top)
-    text, font = _fit(draw, player.get('name') or u'?', 'bold', 44, 360, min_size=28)
+    text, font = _fit(draw, player.get('name') or '?', 'bold', 44, 360, min_size=28)
     draw.text((cx, top + size + 28), text, font=font, fill=WHITE, anchor='mt')
     if player.get('line'):
       text, font = _fit(draw, player['line'], 'medium', 26, 360, min_size=20)
       draw.text((cx, top + size + 84), text, font=font, fill=MUTED, anchor='mt')
     if player.get('won'):
-      _pill(draw, cx + size // 2 - 8, top - 22, u'\u2713', _font('bold', 30), BALL, COURT_DARK, anchor='r', height=48, pad=14)
+      _pill(draw, cx + size // 2 - 8, top - 22, '\u2713', _font('bold', 30), BALL, COURT_DARK, anchor='r', height=48, pad=14)
 
   mid = WIDTH // 2
   if tag:
@@ -430,8 +429,8 @@ def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odd
     lead_left = odds[0] >= odds[1]
     draw.rounded_rectangle([bar_left, y, split, y + 40], radius=10, fill=BALL if lead_left else (255, 255, 255, 90))
     draw.rounded_rectangle([split, y, bar_right, y + 40], radius=10, fill=(255, 255, 255, 90) if lead_left else BALL)
-    draw.text((bar_left + 16, y + 20), u'%d%%' % round(odds[0]), font=_font('bold', 24), fill=COURT_DARK, anchor='lm')
-    draw.text((bar_right - 16, y + 20), u'%d%%' % round(odds[1]), font=_font('bold', 24), fill=COURT_DARK, anchor='rm')
+    draw.text((bar_left + 16, y + 20), '%d%%' % round(odds[0]), font=_font('bold', 24), fill=COURT_DARK, anchor='lm')
+    draw.text((bar_right - 16, y + 20), '%d%%' % round(odds[1]), font=_font('bold', 24), fill=COURT_DARK, anchor='rm')
   elif footer:
     text, font = _fit(draw, footer, 'medium', 28, WIDTH - PAD * 2, min_size=20)
     draw.text((mid, HEIGHT - 60), text, font=font, fill=MUTED, anchor='mm')
@@ -442,13 +441,13 @@ def faceoff(left, right, middle, below=u'', tag=u'', kicker=u'', footer=u'', odd
 
 # Year in review ---------------------------------------------------------------
 
-def year_card(year, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures Club'):
+def year_card(year, podium, stats=None, subtitle='', kicker='', brand='Poures Club'):
   """Share image of a year in review: the year in big lime digits, the top
   three of the year on a podium and the club's numbers as chips."""
   return podium_card(str(year), podium, stats=stats, subtitle=subtitle, kicker=kicker, brand=brand)
 
 
-def podium_card(big, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poures Club'):
+def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures Club'):
   """A big lime word or number on the left (a year, 'No. 1', 'Σκάκι'), a top
   three on a podium on the right and up to three number chips.
 
@@ -486,8 +485,8 @@ def podium_card(big, podium, stats=None, subtitle=u'', kicker=u'', brand=u'Poure
       continue
     player = podium[index]
     _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top, border=6)
-    _pill(draw, cx - size // 2 + 10, top + size - 28, u'#%d' % (index + 1), _font('bold', 26), BALL, COURT_DARK, height=42, pad=12)
-    text, font = _fit(draw, player.get('name') or u'?', 'bold', 28, 165, min_size=18)
+    _pill(draw, cx - size // 2 + 10, top + size - 28, '#%d' % (index + 1), _font('bold', 26), BALL, COURT_DARK, height=42, pad=12)
+    text, font = _fit(draw, player.get('name') or '?', 'bold', 28, 165, min_size=18)
     draw.text((cx, top + size + 22), text, font=font, fill=WHITE, anchor='mt')
     if player.get('line'):
       text, font = _fit(draw, player['line'], 'medium', 22, 165, min_size=16)
@@ -522,7 +521,7 @@ TEXT = (33, 37, 41)  # oc-gray-9
 TEXT_MUTED = (134, 142, 150)  # oc-gray-6
 
 
-def splash(width, height, brand=u'Poures Club'):
+def splash(width, height, brand='Poures Club'):
   """Launch screen for the installed app on iPhone: logo and name on the app background."""
   img = Image.new('RGB', (width, height), SURFACE)
   draw = ImageDraw.Draw(img)
@@ -537,7 +536,7 @@ def splash(width, height, brand=u'Poures Club'):
   return out.getvalue()
 
 
-def ranking_screenshot(player_rows, brand=u'Poures Club', heading=u'Βαθμολογία'):
+def ranking_screenshot(player_rows, brand='Poures Club', heading='Βαθμολογία'):
   """A phone-shaped picture of the live ranking for the Android install dialog.
 
   player_rows: list of (rank, name, elo_text).

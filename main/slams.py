@@ -1,4 +1,3 @@
-# coding: utf-8
 """Slam: the club's real tournaments. The rules, in plain Python.
 
 A Slam runs for weeks: players sign up, a live draw makes a seeded knockout
@@ -758,11 +757,11 @@ def exit_round(rounds, player):
 
 # Greek source text, like everywhere on the site (English is in i18n.EN):
 # a match of a round, and the round as a heading.
-ROUND_NAMES = {1: u'Τελικός', 2: u'Ημιτελικός', 4: u'Προημιτελικός'}
-ROUND_TITLES = {1: u'Τελικός', 2: u'Ημιτελικά', 4: u'Προημιτελικά'}
-ROUND_OF = {8: u'Φάση των 16', 16: u'Φάση των 32', 32: u'Φάση των 64', 64: u'Φάση των 128'}
-GROUP_NAMES = [u'Όμιλος Α', u'Όμιλος Β']
-FORMAT_NAMES = {KNOCKOUT: u'Νοκ άουτ', DOUBLE: u'Διπλός αποκλεισμός', GROUPS: u'Όμιλοι και νοκ άουτ'}
+ROUND_NAMES = {1: 'Τελικός', 2: 'Ημιτελικός', 4: 'Προημιτελικός'}
+ROUND_TITLES = {1: 'Τελικός', 2: 'Ημιτελικά', 4: 'Προημιτελικά'}
+ROUND_OF = {8: 'Φάση των 16', 16: 'Φάση των 32', 32: 'Φάση των 64', 64: 'Φάση των 128'}
+GROUP_NAMES = ['Όμιλος Α', 'Όμιλος Β']
+FORMAT_NAMES = {KNOCKOUT: 'Νοκ άουτ', DOUBLE: 'Διπλός αποκλεισμός', GROUPS: 'Όμιλοι και νοκ άουτ'}
 
 
 def round_matches(round_index, rounds_count):
@@ -775,7 +774,7 @@ def round_name(round_index, rounds_count, heading=False):
   matches, or 'Ημιτελικά' as a heading."""
   matches = round_matches(round_index, rounds_count)
   names = ROUND_TITLES if heading else ROUND_NAMES
-  return names.get(matches) or ROUND_OF.get(matches) or u'R%d' % (round_index + 1)
+  return names.get(matches) or ROUND_OF.get(matches) or 'R%d' % (round_index + 1)
 
 
 def round_label(rounds, round_index, heading=False):
@@ -785,25 +784,25 @@ def round_label(rounds, round_index, heading=False):
   parts = [(others[0].get('part') or 'main') if others else 'main' for others in rounds]
   part = parts[round_index]
   if part == 'group':
-    return (GROUP_NAMES[slots[0]['group']] if parts.count('group') > 1 else u'Όμιλος'), {}
+    return (GROUP_NAMES[slots[0]['group']] if parts.count('group') > 1 else 'Όμιλος'), {}
   if part == 'final':
-    return u'Τελικός', {}
+    return 'Τελικός', {}
   number = parts[:round_index].count(part) + 1
   if part == 'second':
     if heading:
-      return u'Γύρος {n}', dict(n=number)
+      return 'Γύρος {n}', dict(n=number)
     if number == parts.count('second'):
-      return u'Τελικός δεύτερης ευκαιρίας', {}
-    return u'Δεύτερη ευκαιρία, γύρος {n}', dict(n=number)
+      return 'Τελικός δεύτερης ευκαιρίας', {}
+    return 'Δεύτερη ευκαιρία, γύρος {n}', dict(n=number)
   if 'second' in parts:
     if heading:
-      return u'Γύρος {n}', dict(n=number)
+      return 'Γύρος {n}', dict(n=number)
     if number == parts.count('main'):
-      return u'Τελικός κύριου ταμπλό', {}
-    return u'Κύριο ταμπλό, γύρος {n}', dict(n=number)
+      return 'Τελικός κύριου ταμπλό', {}
+    return 'Κύριο ταμπλό, γύρος {n}', dict(n=number)
   # A plain knockout (or the one after the groups): named by what is left.
   names = ROUND_TITLES if heading else ROUND_NAMES
-  return (names.get(len(slots)) or ROUND_OF.get(len(slots)) or u'R%d' % (round_index + 1)), {}
+  return (names.get(len(slots)) or ROUND_OF.get(len(slots)) or 'R%d' % (round_index + 1)), {}
 
 
 ###############################################################################

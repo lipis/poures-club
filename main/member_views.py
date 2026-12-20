@@ -1,4 +1,3 @@
-# coding: utf-8
 """Admin > Members: the quick views, their counts and the sort orders.
 
 The club is a few dozen people, so the list loads everyone once and the

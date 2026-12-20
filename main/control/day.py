@@ -1,12 +1,9 @@
-# coding: utf-8
 
-from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
-import config
 import model
 import task
 import util

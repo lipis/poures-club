@@ -1,4 +1,3 @@
-# coding: utf-8
 
 import flask
 import flask_wtf
@@ -7,7 +6,6 @@ import wtforms
 import admin_mail
 import auth
 import config
-import task
 import util
 
 from main import app

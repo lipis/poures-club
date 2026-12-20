@@ -1,4 +1,3 @@
-# coding: utf-8
 """Everything for installing Poures Club as an app (PWA).
 
 The manifest, the service worker, the iPhone launch screens and the install
@@ -157,7 +156,7 @@ def pwa_screenshot():
     (p.rank, p.nickname or p.name, i18n.format_number(p.elo))
     for p in player_dbs if p.elo > 0 and p.active
   ]
-  return png(og_image.ranking_screenshot(rows, brand=brand(), heading=u'Βαθμολογία'), 3600)
+  return png(og_image.ranking_screenshot(rows, brand=brand(), heading='Βαθμολογία'), 3600)
 
 
 @app.route('/app/')

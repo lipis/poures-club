@@ -1,4 +1,3 @@
-# coding: utf-8
 """Pure Elo helpers, free of App Engine imports so they can be unit tested.
 
 The maths is the same one Poures Club has always used:
@@ -9,7 +8,6 @@ The maths is the same one Poures Club has always used:
   number of sets each player won.
 """
 
-from __future__ import division
 
 
 def probability(rating1, rating2):

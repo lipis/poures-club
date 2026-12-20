@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import datetime
 
@@ -140,7 +139,7 @@ def load_config_db():
 
 
 # Wraps the whole WSGI stack, so /old/ (its own Flask app) gets the Config too.
-class ConfigMiddleware(object):
+class ConfigMiddleware:
   def __init__(self, wsgi_app):
     self.wsgi_app = wsgi_app
 

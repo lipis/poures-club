@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Race to the Poures Finals: the standings of a calendar year.
 
 Every match played from January 1 to November 30 counts, Slam or not. Each

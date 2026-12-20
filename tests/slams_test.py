@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests for the Slam rules (seeding, the draw, the bracket, who pays whom):
 
   python tests/slams_test.py
@@ -93,7 +92,7 @@ class DrawTest(unittest.TestCase):
     seen = set()
     for seed in range(40):
       lines = slams.make_draw(players(16), random.Random(seed))['lines']
-      quarter = lambda player: lines.index(player) // 4  # noqa: E731
+      quarter = lambda player, lines=lines: lines.index(player) // 4
       self.assertEqual(quarter(1), 0)
       self.assertEqual(quarter(2), 3)
       self.assertEqual({quarter(3), quarter(4)}, {1, 2})
@@ -663,9 +662,9 @@ class LabelTest(unittest.TestCase):
 
   def test_a_knockout(self):
     rounds = slams.build(players(8))
-    self.assertEqual(self.labels(rounds), [u'Προημιτελικός', u'Ημιτελικός', u'Τελικός'])
-    self.assertEqual(self.labels(rounds, True), [u'Προημιτελικά', u'Ημιτελικά', u'Τελικός'])
-    self.assertEqual(self.labels(slams.build(players(16)))[0], u'Φάση των 16')
+    self.assertEqual(self.labels(rounds), ['Προημιτελικός', 'Ημιτελικός', 'Τελικός'])
+    self.assertEqual(self.labels(rounds, True), ['Προημιτελικά', 'Ημιτελικά', 'Τελικός'])
+    self.assertEqual(self.labels(slams.build(players(16)))[0], 'Φάση των 16')
     # The same names as before the other formats came.
     for size in (2, 4, 8, 16, 32):
       rounds = slams.build(players(size))
@@ -674,18 +673,18 @@ class LabelTest(unittest.TestCase):
                          [slams.round_name(index, len(rounds), heading) for index in range(len(rounds))])
 
   def test_groups(self):
-    self.assertEqual(self.labels(groups([4])), [u'Όμιλος', u'Τελικός'])
-    self.assertEqual(self.labels(groups([4, 3])), [u'Όμιλος Α', u'Όμιλος Β', u'Ημιτελικός', u'Τελικός'])
-    self.assertEqual(self.labels(groups([4, 3]), True), [u'Όμιλος Α', u'Όμιλος Β', u'Ημιτελικά', u'Τελικός'])
+    self.assertEqual(self.labels(groups([4])), ['Όμιλος', 'Τελικός'])
+    self.assertEqual(self.labels(groups([4, 3])), ['Όμιλος Α', 'Όμιλος Β', 'Ημιτελικός', 'Τελικός'])
+    self.assertEqual(self.labels(groups([4, 3]), True), ['Όμιλος Α', 'Όμιλος Β', 'Ημιτελικά', 'Τελικός'])
 
   def test_double_elimination(self):
     rounds = slams.play(slams.double_plan(8), players(8))
     self.assertEqual(self.labels(rounds), [
-      u'Κύριο ταμπλό, γύρος 1', u'Κύριο ταμπλό, γύρος 2', u'Τελικός κύριου ταμπλό',
-      u'Δεύτερη ευκαιρία, γύρος 1', u'Δεύτερη ευκαιρία, γύρος 2', u'Δεύτερη ευκαιρία, γύρος 3',
-      u'Τελικός δεύτερης ευκαιρίας', u'Τελικός'])
+      'Κύριο ταμπλό, γύρος 1', 'Κύριο ταμπλό, γύρος 2', 'Τελικός κύριου ταμπλό',
+      'Δεύτερη ευκαιρία, γύρος 1', 'Δεύτερη ευκαιρία, γύρος 2', 'Δεύτερη ευκαιρία, γύρος 3',
+      'Τελικός δεύτερης ευκαιρίας', 'Τελικός'])
     self.assertEqual(self.labels(rounds, True), [
-      u'Γύρος 1', u'Γύρος 2', u'Γύρος 3', u'Γύρος 1', u'Γύρος 2', u'Γύρος 3', u'Γύρος 4', u'Τελικός'])
+      'Γύρος 1', 'Γύρος 2', 'Γύρος 3', 'Γύρος 1', 'Γύρος 2', 'Γύρος 3', 'Γύρος 4', 'Τελικός'])
 
 
 class TimelineTest(unittest.TestCase):
@@ -877,15 +876,14 @@ class WordingTest(unittest.TestCase):
   ]
 
   def test_every_text_has_english(self):
-    import io
     import re
     import i18n
     main = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
     call = re.compile(r"""(?:_|gettext)\(\s*u?(['"])((?:\\.|(?!\1).)*)\1""", re.S)
-    greek = re.compile(u'[\u0370-\u03ff\u1f00-\u1fff]')
+    greek = re.compile('[\u0370-\u03ff\u1f00-\u1fff]')
     texts = set()
     for name in self.FILES:
-      source = io.open(os.path.join(main, name), encoding='utf-8').read()
+      source = open(os.path.join(main, name), encoding='utf-8').read()
       for quote, text in call.findall(source):
         texts.add(text.replace('\\' + quote, quote))
     self.assertGreater(len(texts), 150)
@@ -896,9 +894,9 @@ class WordingTest(unittest.TestCase):
     for rounds in (groups([3]), slams.play(slams.double_plan(8), players(8))):
       for index in range(len(rounds)):
         texts.update(slams.round_label(rounds, index, heading)[0] for heading in (False, True))
-    texts.update([u'Όνομα', u'Κόστος συμμετοχής', u'Ποιος παίρνει τα λεφτά', u'Κλήρωση', u'Τρόπος διεξαγωγής',
-                  u'Ο νικητής τα παίρνει όλα', u'Νικητής 70%, φιναλίστ 30%',
-                  u'Δεν είναι πια μέλος', u'Slam: κλήρωση, αντίπαλοι, αποτελέσματα'])
+    texts.update(['Όνομα', 'Κόστος συμμετοχής', 'Ποιος παίρνει τα λεφτά', 'Κλήρωση', 'Τρόπος διεξαγωγής',
+                  'Ο νικητής τα παίρνει όλα', 'Νικητής 70%, φιναλίστ 30%',
+                  'Δεν είναι πια μέλος', 'Slam: κλήρωση, αντίπαλοι, αποτελέσματα'])
     missing = sorted(text for text in texts if greek.search(text) and text not in i18n.EN)
     self.assertEqual(missing, [])
     # The same blanks on both sides, or a name would go missing in English.

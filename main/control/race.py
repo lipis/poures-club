@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Race to the Poures Finals: /race/ for this year and /race/<year>/
 for any year with matches. The points are in slam_race.py; slam_store.py
 reads the matches and the Slams for it.
@@ -51,14 +50,14 @@ def race(year=None):
   brand = config.CONFIG_DB.brand_name
   if leader_db:
     description = _(
-      u'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
+      'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
       year=year, brand=brand, name=leader_db.nickname or leader_db.name, points=leader['points'])
   else:
-    description = _(u'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand)
+    description = _('Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand)
   return flask.render_template(
     'slam/race.html',
     html_class='race-page',
-    title=u'Race %d' % year,
+    title='Race %d' % year,
     description=description,
     year=year,
     years=years,

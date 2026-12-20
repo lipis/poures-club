@@ -1,4 +1,3 @@
-# coding: utf-8
 """What's new: a page that walks the club through the latest features, and a
 small link to it in the header that shows until the end of the year."""
 
@@ -51,8 +50,8 @@ def whats_new():
   return flask.render_template(
     'whats_new.html',
     html_class='whats-new',
-    title=u'Τι νέο',
-    description=i18n.gettext(u'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head, γήπεδα και άλλα.', brand=config.CONFIG_DB.brand_name),
+    title='Τι νέο',
+    description=i18n.gettext('Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head, γήπεδα και άλλα.', brand=config.CONFIG_DB.brand_name),
     latest_match=latest_match,
     share_player=me or (ranked[0] if ranked else None),
     pair=pair,

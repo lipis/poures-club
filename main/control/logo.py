@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Poures logo and app icons on every page. The files in static/img are
 cached long, so every link carries the deploy version and phones fetch the
 new one after a deploy."""

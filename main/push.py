@@ -1,4 +1,3 @@
-# coding: utf-8
 """Phone notifications (Web Push) for challenges and matches.
 
 A member turns them on with one tap on /profile/ (control/push.py); each
@@ -138,17 +137,17 @@ def challenge(challenge_db, user_db, other_db):
   _ = i18n.gettext
   with in_lang(user_db):
     if challenge_db.status == 'open':
-      title = _(u'{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
-      body = _(u'Πες ναι ή όχι.')
+      title = _('{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
+      body = _('Πες ναι ή όχι.')
       url = flask.url_for('challenge_list')
     elif challenge_db.status == 'accepted':
-      title = _(u'{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
-      body = _(u'Κανονίστε μέρα και γήπεδο.')
+      title = _('{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
+      body = _('Κανονίστε μέρα και γήπεδο.')
       url = flask.url_for('player_profile', username=other_db.username)
     else:
       emoji, reason = challenges.reason(challenge_db.reason)
-      title = _(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji, reason=_(reason))
-      body = _(u'Την επόμενη φορά.')
+      title = _('{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji, reason=_(reason))
+      body = _('Την επόμενη φορά.')
       url = flask.url_for('challenge_list')
   return send(user_db, title, body, url, tag='challenge-%s' % challenge_db.key.id())
 
@@ -161,11 +160,11 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
   their_sets = match_db.player2_sets if mine else match_db.player1_sets
   elo_diff = match_db.elo1_diff if mine else match_db.elo2_diff
   with in_lang(user_db):
-    title = _(u'{logger} κατέγραψε τον αγώνα σας',
+    title = _('{logger} κατέγραψε τον αγώνα σας',
               logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name)
-    body = u'%s %s-%s %s' % (user_db.nickname, my_sets, their_sets, opponent_db.nickname)
+    body = '%s %s-%s %s' % (user_db.nickname, my_sets, their_sets, opponent_db.nickname)
     if elo_diff:
-      body += u' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
+      body += ' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
     url = flask.url_for('match_view', match_id=match_db.key.id())
   return send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
 
@@ -207,8 +206,8 @@ def match_changed(match_key, by_key, before):
     a_key, b_key = (match_db.player1_key, match_db.player2_key) if mine else (match_db.player2_key, match_db.player1_key)
     a_sets, b_sets = (match_db.player1_sets, match_db.player2_sets) if mine else (match_db.player2_sets, match_db.player1_sets)
     with in_lang(user_db):
-      title = _(u'{name} άλλαξε τον αγώνα σας', name=by_name)
-      body = u'%s %s-%s %s · %s' % (names.get(a_key, ''), a_sets, b_sets, names.get(b_key, ''),
+      title = _('{name} άλλαξε τον αγώνα σας', name=by_name)
+      body = '%s %s-%s %s · %s' % (names.get(a_key, ''), a_sets, b_sets, names.get(b_key, ''),
                                     i18n.format_date(match_db.date, 'short'))
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
@@ -247,10 +246,10 @@ def club_match(match_key):
   diff = (match_db.elo1_diff if winner_first else match_db.elo2_diff) or 0
   for user_db in fans:
     with in_lang(user_db):
-      title = u'%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
+      title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
       body = i18n.format_date(match_db.date, 'short')
       if diff:
-        body += u' · %s Elo %s%s' % (a.nickname, '+' if diff >= 0 else '', i18n.format_number(round(diff, 1)))
+        body += ' · %s Elo %s%s' % (a.nickname, '+' if diff >= 0 else '', i18n.format_number(round(diff, 1)))
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
 
@@ -259,7 +258,7 @@ def test(user_db):
   """Right after turning them on, so the member sees that it works."""
   _ = i18n.gettext
   with in_lang(user_db):
-    title = _(u'Οι ειδοποιήσεις άνοιξαν')
-    body = _(u'Θα μαθαίνεις εδώ για προκλήσεις και αγώνες, αντί για email.')
+    title = _('Οι ειδοποιήσεις άνοιξαν')
+    body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες, αντί για email.')
     url = flask.url_for('profile')
   return send(user_db, title, body, url, tag='push-on')

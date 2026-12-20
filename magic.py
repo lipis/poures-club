@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding: utf-8
 # gae-init magic: pulls model/control/template code generated on
 # magic-dot-gae-init.appspot.com (`yarn magic`). Python 2 only, kept as a relic.
 
@@ -69,7 +68,7 @@ def append_to(project_url, destination):
   url = ('%smagic/%s' % (project_url, destination)).replace('\\', '/')
   response = urllib2.urlopen(url)
   if response.getcode() == 200:
-    with open(destination, 'r') as dest:
+    with open(destination) as dest:
       lines = ''.join(dest.readlines())
       content = response.read()
       if content in lines:
@@ -89,7 +88,7 @@ def insert_to(project_url, destination, find_what, indent=0):
   url = ('%smagic/%s' % (project_url, destination)).replace('\\', '/')
   response = urllib2.urlopen(url)
   if response.getcode() == 200:
-    with open(destination, 'r') as dest:
+    with open(destination) as dest:
       dest_contents = dest.readlines()
       lines = ''.join(dest_contents)
       content = safe_text(response.read())
@@ -102,9 +101,9 @@ def insert_to(project_url, destination, find_what, indent=0):
       generated.append(line)
       if line.lower().find(find_what.lower()) >= 0:
         spaces = len(line) - len(line.lstrip())
-        for l in content.split('\n'):
-          if l:
-            generated.append('%s%s\n' % (' ' * (spaces + indent), l))
+        for part in content.split('\n'):
+          if part:
+            generated.append('%s%s\n' % (' ' * (spaces + indent), part))
 
     with open(destination, 'w') as dest:
       for line in generated:
@@ -182,7 +181,7 @@ def magic():
 
   if ARGS.project_id:
     project_db = get_project_db()
-    answer = raw_input(
+    answer = input(
       'Are you sure you want to sync "%(name)s" with %(model_count)d '
       'model(s) that was modified on %(modified)s? (Y/n): '
       % {

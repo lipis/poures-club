@@ -1,6 +1,4 @@
-# coding: utf-8
 
-from __future__ import absolute_import
 
 from datetime import date
 import hashlib
@@ -19,11 +17,11 @@ import config
 
 
 class User(model.Base):
-  name = ndb.StringProperty(required=True, verbose_name=u'Όνομα')
+  name = ndb.StringProperty(required=True, verbose_name='Όνομα')
   nickname = ndb.StringProperty(required=True)
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
-  phone = ndb.StringProperty(default='', verbose_name=u'Τηλέφωνο')
+  phone = ndb.StringProperty(default='', verbose_name='Τηλέφωνο')
   # One per sign-in provider ('google_123', 'facebook_456'): gae-init lets one
   # member sign in with several.
   auth_ids = ndb.StringProperty(repeated=True)
@@ -73,7 +71,7 @@ class User(model.Base):
   named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
-  race = ndb.StringProperty(default='', verbose_name=u'Η φυλή σου στο Warcraft III')
+  race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
   # The founders' welcome (Admin home, control/founders.py): when the email
   # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
@@ -84,27 +82,27 @@ class User(model.Base):
   owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
-  birthday = ndb.DateProperty(verbose_name=u'Γενέθλια')
+  birthday = ndb.DateProperty(verbose_name='Γενέθλια')
   # Country of residence (countries.COUNTRIES key, Greece by default). Public only
   # as a flag next to their name on the Chess page (Lipis asked).
-  country = ndb.StringProperty(default=countries.DEFAULT, verbose_name=u'Χώρα διαμονής')
+  country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /history/chess/ (chess_club.py).
-  chess = ndb.StringProperty(default='', verbose_name=u'Όνομα στο chess.com')
+  chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
   # Marathon and Cycling clubs: their Garmin Connect id (the end of their
   # profile link), for the personal records on /history/marathon/ and
   # /history/cycling/ (garmin_club.py). Cleared when they leave both clubs.
-  garmin = ndb.StringProperty(default='', verbose_name=u'Garmin Connect')
+  garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # Agents club: the AI agent they pay for (Claude, or their own weapon), as
   # they typed it. Shown on /history/agents/; cleared when they leave the club.
-  weapon = ndb.StringProperty(default='', verbose_name=u'Το όπλο σου')
+  weapon = ndb.StringProperty(default='', verbose_name='Το όπλο σου')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')
-  email_match = ndb.BooleanProperty(default=True, verbose_name=u'Όταν κάποιος καταγράφει αγώνα μου')
-  email_weekly = ndb.BooleanProperty(default=True, verbose_name=u'Η βαθμολογία κάθε δύο εβδομάδες')
-  email_challenge = ndb.BooleanProperty(default=True, verbose_name=u'Προκλήσεις για αγώνα')
-  email_slam = ndb.BooleanProperty(default=True, verbose_name=u'Slam: κλήρωση, αντίπαλοι, αποτελέσματα')
+  email_match = ndb.BooleanProperty(default=True, verbose_name='Όταν κάποιος καταγράφει αγώνα μου')
+  email_weekly = ndb.BooleanProperty(default=True, verbose_name='Η βαθμολογία κάθε δύο εβδομάδες')
+  email_challenge = ndb.BooleanProperty(default=True, verbose_name='Προκλήσεις για αγώνα')
+  email_slam = ndb.BooleanProperty(default=True, verbose_name='Slam: κλήρωση, αντίπαλοι, αποτελέσματα')
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -257,7 +255,7 @@ class User(model.Base):
   def get_dbs(
     cls, admin=None, active=None, verified=None, permissions=None, clubs=None, **kwargs
   ):
-    return super(User, cls).get_dbs(
+    return super().get_dbs(
       clubs=clubs or util.param('clubs', list),
       admin=admin or util.param('admin', bool),
       active=active or util.param('active', bool),

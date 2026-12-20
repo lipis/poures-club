@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from google.appengine.ext import ndb
 import flask
@@ -53,9 +52,9 @@ def match_view(match_id):
   logger_db = match_db.user_key.get() if match_db.user_key else None
   name1, name2 = player1_db.nickname, player2_db.nickname
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
-  title = u'%s %d-%d %s' % (name1, sets1, sets2, name2)
+  title = '%s %d-%d %s' % (name1, sets1, sets2, name2)
   description = i18n.gettext(
-    u'{title}, σε {surface} στις {date}. Elo: {a} {d1}, {b} {d2}.', title=title,
+    '{title}, σε {surface} στις {date}. Elo: {a} {d1}, {b} {d2}.', title=title,
     surface=i18n.surface_name(match_db.surface).lower(), date=i18n.format_date(match_db.date),
     a=name1, b=name2, d1='%+d' % round(match_db.elo1_diff), d2='%+d' % round(match_db.elo2_diff))
 

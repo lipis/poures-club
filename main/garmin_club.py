@@ -1,4 +1,3 @@
-# coding: utf-8
 """Personal records from Garmin Connect for the Marathon (running) and
 Cycling clubs: one fun ranking per record.
 
@@ -28,18 +27,18 @@ CLIMB = 'climb'  # metres, higher is better
 # Same order as the Stats tab in the Garmin Connect app.
 RECORDS = {
   MARATHON: [
-    (1, '1k', u'1 χλμ.', TIME),
-    (2, 'mile', u'1 μίλι', TIME),
-    (3, '5k', u'5 χλμ.', TIME),
-    (4, '10k', u'10 χλμ.', TIME),
-    (5, 'half', u'Ημιμαραθώνιος', TIME),
-    (6, 'marathon', u'Μαραθώνιος', TIME),
-    (7, 'farthest', u'Η πιο μεγάλη διαδρομή', DISTANCE),
+    (1, '1k', '1 χλμ.', TIME),
+    (2, 'mile', '1 μίλι', TIME),
+    (3, '5k', '5 χλμ.', TIME),
+    (4, '10k', '10 χλμ.', TIME),
+    (5, 'half', 'Ημιμαραθώνιος', TIME),
+    (6, 'marathon', 'Μαραθώνιος', TIME),
+    (7, 'farthest', 'Η πιο μεγάλη διαδρομή', DISTANCE),
   ],
   CYCLING: [
-    (11, '40k', u'40 χλμ.', TIME),
-    (9, 'climb', u'Η πιο μεγάλη ανάβαση', CLIMB),
-    (8, 'farthest', u'Η πιο μεγάλη διαδρομή', DISTANCE),
+    (11, '40k', '40 χλμ.', TIME),
+    (9, 'climb', 'Η πιο μεγάλη ανάβαση', CLIMB),
+    (8, 'farthest', 'Η πιο μεγάλη διαδρομή', DISTANCE),
   ],
 }
 

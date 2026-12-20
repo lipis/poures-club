@@ -1,4 +1,3 @@
-# coding: utf-8
 # Importing a module registers its @app.route pages; gae-init never used blueprints.
 
 from .user import *

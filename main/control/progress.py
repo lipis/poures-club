@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import date
 from datetime import timedelta
@@ -87,8 +86,8 @@ def progress():
   return flask.render_template(
     'progress.html',
     html_class='progress-page',
-    title=u'Εξέλιξη',
-    description=i18n.gettext(u'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.', brand=config.CONFIG_DB.brand_name),
+    title='Εξέλιξη',
+    description=i18n.gettext('Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.', brand=config.CONFIG_DB.brand_name),
     players=players,
     today=date.today().isoformat(),
   )

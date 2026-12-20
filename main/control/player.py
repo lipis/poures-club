@@ -1,14 +1,8 @@
-# coding: utf-8
 
-import copy
 from datetime import date
 import importlib
 
-from google.appengine.ext import ndb
 import flask
-import flask_login
-import flask_wtf
-import wtforms
 
 import achievements
 import auth
@@ -19,7 +13,6 @@ import i18n
 import match_cache
 import model
 import task
-import util
 from i18n import gettext as _
 
 from main import app
@@ -29,7 +22,7 @@ def display_name(user_db):
   """Name (nickname), or just the name when they're the same."""
   if not user_db.nickname or user_db.nickname.lower() == user_db.name.lower():
     return user_db.name
-  return u'%s (%s)' % (user_db.name, user_db.nickname)
+  return '%s (%s)' % (user_db.name, user_db.nickname)
 
 
 def club_names(user_db):
@@ -40,14 +33,14 @@ def club_names(user_db):
 
 def founder_line(user_db):
   if not user_db.founder:
-    return u''
-  return _(u'Ιδρυτής των Poures από το {year}.', year=config.CONFIG_DB.founded_year)
+    return ''
+  return _('Ιδρυτής των Poures από το {year}.', year=config.CONFIG_DB.founded_year)
 
 
 def player_description(user_db, match_dbs=None, tennis=True):
   text = _player_description(user_db, match_dbs, tennis)
   founder = founder_line(user_db)
-  return u'%s %s' % (founder, text) if founder else text
+  return '%s %s' % (founder, text) if founder else text
 
 
 def _player_description(user_db, match_dbs, tennis):
@@ -55,25 +48,25 @@ def _player_description(user_db, match_dbs, tennis):
   if not tennis:
     names = club_names(user_db)
     if names:
-      return _(u'{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.', name=display_name(user_db), brand=brand, clubs=u', '.join(names))
-    return _(u'{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
+      return _('{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.', name=display_name(user_db), brand=brand, clubs=', '.join(names))
+    return _('{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
-    return _(u'{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
-  text = _(u'{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
+    return _('{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
+  text = _('{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
            name=display_name(user_db), brand=brand, rank=user_db.rank,
            elo=i18n.format_number(user_db.elo), won=user_db.sets_won, lost=user_db.sets_lost)
   if user_db.streak >= 2:
-    text += u' ' + _(u'Σερί {n} νικών.', n=user_db.streak)
+    text += ' ' + _('Σερί {n} νικών.', n=user_db.streak)
   if match_dbs:
-    text += u' ' + _(u'Τελευταίος αγώνας: {date}.', date=i18n.format_date(match_dbs[0].date))
+    text += ' ' + _('Τελευταίος αγώνας: {date}.', date=i18n.format_date(match_dbs[0].date))
   return text
 
 
 def player_share_title(user_db):
   brand = config.CONFIG_DB.brand_name
   if user_db.elo <= 0:
-    return u'%s | %s' % (user_db.name, brand)
-  return _(u'{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.rank, brand=brand)
+    return '%s | %s' % (user_db.name, brand)
+  return _('{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.rank, brand=brand)
 
 
 def share_version(*user_dbs):
@@ -88,20 +81,20 @@ def share_version(*user_dbs):
 ###############################################################################
 ACHIEVEMENT_TEXT = {
   # kind: (title, detail); {n} is the value, {year}/{place} for year ends.
-  'year': (u'No. {place} του {year}', u'Τέλος χρονιάς'),
-  'no1_now': (u'No. 1 τώρα', u'{n} μέρες στην κορυφή'),
-  'former_no1': (u'Πρώην No. 1', u'{n} μέρες στην κορυφή'),
-  'win_streak': (u'Ρεκόρ σερί νικών', u'{n} νίκες στη σειρά'),
-  'peak_elo': (u'Ψηλότερο Elo όλων', u'{n} Elo'),
-  'most_wins': (u'Οι περισσότερες νίκες', u'{n} νίκες'),
-  'most_matches': (u'Οι περισσότεροι αγώνες', u'{n} αγώνες'),
-  'best_day': (u'Η καλύτερη μέρα', u'+{n} Elo σε μία μέρα'),
-  'upset': (u'Η μεγαλύτερη έκπληξη', u'Νίκη απέναντι σε {n} Elo πάνω'),
-  'most_losses': (u'Οι περισσότερες ήττες', u'{n} ήττες'),
-  'loss_streak': (u'Το μεγαλύτερο σερί ηττών', u'{n} ήττες στη σειρά'),
-  'matches': (u'{n}+ αγώνες', u'Ορόσημο'),
-  'wins': (u'{n}+ νίκες', u'Ορόσημο'),
-  'named_poures': (u'Έδωσε το όνομα', u'Σκέφτηκε το «Πούρες»'),
+  'year': ('No. {place} του {year}', 'Τέλος χρονιάς'),
+  'no1_now': ('No. 1 τώρα', '{n} μέρες στην κορυφή'),
+  'former_no1': ('Πρώην No. 1', '{n} μέρες στην κορυφή'),
+  'win_streak': ('Ρεκόρ σερί νικών', '{n} νίκες στη σειρά'),
+  'peak_elo': ('Ψηλότερο Elo όλων', '{n} Elo'),
+  'most_wins': ('Οι περισσότερες νίκες', '{n} νίκες'),
+  'most_matches': ('Οι περισσότεροι αγώνες', '{n} αγώνες'),
+  'best_day': ('Η καλύτερη μέρα', '+{n} Elo σε μία μέρα'),
+  'upset': ('Η μεγαλύτερη έκπληξη', 'Νίκη απέναντι σε {n} Elo πάνω'),
+  'most_losses': ('Οι περισσότερες ήττες', '{n} ήττες'),
+  'loss_streak': ('Το μεγαλύτερο σερί ηττών', '{n} ήττες στη σειρά'),
+  'matches': ('{n}+ αγώνες', 'Ορόσημο'),
+  'wins': ('{n}+ νίκες', 'Ορόσημο'),
+  'named_poures': ('Έδωσε το όνομα', 'Σκέφτηκε το «Πούρες»'),
 }
 KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
@@ -121,7 +114,7 @@ def player_achievements(user_db):
   mine = list(all_badges.get(user_db.key, []))
   if user_db.named_poures:
     # One of a kind, given by the admin: not worked out from the matches.
-    mine.append({'kind': 'named_poures', 'icon': u'🥔', 'tier': 'gold'})
+    mine.append({'kind': 'named_poures', 'icon': '🥔', 'tier': 'gold'})
   for badge in mine:
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
@@ -204,8 +197,8 @@ def player_profile(username):
     share_title=player_share_title(user_db),
     og_type='profile',
     og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
-    og_image_alt=_(u'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname) if tennis else
-    _(u'Η κάρτα του {name} και τα club του.', name=user_db.nickname),
+    og_image_alt=_('Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname) if tennis else
+    _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,

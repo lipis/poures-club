@@ -390,7 +390,7 @@ gulp.task('ext_watch_rebuild', (callback) => {
 });
 
 gulp.task('watch', () => {
-  $.watch(`${paths.main}/requirements*.txt`, () => {
+  $.watch(`pyproject.toml`, () => {
     return gulp.series('pip')();
   });
   $.watch('package.json', () => {

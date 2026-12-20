@@ -1,4 +1,3 @@
-# coding: utf-8
 """Achievements and personal records, worked out from the full match history.
 
 Pure Python on plain tuples so it is easy to test:

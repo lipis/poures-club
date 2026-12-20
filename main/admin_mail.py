@@ -1,4 +1,3 @@
-# coding: utf-8
 """Emails only the admins get (Config.feedback_email): feedback, new member,
 birthdays and the test email. Nerdy but modern: a clean card
 with key/value facts in monospace, the payload in a dark code block and

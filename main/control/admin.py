@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import date
 from datetime import datetime
@@ -51,7 +50,7 @@ def admin():
       parts = flask.request.host.split(':')
       port = int(parts[1]) + 1
       localhost = 'http://%s:%s/' % (parts[0], port)
-    except:
+    except ValueError:
       pass
 
   today = date.today()

@@ -1,4 +1,3 @@
-# coding: utf-8
 """What a Slam tells people, and when.
 
 The same rule as challenges: a phone notification first (push.py), and the
@@ -100,12 +99,12 @@ def sample_email(user_db, other_db, lang=None):
   a card, so this one shows them all."""
   from main import app
   _ = i18n.gettext
-  slam_db = slam_store.current() or model.Slam(name=u'Poures Open')
+  slam_db = slam_store.current() or model.Slam(name='Poures Open')
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
     lang = lang or user_db.lang
     flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
-    title = _(u'{name}: παίζεις με {opponent}', name=slam_db.name, opponent=nick(other_db))
-    body = _(u'{round}. Κανονίστε το ματς μόνοι σας και καταγράψτε το όπως πάντα.', round=_(slams.round_name(0, 2)))
+    title = _('{name}: παίζεις με {opponent}', name=slam_db.name, opponent=nick(other_db))
+    body = _('{round}. Κανονίστε το ματς μόνοι σας και καταγράψτε το όπως πάντα.', round=_(slams.round_name(0, 2)))
     url = flask.url_for('slam_view', ref=slam_db.ref) if slam_db.key else flask.url_for('slam_list')
   return email(slam_db, user_db, title, body, url)
 
@@ -114,14 +113,14 @@ def sample_email(user_db, other_db, lang=None):
 # The words
 ###############################################################################
 def nick(user_db):
-  return (user_db.nickname or user_db.name) if user_db else u'?'
+  return (user_db.nickname or user_db.name) if user_db else '?'
 
 
 def listed(names):
   """'a, b και c', in the current language."""
   if len(names) < 2:
-    return u''.join(names)
-  return i18n.gettext(u'{names} και {last}', names=u', '.join(names[:-1]), last=names[-1])
+    return ''.join(names)
+  return i18n.gettext('{names} και {last}', names=', '.join(names[:-1]), last=names[-1])
 
 
 def saved_text(found):
@@ -133,19 +132,19 @@ def saved_text(found):
   plan = slams.plan_of(slam_db.draw)
   round_index, spec = next((index, spec) for index, specs in enumerate(plan) for spec in specs if spec['key'] == key)
   label, blanks = slams.round_label(plan, round_index)
-  text = _(u'Μετράει για το {name}: {round}.', name=slam_db.name, round=_(label, **blanks))
+  text = _('Μετράει για το {name}: {round}.', name=slam_db.name, round=_(label, **blanks))
   state, winner = spot[2], spot[3]
   if state == slams.SUSPENDED:
-    return text + u' ' + _(u'Έμεινε στη μέση: το επόμενο ματς σας τον συνεχίζει.')
+    return text + ' ' + _('Έμεινε στη μέση: το επόμενο ματς σας τον συνεχίζει.')
   if state == slams.DONE and winner is not None and spec['part'] != 'group':
     loser = spot[1] if spot[0] == winner else spot[0]
     names = slam_store.people([winner, loser])
     if spec['part'] == 'final':
-      return text + u' ' + _(u'{player} πήρε το Slam!', player=nick(names.get(winner)))
-    text += u' ' + _(u'{player} προκρίνεται.', player=nick(names.get(winner)))
+      return text + ' ' + _('{player} πήρε το Slam!', player=nick(names.get(winner)))
+    text += ' ' + _('{player} προκρίνεται.', player=nick(names.get(winner)))
     if spec['part'] == 'main' and slams.format_of(slam_db.draw) == slams.DOUBLE:
       # Not out yet: the first defeat only sends you to the second bracket.
-      text += u' ' + _(u'{player} συνεχίζει στη δεύτερη ευκαιρία.', player=nick(names.get(loser)))
+      text += ' ' + _('{player} συνεχίζει στη δεύτερη ευκαιρία.', player=nick(names.get(loser)))
     return text
   return text
 
@@ -168,39 +167,39 @@ def build(slam_db, kind, user_db, data):
   if kind == 'open':
     if slam_db.status != 'open':
       return None
-    return (_(u'Νέο Slam: {name}', name=name),
-            _(u'Οι συμμετοχές άνοιξαν. Κλήρωση {date} στις {time}.', date=date_text, time=time_text), url)
+    return (_('Νέο Slam: {name}', name=name),
+            _('Οι συμμετοχές άνοιξαν. Κλήρωση {date} στις {time}.', date=date_text, time=time_text), url)
 
   if kind == 'default':
     if slam_db.status != 'open' or me in slam_db.signed or me in slam_db.declined:
       return None
-    return (_(u'{name}: έχεις θέση λόγω κατάταξης', name=name),
-            _(u'Επιβεβαίωσέ τη πριν την κλήρωση ({date}, {time}), αλλιώς μένεις εκτός.', date=date_text, time=time_text), url)
+    return (_('{name}: έχεις θέση λόγω κατάταξης', name=name),
+            _('Επιβεβαίωσέ τη πριν την κλήρωση ({date}, {time}), αλλιώς μένεις εκτός.', date=date_text, time=time_text), url)
 
   if kind == 'reminder':
     if slam_db.status != 'open':
       return None
-    title = _(u'{name}: κλήρωση σε 1 ώρα', name=name)
+    title = _('{name}: κλήρωση σε 1 ώρα', name=name)
     if me in slam_db.signed:
-      return title, _(u'Στις {time}, ζωντανά στη σελίδα του Slam.', time=time_text), url
+      return title, _('Στις {time}, ζωντανά στη σελίδα του Slam.', time=time_text), url
     if me in slams.waiting_defaults(slam_store.ranking(), slam_db.signed, slam_db.declined):
-      return title, _(u'Επιβεβαίωσε τη θέση σου ως τις {time}, αλλιώς μένεις εκτός.', time=time_text), url
-    return title, _(u'Προλαβαίνεις να δηλώσεις συμμετοχή ως τις {time}.', time=time_text), url
+      return title, _('Επιβεβαίωσε τη θέση σου ως τις {time}, αλλιώς μένεις εκτός.', time=time_text), url
+    return title, _('Προλαβαίνεις να δηλώσεις συμμετοχή ως τις {time}.', time=time_text), url
 
   if kind == 'draw':
     if slam_db.status not in ('open', 'draw'):
       return None
     order = slam_store.honour_order(slam_db)
     if order and order[0] == me and not slam_db.draw_started:
-      return (_(u'{name}: το κουμπί της κλήρωσης είναι δικό σου', name=name),
-              _(u'Μπες και πάτα το. Όλη η κλήρωση κρατάει {n} λεπτά.', n=slams.DRAW_WINDOW // 60), url)
-    return _(u'{name}: η κλήρωση ξεκινά', name=name), _(u'Δες τη ζωντανά τώρα.'), url
+      return (_('{name}: το κουμπί της κλήρωσης είναι δικό σου', name=name),
+              _('Μπες και πάτα το. Όλη η κλήρωση κρατάει {n} λεπτά.', n=slams.DRAW_WINDOW // 60), url)
+    return _('{name}: η κλήρωση ξεκινά', name=name), _('Δες τη ζωντανά τώρα.'), url
 
   if kind == 'short':
     if slam_db.status != 'open':
       return None
-    return (_(u'{name}: δεν έγινε η κλήρωση', name=name),
-            _(u'Χρειάζονται τουλάχιστον {n} παίχτες. Όρισε νέα ώρα κλήρωσης.', n=slams.MIN_PLAYERS), url)
+    return (_('{name}: δεν έγινε η κλήρωση', name=name),
+            _('Χρειάζονται τουλάχιστον {n} παίχτες. Όρισε νέα ώρα κλήρωσης.', n=slams.MIN_PLAYERS), url)
 
   if not slam_db.draw_done:
     return None
@@ -219,29 +218,29 @@ def build(slam_db, kind, user_db, data):
       others = [row['player'] for row in slams.group_table(slams.group_slots(rounds, me), slam_db.dropped, slam_db.entrants)
                 if row['player'] != me]
       names = slam_store.people(others)
-      return (_(u'{name}: βγήκαν οι όμιλοι', name=name),
-              _(u'{group}: παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
+      return (_('{name}: βγήκαν οι όμιλοι', name=name),
+              _('{group}: παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
                 group=round_text(slot), names=listed([nick(names.get(other)) for other in others])), url)
     other = slot['b'] if slot['a'] == me else slot['a']
     names = slam_store.people([other] if other is not None else [])
     if other is not None:
-      return (_(u'{name}: παίζεις με {opponent}', name=name, opponent=nick(names.get(other))),
-              _(u'{round}. Κανονίστε το ματς μόνοι σας και καταγράψτε το όπως πάντα.', round=round_text(slot)), url)
-    title = _(u'{name}: περνάς χωρίς αγώνα', name=name)
+      return (_('{name}: παίζεις με {opponent}', name=name, opponent=nick(names.get(other))),
+              _('{round}. Κανονίστε το ματς μόνοι σας και καταγράψτε το όπως πάντα.', round=round_text(slot)), url)
+    title = _('{name}: περνάς χωρίς αγώνα', name=name)
     feed = slams.feeder(rounds, slot, me)
     if feed and feed['a'] is not None and feed['b'] is not None:
       names = slam_store.people([feed['a'], feed['b']])
-      return title, _(u'{round}: περιμένεις όποιον περάσει από το {a} - {b}.', round=round_text(slot),
+      return title, _('{round}: περιμένεις όποιον περάσει από το {a} - {b}.', round=round_text(slot),
                       a=nick(names.get(feed['a'])), b=nick(names.get(feed['b']))), url
-    return title, _(u'{round}: περιμένεις αντίπαλο.', round=round_text(slot)), url
+    return title, _('{round}: περιμένεις αντίπαλο.', round=round_text(slot)), url
 
   if kind == 'pair':
     slot = next((s for s in slams.all_slots(rounds) if s['key'] == data.get('slot')), None)
     if not slot or slot['state'] not in slams.OPEN_STATES or me not in (slot['a'], slot['b']):
       return None  # played or changed since
     other = slot['b'] if slot['a'] == me else slot['a']
-    return (_(u'{name}: επόμενος αντίπαλος {opponent}', name=name, opponent=nick(slam_store.people([other]).get(other))),
-            _(u'{round}. Κανονίστε το ματς μόνοι σας.', round=round_text(slot)), url)
+    return (_('{name}: επόμενος αντίπαλος {opponent}', name=name, opponent=nick(slam_store.people([other]).get(other))),
+            _('{round}. Κανονίστε το ματς μόνοι σας.', round=round_text(slot)), url)
 
   if kind == 'walkover':
     out = data.get('out')
@@ -249,11 +248,11 @@ def build(slam_db, kind, user_db, data):
     if not entry:
       return None
     emoji, reason = slam_store.reason(entry.get('reason'))
-    title = _(u'{name}: {opponent} αποσύρθηκε', name=name, opponent=nick(slam_store.people([out]).get(out)))
+    title = _('{name}: {opponent} αποσύρθηκε', name=name, opponent=nick(slam_store.people([out]).get(out)))
     slot = next((s for s in slams.all_slots(rounds) if s['key'] == data.get('slot')), None)
     if slot and slot['part'] == 'group':
-      return title, _(u'{emoji} {reason}. Το ματς σας στον όμιλο μετράει για νίκη σου.', emoji=emoji, reason=_(reason)), url
-    return title, _(u'{emoji} {reason}. Περνάς χωρίς αγώνα.', emoji=emoji, reason=_(reason)), url
+      return title, _('{emoji} {reason}. Το ματς σας στον όμιλο μετράει για νίκη σου.', emoji=emoji, reason=_(reason)), url
+    return title, _('{emoji} {reason}. Περνάς χωρίς αγώνα.', emoji=emoji, reason=_(reason)), url
 
   if kind == 'champion':
     champion_id = slam_db.champion_key.id() if slam_db.champion_key else None
@@ -263,15 +262,15 @@ def build(slam_db, kind, user_db, data):
     names = slam_store.people([champion_id, runner_up_id])
     last = slams.final(rounds)
     if me == champion_id:
-      title = _(u'Πήρες το {name}!', name=name)
+      title = _('Πήρες το {name}!', name=name)
     else:
-      title = _(u'{champion} πήρε το {name}!', champion=nick(names.get(champion_id)), name=name)
+      title = _('{champion} πήρε το {name}!', champion=nick(names.get(champion_id)), name=name)
     if last['state'] == slams.DONE:
       sets = sorted([last['sets_a'], last['sets_b']], reverse=True)
-      body = _(u'Τελικός: {champion} {a}-{b} {runner_up}.', champion=nick(names.get(champion_id)),
+      body = _('Τελικός: {champion} {a}-{b} {runner_up}.', champion=nick(names.get(champion_id)),
                a=sets[0], b=sets[1], runner_up=nick(names.get(runner_up_id)))
     else:
-      body = _(u'Συγχαρητήρια!')
+      body = _('Συγχαρητήρια!')
     return title, body, url
 
   if kind == 'settle':
@@ -283,18 +282,18 @@ def build(slam_db, kind, user_db, data):
     names = slam_store.people([row['receiver'] for row in owe] + [row['payer'] for row in get])
     url += '#settle'
     if len(owe) == 1:
-      return (_(u'{name}: {receiver} περιμένει {amount} € από σένα', name=name,
+      return (_('{name}: {receiver} περιμένει {amount} € από σένα', name=name,
                 receiver=nick(names.get(owe[0]['receiver'])), amount=owe[0]['amount']),
-              _(u'Πάτα «Πλήρωσα» στη σελίδα του Slam όταν τα δώσεις.'), url)
+              _('Πάτα «Πλήρωσα» στη σελίδα του Slam όταν τα δώσεις.'), url)
     if owe:
-      return (_(u'{name}: χρωστάς {a} € ({first}) και {b} € ({second})', name=name,
+      return (_('{name}: χρωστάς {a} € ({first}) και {b} € ({second})', name=name,
                 a=owe[0]['amount'], first=nick(names.get(owe[0]['receiver'])),
                 b=owe[1]['amount'], second=nick(names.get(owe[1]['receiver']))),
-              _(u'Πάτα «Πλήρωσα» στη σελίδα του Slam όταν τα δώσεις.'), url)
+              _('Πάτα «Πλήρωσα» στη σελίδα του Slam όταν τα δώσεις.'), url)
     if get:
-      return (_(u'{name}: παίρνεις {amount} €', name=name, amount=sum(row['amount'] for row in get)),
-              _(u'Από: {names}. Πάτα «Τα πήρα» όταν πληρωθείς.',
-                names=u', '.join(nick(names.get(row['payer'])) for row in get)), url)
+      return (_('{name}: παίρνεις {amount} €', name=name, amount=sum(row['amount'] for row in get)),
+              _('Από: {names}. Πάτα «Τα πήρα» όταν πληρωθείς.',
+                names=', '.join(nick(names.get(row['payer'])) for row in get)), url)
     return None
 
   if kind == 'paid':
@@ -303,7 +302,7 @@ def build(slam_db, kind, user_db, data):
     if not row or row['state'] != 'paid':
       return None
     payer_db = slam_store.people([row['payer']]).get(row['payer'])
-    return (_(u'{payer} λέει ότι σου έδωσε {amount} €', payer=nick(payer_db), amount=row['amount']),
-            _(u'Πάτα «Τα πήρα» στη σελίδα του Slam για να κλείσει.'), url + '#settle')
+    return (_('{payer} λέει ότι σου έδωσε {amount} €', payer=nick(payer_db), amount=row['amount']),
+            _('Πάτα «Τα πήρα» στη σελίδα του Slam για να κλείσει.'), url + '#settle')
 
   return None

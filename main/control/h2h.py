@@ -1,20 +1,14 @@
-# coding: utf-8
 
-import copy
 import importlib
 
 from google.appengine.ext import ndb
 import flask
-import flask_login
-import flask_wtf
-import wtforms
 
 import auth
 import config
 import h2h_stats
 import i18n
 import model
-import task
 import util
 
 from main import app
@@ -44,22 +38,22 @@ def h2h_record(player1_db, player2_db):
 def h2h_share_title(player1_db, player2_db, wins1, wins2):
   brand = config.CONFIG_DB.brand_name
   if wins1 + wins2 == 0:
-    return u'%s vs %s | %s' % (player1_db.nickname, player2_db.nickname, brand)
-  return u'%s %d-%d %s | %s' % (player1_db.nickname, wins1, wins2, player2_db.nickname, brand)
+    return '%s vs %s | %s' % (player1_db.nickname, player2_db.nickname, brand)
+  return '%s %d-%d %s | %s' % (player1_db.nickname, wins1, wins2, player2_db.nickname, brand)
 
 
 def h2h_description(player1_db, player2_db, match_dbs, wins1, wins2, player1_probability):
   _ = i18n.gettext
   name1, name2 = player1_db.nickname, player2_db.nickname
   if match_dbs:
-    text = _(u'{a} εναντίον {b} στο {brand}: {w1}-{w2} σε σετ, σε {matches}. Τελευταίος αγώνας: {date}.',
+    text = _('{a} εναντίον {b} στο {brand}: {w1}-{w2} σε σετ, σε {matches}. Τελευταίος αγώνας: {date}.',
              a=player1_db.name, b=player2_db.name, brand=config.CONFIG_DB.brand_name, w1=wins1, w2=wins2,
-             matches=_(u'1 αγώνα') if len(match_dbs) == 1 else _(u'{n} αγώνες', n=len(match_dbs)),
+             matches=_('1 αγώνα') if len(match_dbs) == 1 else _('{n} αγώνες', n=len(match_dbs)),
              date=i18n.format_date(max(m.date for m in match_dbs)))
   else:
-    text = _(u'{a} εναντίον {b} στο {brand}: δεν έχουν παίξει ακόμα μεταξύ τους.',
+    text = _('{a} εναντίον {b} στο {brand}: δεν έχουν παίξει ακόμα μεταξύ τους.',
              a=player1_db.name, b=player2_db.name, brand=config.CONFIG_DB.brand_name)
-  text += u' ' + _(u'Επόμενο σετ: {a} {p1}%, {b} {p2}%.', a=name1, b=name2,
+  text += ' ' + _('Επόμενο σετ: {a} {p1}%, {b} {p2}%.', a=name1, b=name2,
                    p1=int(round(player1_probability)), p2=100 - int(round(player1_probability)))
   return text
 
@@ -103,7 +97,7 @@ def h2h(username1, username2):
     description=h2h_description(player1_db, player2_db, match_dbs, player1_wins, player2_wins, player1_probability=100 - player2_probability),
     og_image=flask.url_for('og_h2h', username1=username1, username2=username2,
                            v='%d-%s' % (len(match_dbs), importlib.import_module('control.player').share_version(player1_db, player2_db))),
-    og_image_alt=i18n.gettext(u'{a} και {b} πρόσωπο με πρόσωπο: σετ και πιθανότητες για το επόμενο σετ.', a=player1_db.nickname, b=player2_db.nickname),
+    og_image_alt=i18n.gettext('{a} και {b} πρόσωπο με πρόσωπο: σετ και πιθανότητες για το επόμενο σετ.', a=player1_db.nickname, b=player2_db.nickname),
     player1_db=player1_db,
     player2_db=player2_db,
     never_met=(player1_wins + player2_wins == 0),

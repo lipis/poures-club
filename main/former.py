@@ -1,4 +1,3 @@
-# coding: utf-8
 """A member who was deleted but still has matches.
 
 Deleting a member (Admin > Members) removes the User only: their matches,
@@ -14,7 +13,7 @@ import i18n
 AVATAR = '/p/img/member-gone.svg'
 
 
-class FormerMember(object):
+class FormerMember:
   former = True
   username = None
   founder = False

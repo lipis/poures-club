@@ -1,7 +1,5 @@
-# coding: utf-8
 
 import datetime
-import math
 from urllib.parse import urlencode
 from urllib.parse import urlparse
 from uuid import uuid4

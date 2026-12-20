@@ -1,4 +1,3 @@
-# coding: utf-8
 """All matches, read from the datastore once and then kept in memory.
 
 The homepage, player pages, Progress and History all look at every match

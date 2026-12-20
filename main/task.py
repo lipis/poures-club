@@ -1,8 +1,6 @@
-# coding: utf-8
 
 import email.utils
 import logging
-import sys
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -88,7 +86,7 @@ def verify_email_notification(user_db):
   import club_mail
   import i18n
   flask.flash(
-    i18n.gettext(u'Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.', email=user_db.email),
+    i18n.gettext('Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.', email=user_db.email),
     category='success',
   )
   club_mail.send_verify(user_db)
@@ -284,7 +282,6 @@ def calculate_sets(player_db):
 
   results = [result for result in results if result != 'draw']
   if results:
-    current = results[0]
     last_result = results[0]
     for result in results:
       if last_result and last_result != result:

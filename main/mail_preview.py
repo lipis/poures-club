@@ -1,4 +1,3 @@
-# coding: utf-8
 """Admin > Emails: every email the site sends, rendered with real club data
 in the chosen language, without sending anything or saving anything."""
 
@@ -12,7 +11,6 @@ import club_mail
 import config
 import match_cache
 import model
-import task
 
 
 def _players():
@@ -124,7 +122,7 @@ def _previews(viewer_db):
   # Emails to the admins (Config.feedback_email), in English.
   import admin_mail
   out.append(_admin('feedback', 'Feedback', 'When someone sends the feedback form', admin_mail.feedback(
-    u'Τα γήπεδα στο Σέιχ Σου είναι κλειστά αυτή την εβδομάδα. Παίζουμε Πέμπτη στο Πανόραμα;',
+    'Τα γήπεδα στο Σέιχ Σου είναι κλειστά αυτή την εβδομάδα. Παίζουμε Πέμπτη στο Πανόραμα;',
     other.email or 'someone@example.com', other)))
   out.append(_admin('signup', 'New member', 'When someone signs up (if enabled in Config)',
                     admin_mail.signup(viewer_db)))

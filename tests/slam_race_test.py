@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests for the Race to the Poures Finals (the points of a year):
 
   python tests/slam_race_test.py

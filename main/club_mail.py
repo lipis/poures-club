@@ -1,4 +1,3 @@
-# coding: utf-8
 """The club's own emails: a match was logged with you in it, the ranking
 every two weeks, challenges and Slams (slam_notify.py). All are HTML in the
 site's look with a plain-text copy, in each member's language (User.lang),
@@ -162,7 +161,7 @@ def match_logged_email(match_db, logger_db, user_db, opponent_db):
 
   def subject():
     return i18n.gettext(
-      u'{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
+      '{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
       logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
       me=user_db.nickname, opponent=opponent_db.nickname, a=my_sets, b=their_sets,
     )
@@ -263,9 +262,9 @@ def weekly_email(user_db, start, end):
 
   def subject():
     return i18n.gettext(
-      u'Δύο εβδομάδες στο {brand}: {count} αγώνες', brand=config.CONFIG_DB.brand_name, count=len(match_dbs),
+      'Δύο εβδομάδες στο {brand}: {count} αγώνες', brand=config.CONFIG_DB.brand_name, count=len(match_dbs),
     ) if len(match_dbs) != 1 else i18n.gettext(
-      u'Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
+      'Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.CONFIG_DB.brand_name,
     )
 
   return render(
@@ -296,7 +295,7 @@ def queue_challenge(challenge_db):
 
 def challenge(challenge_key):
   ensure_config()
-  import challenges
+  import challenges  # noqa: F401 (registers the Challenge model for key.get())
   challenge_db = challenge_key.get()
   if not challenge_db:
     return  # already played or gone
@@ -325,10 +324,10 @@ def challenge_email(challenge_db, user_db, other_db):
 
   def subject():
     if challenge_db.status == 'open':
-      return i18n.gettext(u'{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
+      return i18n.gettext('{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
     if challenge_db.status == 'accepted':
-      return i18n.gettext(u'{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
-    return i18n.gettext(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji,
+      return i18n.gettext('{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
+    return i18n.gettext('{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji,
                         reason=i18n.gettext(reason_text))
 
   return render(
@@ -390,7 +389,7 @@ def send_birthdays(found):
 def verify_email(user_db):
   return render(
     user_db, None, 'verify',
-    subject=lambda: i18n.gettext(u'Επιβεβαίωσε το email σου'),
+    subject=lambda: i18n.gettext('Επιβεβαίωσε το email σου'),
   )
 
 
@@ -457,8 +456,8 @@ def welcome_email(user_db):
   def subject():
     brand = config.CONFIG_DB.brand_name
     if namer:
-      return i18n.gettext(u'Το {brand} πήρε το όνομά του από σένα', brand=brand)
-    return i18n.gettext(u'Καλώς ήρθες στο {brand}', brand=brand)
+      return i18n.gettext('Το {brand} πήρε το όνομά του από σένα', brand=brand)
+    return i18n.gettext('Καλώς ήρθες στο {brand}', brand=brand)
 
   return render(
     user_db, None, 'welcome_founder',

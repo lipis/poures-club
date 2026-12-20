@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from google.appengine.ext import ndb
 from datetime import datetime
@@ -55,13 +54,13 @@ def can_change_match(match_db, user_db=None):
   or logged, if it was played in the last CONFIG_DB.edit_days days."""
   user_db = user_db or auth.current_user_db()
   if not user_db or not user_db.key:
-    return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
+    return False, _('Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if user_db.admin:
     return True, None
   if not user_db.is_player or not is_mine(match_db, user_db.key):
-    return False, _(u'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
+    return False, _('Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')
   if edit_days() <= 0 or not is_recent(match_db):
-    return False, _(u'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
+    return False, _('Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.')
   return True, None
 
 
@@ -207,7 +206,7 @@ def match_submit(match_id=0):
       else:
         push.queue_match_changed(match_db, auth.current_user_key())
       task.task_calculate_day(match_db.date, old_date)
-      flask.flash(_(u'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
+      flask.flash(_('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
       # Two players who are due to meet in the Slam: it counts for it, unless
       # they took the tick off (a friendly). Without the box on the form an
       # edit leaves it as it was.
@@ -220,7 +219,7 @@ def match_submit(match_id=0):
         flask.flash(slam_notify.saved_text(in_slam), category='info')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
-  title = u'Νέος αγώνας'
+  title = 'Νέος αγώνας'
   if match_id:
     title = '%s vs %s' % (former.member(match_db.player1_key).nickname, former.member(match_db.player2_key).nickname,)
   return flask.render_template(
@@ -285,5 +284,5 @@ def match_delete(match_id):
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
   slam_store.safely(slam_store.match_deleted, match_id, delay=club_mail.MATCH_DELAY)
-  flask.flash(_(u'Το ματς διαγράφτηκε.'), category='success')
+  flask.flash(_('Το ματς διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('welcome'))

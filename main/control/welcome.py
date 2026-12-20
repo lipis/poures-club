@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import date
 from datetime import timedelta
@@ -114,9 +113,9 @@ def welcome():
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
-    share_title=i18n.gettext(u'{brand}: τένις με Elo, κολλητοί από το {year}', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
-    description=i18n.gettext(u'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.', year=config.CONFIG_DB.founded_year),
-    og_image_alt=i18n.gettext(u'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext('{brand}: τένις με Elo, κολλητοί από το {year}', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
+    description=i18n.gettext('Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.', year=config.CONFIG_DB.founded_year),
+    og_image_alt=i18n.gettext('Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.', brand=config.CONFIG_DB.brand_name),
     og_image=flask.url_for('og_home', v=len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
@@ -150,9 +149,9 @@ def rules():
     elo_examples.append({'gap': gap, 'win': win, 'loss': loss})
   return flask.render_template(
     'rules.html',
-    title=u'Κανόνες',
+    title='Κανόνες',
     html_class='rules',
-    description=i18n.gettext(u'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext('Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name),
     player_dbs=player_dbs,
     elo_examples=elo_examples,
     chess_start=chess_club.ELO_START,

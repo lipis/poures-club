@@ -1,4 +1,3 @@
-# coding: utf-8
 
 import datetime
 
@@ -28,12 +27,12 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     model.User.name._verbose_name,
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Στη σελίδα σου.',
+    description='Στη σελίδα σου.',
   )
   nickname = wtforms.StringField(
-    u'Παρατσούκλι',
+    'Παρατσούκλι',
     [wtforms.validators.DataRequired()], filters=[util.strip_filter],
-    description=u'Στην κατάταξη και στους αγώνες.',
+    description='Στην κατάταξη και στους αγώνες.',
   )
   email = wtforms.StringField(
     model.User.email._verbose_name,
@@ -41,30 +40,30 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     filters=[util.email_filter],
   )
   phone = wtforms.StringField(
-    u'Κινητό (WhatsApp)',
-    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message=u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…')],
+    'Κινητό (WhatsApp)',
+    [wtforms.validators.Optional(), wtforms.validators.Regexp(util._phone_re, message='Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…')],
     filters=[util.phone_filter],
-    description=u'Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
+    description='Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
   )
   username = wtforms.StringField(
-    u'Διεύθυνση σελίδας',
+    'Διεύθυνση σελίδας',
     [wtforms.validators.DataRequired(), wtforms.validators.Length(min=2)],
     filters=[util.email_filter],
-    description=u'Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
+    description='Μικρά λατινικά γράμματα, αριθμοί και τελείες.',
   )
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
     [wtforms.validators.Optional()],
-    description=u'Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+    description='Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
   )
   country = wtforms.RadioField(
     model.User.country._verbose_name, choices=countries.choices(), default=countries.DEFAULT, validate_choice=False,
   )
-  clubs = wtforms.SelectMultipleField(u'Τα club σου', choices=clubs.choices(), validate_choice=False)
+  clubs = wtforms.SelectMultipleField('Τα club σου', choices=clubs.choices(), validate_choice=False)
   chess = wtforms.StringField(
     model.User.chess._verbose_name,
     [wtforms.validators.Optional()], filters=[util.chess_filter],
-    description=u'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
+    description='Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
   )
   garmin = wtforms.StringField(
     model.User.garmin._verbose_name,
@@ -73,7 +72,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   weapon = wtforms.StringField(
     model.User.weapon._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Length(max=40)], filters=[util.strip_filter],
-    description=u'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
+    description='Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
   )
   race = wtforms.RadioField(
     model.User.race._verbose_name, choices=races.choices(), validate_choice=False,
@@ -193,5 +192,5 @@ def email_off(user_id, kind, signature):
     flask.abort(404)
   setattr(user_db, 'email_%s' % kind, False)
   user_db.put()
-  flask.flash(i18n.gettext(u'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'), category='success')
+  flask.flash(i18n.gettext('Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'), category='success')
   return flask.redirect(flask.url_for('welcome'))

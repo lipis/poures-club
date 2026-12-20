@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests for the pure Elo maths. Runs on Python 2.7 and 3 without App Engine:
 
   python tests/rating_test.py

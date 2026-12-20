@@ -1,4 +1,3 @@
-# coding: utf-8
 """Split a match that is longer than best of five into matches that fit.
 
 Pure helpers, free of App Engine imports so they can be unit tested.

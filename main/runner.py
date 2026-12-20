@@ -28,7 +28,7 @@ def fixup_paths(path):
   # exists by importing it, and if so appending to its module search path.
   try:
     import google
-    google.__path__.append('{0}/google'.format(path))
+    google.__path__.append(f'{path}/google')
   except ImportError:
     pass
 
@@ -52,8 +52,7 @@ def main(sdk_path, test_path, test_pattern):
   # changes to configuration there are available to all tests (e.g.
   # sys.path modifications, namespaces, etc.)
   try:
-    import appengine_config
-    (appengine_config)
+    import appengine_config  # noqa: F401
   except ImportError:
     print('Note: unable to import appengine_config.')
 

@@ -1,12 +1,9 @@
-# coding: utf-8
 
-from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
 
 import auth
-import config
 import model
 import util
 
@@ -76,7 +73,7 @@ class CourtUpdateAdminForm(flask_wtf.FlaskForm):
   )
   fee = wtforms.RadioField(
     model.Court.fee._verbose_name,
-    choices=[('', u'Δεν ξέρω'), ('free', u'Δωρεάν'), ('paid', u'Επί πληρωμή')],
+    choices=[('', 'Δεν ξέρω'), ('free', 'Δωρεάν'), ('paid', 'Επί πληρωμή')],
     default='',
   )
   comments = wtforms.TextAreaField(

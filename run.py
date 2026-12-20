@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-# coding: utf-8
 """gae-init's run.py, brought to Python 3.
 
-  python3 run.py -d      create temp/venv and install the Python packages
+  python3 run.py -d      create temp/venv with uv (pyproject.toml + uv.lock)
   python3 run.py -s      start the local server (devserver.py) on :8080
   python3 run.py -t      run the tests
   python3 run.py -c      check that the tools are installed
@@ -16,21 +15,19 @@ import platform
 import shutil
 import subprocess
 import sys
-import venv
 from datetime import datetime
 
 __version__ = '7.0.0'  # gae-init 6.2.1 + Python 3 (poures.club)
 
-PYTHON_VERSION = (3, 12)
 
 DIR_ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR_MAIN = os.path.join(DIR_ROOT, 'main')
 DIR_TEMP = os.path.join(DIR_ROOT, 'temp')
 DIR_VENV = os.path.join(DIR_TEMP, 'venv')
 DIR_STORAGE = os.path.join(DIR_TEMP, 'storage')
-FILE_REQUIREMENTS = os.path.join(DIR_MAIN, 'requirements.txt')
-FILE_TEST_REQUIREMENTS = os.path.join(DIR_ROOT, 'test-requirements.txt')
-FILE_PIP_GUARD = os.path.join(DIR_TEMP, 'pip.guard')
+FILE_PYPROJECT = os.path.join(DIR_ROOT, 'pyproject.toml')
+FILE_LOCK = os.path.join(DIR_ROOT, 'uv.lock')
+FILE_UV_GUARD = os.path.join(DIR_TEMP, 'uv.guard')
 IS_WINDOWS = platform.system() == 'Windows'
 VENV_PYTHON = os.path.join(DIR_VENV, 'Scripts' if IS_WINDOWS else 'bin', 'python')
 
@@ -43,7 +40,7 @@ def print_out(script, filename=''):
   print('[%s] %12s %s' % (timestamp, script, filename))
 
 
-# A guard file's mtime says when pip last ran, so -d is instant when nothing changed.
+# A guard file's mtime says when uv last synced, so -d is instant when nothing changed.
 def guard_is_newer(guard, *watched):
   if not os.path.exists(guard):
     return False
@@ -51,25 +48,22 @@ def guard_is_newer(guard, *watched):
 
 
 def install_dependencies():
-  if guard_is_newer(FILE_PIP_GUARD, FILE_REQUIREMENTS, FILE_TEST_REQUIREMENTS) \
+  if guard_is_newer(FILE_UV_GUARD, FILE_PYPROJECT, FILE_LOCK) \
       and os.path.exists(VENV_PYTHON):
     return 0
-  if sys.version_info[:2] < PYTHON_VERSION:
-    print_out('WARNING', 'App Engine runs Python %d.%d; you have %d.%d' % (
-      PYTHON_VERSION + sys.version_info[:2]))
-  if not os.path.exists(VENV_PYTHON):
-    print_out('VENV', DIR_VENV)
-    venv.create(DIR_VENV, with_pip=True)
-  print_out('PIP', FILE_TEST_REQUIREMENTS)
-  code = subprocess.call([
-    VENV_PYTHON, '-m', 'pip', 'install', '-q', '-r', FILE_TEST_REQUIREMENTS,
-  ])
+  if not shutil.which('uv'):
+    print_out('ERROR', 'uv not found: https://docs.astral.sh/uv/')
+    return 1
+  # uv fetches the right Python (see .python-version) if it isn't installed.
+  print_out('UV', DIR_VENV)
+  env = dict(os.environ, UV_PROJECT_ENVIRONMENT=DIR_VENV)
+  code = subprocess.call(['uv', 'sync', '--frozen', '-q'], cwd=DIR_ROOT, env=env)
   if code:
-    print_out('ERROR', 'pip install failed')
+    print_out('ERROR', 'uv sync failed')
     return code
   os.makedirs(DIR_TEMP, exist_ok=True)
-  with open(FILE_PIP_GUARD, 'w') as guard:
-    guard.write('Prevents pip from running again until requirements change')
+  with open(FILE_UV_GUARD, 'w') as guard:
+    guard.write('Prevents uv from running again until pyproject.toml or uv.lock change')
   return 0
 
 
@@ -91,7 +85,7 @@ def run_tests():
 
 def doctor():
   checks = [
-    ('Python %d.%d+' % PYTHON_VERSION, sys.version_info[:2] >= PYTHON_VERSION),
+    ('uv', bool(shutil.which('uv'))),
     ('Git', bool(shutil.which('git'))),
     ('Node.js', bool(shutil.which('node'))),
     ('gcloud (for deploys)', bool(shutil.which('gcloud'))),

@@ -1,4 +1,3 @@
-# coding: utf-8
 """Poures clubs a member can belong to, and the Founder tag.
 
 Keys are stored on User.clubs, so never rename one. Names are Greek source
@@ -21,16 +20,16 @@ GARMIN = (MARATHON, CYCLING)
 # Tennis first, chess second (Lipis, 2026-12-19); the club's main activity
 # (Config.main_club) always moves to the front, see ordered().
 CLUBS = [
-  (TENNIS, u'tennis', u'Τένις'),
-  (CHESS, u'chess', u'Σκάκι'),
-  ('padel', u'padel', u'Padel'),
-  ('beach-volley', u'beach-volley', u'Beach volley'),
-  ('3on3', u'3on3', u'3 on 3'),
-  (MARATHON, u'marathon', u'Μαραθώνιος'),
-  (CYCLING, u'cycling', u'Ποδήλατο'),
-  (WARCRAFT, u'warcraft', u'Warcraft III'),
-  (POKER, u'poker', u'Πόκερ'),
-  (AGENTS, u'agents', u'Agents'),
+  (TENNIS, 'tennis', 'Τένις'),
+  (CHESS, 'chess', 'Σκάκι'),
+  ('padel', 'padel', 'Padel'),
+  ('beach-volley', 'beach-volley', 'Beach volley'),
+  ('3on3', '3on3', '3 on 3'),
+  (MARATHON, 'marathon', 'Μαραθώνιος'),
+  (CYCLING, 'cycling', 'Ποδήλατο'),
+  (WARCRAFT, 'warcraft', 'Warcraft III'),
+  (POKER, 'poker', 'Πόκερ'),
+  (AGENTS, 'agents', 'Agents'),
 ]
 
 KEYS = [key for key, _, _ in CLUBS]

@@ -1,4 +1,3 @@
-# coding: utf-8
 """Site announcements: who sees them, when, and how their text turns into HTML.
 
 Plain Python (no App Engine), so the rules are easy to test. The model lives

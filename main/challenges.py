@@ -1,4 +1,3 @@
-# coding: utf-8
 """Challenges: a ranked player challenges another ranked player to a normal
 Elo match, to bring together people who rarely call each other. The other
 player accepts, or declines with one of the club's reasons. Players arrange
@@ -24,11 +23,11 @@ IDLE_DAYS = 21  # the homepage nudges you to challenge after this long
 
 # Decline reasons: (key, emoji, Greek text). No free text (Lipis).
 REASONS = [
-  ('chicken', u'🐔', u'Κότα'),
-  ('coupons', u'🎟️', u'Δεν έχω κουπόνια'),
-  ('injured', u'🤕', u'Τραυματίας'),
-  ('work', u'💼', u'Δουλειά'),
-  ('away', u'✈️', u'Εκτός πόλης'),
+  ('chicken', '🐔', 'Κότα'),
+  ('coupons', '🎟️', 'Δεν έχω κουπόνια'),
+  ('injured', '🤕', 'Τραυματίας'),
+  ('work', '💼', 'Δουλειά'),
+  ('away', '✈️', 'Εκτός πόλης'),
 ]
 REASON_KEYS = [r[0] for r in REASONS]
 
@@ -38,7 +37,7 @@ def reason(key):
   for k, emoji, text in REASONS:
     if k == key:
       return emoji, text
-  return u'', u''
+  return '', ''
 
 
 def can_take_part(user_db):

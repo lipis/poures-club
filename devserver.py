@@ -1,4 +1,3 @@
-# coding: utf-8
 """Local development server for the Python 3 version of Poures Club.
 
 dev_appserver.py doesn't run the Python 3 runtime with the bundled services,
@@ -24,7 +23,6 @@ import uuid
 import warnings
 from urllib.parse import parse_qs
 from urllib.parse import quote
-from urllib.parse import urlencode
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAIN = os.path.join(ROOT, 'main')
@@ -121,7 +119,7 @@ input,button{font:inherit;padding:6px;margin:6px 0}input[type=email]{width:100%%
   return [body.encode('utf-8')]
 
 
-class LocalAppEngine(object):
+class LocalAppEngine:
   """Sets the per-request App Engine environment the users API reads."""
 
   def __init__(self, app):

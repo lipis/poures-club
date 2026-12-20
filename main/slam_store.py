@@ -1,4 +1,3 @@
-# coding: utf-8
 """Slams in the datastore: who may do what, the sign-ups, the clock of the
 draw night, and keeping each bracket in step with the matches behind it.
 
@@ -8,7 +7,7 @@ time (to_local / to_utc)."""
 
 from datetime import datetime
 from datetime import timedelta
-from datetime import timezone
+from datetime import UTC
 import logging
 import time
 from zoneinfo import ZoneInfo
@@ -34,7 +33,7 @@ FAR_AHEAD = timedelta(days=25)  # tasks can't be queued further ahead than 30
 # The drop-out "reason" of a member who was deleted: (key, emoji, Greek text).
 # Nobody picks it; member_gone() sets it.
 GONE = 'gone'
-GONE_REASON = (GONE, u'👋', u'Δεν είναι πια μέλος')
+GONE_REASON = (GONE, '👋', 'Δεν είναι πια μέλος')
 
 
 ###############################################################################
@@ -42,12 +41,12 @@ GONE_REASON = (GONE, u'👋', u'Δεν είναι πια μέλος')
 ###############################################################################
 def to_local(value):
   """Naive UTC (as the datastore keeps it) -> Athens time."""
-  return value.replace(tzinfo=timezone.utc).astimezone(ATHENS) if value else None
+  return value.replace(tzinfo=UTC).astimezone(ATHENS) if value else None
 
 
 def to_utc(value):
   """Naive Athens time (as typed in a form) -> naive UTC."""
-  return value.replace(tzinfo=ATHENS).astimezone(timezone.utc).replace(tzinfo=None) if value else None
+  return value.replace(tzinfo=ATHENS).astimezone(UTC).replace(tzinfo=None) if value else None
 
 
 def local_date(value):
@@ -660,7 +659,8 @@ def update(slam_key, change=None, match_ids=(), now=None, delay=0):
     known = linked_ids(slam_db) | set(match_ids)
     found = ndb.get_multi([ndb.Key(model.Match, match_id) for match_id in known])
     by_id = dict((m.key.id(), m) for m in found if m)
-    result = ndb.transaction(lambda: _update(slam_key, change, by_id, known, now))
+    result = ndb.transaction(
+      lambda by_id=by_id, known=known: _update(slam_key, change, by_id, known, now))
     if result is not None:
       slam_db, events = result
       forget()

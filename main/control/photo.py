@@ -1,4 +1,3 @@
-# coding: utf-8
 """Player photos: upload (one per player, a new one replaces the old), remove,
 and serve. The image itself lives in model.UserPhoto, resized by photo.py."""
 
@@ -120,12 +119,12 @@ def phone_save():
     flask.abort(400)
   phone = form.phone.data or ''
   if not util.is_valid_phone(phone):
-    flask.flash(_(u'Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'), category='danger')
+    flask.flash(_('Γράψε το κινητό σου, π.χ. 69xxxxxxxx ή +44…'), category='danger')
     return flask.redirect(_phone_back())
   user_db = auth.current_user_db()
   user_db.phone = phone
   user_db.put()
-  flask.flash(_(u'Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success')
+  flask.flash(_('Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success')
   return flask.redirect(_phone_back())
 
 
@@ -164,13 +163,13 @@ def photo_upload(user_id=0):
   try:
     data = photo.square_jpeg(upload.read() if upload else b'')
   except photo.PhotoError:
-    flask.flash(_(u'Αυτό δεν άνοιξε σαν φωτογραφία. Δοκίμασε ένα JPG ή PNG.'), category='danger')
+    flask.flash(_('Αυτό δεν άνοιξε σαν φωτογραφία. Δοκίμασε ένα JPG ή PNG.'), category='danger')
     return _back()
 
   model.UserPhoto(id=user_db.key.id(), data=data).put()
   user_db.photo = int(time.time() * 1000)
   user_db.put()
-  flask.flash(_(u'Η φωτογραφία άλλαξε.'), category='success')
+  flask.flash(_('Η φωτογραφία άλλαξε.'), category='success')
   return _back()
 
 
@@ -185,7 +184,7 @@ def photo_remove(user_id=0):
   model.UserPhoto(id=user_db.key.id()).key.delete()
   user_db.photo = 0
   user_db.put()
-  flask.flash(_(u'Η φωτογραφία αφαιρέθηκε.'), category='success')
+  flask.flash(_('Η φωτογραφία αφαιρέθηκε.'), category='success')
   return _back()
 
 

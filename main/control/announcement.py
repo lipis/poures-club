@@ -1,4 +1,3 @@
-# coding: utf-8
 """Announcements: the banners on top of the site and Admin > Announcements."""
 
 from datetime import date

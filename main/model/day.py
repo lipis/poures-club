@@ -1,6 +1,4 @@
-# coding: utf-8
 
-from __future__ import absolute_import
 
 from google.appengine.ext import ndb
 
@@ -15,7 +13,7 @@ class Day(model.Base):
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
-    return super(Day, cls).get_dbs(
+    return super().get_dbs(
       order=order or util.param('order') or '-date',
       **kwargs
     )

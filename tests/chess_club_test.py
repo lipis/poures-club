@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import date
 import os
@@ -45,7 +44,7 @@ PGN = '''[Event "Let's Play!"]
 NAMES = ['lipis', 'samanat', 'trooper8', 'chris-top', 'itsouk', 'dr_s_prime']
 
 
-class Member(object):
+class Member:
   def __init__(self, nickname, chess):
     self.nickname, self.chess = nickname, chess
 

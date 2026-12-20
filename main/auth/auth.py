@@ -1,6 +1,4 @@
-# coding: utf-8
 
-from __future__ import absolute_import
 
 import flask
 import flask_login
@@ -243,7 +241,7 @@ def urls_for_oauth(next_url):
   }
 
 
-class LazyOAuthApp(object):
+class LazyOAuthApp:
   """Registers the OAuth client on first use.
 
   The client id and secret live in the datastore Config, which can only be

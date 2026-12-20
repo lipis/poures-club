@@ -1,4 +1,3 @@
-# coding: utf-8
 """Welcoming the founders (Lipis, 2026-12-19).
 
 For the very first admin of a brand-new club: the site is set up (name,
@@ -21,7 +20,6 @@ import flask_wtf
 
 import auth
 import club_mail
-import config
 import model
 
 from main import app

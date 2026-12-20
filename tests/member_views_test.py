@@ -1,4 +1,3 @@
-# coding: utf-8
 import datetime
 import os
 import sys
@@ -9,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import member_views  # noqa: E402
 
 
-class U(object):
+class U:
   def __init__(self, nickname, **kw):
     self.nickname = nickname
     self.name = nickname

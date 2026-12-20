@@ -1,4 +1,3 @@
-# coding: utf-8
 """Poker club: the coming soon page, until the poker nights are built.
 
 The nights (cash games, freezeouts and rebuy tournaments, live from every
@@ -16,11 +15,11 @@ import clubs
 # flush): (rank, title, text). Greek source text with English in i18n.EN.
 SUIT = 'heart'
 PEEK = [
-  (u'A', u'Τρία είδη βραδιάς', u'Cash game, freezeout και rebuy. Πάντα Texas Hold’em.'),
-  (u'K', u'Όλα από το κινητό σου', u'Buy-in, rebuy, add-on και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του.'),
-  (u'Q', u'Ένα ρολόι για όλο το τραπέζι', u'Blinds και χρόνος σε κάθε κινητό. Όποιος παίζει μπορεί να το σταματήσει.'),
-  (u'J', u'Θέσεις και πληρωμές', u'Ποιος βγήκε πότε και τι παίρνει κάθε θέση, χωρίς χαρτί και μολύβι.'),
-  (u'10', u'Poker Elo', u'Τα τουρνουά μετράνε για Elo. Τα cash games όχι.'),
+  ('A', 'Τρία είδη βραδιάς', 'Cash game, freezeout και rebuy. Πάντα Texas Hold’em.'),
+  ('K', 'Όλα από το κινητό σου', 'Buy-in, rebuy, add-on και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του.'),
+  ('Q', 'Ένα ρολόι για όλο το τραπέζι', 'Blinds και χρόνος σε κάθε κινητό. Όποιος παίζει μπορεί να το σταματήσει.'),
+  ('J', 'Θέσεις και πληρωμές', 'Ποιος βγήκε πότε και τι παίρνει κάθε θέση, χωρίς χαρτί και μολύβι.'),
+  ('10', 'Poker Elo', 'Τα τουρνουά μετράνε για Elo. Τα cash games όχι.'),
 ]
 
 

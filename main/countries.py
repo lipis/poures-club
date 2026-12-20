@@ -1,4 +1,3 @@
-# coding: utf-8
 """Countries a member can live in (User.country), in this order.
 
 ISO codes stored on User.country and used for the flag-icons flag
@@ -8,11 +7,11 @@ adds the name in the country's own language, whatever the site language.
 """
 
 NATIVE = [
-  ('gr', u'Ελλάδα'),
-  ('cy', u'Κύπρος'),
-  ('dk', u'Danmark'),
-  ('de', u'Deutschland'),
-  ('ch', u'Schweiz'),
+  ('gr', 'Ελλάδα'),
+  ('cy', 'Κύπρος'),
+  ('dk', 'Danmark'),
+  ('de', 'Deutschland'),
+  ('ch', 'Schweiz'),
 ]
 
 COUNTRIES = [key for key, _ in NATIVE]

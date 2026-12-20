@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Poures chess club: games played between us on chess.com.
 
 Every game is in chess/games.pgn (refresh it with bin/chess_update.py). The
@@ -321,7 +320,7 @@ def evals():
     try:
       with open(EVALS_PATH, encoding='utf-8') as data:
         _evals = json.load(data)
-    except (IOError, ValueError):
+    except (OSError, ValueError):
       _evals = {}
   return _evals
 

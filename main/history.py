@@ -1,4 +1,3 @@
-# coding: utf-8
 """The club's story, year by year, worked out from the full match history.
 
 Pure Python on plain tuples, like achievements.py:

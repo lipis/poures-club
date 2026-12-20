@@ -1,4 +1,3 @@
-# coding: utf-8
 
 from datetime import date
 import os
@@ -10,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
 import announce
 
 
-class Member(object):
+class Member:
   def __init__(self, permissions=(), founder=False, clubs=()):
     self.permissions = list(permissions)
     self.founder = founder
