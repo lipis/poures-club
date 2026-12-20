@@ -243,6 +243,19 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   one game against the whole table (K 32, start 1500); guests play as 1500
   and keep nothing; demos never count.
 
+Step 3, the Poker page (`/history/poker/`):
+
+- `poker_stats.py` (no App Engine imports) works out the money tables (net
+  result, nights, tournament wins, paid places, best night; guests never
+  count), the Elo ranking with tournaments played and the last change, and
+  a summary of each past night.
+- Everyone sees the Elo ranking and the past nights with who played and who
+  won; the money tables (this year and all time) and the pots show only to
+  Poker members who are no longer Prospects, and admins
+  (`poker_store.sees_money_page`). The nights to come stay for members.
+- Until the first real night closes the page stays the coming soon page.
+  The poker Elo rules are on `/rules/#elo-poker`.
+
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the

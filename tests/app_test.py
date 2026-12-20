@@ -6733,6 +6733,107 @@ class AppTest(unittest.TestCase):
     changes = poker_store.elo_of(night_db.key.get(use_cache=False))
     self.assertEqual(changes[alice], changes[bob])  # a deal is a tie
 
+  def closed_night(self, kind, players, actions, starts_at, demo=False):
+    """A night played and closed, straight into the datastore."""
+    import poker_tour
+
+    night_db = self.model.PokerNight(
+      kind=kind,
+      user_key=self.alice.key,
+      starts_at=starts_at,
+      blinds='0.25/0.50',
+      max_buy_in=30,
+      status='closed',
+      demo=demo,
+      token='t%d' % len(actions),
+      setup=dict(poker_tour.default_setup(kind), kind=kind) if kind != 'cash' else None,
+      players=[
+        {
+          'id': pid,
+          'user': int(pid[1:]) if pid[0] == 'u' else None,
+          'name': name,
+          'seat': None,
+          'at': '',
+        }
+        for pid, name in players
+      ],
+      actions=[dict(action, n=n + 1, by=None, at='') for n, action in enumerate(actions)],
+    )
+    night_db.put()
+    return night_db
+
+  def test_poker_page(self):
+    from datetime import datetime
+
+    self.poker_players()
+    self.carol.clubs = ['tennis', 'poker']
+    self.carol.prospect = True
+    self.carol.put()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    year = datetime.utcnow().year
+    # A freezeout: Nikos out first, then bob; alice takes the 60 euros.
+    self.closed_night(
+      'freezeout',
+      [(alice, ''), (bob, ''), ('g1', 'Nikos')],
+      [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in (alice, bob, 'g1')]
+      + [{'kind': 'bust', 'player': 'g1'}, {'kind': 'bust', 'player': bob}],
+      datetime(year, 1, 10, 20),
+    )
+    # A cash night last year: bob up 45 euros, so 25 up in all.
+    self.closed_night(
+      'cash',
+      [(alice, ''), (bob, '')],
+      [
+        {'kind': 'in', 'player': alice, 'cents': 5000},
+        {'kind': 'in', 'player': bob, 'cents': 3000},
+        {'kind': 'out', 'player': alice, 'cents': 500},
+        {'kind': 'out', 'player': bob, 'cents': 7500},
+      ],
+      datetime(year - 1, 6, 1, 20),
+    )
+    # A demo never shows.
+    self.closed_night(
+      'freezeout',
+      [(bob, ''), ('g1', 'Demo guest')],
+      [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in (bob, 'g1')]
+      + [{'kind': 'bust', 'player': bob}],
+      datetime(year, 2, 1, 20),
+      demo=True,
+    )
+    # Everyone: the Elo ranking and the nights played, no money.
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertNotIn('Έρχεται σύντομα', page)
+    self.assertNotIn('class="poker-card"', page)
+    self.assertIn('id="elo"', page)
+    self.assertLess(page.index('href="/alice/"'), page.index('href="/bob/"'))
+    self.assertIn('/rules/#elo-poker', page)
+    self.assertIn('Nikos', page)
+    self.assertNotIn('Demo guest', page)
+    self.assertNotIn('id="money"', page)
+    self.assertNotIn('Pot ', page)
+    self.assertIn('poker-seats-hidden', page)  # who is in the club stays hidden
+    # A Prospect: no money yet.
+    self.login(self.carol)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertNotIn('id="money"', page)
+    # A member: this year and all time, by net result.
+    self.login(self.bob)
+    page = self.client.get('/history/poker/').get_data(as_text=True)
+    self.assertIn('id="money"', page)
+    money = page[page.index('id="money"') : page.index('id="past"')]
+    year_part = money[
+      money.index('class="poker-money-year"') : money.index('class="poker-money-all"')
+    ]
+    all_part = money[money.index('class="poker-money-all"') :]
+    self.assertLess(year_part.index('href="/alice/"'), year_part.index('href="/bob/"'))
+    self.assertLess(all_part.index('href="/bob/"'), all_part.index('href="/alice/"'))
+    self.assertIn('+25', all_part)
+    self.assertIn('Pot 60', page)
+    # The rules explain it.
+    rules = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('id="elo-poker"', rules)
+    self.assertIn('+16', rules)
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""

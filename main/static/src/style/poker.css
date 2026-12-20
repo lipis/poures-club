@@ -868,3 +868,142 @@
 .poker-tables {
   max-width: 340px;
 }
+
+/* The Poker page: the Elo ranking, the money tables, the past nights. */
+.poker-page {
+  .poker-elo h2,
+  .poker-money h2,
+  .poker-past h2 {
+    margin-top: 0;
+  }
+  .poker-rank-list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 4px;
+      border-bottom: 1px solid var(--ui-border);
+      &:last-child {
+        border-bottom: 0;
+      }
+      &.me {
+        margin: 0 -8px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        background: var(--oc-green-0);
+      }
+    }
+  }
+  .poker-rank-no {
+    flex: 0 0 20px;
+    color: var(--ui-subtle);
+    font-weight: 800;
+    text-align: right;
+  }
+  .poker-rank-avatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 22%;
+    object-fit: cover;
+  }
+  .poker-rank-who {
+    flex: 1 1 auto;
+    min-width: 0;
+    a {
+      color: var(--oc-gray-9);
+      font-weight: 800;
+    }
+    small {
+      display: block;
+      color: var(--ui-subtle);
+      font-size: 12px;
+    }
+  }
+  .poker-rank-last {
+    flex: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    &.up {
+      background: var(--oc-green-0);
+      color: var(--oc-green-8);
+    }
+    &.down {
+      background: var(--oc-red-0);
+      color: var(--oc-red-8);
+    }
+  }
+  .poker-rank-value {
+    flex: 0 0 auto;
+    min-width: 48px;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .poker-net {
+    font-size: 17px;
+    white-space: nowrap;
+    &.up {
+      color: var(--oc-green-8);
+    }
+    &.down {
+      color: var(--oc-red-8);
+    }
+  }
+  .poker-rank-note {
+    color: var(--ui-subtle);
+    font-size: 13px;
+  }
+  .poker-elo .elo-rules-link {
+    margin: 0;
+  }
+  .poker-money-tabs {
+    display: flex;
+    width: fit-content;
+    gap: 4px;
+    margin: 0 0 8px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--oc-gray-1);
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    label {
+      margin: 0;
+      padding: 6px 14px;
+      border-radius: 9px;
+      color: var(--oc-gray-7);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    input:checked + label {
+      background: var(--ui-card);
+      box-shadow: var(--ui-shadow);
+      color: var(--oc-gray-9);
+    }
+    input:focus-visible + label {
+      outline: 2px solid var(--oc-green-6);
+    }
+  }
+  .poker-money:has(#poker-money-all:checked) .poker-money-year,
+  .poker-money:not(:has(#poker-money-all:checked)) .poker-money-all {
+    display: none;
+  }
+  .poker-past .bi-trophy {
+    color: var(--oc-yellow-7);
+  }
+  .poker-past-who {
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
