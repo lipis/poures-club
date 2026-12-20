@@ -143,6 +143,22 @@ def welcome():
 
 
 ###############################################################################
+# Privacy
+###############################################################################
+# Google's sign-in setup links here (privacy policy and terms of use).
+@app.route('/privacy/')
+def privacy():
+  return flask.render_template(
+    'privacy.html',
+    title='Απόρρητο',
+    html_class='privacy rules',
+    description=i18n.gettext(
+      'Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.CONFIG_DB.brand_name
+    ),
+  )
+
+
+###############################################################################
 # Rules
 ###############################################################################
 @app.route('/rules/')
