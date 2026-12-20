@@ -162,11 +162,9 @@ link to it whenever no Slam is on (`bit/header.html`).
 
 Poker nights (cash games and tournaments, live from every phone) are
 planned, not built. `/history/poker/` is a coming soon page with a short
-sneak peek and the club's members. Only Poker club members and admins see
-it (`poker_club.can_see`): everyone else is sent to the clubs on the History
-page, and the links to it (the History card, the Poker club tag, the What's
-new entry) only show to who may open it, through the `poker_peek()` template
-global.
+sneak peek, open to everyone and linked from the History card, the Poker
+club tag and What's new. Who is in the club shows only to its members and
+admins (`poker_club.can_see`); everyone else sees the seats face down.
 
 ## The old site
 

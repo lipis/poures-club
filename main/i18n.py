@@ -1414,10 +1414,13 @@ EN = {
   'Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.': 'Nothing is live yet. The cash game comes first, then the tournaments.',
   'Ποιοι είναι μέσα': "Who's in",
   'Μπες στο club από το προφίλ σου': 'Join the club on your profile',
-  'Τη σελίδα τη βλέπουν μόνο τα μέλη του club.': "Only the club's members see this page.",
   'Πόκερ: έρχεται σύντομα': 'Poker: coming soon',
-  'Οι βραδιές πόκερ μπαίνουν στο site: cash game, freezeout και rebuy, ζωντανά από το κινητό του καθενός. Μια πρώτη ματιά, μόνο για τα μέλη του club.':
-    "Poker nights are coming to the site: cash game, freezeout and rebuy, live from everyone's phone. A sneak peek, for the club's members only.",
+  'Οι βραδιές πόκερ μπαίνουν στο site: cash game, freezeout και rebuy, ζωντανά από το κινητό του καθενός. Ρίξε μια πρώτη ματιά.':
+    "Poker nights are coming to the site: cash game, freezeout and rebuy, live from everyone's phone. Take a first look.",
+  'Τη σελίδα τη βλέπουν όλοι. Ποιοι είναι μέσα, μόνο τα μέλη του club.': "Everyone sees this page. Who's in, only the club's members.",
+  'Ποιοι είναι μέσα το βλέπουν μόνο τα μέλη του club.': "Only the club's members see who's in.",
+  'μέλη στο club': 'members in the club',
+  'Μπες για να δεις αν είσαι μέσα': 'Sign in to see if you are in',
   'Ρίξε μια ματιά': 'Take a peek',
 }
 
