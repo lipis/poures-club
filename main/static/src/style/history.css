@@ -1,0 +1,1049 @@
+/* History page: a hero with the club totals, then one card per year on a */
+/* vertical timeline, and the all-time records at the end. */
+
+.history-page {
+  padding-bottom: 32px;
+
+  .history-hero {
+    position: relative;
+    overflow: hidden;
+    margin: 12px 0 28px;
+    padding: 40px 32px 26px;
+    border-radius: 22px;
+    color: var(--oc-white);
+    background: linear-gradient(135deg, var(--oc-teal-8) 0%, var(--oc-gray-9) 100%);
+
+    h1 {
+      margin: 6px 0 10px;
+      color: var(--oc-white);
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    p {
+      max-width: 520px;
+      margin: 0 0 20px;
+      color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+      font-size: 17px;
+      line-height: 1.5;
+    }
+  }
+
+  .history-kicker {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--oc-lime-3);
+    color: var(--oc-gray-9);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .history-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-bottom: 20px;
+    div {
+      display: flex;
+      flex-direction: column;
+    }
+    b {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    span {
+      color: color-mix(in srgb, var(--oc-white) 75%, transparent);
+      font-size: 13px;
+    }
+  }
+
+  .history-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    a {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+      color: var(--oc-white);
+      font-size: 14px;
+      font-weight: 600;
+      &:hover,
+      &:focus {
+        background: var(--oc-white);
+        color: var(--oc-gray-9);
+        text-decoration: none;
+      }
+    }
+  }
+
+  .story-card {
+    margin-bottom: 18px;
+    scroll-margin-top: 70px;
+    &.pending {
+      padding-top: 14px;
+      padding-bottom: 12px;
+      opacity: 0.55;
+      border-style: dashed;
+      box-shadow: none;
+      h2 {
+        margin-bottom: 2px;
+        font-size: 18px;
+      }
+      .soon {
+        margin: 0;
+        color: var(--oc-gray-6);
+        font-size: 14px;
+      }
+    }
+  }
+  /* The founders, by username, as faded polaroids from summer 2002 taped to */
+  /* the card: sepia until you touch one, with the old camera's orange date */
+  /* stamp. Wraps on phones, one row on desktop (Lipis). */
+  .founders-card {
+    background: var(--oc-yellow-0);
+    border-color: var(--oc-yellow-2);
+    .soon {
+      margin: 6px 0 0;
+      color: var(--oc-gray-6);
+      font-size: 14px;
+    }
+  }
+  .founders-kicker {
+    margin: -4px 0 14px;
+    color: var(--oc-orange-8);
+    font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .founders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 14px 10px;
+    padding: 6px 2px 4px;
+    @media (--tablet-up) {
+      display: flex;
+      gap: 6px;
+      .founder {
+        flex: 1 1 0;
+      }
+    }
+  }
+  .founder {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    padding: 4px 4px 0;
+    background: var(--oc-white);
+    border-radius: 2px;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+    color: var(--oc-gray-8);
+    transform: rotate(-3deg);
+    transition: transform 0.2s, box-shadow 0.2s;
+    &:nth-child(2n) {
+      transform: rotate(2.5deg);
+    }
+    &:nth-child(3n) {
+      transform: rotate(-1deg);
+    }
+    &:nth-child(5n) {
+      transform: rotate(3.5deg);
+    }
+    /* A strip of tape holding it to the card. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      z-index: 1;
+      width: 40%;
+      height: 10px;
+      margin-left: -20%;
+      background: color-mix(in srgb, var(--oc-yellow-2) 75%, transparent);
+      box-shadow: 0 1px 1px color-mix(in srgb, var(--oc-gray-9) 8%, transparent);
+    }
+    &:hover,
+    &:focus {
+      z-index: 2;
+      color: var(--oc-gray-9);
+      text-decoration: none;
+      transform: rotate(0) scale(1.08);
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--oc-gray-9) 28%, transparent);
+      .avatar {
+        filter: none;
+      }
+    }
+  }
+  .founder-photo {
+    position: relative;
+    display: block;
+    .avatar {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 0;
+      object-fit: cover;
+      filter: sepia(0.75) saturate(0.7) contrast(0.9) brightness(1.06);
+      transition: filter 0.3s;
+    }
+  }
+  .founder-stamp {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    color: var(--oc-orange-5);
+    font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-shadow: 0 0 2px color-mix(in srgb, var(--oc-orange-9) 60%, transparent);
+  }
+  .founder-name-short {
+    padding: 3px 0 5px;
+    overflow: hidden;
+    font-family: 'Segoe Print', 'Bradley Hand', 'Marker Felt', cursive;
+    font-size: 12px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .club-group {
+    margin: 16px 0 8px;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .clubs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    /* Every tile as tall as the tallest one, in every row. */
+    grid-auto-rows: 1fr;
+    gap: 10px;
+  }
+  .club {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--oc-gray-0);
+    border: 1px solid var(--oc-gray-2);
+    &.active {
+      background: var(--oc-lime-0);
+      border-color: var(--oc-lime-4);
+      color: var(--oc-gray-9);
+      box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--oc-teal-9) 35%, transparent);
+      &:hover,
+      &:focus {
+        border-color: var(--oc-teal-6);
+        text-decoration: none;
+      }
+    }
+    &.pending {
+      opacity: 0.5;
+      border-style: dashed;
+      .club-icon {
+        filter: grayscale(0.5);
+      }
+    }
+  }
+  .club-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
+  }
+  .club-name {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .club-detail {
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+  /* The club's owner, under its line; still readable on faded cards. */
+  .club-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--oc-violet-8);
+    font-size: 13px;
+    font-weight: 700;
+    .bi {
+      color: var(--oc-violet-6);
+    }
+  }
+  .club.pending:has(.club-owner) {
+    opacity: 0.75;
+  }
+
+  .tennis-intro {
+    margin: 30px 0 22px;
+    padding: 24px 26px 20px;
+    border-radius: 20px;
+    color: var(--oc-white);
+    background: linear-gradient(135deg, var(--oc-teal-7) 0%, var(--oc-teal-9) 100%);
+    scroll-margin-top: 70px;
+    h2 {
+      margin: 0 0 6px;
+      color: var(--oc-white);
+      text-align: left;
+      font-size: 30px;
+      font-weight: 900;
+    }
+    p {
+      margin: 0 0 16px;
+      color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+      font-size: 16px;
+    }
+  }
+  .year-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    a {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+      color: var(--oc-white);
+      font-size: 14px;
+      font-weight: 600;
+      &:hover,
+      &:focus {
+        background: var(--oc-white);
+        color: var(--oc-gray-9);
+        text-decoration: none;
+      }
+    }
+
+  }
+
+  /* Timeline: a line down the left with the year on it. */
+  .timeline {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 76px;
+    list-style: none;
+    &:before {
+      content: '';
+      position: absolute;
+      left: 31px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--oc-gray-3);
+    }
+  }
+
+  .year-block {
+    position: relative;
+    margin-bottom: 22px;
+    scroll-margin-top: 70px;
+  }
+
+  .year-label {
+    position: absolute;
+    left: -76px;
+    top: 16px;
+    width: 64px;
+    padding: 4px 0;
+    border-radius: 999px;
+    background: var(--oc-teal-8);
+    color: var(--oc-white);
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .founding .year-label {
+    background: var(--oc-lime-3);
+    color: var(--oc-gray-9);
+  }
+  .current .year-label {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+
+  .year-card,
+  .story-card,
+  .records-card {
+    padding: 20px 22px 16px;
+    background: var(--oc-white);
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 18px;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    h2 {
+      margin: 0 0 8px;
+      text-align: left;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .muted {
+      color: var(--oc-gray-6);
+    }
+  }
+  .records-card {
+    margin-top: 8px;
+    scroll-margin-top: 70px;
+  }
+
+  .year-review-link {
+    order: 99;
+    flex-basis: 100%;
+    margin-top: 4px;
+    color: var(--oc-teal-8);
+    font-weight: 800;
+  }
+
+  .year-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+    b {
+      color: var(--oc-gray-9);
+    }
+  }
+
+  .h-player {
+    font-weight: 700;
+    white-space: nowrap;
+    .avatar {
+      width: 24px;
+      height: 24px;
+      margin-right: 4px;
+      border-radius: 6px;
+      vertical-align: -6px;
+    }
+  }
+  .h-score {
+    font-weight: 700;
+    color: var(--oc-gray-7);
+    white-space: nowrap;
+  }
+
+  .podium {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+  }
+  .podium-place {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 12px;
+    background: var(--oc-gray-0);
+    border: 1px solid var(--oc-gray-2);
+    &.place-1 {
+      background: var(--oc-yellow-0);
+      border-color: var(--oc-yellow-3);
+    }
+  }
+  .podium-medal {
+    font-size: 20px;
+  }
+  .podium-elo {
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+  .podium-note {
+    margin-bottom: 12px;
+    color: var(--oc-gray-5);
+    font-size: 12px;
+  }
+
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .highlight {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    column-gap: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--oc-gray-0);
+    font-size: 14px;
+    .h-icon {
+      grid-row: span 3;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+    .h-title {
+      color: var(--oc-gray-6);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .h-date {
+      color: var(--oc-gray-5);
+      font-size: 12px;
+    }
+  }
+
+  .events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--oc-gray-2);
+  }
+  .event {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--oc-gray-1);
+    font-size: 14px;
+    &:last-child {
+      border-bottom: 0;
+    }
+    .e-date {
+      flex: none;
+      width: 78px;
+      color: var(--oc-gray-6);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .e-icon {
+      flex: none;
+      width: 22px;
+      text-align: center;
+    }
+    &.new_no1,
+    &.first_match,
+    &.first_day,
+    &.launch,
+    &.milestone {
+      font-weight: 600;
+    }
+    &.tournament {
+      color: var(--oc-gray-7);
+    }
+  }
+
+  @media (--phone) {
+    .history-hero {
+      padding: 28px 20px 20px;
+      background: linear-gradient(135deg, var(--oc-teal-8) 0%, var(--oc-gray-9) 100%);
+      h1 {
+        font-size: 40px;
+      }
+    }
+    .timeline {
+      padding-left: 0;
+      &:before {
+        display: none;
+      }
+    }
+    .year-label {
+      position: static;
+      display: inline-block;
+      width: auto;
+      margin-bottom: 8px;
+      padding: 4px 14px;
+    }
+    .year-card,
+    .story-card,
+    .records-card {
+      padding: 16px 14px 12px;
+    }
+    .event .e-date {
+      width: 64px;
+    }
+  }
+}
+
+/* Chess page: one head-to-head table between us. */
+.chess-page {
+  .history-hero .history-asof {
+    margin: -4px 0 14px;
+    font-size: 13px !important;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .chess-scroll {
+    overflow-x: auto;
+    margin: 0 -6px 10px;
+  }
+  .chess-h2h {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    font-size: 15px;
+    th {
+      color: var(--oc-gray-6);
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .chess-row {
+      text-align: left;
+      a {
+        display: flex;
+        flex-direction: column;
+        color: var(--oc-gray-9);
+        &:hover,
+        &:focus {
+          text-decoration: none;
+        }
+      }
+    }
+    .chess-name {
+      font-size: 15px;
+    }
+    .chess-handle {
+      color: var(--oc-gray-5);
+      font-size: 11px;
+      font-weight: 600;
+    }
+  }
+  .chess-cell,
+  .chess-total {
+    padding: 8px 6px;
+    border-radius: 10px;
+    text-align: center;
+    white-space: nowrap;
+    b {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      i {
+        font-style: normal;
+      }
+    }
+  }
+  .chess-cell {
+    background: var(--oc-gray-0);
+    &.up {
+      background: var(--oc-lime-1);
+    }
+    &.down {
+      background: var(--oc-red-0);
+      color: var(--oc-gray-7);
+    }
+    &.self {
+      background: repeating-linear-gradient(45deg, var(--oc-gray-1), var(--oc-gray-1) 4px, var(--oc-white) 4px, var(--oc-white) 8px);
+    }
+  }
+  td.chess-total {
+    background: var(--oc-teal-0);
+  }
+  .chess-draws {
+    display: block;
+    color: var(--oc-gray-6);
+    font-size: 11px;
+  }
+  .chess-note {
+    color: var(--oc-gray-6);
+    font-size: 13px !important;
+  }
+  /* Our chess.com profiles: equal tiles in a grid, photo left, name with */
+  /* flag over the chess.com username, link mark top right. */
+  .chess-profiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .chess-profile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 26px 8px 8px;
+    border-radius: 12px;
+    background: var(--oc-lime-0);
+    border: 1px solid var(--oc-lime-3);
+    color: var(--oc-gray-9);
+    font-size: 14px;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+    > .bi {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      color: var(--oc-gray-5);
+      font-size: 11px;
+    }
+  }
+  .chess-profile-photo {
+    display: flex;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 22%;
+    background: var(--oc-lime-1);
+  }
+  .chess-profile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .chess-profile-name,
+  .chess-profile-handle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .chess-profile-name {
+    font-weight: 800;
+  }
+  /* Country of residence (only shown here, Lipis asked). */
+  .chess-flag {
+    width: 16px;
+    height: 12px;
+    margin-right: 5px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+    vertical-align: 0;
+  }
+  .chess-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 22%;
+    object-fit: cover;
+  }
+  .chess-elo .club-group {
+    margin-top: 0;
+  }
+  .chess-elo-list {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 4px;
+      border-bottom: 1px solid var(--oc-gray-1);
+      &:last-child {
+        border-bottom: 0;
+      }
+      &.me {
+        margin: 0 -8px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        background: var(--oc-teal-0);
+      }
+    }
+  }
+  .chess-elo-rank {
+    flex: 0 0 22px;
+    color: var(--oc-gray-5);
+    font-weight: 800;
+    text-align: right;
+  }
+  .chess-elo-who {
+    flex: 1 1 auto;
+    min-width: 0;
+    a {
+      color: var(--oc-gray-9);
+      font-weight: 800;
+    }
+    small {
+      display: block;
+      color: var(--oc-gray-6);
+      font-size: 12px;
+    }
+  }
+  .chess-elo-value {
+    flex: 0 0 auto;
+    min-width: 48px;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .chess-challenge {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: var(--oc-lime-1);
+    border: 1px solid var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+  }
+  @media (--phone) {
+    .chess-challenge-text {
+      display: none;
+    }
+  }
+  .chess-games .club-group:first-child {
+    margin-top: 0;
+  }
+  .chess-game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .chess-game {
+    display: block;
+    min-width: 0;
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      .chess-board {
+        box-shadow: 0 0 0 2px var(--oc-teal-6);
+      }
+    }
+  }
+  /* chess.com's default "Green" board (Lipis asked: it should remind us of */
+  /* the game there). The one exception to Open Color on the site. */
+  .chess-board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 4px;
+    .sq {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      &.light {
+        background: #eeeed2;
+      }
+      &.dark {
+        background: #769656;
+      }
+      /* The last move, tinted yellow like on chess.com. */
+      &.light.moved {
+        background: #f5f682;
+      }
+      &.dark.moved {
+        background: #b9ca43;
+      }
+    }
+    .pc {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  /* Like a tennis TV scoreboard: one band per player, the point on the */
+  /* right, the winner in green, a pawn for whoever is to move. */
+  .chess-game-who {
+    margin-top: 6px;
+    border-radius: 4px;
+    overflow: hidden;
+    font-size: 13px;
+    > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+      padding: 0 0 0 6px;
+      background: var(--oc-gray-1);
+      & + span {
+        border-top: 1px solid var(--oc-white);
+      }
+    }
+    .nm {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 700;
+    }
+    .pt,
+    .turn {
+      flex: 0 0 auto;
+      align-self: stretch;
+      width: 24px;
+    }
+    .pt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-style: normal;
+      font-weight: 700;
+      color: var(--oc-gray-7);
+      background: var(--oc-gray-2);
+    }
+    .turn {
+      height: 24px;
+      padding: 2px;
+      background: var(--oc-lime-3);
+    }
+    .won {
+      color: var(--oc-green-9);
+      background: var(--oc-green-0);
+      .pt {
+        color: var(--oc-white);
+        background: var(--oc-green-7);
+      }
+    }
+    .lost {
+      color: var(--oc-gray-6);
+      .nm {
+        font-weight: 400;
+      }
+    }
+    .side {
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid var(--oc-gray-7);
+      &.w {
+        background: var(--oc-white);
+      }
+      &.b {
+        background: var(--oc-gray-9);
+      }
+    }
+  }
+  .chess-game-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+  }
+  /* Evaluation bar of the last position: White's share from below. */
+  .chess-board-row {
+    display: flex;
+    gap: 3px;
+    .chess-board {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  .chess-eval {
+    position: relative;
+    flex: 0 0 9px;
+    border: 1px solid var(--oc-gray-4);
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--oc-gray-8);
+  }
+  .chess-eval-w {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--oc-gray-0);
+  }
+  .chess-eval-text {
+    color: var(--oc-gray-7);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .chess-game.live .chess-game-status {
+    color: var(--oc-teal-8);
+    font-weight: 700;
+  }
+  .chess-ask {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--oc-teal-0);
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    a {
+      font-weight: 700;
+    }
+  }
+  .chess-profile-handle {
+    color: var(--oc-gray-6);
+    font-size: 12px;
+  }
+  .chess-pgn {
+    display: inline-block;
+    margin: 4px 0 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--oc-gray-0);
+    border: 1px solid var(--oc-gray-2);
+    color: var(--oc-gray-9);
+    font-size: 14px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+  }
+
+  /* Phones: names run upwards in the header and each cell stacks wins */
+  /* over losses, so all six columns fit 320px without scrolling. */
+  @media (--phone) {
+    .story-card {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .chess-h2h {
+      border-spacing: 2px;
+      th.chess-col {
+        vertical-align: bottom;
+        span {
+          display: inline-block;
+          writing-mode: vertical-rl;
+          transform: rotate(180deg);
+        }
+      }
+      .chess-name {
+        font-size: 13px;
+      }
+      .chess-handle {
+        display: none;
+      }
+    }
+    .chess-cell,
+    .chess-total {
+      padding: 5px 2px;
+      b {
+        font-size: 14px;
+        line-height: 1.15;
+        span {
+          display: block;
+        }
+        span + i + span {
+          color: var(--oc-gray-6);
+          font-weight: 600;
+        }
+        i {
+          display: none;
+        }
+      }
+    }
+    .chess-cell .chess-draws {
+      display: none;
+    }
+  }
+}

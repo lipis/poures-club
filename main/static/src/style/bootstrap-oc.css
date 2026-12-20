@@ -1,0 +1,33 @@
+/* Colours that Bootstrap, Cosmo and normalize.css hard-code, moved onto */
+/* Open Color. The rest of Bootstrap's colours are already in the frozen */
+/* vendor/bootstrap3-cosmo.css. */
+
+mark {
+  background: var(--oc-yellow-2);
+  color: var(--oc-black);
+}
+
+fieldset {
+  border-color: var(--oc-gray-4);
+}
+
+.well blockquote {
+  border-color: var(--oc-gray-3);
+  border-color: color-mix(in srgb, var(--oc-black) 15%, transparent);
+}
+
+.nav .nav-divider {
+  background-color: var(--oc-gray-3);
+}
+
+@media print {
+  pre,
+  blockquote {
+    border-color: var(--oc-gray-6);
+  }
+
+  .table-bordered th,
+  .table-bordered td {
+    border-color: var(--oc-gray-3) !important;
+  }
+}

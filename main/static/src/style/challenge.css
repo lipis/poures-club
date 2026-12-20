@@ -1,0 +1,503 @@
+/* Challenges: the /challenges/ page, the homepage cards and the button on */
+/* player pages. Open Color only, rounded rectangles (no circles). */
+
+:root {
+  --ch-color: var(--oc-violet-7);
+}
+.ch-page {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.ch-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 20px;
+  padding: 32px 32px 28px;
+  border-radius: 22px;
+  color: var(--oc-white);
+  background: linear-gradient(135deg, var(--oc-violet-8) 0%, var(--oc-gray-9) 100%);
+  h1 {
+    margin: 0 0 10px;
+    color: var(--oc-white);
+    font-size: 46px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  p {
+    max-width: 520px;
+    margin: 0;
+    color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  @media (--phone) {
+    padding: 24px 20px 20px;
+    h1 {
+      font-size: 34px;
+      padding-right: 56px;
+    }
+  }
+}
+
+.ch-card {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  margin: 0 0 14px;
+  padding: 16px 20px;
+  h2 {
+    margin: 0 0 10px;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  @media (--phone) {
+    padding: 14px;
+  }
+}
+
+.ch-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  h2 {
+    margin: 0;
+  }
+  a {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.ch-hint {
+  color: var(--ui-subtle);
+  font-size: 12px;
+}
+
+/* Phones: the date and the count each get their own line, so a wrap never */
+/* leaves a lonely "·" at the start of the second line. */
+@media (--phone) {
+  .ch-hint-part {
+    display: block;
+  }
+  .ch-hint-sep {
+    display: none;
+  }
+}
+
+.ch-never {
+  color: var(--ch-color);
+  font-weight: 700;
+}
+
+.ch-list,
+.ch-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  > li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+}
+
+/* One challenge: the pair, its state, and the answer buttons for the */
+/* challenged player. */
+.ch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  &.ch-incoming {
+    margin: 4px -10px;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: color-mix(in srgb, var(--ch-color) 7%, transparent);
+  }
+}
+
+.ch-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ch-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ui-text);
+  font-weight: 700;
+  text-decoration: none;
+  img {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+}
+
+.ch-vs {
+  color: var(--ch-color);
+  font-size: 14px;
+}
+
+.ch-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-left: auto;
+}
+
+.ch-note {
+  color: var(--ui-subtle);
+  font-size: 12px;
+}
+
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--oc-gray-1);
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  &:hover,
+  &:focus {
+    text-decoration: none;
+  }
+}
+
+.ch-chip-new {
+  background: var(--ch-color);
+  color: var(--oc-white);
+}
+
+.ch-chip-yes,
+.ch-chip-accepted {
+  background: color-mix(in srgb, var(--ui-win) 12%, transparent);
+  color: var(--oc-teal-8);
+}
+
+.ch-chip-no,
+.ch-chip-declined {
+  background: var(--oc-yellow-1);
+  color: var(--oc-yellow-9);
+}
+
+.ch-chip-open {
+  background: color-mix(in srgb, var(--ch-color) 10%, transparent);
+  color: var(--ch-color);
+}
+
+/* Admin only: the quiet delete, at the end of the row. */
+.ch-delete {
+  margin: 0 0 0 auto;
+  .btn {
+    padding: 2px 6px;
+    color: var(--oc-gray-5);
+    &:hover,
+    &:focus {
+      color: var(--oc-red-7);
+    }
+  }
+}
+
+.ch-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  form {
+    margin: 0;
+  }
+}
+
+.ch-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ch-reasons-label {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+.ch-reason {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.ch-accept,
+.ch-btn {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.ch-form {
+  display: inline-block;
+  margin: 0;
+}
+
+/* "Who to challenge": players you've played least first. */
+.ch-pick {
+  > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+}
+
+.ch-pick-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ui-text);
+  text-decoration: none;
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus {
+    color: var(--ui-accent);
+    text-decoration: none;
+  }
+}
+
+.ch-max {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--oc-gray-1);
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+/* Homepage nudge when you haven't played for a while. */
+.ch-nudge {
+  border-color: color-mix(in srgb, var(--ch-color) 30%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ch-color) 6%, transparent) 0%, var(--ui-card) 70%);
+  h2 {
+    margin: 0 0 2px;
+  }
+  p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 14px;
+  }
+}
+
+.ch-nudge-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ch-nudge-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--ch-color);
+  font-size: 22px;
+  transform: rotate(-8deg);
+}
+
+.ch-more {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Player page: the button next to the name. */
+.player-view .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  h1 {
+    margin-right: auto;
+  }
+}
+
+.ch-header-chip {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+/* WhatsApp chat with this player, for club members only (player.html). */
+.player-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.player-whatsapp {
+  background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
+  color: var(--oc-green-9);
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--oc-green-6) 20%, transparent);
+    color: var(--oc-green-9);
+  }
+}
+
+.player-admin-edit {
+  background: var(--oc-white);
+  border: 1px solid var(--oc-gray-3);
+  color: var(--oc-gray-7);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-blue-4);
+    color: var(--oc-blue-8);
+  }
+}
+
+.footer-challenges {
+  margin-top: 14px !important;
+  font-size: 13px;
+}
+
+/* The confirmation step before a challenge is sent: who, and 1, 2, 3. */
+.ch-confirm {
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+.ch-confirm-card {
+  padding: 24px;
+  @media (--phone) {
+    padding: 18px 16px;
+  }
+}
+
+.ch-confirm-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  img {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  h1 {
+    margin: 2px 0 4px;
+    text-align: left;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+}
+
+.ch-confirm-kicker {
+  color: var(--ch-color);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ch-steps {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+  p {
+    margin: 2px 0 0;
+    color: var(--ui-text);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+.ch-step-n {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ch-color) 12%, transparent);
+  color: var(--ch-color);
+  font-weight: 900;
+}
+
+.ch-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  @media (--phone) {
+    .btn-primary {
+      width: 100%;
+    }
+    .btn-link {
+      width: 100%;
+    }
+  }
+}

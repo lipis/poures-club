@@ -1,0 +1,259 @@
+/* What's new: the header chip (until the end of the year) and the page, a hero */
+/* and one card per feature. Open Color only, rounded rectangles. */
+
+.whats-new-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--oc-lime-3);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-lime-7) 35%, transparent);
+  transition: background 0.15s;
+  &:hover,
+  &:focus,
+  &.active {
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  .whats-new-spark {
+    display: inline-block;
+    color: var(--oc-lime-9);
+    font-size: 15px;
+    animation: whats-new-twinkle 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes whats-new-twinkle {
+  0%, 70%, 100% { transform: scale(1) rotate(0); }
+  80% { transform: scale(1.25) rotate(-12deg); }
+  90% { transform: scale(0.95) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whats-new-chip .whats-new-spark {
+    animation: none;
+  }
+}
+
+.whats-new {
+  .wn-hero {
+    position: relative;
+    overflow: hidden;
+    margin: 12px 0 20px;
+    padding: 36px 32px 30px;
+    border-radius: 22px;
+    color: var(--oc-white);
+    background: linear-gradient(135deg, var(--oc-teal-8) 0%, var(--oc-gray-9) 100%);
+    h1 {
+      margin: 8px 0 10px;
+      text-align: left;
+      color: var(--oc-white);
+      font-size: 52px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    p {
+      max-width: 480px;
+      margin: 0;
+      color: color-mix(in srgb, var(--oc-white) 82%, transparent);
+      font-size: 17px;
+      line-height: 1.5;
+    }
+  }
+
+  .wn-kicker {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--oc-lime-3);
+    color: var(--oc-gray-9);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .wn-review {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: var(--oc-yellow-2);
+    color: var(--oc-gray-9);
+    box-shadow: inset 0 0 0 1px var(--oc-yellow-4);
+    &:hover,
+    &:focus {
+      background: var(--oc-yellow-3);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+    > .bi {
+      margin-left: auto;
+      font-size: 18px;
+    }
+  }
+  .wn-review-year {
+    flex: none;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--oc-gray-9);
+    color: var(--oc-yellow-3);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .wn-review-text {
+    display: flex;
+    flex-direction: column;
+    strong {
+      font-size: 17px;
+    }
+    span {
+      color: var(--oc-gray-7);
+      font-size: 14px;
+    }
+  }
+
+  .wn-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The old version card sits alone at the top, full width. */
+  .wn-list.wn-old {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 16px;
+  }
+
+  .wn-card {
+    display: flex;
+    gap: 14px;
+    padding: 18px;
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+  }
+  .wn-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 24px;
+  }
+  .wn-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: left;
+    h2 {
+      margin: 2px 0 6px;
+      text-align: left;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    p {
+      margin: 0 0 10px;
+      color: var(--oc-gray-7);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+  }
+  .wn-try {
+    margin-top: auto;
+    font-size: 14px;
+    font-weight: 700;
+    .bi {
+      margin-left: 3px;
+      font-size: 12px;
+    }
+  }
+
+  .wn-grape {
+    .wn-icon { background: var(--oc-grape-1); }
+    .wn-try { color: var(--oc-grape-8); }
+  }
+
+  .wn-lime {
+    .wn-icon { background: var(--oc-lime-1); }
+    .wn-try { color: var(--oc-lime-9); }
+  }
+
+  .wn-orange {
+    .wn-icon { background: var(--oc-orange-1); }
+    .wn-try { color: var(--oc-orange-8); }
+  }
+
+  .wn-red {
+    .wn-icon { background: var(--oc-red-1); }
+    .wn-try { color: var(--oc-red-8); }
+  }
+
+  .wn-teal {
+    .wn-icon { background: var(--oc-teal-1); }
+    .wn-try { color: var(--oc-teal-8); }
+  }
+
+  .wn-yellow {
+    .wn-icon { background: var(--oc-yellow-1); }
+    .wn-try { color: var(--oc-yellow-9); }
+  }
+
+  .wn-blue {
+    .wn-icon { background: var(--oc-blue-1); }
+    .wn-try { color: var(--oc-blue-8); }
+  }
+
+  .wn-cyan {
+    .wn-icon { background: var(--oc-cyan-1); }
+    .wn-try { color: var(--oc-cyan-8); }
+  }
+
+  .wn-gray {
+    .wn-icon { background: var(--oc-gray-1); }
+    .wn-try { color: var(--oc-gray-8); }
+  }
+
+  .wn-violet {
+    .wn-icon { background: var(--oc-violet-1); }
+    .wn-try { color: var(--oc-violet-8); }
+  }
+
+  .wn-indigo {
+    .wn-icon { background: var(--oc-indigo-1); }
+    .wn-try { color: var(--oc-indigo-8); }
+  }
+
+  .wn-green {
+    .wn-icon { background: var(--oc-green-1); }
+    .wn-try { color: var(--oc-green-8); }
+  }
+
+  @media (--phone) {
+    .wn-hero {
+      padding: 28px 22px 24px;
+      h1 {
+        font-size: 40px;
+      }
+    }
+  }
+}

@@ -32,8 +32,8 @@ neither, it's probably a moonball. Let it bounce.
 - Flask on Google App Engine, Python 3.14 with the App Engine bundled
   services (datastore, memcache, deferred tasks, mail). Based on
   [gae-init](https://lipis.dev/gae-init) 6.2.1.
-- Front end: Bootstrap 3 with Bootswatch Cosmo (frozen CSS), Less, jQuery,
-  built by Vite.
+- Front end: Bootstrap 3 with Bootswatch Cosmo (frozen CSS), plain CSS
+  (nesting, custom properties) and jQuery, built by Vite with Lightning CSS.
 - Greek is the source language, English is the only translation.
 - Colours come only from Open Color. Icons come only from Bootstrap Icons.
 - Phones first: most players use the site on their phone.

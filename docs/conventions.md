@@ -10,16 +10,13 @@ Most players use the site on a phone. Check every page at phone width
 
 ## Colours: Open Color only
 
-- Use the `@oc-*` Less variables from `main/static/src/style/open-color.less`
-  (for example `@oc-teal-7`). No other hex values.
-- `bootstrap-oc.less` maps Bootstrap and Cosmo variables to Open Color, and
-  the `open-color-snap.js` Less plugin snaps `darken()`, `lighten()`, `mix()`
-  and `spin()` results back onto the palette.
-- Bootstrap 3 + Cosmo themselves are frozen CSS
-  (`style/vendor/bootstrap3-cosmo.css`), compiled once with those
-  variables. Changing a variable no longer restyles Bootstrap's own rules:
-  edit the frozen file, or override the rule in our Less.
-- For tints use `fade(@oc-*, N%)`, not `mix()`.
+- Use the `--oc-*` custom properties from `main/static/src/style/open-color.css`
+  (for example `var(--oc-teal-7)`). No other hex values.
+- Bootstrap 3 + Cosmo are frozen CSS (`style/vendor/bootstrap3-cosmo.css`),
+  already on Open Color. To change one of their rules, override it in our
+  CSS; `bootstrap-oc.css` holds the few colours they hard-code.
+- For tints use `color-mix(in srgb, var(--oc-*) N%, transparent)`. Don't
+  darken or lighten a colour: pick the next Open Color shade.
 - The palette is teal and blue.
 
 ## Type
@@ -27,7 +24,7 @@ Most players use the site on a phone. Check every page at phone width
 - Inter sets the text and Manrope the headings and big numbers (scores,
   Elo, stat tiles). Both are self-hosted variable fonts from npm
   (`@fontsource-variable/*`), Greek and Latin cuts only; no Google Fonts.
-- The heading scale and the `@font-face` rules live in `typography.less`,
+- The heading scale and the `@font-face` rules live in `typography.css`,
   imported last. Add a big name or number to its display list rather than
   setting `font-family` by hand.
 - Headings are weight 800 (Manrope reads lighter than Inter).
@@ -58,9 +55,12 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
 
 ## Pages and styles
 
-- One Less file per area in `main/static/src/style/`, imported from
-  `style.less`. `theme.less` is imported last.
-- A page's `html_class` must not clash with class names in `admin.less`.
+- One plain CSS file per area in `main/static/src/style/`, imported from
+  `style.css`; `typography.css` is imported last. Write modern CSS: nesting,
+  custom properties (shared values in `:root`, such as `--ui-*`) and the
+  custom media queries in `media.css` (`@media (--phone)`, `(--tablet-up)`,
+  `(--tablet-down)`). Lightning CSS lowers them for older phones.
+- A page's `html_class` must not clash with class names in `admin.css`.
 - Surfaces show as a diagonal corner ribbon (`.surface-corner`) plus a soft
   tint.
 - Anything that would need a manual Google Cloud console step is out: the

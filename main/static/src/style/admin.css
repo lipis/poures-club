@@ -1,0 +1,882 @@
+/* Admin pages (English only). Open Color via the @ui-* theme variables. */
+
+.admin-head {
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  .sep {
+    margin: 0 4px;
+  }
+}
+
+.admin-announcement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--oc-yellow-0);
+  border: 1px solid var(--oc-yellow-3);
+  color: var(--oc-yellow-9);
+  font-size: 13px;
+  > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Stat tiles ---------------------------------------------------------------- */
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 20px;
+  @media (--tablet-down) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.admin-stat {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  color: var(--ui-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    border-color: var(--oc-blue-3);
+    box-shadow: var(--ui-shadow-lg);
+  }
+  .label-row {
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    .bi {
+      color: var(--oc-blue-6);
+      margin-left: -2px;
+    }
+  }
+  .value {
+    margin: 4px 0 2px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+}
+
+/* Cards --------------------------------------------------------------------- */
+
+.admin-card {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -2px 0 10px;
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      .bi {
+        color: var(--oc-blue-6);
+      }
+    }
+    a {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+  .empty {
+    margin: 0;
+  }
+}
+
+.admin-section {
+  text-align: left;
+  font-size: 18px;
+  margin: 28px 0 12px;
+  small {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ui-muted);
+  }
+}
+
+.admin-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-7);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+  white-space: nowrap;
+  &.ok {
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-8);
+  }
+  &.warn {
+    background: var(--oc-yellow-1);
+    color: var(--oc-yellow-9);
+  }
+  &.tournament {
+    background: var(--oc-violet-0);
+    color: var(--oc-violet-7);
+    margin-left: 4px;
+  }
+}
+
+/* Recent activity ------------------------------------------------------------- */
+
+.admin-activity {
+  list-style: none;
+  margin: 0 -18px -16px;
+  padding: 0;
+  li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+  a {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    gap: 14px;
+    padding: 10px 18px 10px 36px;
+    color: var(--ui-text);
+    &.hard {
+      background: color-mix(in srgb, var(--ui-hard) 5%, transparent);
+    }
+    &.clay {
+      background: color-mix(in srgb, var(--ui-clay) 6%, transparent);
+    }
+    &.grass {
+      background: color-mix(in srgb, var(--ui-grass) 6%, transparent);
+    }
+    &:hover,
+    &:focus {
+      text-decoration: none;
+      filter: brightness(0.98);
+    }
+  }
+  li:last-child a {
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
+  }
+  .when {
+    flex: none;
+    width: 58px;
+    display: flex;
+    flex-direction: column;
+    b {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    .winner {
+      font-weight: 700;
+    }
+    .score {
+      margin: 0 6px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ui-muted);
+    }
+  }
+  .by {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 12px;
+    &.by-other {
+      color: var(--oc-orange-8);
+    }
+  }
+}
+
+/* Actions ------------------------------------------------------------------- */
+
+.admin-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ui-border);
+  &:first-of-type {
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+    small {
+      display: block;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+  }
+  form {
+    margin: 0;
+  }
+  .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+/* Manage links -------------------------------------------------------------- */
+
+.admin-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  @media (--tablet-down) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.admin-link {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    border-color: var(--oc-blue-3);
+  }
+  .icon {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--oc-blue-0);
+    color: var(--oc-blue-7);
+    font-size: 17px;
+  }
+  .text {
+    min-width: 0;
+    b,
+    small {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 12px;
+    }
+  }
+}
+
+.admin-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-cloud-link {
+  padding: 6px 12px;
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-card);
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  &:hover,
+  &:focus {
+    color: var(--oc-blue-7);
+    border-color: var(--oc-blue-3);
+    text-decoration: none;
+  }
+  .bi {
+    color: var(--ui-subtle);
+  }
+}
+
+/* Lists --------------------------------------------------------------------- */
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.admin-legend {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.by-other-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--oc-orange-6);
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+
+.admin-table {
+  > tbody > tr > td {
+    vertical-align: middle;
+  }
+  .row-link {
+    cursor: pointer;
+  }
+  .score {
+    margin: 0 8px;
+    font-weight: 700;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .diff {
+    display: inline-block;
+    min-width: 48px;
+    &.up {
+      color: var(--ui-win);
+    }
+    &.down {
+      color: var(--ui-loss);
+    }
+  }
+  .by-other {
+    color: var(--oc-orange-8);
+  }
+  > tbody > tr.warning > td {
+    background: var(--oc-yellow-0);
+  }
+}
+
+.admin-table > thead > tr > th {
+  text-align: left;
+  &.text-right {
+    text-align: right;
+  }
+}
+
+.admin-match {
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* Config -------------------------------------------------------------------- */
+
+.admin-config-form {
+  .admin-card .panel-group {
+    margin-bottom: 0;
+  }
+  .admin-card .admin-action {
+    border-top: 1px solid var(--ui-border);
+    padding-bottom: 0;
+  }
+}
+
+.admin-save {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0 16px;
+}
+
+/* Elo check ----------------------------------------------------------------- */
+
+.admin-verdict {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  > .bi {
+    font-size: 28px;
+  }
+  > div {
+    flex: 1;
+    strong {
+      display: block;
+      font-size: 17px;
+    }
+  }
+  form {
+    margin: 0;
+  }
+  &.ok {
+    background: var(--oc-teal-0);
+    border-color: var(--oc-teal-2);
+    > .bi {
+      color: var(--oc-teal-7);
+    }
+  }
+  &.warn {
+    background: var(--oc-yellow-0);
+    border-color: var(--oc-yellow-3);
+    > .bi {
+      color: var(--oc-yellow-8);
+    }
+  }
+}
+
+.admin-checks {
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  overflow: hidden;
+}
+
+.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  & + & {
+    border-top: 1px solid var(--ui-border);
+  }
+  .what {
+    font-weight: 600;
+  }
+  .note {
+    flex: 1;
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+  &.ok .bi {
+    color: var(--oc-teal-6);
+  }
+  &.warn {
+    background: var(--oc-yellow-0);
+    .bi,
+    b {
+      color: var(--oc-orange-8);
+    }
+  }
+  &.info .bi {
+    color: var(--ui-subtle);
+  }
+}
+
+/* Wants to play -------------------------------------------------------------- */
+
+.admin-wants-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--oc-gray-2);
+}
+
+/* Split long matches -------------------------------------------------------- */
+
+.admin-split-all {
+  margin: 0 0 4px;
+}
+
+.admin-split-table {
+  form {
+    margin: 0;
+  }
+  select {
+    min-width: 160px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Phones: one card per match, no sideways scroll. */
+@media (--phone) {
+  .admin-split-table {
+    > thead {
+      display: none;
+    }
+    > tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px 8px;
+      padding: 10px 10px 10px 40px;
+      position: relative;
+      overflow: hidden;
+      + tr {
+        border-top: 1px solid var(--ui-border);
+      }
+      > td {
+        display: block;
+        border: 0 !important;
+        padding: 0 !important;
+        background: none !important;
+        min-width: 0;
+      }
+      > td:nth-child(1),
+      > td:nth-child(2) {
+        grid-column: 1 / -1;
+      }
+      > td.has-corner {
+        position: static;
+      }
+    }
+    select {
+      min-width: 0;
+      width: 100%;
+    }
+  }
+}
+
+/* Admin > Emails: the emails in groups on the left, the one you pick in a */
+/* Gmail-like reading pane on the right. */
+.mail-split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  &.mail-loading .mail-pane {
+    opacity: .5;
+    transition: opacity .2s;
+  }
+}
+
+.mail-list {
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 50px - 32px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+}
+
+.mail-group {
+  & + & {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--ui-border);
+  }
+  h3 {
+    display: flex;
+    justify-content: space-between;
+    margin: 6px 10px 4px;
+    color: var(--ui-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    span {
+      color: var(--ui-subtle);
+      font-weight: 400;
+    }
+  }
+}
+
+.mail-item {
+  display: block;
+  padding: 8px 10px;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+  line-height: 1.35;
+  &:hover,
+  &:focus {
+    background: var(--ui-hover);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  &:focus {
+    outline: 0;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: -2px;
+  }
+  &.active {
+    background: var(--oc-blue-0);
+    box-shadow: inset 3px 0 0 var(--ui-accent);
+    strong {
+      color: var(--oc-blue-9);
+    }
+  }
+  strong,
+  .mail-item-subject,
+  small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .mail-item-subject {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+  small {
+    color: var(--ui-subtle);
+    font-size: 12px;
+  }
+}
+
+.mail-pane {
+  min-width: 0;
+}
+
+.mail-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+@media (--tablet-down) {
+  .mail-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mail-list {
+    position: static;
+    max-height: none;
+  }
+}
+
+.mail-preview {
+  scroll-margin-top: 80px;
+  .mail-preview-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+    text-align: left;
+    form {
+      flex: 0 0 auto;
+    }
+    h2 {
+      margin: 0 0 2px;
+      font-size: 18px;
+      text-align: left;
+    }
+  }
+}
+
+.gmail {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--oc-white);
+  box-shadow: var(--ui-shadow);
+  font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+  &.gmail-phone {
+    max-width: 390px;
+  }
+  .gmail-subject {
+    padding: 18px 20px 6px;
+    color: var(--oc-gray-9);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+  .gmail-label {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-7);
+    font-size: 12px;
+    vertical-align: 3px;
+  }
+  .gmail-from {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px 8px;
+    font-size: 14px;
+  }
+  .gmail-avatar {
+    display: inline-flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--oc-teal-9);
+    color: var(--oc-white);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .gmail-who {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .gmail-address,
+  .gmail-to,
+  .gmail-time {
+    color: var(--oc-gray-6);
+    font-size: 12px;
+  }
+  .gmail-body {
+    display: block;
+    width: 100%;
+    min-height: 200px;
+    border: 0;
+  }
+  .gmail-plain,
+  .gmail-text pre {
+    margin: 0;
+    padding: 12px 20px 20px 72px;
+    border: 0;
+    background: none;
+    color: var(--oc-gray-9);
+    font-family: inherit;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  .gmail-text {
+    border-top: 1px solid var(--oc-gray-2);
+    summary {
+      padding: 10px 20px;
+      color: var(--oc-gray-6);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    pre {
+      padding-left: 20px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .gmail .gmail-plain {
+    padding-left: 20px;
+  }
+}
+
+/* Invite chess players -------------------------------------------------------- */
+
+.admin-invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ui-border);
+  &:first-child {
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .admin-invite-who {
+    flex: 1 1 100%;
+    strong {
+      margin-right: 6px;
+    }
+    small {
+      display: block;
+      margin-top: 2px;
+    }
+  }
+  .form-control {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+  .admin-invite-lang {
+    flex: 0 0 auto;
+  }
+  @media (--tablet-up) {
+    flex-wrap: nowrap;
+    .admin-invite-who {
+      flex: 0 0 240px;
+    }
+  }
+}
+
+.admin-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+/* Admin > Sign-in: a ready prompt to hand the setup to an AI agent. */
+.agent-prompt {
+  margin-top: 12px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--oc-violet-2);
+  border-radius: var(--ui-radius-sm);
+  background: var(--oc-violet-0);
+  .agent-prompt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--oc-violet-9);
+    font-size: 13px;
+    font-weight: 700;
+    .btn {
+      border-radius: 8px;
+      font-weight: 600;
+    }
+  }
+  textarea.form-control {
+    height: auto;
+    border-color: var(--oc-violet-2);
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+    font-size: 13px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+}

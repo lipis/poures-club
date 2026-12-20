@@ -1,0 +1,76 @@
+/* Bootstrap Icons (https://icons.getbootstrap.com), used as <span class="bi bi-…">. */
+/* The icon font comes from bootstrap-icons.css (imported in style.css); these */
+/* are the two helpers the old Font Awesome classes gave us. */
+
+/* Fixed width, so icons in a list line up. */
+.bi-fw {
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+}
+
+.bi-spin {
+  display: inline-block;
+  animation: bi-spin 1s linear infinite;
+}
+
+@keyframes bi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Club icons (main/static/img/clubs/*.svg), sized to the text around them. */
+.club-svg {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: -0.4em;
+}
+
+/* Founders on the club pages (founder_name() and founder_avatar() in */
+/* main.py). Lipis: the name stays plain (it only carries the hover title); */
+/* the avatar gets the founder potato inside its top-left corner (no gradient, */
+/* Lipis). */
+.founder-name {
+  cursor: help;
+}
+
+.founder-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  vertical-align: middle;
+  border-radius: 22%;
+  > img {
+    border-radius: 22% !important;
+  }
+}
+
+.founder-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+  border-top-left-radius: inherit;
+  background: url('/p/img/founder-mark.svg') no-repeat;
+  background-position: 6% 6%;
+  background-size: 52%;
+}
+
+/* Official brand marks for sign-in providers (macro utils.brand_mark). */
+/* Keep their own colours: brand guidelines don't allow recolouring. */
+.brand-mark {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  vertical-align: -0.2em;
+}
+.brand-mark-github {
+  color: var(--oc-black);
+}
