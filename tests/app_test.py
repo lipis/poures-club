@@ -296,10 +296,10 @@ class AppTest(unittest.TestCase):
     self.assertLess(page.index('clubs/tennis.svg'), page.index('clubs/chess.svg'))
     self.assertIn('class="club active" href="/"', page)
     self.assertIn('class="club active" href="/clubs/chess/"', page)
-    # History keeps a short clubs part: chips with the years, and a link here.
+    # History keeps a short clubs part: small cards, and a link here.
     history = self.client.get('/history/').get_data(as_text=True)
-    self.assertIn('class="club-chip" href="/clubs/chess/"', history)
-    self.assertIn('<small>2012</small>', history)
+    self.assertIn('class="club-mini" href="/clubs/chess/"', history)
+    self.assertIn('class="club-mini pending"', history)
     self.assertIn('class="clubs-more" href="/clubs/"', history)
     self.assertNotIn('class="club active"', history)
     # Club pages light up Clubs in the menu, not History.

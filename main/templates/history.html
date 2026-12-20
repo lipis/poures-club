@@ -67,13 +67,22 @@
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>
         <p>{{_('Ξεκινήσαμε με το Warcraft III και από τότε παίζουμε ό,τι παίζεται. Κάθε club έχει πλέον τη δική του σελίδα.')}}</p>
-        <div class="club-row">
+        <div class="club-minis">
           # for icon, name, detail, url in clubs
-            # set since = club_since.get(icon)
             # if url
-              <a class="club-chip" href="{{url}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{% if since %} <small>{{since}}</small>{% endif %}</a>
+              <a class="club-mini" href="{{url}}">
             # else
-              <span class="club-chip pending"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
+              <div class="club-mini pending">
+            # endif
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+                <span class="club-mini-text">
+                  <span class="club-name">{{_(name)}}</span>
+                  <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
+                </span>
+            # if url
+              </a>
+            # else
+              </div>
             # endif
           # endfor
         </div>

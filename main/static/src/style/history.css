@@ -287,30 +287,39 @@
     opacity: 0.75;
   }
 
-  /* History's short clubs part: one chip per club, the pages live on /clubs/. */
-  .club-row {
-    display: flex;
-    flex-wrap: wrap;
+  /* History's clubs part: small cards, the full ones live on /clubs/. */
+  .club-minis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 8px;
     margin: 4px 0 14px;
   }
-  .club-chip {
-    display: inline-flex;
+  .club-mini {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 10px;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 12px;
     border: 1px solid var(--oc-lime-4);
     background: var(--oc-lime-0);
     color: var(--oc-gray-9);
-    font-weight: 700;
-    .club-svg {
-      width: 20px;
-      height: 20px;
+    .club-icon {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      margin: 0;
     }
-    small {
-      color: var(--oc-gray-6);
-      font-weight: 600;
+    .club-name {
+      font-size: 15px;
+    }
+    .club-detail {
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 12px;
+      line-height: 1.3;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
     &:hover,
     &:focus {
@@ -323,6 +332,11 @@
       border-color: var(--oc-gray-3);
       background: var(--oc-gray-0);
     }
+  }
+  .club-mini-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   .clubs-more,
   .clubs-join a {
