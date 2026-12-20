@@ -49,9 +49,16 @@ class MoneyTest(unittest.TestCase):
 
   def test_buy_in_choices_are_tens_up_to_the_max(self):
     self.assertEqual(poker.buy_in_choices(30), [10, 20, 30])
-    self.assertEqual(poker.buy_in_choices(45), [10, 20, 30, 40, 45])
-    self.assertEqual(poker.buy_in_choices(5), [5])
-    self.assertEqual(poker.buy_in_choices(0), [])
+    # Tens only: no other amount, and a max between tens rounds down.
+    self.assertEqual(poker.buy_in_choices(45), [10, 20, 30, 40])
+    self.assertEqual(poker.buy_in_choices(5), [10])
+    self.assertEqual(poker.buy_in_choices(0), [10])
+
+  def test_a_max_is_whole_tens(self):
+    self.assertEqual(poker.max_buy_in(35), 30)
+    self.assertEqual(poker.max_buy_in(50), 50)
+    self.assertEqual(poker.max_buy_in(3), 10)
+    self.assertEqual(poker.max_buy_in(9999), poker.MAX_LIMIT)
 
 
 class PlayersTest(unittest.TestCase):
@@ -119,20 +126,20 @@ class LedgerTest(unittest.TestCase):
     self.assertEqual(sorted(poker.playing(self.actions)), ['g1', 'u1', 'u2'])
     # Out with what they have: the pot pays.
     self.assertEqual(self.out('u2', 0)[1], None)  # busted
-    self.assertEqual(self.out('g1', '42.50')[1], None)
+    self.assertEqual(self.out('g1', 45)[1], None)
     self.assertFalse(poker.can_close(self.actions))
     # The last at the table takes what's left.
-    self.assertEqual(poker.suggested_out(self.actions, 'u1'), 3750)
+    self.assertEqual(poker.suggested_out(self.actions, 'u1'), 3500)
     self.assertIsNone(poker.suggested_out(self.actions, 'u2'))
-    self.out('u1', '37.50')
+    self.out('u1', 35)
     self.assertEqual(poker.pot(self.actions), 0)
     self.assertTrue(poker.can_close(self.actions))
     lines = poker.ledger(self.players, self.actions)
     self.assertEqual(
-      lines['u1'], {'in': 3000, 'out': 3750, 'buys': 2, 'playing': False, 'net': 750}
+      lines['u1'], {'in': 3000, 'out': 3500, 'buys': 2, 'playing': False, 'net': 500}
     )
     self.assertEqual(lines['u2']['net'], -3000)
-    self.assertEqual(lines['g1']['net'], 2250)
+    self.assertEqual(lines['g1']['net'], 2500)
     # Up or down, the night adds up to 0.
     self.assertEqual(sum(line['net'] for line in lines.values()), 0)
     self.assertEqual(
@@ -157,6 +164,32 @@ class LedgerTest(unittest.TestCase):
     self.out('u1', 5)
     self.assertEqual(poker.ledger(self.players, self.actions)['u1']['net'], -1500)
     self.assertFalse(poker.can_close(self.actions))  # 15 euros still in the pot
+
+  def test_in_by_tens_out_by_fives(self):
+    # Lipis, 2026-12-20: buy-ins and top-ups only in tens, leaving in fives.
+    self.assertEqual(self.buy('u1', 15)[1], poker.NOT_TENS)
+    self.assertEqual(
+      poker.add_money(self.players, self.actions, 'u1', 2050, 30, 'u1', NOW)[1], poker.NOT_TENS
+    )
+    self.buy('u1', 20)
+    self.buy('u2', 20)
+    self.assertEqual(self.out('u1', 12)[1], poker.NOT_FIVES)
+    self.assertEqual(self.out('u1', '12.50')[1], poker.NOT_FIVES)
+    self.assertEqual(self.out('u1', 15)[1], None)
+    # The last one takes what is left, even an odd amount from an old night.
+    self.actions.append(
+      {
+        'n': 99,
+        'kind': poker.TOP_UP,
+        'player': 'u2',
+        'cents': 250,
+        'by': 'u2',
+        'at': '2026-12-20T21:00:00',
+      }
+    )
+    self.assertEqual(self.out('u2', 27)[1], poker.NOT_FIVES)
+    self.assertEqual(self.out('u2', '27.50')[1], None)
+    self.assertTrue(poker.can_close(self.actions))
 
   def test_nothing_to_close_without_money(self):
     self.assertFalse(poker.can_close([]))

@@ -406,6 +406,42 @@
 .poker-out .btn-danger {
   font-weight: 700;
 }
+/* Leave with an amount: −5 [amount] +5, then the button. */
+.poker-leave-row {
+  display: flex;
+  gap: 8px;
+  .poker-stepper {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .poker-stepper .btn {
+    min-width: 48px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .poker-stepper input {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    /* No spinner: −5 / +5 do that job. */
+    appearance: textfield;
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+  > .btn {
+    flex: none;
+    font-weight: 700;
+  }
+}
+.poker-out .help-block {
+  margin: 4px 0 0;
+}
+.poker-bust .btn-danger {
+  font-weight: 700;
+}
 .poker-leave,
 .poker-not-me {
   margin-top: 6px;
@@ -526,6 +562,9 @@
     color: var(--oc-red-7);
   }
 }
+.poker-row:has(> .poker-row-act) {
+  cursor: pointer;
+}
 .poker-row-act {
   flex-basis: 100%;
   order: 9;
@@ -541,12 +580,34 @@
   }
   &[open] {
     padding: 10px;
+    border: 2px solid var(--oc-teal-5);
     border-radius: var(--ui-radius-sm);
-    background: var(--oc-gray-0);
+    background: color-mix(in srgb, var(--oc-teal-0) 60%, transparent);
     > summary {
-      margin-bottom: 10px;
+      margin-bottom: 6px;
+    }
+    .poker-act-chevron {
+      transform: rotate(180deg);
     }
   }
+  .poker-act-toggle {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: var(--oc-teal-8);
+  }
+  .poker-act-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .poker-act-chevron {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+
 }
 .poker-add {
   margin-top: 12px;

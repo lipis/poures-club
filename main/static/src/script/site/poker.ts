@@ -15,8 +15,11 @@ export const initPoker = (): void => {
   let step = Number(root.dataset.step || 0);
   let busy = false;
 
-  // Someone is typing an amount or a name: don't pull it from under them.
+  // Someone is typing an amount or a name, or moving one with −5 / +5:
+  // don't pull it from under them.
+  let editedAt = 0;
   const typing = (): boolean => {
+    if (Date.now() - editedAt < 15000) return true;
     const el = document.activeElement;
     return (
       el instanceof HTMLInputElement &&
@@ -24,12 +27,58 @@ export const initPoker = (): void => {
       el.value !== el.defaultValue
     );
   };
+  live.addEventListener('input', () => {
+    editedAt = Date.now();
+  });
 
-  const swap = (html: string): void => {
-    // Keep open what was open (a player's buttons).
-    const open = [...live.querySelectorAll('details[open][id]')].map(
-      (el) => el.id,
+  // −5 / +5 next to an amount: in fives, from 0 up to the pot.
+  live.addEventListener('click', (event: MouseEvent) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>(
+      '[data-poker-nudge]',
     );
+    if (!button) return;
+    const input = button
+      .closest('.input-group')
+      ?.querySelector<HTMLInputElement>('input');
+    if (!input) return;
+    const by = Number(button.dataset.pokerNudge);
+    const now = Number(input.value.replace(',', '.')) || 0;
+    const top = Number(input.max) || Number.POSITIVE_INFINITY;
+    // From an odd amount, the first tap lands on the five next to it.
+    const next =
+      by > 0 ? Math.floor(now / 5) * 5 + by : Math.ceil(now / 5) * 5 + by;
+    input.value = String(Math.min(top, Math.max(0, next)));
+    editedAt = Date.now();
+  });
+
+  // Tap a player's row to open (or fold) their actions (Lipis, 2026-12-20).
+  live.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    if (!target || target.closest('a, button, input, label, summary, form')) {
+      return;
+    }
+    const row = target.closest('.poker-row');
+    const details = row?.querySelector<HTMLDetailsElement>(
+      ':scope > details.poker-row-act',
+    );
+    if (!details || details.contains(target)) return;
+    details.open = !details.open;
+  });
+
+  // A box that saves itself once changed (the host's max buy-in).
+  live.addEventListener('change', (event: Event) => {
+    const form = (event.target as Element | null)?.closest<HTMLFormElement>(
+      'form[data-poker-autosave]',
+    );
+    form?.requestSubmit();
+  });
+
+  // Keep open what was open (a player's buttons), except the one just
+  // tapped in: done for that player, it folds away (Lipis, 2026-12-20).
+  const swap = (html: string, done = ''): void => {
+    const open = [...live.querySelectorAll('details[open][id]')]
+      .map((el) => el.id)
+      .filter((id) => id !== done);
     live.innerHTML = html;
     for (const id of open) {
       const el = document.getElementById(id);
@@ -94,6 +143,7 @@ export const initPoker = (): void => {
     const form = target?.closest<HTMLFormElement>('[data-poker-form]');
     if (!form) return;
     event.preventDefault();
+    editedAt = 0;
     const data = new FormData(form, event.submitter);
     const buttons = form.querySelectorAll('button');
     for (const button of buttons) button.disabled = true;
@@ -106,7 +156,7 @@ export const initPoker = (): void => {
         credentials: 'same-origin',
       });
       if (!response.ok) throw new Error(String(response.status));
-      swap(await response.text());
+      swap(await response.text(), form.closest('details')?.id || '');
     } catch {
       form.submit(); // let the page do it the old way
     } finally {

@@ -31,6 +31,8 @@ MAX_BUY_IN = 30  # euros: the max of a first night, per buy-in or top-up
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
 UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
 SEATS = 9  # a table
+BUY_STEP = 10  # euros: buy-ins and top-ups go in tens (Lipis, 2026-12-20)
+OUT_STEP = 5  # euros: whoever leaves takes a multiple of five (Lipis, 2026-12-20)
 GUEST_NAME = 30  # longest guest name
 
 BUY_IN, TOP_UP, OUT = 'in', 'top', 'out'
@@ -62,12 +64,15 @@ def euros(cents, sign=False):
 
 
 def buy_in_choices(max_euros):
-  """The quick amounts: tens up to the max, and the max itself."""
-  max_euros = int(max_euros or 0)
-  choices = list(range(10, max_euros + 1, 10))
-  if max_euros > 0 and max_euros not in choices:
-    choices.append(max_euros)
-  return choices
+  """The amounts a buy-in or top-up can be: tens up to the max. Nothing
+  else (Lipis, 2026-12-20: "no need for other amount in cash games")."""
+  return list(range(BUY_STEP, max_buy_in(max_euros) + 1, BUY_STEP))
+
+
+def max_buy_in(euros_typed):
+  """A max is a number of tens, at least one ten: 35 -> 30, 5 -> 10."""
+  value = int(euros_typed or 0) // BUY_STEP * BUY_STEP
+  return min(max(value, BUY_STEP), MAX_LIMIT)
 
 
 ###############################################################################
@@ -257,6 +262,8 @@ OVER_MAX = 'over-max'
 NOT_PLAYING = 'not-playing'
 OVER_POT = 'over-pot'
 CLOSED = 'closed'
+NOT_TENS = 'not-tens'
+NOT_FIVES = 'not-fives'
 
 
 def add_money(players, actions, player_id, cents, max_euros, by, now):
@@ -265,7 +272,9 @@ def add_money(players, actions, player_id, cents, max_euros, by, now):
     return None, NO_PLAYER
   if not cents or cents <= 0:
     return None, NO_AMOUNT
-  if max_euros and cents > int(max_euros) * 100:
+  if cents % (BUY_STEP * 100):
+    return None, NOT_TENS
+  if max_euros and cents > max_buy_in(max_euros) * 100:
     return None, OVER_MAX
   action = {
     'n': next_number(actions),
@@ -280,8 +289,9 @@ def add_money(players, actions, player_id, cents, max_euros, by, now):
 
 
 def cash_out(players, actions, player_id, cents, by, now):
-  """A player leaves the table with what they have: out of the pot. Returns
-  (action, error)."""
+  """A player leaves the table with what they have (0 when they're out of
+  chips): out of the pot, in fives. The last one at the table takes what is
+  left, whatever it is. Returns (action, error)."""
   if not find(players, player_id):
     return None, NO_PLAYER
   if cents is None or cents < 0:
@@ -291,6 +301,9 @@ def cash_out(players, actions, player_id, cents, by, now):
     return None, NOT_PLAYING
   if cents > the_pot:
     return None, OVER_POT
+  last = [pid for pid, line in lines.items() if line['playing']] == [player_id]
+  if cents % (OUT_STEP * 100) and not (last and cents == the_pot):
+    return None, NOT_FIVES
   action = {
     'n': next_number(actions),
     'kind': OUT,
