@@ -1,0 +1,46 @@
+# extends 'base.html'
+
+# block content
+  <div class="row history-page clubs-home">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">🎲</div>
+        <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
+        <h1>{{_('Τα club μας')}}</h1>
+        <p>{{_('Ό,τι παίζουμε μαζί από το {year}. Το τένις είναι το κύριο club μας, τα υπόλοιπα έχουν τη δική τους γωνιά.', year=founded)}}</p>
+      </header>
+
+      <section class="story-card" id="clubs">
+        <div class="clubs">
+          # for icon, name, detail, url in clubs
+            # if url
+              <a class="club active" href="{{url}}">
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail, year=founded)}}</span>
+                # if owners.get(icon)
+                  <span class="club-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</span>
+                # endif
+              </a>
+            # else
+              <div class="club pending">
+                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
+                <span class="club-name">{{_(name)}}</span>
+                <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
+                # if owners.get(icon)
+                  <a class="club-owner" href="{{url_for('player_profile', username=owners[icon].username)}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</a>
+                # endif
+              </div>
+            # endif
+          # endfor
+        </div>
+        <p class="clubs-join">
+          # if current_user.id > 0
+            <a href="{{url_for('profile')}}#clubs"><span class="bi bi-plus-lg"></span> {{_('Διάλεξε τα club σου στο προφίλ σου')}}</a>
+          # endif
+          <a href="{{url_for('history')}}"><span class="bi bi-book"></span> {{_('Η ιστορία μας')}}</a>
+        </p>
+      </section>
+    </div>
+  </div>
+# endblock

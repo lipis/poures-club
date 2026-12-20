@@ -2,7 +2,7 @@ name: Chess games
 
 # Every Monday: download the new chess.com games between Poures (the players
 # in main/chess_club.py plus every member's chess.com username from
-# poures.club/history/chess/usernames.json) into main/chess/games.pgn, and
+# poures.club/clubs/chess/usernames.json) into main/chess/games.pgn, and
 # merge it through a pull request like any other change, then deploy.
 # Run it by hand from the Actions tab ("Run workflow") any time.
 #

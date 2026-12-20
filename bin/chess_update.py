@@ -2,7 +2,7 @@
 """Refresh main/chess/games.pgn: every finished chess.com game between Poures.
 
 Downloads the monthly archives of every member who put a chess.com username
-on their profile (the list at https://poures.club/history/chess/usernames.json)
+on their profile (the list at https://poures.club/clubs/chess/usernames.json)
 from the chess.com public API and keeps the games where both players are Poures, oldest first. It also
 writes main/chess/updated.txt, the "as of" date on the page.
 
@@ -33,7 +33,7 @@ import chess_club  # noqa: E402
 
 API = 'https://api.chess.com/pub/player/%s/games/archives'
 HEADERS = {'User-Agent': 'poures.club chess update'}
-MEMBERS = 'https://poures.club/history/chess/usernames.json'
+MEMBERS = 'https://poures.club/clubs/chess/usernames.json'
 GAME_START = re.compile(r'\n\s*\n(?=\[Event )')
 
 

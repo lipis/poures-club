@@ -982,7 +982,7 @@ EN = {
   'Μπες με Google, Facebook ή GitHub': 'Sign in with Google, Facebook or GitHub',
   'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
   'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
-  # Agents club (/history/agents/)
+  # Agents club (/clubs/agents/)
   'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': "Claude or your own weapon. If you pay, you're in.",
   'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': "The Poures agents club: Claude or your own weapon. If you pay, you're in.",
   'Claude ή το δικό σου όπλο.': 'Claude or your own weapon.',
@@ -1447,7 +1447,7 @@ EN = {
   'Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις φέτος δίνει πόντους, και οι {n} πρώτοι στις 30 Νοεμβρίου παίζουν τα Finals.': 'The road to the Poures Finals. Every set you win this year earns points, and the top {n} on November 30 play the Finals.',
   'Οι {n} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου.': 'The top {n} play the Poures Finals from December 1.',
   'Όποιος προκρίνεται επιβεβαιώνει ότι παίζει, και ένα «όχι» δίνει τη θέση στον επόμενο.': 'Whoever qualifies confirms that they play, and a "no" gives the place to the next player.',
-  # Poker: the coming soon page (/history/poker/), for the Poker club only
+  # Poker: the coming soon page (/clubs/poker/), for the Poker club only
   'Έρχεται σύντομα': 'Coming soon',
   'Πόκερ: έρχεται σύντομα | {brand}': 'Poker: coming soon | {brand}',
   'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.': "Poker is coming to {brand}: a sneak peek for the club's members.",
@@ -1687,6 +1687,14 @@ EN = {
   'Διάλεξε ένα μέλος.': 'Pick a member.',
   'Δεν γίνεται: το μέλος είναι ήδη στη βραδιά.': 'Can’t: the member is already on this night.',
   'Η θέση του καλεσμένου πέρασε στο μέλος {name}.': 'The guest’s place now belongs to {name}.',
+  # Clubs page (/clubs/): every club's own page lives under it
+  'Club': 'Clubs',
+  'Τα club των Poures | {brand}': 'The Poures clubs | {brand}',
+  'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.': 'Tennis with Elo, chess, poker, Warcraft III, running and whatever else we have played since {year}.',
+  'Ό,τι παίζουμε μαζί από το {year}. Το τένις είναι το κύριο club μας, τα υπόλοιπα έχουν τη δική τους γωνιά.': 'Everything we have played together since {year}. Tennis is our main club; the others each have their own corner.',
+  'Διάλεξε τα club σου στο προφίλ σου': 'Pick your clubs on your profile',
+  'Ξεκινήσαμε με το Warcraft III και από τότε παίζουμε ό,τι παίζεται. Κάθε club έχει πλέον τη δική του σελίδα.': 'We started with Warcraft III and have played whatever there is to play ever since. Every club now has its own page.',
+  'Όλα τα club': 'All clubs',
 }
 
 

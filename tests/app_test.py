@@ -289,6 +289,53 @@ class AppTest(unittest.TestCase):
     self.assertLess(box.index('/alice/'), box.index('/carol/'))
     self.assertNotIn('/bob/', box)
 
+  def test_clubs_page(self):
+    page = self.client.get('/clubs/').get_data(as_text=True)
+    self.assertIn('clubs-home', page)
+    # Tennis first, and its card goes to the ranking.
+    self.assertLess(page.index('clubs/tennis.svg'), page.index('clubs/chess.svg'))
+    self.assertIn('class="club active" href="/"', page)
+    self.assertIn('class="club active" href="/clubs/chess/"', page)
+    # History keeps a short clubs part: chips with the years, and a link here.
+    history = self.client.get('/history/').get_data(as_text=True)
+    self.assertIn('class="club-chip" href="/clubs/chess/"', history)
+    self.assertIn('<small>2012</small>', history)
+    self.assertIn('class="clubs-more" href="/clubs/"', history)
+    self.assertNotIn('class="club active"', history)
+    # Club pages light up Clubs in the menu, not History.
+    chess = self.client.get('/clubs/chess/').get_data(as_text=True)
+    self.assertIn('<a class="active" href="/clubs/"', chess)
+    self.assertNotIn('<a class="active" href="/history/"', chess)
+
+  def test_old_club_urls_redirect(self):
+    for old, new in [
+      ('/history/chess/', '/clubs/chess/'),
+      ('/history/chess/poures.pgn', '/clubs/chess/poures.pgn'),
+      ('/history/chess/usernames.json', '/clubs/chess/usernames.json'),
+      ('/history/warcraft3/', '/clubs/warcraft3/'),
+      ('/history/agents/', '/clubs/agents/'),
+      ('/history/poker/?x=1', '/clubs/poker/?x=1'),
+      ('/history/marathon/', '/clubs/marathon/'),
+      ('/history/cycling/', '/clubs/cycling/'),
+      ('/history/garmin/ids.json', '/clubs/garmin/ids.json'),
+      ('/club/poker/', '/clubs/poker/manage/'),
+    ]:
+      response = self.client.get(old)
+      self.assertEqual(response.status_code, 301, old)
+      self.assertTrue(response.headers['Location'].endswith(new), old)
+    self.assertEqual(self.client.get('/history/nope/').status_code, 404)
+
+  def test_phone_tabbar_has_clubs_not_rules(self):
+    page = self.client.get('/').get_data(as_text=True)
+    tabbar = page[page.index('<nav class="tabbar"') :]
+    tabbar = tabbar[: tabbar.index('</nav>')]
+    self.assertIn('href="/clubs/"', tabbar)
+    self.assertNotIn('href="/rules/"', tabbar)
+    self.assertEqual(tabbar.count('<a '), 5)
+    # Rules is still in the top bar and in the footer.
+    self.assertIn('<a class="" href="/rules/"', page)
+    self.assertIn('bi-list-ul"></span> Κανόνες', page)
+
   def test_new_match_remembers_last_surface(self):
     def checked():
       self.login(self.alice)
@@ -605,28 +652,28 @@ class AppTest(unittest.TestCase):
     mock.patch.object(chess_club, '_games', chess_club._games + extra).start()
     self.addCleanup(mock.patch.stopall)
     chess_club._summaries.clear()
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('Seven', page)
     self.assertEqual(page.count('class="chess-col"'), 6)
     self.assertIn('Οι 6 πρώτοι στο Elo.', page)
     self.assertIn('<b>7</b>', page)
     mock.patch.stopall()
     chess_club._summaries.clear()
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('chess-h2h', page)
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # samanat against trooper8
-    self.assertIn('href="/history/chess/"', self.client.get('/history/').get_data(as_text=True))
-    pgn = self.client.get('/history/chess/poures.pgn')
+    self.assertIn('href="/clubs/chess/"', self.client.get('/history/').get_data(as_text=True))
+    pgn = self.client.get('/clubs/chess/poures.pgn')
     self.assertEqual(pgn.status_code, 200)
     self.assertIn(b'[White ', pgn.get_data())
     pgn.close()
     self.client.set_cookie('lang', 'en')
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('Stavros', page)
     self.assertIn('href="https://www.chess.com/member/Dr_S_prime"', page)
     self.assertIn('As of ', page)  # when the games were last refreshed
     self.assertIn('Latest games', page)
-    self.assertIn('href="/history/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
+    self.assertIn('href="/clubs/chess/"', self.client.get('/whats-new/').get_data(as_text=True))
     self.assertEqual(page.count('class="chess-board"'), 3)
     self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
     self.assertEqual(page.count('<em class="pt">'), 6)  # a point for both players on each board
@@ -995,8 +1042,8 @@ class AppTest(unittest.TestCase):
 
     for page, image in [
       ('/history/', '/og/history.png?v='),
-      ('/history/chess/', '/og/chess.png?v='),
-      ('/history/agents/', '/og/agents.png?v='),
+      ('/clubs/chess/', '/og/chess.png?v='),
+      ('/clubs/agents/', '/og/agents.png?v='),
       ('/records/', '/og/records.png?v='),
     ]:
       html = self.client.get(page).get_data(as_text=True)
@@ -1549,15 +1596,15 @@ class AppTest(unittest.TestCase):
     self.assertIn('player-tags', public)
     self.assertIn('Σκάκι', public)
     # Each tag links to its club: its own page, or the clubs on History.
-    self.assertIn('href="/history/chess/"', public)
+    self.assertIn('href="/clubs/chess/"', public)
     self.assertIn('href="/history/#tennis"', public)
-    self.assertIn('href="/history/#clubs"', public)
+    self.assertIn('href="/clubs/"', public)
 
   def test_poker_coming_soon(self):
     self.alice.clubs = ['tennis', 'poker']
     self.alice.put()
     # Everyone gets the sneak peek and the links to it; who is in stays hidden.
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('poker-page', page)
     self.assertIn('Έρχεται σύντομα', page)
     self.assertEqual(page.count('class="poker-card"'), 5)
@@ -1566,39 +1613,39 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('href="/alice/"', page)
     self.assertIn('/signin/', page)
     self.assertIn(
-      'class="club active" href="/history/poker/"',
-      self.client.get('/history/').get_data(as_text=True),
+      'class="club active" href="/clubs/poker/"',
+      self.client.get('/clubs/').get_data(as_text=True),
     )
-    self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
-    self.assertIn('/history/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
-    self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('href="/clubs/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
+    self.assertIn('/clubs/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.assertIn('href="/clubs/poker/"', self.client.get('/alice/').get_data(as_text=True))
     # Signed in but not in the club: still face down, asked in.
     self.login(self.bob)
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('poker-seats-hidden', page)
     self.assertNotIn('href="/alice/"', page)
     self.assertIn('poker-join', page)
     # In the club: who is in, by name.
     self.login(self.alice)
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertNotIn('poker-seats-hidden', page)
     self.assertIn('href="/alice/"', page)
     self.assertEqual(page.count('class="poker-avatar"'), 1)
     self.assertNotIn('poker-join', page)
     # Admins see them too, and are asked in.
     self.login(self.admin)
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('href="/alice/"', page)
     self.assertIn('poker-join', page)
     # A member who is no longer active is not at the table.
     self.alice.active = False
     self.alice.put()
     self.assertEqual(
-      self.client.get('/history/poker/').get_data(as_text=True).count('class="poker-avatar"'), 0
+      self.client.get('/clubs/poker/').get_data(as_text=True).count('class="poker-avatar"'), 0
     )
     # In English too.
     self.client.get('/lang/en/')
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('Coming soon', page)
     self.assertIn('Three kinds of night', page)
     self.assertIn('Who&#39;s in', page)
@@ -1634,11 +1681,11 @@ class AppTest(unittest.TestCase):
     self.assertTrue(poker_club.can_see(self.bob))
 
   def test_agents_club(self):
-    page = self.client.get('/history/agents/').get_data(as_text=True)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('agents-page', page)
     self.assertIn('Ξύπνα, Neo', page)
     # No members yet: the card on History is faded, with no link.
-    self.assertNotIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertNotIn('href="/clubs/agents/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
       'nickname': 'Alice',
@@ -1651,17 +1698,17 @@ class AppTest(unittest.TestCase):
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertIn('agents', alice.clubs)
     self.assertEqual(alice.weapon, 'Claude Code')
-    page = self.client.get('/history/agents/').get_data(as_text=True)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('Claude Code', page)
     self.assertIn('href="/alice/"', page)
-    self.assertIn('href="/history/agents/"', self.client.get('/alice/').get_data(as_text=True))
-    self.assertIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn('href="/clubs/agents/"', self.client.get('/alice/').get_data(as_text=True))
+    self.assertIn('href="/clubs/agents/"', self.client.get('/history/').get_data(as_text=True))
     # Leaving the club drops the weapon too.
     self.client.post('/profile/', data=dict(data, clubs=['poker'], weapon='Claude Code'))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertNotIn('agents', alice.clubs)
     self.assertEqual(alice.weapon, '')
-    self.assertNotIn('Claude Code', self.client.get('/history/agents/').get_data(as_text=True))
+    self.assertNotIn('Claude Code', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def test_garmin_records(self):
     import garmin_club
@@ -1676,10 +1723,10 @@ class AppTest(unittest.TestCase):
     }
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = data_file
-    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('garmin-marathon', page)
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
-    self.assertIn('href="/history/marathon/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
       'nickname': 'Alice',
@@ -1699,18 +1746,18 @@ class AppTest(unittest.TestCase):
       ),
     )
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
-    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
-    self.assertEqual(self.client.get('/history/garmin/ids.json').get_json(), ['mcjojos'])
+    self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
-    page = self.client.get('/history/marathon/').get_data(as_text=True)
+    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('Περιμένουν το επόμενο τράβηγμα', page)
     self.assertNotIn('Κρυφά ρεκόρ', page)
     # Cycling has no public record of theirs: hidden, not ranked.
     self.client.post('/profile/', data=dict(data, clubs=['marathon', 'cycling'], garmin='MCJojos'))
-    page = self.client.get('/history/cycling/').get_data(as_text=True)
+    page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertIn('garmin-cycling', page)
     self.assertIn('Κρυφά ρεκόρ', page)
     self.assertNotIn('19:59', page)
@@ -1806,7 +1853,7 @@ class AppTest(unittest.TestCase):
       'days': 3,
     }
     with mock.patch.object(chess_club, 'running', return_value=[game]):
-      page = self.client.get('/history/chess/').get_data(as_text=True)
+      page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('Σειρά: <span class="founder-name"', page)
     self.assertNotIn('&lt;span class=&#34;founder-name', page)
     self.assertNotIn('&lt;span class="founder-name', page)
@@ -1835,7 +1882,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="chess"', self.client.get('/profile/').get_data(as_text=True))
     # A chess member is asked for it on the chess page.
     self.client.post('/profile/', data=dict(data, clubs=['chess']))
-    self.assertIn('chess-ask', self.client.get('/history/chess/').get_data(as_text=True))
+    self.assertIn('chess-ask', self.client.get('/clubs/chess/').get_data(as_text=True))
     # A pasted profile link becomes the username; it matches trooper8's games.
     response = self.client.post(
       '/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8')
@@ -1843,17 +1890,17 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertEqual(fresh(self.alice).chess, 'trooper8')  # spelled as on chess.com
     # Club Elo, with a chess.com challenge for everyone but yourself.
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('chess-elo-list', page)
     self.assertIn('href="https://www.chess.com/play/online/new?opponent=samanat"', page)
     self.assertNotIn('opponent=trooper8"', page)
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertNotIn('chess-ask', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
     self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
     # Her country of residence shows as a flag here, and only here.
     self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='trooper8', country='ch'))
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('fi fi-ch chess-flag', page)
     self.assertNotIn('fi-ch', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # same table as before
@@ -1887,16 +1934,14 @@ class AppTest(unittest.TestCase):
     # A new member is listed (and their games fetched next time) before any game.
     self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='@bobplays'))
     self.assertEqual(fresh(self.bob).chess, 'BobPlays')
-    self.assertIn('bobplays', self.client.get('/history/chess/usernames.json').get_json())
-    page = self.client.get('/history/chess/').get_data(as_text=True)
+    self.assertIn('bobplays', self.client.get('/clubs/chess/usernames.json').get_json())
+    page = self.client.get('/clubs/chess/').get_data(as_text=True)
     self.assertIn('href="https://www.chess.com/member/BobPlays"', page)
     # Leaving the chess club drops the username.
     self.login(self.alice)
     self.client.post('/profile/', data=dict(data, chess='trooper8'))
     self.assertEqual(fresh(self.alice).chess, '')
-    self.assertNotIn(
-      '<a href="/alice/">', self.client.get('/history/chess/').get_data(as_text=True)
-    )
+    self.assertNotIn('<a href="/alice/">', self.client.get('/clubs/chess/').get_data(as_text=True))
 
   def test_next_birthday(self):
     user = self.model.User(name='X', nickname='X', username='x', birthday=date(1980, 2, 29))
@@ -2025,7 +2070,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(bob.wc3_race[2], 'Orc')
     page = self.client.get('/bob/').get_data(as_text=True)
     self.assertIn('tag-race race-orc', page)
-    page = self.client.get('/history/warcraft3/').get_data(as_text=True)
+    page = self.client.get('/clubs/warcraft3/').get_data(as_text=True)
     self.assertIn('wc-card race-orc', page)
     self.assertIn('/bob/', page)
     # Out of the Warcraft III club, the race goes.
@@ -2138,7 +2183,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('tag-owner', page)
     self.assertIn('Αρχηγός', page)
     self.assertNotIn('tag-owner', self.client.get('/alice/').get_data(as_text=True))
-    self.assertIn('club-owner', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn('club-owner', self.client.get('/clubs/').get_data(as_text=True))
     edit = self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True)
     self.assertIn('<small class="owner-now">now Bob</small>', edit)
 
@@ -2159,16 +2204,16 @@ class AppTest(unittest.TestCase):
     # Owners get a manage link for each club they own.
     self.login(self.bob)
     page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('href="/club/poker/"', page)
+    self.assertIn('href="/clubs/poker/manage/"', page)
     self.assertIn('Διαχείριση: Πόκερ', page)
-    self.assertNotIn('href="/club/tennis/"', page)
+    self.assertNotIn('href="/clubs/tennis/manage/"', page)
 
     # The admin walks the same flow for the clubs they are in.
     self.login(self.admin)
     page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('href="/club/tennis/"', page)
-    self.assertIn('href="/club/chess/"', page)
-    self.assertNotIn('href="/club/poker/"', page)
+    self.assertIn('href="/clubs/tennis/manage/"', page)
+    self.assertIn('href="/clubs/chess/manage/"', page)
+    self.assertNotIn('href="/clubs/poker/manage/"', page)
 
     # Plain members get none.
     self.login(self.alice)
@@ -2186,21 +2231,21 @@ class AppTest(unittest.TestCase):
 
     def act(key, user_db, action):
       return self.client.post(
-        '/club/%s/' % key, data={'user_id': user_db.key.id(), 'action': action}
+        '/clubs/%s/manage/' % key, data={'user_id': user_db.key.id(), 'action': action}
       )
 
     # Only the owner (or the admin) gets in.
     self.login(self.alice)
-    self.assertEqual(self.client.get('/club/tennis/').status_code, 403)
+    self.assertEqual(self.client.get('/clubs/tennis/manage/').status_code, 403)
     self.assertEqual(act('poker', self.carol, 'add').status_code, 403)
     self.assertNotIn('poker', fresh(self.carol).clubs)
 
     self.login(self.bob)
-    page = self.client.get('/club/tennis/').get_data(as_text=True)
+    page = self.client.get('/clubs/tennis/manage/').get_data(as_text=True)
     self.assertIn('Πρόσθεσε στη βαθμολογία', page)
-    self.assertIn('href="/club/tennis/"', page)
-    self.assertEqual(self.client.get('/club/chess/').status_code, 403)
-    self.assertEqual(self.client.get('/club/nope/').status_code, 404)
+    self.assertIn('href="/clubs/tennis/manage/"', page)
+    self.assertEqual(self.client.get('/clubs/chess/manage/').status_code, 403)
+    self.assertEqual(self.client.get('/clubs/nope/manage/').status_code, 404)
 
     act('poker', self.carol, 'add')
     self.assertIn('poker', fresh(self.carol).clubs)
@@ -2275,9 +2320,13 @@ class AppTest(unittest.TestCase):
       self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'chess', 'poker']
     )
     # Nor on their own club page.
-    self.client.post('/club/poker/', data={'user_id': self.alice.key.id(), 'action': 'remove'})
+    self.client.post(
+      '/clubs/poker/manage/', data={'user_id': self.alice.key.id(), 'action': 'remove'}
+    )
     self.assertIn('poker', self.alice.key.get(use_cache=False, use_memcache=False).clubs)
-    self.assertNotIn('value="remove"', self.client.get('/club/poker/').get_data(as_text=True))
+    self.assertNotIn(
+      'value="remove"', self.client.get('/clubs/poker/manage/').get_data(as_text=True)
+    )
 
   def test_players_cannot_make_themselves_owners(self):
     self.login(self.alice)
@@ -6364,10 +6413,10 @@ class AppTest(unittest.TestCase):
     url = '/poker/%d/' % night_db.key.id()
     self.login(self.bob)
     self.assertIn('Είμαι μέσα', self.client.get(url).get_data(as_text=True))
-    self.assertIn(url, self.client.get('/history/poker/').get_data(as_text=True))
+    self.assertIn(url, self.client.get('/clubs/poker/').get_data(as_text=True))
     self.login(self.carol)
     self.assertEqual(self.client.get(url).status_code, 403)
-    self.assertNotIn(url, self.client.get('/history/poker/').get_data(as_text=True))
+    self.assertNotIn(url, self.client.get('/clubs/poker/').get_data(as_text=True))
     self.client.get('/signout/')
     with self.client.session_transaction() as session:
       session.clear()
@@ -6553,9 +6602,9 @@ class AppTest(unittest.TestCase):
     url = '/poker/demo-%s/' % demo_db.token
     # Not on the lists, nor a setting for the next night.
     self.login(self.alice)
-    self.assertNotIn('demo-', self.client.get('/history/poker/').get_data(as_text=True))
+    self.assertNotIn('demo-', self.client.get('/clubs/poker/').get_data(as_text=True))
     self.login(self.admin)
-    self.assertIn(url, self.client.get('/history/poker/').get_data(as_text=True))
+    self.assertIn(url, self.client.get('/clubs/poker/').get_data(as_text=True))
     # Only admins run it, even its host can't be anyone else.
     self.login(self.bob)
     self.act(url, do='in')
@@ -6565,7 +6614,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(demo_db.key.get(use_cache=False))
     # No demo left: the Demo button makes one.
-    self.assertIn('/poker/new/?demo=1', self.client.get('/history/poker/').get_data(as_text=True))
+    self.assertIn('/poker/new/?demo=1', self.client.get('/clubs/poker/').get_data(as_text=True))
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)
@@ -6828,7 +6877,7 @@ class AppTest(unittest.TestCase):
       demo=True,
     )
     # Everyone: the Elo ranking and the nights played, no money.
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertNotIn('Έρχεται σύντομα', page)
     self.assertNotIn('class="poker-card"', page)
     self.assertIn('id="elo"', page)
@@ -6841,11 +6890,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('poker-seats-hidden', page)  # who is in the club stays hidden
     # A Prospect: no money yet.
     self.login(self.carol)
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertNotIn('id="money"', page)
     # A member: this year and all time, by net result.
     self.login(self.bob)
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('id="money"', page)
     money = page[page.index('id="money"') : page.index('id="past"')]
     year_part = money[
@@ -6923,14 +6972,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(linked.players[2]['id'], carol)
     self.assertEqual(linked.actions[-1]['player'], bob)
     # Carol won it: she leads the Elo now, and the records say so.
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     elo = page[page.index('id="elo"') : page.index('</section>', page.index('id="elo"'))]
     self.assertLess(elo.index('href="/carol/"'), elo.index('href="/alice/"'))
     self.assertIn('id="records"', page)
     self.assertIn('Το μεγαλύτερο pot', page)  # an admin sees the money records
     with self.client.session_transaction() as session:
       session.clear()
-    page = self.client.get('/history/poker/').get_data(as_text=True)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('id="records"', page)
     self.assertNotIn('Το μεγαλύτερο pot', page)  # no money for everyone else
 

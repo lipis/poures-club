@@ -1,4 +1,4 @@
-/* Club owners' page (/club/<key>/, control/club.py): members of one club. */
+/* Club owners' page (/clubs/<key>/manage/, control/club.py): members of one club. */
 /* The founders' card on the homepage (control/founders.py) shares it. */
 .club-manage,
 .founder-landing {

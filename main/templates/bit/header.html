@@ -2,6 +2,7 @@
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
   ('history', page in ('history-page', 'records-page'), 'Ιστορία', 'book'),
+  ('clubs', page == 'clubs-page' or request.endpoint == 'club_manage', 'Club', 'dice-5'),
   ('courts', page.startswith('court'), 'Γήπεδα', 'geo-alt'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
 ] -%}
@@ -96,8 +97,9 @@
   </div>
 </header>
 
+## Phones keep five tabs: Clubs takes Rules' place (Rules is in the footer).
 <nav class="tabbar" aria-label="{{_('Μενού')}}">
-  # for endpoint, active, label, icon in sections
+  # for endpoint, active, label, icon in sections if endpoint != 'rules'
     <a class="{{'active' if active}}" href="{{url_for(endpoint)}}" {{'aria-current="page"'|safe if active}}>
       <span class="tabbar-icon"><span class="bi bi-{{icon}}"></span></span>
       <span class="tabbar-label">{{_(label)}}</span>

@@ -1,4 +1,4 @@
-/* Poker club: the coming soon page (/history/poker/). Green felt, and the */
+/* Poker club: the coming soon page (/clubs/poker/). Green felt, and the */
 /* sneak peek dealt on it as five cards, ace to ten. Greens, reds and grays */
 /* from Open Color; the cards are rounded rectangles like everything else. */
 
@@ -760,7 +760,7 @@
   }
 }
 
-/* The nights on /history/poker/. */
+/* The nights on /clubs/poker/. */
 .poker-page {
   .poker-night-list {
     margin: 0 0 12px;
