@@ -35,6 +35,7 @@
     # if current_user.id <= 0 or install_state().show
     <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="bi bi-fw bi-phone"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
+    <p class="footer-privacy"><a href="{{url_for('privacy')}}"><span class="bi bi-fw bi-shield-lock"></span> {{_('Απόρρητο και όροι')}}</a></p>
     # if current_user.admin
       <p class="footer-version">
         Version: {{config.CURRENT_VERSION_NAME}}

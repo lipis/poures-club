@@ -750,6 +750,53 @@ class AppTest(unittest.TestCase):
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.players()])
 
+  def test_google_sign_in_uses_oauth_when_configured(self):
+    # Without a client the button falls back to the App Engine login.
+    html = self.client.get('/signin/').get_data(as_text=True)
+    self.assertIn('/signin/gae/', html)
+    self.config.CONFIG_DB.google_client_id = 'id'
+    self.config.CONFIG_DB.google_client_secret = 'secret'
+    try:
+      html = self.client.get('/signin/').get_data(as_text=True)
+      self.assertIn('/signin/google/', html)
+      self.assertNotIn('/signin/gae/', html)
+      self.assertNotIn('Google OAuth', html)
+    finally:
+      self.config.CONFIG_DB.google_client_id = ''
+      self.config.CONFIG_DB.google_client_secret = ''
+
+  def test_privacy_page(self):
+    # Google's sign-in setup links to it as privacy policy and terms.
+    res = self.client.get('/privacy/')
+    self.assertEqual(res.status_code, 200)
+    self.assertIn('Απόρρητο', res.get_data(as_text=True))
+    self.assertEqual(self.client.get('/privacy').status_code, 308)
+
+  def test_google_openid_claims_join_the_member_with_that_email(self):
+    import auth
+
+    claims = {'sub': '1077', 'email': 'eve@example.com', 'email_verified': True, 'name': 'Eve'}
+    with self.app.test_request_context('/'):
+      member = self.model.User(
+        name='Eve',
+        nickname='Eve',
+        username='eve',
+        email='eve@example.com',
+        verified=True,
+        auth_ids=['federated_42'],
+      )
+      member.put()
+      user_db = auth.retrieve_user_from_google(claims)
+      self.assertEqual(user_db.key, member.key)
+      self.assertIn('google_1077', user_db.auth_ids)
+      # Same Google id next time, found directly.
+      self.assertEqual(auth.retrieve_user_from_google(claims).key, member.key)
+      # An address Google didn't verify never joins someone else's account.
+      other = auth.retrieve_user_from_google(
+        {'sub': '2088', 'email': 'eve@example.com', 'email_verified': False, 'name': 'X'}
+      )
+      self.assertNotEqual(other.key, member.key)
+
   def test_google_photo_is_the_avatar_before_gravatar(self):
     import auth
     from model.user import google_photo_url
