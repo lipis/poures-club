@@ -33,19 +33,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
 
       - name: Download new games
         run: |
-          pip install requests chess
-          python bin/chess_update.py --months 2
+          uv run --frozen --no-dev python bin/chess_update.py --months 2
 
       - name: Evaluate the new games
         run: |
           sudo apt-get install -y stockfish
-          python bin/chess_evals.py --engine /usr/games/stockfish
+          uv run --frozen --no-dev python bin/chess_evals.py --engine /usr/games/stockfish
 
       - name: Open a pull request
         id: pr
