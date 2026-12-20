@@ -610,6 +610,7 @@
 // Photo upload: buttons, and a progress bar over the photo while it uploads.
 .photo-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   justify-content: center;
@@ -624,6 +625,14 @@
     &:focus-within {
       outline: 2px solid @oc-teal-5;
       outline-offset: 2px;
+    }
+  }
+  // The camera button is for phones and tablets: a laptop's file picker
+  // ignores capture, so there it would just repeat the upload button.
+  .photo-camera {
+    display: none;
+    @media (hover: none) and (pointer: coarse) {
+      display: inline-block;
     }
   }
   .photo-remove {

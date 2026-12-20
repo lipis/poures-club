@@ -4,8 +4,14 @@
   <form method="POST" action="{{url_for('photo_upload', **photo_user_arg)}}" enctype="multipart/form-data" data-photo-upload="{{photo_box}}">
     {{photo_db_form.csrf_token}}
     <input type="hidden" name="next" value="{{request.path}}">
-    <label class="btn btn-default btn-sm photo-pick">
+    {# Phones only: opens the camera straight away (front camera first). #}
+    <label class="btn btn-default btn-sm photo-pick photo-camera">
       <span class="bi bi-camera-fill"></span>
+      <span>{{_('Κάμερα')}}</span>
+      <input type="file" accept="image/*" capture="user" class="sr-only">
+    </label>
+    <label class="btn btn-default btn-sm photo-pick">
+      <span class="bi bi-image"></span>
       <span data-photo-label>{{_('Άλλαξε φωτογραφία') if user_db.photo else _('Ανέβασε φωτογραφία')}}</span>
       <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
     </label>
