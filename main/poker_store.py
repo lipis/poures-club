@@ -198,7 +198,8 @@ def me_id(user_db, night_db):
 
 def can_act_for(user_db, night_db, player):
   """The player themselves; the host for anyone; any member playing for a
-  guest (plan: "the host or any member playing taps for a guest")."""
+  guest (Lipis, 2026-12-21: host and players for themselves, guests as
+  before: "keep the old guest to all")."""
   if not player:
     return False
   if is_host(user_db, night_db):
