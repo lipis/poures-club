@@ -90,7 +90,7 @@
           </div>
         </div>
       # else
-        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_gae')}}?remember=true"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+        <a class="topbar-signin {{'active' if 'auth' in page}}" href="{{url_for('signin_google' if config.CONFIG_DB.has_google else 'signin_gae')}}?remember=true"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
       # endif
     </div>
   </div>

@@ -3,6 +3,7 @@
 from __future__ import absolute_import
 
 import flask
+from authlib.integrations.flask_client import OAuthError
 
 import auth
 import config
@@ -11,14 +12,14 @@ import util
 
 from main import app
 
+# Google's current OpenID Connect sign-in: the endpoints come from Google's
+# discovery document, and the signed id_token carries who signed in.
+# select_account always shows Google's account chooser.
 google_config = dict(
-  access_token_method='POST',
-  access_token_url='https://accounts.google.com/o/oauth2/token',
-  api_base_url='https://www.googleapis.com/oauth2/v1/',
-  authorize_url='https://accounts.google.com/o/oauth2/auth',
+  server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
   client_id=lambda: config.CONFIG_DB.google_client_id,
   client_secret=lambda: config.CONFIG_DB.google_client_secret,
-  client_kwargs={'scope': 'email profile'},
+  client_kwargs={'scope': 'openid email profile', 'prompt': 'select_account'},
 )
 
 google = auth.create_oauth_app(google_config, 'google')
@@ -26,12 +27,15 @@ google = auth.create_oauth_app(google_config, 'google')
 
 @app.route('/api/auth/callback/google/')
 def google_authorized():
-  id_token = google.authorize_access_token()
-  if id_token is None:
+  try:
+    token = google.authorize_access_token()
+  except OAuthError:
+    token = None
+  if not token:
     flask.flash('You denied the request to sign in.')
-    return flask.redirect(util.get_next_url())
+    return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
 
-  me = google.get('userinfo').json()
+  me = token.get('userinfo') or google.userinfo(token=token)
   user_db = retrieve_user_from_google(me)
   if user_db:
     # Kept fresh on every Google sign-in; an uploaded photo still wins.
@@ -51,7 +55,8 @@ def google_picture(response):
 
 
 def retrieve_user_from_google(response):
-  auth_id = 'google_%s' % response['id']
+  # OpenID 'sub' is the same Google account id the old v1 'id' was.
+  auth_id = 'google_%s' % (response.get('sub') or response['id'])
   user_db = model.User.get_by('auth_ids', auth_id)
   if user_db:
     return user_db
@@ -62,12 +67,14 @@ def retrieve_user_from_google(response):
     family_name = response.get('family_name', '')
     name = ' '.join([given_name, family_name]).strip()
   if not name:
-    name = 'google_user_%s' % id
+    name = 'google_user_%s' % auth_id
   email = response.get('email', '')
+  # Only an address Google verified can join an existing member's account.
+  verified = bool(email) and response.get('email_verified', response.get('verified_email', True))
   return auth.create_user_db(
     auth_id=auth_id,
     name=name,
     username=email or name,
     email=email,
-    verified=bool(email),
+    verified=bool(verified),
   )
