@@ -588,19 +588,23 @@
     }
   }
   .poker-act-toggle {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 4px;
     font-weight: 700;
     color: var(--oc-teal-8);
+  }
+  .poker-act-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .poker-act-chevron {
     display: inline-block;
     transition: transform 0.15s;
   }
-  .poker-act-for {
-    margin: 0 0 8px;
-    color: var(--ui-subtle);
-    font-size: 13px;
-    font-weight: 700;
-  }
+
 }
 .poker-add {
   margin-top: 12px;
