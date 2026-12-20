@@ -51,6 +51,20 @@ export const initPoker = (): void => {
     editedAt = Date.now();
   });
 
+  // Tap a player's row to open (or fold) their actions (Lipis, 2026-12-20).
+  live.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    if (!target || target.closest('a, button, input, label, summary, form')) {
+      return;
+    }
+    const row = target.closest('.poker-row');
+    const details = row?.querySelector<HTMLDetailsElement>(
+      ':scope > details.poker-row-act',
+    );
+    if (!details || details.contains(target)) return;
+    details.open = !details.open;
+  });
+
   // A box that saves itself once changed (the host's max buy-in).
   live.addEventListener('change', (event: Event) => {
     const form = (event.target as Element | null)?.closest<HTMLFormElement>(

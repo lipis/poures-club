@@ -562,6 +562,9 @@
     color: var(--oc-red-7);
   }
 }
+.poker-row:has(> .poker-row-act) {
+  cursor: pointer;
+}
 .poker-row-act {
   flex-basis: 100%;
   order: 9;
