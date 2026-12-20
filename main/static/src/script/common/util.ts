@@ -1,0 +1,123 @@
+import {setLoading} from './bootstrap';
+import {all, on} from './dom';
+
+const initLoadingButton = (): void =>
+  on('click', '.btn-loading', (_event, button) => setLoading(button));
+
+const initConfirmButton = (): void =>
+  on('click', '.btn-confirm', (event, button) => {
+    if (!window.confirm(button.dataset.message || 'Are you sure?')) {
+      event.preventDefault();
+    }
+  });
+
+// <time datetime="..."> shows "3 days ago", or the date once it's older.
+const DAY = 24 * 60 * 60 * 1000;
+const relative = new Intl.RelativeTimeFormat('en', {numeric: 'always'});
+const longDate = new Intl.DateTimeFormat('en', {
+  dateStyle: 'full',
+  timeStyle: 'long',
+});
+
+const ago = (date: Date): string => {
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 365 * 86400],
+    ['month', 30 * 86400],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) {
+      return relative.format(Math.round(seconds / size), unit);
+    }
+  }
+  return seconds > 0 ? 'in a few seconds' : 'a few seconds ago';
+};
+
+const isoDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const initTime = (): void => {
+  const times = all<HTMLTimeElement>('time[datetime]');
+  if (!times.length) return;
+  const recalculate = (): void => {
+    for (const time of times) {
+      // Datetimes without a zone are UTC.
+      const raw = time.dateTime.trim().replace(' ', 'T');
+      const zoned = /[zZ]|[+-]\d\d:?\d\d$/.test(raw) || !raw.includes('T');
+      const date = new Date(zoned ? raw : `${raw}Z`);
+      if (Number.isNaN(date.getTime())) continue;
+      const days = (Date.now() - date.getTime()) / DAY;
+      time.textContent = days > 25 ? isoDate(date) : ago(date);
+      time.title = longDate.format(date);
+    }
+    window.setTimeout(recalculate, 45 * 1000);
+  };
+  recalculate();
+};
+
+const initAnnouncement = (): void => {
+  // Closed banners stay closed on this device until they're edited.
+  const KEY = 'poures-announcements-closed';
+  let closed: string[] = [];
+  try {
+    closed = JSON.parse(localStorage.getItem(KEY) || '[]');
+  } catch {
+    closed = [];
+  }
+  for (const banner of all('.announce-dismissible')) {
+    if (!closed.includes(banner.dataset.seen || '')) {
+      banner.classList.add('in');
+    }
+  }
+  for (const button of all('.announce-close')) {
+    button.addEventListener('click', () => {
+      const banner = button.closest<HTMLElement>('.announce');
+      if (!banner) return;
+      banner.classList.remove('in');
+      closed = closed.concat([banner.dataset.seen || '']).slice(-30);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(closed));
+      } catch {
+        // Private mode: it's closed for this page only.
+      }
+    });
+  }
+};
+
+const initRowLink = (): void => {
+  on('click', '.row-link', (event, row) => {
+    const target = event.target as Element | null;
+    if (target?.closest('.not-link')) return;
+    const href = row.dataset.href;
+    if (href) window.location.href = href;
+  });
+};
+
+export const initCommon = (): void => {
+  initLoadingButton();
+  initConfirmButton();
+  initTime();
+  initAnnouncement();
+  initRowLink();
+};
+
+export const clearNotifications = (): void => {
+  const box = document.getElementById('notifications');
+  if (box) box.innerHTML = '';
+};
+
+export const showNotification = (
+  message: string,
+  category = 'warning',
+): void => {
+  clearNotifications();
+  const box = document.getElementById('notifications');
+  if (!message || !box) return;
+  box.insertAdjacentHTML(
+    'beforeend',
+    `<div class="alert alert-dismissable alert-${category}"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>${message}</div>`,
+  );
+};

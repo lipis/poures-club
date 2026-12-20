@@ -4,27 +4,26 @@
 // 204 while nothing changed, or sends the live part again, which is swapped
 // in. Every tap posts its form with fetch and gets the live part back, so the
 // page never reloads. Without scripts the forms still post and come back.
-window.initPoker = () => {
-  const root = document.querySelector('[data-poker]');
+export const initPoker = (): void => {
+  const root = document.querySelector<HTMLElement>('[data-poker]');
   if (!root) return;
-  const live = root.querySelector('[data-poker-live]');
+  const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
   let step = Number(root.dataset.step || 0);
   let busy = false;
 
   // Someone is typing an amount or a name: don't pull it from under them.
-  const typing = () => {
+  const typing = (): boolean => {
     const el = document.activeElement;
     return (
-      el &&
+      el instanceof HTMLInputElement &&
       live.contains(el) &&
-      el.tagName === 'INPUT' &&
       el.value !== el.defaultValue
     );
   };
 
-  const swap = (html) => {
+  const swap = (html: string): void => {
     // Keep open what was open (a player's buttons).
     const open = [...live.querySelectorAll('details[open][id]')].map(
       (el) => el.id,
@@ -32,13 +31,13 @@ window.initPoker = () => {
     live.innerHTML = html;
     for (const id of open) {
       const el = document.getElementById(id);
-      if (el) el.open = true;
+      if (el instanceof HTMLDetailsElement) el.open = true;
     }
-    const mark = live.querySelector('[data-poker-step]');
+    const mark = live.querySelector<HTMLElement>('[data-poker-step]');
     if (mark) step = Number(mark.dataset.pokerStep);
   };
 
-  const poll = async () => {
+  const poll = async (): Promise<void> => {
     if (busy || document.hidden || typing()) return;
     busy = true;
     try {
@@ -54,8 +53,9 @@ window.initPoker = () => {
     }
   };
 
-  live.addEventListener('submit', async (event) => {
-    const form = event.target.closest('[data-poker-form]');
+  live.addEventListener('submit', async (event: SubmitEvent) => {
+    const target = event.target as Element | null;
+    const form = target?.closest<HTMLFormElement>('[data-poker-form]');
     if (!form) return;
     event.preventDefault();
     const data = new FormData(form, event.submitter);
@@ -85,16 +85,18 @@ window.initPoker = () => {
   });
 
   // The table's link: copy it, or hand it to the phone's share sheet.
-  for (const button of root.querySelectorAll('[data-poker-copy]')) {
+  for (const button of root.querySelectorAll<HTMLElement>(
+    '[data-poker-copy]',
+  )) {
     button.addEventListener('click', async () => {
-      const link = button.dataset.pokerCopy;
+      const link = button.dataset.pokerCopy || '';
       try {
         if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
           await navigator.share({url: link});
           return;
         }
         await navigator.clipboard.writeText(link);
-        button.textContent = button.dataset.done;
+        button.textContent = button.dataset.done || '';
       } catch {
         // Cancelled, or no clipboard: the link is in the box next to it.
       }

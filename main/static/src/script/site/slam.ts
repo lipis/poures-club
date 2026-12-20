@@ -6,35 +6,95 @@
 // each name as it's drawn. Names that aren't drawn yet never reach the
 // browser. The stage (the pot of names and the lines of the first round, or
 // of the groups) is the same for the live draw and for the replay.
-window.initSlam = () => {
-  const root = document.querySelector('[data-slam]');
+// What the server sends: /slam/<ref>/state/, the replay and its story.
+interface Person {
+  nick: string;
+  avatar: string;
+  seed: number;
+}
+type Step = [number, string][];
+interface Draw {
+  size: number;
+  byes?: number[];
+  groups?: number[];
+  group_names?: string[];
+  players?: Record<string, Person>;
+  steps: Step[];
+}
+interface RoomState extends Draw {
+  phase: 'before' | 'short' | 'waiting' | 'live' | 'done';
+  now?: string;
+  draw_at?: string;
+  starts_at: string;
+  next_at: string;
+  viewers?: number;
+  mine?: boolean;
+  holder_name?: string;
+  holder_avatar?: string;
+  by?: string;
+  auto?: boolean;
+  locked?: boolean;
+  revealed: number;
+  total: number;
+  count_from?: number;
+}
+interface Frame {
+  boxes?: Record<string, string>;
+  tables?: Record<string, string>;
+  lit?: string[];
+  avatar?: string;
+  kicker?: string;
+  day?: string;
+  title?: string;
+  note?: string;
+}
+interface Replay extends Draw {
+  story?: string;
+}
+interface Card {
+  avatar?: string;
+  small?: string;
+  title?: string;
+  note?: string;
+}
+
+/** An element the template always has. */
+const need = <T extends Element = HTMLElement>(
+  root: ParentNode,
+  selector: string,
+): T => root.querySelector(selector) as T;
+
+export const initSlam = (): void => {
+  const root = document.querySelector<HTMLElement>('[data-slam]');
   if (!root) return;
 
   const textsEl = document.getElementById('slam-texts');
-  const texts = textsEl ? JSON.parse(textsEl.textContent) : {};
-  const t = (key, vars) =>
-    (texts[key] || '').replace(/\{(\w+)\}/g, (all, name) =>
-      vars && name in vars ? vars[name] : all,
+  const texts: Record<string, string> = textsEl
+    ? JSON.parse(textsEl.textContent || '{}')
+    : {};
+  const t = (key: string, vars?: Record<string, string | number>): string =>
+    (texts[key] || '').replace(/\{(\w+)\}/g, (all, name: string) =>
+      vars && name in vars ? String(vars[name]) : all,
     );
-  const esc = (text) => {
+  const esc = (text: unknown): string => {
     const div = document.createElement('div');
     div.textContent = text == null ? '' : String(text);
     return div.innerHTML;
   };
-  const pad = (n) => (n < 10 ? '0' : '') + n;
+  const pad = (n: number): string => (n < 10 ? '0' : '') + n;
 
   // The stage ----------------------------------------------------------------
-  const makeStage = (el) => {
-    const spot = el.querySelector('[data-stage-spot]');
-    const pot = el.querySelector('[data-stage-pot]');
-    const lines = el.querySelector('[data-stage-lines]');
+  const makeStage = (el: Element) => {
+    const spot = need(el, '[data-stage-spot]');
+    const pot = need(el, '[data-stage-pot]');
+    const lines = need(el, '[data-stage-lines]');
     let built = '';
     let shown = 0;
-    let data = null;
+    let data = {size: 0, steps: []} as Draw;
 
-    const person = (id) =>
-      (data.players && data.players[id]) || {nick: '?', avatar: '', seed: 0};
-    const face = (id) => {
+    const person = (id: string): Person =>
+      data.players?.[id] || {nick: '?', avatar: '', seed: 0};
+    const face = (id: string): string => {
       const p = person(id);
       return (
         `<img src="${esc(p.avatar)}" alt=""><span class="stage-name">${esc(p.nick)}</span>` +
@@ -43,9 +103,11 @@ window.initSlam = () => {
           : '')
       );
     };
-    const lineEl = (line) => lines.querySelector(`[data-line="${line}"]`);
-    const groups = () => (data && data.groups) || [];
-    const groupName = (group) => (data.group_names || [])[group] || '';
+    const lineEl = (line: number) =>
+      lines.querySelector<HTMLElement>(`[data-line="${line}"]`);
+    const groups = () => data?.groups || [];
+    const groupName = (group: number): string =>
+      (data.group_names || [])[group] || '';
 
     const build = () => {
       const ids = Object.keys(data.players || {}).sort((a, b) =>
@@ -57,7 +119,7 @@ window.initSlam = () => {
             `<span class="pot-chip" data-id="${esc(id)}">${face(id)}</span>`,
         )
         .join('');
-      const row = (line, number) => {
+      const row = (line: number, number: number): string => {
         const bye = (data.byes || []).indexOf(line) >= 0;
         return (
           `<div class="stage-line ${bye ? 'stage-bye' : 'stage-empty'}" data-line="${line}">` +
@@ -87,9 +149,9 @@ window.initSlam = () => {
       shown = 0;
     };
 
-    const reveal = (step, animate) => {
+    const reveal = (step: Step, animate: boolean): void => {
       lines
-        .querySelectorAll('.stage-just')
+        .querySelectorAll<HTMLElement>('.stage-just')
         .forEach((old) => old.classList.remove('stage-just'));
       step.forEach((pair) => {
         const row = lineEl(pair[0]);
@@ -97,8 +159,8 @@ window.initSlam = () => {
         row.classList.remove('stage-empty');
         row.classList.add('stage-filled');
         if (animate) row.classList.add('stage-just');
-        row.querySelector('.stage-slot').innerHTML = face(pair[1]);
-        const chip = pot.querySelector(`[data-id="${pair[1]}"]`);
+        need(row, '.stage-slot').innerHTML = face(pair[1]);
+        const chip = pot.querySelector<HTMLElement>(`[data-id="${pair[1]}"]`);
         if (chip) chip.classList.add('pot-gone');
       });
       if (step.length > 1) {
@@ -113,23 +175,25 @@ window.initSlam = () => {
       let small = t('line', {n: line + 1});
       let note = t('waits');
       const rowEl = lineEl(line);
-      const groupEl = rowEl && rowEl.closest('[data-group]');
+      const groupEl = rowEl?.closest<HTMLElement>('[data-group]');
       if (groupEl) {
         // Into a group: with everyone who is in it already.
         small = groupName(Number(groupEl.dataset.group));
-        const names = [];
-        groupEl.querySelectorAll('.stage-filled').forEach((other) => {
-          if (other !== rowEl)
-            names.push(other.querySelector('.stage-name').textContent);
-        });
+        const names: string[] = [];
+        groupEl
+          .querySelectorAll<HTMLElement>('.stage-filled')
+          .forEach((other) => {
+            if (other !== rowEl)
+              names.push(need(other, '.stage-name').textContent || '');
+          });
         note = names.length ? t('versus', {name: names.join(', ')}) : '';
       } else {
         const across = line % 2 ? line - 1 : line + 1;
         const acrossEl = lineEl(across);
         if ((data.byes || []).indexOf(across) >= 0) note = t('bye');
-        else if (acrossEl && acrossEl.classList.contains('stage-filled')) {
+        else if (acrossEl?.classList.contains('stage-filled')) {
           note = t('versus', {
-            name: acrossEl.querySelector('.stage-name').textContent,
+            name: need(acrossEl, '.stage-name').textContent || '',
           });
         }
       }
@@ -141,7 +205,7 @@ window.initSlam = () => {
     return {
       // state: {size, byes, groups, group_names, players, steps}; steps are
       // the ones to show.
-      show(state, animate) {
+      show(state: Draw, animate: boolean): void {
         const signature = `${state.size}:${Object.keys(state.players || {}).length}:${(state.groups || []).join('-')}`;
         data = state;
         if (built !== signature || state.steps.length < shown) {
@@ -156,11 +220,11 @@ window.initSlam = () => {
           shown += 1;
         }
       },
-      say(text) {
+      say(text: string): void {
         spot.innerHTML = `<div class="spot spot-done spot-in"><b>${esc(text)}</b></div>`;
       },
       // A caption of the replay's second part: what just happened.
-      card(what) {
+      card(what: Card): void {
         spot.innerHTML =
           '<div class="spot spot-in">' +
           (what.avatar ? `<img src="${esc(what.avatar)}" alt="">` : '') +
@@ -170,11 +234,11 @@ window.initSlam = () => {
   };
 
   // Countdown before the draw --------------------------------------------------
-  const countdown = root.querySelector('[data-countdown]');
-  const room = root.querySelector('[data-room]');
+  const countdown = root.querySelector<HTMLElement>('[data-countdown]');
+  const room = root.querySelector<HTMLElement>('[data-room]');
   let startRoom = () => {};
   if (countdown) {
-    const at = Date.parse(countdown.dataset.countdown);
+    const at = Date.parse(countdown.dataset.countdown || '');
     const unit = countdown.dataset;
     const tick = () => {
       const left = Math.floor((at - Date.now()) / 1000);
@@ -186,7 +250,7 @@ window.initSlam = () => {
       const h = Math.floor((left % 86400) / 3600);
       const m = Math.floor((left % 3600) / 60);
       const s = left % 60;
-      const parts = [];
+      const parts: string[] = [];
       if (d) parts.push(`<b>${d}</b>${esc(unit.d)}`);
       if (d || h) parts.push(`<b>${h}</b>${esc(unit.h)}`);
       parts.push(`<b>${pad(m)}</b>${esc(unit.m)}`);
@@ -203,35 +267,35 @@ window.initSlam = () => {
 
   // The draw room ------------------------------------------------------------
   if (room) {
-    const stage = makeStage(room.querySelector('[data-stage]'));
-    const before = root.querySelector('[data-before-draw]');
-    const waitBox = room.querySelector('[data-room-wait]');
-    const liveBox = room.querySelector('[data-room-live]');
-    const clock = room.querySelector('[data-room-clock]');
-    const waitText = room.querySelector('[data-room-wait-text]');
-    const holder = room.querySelector('[data-room-holder]');
-    const press = room.querySelector('[data-room-press]');
-    const next = room.querySelector('[data-room-next]');
-    const nextIcon = next.querySelector('.bi');
-    const auto = room.querySelector('[data-room-auto]');
-    const count = room.querySelector('[data-room-count]');
-    const countN = room.querySelector('[data-room-count-n]');
-    const countText = room.querySelector('[data-room-count-text]');
-    const countHint = room.querySelector('[data-room-count-hint]');
-    const csrf = room.querySelector('input[name=csrf_token]');
-    const drawAt = Date.parse(room.dataset.drawAt);
+    const stage = makeStage(need(room, '[data-stage]'));
+    const before = root.querySelector<HTMLElement>('[data-before-draw]');
+    const waitBox = need(room, '[data-room-wait]');
+    const liveBox = need(room, '[data-room-live]');
+    const clock = need(room, '[data-room-clock]');
+    const waitText = need(room, '[data-room-wait-text]');
+    const holder = need(room, '[data-room-holder]');
+    const press = need<HTMLButtonElement>(room, '[data-room-press]');
+    const next = need<HTMLButtonElement>(room, '[data-room-next]');
+    const nextIcon = next.querySelector<HTMLElement>('.bi');
+    const auto = need(room, '[data-room-auto]');
+    const count = need(room, '[data-room-count]');
+    const countN = need(room, '[data-room-count-n]');
+    const countText = need(room, '[data-room-count-text]');
+    const countHint = need(room, '[data-room-count-hint]');
+    const csrf = room.querySelector<HTMLInputElement>('input[name=csrf_token]');
+    const drawAt = Date.parse(room.dataset.drawAt || '');
     let visitor = '';
     try {
       visitor =
         window.sessionStorage.getItem('slam-visitor') ||
         Math.random().toString(36).slice(2, 12);
       window.sessionStorage.setItem('slam-visitor', visitor);
-    } catch (e) {
+    } catch (_e) {
       visitor = Math.random().toString(36).slice(2, 12);
     }
-    let state = null;
+    let state: RoomState | null = null;
     let offset = 0; // server clock minus this device's clock
-    let timer = null;
+    let timer: number | undefined;
     let wasLive = false;
     const startedAt = Date.now();
     let freshAt = startedAt; // when the page was opened, or looked at again
@@ -241,21 +305,23 @@ window.initSlam = () => {
     let finishing = false;
     let asked = 0;
     const now = () => Date.now() + offset;
-    const clockText = (seconds) =>
+    const clockText = (seconds: number): string =>
       `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
     // The clocks run four times a second: a line is written only when it
     // changes, so that it is read out once.
-    const write = (el, text) => {
-      if (el.textContent !== String(text)) el.textContent = text;
+    const write = (el: Element, text: string | number): void => {
+      if (el.textContent !== String(text)) el.textContent = String(text);
     };
 
-    const viewers = (n) => {
-      room.querySelectorAll('[data-room-viewers]').forEach((el) => {
-        el.textContent = n === 1 ? t('watching_one') : t('watching', {n});
-      });
+    const viewers = (n: number): void => {
+      room
+        .querySelectorAll<HTMLElement>('[data-room-viewers]')
+        .forEach((el) => {
+          el.textContent = n === 1 ? t('watching_one') : t('watching', {n});
+        });
     };
 
-    const reload = (delay) => {
+    const reload = (delay: number): void => {
       if (reloading) return;
       reloading = true;
       setTimeout(() => window.location.reload(), delay);
@@ -263,7 +329,7 @@ window.initSlam = () => {
 
     // The draw is over. Whoever watched the last name come gets a moment
     // with it; then the Slam is on, and the page of the tournament follows.
-    const finish = (sawLast) => {
+    const finish = (sawLast: boolean): void => {
       if (finishing) return;
       finishing = true;
       const pause = sawLast ? 2200 : 0;
@@ -271,7 +337,8 @@ window.initSlam = () => {
       reload(pause + 3500);
     };
 
-    const render = () => {
+    const render = (): void => {
+      if (!state) return;
       const phase = state.phase;
       // The draw was moved, or whoever runs the Slam started it early: the
       // fresh page has the new time everywhere.
@@ -298,9 +365,9 @@ window.initSlam = () => {
         press.disabled = busy;
         holder.hidden = !state.holder_name || !!state.mine;
         if (state.holder_name) {
-          holder.querySelector('[data-room-holder-name]').textContent =
+          need(holder, '[data-room-holder-name]').textContent =
             state.holder_name;
-          holder.querySelector('[data-room-holder-avatar]').src =
+          need<HTMLImageElement>(holder, '[data-room-holder-avatar]').src =
             state.holder_avatar || '';
         }
         return;
@@ -311,13 +378,13 @@ window.initSlam = () => {
         liveBox.hidden = false;
         stage.show(state, wasLive);
         wasLive = true;
-        room.querySelector('[data-room-progress]').textContent = t('of', {
+        need(room, '[data-room-progress]').textContent = t('of', {
           a: state.revealed,
           b: state.total,
         });
         // Who draws: the site while it draws alone, also when it took over
         // from whoever started the show.
-        room.querySelector('[data-room-by]').textContent =
+        need(room, '[data-room-by]').textContent =
           phase === 'done'
             ? ''
             : state.by && !state.auto
@@ -345,7 +412,7 @@ window.initSlam = () => {
 
     // The clocks, four times a second. Whenever the site is about to do
     // something by itself, the room counts down to it first.
-    const second = () => {
+    const second = (): void => {
       if (!state) return;
       const from = state.count_from || 30;
       if (state.phase === 'waiting') {
@@ -389,7 +456,7 @@ window.initSlam = () => {
       }
     };
 
-    const apply = (data) => {
+    const apply = (data: RoomState): void => {
       state = data;
       if (data.now) offset = Date.parse(data.now) - Date.now();
       render();
@@ -426,14 +493,14 @@ window.initSlam = () => {
       const delay = fails > 30 ? 0 : wait() * patience();
       // Nobody is looking and nothing is due: it asks again when they're back.
       if (delay)
-        timer = setTimeout(
+        timer = window.setTimeout(
           () => (document.hidden && far() ? loop() : ask(false)),
           delay,
         );
     };
 
     // soon: the clock says something is due, so ask now (at most once a second).
-    const ask = (soon) => {
+    const ask = (soon: boolean): void => {
       const stamp = Date.now();
       if (
         reloading ||
@@ -463,16 +530,16 @@ window.initSlam = () => {
         .then(loop);
     };
 
-    const push = (button) => {
+    const push = (button: HTMLButtonElement): void => {
       if (busy) return;
       busy = true;
       button.disabled = true;
       const body = new window.URLSearchParams();
       body.append('csrf_token', csrf ? csrf.value : '');
       if (state && state.revealed != null)
-        body.append('revealed', state.revealed);
+        body.append('revealed', String(state.revealed));
       window
-        .fetch(room.dataset.pressUrl, {
+        .fetch(room.dataset.pressUrl || '', {
           method: 'POST',
           credentials: 'same-origin',
           body,
@@ -505,10 +572,12 @@ window.initSlam = () => {
   }
 
   // A demo's "pretend result" button opens the tools of that match.
-  root.querySelectorAll('[data-open-tools]').forEach((link) => {
+  root.querySelectorAll<HTMLElement>('[data-open-tools]').forEach((link) => {
     link.addEventListener('click', () => {
-      const box = document.getElementById(link.getAttribute('href').slice(1));
-      const tools = box && box.querySelector('.bm-tools');
+      const box = document.getElementById(
+        (link.getAttribute('href') || '').slice(1),
+      );
+      const tools = box?.querySelector<HTMLDetailsElement>('.bm-tools');
       if (tools) tools.open = true;
     });
   });
@@ -517,14 +586,16 @@ window.initSlam = () => {
   // played (your own match first), else on the first one that is still
   // waiting for its players, or on the last one once it's over.
   const settle = () => {
-    root.querySelectorAll('[data-bracket]').forEach((rounds) => {
+    root.querySelectorAll<HTMLElement>('[data-bracket]').forEach((rounds) => {
       if (rounds.scrollWidth <= rounds.clientWidth + 4) return;
       const box =
-        rounds.querySelector('.bm-mine.bm-pending, .bm-mine.bm-suspended') ||
-        rounds.querySelector('.bm-pending, .bm-suspended') ||
-        rounds.querySelector('.bm-waiting:not([hidden])') ||
-        rounds.querySelector('.bracket-round:last-child .bm');
-      const column = box && box.closest('.bracket-round');
+        rounds.querySelector<HTMLElement>(
+          '.bm-mine.bm-pending, .bm-mine.bm-suspended',
+        ) ||
+        rounds.querySelector<HTMLElement>('.bm-pending, .bm-suspended') ||
+        rounds.querySelector<HTMLElement>('.bm-waiting:not([hidden])') ||
+        rounds.querySelector<HTMLElement>('.bracket-round:last-child .bm');
+      const column = box?.closest<HTMLElement>('.bracket-round');
       if (column)
         rounds.scrollLeft = Math.max(
           0,
@@ -540,23 +611,23 @@ window.initSlam = () => {
   // changed with every match and drop-out since. They are put in the page's
   // own boxes, one frame at a time; closing the replay puts the page back.
   const replayEl = document.getElementById('slam-replay');
-  const replayBox = root.querySelector('[data-replay]');
-  const area = root.querySelector('[data-bracket-area]');
+  const replayBox = root.querySelector<HTMLElement>('[data-replay]');
+  const area = root.querySelector<HTMLElement>('[data-bracket-area]');
   if (replayEl && replayBox && area) {
-    const replay = JSON.parse(replayEl.textContent);
-    const stage = makeStage(replayBox.querySelector('[data-stage]'));
-    const progress = replayBox.querySelector('[data-replay-progress]');
-    const skip = replayBox.querySelector('[data-replay-skip]');
+    const replay: Replay = JSON.parse(replayEl.textContent || '{}');
+    const stage = makeStage(need(replayBox, '[data-stage]'));
+    const progress = need(replayBox, '[data-replay-progress]');
+    const skip = need(replayBox, '[data-replay-skip]');
     const original = area.innerHTML;
-    let timer = null;
+    let timer: number | undefined;
     let at = 0;
     let run = 0; // every start and stop is a new run: late answers of an old one do nothing
-    let frames = null;
-    let asking = null;
+    let frames: Frame[] = [];
+    let asking: Promise<Frame[] | null> | null = null;
 
     const stop = () => {
       clearInterval(timer);
-      timer = null;
+      timer = undefined;
     };
 
     const restore = () => {
@@ -567,16 +638,16 @@ window.initSlam = () => {
       }
     };
 
-    const story = () => {
+    const story = (): Promise<Frame[] | null> => {
       if (!replay.story) return Promise.resolve(null);
       if (!asking) {
         asking = window
           .fetch(replay.story, {credentials: 'same-origin', cache: 'no-store'})
           .then((response) => {
-            if (!response.ok) throw new Error(response.status);
+            if (!response.ok) throw new Error(String(response.status));
             return response.json();
           })
-          .then((data) => {
+          .then((data: {frames?: Frame[]}) => {
             frames = data.frames || [];
             return frames;
           })
@@ -590,9 +661,9 @@ window.initSlam = () => {
 
     // Brings a box into view: its round inside a bracket that scrolls
     // sideways, and the page itself when the box is off the screen.
-    const look = (box) => {
-      const rounds = box.closest('[data-bracket]');
-      const column = box.closest('.bracket-round');
+    const look = (box: HTMLElement): void => {
+      const rounds = box.closest<HTMLElement>('[data-bracket]');
+      const column = box.closest<HTMLElement>('.bracket-round');
       if (rounds && column && rounds.scrollWidth > rounds.clientWidth + 4) {
         rounds.scrollTo({
           left: Math.max(0, column.offsetLeft - rounds.offsetLeft - 6),
@@ -607,20 +678,22 @@ window.initSlam = () => {
       }
     };
 
-    const put = (frame, light) => {
+    const put = (frame: Frame, light: boolean): void => {
       area
-        .querySelectorAll('.bm-lit')
+        .querySelectorAll<HTMLElement>('.bm-lit')
         .forEach((old) => old.classList.remove('bm-lit'));
       Object.keys(frame.boxes || {}).forEach((key) => {
         const box = document.getElementById(`m${key}`);
-        if (box) box.outerHTML = frame.boxes[key];
+        if (box && frame.boxes) box.outerHTML = frame.boxes[key];
       });
       Object.keys(frame.tables || {}).forEach((group) => {
-        const table = area.querySelector(`[data-group-table="${group}"]`);
-        if (table) table.outerHTML = frame.tables[group];
+        const table = area.querySelector<HTMLElement>(
+          `[data-group-table="${group}"]`,
+        );
+        if (table && frame.tables) table.outerHTML = frame.tables[group];
       });
       if (!light) return;
-      let first = null;
+      let first: HTMLElement | null = null;
       (frame.lit || []).forEach((key) => {
         const box = document.getElementById(`m${key}`);
         if (!box) return;
@@ -630,16 +703,18 @@ window.initSlam = () => {
       if (first) look(first);
     };
 
-    const storyFrame = (mine) => {
+    const storyFrame = (mine: number): void => {
       if (mine !== run) return;
       const frame = frames[at];
       const total = frames.length - 1;
       put(frame, at > 0);
       progress.textContent = t('story_part', {a: at, b: total});
       if (at === 0) {
-        root.querySelectorAll('[data-bracket]').forEach((rounds) => {
-          rounds.scrollLeft = 0;
-        });
+        root
+          .querySelectorAll<HTMLElement>('[data-bracket]')
+          .forEach((rounds) => {
+            rounds.scrollLeft = 0;
+          });
         stage.card({title: t('after_draw')});
       } else {
         stage.card({
@@ -662,10 +737,10 @@ window.initSlam = () => {
       at += 1;
     };
 
-    const beginStory = (mine) => {
+    const beginStory = (mine: number): void => {
       story().then((list) => {
         if (mine !== run) return;
-        if (!list || !list.length) {
+        if (!list?.length) {
           progress.textContent = t('story_failed');
           area.hidden = false;
           return;
@@ -675,11 +750,12 @@ window.initSlam = () => {
         area.hidden = false;
         at = 0;
         storyFrame(mine);
-        if (list.length > 1) timer = setInterval(() => storyFrame(mine), 2200);
+        if (list.length > 1)
+          timer = window.setInterval(() => storyFrame(mine), 2200);
       });
     };
 
-    const drawFrame = (mine) => {
+    const drawFrame = (mine: number): void => {
       if (mine !== run) return;
       stage.show(
         {
@@ -716,7 +792,7 @@ window.initSlam = () => {
       skip.hidden = !replay.story;
       at = 0;
       drawFrame(mine);
-      timer = setInterval(() => drawFrame(mine), 1400);
+      timer = window.setInterval(() => drawFrame(mine), 1400);
       story(); // asked for early, to be here when the draw is through
     };
 
@@ -728,18 +804,20 @@ window.initSlam = () => {
       area.hidden = false;
     };
 
-    root.querySelectorAll('[data-replay-open]').forEach((button) => {
-      button.addEventListener('click', () => {
-        play();
-        replayBox.scrollIntoView({behavior: 'smooth', block: 'start'});
+    root
+      .querySelectorAll<HTMLElement>('[data-replay-open]')
+      .forEach((button) => {
+        button.addEventListener('click', () => {
+          play();
+          replayBox.scrollIntoView({behavior: 'smooth', block: 'start'});
+        });
       });
-    });
     replayBox
       .querySelector('[data-replay-again]')
-      .addEventListener('click', play);
+      ?.addEventListener('click', play);
     replayBox
       .querySelector('[data-replay-close]')
-      .addEventListener('click', close);
+      ?.addEventListener('click', close);
     skip.addEventListener('click', () => {
       run += 1;
       stop();
@@ -750,12 +828,12 @@ window.initSlam = () => {
 };
 
 // New Slam form: the prize split only matters when there's an entry fee.
-window.initSlamForm = () => {
-  const prize = document.querySelector('[data-slam-prize]');
-  if (!prize) return;
-  const form = prize.closest('form');
-  const update = () => {
-    const fee = form.querySelector('input[name=fee]:checked');
+export const initSlamForm = (): void => {
+  const prize = document.querySelector<HTMLElement>('[data-slam-prize]');
+  const form = prize?.closest('form');
+  if (!prize || !form) return;
+  const update = (): void => {
+    const fee = form.querySelector<HTMLInputElement>('input[name=fee]:checked');
     prize.hidden = !fee || fee.value === '0';
   };
   form.addEventListener('change', update);

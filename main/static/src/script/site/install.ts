@@ -14,13 +14,18 @@
 //   version, and an app left open in the background reloads when it comes back,
 //   unless the player has started filling in a form.
 // Nothing install-related shows inside the installed app.
-window.initInstall = () => {
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
+}
+
+export const initInstall = (): void => {
   const nav = window.navigator;
   const ua = nav.userAgent;
   const html = document.documentElement;
   const sheet = document.getElementById('install-sheet');
   const toast = document.getElementById('app-toast');
-  const strings = (document.getElementById('app-strings') || {}).dataset || {};
+  const strings = document.getElementById('app-strings')?.dataset ?? {};
   const standalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     nav.standalone === true;
@@ -39,13 +44,14 @@ window.initInstall = () => {
     : /FxiOS/.test(ua)
       ? 'firefox'
       : 'safari';
-  let deferredPrompt = null;
+  let deferredPrompt: BeforeInstallPromptEvent | null = null;
   let installed = standalone;
 
   // Toast ---------------------------------------------------------------------
-  const showToast = (text) => {
+  const showToast = (text = ''): void => {
     if (!toast) return;
-    toast.querySelector('[data-toast-text]').textContent = text;
+    const label = toast.querySelector('[data-toast-text]');
+    if (label) label.textContent = text;
     toast.hidden = false;
     window.requestAnimationFrame(() => toast.classList.add('open'));
     window.setTimeout(() => {
@@ -66,9 +72,9 @@ window.initInstall = () => {
     let updated = false;
     let editing = false;
     // Typing, picking or tapping anything inside a form (the match form uses buttons).
-    const touched = (event) => {
-      if (event.target && event.target.closest && event.target.closest('form'))
-        editing = true;
+    const touched = (event: Event): void => {
+      const target = event.target as Element | null;
+      if (target?.closest?.('form')) editing = true;
     };
     ['input', 'change', 'click'].forEach((type) =>
       document.addEventListener(type, touched, true),
@@ -118,7 +124,7 @@ window.initInstall = () => {
 
   // Install --------------------------------------------------------------------
   const platform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop';
-  html.classList.add('platform-' + platform);
+  html.classList.add(`platform-${platform}`);
   if (standalone) {
     html.classList.add('is-app');
     // Opened from the home screen: remember it, so the prompts stop everywhere.
@@ -135,13 +141,13 @@ window.initInstall = () => {
             })
             .catch(() => {});
         }
-      } catch (e) {}
+      } catch (_e) {}
     }
   }
 
   const signedIn = !!sheet && sheet.dataset.signedIn === '1';
   let autoOpen = !!sheet && sheet.dataset.auto === '1';
-  const saveState = (state) => {
+  const saveState = (state: string): void => {
     if (!signedIn) return;
     window
       .fetch('/app/state/', {
@@ -163,17 +169,21 @@ window.initInstall = () => {
 
   const refreshPage = () => {
     // Buttons that fire the browser's prompt, and the /app/ page state.
-    document.querySelectorAll('[data-install-go]').forEach((button) => {
-      if (!sheet || !sheet.contains(button)) button.hidden = !deferredPrompt;
-    });
-    document.querySelectorAll('[data-app-installed]').forEach((el) => {
-      el.hidden = !installed;
-    });
     document
-      .querySelectorAll('.app-platform[data-platform="' + platform + '"]')
+      .querySelectorAll<HTMLElement>('[data-install-go]')
+      .forEach((button) => {
+        if (!sheet?.contains(button)) button.hidden = !deferredPrompt;
+      });
+    document
+      .querySelectorAll<HTMLElement>('[data-app-installed]')
+      .forEach((el) => {
+        el.hidden = !installed;
+      });
+    document
+      .querySelectorAll(`.app-platform[data-platform="${platform}"]`)
       .forEach((el) => {
         el.classList.add('current');
-        const you = el.querySelector('.app-platform-you');
+        const you = el.querySelector<HTMLElement>('.app-platform-you');
         if (you) you.hidden = false;
       });
     if (sheet) sheet.setAttribute('data-mode', mode());
@@ -186,7 +196,7 @@ window.initInstall = () => {
     window.requestAnimationFrame(() => sheet.classList.add('open'));
   };
 
-  const card = document.querySelector('[data-install-card]');
+  const card = document.querySelector<HTMLElement>('[data-install-card]');
   const hideCard = () => {
     if (!card) return;
     card.classList.add('is-leaving');
@@ -195,7 +205,7 @@ window.initInstall = () => {
     }, 250);
   };
 
-  const hide = (remember) => {
+  const hide = (remember: boolean): void => {
     if (!sheet) return;
     sheet.classList.remove('open');
     window.setTimeout(() => {
@@ -227,19 +237,19 @@ window.initInstall = () => {
     if (hint)
       hint.textContent =
         sheet.dataset[
-          'hint' + iosBrowser.charAt(0).toUpperCase() + iosBrowser.slice(1)
+          `hint${iosBrowser.charAt(0).toUpperCase()}${iosBrowser.slice(1)}`
         ] || '';
     const browser = sheet.querySelector('[data-install-browser]');
     if (browser) browser.textContent = isIOS ? 'Safari' : 'Chrome';
     sheet
       .querySelector('[data-install-close]')
-      .addEventListener('click', () => hide(true));
-    const copy = sheet.querySelector('[data-install-copy]');
+      ?.addEventListener('click', () => hide(true));
+    const copy = sheet.querySelector<HTMLElement>('[data-install-copy]');
     if (copy) {
       copy.addEventListener('click', () => {
-        const url = window.location.origin + '/';
+        const url = `${window.location.origin}/`;
         const done = () => {
-          copy.textContent = copy.dataset.copied;
+          copy.textContent = copy.dataset.copied || '';
         };
         if (nav.clipboard)
           nav.clipboard.writeText(url).then(done, () => window.prompt('', url));
@@ -271,7 +281,7 @@ window.initInstall = () => {
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
-    deferredPrompt = event;
+    deferredPrompt = event as BeforeInstallPromptEvent;
     refreshPage();
     if (
       isPhone &&

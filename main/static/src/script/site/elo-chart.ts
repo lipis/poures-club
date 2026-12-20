@@ -12,7 +12,44 @@
 //   range    days to show, 0 for everything
 //   labels   draw names at the line ends (when there is room)
 // Returns {setRange(days), setPlayers(players), render()}.
-window.EloChart = function (root, options) {
+export interface ChartPlayer {
+  username: string;
+  name: string;
+  color: string;
+  me?: boolean;
+  active?: boolean;
+  elo?: number;
+  points: [string, number][];
+  series?: {t: number; elo: number}[];
+}
+type Player = ChartPlayer & {series: {t: number; elo: number}[]};
+
+export interface ChartOptions {
+  players: ChartPlayer[];
+  today: string;
+  months: string[];
+  range?: number;
+  labels?: boolean;
+}
+
+interface Geo {
+  x: (t: number) => number;
+  y: (v: number) => number;
+  m: {top: number; right: number; bottom: number; left: number};
+  w: number;
+  h: number;
+  tMin: number;
+  tMax: number;
+  W: number;
+  compact: boolean;
+  cross?: SVGElement;
+  marks?: SVGElement;
+  pill?: SVGElement;
+  pillBox?: SVGElement;
+  pillText?: SVGTextElement;
+}
+
+export function EloChart(root: HTMLElement, options: ChartOptions) {
   const NS = 'http://www.w3.org/2000/svg';
   const DAY = 86400000;
   const lang = document.documentElement.lang || 'el';
@@ -22,35 +59,39 @@ window.EloChart = function (root, options) {
     minimumFractionDigits: 1,
     signDisplay: 'exceptZero',
   });
-  const svg = root.querySelector('svg');
-  const tip = root.querySelector('.chart-tip');
+  const svg = root.querySelector('svg') as SVGSVGElement;
+  const tip = root.querySelector('.chart-tip') as HTMLElement;
   const months = options.months;
   const today = Date.parse(options.today);
   let range = options.range || 0;
-  let players = [];
-  let geo = null;
+  let players: Player[] = [];
+  let geo: Geo | null = null;
   let pinned = false;
-  let highlight = null;
+  let highlight: string | null = null;
 
-  function prepare(list) {
+  function prepare(list: ChartPlayer[]): void {
     players = list.map((p) => {
       p.series =
         p.series || p.points.map((pt) => ({t: Date.parse(pt[0]), elo: pt[1]}));
-      return p;
+      return p as Player;
     });
   }
 
-  function el(name, attrs, parent) {
-    const node = document.createElementNS(NS, name);
-    Object.keys(attrs).forEach((k) => node.setAttribute(k, attrs[k]));
+  function el(
+    name: string,
+    attrs: Record<string, string | number | undefined>,
+    parent?: Element,
+  ): SVGElement {
+    const node = document.createElementNS(NS, name) as SVGElement;
+    Object.keys(attrs).forEach((k) => node.setAttribute(k, String(attrs[k])));
     if (parent) parent.appendChild(node);
     return node;
   }
 
   // Elo at the end of day t and, if the player played that day, the change.
-  function eloAt(p, t) {
-    let value = null;
-    let before = null;
+  function eloAt(p: Player, t: number) {
+    let value: number | null = null;
+    let before: number | null = null;
     let played = false;
     for (let i = 0; i < p.series.length && p.series[i].t <= t; i++) {
       before = value;
@@ -59,25 +100,23 @@ window.EloChart = function (root, options) {
     }
     return {
       value: value,
-      diff: played && before !== null ? value - before : null,
+      diff: played && before !== null && value !== null ? value - before : null,
       played: played,
     };
   }
 
-  function niceStep(span, count) {
+  function niceStep(span: number, count: number): number {
     const raw = span / Math.max(1, count);
-    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const mag = 10 ** Math.floor(Math.log10(raw));
     const steps = [1, 2, 2.5, 5, 10];
     for (let i = 0; i < steps.length; i++)
       if (raw <= steps[i] * mag) return steps[i] * mag;
     return 10 * mag;
   }
 
-  function fmtDate(t) {
+  function fmtDate(t: number): string {
     const d = new Date(t);
-    return (
-      d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear()
-    );
+    return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   }
 
   function render() {
@@ -100,8 +139,9 @@ window.EloChart = function (root, options) {
     if (labels) {
       const probe = el('text', {class: 'chart-end'}, svg);
       players.forEach((p) => {
-        probe.textContent = p.name + ' ' + NUM.format(p.elo);
-        right = Math.max(right, probe.getComputedTextLength() + 18);
+        probe.textContent = `${p.name} ${NUM.format(p.elo ?? 0)}`;
+        const text = probe as SVGTextElement;
+        right = Math.max(right, text.getComputedTextLength() + 18);
       });
       svg.removeChild(probe);
     }
@@ -124,15 +164,15 @@ window.EloChart = function (root, options) {
         }
       });
     });
-    if (!isFinite(lo)) {
+    if (!Number.isFinite(lo)) {
       lo = 1400;
       hi = 1600;
     }
     const pad = Math.max(12, (hi - lo) * 0.08);
     lo -= pad;
     hi += pad;
-    const x = (t) => m.left + ((t - tMin) / (tMax - tMin)) * w;
-    const y = (v) => m.top + ((hi - v) / (hi - lo)) * h;
+    const x = (t: number): number => m.left + ((t - tMin) / (tMax - tMin)) * w;
+    const y = (v: number): number => m.top + ((hi - v) / (hi - lo)) * h;
     geo = {
       x: x,
       y: y,
@@ -148,7 +188,7 @@ window.EloChart = function (root, options) {
     // Phones: the tooltip sits under the chart instead of covering it.
     tip.classList.toggle('is-docked', compact);
     if (compact && tip.parentNode === root)
-      root.parentNode.insertBefore(tip, root.nextSibling);
+      root.parentNode?.insertBefore(tip, root.nextSibling);
     if (!compact && tip.parentNode !== root) root.appendChild(tip);
 
     const defs = el('defs', {}, svg);
@@ -202,7 +242,7 @@ window.EloChart = function (root, options) {
         let text = months[month];
         if (every >= 12) text = String(d.getUTCFullYear());
         else if (month === 0)
-          text = months[0] + ' ' + String(d.getUTCFullYear()).slice(-2);
+          text = `${months[0]} ${String(d.getUTCFullYear()).slice(-2)}`;
         el(
           'text',
           {x: tx, y: m.top + h + 20, 'text-anchor': 'middle'},
@@ -213,14 +253,15 @@ window.EloChart = function (root, options) {
     }
 
     // Lines: inactive first, then the rest, the emphasised player on top.
-    const order = (p) => (p.active === false ? 0 : p.me ? 2 : 1);
+    const order = (p: Player): number =>
+      p.active === false ? 0 : p.me ? 2 : 1;
     const lines = el('g', {class: 'chart-lines'}, svg);
-    const ends = [];
+    const ends: {p: Player; x: number; y: number}[] = [];
     players
       .slice()
       .sort((a, b) => order(a) - order(b))
       .forEach((p) => {
-        const pts = [];
+        const pts: [number, number][] = [];
         const start = eloAt(p, tMin).value;
         if (start !== null) pts.push([tMin, start]);
         p.series.forEach((pt) => {
@@ -229,11 +270,10 @@ window.EloChart = function (root, options) {
         if (!pts.length) return;
         const end = p.active === false ? pts[pts.length - 1][0] : tMax;
         if (end <= tMin) return; // stopped playing before this range
-        let path =
-          'M' + x(pts[0][0]).toFixed(1) + ',' + y(pts[0][1]).toFixed(1);
+        let path = `M${x(pts[0][0]).toFixed(1)},${y(pts[0][1]).toFixed(1)}`;
         for (let i = 1; i < pts.length; i++)
-          path += 'H' + x(pts[i][0]).toFixed(1) + 'V' + y(pts[i][1]).toFixed(1);
-        path += 'H' + x(end).toFixed(1);
+          path += `H${x(pts[i][0]).toFixed(1)}V${y(pts[i][1]).toFixed(1)}`;
+        path += `H${x(end).toFixed(1)}`;
         const group = el(
           'g',
           {
@@ -246,7 +286,7 @@ window.EloChart = function (root, options) {
           lines,
         );
         if (p.me) {
-          const id = 'chart-fill-' + p.username.replace(/[^a-z0-9]/gi, '');
+          const id = `chart-fill-${p.username.replace(/[^a-z0-9]/gi, '')}`;
           const gradient = el(
             'linearGradient',
             {id: id, x1: 0, x2: 0, y1: 0, y2: 1},
@@ -266,8 +306,8 @@ window.EloChart = function (root, options) {
             'path',
             {
               class: 'chart-area',
-              d: path + 'V' + (m.top + h) + 'H' + x(pts[0][0]).toFixed(1) + 'Z',
-              fill: 'url(#' + id + ')',
+              d: `${path}V${m.top + h}H${x(pts[0][0]).toFixed(1)}Z`,
+              fill: `url(#${id})`,
             },
             group,
           );
@@ -317,9 +357,9 @@ window.EloChart = function (root, options) {
           svg,
         );
         const name = el('tspan', {}, text);
-        name.textContent = e.p.name + ' ';
+        name.textContent = `${e.p.name} `;
         const value = el('tspan', {class: 'chart-end-value'}, text);
-        value.textContent = NUM.format(eloAt(e.p, tMax).value);
+        value.textContent = NUM.format(eloAt(e.p, tMax).value ?? 0);
       });
     }
 
@@ -336,7 +376,7 @@ window.EloChart = function (root, options) {
       'text',
       {y: m.top + h + 20, 'text-anchor': 'middle'},
       geo.pill,
-    );
+    ) as SVGTextElement;
     const hit = el(
       'rect',
       {
@@ -349,21 +389,21 @@ window.EloChart = function (root, options) {
       },
       svg,
     );
-    hit.addEventListener('pointermove', (e) => {
+    hit.addEventListener('pointermove', (e: PointerEvent) => {
       if (e.pointerType === 'mouse' || pinned) show(e);
     });
-    hit.addEventListener('pointerdown', (e) => {
+    hit.addEventListener('pointerdown', (e: PointerEvent) => {
       pinned = e.pointerType !== 'mouse';
       show(e);
     });
-    hit.addEventListener('pointerleave', (e) => {
+    hit.addEventListener('pointerleave', (e: PointerEvent) => {
       if (e.pointerType === 'mouse') hideTip();
     });
     applyHighlight();
   }
 
-  function show(e) {
-    const g = geo;
+  function show(e: PointerEvent): void {
+    const g = geo as Required<Geo>;
     const box = svg.getBoundingClientRect();
     const px = Math.max(
       g.m.left,
@@ -376,8 +416,8 @@ window.EloChart = function (root, options) {
         DAY,
     );
     const cx = g.x(t);
-    g.cross.setAttribute('x1', cx);
-    g.cross.setAttribute('x2', cx);
+    g.cross.setAttribute('x1', String(cx));
+    g.cross.setAttribute('x2', String(cx));
     g.cross.setAttribute('visibility', 'visible');
 
     g.pillText.textContent = fmtDate(t);
@@ -386,14 +426,17 @@ window.EloChart = function (root, options) {
       g.m.left - 20,
       Math.min(g.m.left + g.w + 20 - pw, cx - pw / 2),
     );
-    g.pillBox.setAttribute('x', pillX);
-    g.pillBox.setAttribute('width', pw);
-    g.pillText.setAttribute('x', pillX + pw / 2);
+    g.pillBox.setAttribute('x', String(pillX));
+    g.pillBox.setAttribute('width', String(pw));
+    g.pillText.setAttribute('x', String(pillX + pw / 2));
     g.pill.setAttribute('visibility', 'visible');
 
     while (g.marks.firstChild) g.marks.removeChild(g.marks.firstChild);
-    const rows = [];
-    let nearest = null;
+    const rows: {
+      p: Player;
+      at: {value: number; diff: number | null; played: boolean};
+    }[] = [];
+    let nearest: string | null = null;
     let nearestDist = Infinity;
     players.forEach((p) => {
       if (
@@ -403,7 +446,7 @@ window.EloChart = function (root, options) {
         return;
       const at = eloAt(p, t);
       if (at.value === null) return;
-      rows.push({p: p, at: at});
+      rows.push({p: p, at: {...at, value: at.value}});
       const dist = Math.abs(g.y(at.value) - py);
       if (dist < nearestDist) {
         nearestDist = dist;
@@ -416,7 +459,7 @@ window.EloChart = function (root, options) {
       el(
         'rect',
         {
-          class: 'chart-mark' + (r.at.played ? ' is-played' : ''),
+          class: `chart-mark${r.at.played ? ' is-played' : ''}`,
           x: cx - size / 2,
           y: g.y(r.at.value) - size / 2,
           width: size,
@@ -466,18 +509,19 @@ window.EloChart = function (root, options) {
     let left = cx + 14;
     if (left + tw > g.W) left = cx - tw - 14;
     if (left < 0) left = Math.max(0, Math.min(g.W - tw, cx - tw / 2));
-    tip.style.left = left + 'px';
-    tip.style.top = g.m.top + 'px';
+    tip.style.left = `${left}px`;
+    tip.style.top = `${g.m.top}px`;
   }
 
   function hideTip() {
     pinned = false;
     highlight = null;
     tip.classList.remove('is-visible');
-    if (geo && geo.cross) {
+    if (geo?.cross && geo.pill && geo.marks) {
       geo.cross.setAttribute('visibility', 'hidden');
       geo.pill.setAttribute('visibility', 'hidden');
-      while (geo.marks.firstChild) geo.marks.removeChild(geo.marks.firstChild);
+      const marks = geo.marks;
+      while (marks.firstChild) marks.removeChild(marks.firstChild);
     }
     applyHighlight();
   }
@@ -494,57 +538,61 @@ window.EloChart = function (root, options) {
 
   // A tap outside the chart closes the pinned tooltip on phones.
   document.addEventListener('pointerdown', (e) => {
-    if (pinned && !svg.contains(e.target) && !tip.contains(e.target)) hideTip();
+    const target = e.target as Node | null;
+    if (pinned && !svg.contains(target) && !tip.contains(target)) hideTip();
   });
-  let timer;
+  let timer: number | undefined;
   window.addEventListener('resize', () => {
     clearTimeout(timer);
-    timer = setTimeout(render, 100);
+    timer = window.setTimeout(render, 100);
   });
 
   prepare(options.players);
   render();
   return {
     render: render,
-    setRange: (days) => {
+    setRange: (days: number): void => {
       range = days;
       render();
     },
-    setPlayers: (list) => {
+    setPlayers: (list: ChartPlayer[]): void => {
       prepare(list);
       render();
     },
-    highlight: (username) => {
+    highlight: (username: string | null): void => {
       highlight = username;
       applyHighlight();
     },
   };
-};
+}
 
 // Segmented controls (.seg): one pressed button at a time. The choice is
 // remembered per control in localStorage when it has data-remember.
-window.initSeg = function (seg, onChange) {
+export function initSeg(
+  seg: HTMLElement,
+  onChange: (value: string | null) => void,
+): string | null {
   const key = seg.getAttribute('data-remember');
-  const buttons = Array.prototype.slice.call(seg.querySelectorAll('button'));
-  function select(button, silent) {
+  const buttons = Array.from(seg.querySelectorAll('button'));
+  function select(button: HTMLButtonElement, silent = false): void {
     buttons.forEach((b) => {
       b.classList.toggle('is-active', b === button);
       b.setAttribute('aria-pressed', b === button ? 'true' : 'false');
     });
     if (key) {
       try {
-        localStorage.setItem(key, button.getAttribute('data-value'));
-      } catch (e) {
+        localStorage.setItem(key, button.getAttribute('data-value') || '');
+      } catch (_e) {
         /* private mode */
       }
     }
     if (!silent) onChange(button.getAttribute('data-value'));
   }
   buttons.forEach((b) => b.addEventListener('click', () => select(b)));
-  let saved = null;
+  let saved: string | null = null;
   try {
     saved = key && localStorage.getItem(key);
-  } catch (e) {
+  } catch (_e) {
     /* private mode */
   }
   const initial =
@@ -553,4 +601,4 @@ window.initSeg = function (seg, onChange) {
     buttons[0];
   select(initial, true);
   return initial.getAttribute('data-value');
-};
+}

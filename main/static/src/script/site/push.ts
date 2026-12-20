@@ -5,7 +5,7 @@
 // - Turning them on saves this device (POST /app/push/) and the server sends a first
 //   notification right away; turning them off deletes this device only.
 // The box states (data-state): ios, denied, off, on; .busy while it works. No box: not supported.
-window.initPush = () => {
+export const initPush = (): void => {
   const box = document.getElementById('push');
   if (!box) return;
   const nav = window.navigator;
@@ -19,14 +19,15 @@ window.initPush = () => {
     'serviceWorker' in nav &&
     'PushManager' in window &&
     'Notification' in window;
-  const button = box.querySelector('[data-push-toggle]');
-  const set = (state) => {
+  const button = box.querySelector<HTMLButtonElement>('[data-push-toggle]');
+  if (!button) return;
+  const set = (state: string): void => {
     box.dataset.state = state;
     box.hidden = false;
     box.classList.remove('busy');
     button.disabled = false;
   };
-  const busy = () => {
+  const busy = (): void => {
     box.classList.add('busy');
     button.disabled = true;
   };
@@ -40,14 +41,15 @@ window.initPush = () => {
     return;
   }
 
+  const raw = box.dataset.key || '';
   const key = Uint8Array.from(
     window.atob(
-      box.dataset.key.replace(/-/g, '+').replace(/_/g, '/') +
-        '='.repeat((4 - (box.dataset.key.length % 4)) % 4),
+      raw.replace(/-/g, '+').replace(/_/g, '/') +
+        '='.repeat((4 - (raw.length % 4)) % 4),
     ),
     (c) => c.charCodeAt(0),
   );
-  const save = (body) =>
+  const save = (body: object): Promise<void> =>
     window
       .fetch('/app/push/', {
         method: 'POST',
@@ -56,7 +58,7 @@ window.initPush = () => {
         body: JSON.stringify(body),
       })
       .then((response) => {
-        if (!response.ok) throw new Error(response.status);
+        if (!response.ok) throw new Error(String(response.status));
       });
   const registration = () =>
     nav.serviceWorker
