@@ -1,6 +1,7 @@
 # extends 'base.html'
 
-## Plain-words privacy policy and terms. Google's sign-in setup links here.
+## Short and simple on purpose (Lipis): it's a fun site for the crew, not a product.
+## Google's sign-in setup links here as privacy policy and terms.
 # block content
   # set brand = config.CONFIG_DB.brand_name
   <div class="row rules-page">
@@ -10,71 +11,28 @@
         <div class="rules-hero-kicker">{{brand}}</div>
         <h1>{{_('Απόρρητο και όροι')}}</h1>
         # if get_lang() == 'en'
-        <p>{{brand}} is a small, private club site run by friends for friends. No ads, nothing sold, nothing shared.</p>
+        <p>No product, no business. Just a site for fun, for our little crew, and <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">fully open source</a>.</p>
         # else
-        <p>Το {{brand}} είναι ένα μικρό, ιδιωτικό site παρέας, από φίλους για φίλους. Χωρίς διαφημίσεις, δεν πουλάμε και δεν μοιράζουμε τίποτα.</p>
+        <p>Κανένα προϊόν, καμία επιχείρηση. Ένα site για πλάκα, για τη μικρή μας παρέα, και <a href="https://github.com/lipis/poures-club" target="_blank" rel="noopener">εντελώς open source</a>.</p>
         # endif
       </header>
 
-      <section class="rules-section" id="data">
-        <div class="rules-head">
-          <span class="rules-num">01</span>
-          <span class="rules-icon">🗂️</span>
-          <div><h2>{{_('Τι κρατάμε')}}</h2></div>
-        </div>
+      <section class="rules-section">
         # if get_lang() == 'en'
         <ul class="rule-list">
-          <li>When you sign in with Google, Facebook or GitHub we get your <strong>name, email address and profile picture</strong>. Nothing else, and we never post anything for you.</li>
-          <li>What you add yourself: your photo, phone number, birthday, country, chess.com username and the clubs you're in.</li>
-          <li>Your <strong>matches, results, Elo and ranking</strong>. These are the point of the site, so the club can see them.</li>
-          <li>Cookies only to keep you signed in and remember your language. If you turn on phone notifications, the address your browser gives us for them.</li>
+          <li>Signing in gives us your name, email and photo. That's it, and we never post anything for you.</li>
+          <li>Your matches and Elo are for the crew to see. Email, phone and birthday never go public.</li>
+          <li>No ads, nothing sold, nothing shared. Cookies only keep you signed in.</li>
+          <li>Play fair. It's free and comes as is.</li>
+          <li>Want something changed or deleted? Tell <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</li>
         </ul>
         # else
         <ul class="rule-list">
-          <li>Όταν μπαίνεις με Google, Facebook ή GitHub παίρνουμε το <strong>όνομα, το email και τη φωτογραφία προφίλ</strong> σου. Τίποτα άλλο, και δεν δημοσιεύουμε ποτέ τίποτα για λογαριασμό σου.</li>
-          <li>Όσα βάζεις μόνος σου: φωτογραφία, τηλέφωνο, γενέθλια, χώρα, chess.com username και τα clubs σου.</li>
-          <li>Τους <strong>αγώνες, τα αποτελέσματα, το Elo και την κατάταξή</strong> σου. Γι' αυτό υπάρχει το site, οπότε τα βλέπει η παρέα.</li>
-          <li>Cookies μόνο για να μένεις συνδεδεμένος και να θυμόμαστε τη γλώσσα σου. Αν ανοίξεις ειδοποιήσεις στο κινητό, τη διεύθυνση που δίνει ο browser σου γι' αυτές.</li>
-        </ul>
-        # endif
-      </section>
-
-      <section class="rules-section" id="who">
-        <div class="rules-head">
-          <span class="rules-num">02</span>
-          <span class="rules-icon">👀</span>
-          <div><h2>{{_('Ποιος βλέπει τι')}}</h2></div>
-        </div>
-        # if get_lang() == 'en'
-        <ul class="rule-list">
-          <li>Your email and birthday are for the club's admins. Your phone is shown only to club members, so they can message you on WhatsApp. None of it is ever public.</li>
-          <li>Data lives on Google Cloud. We send email only about the club: challenges, matches, sign-in.</li>
-        </ul>
-        # else
-        <ul class="rule-list">
-          <li>Το email και τα γενέθλιά σου είναι για τους διαχειριστές. Το τηλέφωνό σου το βλέπουν μόνο τα μέλη του club, για να σου στείλουν στο WhatsApp. Τίποτα από αυτά δεν είναι ποτέ δημόσιο.</li>
-          <li>Τα δεδομένα είναι στο Google Cloud. Στέλνουμε email μόνο για το club: προκλήσεις, αγώνες, είσοδο.</li>
-        </ul>
-        # endif
-      </section>
-
-      <section class="rules-section" id="terms">
-        <div class="rules-head">
-          <span class="rules-num">03</span>
-          <span class="rules-icon">🤝</span>
-          <div><h2>{{_('Όροι')}}</h2></div>
-        </div>
-        # if get_lang() == 'en'
-        <ul class="rule-list">
-          <li>Play fair and record real results. Admins can fix or remove anything.</li>
-          <li>The site is free and comes as is, with no guarantees.</li>
-          <li>Want your data changed or your account deleted? Tell <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a> and it's done.</li>
-        </ul>
-        # else
-        <ul class="rule-list">
-          <li>Παίζουμε τίμια και γράφουμε πραγματικά αποτελέσματα. Οι διαχειριστές μπορούν να διορθώσουν ή να σβήσουν οτιδήποτε.</li>
-          <li>Το site είναι δωρεάν και είναι όπως είναι, χωρίς εγγυήσεις.</li>
-          <li>Θες να αλλάξεις κάτι ή να σβηστεί ο λογαριασμός σου; Πες το στον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a> και γίνεται.</li>
+          <li>Με την είσοδο παίρνουμε όνομα, email και φωτογραφία. Αυτό μόνο, και δεν δημοσιεύουμε ποτέ τίποτα για λογαριασμό σου.</li>
+          <li>Τους αγώνες και το Elo σου τα βλέπει η παρέα. Email, τηλέφωνο και γενέθλια δεν γίνονται ποτέ δημόσια.</li>
+          <li>Χωρίς διαφημίσεις, δεν πουλάμε, δεν μοιράζουμε τίποτα. Cookies μόνο για να μένεις μέσα.</li>
+          <li>Παίζουμε τίμια. Είναι δωρεάν και είναι όπως είναι.</li>
+          <li>Θες να αλλάξει ή να σβηστεί κάτι; Πες το στον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</li>
         </ul>
         # endif
       </section>
