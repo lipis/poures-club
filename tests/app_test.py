@@ -3499,11 +3499,17 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(u'Ένα Slam τη φορά', self.client.get('/slam/new/').get_data(as_text=True))
 
   def test_slam_header_link(self):
-    self.assertNotIn('href="/slam/"', self.client.get('/').get_data(as_text=True))
+    # No Slam: its place in the top bar and the phone tab bar is the Race's
+    # (which the footer links to as well).
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('href="/slam/"', page)
+    self.assertEqual(page.count('href="/race/"'), 3)
     self.assertTrue(self.client.get('/slam/').headers['Location'].endswith('/slams/'))
     slam_db = self.make_slam()
     self.client.get('/signout/')
-    self.assertEqual(self.client.get('/').get_data(as_text=True).count('href="/slam/"'), 2)  # top bar and phone tab bar
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(page.count('href="/slam/"'), 2)  # top bar and phone tab bar
+    self.assertEqual(page.count('href="/race/"'), 1)  # the footer still has it
     self.assertTrue(self.client.get('/slam/').headers['Location'].endswith('/slam/%s/' % slam_db.ref))
     self.assertIn('Poures Open', self.client.get('/slams/').get_data(as_text=True))
 
@@ -4084,6 +4090,165 @@ class AppTest(unittest.TestCase):
     slam_store.forget()
     self.assertEqual(len(self.client.get(url + 'story/').get_json()['frames']), 3)
     self.assertEqual(self.model.Match.query().count(), 0)
+
+  # The Race to the Poures Finals ---------------------------------------------------
+  def race_rows(self, year):
+    """{username: row} of a year's Race."""
+    import slam_store
+    return dict((row['player'].get().username, row) for row in slam_store.race(year))
+
+  def race_names(self, page):
+    """The names down the standings of a Race page."""
+    board = page.split('rc-table')[1].split('</table>')[0]
+    return re.findall(r'slam-who-name">(?:<span[^>]*>)?([^<]+)', board)
+
+  def test_race_counts_every_set_won_in_its_year(self):
+    self.submit(self.alice, self.alice, self.carol, 2, 0, day=date(2023, 12, 31))  # the December before
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2024, 3, 1))
+    self.submit(self.bob, self.bob, self.carol, 2, 0, day=date(2024, 11, 30))
+    self.submit(self.carol, self.carol, self.alice, 3, 0, day=date(2024, 12, 1))  # the Race is closed
+    rows = self.race_rows(2024)
+    self.assertEqual([(rows[name]['matches'], rows[name]['sets']) for name in ('alice', 'bob', 'carol')],
+                     [(1, 2), (2, 3), (1, 0)])
+    # A lost set costs nothing: nobody goes below zero, and Carol's lost match leaves her at 0.
+    self.assertEqual(rows['carol']['points'], 0)
+    # A 2-0 is worth exactly what it moved the winner's Elo.
+    last = self.model.Match.query(self.model.Match.date == date(2024, 11, 30)).get()
+    one_set = rows['bob']['set_points'] - last.elo1_diff
+    self.assertGreater(one_set, 15)  # his set off Alice, who was the stronger of the two by then
+    # ... and a set between two players is worth the K factor to the two of them together.
+    self.assertAlmostEqual(rows['alice']['set_points'] / 2 + one_set, self.config.CONFIG_DB.k)
+    # The standings count in whole points.
+    self.assertEqual([rows[name]['points'] for name in ('alice', 'bob')],
+                     [int(round(rows[name]['set_points'])) for name in ('alice', 'bob')])
+    self.assertEqual(self.race_rows(2023), {})
+    # Nobody's Elo heard of it.
+    elos = self.elos()
+    page = self.client.get('/race/2024/').get_data(as_text=True)
+    self.assertEqual(self.elos(), elos)
+    self.assertIn('Race 2024', page)
+    self.assertIn(u'Τελική κατάταξη', page)
+    self.assertEqual(self.race_names(page), ['Bob', 'Alice', 'Carol'])
+    # Each year with matches that counted has its Race; December alone is no Race.
+    self.assertIn('href="/race/2024/"', self.client.get('/race/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/race/2023/').status_code, 404)
+    self.assertEqual(self.client.get('/race/2099/').status_code, 404)
+    self.client.get('/lang/en/')
+    page = self.client.get('/race/2024/').get_data(as_text=True)
+    self.assertIn('Race standings', page)
+    self.assertNotIn(u'κατάταξη', page)
+
+  def test_race_this_year_and_who_can_reach_the_finals(self):
+    from unittest import mock
+    import slam_store
+    dave = self.make_user('dave')
+    with mock.patch.object(slam_store, 'today', return_value=date(2024, 6, 1)):
+      # Nothing played yet: the page is there, and a player can start it.
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn('Race 2024', page)
+      self.assertIn(u'Κανένας αγώνας ακόμα φέτος', page)
+      self.assertNotIn('href="/submit/"', page.split('rc-board')[1])
+      self.login(self.alice)
+      self.assertIn('href="/submit/"', self.client.get('/race/').get_data(as_text=True).split('rc-board')[1])
+      # Others have played and she hasn't: the page tells her how to get on it.
+      self.submit(self.carol, self.carol, dave, 1, 0, day=date(2024, 3, 3))
+      self.login(self.alice)
+      self.assertIn(u'Δεν έχεις παίξει ακόμα φέτος', self.client.get('/race/').get_data(as_text=True))
+      self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2024, 3, 1))
+      self.submit(self.bob, self.bob, self.carol, 2, 1, day=date(2024, 3, 2))
+      self.submit(self.alice, self.alice, dave, 2, 0, day=date(2024, 3, 4))
+      self.login(self.alice)
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn(u'Σε εξέλιξη', page)
+      self.assertIn(u'Μένουν 182 μέρες', page)
+      self.assertTrue(re.search(u'Είσαι στην κορυφή του Race με \\d+ πόντους\\.', page))
+      self.assertEqual(self.race_names(page), ['Alice', 'Bob', 'Carol', 'Dave'])
+      self.assertEqual(page.count('rc-me'), 1)
+      self.login(self.bob)
+      self.assertIn(u'Είσαι στη θέση 2 με', self.client.get('/race/').get_data(as_text=True))
+      # Bob leaves the ranking and Carol is deleted: they keep their rows, not their places.
+      bob = self.bob.key.get()
+      bob.clubs = []
+      bob.put()
+      self.carol.key.delete()
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertEqual(page.count('rc-out'), 2)
+      self.assertIn(u'Αποσυρμένος', page)
+      self.assertIn(u'Πρώην μέλος', page)
+      self.assertNotIn(u'Είσαι στη θέση', page)
+      self.assertEqual(re.findall(r'rc-badge">([^<]+)', page), ['1', u'–', u'–', '2'])
+    # December: the Race is closed and stays up until the next one starts.
+    with mock.patch.object(slam_store, 'today', return_value=date(2024, 12, 5)):
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn('Race 2024', page)
+      self.assertIn(u'Τελική κατάταξη', page)
+      self.assertNotIn(u'Μένουν', page)
+    # A year later it is history, and stays as it was played.
+    with mock.patch.object(slam_store, 'today', return_value=date(2025, 2, 1)):
+      self.assertIn('Race 2025', self.client.get('/race/').get_data(as_text=True))
+      page = self.client.get('/race/2024/').get_data(as_text=True)
+      self.assertEqual(re.findall(r'rc-badge">([^<]+)', page), ['1', '2', '3', '4'])
+      self.assertNotIn('rc-out', page)
+
+  def test_race_slam_bonus(self):
+    from unittest import mock
+    import slam_race
+    import slam_store
+    slam_db, players = self.playing_slam(4)
+    alice, bob = players[0], players[1]
+    self.assertIn(u'μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True))
+    # The draw was five days ago; the semi-finals four days ago, the final the day before yesterday.
+    slam_db = slam_db.key.get(use_cache=False)
+    back = timedelta(days=5)
+    slam_db.populate(draw_at=slam_db.draw_at - back, draw_started=slam_db.draw_started - back,
+                     draw_done=slam_db.draw_done - back)
+    slam_db.put()
+    for key in ('0-0', '0-1'):
+      first, second = sorted(self.slam_pair(slam_db, key), key=lambda user_db: slam_db.entrants.index(user_db.key.id()))
+      self.submit(first, first, second, 2, 0, day=date.today() - timedelta(days=4))
+    self.assertEqual(slam_store.race_results(), [])  # nothing before the final
+    final_day = date.today() - timedelta(days=2)
+    self.submit(alice, alice, bob, 2, 1, day=final_day)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.champion_key), ('finished', alice.key))
+    self.assertNotIn(u'μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True))
+    # It ended on the day of the final, whenever that was logged.
+    (day, found_db, places), = slam_store.race_results()
+    self.assertEqual((day, found_db.key), (final_day, slam_db.key))
+    self.assertEqual(sorted(places.values()), ['champion', 'runner_up', 'semi', 'semi'])
+    self.assertEqual((places[alice.key], places[bob.key]), ('champion', 'runner_up'))
+    # The whole year counts here, so the test doesn't mind the day it runs.
+    with mock.patch.object(slam_race, 'END', (12, 31)), mock.patch.object(slam_store, 'today', return_value=final_day):
+      rows = self.race_rows(final_day.year)
+      self.assertEqual([rows[user_db.username]['bonus'] for user_db in players], [150, 90, 45, 45])
+      self.assertEqual(rows['alice']['points'], int(round(rows['alice']['set_points'] + 150)))
+      self.assertEqual(list(rows)[:2], ['alice', 'bob'])
+      page = self.client.get('/race/').get_data(as_text=True)
+      self.assertIn(u'Τα μπόνους των Slam', page)
+      self.assertEqual(len(re.findall(r'rc-bonus"', page)), 4)
+      self.assertIn('Poures Open', page)
+      self.assertIn('+150', page)
+    # Take the final away and the bonuses go with it.
+    self.login(self.admin)
+    final_db = self.model.Match.query(self.model.Match.date == final_day).get()
+    final_db.key.delete()
+    slam_store.match_deleted(final_db.key.id())
+    self.run_tasks()
+    self.assertEqual(slam_store.race_results(), [])
+
+  def test_race_gets_nothing_from_a_demo_slam(self):
+    import slam_store
+    players = self.slam_players(4)
+    demo_db = self.draw_slam(self.make_slam(players, demo=True))
+    url = '/slam/demo-%s/' % demo_db.token
+    self.assertNotIn(u'μετράει και για το Race', self.client.get(url).get_data(as_text=True))
+    self.login(self.admin)
+    for key in ('0-0', '0-1', '1-0'):
+      self.client.post(url + 'result/', data={'slot': key, 'score': '2-0'})
+    demo_db = demo_db.key.get(use_cache=False)
+    self.assertEqual(demo_db.status, 'finished')
+    self.assertEqual(slam_store.race_results(), [])
+    self.assertEqual(slam_store.race(slam_store.today().year), [])
 
 
 def slam_store_ids(slam_db):

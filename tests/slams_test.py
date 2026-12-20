@@ -190,6 +190,18 @@ class BracketTest(unittest.TestCase):
     self.assertEqual((slams.champion(rounds), slams.runner_up(rounds)), (2, 4))
     self.assertEqual(slams.alive(rounds), [])
 
+  def test_who_lost_in_the_semi_finals(self):
+    rounds = slams.build([1, 4, 3, 2], {'0-0': [(1, 4, 2, 0)]})
+    self.assertEqual(slams.semi_final_losers(rounds), [4])
+    rounds = slams.build([1, 4, 3, 2], {'0-0': [(1, 4, 2, 0)], '0-1': [(2, 3, 2, 1)]})
+    self.assertEqual(slams.semi_final_losers(rounds), [4, 3])
+    # Eight players: whoever lost a round earlier isn't one of them.
+    played = {'0-0': [(1, 8, 2, 0)], '0-1': [(4, 5, 2, 0)], '0-2': [(3, 6, 2, 0)], '0-3': [(2, 7, 2, 0)],
+              '1-0': [(4, 1, 2, 1)], '1-1': [(2, 3, 2, 0)]}
+    self.assertEqual(slams.semi_final_losers(slams.build([1, 8, 5, 4, 3, 6, 7, 2], played)), [1, 3])
+    # A bye in the semi-final has nobody to lose it.
+    self.assertEqual(slams.semi_final_losers(slams.build([1, None, 3, 2], {'0-1': [(2, 3, 2, 0)]})), [3])
+
   def test_a_suspended_match_carries_on(self):
     rounds = slams.build([1, 4, 3, 2], {'0-0': [(1, 4, 1, 1)]})
     self.assertEqual(rounds[0][0]['state'], 'suspended')
@@ -816,6 +828,7 @@ class WordingTest(unittest.TestCase):
     'control/slam.py', 'slam_notify.py', 'slam_store.py',
     'templates/slam/slam_view.html', 'templates/slam/slam_list.html', 'templates/slam/slam_form.html',
     'templates/macro/slam.html', 'templates/mail/slam.html', 'templates/mail/slam.txt',
+    'control/race.py', 'templates/slam/race.html',
   ]
 
   def test_every_text_has_english(self):

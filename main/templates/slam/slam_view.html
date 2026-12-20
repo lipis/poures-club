@@ -543,6 +543,19 @@
         # if slam_db.fee
           <li><span class="bi bi-cash-coin"></span><p>{{_('Κανείς δεν πληρώνει μπροστά. Στο τέλος το site λέει ποιος δίνει σε ποιον, με τις λιγότερες πληρωμές. Όποιος είναι μέσα την ώρα της κλήρωσης πληρώνει, ακόμα κι αν αποσυρθεί.')}}</p></li>
         # endif
+        ## What it is worth in the Race, while it is still to be won. A demo
+        ## gives no Race points; a final straight after one group has no
+        ## semi-finals.
+        # if not slam_db.demo and slam_db.status != 'finished'
+          <li><span class="bi bi-flag"></span><p>
+            # if slam_db.draw and game == 'groups' and slam_db.draw.groups|length == 1
+              {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή και {b} στον φιναλίστ.', a=race_bonus.champion, b=race_bonus.runner_up)}}
+            # else
+              {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε ημιτελικό.', a=race_bonus.champion, b=race_bonus.runner_up, c=race_bonus.semi)}}
+            # endif
+            <a class="slam-rules-link" href="{{url_for('race')}}">{{_('Δες το Race')}}</a>
+          </p></li>
+        # endif
       </ul>
     </section>
 

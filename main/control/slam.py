@@ -24,6 +24,7 @@ import i18n
 from i18n import gettext as _
 import model
 import slam_notify
+import slam_race
 import slam_store
 import slams
 import util
@@ -202,6 +203,7 @@ def slam_list():
     manager=slam_store.can_manage(user_db),
     demo_db=slam_store.demo() if user_db and user_db.admin else None,
     local=slam_store.to_local,
+    race_year=slam_store.today().year,
   )
 
 
@@ -409,6 +411,7 @@ def slam_view(ref):
     min_players=slams.MIN_PLAYERS,
     start_minutes=slams.START_WINDOW // 60,
     draw_minutes=slams.DRAW_WINDOW // 60,
+    race_bonus=slam_race.BONUS,
   )
 
   if slam_db.status == 'open':
