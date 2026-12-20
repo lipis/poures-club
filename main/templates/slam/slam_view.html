@@ -242,6 +242,23 @@
                 <p class="slam-join-hint">{{_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.')}}</p>
               # endif
             </div>
+            # if manager
+              ## Whoever runs the Slam doesn't have to wait for the draw time:
+              ## this makes it now (control/slam.py slam_start).
+              <div class="slam-start">
+                # if signed_dbs|length < min_players
+                  <button type="button" class="btn btn-default" disabled><span class="bi bi-lightning-charge-fill"></span> {{_('Ξεκίνα την κλήρωση τώρα')}}</button>
+                  <p>{{_('Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση.', n=min_players)}}</p>
+                # else
+                  ## A place by ranking that nobody confirmed is lost at the draw.
+                  # set start_note = _('Μένουν εκτός όσοι δεν επιβεβαίωσαν τη θέση τους: {names}.', names=left_out) if left_out else ''
+                  # set start_ask = _('Να ξεκινήσει η κλήρωση τώρα; Οι συμμετοχές κλείνουν και οι παίχτες το μαθαίνουν αμέσως.') ~ (' ' ~ start_note if start_note else '')
+                  ## A demo tells nobody anything, so it doesn't ask twice.
+                  {{action('slam_start', _('Ξεκίνα την κλήρωση τώρα'), 'lightning-charge-fill', 'default', confirm='' if slam_db.demo else start_ask)}}
+                  <p>{{_('Σαν να ήρθε η ώρα της κλήρωσης: οι συμμετοχές κλείνουν και τα {n} λεπτά για το κουμπί «Κλήρωση» ξεκινούν αμέσως.', n=start_minutes)}} {{start_note}}</p>
+                # endif
+              </div>
+            # endif
           </section>
         # endif
 
@@ -299,7 +316,7 @@
         <section class="slam-card slam-how">
           <h2>{{_('Η βραδιά της κλήρωσης')}}</h2>
           <ol class="slam-steps">
-            <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Οι συμμετοχές κλείνουν την ώρα της κλήρωσης.')}}</p></li>
+            <li><span class="slam-step-n">1</span><p>{{_('Μία ώρα πριν έρχεται υπενθύμιση. Οι συμμετοχές κλείνουν την ώρα της κλήρωσης.')}} {{_('Όποιος τρέχει το Slam μπορεί να ξεκινήσει την κλήρωση και νωρίτερα.')}}</p></li>
             <li><span class="slam-step-n">2</span><p>{{_('Το κουμπί «Κλήρωση» το παίρνει όποιος από αυτούς έχει ανοιχτή τη σελίδα: ο τελευταίος πρωταθλητής, αλλιώς το Νο 1 του ταμπλό, αλλιώς όποιος έχει το μεγαλύτερο σερί νικών. Τραβάει τα ονόματα ένα ένα, με τον ρυθμό του.')}}</p></li>
             <li><span class="slam-step-n">3</span><p>{{_('Αν δεν το πατήσει κανείς σε {start} λεπτά, η κλήρωση ξεκινά μόνη της. Σε {all} λεπτά έχει τελειώσει ό,τι κι αν γίνει.', start=start_minutes, all=draw_minutes)}}</p></li>
             <li><span class="slam-step-n">4</span><p>{{_('Την έχασες; Η επανάληψη μένει σε αυτή τη σελίδα.')}}</p></li>

@@ -315,7 +315,8 @@ def slam_update(ref):
 
   if form.validate_on_submit():
     draw_at = slam_store.to_utc(form.draw_at.data) if is_open else slam_db.draw_at
-    moved = draw_at != slam_db.draw_at
+    # The form speaks in minutes; a draw that was started "now" has seconds.
+    moved = is_open and draw_at != slam_db.draw_at.replace(second=0, microsecond=0)
     if moved and draw_at <= now:
       form.draw_at.errors.append(_(u'Η κλήρωση πρέπει να είναι στο μέλλον.'))
     if not form.errors:
@@ -425,6 +426,8 @@ def slam_view(ref):
     context.update(
       signed_dbs=signed_dbs,
       waiting_dbs=[waiting[user_id] for user_id in waiting_ids if user_id in waiting],
+      # Who an early start of the draw would leave out.
+      left_out=u', '.join(nick(waiting[user_id]) for user_id in waiting_ids if user_id in waiting),
       my_state=state,
       signups_open=slam_store.is_open(slam_db, now),
       others=others,
@@ -845,6 +848,28 @@ def slam_draw(ref):
   response = flask.jsonify(room_state(slam_db, user_db, here, now))
   response.headers['Cache-Control'] = 'no-store'
   return response
+
+
+@app.route('/slam/<ref>/start/', methods=['POST'])
+@auth.login_required
+def slam_start(ref):
+  """Whoever runs the Slam starts the draw now: the same as setting the
+  draw time to this moment."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  if not slam_store.can_manage(user_db, slam_db):
+    flask.abort(403)
+  if slam_store.is_open(slam_db) and len(slam_store.entrant_dbs(slam_db)) < slams.MIN_PLAYERS:
+    flask.flash(_(u'Χρειάζονται τουλάχιστον {n} παίχτες για κλήρωση.', n=slams.MIN_PLAYERS), category='warning')
+  elif not slam_store.start_now(slam_db.key):
+    # A page that was left open: the draw time came (or the draw began) since.
+    flask.flash(_(u'Η ώρα της κλήρωσης έχει ήδη έρθει.'), category='warning')
+  elif slam_db.demo:
+    flask.flash(_(u'Ήρθε η ώρα της κλήρωσης.'), category='success')
+  else:
+    flask.flash(_(u'Ήρθε η ώρα της κλήρωσης. Οι παίχτες μόλις το έμαθαν.'), category='success')
+  return flask.redirect(slam_url(slam_db))
 
 
 ###############################################################################
