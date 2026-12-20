@@ -13,6 +13,7 @@ AGENTS = 'agents'
 WARCRAFT = 'warcraft3'
 MARATHON = 'marathon'
 CYCLING = 'cycling'
+POKER = 'poker'
 # Clubs whose personal records come from Garmin Connect (garmin_club.py).
 GARMIN = (MARATHON, CYCLING)
 
@@ -28,7 +29,7 @@ CLUBS = [
   (MARATHON, u'marathon', u'Μαραθώνιος'),
   (CYCLING, u'cycling', u'Ποδήλατο'),
   (WARCRAFT, u'warcraft', u'Warcraft III'),
-  ('poker', u'poker', u'Πόκερ'),
+  (POKER, u'poker', u'Πόκερ'),
   (AGENTS, u'agents', u'Agents'),
 ]
 
