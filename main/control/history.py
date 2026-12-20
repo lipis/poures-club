@@ -81,7 +81,6 @@ def history():
     founded=config.CONFIG_DB.founded_year,
     founders=founder_members(),
     clubs=open_clubs(viewer()),
-    club_since=club_since(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
@@ -127,11 +126,6 @@ def history_old_club(rest):
     flask.abort(404)
   query = flask.request.query_string.decode()
   return flask.redirect('/clubs/' + rest + ('?' + query if query else ''), 301)
-
-
-def club_since():
-  """{History card icon: the year the club started}, where we know it."""
-  return {'warcraft': config.CONFIG_DB.founded_year, 'chess': 2012, 'tennis': 2021}
 
 
 def founder_members():
