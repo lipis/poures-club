@@ -287,6 +287,57 @@
     opacity: 0.75;
   }
 
+  /* History's short clubs part: one chip per club, the pages live on /clubs/. */
+  .club-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 14px;
+  }
+  .club-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--oc-lime-4);
+    background: var(--oc-lime-0);
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    .club-svg {
+      width: 20px;
+      height: 20px;
+    }
+    small {
+      color: var(--oc-gray-6);
+      font-weight: 600;
+    }
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+    &.pending {
+      opacity: 0.5;
+      border-style: dashed;
+      border-color: var(--oc-gray-3);
+      background: var(--oc-gray-0);
+    }
+  }
+  .clubs-more,
+  .clubs-join a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+  }
+  .clubs-join {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 22px 0 0;
+  }
+
   .tennis-intro {
     margin: 30px 0 22px;
     padding: 24px 26px 20px;

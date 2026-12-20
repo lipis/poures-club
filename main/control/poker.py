@@ -374,7 +374,7 @@ def poker_delete(ref):
     return flask.redirect(night_url(night_db))
   night_db.key.delete()
   flask.flash(_('Η βραδιά σβήστηκε.'), category='success')
-  return flask.redirect(flask.url_for('history_poker'))
+  return flask.redirect(flask.url_for('club_poker'))
 
 
 ###############################################################################

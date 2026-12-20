@@ -4,13 +4,13 @@
 # set race = user_db.wc3_race
 # if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
   # set history_url = url_for('history')
-  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('history_chess'), 'agents': url_for('history_agents'), 'warcraft3': url_for('history_warcraft'), 'marathon': url_for('history_marathon'), 'cycling': url_for('history_cycling'), 'poker': url_for('history_poker')}
+  # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
     # if user_db.founder
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
     # endif
     # if race
-      <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('history_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
+      <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('club_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
     # endif
     # if user_db.named_poures
       <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> {{_('Έδωσε το όνομα')}}</a></li>
@@ -19,10 +19,10 @@
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>
     # endif
     # for key, icon, name in owned_clubs
-      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, history_url + '#clubs')}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
+      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
     # endfor
     # for key, icon, name in club_tags if key not in owned_keys
-      <li><a href="{{club_links.get(key, history_url + '#clubs')}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a></li>
+      <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a></li>
     # endfor
   </ul>
 # endif

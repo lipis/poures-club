@@ -103,7 +103,7 @@
               <span class="bi bi-suit-spade-fill"></span> {{_('Στήσε τη βραδιά')}}
             # endif
           </button>
-          <a class="btn btn-link" href="{{url_for('poker_night', ref=night_db.ref) if night_db else url_for('history_poker')}}">{{_('Άκυρο')}}</a>
+          <a class="btn btn-link" href="{{url_for('poker_night', ref=night_db.ref) if night_db else url_for('club_poker')}}">{{_('Άκυρο')}}</a>
         </div>
       </form>
     </div>

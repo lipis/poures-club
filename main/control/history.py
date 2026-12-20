@@ -31,15 +31,15 @@ from main import app
 # page until the first real poker night closes.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
-  ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/history/chess/'),
+  ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
   ('3on3', '3 on 3', '', None),
-  ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/history/marathon/'),
-  ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/history/cycling/'),
-  ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/history/warcraft3/'),
-  ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/history/poker/'),
-  ('agents', 'Agents', 'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/history/agents/'),
+  ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/clubs/marathon/'),
+  ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/clubs/cycling/'),
+  ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
+  ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
+  ('agents', 'Agents', 'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/clubs/agents/'),
   ('everything', 'Τα πάντα', 'Ό,τι παίζεται, από το {year}', None),
 ]
 
@@ -81,10 +81,57 @@ def history():
     founded=config.CONFIG_DB.founded_year,
     founders=founder_members(),
     clubs=open_clubs(viewer()),
-    owners=club_owners(),
+    club_since=club_since(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+@app.route('/clubs/')
+def clubs():
+  """Every club in one place, tennis (the main activity) first. Each club's
+  own page lives under /clubs/<club>/."""
+  return flask.render_template(
+    'clubs.html',
+    html_class='clubs-page',
+    title='Club',
+    share_title=i18n.gettext('Τα club των Poures | {brand}', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(
+      'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
+      year=config.CONFIG_DB.founded_year,
+    ),
+    founded=config.CONFIG_DB.founded_year,
+    clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
+    owners=club_owners(),
+  )
+
+
+# Club pages lived under /history/ until December 2026: old links (shared
+# pages, bookmarks, the chess and Garmin workflows) move for good.
+OLD_CLUB_PATHS = (
+  'chess/',
+  'chess/usernames.json',
+  'chess/poures.pgn',
+  'warcraft3/',
+  'agents/',
+  'poker/',
+  'marathon/',
+  'cycling/',
+  'garmin/ids.json',
+)
+
+
+@app.route('/history/<path:rest>')
+def history_old_club(rest):
+  if rest not in OLD_CLUB_PATHS:
+    flask.abort(404)
+  query = flask.request.query_string.decode()
+  return flask.redirect('/clubs/' + rest + ('?' + query if query else ''), 301)
+
+
+def club_since():
+  """{History card icon: the year the club started}, where we know it."""
+  return {'warcraft': config.CONFIG_DB.founded_year, 'chess': 2012, 'tennis': 2021}
 
 
 def founder_members():
@@ -102,15 +149,17 @@ def viewer():
   return auth.current_user_db() if auth.is_logged_in() else None
 
 
-def open_clubs(user_db=None):
-  """CLUBS for the History grid as user_db sees it, the main activity first
-  and "Everything" last. Agents stays faded with no link until someone joins
-  (Lipis asked)."""
+def open_clubs(user_db=None, tennis=None):
+  """CLUBS as user_db sees it, the main activity first and "Everything" last.
+  Agents stays faded with no link until someone joins (Lipis asked). tennis
+  replaces tennis's link (History's own #tennis part)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
   cards = club_keys.ordered(CLUBS, key=lambda card: key_of.get(card[0]))
   closed = set()
   if not agents_members():
     closed.add('agents')
+  if tennis:
+    cards = [card if card[0] != 'tennis' else card[:3] + (tennis,) for card in cards]
   return [
     (icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards
   ]
@@ -138,8 +187,8 @@ def chess_running(names):
   return games
 
 
-@app.route('/history/chess/')
-def history_chess():
+@app.route('/clubs/chess/')
+def club_chess():
   players = chess_club.handles(chess_members())
   names = [handle.lower() for handle, _, _ in players]
   stats = chess_club.load([handle.lower() for handle, _, _ in players])
@@ -151,7 +200,7 @@ def history_chess():
   top = {row['username'] for row in elo_rows[: chess_club.TOP]}
   return flask.render_template(
     'history_chess.html',
-    html_class='history-page',
+    html_class='clubs-page',
     title='Σκάκι',
     share_title=i18n.gettext('Οι Poures στο σκάκι | {brand}', brand=config.CONFIG_DB.brand_name),
     description=i18n.gettext(
@@ -180,14 +229,14 @@ def history_chess():
   )
 
 
-@app.route('/history/chess/usernames.json')
-def history_chess_usernames():
+@app.route('/clubs/chess/usernames.json')
+def club_chess_usernames():
   # bin/chess_update.py downloads the games of everyone on this list.
   return flask.jsonify(chess_club.usernames(chess_members()))
 
 
-@app.route('/history/chess/poures.pgn')
-def history_chess_pgn():
+@app.route('/clubs/chess/poures.pgn')
+def club_chess_pgn():
   response = flask.send_file(chess_club.PGN_PATH, mimetype='application/x-chess-pgn', max_age=3600)
   response.headers['Content-Disposition'] = 'inline; filename="poures.pgn"'
   return response
@@ -211,14 +260,14 @@ def warcraft_cards(member_dbs):
   )
 
 
-@app.route('/history/warcraft3/')
-def history_warcraft():
+@app.route('/clubs/warcraft3/')
+def club_warcraft():
   """The Warcraft III club, where it all started: the founders by race."""
   member_dbs = warcraft_members()
   cards = warcraft_cards(member_dbs)
   return flask.render_template(
     'history_warcraft.html',
-    html_class='history-page',
+    html_class='clubs-page',
     title='Warcraft III',
     share_title=i18n.gettext(
       'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name
@@ -234,8 +283,8 @@ def history_warcraft():
   )
 
 
-@app.route('/history/agents/')
-def history_agents():
+@app.route('/clubs/agents/')
+def club_agents():
   """The Agents club: Claude or your own weapon. If you pay, you're in."""
   member_dbs = sorted(
     agents_members(),
@@ -243,7 +292,7 @@ def history_agents():
   )
   return flask.render_template(
     'history_agents.html',
-    html_class='history-page',
+    html_class='clubs-page',
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.CONFIG_DB.brand_name),
     description=i18n.gettext(
@@ -263,8 +312,8 @@ def poker_members():
   return [db for db in model.User.query(model.User.clubs == club_keys.POKER) if db.active]
 
 
-@app.route('/history/poker/')
-def history_poker():
+@app.route('/clubs/poker/')
+def club_poker():
   """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
   and the past nights (who played, the places); the Poker members who are no
   longer Prospects also see the money tables, and the club's members the
@@ -336,7 +385,7 @@ def history_poker():
     },
     first_year=poker_store.to_local(played[0].starts_at).year if played else None,
     poker_when=poker_store.when_text,
-    html_class='history-page',
+    html_class='clubs-page',
     title='Πόκερ',
     share_title=i18n.gettext('Πόκερ | {brand}', brand=brand)
     if launched
@@ -396,14 +445,14 @@ def garmin_members(club):
   return [db for db in model.User.query(model.User.clubs == club) if db.active]
 
 
-def history_garmin(club):
+def club_garmin(club):
   page = GARMIN_PAGES[club]
   member_dbs = garmin_members(club)
   linked = [(db.garmin, db) for db in member_dbs if db.garmin]
   boards = garmin_club.rankings(club, linked)
   return flask.render_template(
     'history_garmin.html',
-    html_class='history-page',
+    html_class='clubs-page',
     club=club,
     page=page,
     title=page['title'],
@@ -423,18 +472,18 @@ def history_garmin(club):
   )
 
 
-@app.route('/history/marathon/')
-def history_marathon():
-  return history_garmin(club_keys.MARATHON)
+@app.route('/clubs/marathon/')
+def club_marathon():
+  return club_garmin(club_keys.MARATHON)
 
 
-@app.route('/history/cycling/')
-def history_cycling():
-  return history_garmin(club_keys.CYCLING)
+@app.route('/clubs/cycling/')
+def club_cycling():
+  return club_garmin(club_keys.CYCLING)
 
 
-@app.route('/history/garmin/ids.json')
-def history_garmin_ids():
+@app.route('/clubs/garmin/ids.json')
+def club_garmin_ids():
   # bin/garmin_snapshot.py: whose records to pull from Garmin Connect.
   member_dbs = [db for db in model.User.query(model.User.garmin > '') if db.active]
   return flask.jsonify(garmin_club.ids([(db.garmin, db) for db in member_dbs]))

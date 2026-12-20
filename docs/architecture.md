@@ -22,7 +22,7 @@
       records.py achievements.py h2h_stats.py history.py review.py
       og_image.py og/     share images drawn with Pillow at request time
       old/                the 2023 site, read-only, served at /old/
-      chess/ chess_club.py  chess.com games snapshot for /history/chess/
+      chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
     tests/                unittest files, *_test.py
     vite.config.js        asset build (main/static/src -> main/static/dist)
@@ -217,7 +217,7 @@ draw, the groups, drop-outs, settling up. What differs is who gets in.
 
 ## Poker
 
-`/history/poker/` is still a coming soon page with a short sneak peek, open
+`/clubs/poker/` is still a coming soon page with a short sneak peek, open
 to everyone and linked from the History card, the Poker club tag and What's
 new. Who is in the club shows only to its members and admins
 (`poker_club.can_see`); everyone else sees the seats face down. Poker
@@ -269,7 +269,7 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   one game against the whole table (K 32, start 1500); guests play as 1500
   and keep nothing; demos never count.
 
-Step 3, the Poker page (`/history/poker/`):
+Step 3, the Poker page (`/clubs/poker/`):
 
 - `poker_stats.py` (no App Engine imports) works out the money tables (net
   result, nights, tournament wins, paid places, best night; guests never

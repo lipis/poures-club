@@ -56,7 +56,13 @@ def apply_action(member_db, key, action):
   return False
 
 
-@app.route('/club/<key>/', methods=['GET', 'POST'])
+@app.route('/club/<key>/')
+def club_manage_old(key):
+  """Where the manage page lived before the clubs moved to /clubs/."""
+  return flask.redirect(flask.url_for('club_manage', key=key), 301)
+
+
+@app.route('/clubs/<key>/manage/', methods=['GET', 'POST'])
 @auth.login_required
 def club_manage(key):
   club = club_for(key)

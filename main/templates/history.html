@@ -66,29 +66,18 @@
 
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>
-        <div class="clubs">
+        <p>{{_('Ξεκινήσαμε με το Warcraft III και από τότε παίζουμε ό,τι παίζεται. Κάθε club έχει πλέον τη δική του σελίδα.')}}</p>
+        <div class="club-row">
           # for icon, name, detail, url in clubs
+            # set since = club_since.get(icon)
             # if url
-              <a class="club active" href="{{url}}">
-                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
-                <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{_(detail, year=founded)}}</span>
-                # if owners.get(icon)
-                  <span class="club-owner"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</span>
-                # endif
-              </a>
+              <a class="club-chip" href="{{url}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{% if since %} <small>{{since}}</small>{% endif %}</a>
             # else
-              <div class="club pending">
-                <img class="club-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
-                <span class="club-name">{{_(name)}}</span>
-                <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
-                # if owners.get(icon)
-                  <a class="club-owner" href="{{url_for('player_profile', username=owners[icon].username)}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}: {{owners[icon].nickname or owners[icon].name}}</a>
-                # endif
-              </div>
+              <span class="club-chip pending"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</span>
             # endif
           # endfor
         </div>
+        <a class="clubs-more" href="{{url_for('clubs')}}">{{_('Όλα τα club')}} <span class="bi bi-chevron-right"></span></a>
       </section>
 
       <section class="tennis-intro" id="tennis">

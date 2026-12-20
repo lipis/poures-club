@@ -72,7 +72,7 @@ The job runs in the `production` environment.
 `.github/workflows/chess.yml` runs every Monday at 08:00 Athens time (or by
 hand from the Actions tab). It runs `bin/chess_update.py --months 2`, which
 adds the last two months of games of every member with a chess.com username
-on their profile (from `/history/chess/usernames.json`; new names get their
+on their profile (from `/clubs/chess/usernames.json`; new names get their
 whole history), and
 updates the "As of" date. Then `bin/chess_evals.py` runs Stockfish on the
 last position of each new game into `main/chess/evals.json`, the evaluation

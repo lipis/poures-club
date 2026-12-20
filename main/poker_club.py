@@ -2,7 +2,7 @@
 
 The nights (cash games, freezeouts and rebuy tournaments, live from every
 player's phone) are planned, not built. Until they are, the Poker club gets
-a short sneak peek at /history/poker/, open to everyone. Who is in the club
+a short sneak peek at /clubs/poker/, open to everyone. Who is in the club
 shows only to its members and admins (Lipis, 2026-12-20: "for public until
 we launch it show the current intro but show the members hidden to them").
 

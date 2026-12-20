@@ -85,14 +85,14 @@ class User(model.Base):
   # as a flag next to their name on the Chess page (Lipis asked).
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
-  # lower case with the games on /history/chess/ (chess_club.py).
+  # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
   # Marathon and Cycling clubs: their Garmin Connect id (the end of their
-  # profile link), for the personal records on /history/marathon/ and
-  # /history/cycling/ (garmin_club.py). Cleared when they leave both clubs.
+  # profile link), for the personal records on /clubs/marathon/ and
+  # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # Agents club: the AI agent they pay for (Claude, or their own weapon), as
-  # they typed it. Shown on /history/agents/; cleared when they leave the club.
+  # they typed it. Shown on /clubs/agents/; cleared when they leave the club.
   weapon = ndb.StringProperty(default='', verbose_name='Το όπλο σου')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.

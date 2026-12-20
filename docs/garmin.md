@@ -1,7 +1,7 @@
 # Garmin records (Marathon and Cycling)
 
 The Marathon (running) and Cycling clubs rank their members' Garmin Connect
-personal records on `/history/marathon/` and `/history/cycling/`, one fun
+personal records on `/clubs/marathon/` and `/clubs/cycling/`, one fun
 ranking per record. The code is `main/garmin_club.py`.
 
 - Members put their Garmin Connect id (the end of their profile link) on
@@ -11,7 +11,7 @@ ranking per record. The code is `main/garmin_club.py`.
   Profile > Everyone).
 - Garmin has no open feed, so the records are a snapshot in
   `main/garmin/records.json`, refreshed by hand:
-  1. Get the ids from `https://poures.club/history/garmin/ids.json`.
+  1. Get the ids from `https://poures.club/clubs/garmin/ids.json`.
   2. In a signed-in Garmin Connect tab, for each id, fetch
      `/gc-api/personalrecord-service/personalrecord/prs/<id>?includeHistory=false`
      with the `connect-csrf-token` header set to the page's

@@ -84,7 +84,7 @@
           <div><b>{{player_count}}</b><span>{{_('παίχτες')}}</span></div>
         </div>
         <nav class="history-toc">
-          <a href="{{url_for('history')}}#clubs">&larr; {{_('Ιστορία')}}</a>
+          <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
         </nav>
       </header>
 
@@ -219,7 +219,7 @@
             <a href="{{url_for('profile')}}#chess">{{_('Βάλε το όνομά σου στο chess.com στο προφίλ σου')}}</a>
             {{_('και θα μπουν κι οι δικές σου παρτίδες.')}}</p>
         # endif
-        <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn" hx-boost="false"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
+        <a class="chess-pgn" href="{{url_for('club_chess_pgn')}}" download="poures.pgn" hx-boost="false"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>
   </div>

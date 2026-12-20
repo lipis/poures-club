@@ -96,7 +96,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'Country of residence',
     choices=countries.choices(),
     validate_choice=False,
-    description='Public only as a flag on the Chess page (/history/chess/).',
+    description='Public only as a flag on the Chess page (/clubs/chess/).',
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
@@ -124,13 +124,13 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     'chess.com username',
     [wtforms.validators.Optional()],
     filters=[util.chess_filter],
-    description='Matched with the games on /history/chess/ (Chess club only).',
+    description='Matched with the games on /clubs/chess/ (Chess club only).',
   )
   weapon = wtforms.StringField(
     'Agent',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=40)],
     filters=[util.strip_filter],
-    description='The AI agent they pay for, on /history/agents/ (Agents club only).',
+    description='The AI agent they pay for, on /clubs/agents/ (Agents club only).',
   )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
