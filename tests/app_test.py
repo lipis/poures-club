@@ -6543,6 +6543,196 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNone(demo_db.key.get(use_cache=False))
 
+  def new_tournament(self, kind='rebuy', **data):
+    self.login(self.alice)
+    form = {
+      'kind': kind,
+      'starts_at': '2026-12-26T21:00',
+      'place': 'Kalamaria',
+      'buy_in': '10',
+      'stack': '1500',
+      'late': '4',
+      'minutes': '15',
+      'addon': '2500',
+      'tables': '1',
+      'levels': '25/50, 50/100, 75/150, 100/200, 150/300, 200/400',
+    }
+    form.update(data)
+    response = self.client.post('/poker/new/?kind=' + kind, data=form)
+    self.assertEqual(response.status_code, 302, response.get_data(as_text=True)[:600])
+    return self.model.PokerNight.query().order(-self.model.PokerNight.created).get()
+
+  def wind_clock(self, night_db, minutes):
+    """The clock started `minutes` ago (more) than it says."""
+    night_db = night_db.key.get(use_cache=False)
+    clock = dict(night_db.clock)
+    if clock.get('since'):
+      since = datetime.strptime(clock['since'], '%Y-%m-%dT%H:%M:%S') - timedelta(minutes=minutes)
+      clock['since'] = since.strftime('%Y-%m-%dT%H:%M:%S')
+    night_db.clock = clock
+    night_db.put()
+
+  def test_poker_tournament_set_up(self):
+    self.poker_players()
+    self.login(self.alice)
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertIn('value="1500"', page)
+    self.assertIn('value="2500"', page)
+    self.assertIn('25/50, 50/100, 75/150', page)
+    self.assertNotIn('name="blinds"', page)
+    page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
+    self.assertIn('value="3000"', page)
+    self.assertNotIn('name="addon"', page)
+    self.assertIn('name="blinds"', self.client.get('/poker/new/').get_data(as_text=True))
+    # Levels that make no sense are sent back.
+    self.login(self.alice)
+    response = self.client.post(
+      '/poker/new/?kind=freezeout',
+      data={
+        'kind': 'freezeout',
+        'starts_at': '2026-12-26T21:00',
+        'buy_in': '20',
+        'stack': '3000',
+        'late': '2',
+        'minutes': '20',
+        'tables': '1',
+        'levels': '50/25',
+      },
+    )
+    self.assertEqual(response.status_code, 200)
+    night_db = self.new_tournament('rebuy', stack='2000', addon='3000', buy_in='20')
+    self.assertEqual(
+      (night_db.kind, night_db.setup['stack'], night_db.setup['addon']), ('rebuy', 2000, 3000)
+    )
+    self.assertEqual(night_db.setup['levels'][0], [25, 50])
+    # The next rebuy night starts from this one.
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertIn('value="2000"', page)
+    self.assertIn('value="3000"', page)
+    page = self.client.get('/poker/%d/' % night_db.key.id()).get_data(as_text=True)
+    self.assertIn('Rebuy', page)
+    self.assertIn('Buy-in 20 €', page)
+    self.assertIn('Ξεκίνα το ρολόι', page)
+
+  def test_poker_rebuy_tournament(self):
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    for user_db in (self.bob, self.carol):
+      self.login(user_db)
+      self.act(url, do='in')
+    self.login(self.alice)
+    self.act(url, do='guest', name='Nikos')
+    for player in (alice, bob, carol, 'g1'):
+      self.act(url, do='buy', player=player, times='1')
+    # Only the host starts the clock; it deals the seats too.
+    self.login(self.bob)
+    self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
+    self.login(self.alice)
+    page = self.act(url, do='start')
+    self.assertIn('data-running="1"', page)
+    night_db = night_db.key.get(use_cache=False)
+    self.assertTrue(all(p['seat'] for p in night_db.players))
+    # Anyone playing pauses the clock or sets the minutes.
+    self.login(self.bob)
+    self.assertIn('data-running="0"', self.act(url, do='pause'))
+    self.act(url, do='minutes', minutes='2')
+    self.assertIn('data-left="120"', self.act(url))
+    self.act(url, do='resume')
+    # A double rebuy for Bob after a bad beat; the guest goes out and back.
+    self.act(url, do='buy', times='2')
+    self.act(url, do='bust', player='g1')
+    self.act(url, do='buy', player='g1', times='1')
+    # The last rebuy level: add-ons.
+    self.login(self.alice)
+    self.act(url, do='level', level='4')
+    self.assertIn('Add-on', self.act(url))
+    self.act(url, do='addon')
+    self.assertIn('Add-on δεν γίνεται τώρα', self.act(url, do='addon'))
+    # The fourth level runs out: the break.
+    self.wind_clock(night_db, 16)
+    page = self.act(url)
+    self.assertIn('Διάλειμμα', page)
+    self.login(self.carol)
+    self.act(url, do='addon')
+    self.act(url, do='next')
+    self.assertIn('Το late registration έκλεισε', self.act(url, do='buy', times='1'))
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual(night_db.pot, 4000 + 2000 + 1000 + 2000)
+    self.assertEqual(night_db.clock['level'], 4)
+    # The field is closed: 4 entrants, winner takes all.
+    self.login(self.alice)
+    for player in ('g1', carol, bob):
+      self.act(url, do='bust', player=player)
+    page = self.act(url)
+    self.assertIn('Αποτελέσματα', page)
+    self.assertIn('90\u00a0€', page)
+    import poker_tour
+
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual(poker_tour.standings(night_db.actions)[1], (2, [bob]))
+    # The host fixes the order: Carol went out after Bob.
+    self.act(url, do='swap', player=carol)
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual(poker_tour.standings(night_db.actions)[1], (2, [carol]))
+    self.act(url, do='close')
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual(night_db.status, 'closed')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Elo +', page)
+    import poker_store
+
+    ratings, _ = poker_store.elo()
+    self.assertGreater(ratings[alice], 1500)
+    self.assertNotIn('g1', ratings)
+    # Outside the club: the places and the Elo, not the money.
+    self.client.get('/signout/')
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.login(self.make_user('dave'))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Elo', page)
+    self.assertNotIn('90\u00a0€', page)
+
+  def test_poker_freezeout_deal(self):
+    self.poker_players()
+    night_db = self.new_tournament(
+      'freezeout', buy_in='20', stack='3000', late='2', minutes='20', tables='1'
+    )
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.login(self.alice)
+    for name in ('Nikos', 'Petros', 'Sakis', 'Mitsos'):
+      self.act(url, do='guest', name=name)
+    night_db = night_db.key.get(use_cache=False)
+    for player in night_db.players:
+      self.act(url, do='buy', player=player['id'], times='2')  # never double in a freezeout
+    self.assertIn('Στο freezeout δεν έχει rebuy', self.act(url, do='buy', times='1'))
+    self.act(url, do='start')
+    self.wind_clock(night_db, 41)
+    page = self.act(url)
+    self.assertIn('late registration έκλεισε', page)
+    self.assertIn('κλείδωσαν', page)
+    # 6 entrants, 120 euros: 65/35 rounds to 80/40.
+    self.assertIn('value="80"', page)
+    for player in ('g1', 'g2', 'g3', 'g4'):
+      self.act(url, do='bust', player=player)
+    self.assertIn(
+      'Η μοιρασιά πρέπει', self.act(url, do='deal', **{'deal-' + alice: '60', 'deal-' + bob: '50'})
+    )
+    page = self.act(url, do='deal', **{'deal-' + alice: '65', 'deal-' + bob: '55'})
+    self.assertIn('με μοιρασιά', page)
+    self.act(url, do='close')
+    import poker_store
+
+    changes = poker_store.elo_of(night_db.key.get(use_cache=False))
+    self.assertEqual(changes[alice], changes[bob])  # a deal is a tie
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""

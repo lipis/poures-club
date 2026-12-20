@@ -1,0 +1,239 @@
+"""Tests for the tournament rules (buy-ins, rebuys, the add-on, the clock,
+places, payouts, deals and the poker Elo):
+
+python tests/poker_tour_test.py
+"""
+
+from datetime import datetime
+from datetime import timedelta
+import os
+import random
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import poker  # noqa: E402
+import poker_tour as tour  # noqa: E402
+
+NOW = datetime(2026, 12, 26, 21, 0)
+
+
+def setup_of(kind, **more):
+  setup = tour.default_setup(kind)
+  setup['kind'] = kind
+  setup.update(more)
+  return setup
+
+
+def field(count):
+  players = []
+  for index in range(count):
+    poker.add_member(players, index + 1, NOW)
+  return players
+
+
+class SetupTest(unittest.TestCase):
+  def test_defaults_follow_the_plan(self):
+    rebuy, freeze = tour.default_setup('rebuy'), tour.default_setup('freezeout')
+    self.assertEqual(
+      (rebuy['stack'], rebuy['late'], rebuy['minutes'], rebuy['addon']), (1500, 4, 15, 2500)
+    )
+    self.assertEqual(
+      (freeze['stack'], freeze['late'], freeze['minutes'], freeze['addon']), (3000, 2, 20, 0)
+    )
+    self.assertEqual(rebuy['levels'][0], [25, 50])  # never 25/25
+    self.assertEqual(len(rebuy['levels']), 14)
+    self.assertEqual([tour.addon_for(s) for s in (1500, 2000, 3000)], [2500, 3000, 5000])
+
+  def test_levels_text(self):
+    self.assertEqual(tour.parse_levels('25/50, 50/100\n75/150'), [[25, 50], [50, 100], [75, 150]])
+    for bad in ('', '25-50', '50/25', '0/0', 'abc'):
+      self.assertIsNone(tour.parse_levels(bad), bad)
+    self.assertEqual(tour.levels_text([[25, 50], [50, 100]]), '25/50, 50/100')
+
+  def test_tables_spread_evenly(self):
+    self.assertEqual([tour.tables_for(n) for n in (2, 9, 10, 18, 19)], [1, 1, 2, 2, 3])
+    players = tour.deal_tables(field(14), 2, random.Random(1))
+    sizes = [len([p for p in players if p['table'] == t]) for t in (1, 2)]
+    self.assertEqual(sizes, [7, 7])
+    one = tour.deal_tables(field(5), 1, random.Random(1))
+    self.assertEqual(sorted(p['seat'] for p in one), [1, 2, 3, 4, 5])
+    self.assertEqual({p['table'] for p in one}, {None})
+
+
+class ClockTest(unittest.TestCase):
+  def test_levels_run_on_their_own(self):
+    setup = setup_of('freezeout')
+    clock = tour.start(None, setup, NOW)
+    self.assertEqual(tour.left_now(clock, setup, NOW + timedelta(minutes=5)), 15 * 60)
+    later = tour.normalize(clock, setup, NOW + timedelta(minutes=45))
+    self.assertEqual((later['level'], int(later['left'])), (2, 15 * 60))
+    # Paused, nothing moves.
+    paused = tour.pause(clock, setup, NOW + timedelta(minutes=5))
+    self.assertEqual(tour.normalize(paused, setup, NOW + timedelta(hours=3)), paused)
+    back = tour.resume(paused, setup, NOW + timedelta(hours=3))
+    self.assertEqual(tour.left_now(back, setup, NOW + timedelta(hours=3, minutes=1)), 14 * 60)
+    # Anyone sets the minutes left, or a level by hand.
+    self.assertEqual(tour.left_now(tour.set_left(clock, setup, NOW, 3), setup, NOW), 180)
+    self.assertEqual(tour.set_level(clock, setup, NOW, 5)['level'], 5)
+    # The last level just goes on.
+    end = tour.normalize(clock, setup, NOW + timedelta(hours=10))
+    self.assertEqual(end['level'], 13)
+
+  def test_the_add_on_break(self):
+    setup = setup_of('rebuy')
+    clock = tour.start(None, setup, NOW)
+    self.assertTrue(tour.late_open(clock, setup))
+    self.assertFalse(tour.addon_open(clock, setup))
+    last = tour.normalize(clock, setup, NOW + timedelta(minutes=50))
+    self.assertEqual(last['level'], 3)
+    self.assertTrue(tour.addon_open(last, setup))
+    # The fourth level ends: the clock stops and waits.
+    stop = tour.normalize(clock, setup, NOW + timedelta(hours=2))
+    self.assertEqual((stop['level'], stop['break'], tour.running(stop)), (3, True, False))
+    self.assertTrue(tour.late_open(stop, setup) and tour.addon_open(stop, setup))
+    self.assertEqual(tour.resume(stop, setup, NOW + timedelta(hours=2))['since'], None)
+    # Starting the next level closes it all.
+    on = tour.next_level(stop, setup, NOW + timedelta(hours=2))
+    self.assertEqual((on['level'], on['break'], tour.running(on)), (4, False, True))
+    self.assertFalse(tour.late_open(on, setup) or tour.addon_open(on, setup))
+
+  def test_freezeout_closes_late_registration_after_two_levels(self):
+    setup = setup_of('freezeout')
+    clock = tour.start(None, setup, NOW)
+    self.assertTrue(
+      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=39)), setup)
+    )
+    self.assertFalse(
+      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=41)), setup)
+    )
+    self.assertFalse(tour.addon_open(clock, setup))
+
+
+class TournamentTest(unittest.TestCase):
+  def setUp(self):
+    self.setup = setup_of('rebuy')
+    self.players = field(6)
+    self.actions = []
+    self.clock = tour.start(None, self.setup, NOW)
+
+  def buy(self, pid, times=1, clock=None):
+    return tour.buy_in(
+      self.players, self.actions, self.setup, clock or self.clock, pid, times, pid, NOW
+    )
+
+  def out(self, pid):
+    return tour.bust(self.players, self.actions, pid, pid, NOW)
+
+  def test_a_rebuy_night(self):
+    for pid in ('u1', 'u2', 'u3', 'u4', 'u5'):
+      self.assertIsNone(self.buy(pid)[1])
+    action, error = self.buy('u1', times=2)  # a double rebuy
+    self.assertEqual((action['kind'], action['cents'], action['chips']), (tour.REBUY, 2000, 3000))
+    self.out('u2')
+    action, error = self.buy('u2')  # back in with a rebuy
+    self.assertEqual(action['kind'], tour.REBUY)
+    self.assertNotIn('u2', tour.replay(self.actions)[2])
+    # The add-on, once, in the last rebuy level.
+    last = tour.normalize(self.clock, self.setup, NOW + timedelta(minutes=50))
+    self.assertEqual(
+      tour.add_on(self.players, self.actions, self.setup, self.clock, 'u3', 'u3', NOW)[1],
+      tour.NO_ADDON,
+    )
+    self.assertIsNone(tour.add_on(self.players, self.actions, self.setup, last, 'u3', 'u3', NOW)[1])
+    self.assertEqual(
+      tour.add_on(self.players, self.actions, self.setup, last, 'u3', 'u3', NOW)[1], tour.NO_ADDON
+    )
+    pot, lines, _out, _ = tour.replay(self.actions)
+    self.assertEqual(pot, 9000)  # 5 buy-ins, a double, a rebuy, an add-on
+    self.assertEqual(lines['u3']['chips'], 1500 + 2500)
+    # After the break: no more money in.
+    on = tour.next_level(
+      tour.normalize(self.clock, self.setup, NOW + timedelta(hours=2)), self.setup, NOW
+    )
+    self.assertEqual(self.buy('u6', clock=on)[1], tour.LATE)
+    # Out one by one; the last one can't go out.
+    for pid in ('u5', 'u4', 'u2', 'u3'):
+      self.assertIsNone(self.out(pid)[1])
+    self.assertEqual(self.out('u1')[1], tour.LAST_ONE)
+    self.assertEqual(self.out('u5')[1], tour.IS_OUT)
+    self.assertEqual(self.out('u6')[1], tour.NOT_IN)
+    self.assertTrue(tour.finished(self.actions))
+    self.assertEqual(
+      tour.standings(self.actions),
+      [(1, ['u1']), (2, ['u3']), (3, ['u2']), (4, ['u4']), (5, ['u5'])],
+    )
+    # 5 entrants: 65/35 of 90 euros; 31.50 rounds to 30, first takes the rest.
+    self.assertEqual(tour.payouts(pot, self.actions), [6000, 3000])
+    self.assertEqual(
+      tour.prizes(pot, self.actions), {'u1': 6000, 'u3': 3000, 'u2': 0, 'u4': 0, 'u5': 0}
+    )
+    # The host fixes the order: u2 went out after u3.
+    self.assertTrue(tour.swap_out(self.actions, 'u2'))
+    self.assertEqual(tour.standings(self.actions)[1], (2, ['u2']))
+
+  def test_freezeout_has_no_rebuys(self):
+    self.setup = setup_of('freezeout')
+    self.buy('u1')
+    self.assertEqual(self.buy('u1')[1], tour.NO_REBUYS)
+    self.assertEqual(self.buy('u2', times=2)[0]['cents'], 2000)  # never double
+
+  def test_a_deal(self):
+    for pid in ('u1', 'u2', 'u3', 'u4', 'u5', 'u6'):
+      self.buy(pid)
+    for pid in ('u6', 'u5', 'u4'):
+      self.out(pid)
+    pot = tour.replay(self.actions)[0]
+    self.assertEqual(tour.payouts(pot, self.actions), [4000, 2000])  # 6 entrants: 65/35 of 60
+    # Three left: they share what is due (the whole pot, as no one out is paid).
+    self.assertEqual(
+      tour.check_deal(pot, self.actions, {'u1': 3000, 'u2': 2000, 'u3': 500}), tour.BAD_DEAL
+    )
+    deal = {'u1': 3000, 'u2': 2000, 'u3': 1000}
+    self.assertIsNone(tour.check_deal(pot, self.actions, deal))
+    self.assertTrue(tour.finished(self.actions, deal))
+    self.assertEqual(tour.standings(self.actions, deal)[0], (1, ['u1', 'u2', 'u3']))
+    self.assertEqual(tour.prizes(pot, self.actions, deal=deal)['u3'], 1000)
+
+  def test_rounding(self):
+    self.assertEqual(tour.amounts(13000, [50, 30, 20]), [6500, 4000, 2500])
+    self.assertEqual(tour.amounts(7000, [65, 35]), [4500, 2500])
+    self.assertEqual(sum(tour.amounts(12345, [40, 25, 20, 15])), 12345)
+    self.assertEqual(
+      [len(tour.split(n)) for n in (2, 4, 5, 6, 7, 9, 10, 20)], [1, 1, 2, 2, 3, 3, 4, 4]
+    )
+
+
+class EloTest(unittest.TestCase):
+  def test_eight_equal_players(self):
+    groups = [['p%d' % i] for i in range(8)]
+    changes = tour.elo_changes(groups, {})
+    self.assertEqual(changes['p0'], 16)
+    self.assertEqual(changes['p1'], 11)
+    self.assertEqual(changes['p7'], -16)
+    self.assertEqual(sum(changes.values()), 0)
+
+  def test_a_tie_and_ratings(self):
+    changes = tour.elo_changes([['a', 'b'], ['c']], {})
+    self.assertEqual(changes['a'], changes['b'])
+    # Beating stronger players earns more.
+    weak = tour.elo_changes([['a'], ['b']], {'a': 1400, 'b': 1600})['a']
+    strong = tour.elo_changes([['a'], ['b']], {'a': 1600, 'b': 1400})['a']
+    self.assertGreater(weak, strong)
+
+  def test_guests_play_as_1500_and_keep_nothing(self):
+    ratings, per_night = tour.run_elo(
+      [
+        ('n1', [['u1'], ['g1'], ['u2']], {'g1': True}),
+        ('n2', [['u2'], ['g1'], ['u1']], {'g1': True}),
+      ]
+    )
+    self.assertNotIn('g1', ratings)
+    self.assertEqual(ratings['u1'], 1500 + per_night['n1']['u1'] + per_night['n2']['u1'])
+    self.assertEqual(per_night['n1']['g1'], per_night['n2']['g1'])  # 1500 both times
+    self.assertEqual(per_night['n1']['u1'], 16)
+
+
+if __name__ == '__main__':
+  unittest.main()

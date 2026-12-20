@@ -11,7 +11,7 @@
     # endif
     <header class="poker-head">
       <div class="poker-head-top">
-        <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> Cash game</span>
+        <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{kind_name}}</span>
         # if night_db.status == 'live'
           <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
         # elif night_db.status == 'closed'
@@ -25,8 +25,16 @@
         # if night_db.place
           <li><span class="bi bi-geo-alt"></span> {{night_db.place}}</li>
         # endif
-        <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
-        <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{night_db.max_buy_in}} €</li>
+        # if night_db.tournament
+          <li><span class="bi bi-coin"></span> Buy-in {{night_db.setup.buy_in}} € · {{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
+          <li><span class="bi bi-stopwatch"></span> {{_('{n} λεπτά το level', n=night_db.setup.minutes)}}</li>
+          # if night_db.kind == 'rebuy' and night_db.setup.addon
+            <li><span class="bi bi-plus-circle"></span> Add-on {{night_db.setup.addon|num}}</li>
+          # endif
+        # else
+          <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
+          <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{night_db.max_buy_in}} €</li>
+        # endif
         # if host_db
           <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
         # endif

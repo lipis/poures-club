@@ -4,15 +4,22 @@
 # block content
   <div class="poker-night poker-edit">
     <div class="poker-panel">
-      <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> Cash game</span>
+      <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'}}</span>
       # if night_db
         <h1>{{_('Αλλαγές στη βραδιά')}}</h1>
       # else
         <h1>{{_('Νέα βραδιά πόκερ')}}</h1>
         <p class="poker-form-intro">{{_('Τα μέλη του Poker μαθαίνουν τη βραδιά στο κινητό τους και λένε αν είναι μέσα. Εσύ είσαι ήδη.')}}</p>
+        ## The kind: each one opens its own form with the last night's settings.
+        <nav class="slam-seg poker-kinds" aria-label="{{_('Είδος')}}">
+          # for value in kinds
+            <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}">{{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
+          # endfor
+        </nav>
       # endif
       <form method="POST" action="." novalidate>
         {{form.csrf_token}}
+        <input type="hidden" name="kind" value="{{kind}}">
         <div class="form-group {{'has-error' if form.starts_at.errors}}">
           {{form.starts_at.label(_(form.starts_at.label.text), class='control-label')}}
           {{form.starts_at(class='form-control', type='datetime-local')}}
@@ -21,6 +28,7 @@
         </div>
         {{forms.text_field(form.place, maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
 
+        # if kind == 'cash'
         <div class="form-group">
           <span class="control-label">{{_(form.blinds.label.text)}}</span>
           <div class="slam-seg" role="radiogroup" aria-label="{{_(form.blinds.label.text)}}">
@@ -43,6 +51,33 @@
           {{forms.field_errors(form.max_buy_in)}}
           <p class="help-block">{{_('Για κάθε buy-in και top up. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.')}}</p>
         </div>
+
+        # else
+          <div class="poker-form-grid">
+            {{forms.number_field(form.buy_in, min=1, max=500, step=1, inputmode='numeric', suffix='€')}}
+            {{forms.number_field(form.stack, min=100, step=100, inputmode='numeric')}}
+            {{forms.number_field(form.minutes, min=1, max=120, step=1, inputmode='numeric')}}
+            {{forms.number_field(form.late, min=0, max=20, step=1, inputmode='numeric')}}
+            # if form.addon
+              {{forms.number_field(form.addon, min=0, step=100, inputmode='numeric')}}
+            # endif
+            {{forms.number_field(form.tables, min=1, max=10, step=1, inputmode='numeric')}}
+          </div>
+          <p class="help-block">
+            # if kind == 'rebuy'
+              {{_('Rebuy και late registration για όσα levels γράφεις. Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level το ρολόι σταματά για το add-on, που κοστίζει όσο ένα buy-in.')}}
+            # else
+              {{_('Χωρίς rebuy και add-on. Late registration για όσα levels γράφεις.')}}
+            # endif
+            {{_('Ως 9 σε κάθε τραπέζι.')}}
+          </p>
+          <div class="form-group {{'has-error' if form.levels.errors}}">
+            {{form.levels.label(class='control-label')}}
+            {{form.levels(class='form-control', rows=3, spellcheck='false')}}
+            {{forms.field_errors(form.levels)}}
+            <p class="help-block">{{_('Small / big blind κάθε level, με τη σειρά.')}}</p>
+          </div>
+        # endif
 
         # if form.demo
           <div class="slam-form-demo {{'has-error' if form.demo.errors}}">

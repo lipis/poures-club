@@ -27,11 +27,13 @@ import config
 import i18n
 import model
 import poker
+import poker_tour
 import push
 import slam_store
 import util
 
 LIST = 50  # how many nights the lists look at
+KIND_NAMES = {'cash': 'cash game', 'freezeout': 'freezeout', 'rebuy': 'rebuy tournament'}
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
 
 
@@ -230,9 +232,9 @@ def change(night_db, fn):
   return _change(night_db.key, fn)
 
 
-def create(user_db, starts_at, place, blinds, max_buy_in, demo=False):
+def create(user_db, starts_at, place, blinds, max_buy_in, demo=False, kind='cash', setup=None):
   night_db = model.PokerNight(
-    kind='cash',
+    kind=kind,
     user_key=user_db.key,
     starts_at=starts_at,
     place=place or '',
@@ -243,6 +245,9 @@ def create(user_db, starts_at, place, blinds, max_buy_in, demo=False):
     players=[],
     actions=[],
   )
+  if kind != 'cash':
+    night_db.setup = dict(setup, kind=kind)
+    night_db.clock = poker_tour.new_clock()
   # The host is in from the start.
   poker.add_member(night_db.players, user_db.key.id(), datetime.utcnow())
   night_db.put()
@@ -316,3 +321,49 @@ def when_text(night_db):
 def soon(night_db, now=None):
   now = now or datetime.utcnow()
   return night_db.status == 'open' and night_db.starts_at - now < timedelta(hours=12)
+
+
+###############################################################################
+# Poker Elo: every closed tournament, in the order they were played
+###############################################################################
+def tournament_groups(night_db):
+  """[[ids of 1st], [ids of 2nd], ...] of a finished tournament."""
+  return [pids for place, pids in poker_tour.standings(night_db.actions, night_db.deal) if place]
+
+
+def elo():
+  """(ratings {member id: Elo}, {night id: {player id: change}}) from every
+  closed real tournament. Demo nights never count."""
+  nights = [
+    night_db
+    for night_db in model.PokerNight.query(model.PokerNight.status == 'closed')
+    if night_db.tournament and not night_db.demo
+  ]
+  nights.sort(key=lambda night_db: (night_db.starts_at, night_db.key.id()))
+  return poker_tour.run_elo(
+    [
+      (
+        night_db.key.id(),
+        tournament_groups(night_db),
+        dict((p['id'], not p['user']) for p in night_db.players),
+      )
+      for night_db in nights
+    ]
+  )
+
+
+def elo_of(night_db):
+  """{player id: change} of one closed tournament: a demo's as if it
+  counted, against the ratings as they stand."""
+  if night_db.status != 'closed' or not night_db.tournament:
+    return {}
+  ratings, per_night = elo()
+  if not night_db.demo:
+    return per_night.get(night_db.key.id(), {})
+  guests = dict((p['id'], not p['user']) for p in night_db.players)
+  view = dict(
+    (pid, poker_tour.START if guests.get(pid) else ratings.get(pid, poker_tour.START))
+    for group in tournament_groups(night_db)
+    for pid in group
+  )
+  return poker_tour.elo_changes(tournament_groups(night_db), view)

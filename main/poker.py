@@ -25,7 +25,7 @@ from datetime import datetime
 import random
 import re
 
-KINDS = ['cash']
+KINDS = ['cash', 'freezeout', 'rebuy']  # poker_tour.py has the tournaments
 BLINDS = ['0.25/0.50', '0.25/0.25']
 MAX_BUY_IN = 30  # euros: the max of a first night, per buy-in or top-up
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
@@ -298,10 +298,11 @@ def last_of(actions, by):
   return mine[-1] if mine else None
 
 
-def can_undo(actions, number, by, now, host=False):
+def can_undo(actions, number, by, now, host=False, broken=None):
   """Whoever tapped takes back their own last tap within a minute; the host
   takes back any tap, any time. Never when it would break the money (a
-  buy-in someone already cashed out against)."""
+  buy-in someone already cashed out against). broken(actions) says what
+  breaks (a tournament has its own rules); a cash night's by default."""
   action = next((a for a in live(actions) if a['n'] == number), None)
   if not action:
     return False
@@ -311,11 +312,11 @@ def can_undo(actions, number, by, now, host=False):
     if (now - parse_time(action['at'])).total_seconds() > UNDO_SECONDS:
       return False
   rest = [a for a in actions if a is not action]
-  return replay(rest)[2] is None
+  return (broken or (lambda acts: replay(acts)[2]))(rest) is None
 
 
-def undo(actions, number, by, now, host=False):
-  if not can_undo(actions, number, by, now, host):
+def undo(actions, number, by, now, host=False, broken=None):
+  if not can_undo(actions, number, by, now, host, broken):
     return False
   for action in actions:
     if action['n'] == number:
