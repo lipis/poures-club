@@ -4,6 +4,7 @@ import {initCommon} from '../common/util';
 import {initAuth} from './auth';
 import {initInstall} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
+import {initPoker} from './poker';
 import {initPush} from './push';
 import {initSlam, initSlamForm} from './slam';
 import {initUserList, initUserMerge} from './user';
@@ -68,6 +69,7 @@ export const initApp = (): void => {
   initImageUpload();
   initPhotoNudge();
   initPush();
+  initPoker();
   initSlam();
   initSlamForm();
 };

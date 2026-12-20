@@ -1,0 +1,67 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}">
+    # if night_db.demo
+      <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}</div>
+    # endif
+    <header class="poker-head">
+      <div class="poker-head-top">
+        <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> Cash game</span>
+        # if night_db.status == 'live'
+          <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
+        # elif night_db.status == 'closed'
+          <span class="poker-status poker-status-closed"><span class="bi bi-lock-fill"></span> {{_('Έκλεισε')}}</span>
+        # else
+          <span class="poker-status"><span class="bi bi-calendar-event"></span> {{_('Έρχεται')}}</span>
+        # endif
+      </div>
+      <h1>{{when}}</h1>
+      <ul class="poker-facts">
+        # if night_db.place
+          <li><span class="bi bi-geo-alt"></span> {{night_db.place}}</li>
+        # endif
+        <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
+        <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{night_db.max_buy_in}} €</li>
+        # if host_db
+          <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
+        # endif
+      </ul>
+      # if host
+        <div class="poker-head-tools">
+          <a class="btn btn-default btn-sm" href="{{url_for('poker_edit', ref=night_db.ref)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγές')}}</a>
+          # if can_delete
+            <form method="POST" action="{{url_for('poker_delete', ref=night_db.ref)}}" class="poker-inline">
+              {{action_form.csrf_token}}
+              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Να σβηστεί η βραδιά;')}}"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
+            </form>
+          # endif
+        </div>
+      # endif
+    </header>
+
+    <div class="poker-live" data-poker-live>
+      # include 'poker/night_live.html'
+    </div>
+
+    # if table_link
+      <section class="poker-panel poker-share" id="link">
+        <h2><span class="bi bi-qr-code"></span> {{_('Το link του τραπεζιού')}}</h2>
+        <p>{{_('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
+        <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="200" height="200" loading="lazy">
+        <div class="input-group poker-link">
+          <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link του τραπεζιού')}}">
+          <span class="input-group-btn">
+            <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
+          </span>
+        </div>
+      </section>
+    # endif
+
+    <p class="poker-back-link"><a href="{{url_for('history_poker')}}">&larr; {{_('Πόκερ')}}</a></p>
+  </div>
+# endblock

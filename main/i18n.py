@@ -46,6 +46,10 @@ MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
   'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 }
+WEEKDAYS = {  # Monday first, as date.weekday()
+  'el': ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'],
+  'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+}
 
 
 def _user_lang():
@@ -89,10 +93,13 @@ def plural(count, one, many):
 
 
 def format_date(value, style='long'):
-  """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26."""
+  """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
+  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May."""
   if not value:
     return ''
   lang = get_lang()
+  if style == 'weekday':
+    return '%s %d %s' % (WEEKDAYS[lang][value.weekday()], value.day, MONTHS[lang][value.month - 1])
   if style == 'short':
     return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
@@ -1465,6 +1472,92 @@ EN = {
   'μέλη στο club': 'members in the club',
   'Μπες για να δεις αν είσαι μέσα': 'Sign in to see if you are in',
   'Ρίξε μια ματιά': 'Take a peek',
+  # Poker nights
+  'Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.': 'Demo: tells nobody, shows nowhere and counts for nothing.',
+  'Παίζεται τώρα': 'Playing now',
+  'Έκλεισε': 'Closed',
+  'Έρχεται': 'Coming up',
+  'Οικοδεσπότης': 'Host',
+  'Αλλαγές': 'Edit',
+  'Να σβηστεί η βραδιά;': 'Delete the night?',
+  'Το link του τραπεζιού': 'The table link',
+  'Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.': 'Whoever opens it sees the night and takes a seat, even without an account.',
+  'QR code του τραπεζιού': 'QR code of the table',
+  'Αντιγράφηκε': 'Copied',
+  'Αντιγραφή': 'Copy',
+  'Άλλο ποσό': 'Other amount',
+  'Έξω με': 'Out with',
+  'Πόσα παίρνει': 'What they take',
+  'Έξω': 'Out',
+  'Είναι ο τελευταίος στο τραπέζι: παίρνει ό,τι έμεινε στο pot.': 'Last one at the table: takes what is left in the pot.',
+  'Τέλος βραδιάς': 'End of the night',
+  'μέσα': 'in',
+  'καλεσμένος': 'guest',
+  'έξω': 'out',
+  'Άνοιγμα ξανά για να διορθώσεις ένα λάθος;': 'Open it again to fix a mistake?',
+  'Άνοιξέ τη ξανά': 'Open it again',
+  'Παίζεις': 'You are playing',
+  'Βγήκες': 'You are out',
+  'Είσαι μέσα. Κάνε buy-in όταν κάτσεις.': 'You are in. Buy in when you sit down.',
+  'Θέση {n}': 'Seat {n}',
+  'Τραπέζι {n}': 'Table {n}',
+  'Δεν είμαι εγώ': 'Not me',
+  'Τελικά δεν έρχομαι': 'Not coming after all',
+  'Είμαι μέσα': 'I’m in',
+  'Ποιος είσαι;': 'Who are you?',
+  'Το όνομά σου': 'Your name',
+  'Κάθομαι': 'Sit down',
+  'Χωρίς λογαριασμό: μετράει μόνο για απόψε.': 'No account: it counts for tonight only.',
+  'Έχεις λογαριασμό; Μπες': 'Got an account? Sign in',
+  'Στο τραπέζι': 'At the table',
+  'οι θέσεις είναι πρόταση': 'the seats are a suggestion',
+  'παίζει': 'playing',
+  'παίζουν': 'playing',
+  'δεν έκατσε ακόμα': 'not seated yet',
+  'Για λογαριασμό του': 'On their behalf',
+  'Βγάλ’ τον από τη λίστα': 'Take them off the list',
+  'Όνομα καλεσμένου': 'Guest name',
+  'Χωρίς λογαριασμό. Μετράει για απόψε, ποτέ στις κατατάξεις.': 'No account. Counts for tonight, never in the rankings.',
+  'Μοίρασε θέσεις': 'Deal seats',
+  'Ξαναμοίρασε θέσεις': 'Deal seats again',
+  'Κλείσε τη βραδιά': 'Close the night',
+  'Κλείνει όταν βγουν όλοι και το pot είναι 0.': 'It closes when everyone is out and the pot is 0.',
+  'Κινήσεις': 'Moves',
+  'έξω με': 'out with',
+  'από {name}': 'by {name}',
+  'πάρθηκε πίσω': 'taken back',
+  'Πίσω': 'Undo',
+  'Αλλαγές στη βραδιά': 'Edit the night',
+  'Νέα βραδιά πόκερ': 'New poker night',
+  'Τα μέλη του Poker μαθαίνουν τη βραδιά στο κινητό τους και λένε αν είναι μέσα. Εσύ είσαι ήδη.': 'The Poker members hear about the night on their phones and say if they’re in. You already are.',
+  'Ώρα Ελλάδας.': 'Greek time.',
+  'π.χ. σπίτι, Καλαμαριά': 'e.g. home, Kalamaria',
+  'Straddle επιτρέπεται, ως 4 σε κάθε χέρι. Παίζεται στο τραπέζι και δεν μπαίνει στο site.': 'Straddles are allowed, up to 4 a hand. They are played at the table and stay off the site.',
+  'Για κάθε buy-in και top up. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.': 'For every buy-in and top up. The host changes it whenever the table agrees.',
+  'Δεν ειδοποιεί κανέναν και δεν φαίνεται πουθενά: μόνο όποιος έχει το link της τη βλέπει. Δεν μετράει πουθενά. Ένα demo τη φορά.': 'Tells nobody and shows nowhere: only whoever has its link sees it. It counts for nothing. One demo at a time.',
+  'Στήσε τη βραδιά': 'Set up the night',
+  'Βραδιές': 'Nights',
+  'Καμία βραδιά στον ορίζοντα.': 'No night on the horizon.',
+  'Νέα βραδιά': 'New night',
+  'Έκλεισαν': 'Closed',
+  'Η βραδιά σβήστηκε.': 'The night was deleted.',
+  'Βραδιά πόκερ': 'Poker night',
+  'Βραδιά πόκερ: {when}': 'Poker night: {when}',
+  '{host} στήνει cash game, blinds {blinds}. Είσαι μέσα;': '{host} is setting up a cash game, blinds {blinds}. Are you in?',
+  'Δεν είναι στο τραπέζι.': 'Not at the table.',
+  'Γράψε ένα ποσό.': 'Enter an amount.',
+  'Πάνω από το max buy-in.': 'Over the max buy-in.',
+  'Δεν παίζει αυτή τη στιγμή.': 'Not playing right now.',
+  'Τόσα δεν έχει το pot.': 'The pot doesn’t have that much.',
+  'Η βραδιά έκλεισε.': 'The night is closed.',
+  'Η βραδιά δεν υπάρχει πια.': 'The night is gone.',
+  'Αυτό δεν το κάνεις εσύ.': 'That’s not yours to do.',
+  'Αυτό το κάνει ο οικοδεσπότης.': 'The host does that.',
+  'Γράψε ένα όνομα.': 'Enter a name.',
+  'Αυτό δεν παίρνεται πίσω πια.': 'That can’t be taken back anymore.',
+  'Έχει ήδη βάλει λεφτά.': 'Money is in already.',
+  'Πότε': 'When',
+  'Πού': 'Where',
 }
 
 

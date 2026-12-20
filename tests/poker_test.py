@@ -1,0 +1,202 @@
+"""Tests for the cash night rules (the pot, buy-ins, top ups, outs, taking a
+tap back, closing):
+
+python tests/poker_test.py
+"""
+
+from datetime import datetime
+from datetime import timedelta
+import os
+import random
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
+
+import poker  # noqa: E402
+
+NOW = datetime(2026, 12, 26, 21, 0)
+
+
+def table(*names):
+  """Players: members u1.. for names starting with a capital, else guests."""
+  players = []
+  for index, name in enumerate(names):
+    if name[0].isupper():
+      poker.add_member(players, index + 1, NOW)
+    else:
+      poker.add_guest(players, name, NOW)
+  return players
+
+
+class MoneyTest(unittest.TestCase):
+  def test_parse_cents(self):
+    self.assertEqual(poker.parse_cents('20'), 2000)
+    self.assertEqual(poker.parse_cents('12.5'), 1250)
+    self.assertEqual(poker.parse_cents('12,50'), 1250)
+    self.assertEqual(poker.parse_cents(' € 7,05 '), 705)
+    self.assertEqual(poker.parse_cents('0'), 0)
+    for bad in ('', None, 'ten', '-5', '1.234', '1,2,3', '1e3'):
+      self.assertIsNone(poker.parse_cents(bad), bad)
+
+  def test_euros(self):
+    self.assertEqual(poker.euros(2000), '20')
+    self.assertEqual(poker.euros(1250), '12.50')
+    self.assertEqual(poker.euros(-705), '-7.05')
+    self.assertEqual(poker.euros(1250, sign=True), '+12.50')
+    self.assertEqual(poker.euros(-1000, sign=True), '\u221210')
+    self.assertEqual(poker.euros(0, sign=True), '0')
+
+  def test_buy_in_choices_are_tens_up_to_the_max(self):
+    self.assertEqual(poker.buy_in_choices(30), [10, 20, 30])
+    self.assertEqual(poker.buy_in_choices(45), [10, 20, 30, 40, 45])
+    self.assertEqual(poker.buy_in_choices(5), [5])
+    self.assertEqual(poker.buy_in_choices(0), [])
+
+
+class PlayersTest(unittest.TestCase):
+  def test_members_and_guests(self):
+    players = table('Alice', 'nikos', 'Bob')
+    self.assertEqual([p['id'] for p in players], ['u1', 'g1', 'u3'])
+    self.assertEqual(players[1]['name'], 'nikos')
+    # Saying "I'm in" twice is still one seat; the same guest name is that guest.
+    poker.add_member(players, 1, NOW)
+    self.assertEqual(poker.add_guest(players, '  NIKOS ', NOW)['id'], 'g1')
+    self.assertEqual(poker.add_guest(players, 'Μαρία  Π.', NOW)['name'], 'Μαρία Π.')
+    self.assertIsNone(poker.add_guest(players, '   ', NOW))
+    self.assertEqual(len(players), 4)
+    self.assertEqual(len(poker.guest_name('x' * 80)), poker.GUEST_NAME)
+
+  def test_only_who_never_paid_can_leave_the_list(self):
+    players = table('Alice', 'Bob')
+    actions = []
+    poker.add_money(players, actions, 'u1', 2000, 30, 'u1', NOW)
+    self.assertFalse(poker.can_leave(players, actions, 'u1'))
+    self.assertTrue(poker.can_leave(players, actions, 'u2'))
+    self.assertEqual([p['id'] for p in poker.remove(players, 'u2')], ['u1'])
+    # A buy-in taken back doesn't count.
+    poker.undo(actions, 1, 'u1', NOW)
+    self.assertTrue(poker.can_leave(players, actions, 'u1'))
+
+  def test_seats_are_dealt_at_random_and_late_comers_get_the_next(self):
+    players = table('Alice', 'Bob', 'carol', 'Dave')
+    self.assertIsNone(players[0]['seat'])  # nothing dealt yet
+    poker.deal_seats(players, random.Random(7))
+    self.assertEqual(sorted(p['seat'] for p in players), [1, 2, 3, 4])
+    late = poker.add_guest(players, 'eve', NOW)
+    self.assertEqual(late['seat'], 5)
+    players = poker.remove(players, players[0]['id'])
+    gap = players and [s for s in range(1, 6) if s not in [p['seat'] for p in players]][0]
+    self.assertEqual(poker.add_guest(players, 'frank', NOW)['seat'], gap)
+
+  def test_tables_of_nine(self):
+    self.assertEqual([poker.table_of(s) for s in (None, 1, 9, 10, 18, 19)], [None, 1, 1, 2, 2, 3])
+
+
+class LedgerTest(unittest.TestCase):
+  def setUp(self):
+    self.players = table('Alice', 'Bob', 'nikos')
+    self.actions = []
+
+  def buy(self, player, euros, by=None, now=NOW, max_euros=30):
+    return poker.add_money(
+      self.players, self.actions, player, euros * 100, max_euros, by or player, now
+    )
+
+  def out(self, player, euros, by=None, now=NOW):
+    cents = poker.parse_cents(str(euros))
+    return poker.cash_out(self.players, self.actions, player, cents, by or player, now)
+
+  def test_a_night(self):
+    self.buy('u1', 20)
+    self.buy('u2', 30)
+    self.buy('g1', 20, by='u1')  # a member at the table taps for a guest
+    self.assertEqual(poker.pot(self.actions), 7000)
+    # Money while playing is a top up.
+    action, error = self.buy('u1', 10)
+    self.assertEqual((action['kind'], error), (poker.TOP_UP, None))
+    self.assertEqual(poker.pot(self.actions), 8000)
+    self.assertEqual(sorted(poker.playing(self.actions)), ['g1', 'u1', 'u2'])
+    # Out with what they have: the pot pays.
+    self.assertEqual(self.out('u2', 0)[1], None)  # busted
+    self.assertEqual(self.out('g1', '42.50')[1], None)
+    self.assertFalse(poker.can_close(self.actions))
+    # The last at the table takes what's left.
+    self.assertEqual(poker.suggested_out(self.actions, 'u1'), 3750)
+    self.assertIsNone(poker.suggested_out(self.actions, 'u2'))
+    self.out('u1', '37.50')
+    self.assertEqual(poker.pot(self.actions), 0)
+    self.assertTrue(poker.can_close(self.actions))
+    lines = poker.ledger(self.players, self.actions)
+    self.assertEqual(
+      lines['u1'], {'in': 3000, 'out': 3750, 'buys': 2, 'playing': False, 'net': 750}
+    )
+    self.assertEqual(lines['u2']['net'], -3000)
+    self.assertEqual(lines['g1']['net'], 2250)
+    # Up or down, the night adds up to 0.
+    self.assertEqual(sum(line['net'] for line in lines.values()), 0)
+    self.assertEqual(
+      [p['id'] for p, line in poker.results(self.players, self.actions)], ['g1', 'u1', 'u2']
+    )
+
+  def test_money_rules(self):
+    self.assertEqual(self.buy('u1', 40)[1], poker.OVER_MAX)  # the max is per buy-in
+    self.assertEqual(self.buy('u1', 40, max_euros=50)[1], None)  # the host raised it
+    self.assertEqual(self.buy('u1', 0)[1], poker.NO_AMOUNT)
+    self.assertEqual(self.buy('zz', 10)[1], poker.NO_PLAYER)
+    self.assertEqual(self.out('u2', 10)[1], poker.NOT_PLAYING)  # never bought in
+    self.assertEqual(self.out('u1', 41)[1], poker.OVER_POT)
+    self.assertEqual(
+      poker.cash_out(self.players, self.actions, 'u1', None, 'u1', NOW)[1], poker.NO_AMOUNT
+    )
+    self.assertEqual(self.out('u1', 40)[1], None)
+    self.assertEqual(self.out('u1', 0)[1], poker.NOT_PLAYING)  # out already
+    # Back in after going out: a new buy-in, the net counts both.
+    action, error = self.buy('u1', 20)
+    self.assertEqual((action['kind'], error), (poker.BUY_IN, None))
+    self.out('u1', 5)
+    self.assertEqual(poker.ledger(self.players, self.actions)['u1']['net'], -1500)
+    self.assertFalse(poker.can_close(self.actions))  # 15 euros still in the pot
+
+  def test_nothing_to_close_without_money(self):
+    self.assertFalse(poker.can_close([]))
+
+  def test_undo_own_last_tap_within_a_minute(self):
+    self.buy('u1', 20)
+    self.buy('u2', 20)
+    self.buy('g1', 10, by='u1')
+    # Only the last of their own taps, and only for a minute.
+    self.assertFalse(poker.can_undo(self.actions, 1, 'u1', NOW))  # not their last
+    self.assertTrue(poker.can_undo(self.actions, 3, 'u1', NOW))
+    self.assertFalse(poker.can_undo(self.actions, 2, 'u1', NOW))  # Bob's tap
+    later = NOW + timedelta(seconds=poker.UNDO_SECONDS + 1)
+    self.assertFalse(poker.can_undo(self.actions, 2, 'u2', later))
+    self.assertTrue(poker.undo(self.actions, 3, 'u1', NOW))
+    self.assertEqual(poker.pot(self.actions), 4000)
+    self.assertFalse(poker.undo(self.actions, 3, 'u1', NOW))  # once
+    # The taps stay on the list, marked.
+    self.assertEqual(len(self.actions), 3)
+    self.assertTrue(self.actions[2]['undone'])
+    # Now Alice's own buy-in is her last tap again.
+    self.assertTrue(poker.can_undo(self.actions, 1, 'u1', NOW))
+    # The host takes back anything, any time.
+    self.assertTrue(poker.can_undo(self.actions, 1, 'u3', later, host=True))
+
+  def test_undo_never_breaks_the_money(self):
+    self.buy('u1', 30)
+    self.buy('u2', 10)
+    self.out('u2', 35)  # won it off Alice
+    # Alice's buy-in paid for Bob's out: it can't go, not even by the host.
+    self.assertFalse(poker.can_undo(self.actions, 1, 'u3', NOW, host=True))
+    # Bob's out can.
+    self.assertTrue(poker.undo(self.actions, 3, 'u2', NOW))
+    self.assertEqual(poker.pot(self.actions), 4000)
+
+  def test_next_number_counts_undone_taps(self):
+    self.buy('u1', 20)
+    poker.undo(self.actions, 1, 'u1', NOW)
+    self.assertEqual(self.buy('u1', 10)[0]['n'], 2)
+
+
+if __name__ == '__main__':
+  unittest.main()

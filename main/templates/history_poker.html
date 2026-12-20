@@ -13,6 +13,45 @@
         </nav>
       </header>
 
+      # if nights
+        <section class="story-card poker-nights" id="nights">
+          <h2>{{_('Βραδιές')}}</h2>
+          # if nights.upcoming
+            <ul class="poker-night-list">
+              # for night in nights.upcoming
+                <li>
+                  <a href="{{url_for('poker_night', ref=night.ref)}}">
+                    <span class="poker-night-kind">Cash</span>
+                    <span class="poker-night-when">{{poker_when(night)}}
+                      <small>{{night.place ~ ' · ' if night.place}}Blinds {{night.blinds.replace('/', ' / ')}} € · {{night.players|length}} {{_('μέσα')}}</small>
+                    </span>
+                    # if night.status == 'live'
+                      <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
+                    # endif
+                  </a>
+                </li>
+              # endfor
+            </ul>
+          # else
+            <p class="soon">{{_('Καμία βραδιά στον ορίζοντα.')}}</p>
+          # endif
+          # if nights.can_host
+            <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
+          # endif
+          # if nights.demo
+            <a class="btn btn-default poker-new" href="{{url_for('poker_night', ref=nights.demo.ref)}}"><span class="bi bi-cone-striped"></span> Demo</a>
+          # endif
+          # if nights.finished
+            <h3>{{_('Έκλεισαν')}}</h3>
+            <ul class="poker-night-list poker-night-list-done">
+              # for night in nights.finished
+                <li><a href="{{url_for('poker_night', ref=night.ref)}}"><span class="poker-night-kind">Cash</span><span class="poker-night-when">{{poker_when(night)}}<small>{{night.players|length}} {{_('παίχτες')}}</small></span></a></li>
+              # endfor
+            </ul>
+          # endif
+        </section>
+      # endif
+
       <section class="poker-board" id="peek">
         <h2>{{_('Μια πρώτη ματιά')}}</h2>
         <ol class="poker-cards">
@@ -26,7 +65,9 @@
             </li>
           # endfor
         </ol>
-        <p class="poker-note">{{_('Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.')}}</p>
+        # if not nights
+          <p class="poker-note">{{_('Τίποτα δεν παίζει ακόμα. Πρώτα έρχεται το cash game, μετά τα τουρνουά.')}}</p>
+        # endif
       </section>
 
       <section class="story-card poker-members" id="members">
