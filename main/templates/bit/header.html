@@ -5,9 +5,12 @@
   ('courts', page.startswith('court'), 'Γήπεδα', 'geo-alt'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
 ] -%}
-## The Slam that is on (or just ended) gets a place next to the ranking.
+## The Slam that is on (or just ended) gets a place next to the ranking;
+## with no Slam, the Race to the Poures Finals has it.
 {%- if current_slam() -%}
   {%- set sections = sections[:1] + [('slam_current', page.startswith('slam'), 'Slam', 'diagram-3')] + sections[1:] -%}
+{%- else -%}
+  {%- set sections = sections[:1] + [('race', page == 'race-page', 'Race', 'flag')] + sections[1:] -%}
 {%- endif -%}
 # set signed_in = current_user.id > 0
 

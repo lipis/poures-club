@@ -22,6 +22,7 @@ import config
 import former
 import match_cache
 import model
+import slam_race
 import slams
 
 ATHENS = ZoneInfo('Europe/Athens')
@@ -932,6 +933,57 @@ def mark_payment(slam_key, payer, receiver, mark, by_id, now=None):
   row = ndb.transaction(txn)
   forget()
   return row
+
+
+###############################################################################
+# The Race to the Poures Finals
+###############################################################################
+def today():
+  """The day in Greece."""
+  return local_date(datetime.utcnow())
+
+
+def race_results():
+  """[(the day it ended, slam_db, {user key: place})] of the real Slams
+  that are over, oldest first: what slam_race.standings() adds its bonuses
+  from. A Slam ended on the day of its final, as the match says it; with no
+  match in the final (a walkover), on the day the site saw it end."""
+  slam_dbs = [slam_db for slam_db in real_slams() if slam_db.status == 'finished' and slam_db.draw_done]
+  mark = tuple((slam_db.key.id(), slam_db.modified) for slam_db in slam_dbs)
+
+  def compute():
+    by_id = matches_by_id()
+    found = []
+    for slam_db in slam_dbs:
+      try:
+        rounds = bracket(slam_db, by_id)
+        days = [by_id[match_id].date for match_id in slams.final(rounds)['match_ids'] if match_id in by_id]
+        places = dict((ndb.Key(model.User, user_id), place) for user_id, place in slam_race.placings(rounds).items())
+      except Exception:
+        # A Slam problem never takes the standings down: it adds no bonus.
+        logging.exception('race.slam failed slam=%s', slam_db.key.id())
+        continue
+      if places:
+        found.append((max(days) if days else local_date(slam_db.finished), slam_db, places))
+    return sorted(found, key=lambda result: (result[0] or datetime.min.date(), result[1].key.id()))
+  return match_cache.cached('race:slams', compute, extra=mark)
+
+
+def race(year):
+  """The Race of a year, slam_race.standings(): every match of the year
+  and the bonuses of its Slams. Worked out once per change to the matches,
+  the Slams or the K factor."""
+  results = race_results()
+  k = config.CONFIG_DB.k
+  mark = (k, tuple((slam_db.key.id(), slam_db.modified) for _, slam_db, _ in results))
+  return match_cache.cached(
+    'race:%d' % year, lambda: slam_race.standings(match_cache.rows(), year, k, results), extra=mark)
+
+
+def race_years(day=None):
+  """The years with a Race to show, oldest first."""
+  day = day or today()
+  return match_cache.cached('race:years', lambda: slam_race.years(match_cache.rows(), day), extra=day.year)
 
 
 ###############################################################################

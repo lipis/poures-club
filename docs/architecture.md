@@ -17,6 +17,7 @@
       task.py             deferred tasks: day-by-day Elo, rank, mail
       push.py             phone notifications (Web Push) for challenges and matches
       slams.py slam_store.py slam_notify.py   Slam tournaments (see below)
+      slam_race.py        the Race to the Poures Finals: a year's points
       match_cache.py      all matches cached in memory + memcache
       records.py achievements.py h2h_stats.py history.py review.py
       og_image.py og/     share images drawn with Pillow at request time
@@ -123,6 +124,31 @@ older thing.
   the real players and ranking and writes nothing else.
 - A deleted member leaves the sign-ups before the draw; after it they count
   as withdrawn and show as "Former member" (`former.py`).
+
+## The Race
+
+The Race to the Poures Finals is the standings of a calendar year, at
+`/race/` (this year) and `/race/<year>/`. The header and the phone tab bar
+link to it whenever no Slam is on (`bit/header.html`).
+
+- `slam_race.py` has the points with no App Engine imports (tested in
+  `tests/slam_race_test.py`). Every match from January 1 to November 30
+  counts, Slam or not: each set won is worth what it was worth in Elo
+  (`rating.set_diff` on the ratings the match was rated with) and a lost set
+  costs nothing. A Slam that ended in that time adds a bonus for its
+  champion, its runner-up and whoever lost in its semi-finals
+  (`slams.semi_final_losers`); a demo adds nothing. A player's total is
+  rounded to whole points before the order is worked out, so two players
+  who show the same points are level: more sets won goes first, then fewer
+  matches. The constants on top of the file are the numbers to tune.
+- `slam_store.race(year)` works the standings out from `match_cache.rows()`
+  and the finished Slams, once per change to either. Nothing is stored and
+  nobody's Elo changes.
+- The places are for whoever can still play the Finals: this year, a player
+  who left the ranking keeps the row and not the place
+  (`slam_race.number`). A year that is over stays as it was played.
+- `control/race.py` is the page. The Poures Finals themselves aren't built
+  yet.
 
 ## The old site
 

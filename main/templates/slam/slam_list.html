@@ -82,6 +82,16 @@
       # endif
     </section>
 
+    <a class="slam-card slam-now rc-link" href="{{url_for('race')}}">
+      <span class="slam-now-icon"><span class="bi bi-flag"></span></span>
+      <span class="slam-now-text">
+        <span class="slam-card-kicker">{{_('Ο δρόμος για τα Poures Finals')}}</span>
+        <b>Race {{race_year}}</b>
+        <small>{{_('Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει πόντους, και κάθε Slam μπόνους.')}}</small>
+      </span>
+      <span class="bi bi-chevron-right slam-now-go"></span>
+    </a>
+
     # if demo_db
       <section class="slam-card slam-manage">
         <div class="slam-card-head">

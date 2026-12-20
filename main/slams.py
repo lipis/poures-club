@@ -615,6 +615,25 @@ def runner_up(rounds):
   return slot['b'] if slot['winner'] == slot['a'] else slot['a']
 
 
+def semi_final_losers(rounds):
+  """Who went out one step before the final: the losers of the two
+  semi-finals. In a double elimination nobody is out after the last match
+  of the main bracket, so there it's the last two to leave the second
+  bracket (third and fourth place). A final straight after one group has
+  no semi-finals. Whoever dropped out at that point counts; a bye has
+  nobody."""
+  slots = dict((slot['key'], slot) for slot in all_slots(rounds))
+
+  def feeders(slot):
+    return [slots[source[1]] for source in (slot['src_a'], slot['src_b']) if source[0] == 'win']
+
+  semis = feeders(final(rounds))
+  second = [slot for slot in semis if slot['part'] == 'second']
+  if second:
+    semis = second + feeders(second[0])
+  return [slot['loser'] for slot in semis if slot['loser'] is not None]
+
+
 def all_slots(rounds):
   return [slot for slots in rounds for slot in slots]
 

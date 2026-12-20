@@ -1,0 +1,202 @@
+# extends 'base.html'
+# import 'macro/slam.html' as sl with context
+
+## What a Slam bonus was for.
+# macro place_name(place)
+  {{- _('Πρωταθλητής') if place == 'champion' else _('Φιναλίστ') if place == 'runner_up' else _('Ημιτελικός') -}}
+# endmacro
+
+# block content
+  # set open = phase == 'open'
+  <div class="slam rc">
+    <header class="slam-hero rc-hero {{'rc-hero-closed' if not open}}">
+      <div class="hero-art" aria-hidden="true">🏁</div>
+      <div class="slam-kickers">
+        <span class="slam-kicker">{{_('Τένις')}}</span>
+        <span class="slam-kicker slam-kicker-status">{{_('Σε εξέλιξη') if open else _('Τελική κατάταξη')}}</span>
+      </div>
+      <h1>Race {{year}}</h1>
+      <p class="slam-hero-text">
+        # if open
+          {{_('Ο δρόμος για τα Poures Finals. Κάθε σετ που κερδίζεις φέτος δίνει πόντους, και οι {a} ή οι {b} πρώτοι στις 30 Νοεμβρίου παίζουν τα Finals.', a=places[0], b=places[1])}}
+        # else
+          {{_('Ο δρόμος για τα Poures Finals. Το Race έκλεισε στις 30 Νοεμβρίου: αυτή είναι η τελική κατάταξη της χρονιάς.')}}
+        # endif
+      </p>
+      <ul class="slam-facts">
+        <li><span class="bi bi-calendar-range"></span> {{_('1 Ιανουαρίου ως 30 Νοεμβρίου')}}</li>
+        # if open
+          <li><span class="bi bi-hourglass-split"></span>
+            # if days_left == 0
+              {{_('Τελευταία μέρα')}}
+            # elif days_left == 1
+              {{_('Μένει 1 μέρα')}}
+            # else
+              {{_('Μένουν {n} μέρες', n=days_left)}}
+            # endif
+          </li>
+        # endif
+        # if rows
+          <li><span class="bi bi-people"></span> {{totals.players}} {{plural(totals.players, 'παίχτης', 'παίχτες')}}</li>
+          <li><span class="bi bi-pencil-square"></span> {{totals.matches|num}} {{plural(totals.matches, 'αγώνας', 'αγώνες')}}</li>
+        # endif
+        ## December: this year's Race is over and the next one hasn't started.
+        # if not open and year == this_year
+          <li><span class="bi bi-arrow-repeat"></span> {{_('Το Race {year} ξεκινάει την 1η Ιανουαρίου', year=year + 1)}}</li>
+        # endif
+      </ul>
+    </header>
+
+    # if mine and mine.place
+      # set me = people[mine.player.id()]
+      <section class="slam-card rc-mine">
+        <img src="{{me.avatar_url_size(96)}}" alt="">
+        <p>
+          # if not open
+            {{_('Τελείωσες στη θέση {n} με {points} πόντους.', n=mine.place, points=mine.points|num)}}
+          # elif mine.place == 1
+            {{_('Είσαι στην κορυφή του Race με {points} πόντους.', points=mine.points|num)}}
+          # elif mine.behind
+            {{_('Είσαι στη θέση {n} με {points} πόντους, {gap} πίσω από τη θέση {above}.', n=mine.place, points=mine.points|num, gap=mine.behind|num, above=mine.place - 1)}}
+          # else
+            {{_('Είσαι στη θέση {n} με {points} πόντους.', n=mine.place, points=mine.points|num)}}
+          # endif
+        </p>
+      </section>
+    # elif open and can_play and rows and not mine
+      <section class="slam-card rc-mine">
+        <span class="rc-mine-icon"><span class="bi bi-flag"></span></span>
+        <p>{{_('Δεν έχεις παίξει ακόμα φέτος. Ο πρώτος σου αγώνας σε βάζει στο Race.')}}</p>
+        <a class="btn btn-primary" href="{{url_for('match_submit')}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
+      </section>
+    # endif
+
+    <section class="slam-card rc-board">
+      <div class="slam-card-head">
+        <h2>{{_('Η κατάταξη του Race')}}</h2>
+        # if rows and rows|selectattr('bonus')|list
+          <span class="rc-legend" aria-hidden="true">
+            <span class="rc-key rc-key-sets"></span> {{_('σετ')}}
+            <span class="rc-key rc-key-bonus"></span> {{_('μπόνους Slam')}}
+          </span>
+        # endif
+      </div>
+      # if rows
+        <table class="rc-table">
+          <thead>
+            <tr>
+              <th class="rc-place"><span class="sr-only">{{_('Θέση')}}</span></th>
+              <th class="rc-player">{{_('Παίχτης')}}</th>
+              <th class="rc-num rc-matches">{{_('Αγώνες')}}</th>
+              <th class="rc-num rc-sets" title="{{_('Σετ που κέρδισε')}}">{{_('Σετ')}}</th>
+              <th class="rc-num rc-points">{{_('Πόντοι')}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            # for row in rows
+              # set user_db = people[row.player.id()]
+              <tr class="{{'rc-in-%d' % row.cut if row.cut}} {{'rc-me' if mine and row.player == mine.player}} {{'rc-out' if not row.place}}">
+                <td class="rc-place"><span class="rc-badge">{{row.place or '–'}}</span></td>
+                <td class="rc-player">
+                  <div class="rc-who">
+                    {{sl.who(user_db, 80)}}
+                    # if row.bonus
+                      <span class="rc-bonus" title="{% for slam_db, place, points in row.slams %}{{slam_db.name}}: {{place_name(place)}} +{{points}}{{', ' if not loop.last}}{% endfor %}"><span class="bi bi-trophy-fill"></span> +{{row.bonus|num}}</span>
+                    # endif
+                    # if not row.place and user_db.username
+                      <span class="slam-chip">{{_('Αποσυρμένος')}}</span>
+                    # endif
+                  </div>
+                  # if top > 0
+                    <div class="rc-bar" aria-hidden="true">
+                      <span class="rc-bar-sets" style="width: {{'%.1f' % (100.0 * row.set_points / top)}}%"></span>
+                      # if row.bonus
+                        <span class="rc-bar-bonus" style="width: {{'%.1f' % (100.0 * row.bonus / top)}}%"></span>
+                      # endif
+                    </div>
+                  # endif
+                </td>
+                <td class="rc-num rc-matches">{{row.matches|num}}</td>
+                <td class="rc-num rc-sets">{{row.sets|num}}</td>
+                <td class="rc-num rc-points">{{row.points|num}}</td>
+              </tr>
+              # if row.line
+                <tr class="rc-line rc-line-{{row.line}}">
+                  <td colspan="5"><div><span><span class="bi bi-arrow-up-short"></span> {{_('Οι {n} πρώτοι', n=row.line)}}</span></div></td>
+                </tr>
+              # endif
+            # endfor
+          </tbody>
+        </table>
+      # else
+        <div class="rc-empty">
+          <span class="rc-mine-icon"><span class="bi bi-flag"></span></span>
+          # if open
+            <p>{{_('Κανένας αγώνας ακόμα φέτος. Ο πρώτος αγώνας της χρονιάς ανοίγει το Race.')}}</p>
+          # else
+            <p>{{_('Κανένας αγώνας δεν μέτρησε σε αυτό το Race.')}}</p>
+          # endif
+          <div class="rc-empty-actions">
+            # if open and can_play
+              <a class="btn btn-primary" href="{{url_for('match_submit')}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
+            # endif
+            # if (year - 1) in years
+              <a class="btn btn-default" href="{{url_for('race', year=year - 1)}}">Race {{year - 1}} <span class="bi bi-chevron-right"></span></a>
+            # endif
+          </div>
+        </div>
+      # endif
+    </section>
+
+    # if slam_rows
+      <section class="slam-card">
+        <h2>{{_('Τα μπόνους των Slam')}}</h2>
+        <ul class="rc-slams">
+          # for item in slam_rows
+            <li>
+              <div class="rc-slam-head">
+                <a href="{{slam_url(item.slam_db)}}"><span class="bi bi-trophy-fill"></span> {{item.slam_db.name}}</a>
+                <small>{{item.day|date_text('short')}}</small>
+              </div>
+              <div class="rc-slam-places">
+                # for user_db, place, points in item.places
+                  ## A member who was deleted since has no page to link to.
+                  <a class="rc-slam-place"{{player_href(user_db)}}>
+                    {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(64)}}" alt="">{% endcall %}
+                    <span class="rc-slam-who">
+                      <b>{{founder_name(user_db, user_db.nickname or user_db.name)}}</b>
+                      <small>{{place_name(place)}}</small>
+                    </span>
+                    <strong>+{{points}}</strong>
+                  </a>
+                # endfor
+              </div>
+            </li>
+          # endfor
+        </ul>
+      </section>
+    # endif
+
+    <section class="slam-card rc-how">
+      <h2>{{_('Πώς μετράνε οι πόντοι')}}</h2>
+      <ul class="slam-rules">
+        <li><span class="bi bi-calendar-range"></span><p>{{_('Μετράει κάθε αγώνας από την 1η Ιανουαρίου ως τις 30 Νοεμβρίου, όχι μόνο των Slam.')}}</p></li>
+        <li><span class="bi bi-plus-lg"></span><p>{{_('Κάθε σετ που κερδίζεις δίνει όσους πόντους Elo άξιζε: περίπου {n} με ισοδύναμο αντίπαλο και περισσότερους με δυνατότερο.', n=set_value|num)}}</p></li>
+        <li><span class="bi bi-heart"></span><p>{{_('Τα σετ που χάνεις δεν κοστίζουν τίποτα. Όσο περισσότερο παίζεις, τόσο το καλύτερο.')}}</p></li>
+        <li><span class="bi bi-trophy"></span><p>{{_('Κάθε Slam που τελειώνει ως τις 30 Νοεμβρίου δίνει μπόνους: {a} πόντους στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε ημιτελικό.', a=bonus.champion, b=bonus.runner_up, c=bonus.semi)}} <a href="{{url_for('slam_list')}}">{{_('Δες τα Slam')}}</a></p></li>
+        <li><span class="bi bi-flag"></span><p>{{_('Οι {a} ή οι {b} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου, ανάλογα με το πόσοι παίζουμε.', a=places[0], b=places[1])}} {{_('Στην ισοβαθμία προηγείται όποιος έχει κερδίσει περισσότερα σετ.')}}</p></li>
+        <li><span class="bi bi-shield-check"></span><p>{{_('Οι πόντοι του Race μένουν εδώ: το Elo δεν αλλάζει ποτέ από αυτούς.')}}</p></li>
+        <li><span class="bi bi-sliders"></span><p>{{_('Είναι η πρώτη εκδοχή των πόντων. Θα τη ρυθμίζουμε όσο παίζουμε.')}}</p></li>
+      </ul>
+    </section>
+
+    # if years|length > 1
+      <nav class="rc-years">
+        <span>{{_('Άλλες χρονιές')}}</span>
+        # for y in years|reverse
+          <a href="{{url_for('race') if y == this_year else url_for('race', year=y)}}" class="{{'active' if y == year}}">{{y}}</a>
+        # endfor
+      </nav>
+    # endif
+  </div>
+# endblock
