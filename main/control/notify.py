@@ -1,4 +1,3 @@
-# coding: utf-8
 """Phone notifications (push.py): the switch on /profile/ saves or deletes
 this device's subscription. Turning them on sends a first one right away."""
 

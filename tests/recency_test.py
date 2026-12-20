@@ -1,4 +1,3 @@
-# coding: utf-8
 """Tests for the last-match recency meter in the ranking."""
 
 import os

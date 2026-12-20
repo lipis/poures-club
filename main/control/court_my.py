@@ -1,6 +1,3 @@
-# coding: utf-8
-
-from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
@@ -19,8 +16,11 @@ def courts():
   court_dbs, court_cursor = model.Court.get_dbs(limit=-1)
   return flask.render_template(
     'courts.html',
-    title=u'Γήπεδα',
-    description=i18n.gettext(u'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.', brand=config.CONFIG_DB.brand_name),
+    title='Γήπεδα',
+    description=i18n.gettext(
+      'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.',
+      brand=config.CONFIG_DB.brand_name,
+    ),
     html_class='court',
     court_dbs=court_dbs,
   )
@@ -49,7 +49,7 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
   address = wtforms.StringField(
     model.Court.address._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
-    description=u'Οδός και περιοχή, π.χ. Κωνσταντινουπόλεως 12, Πυλαία.',
+    description='Οδός και περιοχή, π.χ. Κωνσταντινουπόλεως 12, Πυλαία.',
     filters=[util.strip_filter],
   )
   phone = wtforms.StringField(
@@ -60,19 +60,19 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
   booking_url = wtforms.StringField(
     model.Court.booking_url._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
-    description=u'Η σελίδα ή η εφαρμογή όπου κλείνεις γήπεδο, αν υπάρχει.',
+    description='Η σελίδα ή η εφαρμογή όπου κλείνεις γήπεδο, αν υπάρχει.',
     filters=[url_filter],
   )
   google_maps_link = wtforms.StringField(
     model.Court.google_maps_link._verbose_name,
     [wtforms.validators.DataRequired(), wtforms.validators.Length(max=500)],
-    description=u'Άνοιξε το γήπεδο στο Google Maps, πάτα Κοινοποίηση και επικόλλησε εδώ τον σύνδεσμο.',
+    description='Άνοιξε το γήπεδο στο Google Maps, πάτα Κοινοποίηση και επικόλλησε εδώ τον σύνδεσμο.',
     filters=[util.strip_filter],
   )
   location = wtforms.StringField(
     model.Court.location._verbose_name,
     [wtforms.validators.Optional()],
-    description=u'Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.',
+    description='Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.',
     filters=[location_filter],
   )
   clay = wtforms.IntegerField(
@@ -89,7 +89,7 @@ class CourtUpdateForm(flask_wtf.FlaskForm):
   )
   fee = wtforms.RadioField(
     model.Court.fee._verbose_name,
-    choices=[('', u'Δεν ξέρω'), ('free', u'Δωρεάν'), ('paid', u'Επί πληρωμή')],
+    choices=[('', 'Δεν ξέρω'), ('free', 'Δωρεάν'), ('paid', 'Επί πληρωμή')],
     default='',
   )
   comments = wtforms.TextAreaField(
@@ -118,7 +118,7 @@ def court_update(court_id=0):
   if form.validate_on_submit():
     location = model.court.parse_location(form.location.data)
     if form.location.data and not location:
-      form.location.errors.append(i18n.gettext(u'Γράψε πλάτος και μήκος, π.χ. 40.5872, 22.9881'))
+      form.location.errors.append(i18n.gettext('Γράψε πλάτος και μήκος, π.χ. 40.5872, 22.9881'))
     else:
       del form.location
       form.populate_obj(court_db)
@@ -131,7 +131,7 @@ def court_update(court_id=0):
 
   return flask.render_template(
     'court/court_update.html',
-    title='%s' % court_db.name if court_id else u'Νέο γήπεδο',
+    title='%s' % court_db.name if court_id else 'Νέο γήπεδο',
     html_class='court-update',
     form=form,
     court_db=court_db,
@@ -146,5 +146,5 @@ def court_update(court_id=0):
 def court_delete(court_id):
   court_db = model.Court.get_by_id(court_id)
   court_db.key.delete()
-  flask.flash(i18n.gettext(u'Γήπεδο διαγράφτηκε.'), category='success')
+  flask.flash(i18n.gettext('Γήπεδο διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('courts'))

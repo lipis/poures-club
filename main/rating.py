@@ -1,4 +1,3 @@
-# coding: utf-8
 """Pure Elo helpers, free of App Engine imports so they can be unit tested.
 
 The maths is the same one Poures Club has always used:
@@ -8,8 +7,6 @@ The maths is the same one Poures Club has always used:
 * Each set counts as a separate game: the per-set diff is multiplied by the
   number of sets each player won.
 """
-
-from __future__ import division
 
 
 def probability(rating1, rating2):
@@ -78,7 +75,8 @@ def replay(matches, k, default_elo):
     results, day_elos = rate_day(
       elos,
       [(m['player1'], m['player2'], m['sets1'], m['sets2']) for _, m in items],
-      k, default_elo,
+      k,
+      default_elo,
     )
     for (index, _), result in zip(items, results):
       rated[index] = result

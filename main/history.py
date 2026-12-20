@@ -1,4 +1,3 @@
-# coding: utf-8
 """The club's story, year by year, worked out from the full match history.
 
 Pure Python on plain tuples, like achievements.py:
@@ -25,10 +24,18 @@ def _winner(row):
 
 def _new_year(year):
   return {
-    'year': year, 'matches': 0, 'sets': 0, 'days': set(),
-    'players': defaultdict(int), 'tournaments': 0,
-    'events': [], 'podium': [], 'upset': None, 'longest': None,
-    'best_day': None, 'streak': None,
+    'year': year,
+    'matches': 0,
+    'sets': 0,
+    'days': set(),
+    'players': defaultdict(int),
+    'tournaments': 0,
+    'events': [],
+    'podium': [],
+    'upset': None,
+    'longest': None,
+    'best_day': None,
+    'streak': None,
   }
 
 
@@ -74,20 +81,43 @@ def history(rows, today, active_days):
           y['streak'] = {'player': winner, 'value': streaks[winner], 'date': day}
         gap = (e2 if winner == p1 else e1) - (e1 if winner == p1 else e2)
         if gap > 0 and (not y['upset'] or gap > y['upset']['value']):
-          y['upset'] = {'winner': winner, 'loser': loser, 'value': gap, 'date': day,
-                        'score': (max(s1, s2), min(s1, s2))}
+          y['upset'] = {
+            'winner': winner,
+            'loser': loser,
+            'value': gap,
+            'date': day,
+            'score': (max(s1, s2), min(s1, s2)),
+          }
       else:
         streaks[p1] = streaks[p2] = 0
       total = (s1 or 0) + (s2 or 0)
       if not y['longest'] or total > y['longest']['value']:
-        y['longest'] = {'winner': winner or p1, 'loser': loser or p2, 'value': total,
-                        'date': day, 'score': (max(s1, s2), min(s1, s2))}
+        y['longest'] = {
+          'winner': winner or p1,
+          'loser': loser or p2,
+          'value': total,
+          'date': day,
+          'score': (max(s1, s2), min(s1, s2)),
+        }
       if number == 1:
-        y['events'].append({'kind': 'first_match', 'date': day, 'winner': winner or p1,
-                            'loser': loser or p2, 'score': (max(s1, s2), min(s1, s2))})
+        y['events'].append(
+          {
+            'kind': 'first_match',
+            'date': day,
+            'winner': winner or p1,
+            'loser': loser or p2,
+            'score': (max(s1, s2), min(s1, s2)),
+          }
+        )
       if number in CLUB_MILESTONES:
-        y['events'].append({'kind': 'milestone', 'date': day, 'value': number,
-                            'players': [winner or p1, loser or p2]})
+        y['events'].append(
+          {
+            'kind': 'milestone',
+            'date': day,
+            'value': number,
+            'players': [winner or p1, loser or p2],
+          }
+        )
 
     if number == len(day_rows):  # the very first day
       y['events'].append({'kind': 'first_day', 'date': day, 'players': debuts})
@@ -99,8 +129,16 @@ def history(rows, today, active_days):
       y['tournaments'] += 1
       best = max(gains, key=lambda p: gains[p])
       if len(gains) >= BIG_TOURNAMENT:
-        y['events'].append({'kind': 'tournament', 'date': day, 'players': len(gains),
-                            'matches': len(day_rows), 'winner': best, 'gain': gains[best]})
+        y['events'].append(
+          {
+            'kind': 'tournament',
+            'date': day,
+            'players': len(gains),
+            'matches': len(day_rows),
+            'winner': best,
+            'gain': gains[best],
+          }
+        )
 
     for p, gain in gains.items():
       elos[p] = start[p] + gain
@@ -112,8 +150,15 @@ def history(rows, today, active_days):
     active = [p for p in elos if (day - last_played[p]).days < active_days]
     new_leader = max(active, key=lambda p: elos[p]) if active else None
     if new_leader is not None and new_leader != leader:
-      y['events'].append({'kind': 'new_no1', 'date': day, 'player': new_leader,
-                          'previous': leader, 'elo': elos[new_leader]})
+      y['events'].append(
+        {
+          'kind': 'new_no1',
+          'date': day,
+          'player': new_leader,
+          'previous': leader,
+          'elo': elos[new_leader],
+        }
+      )
       leader = new_leader
 
   result = []
@@ -143,6 +188,10 @@ def history(rows, today, active_days):
 
 
 EVENT_ORDER = {
-  'first_day': 0, 'first_match': 1, 'debut': 2, 'milestone': 3,
-  'tournament': 4, 'new_no1': 5,
+  'first_day': 0,
+  'first_match': 1,
+  'debut': 2,
+  'milestone': 3,
+  'tournament': 4,
+  'new_no1': 5,
 }

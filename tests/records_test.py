@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import date
 import os
 import sys
@@ -75,14 +73,24 @@ class RecordsTest(unittest.TestCase):
 
   def test_club(self):
     busiest = self.top('busiest_day')[0]
-    self.assertEqual((busiest['date'], busiest['value'], busiest['players_count']), (date(2021, 4, 1), 4, 4))
+    self.assertEqual(
+      (busiest['date'], busiest['value'], busiest['players_count']), (date(2021, 4, 1), 4, 4)
+    )
     self.assertEqual(self.top('busiest_year')[0]['year'], 2021)
     gap = self.top('break')[0]
-    self.assertEqual((gap['date'], gap['until'], gap['value']), (date(2021, 4, 1), date(2022, 1, 5), 279))
+    self.assertEqual(
+      (gap['date'], gap['until'], gap['value']), (date(2021, 4, 1), date(2022, 1, 5), 279)
+    )
 
   def test_no1(self):
-    self.assertEqual(sum(e['value'] for e in self.top('no1_days')), sum(
-      records.achievements.days_at_no1(*records.achievements.player_stats(self.rows)[1:], date(2022, 6, 1), 60).values()))
+    self.assertEqual(
+      sum(e['value'] for e in self.top('no1_days')),
+      sum(
+        records.achievements.days_at_no1(
+          *records.achievements.player_stats(self.rows)[1:], date(2022, 6, 1), 60
+        ).values()
+      ),
+    )
     reigns = [(e['players'], e['value'], e['until']) for e in self.top('no1_reign')]
     self.assertEqual(reigns[0], (['c'], 279, date(2022, 1, 5)))
     self.assertEqual(reigns[1], (['b'], 147, date(2022, 6, 1)))  # still No. 1 today

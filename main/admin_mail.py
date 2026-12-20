@@ -1,4 +1,3 @@
-# coding: utf-8
 """Emails only the admins get (Config.feedback_email): feedback, new member,
 birthdays and the test email. Nerdy but modern: a clean card
 with key/value facts in monospace, the payload in a dark code block and
@@ -15,6 +14,7 @@ import task
 
 try:
   from zoneinfo import ZoneInfo
+
   ATHENS = ZoneInfo('Europe/Athens')
 except Exception:  # no tz database: show UTC only
   ATHENS = None
@@ -40,7 +40,11 @@ def request_fields():
   request = flask.request
   headers = request.headers
   ip = headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip()
-  place = ', '.join(x for x in (headers.get('X-Appengine-City', '').title(), headers.get('X-Appengine-Country', '')) if x and x != 'ZZ')
+  place = ', '.join(
+    x
+    for x in (headers.get('X-Appengine-City', '').title(), headers.get('X-Appengine-Country', ''))
+    if x and x != 'ZZ'
+  )
   fields = [
     ('ip', ip),
     ('geo', place),
@@ -66,30 +70,49 @@ def user_fields(user_db, prefix='user'):
   return [
     (prefix, '%s (@%s)' % (user_db.name, user_db.username)),
     ('%s.id' % prefix, str(user_db.key.id())),
-    ('%s.email' % prefix, '%s%s' % (user_db.email or 'none', ' ✓' if user_db.verified else ' (unverified)')),
+    (
+      '%s.email' % prefix,
+      '%s%s' % (user_db.email or 'none', ' ✓' if user_db.verified else ' (unverified)'),
+    ),
     ('%s.auth' % prefix, ', '.join(a.split('_')[0] for a in user_db.auth_ids) or 'none'),
-    ('%s.roles' % prefix, ', '.join(
-      [r for r in ('admin',) if user_db.admin] + list(user_db.permissions or [])) or 'member'),
+    (
+      '%s.roles' % prefix,
+      ', '.join([r for r in ('admin',) if user_db.admin] + list(user_db.permissions or []))
+      or 'member',
+    ),
   ]
 
 
 def render(kind, subject, fields, payload=None, rows=None, links=(), note=''):
   """(subject, html, text). kind is a short tag: feedback, signup, ..."""
   from main import app
+
   fields = [(k, v) for k, v in fields if v not in (None, '')]
   subject = '[%s] %s: %s' % (config.CONFIG_DB.brand_name, kind, subject)
   subject = ' '.join(subject.split())
   context = dict(
-    kind=kind, subject=subject, fields=fields, payload=payload, rows=rows,
-    note=note, brand=config.CONFIG_DB.brand_name, root=config.CANONICAL_ROOT,
+    kind=kind,
+    subject=subject,
+    fields=fields,
+    payload=payload,
+    rows=rows,
+    note=note,
+    brand=config.CONFIG_DB.brand_name,
+    root=config.CANONICAL_ROOT,
     key_width=max([len(k) for k, _ in fields] + [4]),
     col_widths=[max(len(r[i]) for r in rows) for i in range(len(rows[0]))] if rows else [],
   )
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
     flask.g.lang = 'en'
     context['links'] = [
-      (label, target if isinstance(target, str) else flask.url_for(target[0], _external=True, **target[1]))
-      for label, target in links]
+      (
+        label,
+        target
+        if isinstance(target, str)
+        else flask.url_for(target[0], _external=True, **target[1]),
+      )
+      for label, target in links
+    ]
     html = flask.render_template('mail/admin.html', **context)
     text = flask.render_template('mail/admin.txt', **context)
   return subject, html, text
@@ -111,43 +134,85 @@ def send(rendered, **kwargs):
 def feedback(message, reply_to, user_db, extra_fields=None):
   first = ' '.join(message.split())
   first = first if len(first) <= 48 else first[:48].strip() + '…'
-  fields = [('event', 'feedback#%s' % event_id())] + now_fields() + [('reply_to', reply_to or 'none')]
-  fields += user_fields(user_db) + (extra_fields if extra_fields is not None else request_fields()) + app_fields()
+  fields = (
+    [('event', 'feedback#%s' % event_id())] + now_fields() + [('reply_to', reply_to or 'none')]
+  )
+  fields += (
+    user_fields(user_db)
+    + (extra_fields if extra_fields is not None else request_fields())
+    + app_fields()
+  )
   links = [('reply', 'mailto:%s' % reply_to)] if reply_to else []
   if user_db and user_db.key:
-    links.append(('admin/user/%d' % user_db.key.id(), link('user_update', user_id=user_db.key.id())))
+    links.append(
+      ('admin/user/%d' % user_db.key.id(), link('user_update', user_id=user_db.key.id()))
+    )
   return render('feedback', first, fields, payload=message, links=links)
 
 
 def signup(user_db, extra_fields=None):
   fields = [('event', 'signup#%s' % event_id())] + now_fields() + user_fields(user_db)
-  fields += [('created', user_db.created.replace(microsecond=0).isoformat() + 'Z' if user_db.created else '')]
+  fields += [
+    ('created', user_db.created.replace(microsecond=0).isoformat() + 'Z' if user_db.created else '')
+  ]
   fields += (extra_fields if extra_fields is not None else request_fields()) + app_fields()
   links = [
     ('admin/user/%d' % user_db.key.id(), link('user_update', user_id=user_db.key.id())),
     ('admin/users?order=-created', link('user_list', order='-created')),
   ]
-  return render('signup', '%s joined' % user_db.name, fields, links=links,
-                note='Not on the ranking yet: tick "player" (or Make player on the dashboard) when they want to play.')
+  return render(
+    'signup',
+    '%s joined' % user_db.name,
+    fields,
+    links=links,
+    note='Not on the ranking yet: tick "player" (or Make player on the dashboard) when they want to play.',
+  )
 
 
 def birthdays(found):
   if not found:
     return None
-  rows = [[day.strftime('%a %d %b'), user_db.nickname, user_db.name, str(day.year - user_db.birthday.year)]
-          for day, user_db in found]
-  fields = [('event', 'cron.birthdays#%s' % event_id())] + now_fields() + [('count', str(len(rows)))] + app_fields()
-  return render('birthdays', 'next week: %s' % ', '.join(r[1] for r in rows), fields,
-                rows=[['day', 'nick', 'name', 'turns']] + rows,
-                links=[('admin', link('admin'))],
-                note='Private: only admins get this. Time to arrange a few birthday sets.')
+  rows = [
+    [
+      day.strftime('%a %d %b'),
+      user_db.nickname,
+      user_db.name,
+      str(day.year - user_db.birthday.year),
+    ]
+    for day, user_db in found
+  ]
+  fields = (
+    [('event', 'cron.birthdays#%s' % event_id())]
+    + now_fields()
+    + [('count', str(len(rows)))]
+    + app_fields()
+  )
+  return render(
+    'birthdays',
+    'next week: %s' % ', '.join(r[1] for r in rows),
+    fields,
+    rows=[['day', 'nick', 'name', 'turns']] + rows,
+    links=[('admin', link('admin'))],
+    note='Private: only admins get this. Time to arrange a few birthday sets.',
+  )
 
 
 def test(user_db=None):
-  fields = [('event', 'test#%s' % event_id())] + now_fields() + [
-    ('from', task.mail_sender()),
-    ('to', config.CONFIG_DB.feedback_email),
-    ('via', 'App Engine Mail API (bundled services)'),
-  ] + (user_fields(user_db, 'sent_by') if user_db else []) + app_fields()
-  return render('test', 'it works', fields, payload='200 OK\nIf you can read this, emails work.',
-                links=[('admin/config', link('admin_config')), ('admin/emails', link('admin_emails'))])
+  fields = (
+    [('event', 'test#%s' % event_id())]
+    + now_fields()
+    + [
+      ('from', task.mail_sender()),
+      ('to', config.CONFIG_DB.feedback_email),
+      ('via', 'App Engine Mail API (bundled services)'),
+    ]
+    + (user_fields(user_db, 'sent_by') if user_db else [])
+    + app_fields()
+  )
+  return render(
+    'test',
+    'it works',
+    fields,
+    payload='200 OK\nIf you can read this, emails work.',
+    links=[('admin/config', link('admin_config')), ('admin/emails', link('admin_emails'))],
+  )

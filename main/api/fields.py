@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from urllib.parse import quote
 
 from flask_restful import fields
@@ -30,7 +28,7 @@ class Id(fields.Raw):
   def output(self, key, obj):
     try:
       value = getattr(obj, 'key', None).id()
-      return super(Id, self).output(key, {'id': value})
+      return super().output(key, {'id': value})
     except AttributeError:
       return None
 

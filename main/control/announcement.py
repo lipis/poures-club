@@ -1,4 +1,3 @@
-# coding: utf-8
 """Announcements: the banners on top of the site and Admin > Announcements."""
 
 from datetime import date
@@ -52,7 +51,8 @@ def running():
     move_legacy()
     today = date.today()
     announcement_dbs = [
-      a for a in model.Announcement.query(model.Announcement.active == True)
+      a
+      for a in model.Announcement.query(model.Announcement.active == True)
       if a.status(today) != 'ended'
     ]
     announcement_dbs.sort(key=lambda a: a.created, reverse=True)
@@ -69,7 +69,8 @@ def announcements(today=None):
     user_db = auth.current_user_db() if auth.is_logged_in() else None
     is_home = flask.request.endpoint == 'welcome'
     shown = [
-      a for a in running()
+      a
+      for a in running()
       if a.status(today) == 'live'
       and announce.for_user(a.audience, user_db)
       and announce.for_place(a.place, is_home)
@@ -77,7 +78,7 @@ def announcements(today=None):
   except Exception:  # A banner must never break a page.
     app.logger.exception('Announcements failed')
     return []
-  return shown[:announce.MAX_SHOWN]
+  return shown[: announce.MAX_SHOWN]
 
 
 app.jinja_env.globals['announcements'] = announcements

@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 from google.appengine.ext import ndb
 import flask
 
@@ -32,7 +28,7 @@ class Base(ndb.Model):
       limit=limit,
       cursor=cursor or util.param('cursor'),
       order=order or util.param('order'),
-      **kwargs
+      **kwargs,
     )
 
   # flask-restful marshal table: what the API may show. Private fields stay out.

@@ -73,8 +73,9 @@ def order(pgn):
 def main():
   parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
   parser.add_argument('usernames', nargs='*', help='extra chess.com usernames')
-  parser.add_argument('--months', type=int, default=0,
-                      help='only the last N months of players already in the PGN')
+  parser.add_argument(
+    '--months', type=int, default=0, help='only the last N months of players already in the PGN'
+  )
   args = parser.parse_args()
 
   players = {name.lower() for name in members()}
@@ -93,7 +94,7 @@ def main():
   for username in sorted(players):
     archives = get(API % username)['archives']
     if args.months and username in known:
-      archives = archives[-args.months:]
+      archives = archives[-args.months :]
     print(username, len(archives), 'months')
     for url in archives:
       for game in get(url).get('games', []):

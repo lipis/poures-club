@@ -1,5 +1,3 @@
-# coding: utf-8
-
 from datetime import date
 import os
 import sys
@@ -47,7 +45,9 @@ class HistoryTest(unittest.TestCase):
   def test_events(self):
     events = self.story['years'][1]['events']
     kinds = [(e['kind'], e.get('player')) for e in events]
-    self.assertEqual([k for k, _ in kinds[-3:]], ['first_day', 'first_match', 'new_no1'])  # day one last
+    self.assertEqual(
+      [k for k, _ in kinds[-3:]], ['first_day', 'first_match', 'new_no1']
+    )  # day one last
     self.assertEqual(events[0]['date'], date(2021, 4, 1))
     self.assertIn(('first_match', None), kinds)
     self.assertIn(('debut', 'c'), kinds)

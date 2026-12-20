@@ -1,4 +1,3 @@
-# coding: utf-8
 """All-time records: /records/ (records.py does the counting)."""
 
 from datetime import date
@@ -23,7 +22,8 @@ def records():
   today = date.today()
   active_days = config.CONFIG_DB.days
   story = match_cache.cached(
-    'records', lambda: all_records(today, active_days), extra=(today, active_days))
+    'records', lambda: all_records(today, active_days), extra=(today, active_days)
+  )
 
   # Match ids for the records that point at one match (rows and matches()
   # are in the same order).
@@ -39,10 +39,15 @@ def records():
   return flask.render_template(
     'records.html',
     html_class='records-page',
-    title=u'Ρεκόρ όλων των εποχών',
-    description=i18n.gettext(u'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.', brand=config.CONFIG_DB.brand_name),
+    title='Ρεκόρ όλων των εποχών',
+    description=i18n.gettext(
+      'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.',
+      brand=config.CONFIG_DB.brand_name,
+    ),
     og_image=flask.url_for('og_records', v=match_cache.generation()),
-    og_image_alt=i18n.gettext(u'Οι τρεις με τις περισσότερες μέρες στο No. 1 και οι αριθμοί του club.'),
+    og_image_alt=i18n.gettext(
+      'Οι τρεις με τις περισσότερες μέρες στο No. 1 και οι αριθμοί του club.'
+    ),
     story=story,
     players={p.key: p for p in player_dbs},
     match_ids=match_ids,

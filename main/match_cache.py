@@ -1,4 +1,3 @@
-# coding: utf-8
 """All matches, read from the datastore once and then kept in memory.
 
 The homepage, player pages, Progress and History all look at every match
@@ -53,6 +52,7 @@ def match_order(match_db):
 
 def _load(gen):
   import model
+
   match_dbs = memcache.get(MATCHES_KEY % gen)
   if match_dbs is None:
     match_dbs = sorted(model.Match.query().fetch(), key=match_order)
@@ -88,10 +88,23 @@ def rows():
   """Every match as a tuple, oldest first, for achievements and history:
   (date, player1_key, player2_key, player1_sets, player2_sets,
    elo1, elo2, elo1_diff, elo2_diff)."""
-  return cached('rows', lambda: [
-    (m.date, m.player1_key, m.player2_key, m.player1_sets or 0, m.player2_sets or 0,
-     m.elo1 or 0, m.elo2 or 0, m.elo1_diff or 0, m.elo2_diff or 0)
-    for m in matches()])
+  return cached(
+    'rows',
+    lambda: [
+      (
+        m.date,
+        m.player1_key,
+        m.player2_key,
+        m.player1_sets or 0,
+        m.player2_sets or 0,
+        m.elo1 or 0,
+        m.elo2 or 0,
+        m.elo1_diff or 0,
+        m.elo2_diff or 0,
+      )
+      for m in matches()
+    ],
+  )
 
 
 def player_matches(player_key):

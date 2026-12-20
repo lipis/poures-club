@@ -1,4 +1,3 @@
-# coding: utf-8
 import os
 import sys
 import unittest
@@ -11,15 +10,23 @@ import garmin_club  # noqa: E402
 
 def pr(type_id, value, day='2024-10-08', activity=1, name='Run'):
   return {
-    'typeId': type_id, 'value': value, 'activityId': activity,
-    'activityName': name, 'activityStartDateTimeLocalFormatted': day + 'T19:30:40.0',
+    'typeId': type_id,
+    'value': value,
+    'activityId': activity,
+    'activityName': name,
+    'activityStartDateTimeLocalFormatted': day + 'T19:30:40.0',
   }
 
 
 class GarminClubTest(unittest.TestCase):
   def test_id_filter(self):
-    self.assertEqual(garmin_club.id_filter(' https://connect.garmin.com/modern/profile/mcjojos '), 'mcjojos')
-    self.assertEqual(garmin_club.id_filter('connect.garmin.com/app/profile/0cccd7b1-ce44-4dea?x=1'), '0cccd7b1-ce44-4dea')
+    self.assertEqual(
+      garmin_club.id_filter(' https://connect.garmin.com/modern/profile/mcjojos '), 'mcjojos'
+    )
+    self.assertEqual(
+      garmin_club.id_filter('connect.garmin.com/app/profile/0cccd7b1-ce44-4dea?x=1'),
+      '0cccd7b1-ce44-4dea',
+    )
     self.assertEqual(garmin_club.id_filter('@Lipis'), 'Lipis')
     self.assertTrue(garmin_club.is_valid_id('0cccd7b1-ce44-4dea-b1fb-1bb695f07e36'))
     self.assertFalse(garmin_club.is_valid_id('has space'))
@@ -32,21 +39,31 @@ class GarminClubTest(unittest.TestCase):
     self.assertEqual(garmin_club.format_value(1087.0, garmin_club.CLIMB), '1087')
 
   def test_snapshot_keeps_ranked_records(self):
-    data = garmin_club.snapshot({'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]}, today=date(2026, 12, 19))
+    data = garmin_club.snapshot(
+      {'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]},
+      today=date(2026, 12, 19),
+    )
     self.assertEqual(data['updated'], '2026-12-19')
     self.assertEqual(list(data['people']), ['mcjojos'])
-    self.assertEqual(data['people']['mcjojos'], {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run', 'race': False}})
+    self.assertEqual(
+      data['people']['mcjojos'],
+      {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run', 'race': False}},
+    )
     race = dict(pr(6, 10736.3), eventType='race')
     self.assertTrue(garmin_club.snapshot({'x': [race]})['people']['x']['6']['race'])
 
   def test_rankings(self):
-    data = garmin_club.snapshot({
-      'a': [pr(3, 1300), pr(7, 21000), pr(9, 500)],
-      'b': [pr(3, 1200, activity=5), pr(7, 42000)],
-      'c': [pr(3, 1200, day='2020-01-01')],
-    })
+    data = garmin_club.snapshot(
+      {
+        'a': [pr(3, 1300), pr(7, 21000), pr(9, 500)],
+        'b': [pr(3, 1200, activity=5), pr(7, 42000)],
+        'c': [pr(3, 1200, day='2020-01-01')],
+      }
+    )
     members = [('A', 'ann'), ('b', 'bob'), ('c', 'cat'), ('d', 'dan')]
-    boards = {board['key']: board for board in garmin_club.rankings(garmin_club.MARATHON, members, data)}
+    boards = {
+      board['key']: board for board in garmin_club.rankings(garmin_club.MARATHON, members, data)
+    }
     # Faster is better; a tie goes to whoever set it first.
     self.assertEqual([row['member'] for row in boards['5k']['rows']], ['cat', 'bob', 'ann'])
     self.assertEqual(boards['5k']['rows'][1]['url'], garmin_club.ACTIVITY_URL % 5)
@@ -54,7 +71,9 @@ class GarminClubTest(unittest.TestCase):
     self.assertEqual([row['member'] for row in boards['farthest']['rows']], ['bob', 'ann'])
     self.assertEqual(boards['farthest']['rows'][0]['shown'], '42.00')
     self.assertEqual(boards['marathon']['rows'], [])
-    cycling = {board['key']: board for board in garmin_club.rankings(garmin_club.CYCLING, members, data)}
+    cycling = {
+      board['key']: board for board in garmin_club.rankings(garmin_club.CYCLING, members, data)
+    }
     self.assertEqual([row['member'] for row in cycling['climb']['rows']], ['ann'])
     # No public records: not in the ranking, listed as hidden.
     data['people']['d'] = {}
@@ -66,14 +85,20 @@ class GarminClubTest(unittest.TestCase):
 
   def test_stats(self):
     record = {'value': 10736.3, 'distance': 42239.7, 'duration': 10736.3, 'hr': 183}
-    self.assertEqual(garmin_club.stats(6, record), [
-      ('stopwatch', '4:14/km'), ('heart-pulse', '183')])
+    self.assertEqual(
+      garmin_club.stats(6, record), [('stopwatch', '4:14/km'), ('heart-pulse', '183')]
+    )
     # Farthest: the pace of the whole activity.
-    self.assertEqual(garmin_club.stats(7, {'value': 84442, 'distance': 84442, 'duration': 30000})[0], ('stopwatch', '5:55/km'))
+    self.assertEqual(
+      garmin_club.stats(7, {'value': 84442, 'distance': 84442, 'duration': 30000})[0],
+      ('stopwatch', '5:55/km'),
+    )
     # Cycling: speed.
     self.assertEqual(garmin_club.stats(11, {'value': 4720})[0], ('speedometer2', '30.5 km/h'))
     self.assertEqual(garmin_club.stats(9, {'value': 609}), [])
-    data = garmin_club.snapshot({'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]})
+    data = garmin_club.snapshot(
+      {'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]}
+    )
     self.assertEqual(data['people']['x']['6']['hr'], 183.0)
 
   def test_ids(self):

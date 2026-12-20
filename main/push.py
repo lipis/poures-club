@@ -1,4 +1,3 @@
-# coding: utf-8
 """Phone notifications (Web Push) for challenges and matches.
 
 A member turns them on with one tap on /profile/ (control/push.py); each
@@ -38,9 +37,11 @@ def make_keys():
   """(public, private) VAPID keys, base64url: the raw P-256 point and number."""
   from cryptography.hazmat.primitives import serialization
   from cryptography.hazmat.primitives.asymmetric import ec
+
   private = ec.generate_private_key(ec.SECP256R1())
   public = private.public_key().public_bytes(
-    serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+  )
   return _b64(public), _b64(private.private_numbers().private_value.to_bytes(32, 'big'))
 
 
@@ -62,12 +63,13 @@ def subscribe(user_db, data):
   try:
     endpoint = data['endpoint']
     p256dh, auth = data['keys']['p256dh'], data['keys']['auth']
-  except (KeyError, TypeError):
+  except KeyError, TypeError:
     return None
   if not isinstance(endpoint, str) or not endpoint.startswith('https://') or len(endpoint) > 1000:
     return None
   sub_db = model.PushSubscription(
-    id=subscription_id(endpoint), user_key=user_db.key, endpoint=endpoint, p256dh=p256dh, auth=auth)
+    id=subscription_id(endpoint), user_key=user_db.key, endpoint=endpoint, p256dh=p256dh, auth=auth
+  )
   sub_db.put()
   return sub_db
 
@@ -79,7 +81,12 @@ def unsubscribe(user_db, endpoint):
 
 
 def has_devices(user_db):
-  return bool(user_db and model.PushSubscription.query(model.PushSubscription.user_key == user_db.key).get(keys_only=True))
+  return bool(
+    user_db
+    and model.PushSubscription.query(model.PushSubscription.user_key == user_db.key).get(
+      keys_only=True
+    )
+  )
 
 
 def send(user_db, title, body='', url='/', tag=''):
@@ -92,6 +99,7 @@ def send(user_db, title, body='', url='/', tag=''):
     return False
   from pywebpush import WebPushException
   from pywebpush import webpush
+
   payload = json.dumps({'title': title, 'body': body, 'url': url, 'tag': tag})
   public_key()  # makes the keys if this is the very first notification
   delivered = False
@@ -124,6 +132,7 @@ def send(user_db, title, body='', url='/', tag=''):
 def in_lang(user_db):
   """Texts and URLs for user_db, in their language, outside a request too."""
   from main import app
+
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
     flask.g.lang = user_db.lang if user_db.lang in i18n.LANGUAGES else i18n.DEFAULT
     yield
@@ -135,20 +144,23 @@ def in_lang(user_db):
 def challenge(challenge_db, user_db, other_db):
   """The challenged player while it's open, the challenger once answered."""
   import challenges
+
   _ = i18n.gettext
   with in_lang(user_db):
     if challenge_db.status == 'open':
-      title = _(u'{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
-      body = _(u'Πες ναι ή όχι.')
+      title = _('{name} σε προκαλεί σε αγώνα', name=other_db.nickname)
+      body = _('Πες ναι ή όχι.')
       url = flask.url_for('challenge_list')
     elif challenge_db.status == 'accepted':
-      title = _(u'{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
-      body = _(u'Κανονίστε μέρα και γήπεδο.')
+      title = _('{name} δέχτηκε την πρόκλησή σου', name=other_db.nickname)
+      body = _('Κανονίστε μέρα και γήπεδο.')
       url = flask.url_for('player_profile', username=other_db.username)
     else:
       emoji, reason = challenges.reason(challenge_db.reason)
-      title = _(u'{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji, reason=_(reason))
-      body = _(u'Την επόμενη φορά.')
+      title = _(
+        '{name} είπε όχι: {emoji} {reason}', name=other_db.nickname, emoji=emoji, reason=_(reason)
+      )
+      body = _('Την επόμενη φορά.')
       url = flask.url_for('challenge_list')
   return send(user_db, title, body, url, tag='challenge-%s' % challenge_db.key.id())
 
@@ -161,11 +173,13 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
   their_sets = match_db.player2_sets if mine else match_db.player1_sets
   elo_diff = match_db.elo1_diff if mine else match_db.elo2_diff
   with in_lang(user_db):
-    title = _(u'{logger} κατέγραψε τον αγώνα σας',
-              logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name)
-    body = u'%s %s-%s %s' % (user_db.nickname, my_sets, their_sets, opponent_db.nickname)
+    title = _(
+      '{logger} κατέγραψε τον αγώνα σας',
+      logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
+    )
+    body = '%s %s-%s %s' % (user_db.nickname, my_sets, their_sets, opponent_db.nickname)
     if elo_diff:
-      body += u' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
+      body += ' · Elo %s%s' % ('+' if elo_diff >= 0 else '', i18n.format_number(round(elo_diff, 1)))
     url = flask.url_for('match_view', match_id=match_db.key.id())
   return send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
 
@@ -182,7 +196,10 @@ def queue_match_changed(match_db, by_key):
   within club_mail.MATCH_DELAY of being logged needs nothing: its "logged"
   notification hasn't gone out yet and shows how it ends up."""
   import club_mail
-  if match_db.created and match_db.created > datetime.utcnow() - timedelta(seconds=club_mail.MATCH_DELAY):
+
+  if match_db.created and match_db.created > datetime.utcnow() - timedelta(
+    seconds=club_mail.MATCH_DELAY
+  ):
     return
   before = [match_db.player1_key, match_db.player2_key]
   deferred.defer(match_changed, match_db.key, by_key, before, _countdown=CHANGE_DELAY)
@@ -190,6 +207,7 @@ def queue_match_changed(match_db, by_key):
 
 def match_changed(match_key, by_key, before):
   import club_mail
+
   club_mail.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
@@ -204,12 +222,25 @@ def match_changed(match_key, by_key, before):
     if user_db.key == by_key or user_db.key not in player_keys:
       continue
     mine = user_db.key != match_db.player2_key
-    a_key, b_key = (match_db.player1_key, match_db.player2_key) if mine else (match_db.player2_key, match_db.player1_key)
-    a_sets, b_sets = (match_db.player1_sets, match_db.player2_sets) if mine else (match_db.player2_sets, match_db.player1_sets)
+    a_key, b_key = (
+      (match_db.player1_key, match_db.player2_key)
+      if mine
+      else (match_db.player2_key, match_db.player1_key)
+    )
+    a_sets, b_sets = (
+      (match_db.player1_sets, match_db.player2_sets)
+      if mine
+      else (match_db.player2_sets, match_db.player1_sets)
+    )
     with in_lang(user_db):
-      title = _(u'{name} άλλαξε τον αγώνα σας', name=by_name)
-      body = u'%s %s-%s %s · %s' % (names.get(a_key, ''), a_sets, b_sets, names.get(b_key, ''),
-                                    i18n.format_date(match_db.date, 'short'))
+      title = _('{name} άλλαξε τον αγώνα σας', name=by_name)
+      body = '%s %s-%s %s · %s' % (
+        names.get(a_key, ''),
+        a_sets,
+        b_sets,
+        names.get(b_key, ''),
+        i18n.format_date(match_db.date, 'short'),
+      )
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
 
@@ -222,17 +253,22 @@ def queue_club_match(match_db):
   every active member with a device on hears about it, except its players
   (they get their own one from club_mail.match_logged)."""
   import club_mail
+
   deferred.defer(club_match, match_db.key, _countdown=club_mail.MATCH_DELAY)
 
 
 def club_match(match_key):
   import club_mail
+
   club_mail.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
   if not match_db:
     return
-  keys = {s.user_key for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])}
+  keys = {
+    s.user_key
+    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
+  }
   keys -= {match_db.player1_key, match_db.player2_key}
   fans = [u for u in ndb.get_multi(list(keys)) if u and u.active]
   if not fans:
@@ -247,10 +283,14 @@ def club_match(match_key):
   diff = (match_db.elo1_diff if winner_first else match_db.elo2_diff) or 0
   for user_db in fans:
     with in_lang(user_db):
-      title = u'%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
+      title = '%s %s-%s %s' % (a.nickname, sets_a, sets_b, b.nickname)
       body = i18n.format_date(match_db.date, 'short')
       if diff:
-        body += u' · %s Elo %s%s' % (a.nickname, '+' if diff >= 0 else '', i18n.format_number(round(diff, 1)))
+        body += ' · %s Elo %s%s' % (
+          a.nickname,
+          '+' if diff >= 0 else '',
+          i18n.format_number(round(diff, 1)),
+        )
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
 
@@ -259,7 +299,7 @@ def test(user_db):
   """Right after turning them on, so the member sees that it works."""
   _ = i18n.gettext
   with in_lang(user_db):
-    title = _(u'Οι ειδοποιήσεις άνοιξαν')
-    body = _(u'Θα μαθαίνεις εδώ για προκλήσεις και αγώνες, αντί για email.')
+    title = _('Οι ειδοποιήσεις άνοιξαν')
+    body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες, αντί για email.')
     url = flask.url_for('profile')
   return send(user_db, title, body, url, tag='push-on')

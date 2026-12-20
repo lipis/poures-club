@@ -1,4 +1,3 @@
-# coding: utf-8
 """Warcraft III races of the founders.
 
 Poures started in 2002 at the Dec internet café during the Warcraft III
@@ -14,11 +13,11 @@ import clubs
 # (key, icon, name, colour); icon is a Bootstrap Icon, colour an Open Color
 # hue used by the .race-<key> styles.
 RACES = [
-  ('human', u'shield-fill', u'Human', u'blue'),
-  ('orc', u'hammer', u'Orc', u'red'),
-  ('undead', u'snow2', u'Undead', u'grape'),
-  ('nightelf', u'moon-stars-fill', u'Night Elf', u'indigo'),
-  ('random', u'shuffle', u'Random', u'gray'),
+  ('human', 'shield-fill', 'Human', 'blue'),
+  ('orc', 'hammer', 'Orc', 'red'),
+  ('undead', 'snow2', 'Undead', 'grape'),
+  ('nightelf', 'moon-stars-fill', 'Night Elf', 'indigo'),
+  ('random', 'shuffle', 'Random', 'gray'),
 ]
 
 # Each race's card shows its land: main/static/img/races/<key>-scene.svg

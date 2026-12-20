@@ -1,4 +1,3 @@
-# coding: utf-8
 """Challenges (challenges.py): the quiet /challenges/ page with every live
 challenge and the "who to challenge" list, and the challenge, accept and
 decline buttons used there, on the homepage and on player pages."""
@@ -63,9 +62,9 @@ def challenge_list():
   opponents = challenges.opponents(me_db) if me_db else []
   return flask.render_template(
     'challenges.html',
-    title=_(u'Προκλήσεις'),
+    title=_('Προκλήσεις'),
     html_class='challenges',
-    description=_(u'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
+    description=_('Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
     me_db=me_db,
     my_dbs=my_dbs,
     other_dbs=others,
@@ -92,31 +91,42 @@ def challenge_create(username):
   if flask.request.method == 'GET':
     problem = challenges.check(me_db, user_db)
     if not problem:
-      together = [m for m in match_cache.player_matches(me_db.key) if user_db.key in (m.player1_key, m.player2_key)]
+      together = [
+        m
+        for m in match_cache.player_matches(me_db.key)
+        if user_db.key in (m.player1_key, m.player2_key)
+      ]
       return flask.render_template(
         'challenge_confirm.html',
-        title=_(u'Πρόκληση'),
+        title=_('Πρόκληση'),
         html_class='challenges challenge-confirm',
         user_db=user_db,
         together=len(together),
         last_played=together[0].date if together else None,
         expire_days=challenges.EXPIRE_DAYS,
-        back=_safe_next(flask.request.args.get('next')) or flask.url_for('player_profile', username=user_db.username),
+        back=_safe_next(flask.request.args.get('next'))
+        or flask.url_for('player_profile', username=user_db.username),
       )
   elif not ChallengeForm().validate_on_submit():
     flask.abort(400)
   else:
     problem = challenges.check(me_db, user_db)
   if problem == 'exists':
-    flask.flash(_(u'Υπάρχει ήδη πρόκληση ανάμεσά σας.'), category='warning')
+    flask.flash(_('Υπάρχει ήδη πρόκληση ανάμεσά σας.'), category='warning')
   elif problem == 'max':
-    flask.flash(_(u'Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=challenges.MAX_SENT), category='warning')
+    flask.flash(
+      _(
+        'Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.',
+        n=challenges.MAX_SENT,
+      ),
+      category='warning',
+    )
   elif problem:
-    flask.flash(_(u'Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
+    flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
   else:
     challenge_db = challenges.create(me_db, user_db)
     club_mail.queue_challenge(challenge_db)
-    flask.flash(_(u'Η πρόκληση για {name} στάλθηκε.', name=user_db.nickname), category='success')
+    flask.flash(_('Η πρόκληση για {name} στάλθηκε.', name=user_db.nickname), category='success')
   return _back()
 
 
@@ -125,7 +135,7 @@ def _my_incoming(challenge_id):
     flask.abort(400)
   challenge_db = model.Challenge.get_by_id(challenge_id)
   if not challenge_db or challenge_db.status != 'open':
-    flask.flash(_(u'Αυτή η πρόκληση δεν υπάρχει πια.'), category='warning')
+    flask.flash(_('Αυτή η πρόκληση δεν υπάρχει πια.'), category='warning')
     return None
   if challenge_db.challenged_key != auth.current_user_key():
     flask.abort(403)
@@ -139,7 +149,7 @@ def challenge_accept(challenge_id):
   if challenge_db:
     challenges.answer(challenge_db, True)
     club_mail.queue_challenge(challenge_db)
-    flask.flash(_(u'Τέλεια! Κανονίστε μέρα και γήπεδο.'), category='success')
+    flask.flash(_('Τέλεια! Κανονίστε μέρα και γήπεδο.'), category='success')
   return _back()
 
 
@@ -153,7 +163,7 @@ def challenge_decline(challenge_id):
   if challenge_db:
     challenges.answer(challenge_db, False, reason)
     club_mail.queue_challenge(challenge_db)
-    flask.flash(_(u'Εντάξει, την επόμενη φορά.'), category='success')
+    flask.flash(_('Εντάξει, την επόμενη φορά.'), category='success')
   return _back()
 
 
@@ -167,7 +177,7 @@ def challenge_delete(challenge_id):
   challenge_db = model.Challenge.get_by_id(challenge_id)
   if challenge_db:
     challenge_db.key.delete()
-    flask.flash(_(u'Η πρόκληση σβήστηκε.'), category='success')
+    flask.flash(_('Η πρόκληση σβήστηκε.'), category='success')
   else:
-    flask.flash(_(u'Αυτή η πρόκληση δεν υπάρχει πια.'), category='warning')
+    flask.flash(_('Αυτή η πρόκληση δεν υπάρχει πια.'), category='warning')
   return _back()

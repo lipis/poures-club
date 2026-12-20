@@ -1,9 +1,9 @@
-# Python 3 runtime with the App Engine bundled services (ndb, deferred, mail,
+# Python 3.14 runtime with the App Engine bundled services (ndb, deferred, mail,
 # users), so the Python 2.7 code and data keep working as they were.
 # Moved off Python 2.7 in Dec 2026; the old setup isn't in git history anymore.
 service: default
 instance_class: F1
-runtime: python312
+runtime: python314
 app_engine_apis: true
 entrypoint: gunicorn -b :$PORT -w 1 --threads 8 --timeout 0 main:app
 

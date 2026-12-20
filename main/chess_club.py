@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Poures chess club: games played between us on chess.com.
 
 Every game is in chess/games.pgn (refresh it with bin/chess_update.py). The
@@ -48,6 +47,7 @@ def last_move(moves):
   are no moves or they can't be read."""
   import io
   import chess.pgn
+
   try:
     game = chess.pgn.read_game(io.StringIO(moves or ''))
   except Exception:  # a broken move text only costs the highlight
@@ -73,8 +73,9 @@ def lookup(username, timeout=5):
   When chess.com can't be reached, the name comes back as typed.
   """
   try:
-    response = requests.get(PROFILE_API % username.lower(), timeout=timeout,
-                            headers={'User-Agent': 'poures.club'})
+    response = requests.get(
+      PROFILE_API % username.lower(), timeout=timeout, headers={'User-Agent': 'poures.club'}
+    )
   except requests.RequestException:
     return username
   if response.status_code in (404, 410):
@@ -95,7 +96,7 @@ def updated():
   try:
     with open(UPDATED_PATH, encoding='utf-8') as text:
       return date(*[int(part) for part in text.read().strip().split('-')])
-  except (OSError, TypeError, ValueError):
+  except OSError, TypeError, ValueError:
     return None
 
 
@@ -103,7 +104,7 @@ def game_date(game):
   value = game.get('EndDate') or game.get('UTCDate') or game.get('Date') or ''
   try:
     return date(*[int(part) for part in value.split('.')])
-  except (TypeError, ValueError):
+  except TypeError, ValueError:
     return None
 
 
@@ -179,9 +180,12 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
   names = set(names or [])
   scores = {'1-0': 1.0, '0-1': 0.0, '1/2-1/2': 0.5}
   rated = [
-    g for g in games
-    if is_daily(g) and g.get('Result') in scores
-    and g.get('White', '').lower() in names and g.get('Black', '').lower() in names
+    g
+    for g in games
+    if is_daily(g)
+    and g.get('Result') in scores
+    and g.get('White', '').lower() in names
+    and g.get('Black', '').lower() in names
     and g.get('White', '').lower() != g.get('Black', '').lower()
   ]
   rated.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')))
@@ -189,7 +193,9 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
   for game in rated:
     white, black = game['White'].lower(), game['Black'].lower()
     for name in (white, black):
-      players.setdefault(name, {'elo': float(start), 'peak': float(start), 'games': 0, 'last': None})
+      players.setdefault(
+        name, {'elo': float(start), 'peak': float(start), 'games': 0, 'last': None}
+      )
     a, b = players[white], players[black]
     expected = 1.0 / (1 + 10 ** ((b['elo'] - a['elo']) / 400.0))
     diff = k * (scores[game['Result']] - expected)
@@ -245,21 +251,31 @@ def running(names, timeout=5):
   found = {}
   for name in sorted(names):
     try:
-      response = requests.get(GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'})
+      response = requests.get(
+        GAMES_API % name, timeout=timeout, headers={'User-Agent': 'poures.club'}
+      )
       games = response.json().get('games', []) if response.status_code == 200 else []
-    except (requests.RequestException, ValueError):
+    except requests.RequestException, ValueError:
       continue
     for game in games:
       white = (game.get('white') or '').rstrip('/').split('/')[-1].lower()
       black = (game.get('black') or '').rstrip('/').split('/')[-1].lower()
-      if white in names and black in names and white != black and game.get('fen') and game.get('url'):
+      if (
+        white in names and black in names and white != black and game.get('fen') and game.get('url')
+      ):
         control = game.get('time_control') or ''
         moves = parse(game.get('pgn') or '')
         found[game['url']] = {
-          'white': white, 'black': black, 'fen': game['fen'], 'turn': game.get('turn'),
+          'white': white,
+          'black': black,
+          'fen': game['fen'],
+          'turn': game.get('turn'),
           'last': last_move(moves[0].get('_moves') if moves else ''),
-          'url': game['url'], 'start': game.get('start_time') or 0,
-          'days': int(control[2:]) // 86400 if control.startswith('1/') and control[2:].isdigit() else None,
+          'url': game['url'],
+          'start': game.get('start_time') or 0,
+          'days': int(control[2:]) // 86400
+          if control.startswith('1/') and control[2:].isdigit()
+          else None,
         }
   return sorted(found.values(), key=lambda g: -g['start'])
 
@@ -296,17 +312,27 @@ def recent(names, count=3):
   load()
   names = set(names)
   done = [
-    g for g in _games
-    if g.get('Result') in ('1-0', '0-1', '1/2-1/2') and g.get('CurrentPosition')
-    and g.get('White', '').lower() in names and g.get('Black', '').lower() in names
+    g
+    for g in _games
+    if g.get('Result') in ('1-0', '0-1', '1/2-1/2')
+    and g.get('CurrentPosition')
+    and g.get('White', '').lower() in names
+    and g.get('Black', '').lower() in names
   ]
   done.sort(key=lambda g: (game_date(g) or date.min, g.get('EndTime', '')), reverse=True)
-  return [{
-    'white': g['White'].lower(), 'black': g['Black'].lower(), 'fen': g['CurrentPosition'],
-    'result': g['Result'], 'date': game_date(g), 'url': g.get('Link'),
-    'last': last_move(g.get('_moves')),
-    'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
-  } for g in done[:count]]
+  return [
+    {
+      'white': g['White'].lower(),
+      'black': g['Black'].lower(),
+      'fen': g['CurrentPosition'],
+      'result': g['Result'],
+      'date': game_date(g),
+      'url': g.get('Link'),
+      'last': last_move(g.get('_moves')),
+      'eval': eval_bar(evals().get(g.get('Link')), g['Result']),
+    }
+    for g in done[:count]
+  ]
 
 
 _games = None
@@ -321,7 +347,7 @@ def evals():
     try:
       with open(EVALS_PATH, encoding='utf-8') as data:
         _evals = json.load(data)
-    except (IOError, ValueError):
+    except OSError, ValueError:
       _evals = {}
   return _evals
 
@@ -359,7 +385,16 @@ def table(stats=None, players=None):
     if not games:
       continue
     score = 100.0 * (total[0] + total[1] / 2.0) / games if games else 0
-    rows.append({'username': username, 'handle': handle, 'name': name, 'member': member, 'total': total, 'score': score})
+    rows.append(
+      {
+        'username': username,
+        'handle': handle,
+        'name': name,
+        'member': member,
+        'total': total,
+        'score': score,
+      }
+    )
   rows.sort(key=lambda r: -r['score'])
   order = [r['username'] for r in rows]
   for row in rows:

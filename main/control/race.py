@@ -1,4 +1,3 @@
-# coding: utf-8
 """The Race to the Poures Finals: /race/ for this year and /race/<year>/
 for any year with matches. The points are in slam_race.py; slam_store.py
 reads the matches and the Slams for it.
@@ -34,8 +33,11 @@ def race(year=None):
   # ranking keeps the row and not the place. A year that is over is history
   # and stays as it was.
   live = year in (today.year, slam_race.season(today))
-  out = [entry['player'] for entry in table
-         if not slam_store.can_play(people[entry['player'].id()])] if live else []
+  out = (
+    [entry['player'] for entry in table if not slam_store.can_play(people[entry['player'].id()])]
+    if live
+    else []
+  )
   finals_db = slam_store.finals(year)
   # One line once the Finals have their size; both until then.
   places = (finals_db.places,) if finals_db and finals_db.places else slam_race.PLACES
@@ -49,23 +51,32 @@ def race(year=None):
   for day, slam_db, places in slam_store.race_results():
     if day and first <= day <= last:
       order = sorted(places.items(), key=lambda item: -slam_race.BONUS[item[1]])
-      slam_rows.append(dict(
-        slam_db=slam_db, day=day,
-        places=[(people.get(key.id()), place, slam_race.BONUS[place]) for key, place in order],
-      ))
+      slam_rows.append(
+        dict(
+          slam_db=slam_db,
+          day=day,
+          places=[(people.get(key.id()), place, slam_race.BONUS[place]) for key, place in order],
+        )
+      )
   leader = next((entry for entry in rows if entry['place']), None)
   leader_db = people.get(leader['player'].id()) if leader else None
   brand = config.CONFIG_DB.brand_name
   if leader_db:
     description = _(
-      u'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
-      year=year, brand=brand, name=leader_db.nickname or leader_db.name, points=leader['points'])
+      'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
+      year=year,
+      brand=brand,
+      name=leader_db.nickname or leader_db.name,
+      points=leader['points'],
+    )
   else:
-    description = _(u'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand)
+    description = _(
+      'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand
+    )
   return flask.render_template(
     'slam/race.html',
     html_class='race-page',
-    title=u'Race %d' % year,
+    title='Race %d' % year,
     description=description,
     year=year,
     years=years,
@@ -87,7 +98,9 @@ def race(year=None):
     places=places,
     finals_db=finals_db,
     # For whoever runs the Slams: the Finals of this Race are theirs to set up.
-    finals_setup=bool(not finals_db and slam_race.season(today) == year and slam_store.can_manage(me_db)),
+    finals_setup=bool(
+      not finals_db and slam_race.season(today) == year and slam_store.can_manage(me_db)
+    ),
     finals_sizes=slam_race.PLACES,
     set_value=config.CONFIG_DB.k / 2.0,
   )

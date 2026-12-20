@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 from google.appengine.ext import ndb
 import flask
 import flask_restful
@@ -53,10 +49,12 @@ class AdminDayListAPI(flask_restful.Resource):
       helpers.make_not_found_exception('Day(s) %s not found' % day_keys)
     day_db_keys = [ndb.Key(urlsafe=k) for k in day_keys]
     ndb.delete_multi(day_db_keys)
-    return flask.jsonify({
-      'result': day_keys,
-      'status': 'success',
-    })
+    return flask.jsonify(
+      {
+        'result': day_keys,
+        'status': 'success',
+      }
+    )
 
 
 @api_v1.resource('/admin/day/<string:day_key>/', endpoint='api.admin.day')

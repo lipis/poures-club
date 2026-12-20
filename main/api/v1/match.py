@@ -1,7 +1,3 @@
-# coding: utf-8
-
-from __future__ import absolute_import
-
 from google.appengine.ext import ndb
 import flask
 import flask_restful
@@ -60,10 +56,12 @@ class AdminMatchListAPI(flask_restful.Resource):
       task.task_calculate_day(min(match_db.date for match_db in match_dbs))
     for match_db in match_dbs:
       slam_store.safely(slam_store.match_deleted, match_db.key.id())
-    return flask.jsonify({
-      'result': match_keys,
-      'status': 'success',
-    })
+    return flask.jsonify(
+      {
+        'result': match_keys,
+        'status': 'success',
+      }
+    )
 
 
 @api_v1.resource('/admin/match/<string:match_key>/', endpoint='api.admin.match')

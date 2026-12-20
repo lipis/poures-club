@@ -1,4 +1,3 @@
-# coding: utf-8
 """One-time data moves that run by themselves after a deploy (main.py), so
 nothing needs a manual step."""
 

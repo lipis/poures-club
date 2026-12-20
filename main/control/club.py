@@ -1,4 +1,3 @@
-# coding: utf-8
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
 members"): add or remove members. Tennis is the ranking, so the Tennis owner
 puts members on it (which lifts Prospect) or takes them off. Matches and Elo
@@ -90,7 +89,7 @@ def club_manage(key):
   return flask.render_template(
     'club_manage.html',
     html_class='club-manage',
-    title=i18n.gettext(u'Διαχείριση: {club}', club=i18n.gettext(club[2])),
+    title=i18n.gettext('Διαχείριση: {club}', club=i18n.gettext(club[2])),
     club=club,
     tennis=tennis,
     form=form,

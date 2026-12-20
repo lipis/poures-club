@@ -1,4 +1,3 @@
-# coding: utf-8
 """Slams in the datastore: who may do what, the sign-ups, the clock of the
 draw night, and keeping each bracket in step with the matches behind it.
 
@@ -12,7 +11,7 @@ nobody else signs up. A Slam that is still on carries on beside them."""
 
 from datetime import datetime
 from datetime import timedelta
-from datetime import timezone
+from datetime import UTC
 import logging
 import time
 from zoneinfo import ZoneInfo
@@ -38,7 +37,7 @@ FAR_AHEAD = timedelta(days=25)  # tasks can't be queued further ahead than 30
 # The drop-out "reason" of a member who was deleted: (key, emoji, Greek text).
 # Nobody picks it; member_gone() sets it.
 GONE = 'gone'
-GONE_REASON = (GONE, u'👋', u'Δεν είναι πια μέλος')
+GONE_REASON = (GONE, '👋', 'Δεν είναι πια μέλος')
 
 
 ###############################################################################
@@ -46,12 +45,12 @@ GONE_REASON = (GONE, u'👋', u'Δεν είναι πια μέλος')
 ###############################################################################
 def to_local(value):
   """Naive UTC (as the datastore keeps it) -> Athens time."""
-  return value.replace(tzinfo=timezone.utc).astimezone(ATHENS) if value else None
+  return value.replace(tzinfo=UTC).astimezone(ATHENS) if value else None
 
 
 def to_utc(value):
   """Naive Athens time (as typed in a form) -> naive UTC."""
-  return value.replace(tzinfo=ATHENS).astimezone(timezone.utc).replace(tzinfo=None) if value else None
+  return value.replace(tzinfo=ATHENS).astimezone(UTC).replace(tzinfo=None) if value else None
 
 
 def local_date(value):
@@ -129,7 +128,7 @@ def finals(year, demo=False):
 
 
 def finals_name(year):
-  return u'%s Finals %d' % (config.CONFIG_DB.brand_name.split()[0], year)
+  return '%s Finals %d' % (config.CONFIG_DB.brand_name.split()[0], year)
 
 
 def current(now=None):
@@ -182,8 +181,11 @@ def last_champion_id(slam_db=None):
 
 def titles(user_key):
   """The Slams a player won, newest first: the trophies on their page."""
-  return [slam_db for slam_db in real_slams()
-          if slam_db.status == 'finished' and slam_db.champion_key == user_key]
+  return [
+    slam_db
+    for slam_db in real_slams()
+    if slam_db.status == 'finished' and slam_db.champion_key == user_key
+  ]
 
 
 ###############################################################################
@@ -212,8 +214,12 @@ def can_play(user_db):
 
 
 def seed_key(user_db):
-  return (user_db.rank or config.MAX_PLAYERS, -(user_db.elo or 0),
-          (user_db.nickname or user_db.name or '').lower(), user_db.key.id())
+  return (
+    user_db.rank or config.MAX_PLAYERS,
+    -(user_db.elo or 0),
+    (user_db.nickname or user_db.name or '').lower(),
+    user_db.key.id(),
+  )
 
 
 def ranking():
@@ -245,6 +251,7 @@ def reason(key):
   if key == GONE:
     return GONE_REASON[1:]
   import challenges
+
   return challenges.reason(key)
 
 
@@ -295,7 +302,11 @@ def entrant_dbs(slam_db):
   the order of the Race."""
   found = users(slam_db.signed)
   if slam_db.finals_year:
-    return [found[user_id] for user_id in holders(slam_db) if user_id in found and can_play(found[user_id])]
+    return [
+      found[user_id]
+      for user_id in holders(slam_db)
+      if user_id in found and can_play(found[user_id])
+    ]
   return sorted((user_db for user_db in found.values() if can_play(user_db)), key=seed_key)
 
 
@@ -322,6 +333,7 @@ def join(slam_key, user_id, now=None):
       slam_db.signed.append(user_id)
       slam_db.put()
     return True
+
   done = ndb.transaction(txn)
   forget()
   return done
@@ -344,6 +356,7 @@ def leave(slam_key, user_id, now=None):
       slam_db.signed.remove(user_id)
     slam_db.put()
     return slam_db
+
   slam_db = ndb.transaction(txn)
   forget()
   if slam_db:
@@ -355,6 +368,7 @@ def take_back(slam_key, user_id, now=None):
   """Whoever runs it takes a player's "no" back (a slip, usually): they
   hold their place again, so the last place goes back up the list. True if
   there was a "no" to take back."""
+
   def txn():
     slam_db = slam_key.get()
     if not slam_db or not is_open(slam_db, now) or user_id not in slam_db.declined:
@@ -362,6 +376,7 @@ def take_back(slam_key, user_id, now=None):
     slam_db.declined.remove(user_id)
     slam_db.put()
     return True
+
   done = ndb.transaction(txn)
   forget()
   return done
@@ -374,8 +389,11 @@ def uninvited(slam_db, order=None):
   for one."""
   if slam_db.status != 'open' or not draw_ready(slam_db):
     return []
-  return [user_id for user_id in holders(slam_db, order)
-          if user_id not in slam_db.signed and user_id not in slam_db.invited]
+  return [
+    user_id
+    for user_id in holders(slam_db, order)
+    if user_id not in slam_db.signed and user_id not in slam_db.invited
+  ]
 
 
 def invite_defaults(slam_key, order=None):
@@ -389,17 +407,22 @@ def invite_defaults(slam_key, order=None):
     slam_db = slam_key.get()
     if not slam_db or slam_db.status != 'open':
       return None, []
-    fresh = [user_id for user_id in holders(slam_db, order)
-             if user_id not in slam_db.signed and user_id not in slam_db.invited]
+    fresh = [
+      user_id
+      for user_id in holders(slam_db, order)
+      if user_id not in slam_db.signed and user_id not in slam_db.invited
+    ]
     if fresh:
       slam_db.invited.extend(fresh)
       slam_db.put()
     return slam_db, fresh
+
   slam_db, fresh = ndb.transaction(txn)
   if fresh:
     forget()
     if not slam_db.demo:
       import slam_notify
+
       slam_notify.queue(slam_db, 'default', fresh)
   return fresh
 
@@ -434,7 +457,9 @@ def honour_order(slam_db):
   if order is None:
     entrants = entrant_dbs(slam_db)
     streaks = dict((user_db.key.id(), user_db.streak or 0) for user_db in entrants)
-    order = slams.honour_order(last_champion_id(slam_db), [user_db.key.id() for user_db in entrants], streaks)
+    order = slams.honour_order(
+      last_champion_id(slam_db), [user_db.key.id() for user_db in entrants], streaks
+    )
     memcache.set(key, order, time=30)
   return order
 
@@ -497,6 +522,7 @@ def advance(slam_key, now=None, press=None, seen=None):
     logging.info('slam.drawn slam=%s players=%d', slam_key.id(), len(slam_db.entrants))
     if not slam_db.demo:
       import slam_notify
+
       slam_notify.queue(slam_db, 'drawn')
   return slam_db
 
@@ -514,8 +540,13 @@ def _advance(slam_key, now, press, order, start, seen=None):
     draw = slams.draw_for(slams.resolve_format(slam_db.format, len(order)), order)
     draw['entrants'] = order
     slam_db.populate(
-      draw=draw, draw_started=start, draw_by=press, draw_revealed=1, draw_step_at=start,
-      draw_auto=not pressed, status='draw',
+      draw=draw,
+      draw_started=start,
+      draw_by=press,
+      draw_revealed=1,
+      draw_step_at=start,
+      draw_auto=not pressed,
+      status='draw',
     )
     # The press that starts the show places the seeds; names come next.
     pressed = False
@@ -527,7 +558,9 @@ def _advance(slam_key, now, press, order, start, seen=None):
   total = len(slam_db.steps)
   # What the site was due to do by now comes first, at the time it was due.
   while slam_db.draw_revealed < total:
-    due = slams.next_reveal_at(slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, total, slam_db.draw_auto)
+    due = slams.next_reveal_at(
+      slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, total, slam_db.draw_auto
+    )
     if now < due:
       break
     slam_db.populate(draw_revealed=slam_db.draw_revealed + 1, draw_step_at=due, draw_auto=True)
@@ -536,14 +569,17 @@ def _advance(slam_key, now, press, order, start, seen=None):
     changed = True
   # A press draws the next name. Not the last one: nobody draws that, the
   # button is locked for it.
-  if pressed and slam_db.draw_revealed < total and not slams.is_finale(slam_db.draw_revealed, total):
+  if (
+    pressed and slam_db.draw_revealed < total and not slams.is_finale(slam_db.draw_revealed, total)
+  ):
     slam_db.populate(draw_revealed=slam_db.draw_revealed + 1, draw_step_at=now, draw_auto=False)
     changed = True
   done = False
   if slam_db.draw_revealed >= total and not slam_db.draw_done:
     rounds = slams.build_draw(slam_db.draw)
     slam_db.populate(
-      draw_done=slam_db.draw_step_at, status='playing',
+      draw_done=slam_db.draw_step_at,
+      status='playing',
       snapshot=slams.snapshot(rounds, {}, slam_db.draw_step_at),
     )
     done = changed = True
@@ -559,7 +595,12 @@ def due(slam_db, now=None):
     return now >= start_alone_at(slam_db)
   if slam_db.status == 'draw':
     return now >= slams.next_reveal_at(
-      slam_db.draw_at, slam_db.draw_step_at, slam_db.draw_revealed, len(slam_db.steps), slam_db.draw_auto)
+      slam_db.draw_at,
+      slam_db.draw_step_at,
+      slam_db.draw_revealed,
+      len(slam_db.steps),
+      slam_db.draw_auto,
+    )
   return False
 
 
@@ -587,7 +628,11 @@ def schedule(slam_db, now=None):
 def replan(slam_key, mark, planned):
   slam_db = slam_key.get()
   # Only when it really ran on its day (the tests run tasks at once).
-  if slam_db and slam_db.draw_at.isoformat() == mark and datetime.utcnow() >= planned - timedelta(minutes=5):
+  if (
+    slam_db
+    and slam_db.draw_at.isoformat() == mark
+    and datetime.utcnow() >= planned - timedelta(minutes=5)
+  ):
     schedule(slam_db)
 
 
@@ -595,6 +640,7 @@ def tick(slam_key, mark):
   """One beat of the draw night's clock. A beat of a draw time that was
   changed since does nothing."""
   import club_mail
+
   club_mail.ensure_config()
   slam_db = slam_key.get()
   if not slam_db or slam_db.demo or slam_db.draw_at.isoformat() != mark:
@@ -606,6 +652,7 @@ def clock(slam_db, now=None):
   """Sends what is due of the draw night's notifications, once each, and
   moves the draw along."""
   import slam_notify
+
   now = now or datetime.utcnow()
   if slam_db.status == 'open' and not slam_db.demo:
     reminder = slam_db.draw_at - timedelta(seconds=slams.REMINDER)
@@ -621,6 +668,7 @@ def clock(slam_db, now=None):
 
 def _mark_sent(slam_key, field, now):
   """True for the one caller that gets to send it."""
+
   def txn():
     slam_db = slam_key.get()
     if not slam_db or getattr(slam_db, field):
@@ -628,6 +676,7 @@ def _mark_sent(slam_key, field, now):
     setattr(slam_db, field, now)
     slam_db.put()
     return True
+
   return ndb.transaction(txn)
 
 
@@ -651,6 +700,7 @@ def start_now(slam_key, now=None):
     fresh_db.populate(draw_at=now, reminded=None, called=None)
     fresh_db.put()
     return fresh_db
+
   slam_db = ndb.transaction(txn)
   forget()
   if slam_db:
@@ -680,7 +730,9 @@ def linked_slot(slam_db, match_id):
 
 def linked_anywhere(match_id):
   """True when the match counts for a Slam."""
-  return any(linked_slot(slam_db, match_id) is not None for slam_db in real_slams() if slam_db.draw_done)
+  return any(
+    linked_slot(slam_db, match_id) is not None for slam_db in real_slams() if slam_db.draw_done
+  )
 
 
 def first_day(slam_db):
@@ -697,15 +749,22 @@ def played(slam_db, by_id=None):
   ({slot: [(player1, player2, sets1, sets2)]}, {slot: [match ids]}).
   A demo has its own pretend results and no matches."""
   if slam_db.demo:
-    return dict((key, [tuple(row[:4]) for row in rows]) for key, rows in (slam_db.results or {}).items()), {}
+    return dict(
+      (key, [tuple(row[:4]) for row in rows]) for key, rows in (slam_db.results or {}).items()
+    ), {}
   by_id = matches_by_id() if by_id is None else by_id
   since = first_day(slam_db)
   rows, ids = {}, {}
   for key, match_ids in (slam_db.links or {}).items():
     match_dbs = [by_id.get(match_id) for match_id in match_ids]
-    match_dbs = [m for m in match_dbs if m and m.date and m.date >= since and m.player1_key and m.player2_key]
+    match_dbs = [
+      m for m in match_dbs if m and m.date and m.date >= since and m.player1_key and m.player2_key
+    ]
     match_dbs.sort(key=match_cache.match_order)
-    rows[key] = [(m.player1_key.id(), m.player2_key.id(), m.player1_sets or 0, m.player2_sets or 0) for m in match_dbs]
+    rows[key] = [
+      (m.player1_key.id(), m.player2_key.id(), m.player1_sets or 0, m.player2_sets or 0)
+      for m in match_dbs
+    ]
     ids[key] = [m.key.id() for m in match_dbs]
   return rows, ids
 
@@ -716,7 +775,9 @@ def bracket(slam_db, by_id=None):
   rows, ids = played(slam_db, by_id)
   rounds = slams.build_draw(slam_db.draw, rows, slam_db.dropped)
   for slot in slams.all_slots(rounds):
-    slot['match_ids'] = [ids[slot['key']][index] for index in slot['counted']] if slot['key'] in ids else []
+    slot['match_ids'] = (
+      [ids[slot['key']][index] for index in slot['counted']] if slot['key'] in ids else []
+    )
   return rounds
 
 
@@ -741,7 +802,13 @@ def story(slam_db):
           moves.append(((m.date, m.created or datetime.min, match_id), m.date, ('match', key, row)))
   for user_id, entry in (slam_db.dropouts or {}).items():
     at = _moment((entry or {}).get('at'))
-    moves.append(((at.date(), at, int(user_id)), _day(at), ('out', int(user_id), bool((entry or {}).get('group')))))
+    moves.append(
+      (
+        (at.date(), at, int(user_id)),
+        _day(at),
+        ('out', int(user_id), bool((entry or {}).get('group'))),
+      )
+    )
   # A match sorts by the day it was played and then by when it was logged;
   # the day of the match form is the server's (UTC), so the rest sort by
   # theirs too and only show the day in Greece.
@@ -756,7 +823,7 @@ def _moment(text):
   """The time kept as text with a pretend result or a drop-out."""
   try:
     return datetime.fromisoformat(text).replace(tzinfo=None)
-  except (TypeError, ValueError):
+  except TypeError, ValueError:
     return datetime.min
 
 
@@ -778,12 +845,15 @@ def update(slam_key, change=None, match_ids=(), now=None, delay=0):
     known = linked_ids(slam_db) | set(match_ids)
     found = ndb.get_multi([ndb.Key(model.Match, match_id) for match_id in known])
     by_id = dict((m.key.id(), m) for m in found if m)
-    result = ndb.transaction(lambda: _update(slam_key, change, by_id, known, now))
+    result = ndb.transaction(
+      lambda by_id=by_id, known=known: _update(slam_key, change, by_id, known, now)
+    )
     if result is not None:
       slam_db, events = result
       forget()
       if events and not slam_db.demo:
         import slam_notify
+
         slam_notify.queue_events(slam_db, events, delay)
       return slam_db, events
   raise RuntimeError('slam.update slam=%s: it kept changing' % slam_key.id())
@@ -819,7 +889,9 @@ def _update(slam_key, change, by_id, known, now):
     slam_db.populate(status='playing', finished=None, champion_key=None, runner_up_key=None)
   # Confirmations of payments that aren't due any more go.
   due_keys = set(slams.payment_key(payer, receiver) for payer, receiver, _ in settlement(slam_db))
-  slam_db.payments = dict((key, marks) for key, marks in (slam_db.payments or {}).items() if key in due_keys)
+  slam_db.payments = dict(
+    (key, marks) for key, marks in (slam_db.payments or {}).items() if key in due_keys
+  )
   slam_db.put()
   return slam_db, events
 
@@ -831,8 +903,14 @@ def drawn_order(prefer=None):
   and their next match for the other. prefer: the id of the one whose page
   the match is logged from, which then comes first."""
   slam_dbs = [slam_db for slam_db in real_slams() if slam_db.status in ('playing', 'finished')]
-  return sorted(slam_dbs, key=lambda slam_db: (
-    slam_db.key.id() != prefer, slam_db.draw_done or datetime.max, slam_db.key.id()))
+  return sorted(
+    slam_dbs,
+    key=lambda slam_db: (
+      slam_db.key.id() != prefer,
+      slam_db.draw_done or datetime.max,
+      slam_db.key.id(),
+    ),
+  )
 
 
 def match_saved(match_db, count=True, delay=0, prefer=None):
@@ -849,7 +927,11 @@ def match_saved(match_db, count=True, delay=0, prefer=None):
   pair = {match_db.player1_key.id(), match_db.player2_key.id()}
   drawn = drawn_order(prefer)
   home = [slam_db for slam_db in drawn if linked_slot(slam_db, match_id) is not None]
-  rest = [slam_db for slam_db in drawn if slam_db.status == 'playing' and linked_slot(slam_db, match_id) is None]
+  rest = [
+    slam_db
+    for slam_db in drawn
+    if slam_db.status == 'playing' and linked_slot(slam_db, match_id) is None
+  ]
   for cached_db in home + rest:
 
     def change(slam_db, rounds):
@@ -900,8 +982,11 @@ def for_match_form(match_id=None, prefer=None):
     if slam_db.status == 'finished' and linked is None:
       continue
     rounds = bracket(slam_db)
-    pairs = [(slot['a'], slot['b'], slot['round']) for slot in slams.all_slots(rounds)
-             if slot['state'] in slams.OPEN_STATES or slot['key'] == linked]
+    pairs = [
+      (slot['a'], slot['b'], slot['round'])
+      for slot in slams.all_slots(rounds)
+      if slot['state'] in slams.OPEN_STATES or slot['key'] == linked
+    ]
     if pairs:
       found.append((slam_db, pairs, rounds, linked is not None))
   # The Slam the match counts for already comes first.
@@ -921,16 +1006,25 @@ def in_step(slam_db, rounds):
 
 def link(slam_key, slot_key, match_id):
   """A manager marks a match as the Slam match of a place in the bracket."""
+
   def change(slam_db, rounds):
-    links = dict((key, [m for m in match_ids if m != match_id]) for key, match_ids in (slam_db.links or {}).items())
+    links = dict(
+      (key, [m for m in match_ids if m != match_id])
+      for key, match_ids in (slam_db.links or {}).items()
+    )
     links.setdefault(slot_key, []).append(match_id)
     slam_db.links = links
+
   return update(slam_key, change, [match_id])
 
 
 def unlink(slam_key, match_id):
   def change(slam_db, rounds):
-    slam_db.links = dict((key, [m for m in match_ids if m != match_id]) for key, match_ids in (slam_db.links or {}).items())
+    slam_db.links = dict(
+      (key, [m for m in match_ids if m != match_id])
+      for key, match_ids in (slam_db.links or {}).items()
+    )
+
   return update(slam_key, change)
 
 
@@ -942,9 +1036,15 @@ def candidates(slam_db, slot):
   pair = {slot['a'], slot['b']}
   taken = linked_ids(slam_db)
   since = first_day(slam_db)
-  return [m for m in reversed(match_cache.matches())
-          if m.date >= since and m.key.id() not in taken
-          and m.player1_key and m.player2_key and {m.player1_key.id(), m.player2_key.id()} == pair]
+  return [
+    m
+    for m in reversed(match_cache.matches())
+    if m.date >= since
+    and m.key.id() not in taken
+    and m.player1_key
+    and m.player2_key
+    and {m.player1_key.id(), m.player2_key.id()} == pair
+  ]
 
 
 ###############################################################################
@@ -962,10 +1062,12 @@ def drop_out(slam_key, user_id, reason, by_id, now=None):
     dropouts = dict(slam_db.dropouts or {})
     # Leaving while your group is still being played: you can't go through
     # from it, the next one down does (slams.group_table).
-    dropouts[str(user_id)] = dict(reason=reason, at=now.isoformat(), by=by_id,
-                                  group=slams.group_open(rounds, user_id))
+    dropouts[str(user_id)] = dict(
+      reason=reason, at=now.isoformat(), by=by_id, group=slams.group_open(rounds, user_id)
+    )
     slam_db.dropouts = dropouts
     done.append(True)
+
   update(slam_key, change, now=now)
   return bool(done)
 
@@ -981,6 +1083,7 @@ def undo_drop_out(slam_key, user_id):
     del dropouts[str(user_id)]
     slam_db.dropouts = dropouts
     done.append(True)
+
   update(slam_key, change)
   return bool(done)
 
@@ -998,6 +1101,7 @@ def member_gone(user_id, now=None):
   and they still owe their fee (they were in at the draw)."""
   for cached_db in all_slams():
     if cached_db.status == 'open':
+
       def txn(slam_key=cached_db.key):
         slam_db = slam_key.get()
         if not slam_db or slam_db.status != 'open':
@@ -1010,6 +1114,7 @@ def member_gone(user_id, now=None):
             ids.remove(user_id)
         slam_db.put()
         return True
+
       if ndb.transaction(txn):
         forget()
         invite_defaults(cached_db.key)
@@ -1052,6 +1157,7 @@ def pretend(slam_key, slot_key, player1, player2, sets1, sets2, now=None):
     results.setdefault(slot_key, []).append([player1, player2, sets1, sets2, now.isoformat()])
     slam_db.results = results
     done.append(True)
+
   update(slam_key, change)
   return bool(done)
 
@@ -1064,8 +1170,12 @@ def settlement(slam_db):
   if slam_db.status != 'finished' or not slam_db.champion_key:
     return []
   return slams.settlement(
-    slam_db.entrants, slam_db.champion_key.id(),
-    slam_db.runner_up_key.id() if slam_db.runner_up_key else None, slam_db.fee or 0, slam_db.prize)
+    slam_db.entrants,
+    slam_db.champion_key.id(),
+    slam_db.runner_up_key.id() if slam_db.runner_up_key else None,
+    slam_db.fee or 0,
+    slam_db.prize,
+  )
 
 
 def payments(slam_db):
@@ -1075,8 +1185,15 @@ def payments(slam_db):
   rows = []
   for payer, receiver, amount in settlement(slam_db):
     key = slams.payment_key(payer, receiver)
-    rows.append(dict(key=key, payer=payer, receiver=receiver, amount=amount,
-                     state=slams.payment_state(marks.get(key))))
+    rows.append(
+      dict(
+        key=key,
+        payer=payer,
+        receiver=receiver,
+        amount=amount,
+        state=slams.payment_state(marks.get(key)),
+      )
+    )
   return rows
 
 
@@ -1102,6 +1219,7 @@ def mark_payment(slam_key, payer, receiver, mark, by_id, now=None):
     slam_db.payments = marks
     slam_db.put()
     return next(row for row in payments(slam_db) if row['key'] == key)
+
   row = ndb.transaction(txn)
   forget()
   return row
@@ -1121,8 +1239,11 @@ def race_results():
   from. A Slam ended on the day of its final, as the match says it; with no
   match in the final (a walkover), on the day the site saw it end. The
   Finals are where the Race leads to: they add nothing to any Race."""
-  slam_dbs = [slam_db for slam_db in real_slams()
-              if slam_db.status == 'finished' and slam_db.draw_done and not slam_db.finals_year]
+  slam_dbs = [
+    slam_db
+    for slam_db in real_slams()
+    if slam_db.status == 'finished' and slam_db.draw_done and not slam_db.finals_year
+  ]
   mark = tuple((slam_db.key.id(), slam_db.modified) for slam_db in slam_dbs)
 
   def compute():
@@ -1131,8 +1252,13 @@ def race_results():
     for slam_db in slam_dbs:
       try:
         rounds = bracket(slam_db, by_id)
-        days = [by_id[match_id].date for match_id in slams.final(rounds)['match_ids'] if match_id in by_id]
-        places = dict((ndb.Key(model.User, user_id), place) for user_id, place in slam_race.placings(rounds).items())
+        days = [
+          by_id[match_id].date for match_id in slams.final(rounds)['match_ids'] if match_id in by_id
+        ]
+        places = dict(
+          (ndb.Key(model.User, user_id), place)
+          for user_id, place in slam_race.placings(rounds).items()
+        )
       except Exception:
         # A Slam problem never takes the standings down: it adds no bonus.
         logging.exception('race.slam failed slam=%s', slam_db.key.id())
@@ -1140,6 +1266,7 @@ def race_results():
       if places:
         found.append((max(days) if days else local_date(slam_db.finished), slam_db, places))
     return sorted(found, key=lambda result: (result[0] or datetime.min.date(), result[1].key.id()))
+
   return match_cache.cached('race:slams', compute, extra=mark)
 
 
@@ -1151,13 +1278,16 @@ def race(year):
   k = config.CONFIG_DB.k
   mark = (k, tuple((slam_db.key.id(), slam_db.modified) for _, slam_db, _ in results))
   return match_cache.cached(
-    'race:%d' % year, lambda: slam_race.standings(match_cache.rows(), year, k, results), extra=mark)
+    'race:%d' % year, lambda: slam_race.standings(match_cache.rows(), year, k, results), extra=mark
+  )
 
 
 def race_years(day=None):
   """The years with a Race to show, oldest first."""
   day = day or today()
-  return match_cache.cached('race:years', lambda: slam_race.years(match_cache.rows(), day), extra=day.year)
+  return match_cache.cached(
+    'race:years', lambda: slam_race.years(match_cache.rows(), day), extra=day.year
+  )
 
 
 ###############################################################################
@@ -1171,6 +1301,7 @@ def daily(day=None):
   the Finals up, whoever runs the Slams is asked to. Returns how many heard
   of each, for the log."""
   import slam_notify
+
   day = day or today()
   done = dict(nudged=0, called=0, asked=0)
   if day in slam_race.nudge_days(day.year):
@@ -1193,7 +1324,9 @@ def nudge(slam_db, day):
   the Finals start when the Race closes. Once a day at most. Returns who
   was told."""
   rounds = bracket(slam_db)
-  ids = sorted(set(player for slot in slams.open_slots(rounds) for player in (slot['a'], slot['b'])))
+  ids = sorted(
+    set(player for slot in slams.open_slots(rounds) for player in (slot['a'], slot['b']))
+  )
   if not ids:
     return []
 
@@ -1204,10 +1337,12 @@ def nudge(slam_db, day):
     fresh_db.nudged = day
     fresh_db.put()
     return True
+
   if not ndb.transaction(txn):
     return []
   forget()
   import slam_notify
+
   slam_notify.queue(slam_db, 'hurry', ids)
   return ids
 
@@ -1230,4 +1365,5 @@ def labels():
         for match_id in slot['match_ids']:
           found[match_id] = (slam_db,) + slams.round_label(rounds, slot['round'])
     return found
+
   return match_cache.cached('slam_labels', compute, extra=mark)

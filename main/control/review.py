@@ -1,4 +1,3 @@
-# coding: utf-8
 """Year in review: /2026/ and its share image (review.py does the counting)."""
 
 from datetime import date
@@ -16,21 +15,29 @@ from main import app
 
 
 def years_played():
-  return match_cache.cached('review:years', lambda: sorted({row[0].year for row in match_cache.rows()}))
+  return match_cache.cached(
+    'review:years', lambda: sorted({row[0].year for row in match_cache.rows()})
+  )
 
 
 def review_of(year):
-  return match_cache.cached('review:%d' % year, lambda: review.year_review(match_cache.rows(), year))
+  return match_cache.cached(
+    'review:%d' % year, lambda: review.year_review(match_cache.rows(), year)
+  )
 
 
 def share_text(story, players):
   totals = story['totals']
   champion = players.get(story['awards']['champion']['player'])
   return i18n.gettext(
-    u'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.',
-    year=story['year'], brand=config.CONFIG_DB.brand_name, matches=i18n.format_number(totals['matches']),
-    sets=i18n.format_number(totals['sets']), players=totals['players'],
-    name=champion.nickname if champion else '?')
+    'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.',
+    year=story['year'],
+    brand=config.CONFIG_DB.brand_name,
+    matches=i18n.format_number(totals['matches']),
+    sets=i18n.format_number(totals['sets']),
+    players=totals['players'],
+    name=champion.nickname if champion else '?',
+  )
 
 
 @app.route('/<int(min=2000, max=2100):year>/')
@@ -46,11 +53,11 @@ def year_review(year):
   return flask.render_template(
     'review.html',
     html_class='year-review',
-    title=i18n.gettext(u'Ανασκόπηση {year}', year=year),
-    share_title=i18n.gettext(u'Ανασκόπηση {year}', year=year) + u' | ' + brand,
+    title=i18n.gettext('Ανασκόπηση {year}', year=year),
+    share_title=i18n.gettext('Ανασκόπηση {year}', year=year) + ' | ' + brand,
     description=share_text(story, players),
     og_image=flask.url_for('og_review', year=year, v=match_cache.generation()),
-    og_image_alt=i18n.gettext(u'Ανασκόπηση {year}', year=year),
+    og_image_alt=i18n.gettext('Ανασκόπηση {year}', year=year),
     story=story,
     players=players,
     mine=mine,
