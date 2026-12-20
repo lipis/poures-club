@@ -1,0 +1,199 @@
+/* Poker club: the coming soon page (/history/poker/). Green felt, and the */
+/* sneak peek dealt on it as five cards, ace to ten. Greens, reds and grays */
+/* from Open Color; the cards are rounded rectangles like everything else. */
+
+.poker-page {
+  .poker-hero {
+    background: linear-gradient(135deg, var(--oc-green-8) 0%, var(--oc-gray-9) 100%);
+    .history-kicker {
+      background: var(--oc-red-6);
+      color: var(--oc-white);
+    }
+  }
+
+  /* The felt, with the rail around it. */
+  .poker-board {
+    margin-bottom: 18px;
+    padding: 22px 24px 16px;
+    border: 6px solid var(--oc-gray-9);
+    border-radius: 26px;
+    background: var(--oc-green-9);
+    box-shadow: inset 0 0 40px color-mix(in srgb, var(--oc-gray-9) 45%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--oc-gray-9) 70%, transparent);
+    color: var(--oc-white);
+    h2 {
+      margin: 0 0 6px;
+      color: var(--oc-white);
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      text-align: left;
+    }
+  }
+  .poker-cards {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .poker-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    & + .poker-card {
+      border-top: 1px dashed color-mix(in srgb, var(--oc-white) 16%, transparent);
+    }
+    &:nth-child(even) .poker-face {
+      transform: rotate(4deg);
+    }
+  }
+  .poker-face {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 48px;
+    height: 66px;
+    border-radius: 9px;
+    background: var(--oc-white);
+    box-shadow: 0 8px 14px -8px var(--oc-gray-9);
+    color: var(--oc-red-7);
+    transform: rotate(-4deg);
+    animation: poker-deal 0.45s ease-out backwards;
+    animation-delay: calc(var(--deal, 0) * 0.14s + 0.15s);
+    b {
+      font-size: 22px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+    .bi {
+      font-size: 15px;
+      line-height: 1;
+    }
+  }
+  .poker-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    strong {
+      font-size: 17px;
+      font-weight: 800;
+    }
+    span {
+      color: color-mix(in srgb, var(--oc-white) 78%, transparent);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+  }
+  .poker-note {
+    margin: 6px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed color-mix(in srgb, var(--oc-white) 16%, transparent);
+    color: var(--oc-green-2);
+    font-size: 14px;
+  }
+
+  /* Who is in the club: one seat each. */
+  .poker-seats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    gap: 8px;
+    margin: 4px 0 8px;
+    padding: 0;
+    list-style: none;
+    a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--oc-gray-2);
+      border-radius: 14px;
+      background: var(--oc-gray-0);
+      color: var(--oc-gray-9);
+      font-weight: 700;
+      &:hover,
+      &:focus {
+        border-color: var(--oc-green-6);
+        background: var(--oc-green-0);
+        text-decoration: none;
+      }
+    }
+  }
+  .poker-avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  .poker-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .poker-owner {
+    flex: none;
+    margin-left: auto;
+    color: var(--oc-violet-6);
+  }
+  /* Seats face down for everyone outside the club. */
+  .poker-seats-hidden li > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px dashed var(--oc-gray-3);
+    border-radius: 14px;
+    background: var(--oc-gray-0);
+    color: var(--oc-gray-4);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .poker-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--oc-white);
+    background: repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px);
+    box-shadow: 0 0 0 1px var(--oc-red-7);
+    color: var(--oc-white);
+    font-size: 14px;
+  }
+  .poker-hidden-note {
+    margin: 4px 0 8px;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+  .poker-join {
+    margin: 6px 0 8px;
+  }
+}
+
+/* Each card slides onto the felt, one after the other. */
+@keyframes poker-deal {
+  from {
+    opacity: 0;
+    transform: translate(60px, -30px) rotate(24deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poker-page .poker-face {
+    animation: none;
+  }
+}
+
+@media (--phone) {
+  .poker-page {
+    .poker-board {
+      padding: 16px 14px 12px;
+      border-width: 5px;
+      border-radius: 22px;
+    }
+    .poker-card {
+      gap: 12px;
+    }
+  }
+}

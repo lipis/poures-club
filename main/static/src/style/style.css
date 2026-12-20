@@ -1,0 +1,53 @@
+/*
+ * Every stylesheet of the site, in order. Plain CSS: Vite bundles it and
+ * Lightning CSS lowers the nesting and the named media queries for older
+ * phones (vite.config.js).
+ */
+
+/* Breakpoints: @media (--phone) and friends. */
+@import './media.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/* Bootstrap 3 + Cosmo, compiled once and frozen. */
+@import './vendor/bootstrap3-cosmo.css';
+
+@import './open-color.css';
+@import './bootstrap-oc.css';
+@import './base.css';
+@import './util.css';
+@import './icons.css';
+@import './variables.css';
+@import './mixins.css';
+@import './footer.css';
+@import './signin.css';
+@import './user.css';
+@import './welcome.css';
+@import './player.css';
+@import './ranking.css';
+@import './h2h.css';
+@import './court.css';
+@import './match.css';
+@import './profile.css';
+@import './theme.css';
+@import './match-page.css';
+@import './header.css';
+@import './rules.css';
+@import './install.css';
+@import './history.css';
+@import './records.css';
+@import './review.css';
+@import './admin.css';
+@import './admin-kit.css';
+@import './whats-new.css';
+@import './hero-art.css';
+@import './chart.css';
+@import './challenge.css';
+@import './club.css';
+@import './races.css';
+@import './announce.css';
+@import './agents.css';
+@import './garmin.css';
+@import './poker.css';
+@import './slam.css';
+@import './slam-race.css';
+@import './typography.css';

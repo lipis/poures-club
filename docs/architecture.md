@@ -10,8 +10,8 @@
       control/            views, one module per area (player, match, h2h, ...)
       api/v1/             JSON API (admin exports under /api/v1/admin/)
       templates/          Jinja templates; bit/ = shared partials, macro/ = macros
-      static/src/         Less (style/) and JS/CoffeeScript (script/)
-      static/min/         built assets (git-ignored)
+      static/src/         CSS (style/) and JS (script/)
+      static/dist/        built assets (git-ignored)
       i18n.py             Greek/English strings, dates and numbers
       rating.py           Elo maths, no App Engine imports
       task.py             deferred tasks: day-by-day Elo, rank, mail

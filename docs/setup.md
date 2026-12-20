@@ -5,7 +5,7 @@
 | Tool | Version | Used for |
 | --- | --- | --- |
 | uv | any recent | Python 3.14 (uv fetches it), packages, ruff |
-| Node.js | 22 or newer | Vite, Less and the front-end libraries |
+| Node.js | 22 or newer | Vite and the front-end libraries |
 | pnpm | 10 (`corepack enable` picks it up) | installing node modules |
 | Google Cloud CLI | any recent | only for deploying by hand |
 
@@ -51,7 +51,7 @@ Pure modules such as `main/rating.py`, `main/records.py` and
     pnpm build            # minified assets in main/static/dist/
 
 Vite (`vite.config.js`) builds one entry, `main/static/src/main.js`: the
-styles (`style/style.less`) and the scripts, plus the fonts, icons and flags
+styles (`style/style.css`) and the scripts, plus the fonts, icons and flags
 they use, all with hashed file names. Templates link them with
 `{{asset('main.js')}}` (`main/assets.py` reads `main/vite-manifest.json`).
 Bootstrap 3 + Cosmo are frozen as plain CSS in

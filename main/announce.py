@@ -16,7 +16,7 @@ from markupsafe import Markup
 
 import clubs
 
-# (key, Bootstrap icon, admin label). Colours are in announce.less.
+# (key, Bootstrap icon, admin label). Colours are in announce.css.
 STYLES = [
   ('news', 'megaphone', 'News'),
   ('event', 'calendar-event', 'Event'),
