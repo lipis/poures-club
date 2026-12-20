@@ -4,6 +4,8 @@
 // 204 while nothing changed, or sends the live part again, which is swapped
 // in. Every tap posts its form with fetch and gets the live part back, so the
 // page never reloads. Without scripts the forms still post and come back.
+import {every, pageSignal} from '../common/page';
+
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
   if (!root) return;
@@ -79,10 +81,14 @@ export const initPoker = (): void => {
     }
   });
 
-  setInterval(poll, EVERY);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) poll();
-  });
+  every(poll, EVERY);
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!document.hidden) poll();
+    },
+    {signal: pageSignal()},
+  );
 
   // The table's link: copy it, or hand it to the phone's share sheet.
   for (const button of root.querySelectorAll<HTMLElement>(

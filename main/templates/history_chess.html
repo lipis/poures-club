@@ -219,7 +219,7 @@
             <a href="{{url_for('profile')}}#chess">{{_('Βάλε το όνομά σου στο chess.com στο προφίλ σου')}}</a>
             {{_('και θα μπουν κι οι δικές σου παρτίδες.')}}</p>
         # endif
-        <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
+        <a class="chess-pgn" href="{{url_for('history_chess_pgn')}}" download="poures.pgn" hx-boost="false"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>
   </div>

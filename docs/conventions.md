@@ -66,7 +66,18 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   the helpers in `common/dom.ts`. Bootstrap's dropdown, collapse and alert
   behaviour lives in `common/bootstrap.ts` and keeps Bootstrap's markup
   (`data-toggle`, `.open`, `.in`). Inline `<script>`s in templates may only
-  use the globals set in `main.ts` (`EloChart`, `initSeg`).
+  use the globals set in `main.ts` (`EloChart`, `initSeg`, `page`).
+- Pages change without a full reload: `<body hx-boost="true">` (htmx), so
+  links and forms load the next page in the background and swap the body in
+  place, with a short crossfade. The script bundle loads once, in `<head>`.
+  - A page script runs again on every page: add it to `initPage()` in
+    `site/app.ts`. Things for the whole visit (document-level listeners) go
+    in `initApp()`.
+  - Timers and window/document listeners a page starts must stop when it's
+    left: use `every()`, `later()` and `pageSignal()` from `common/page.ts`
+    (`window.page.every` / `window.page.signal()` in inline scripts).
+  - Add `hx-boost="false"` to links and forms that must load the usual way
+    (sign-in and sign-out, downloads) or that have their own script.
 - Surfaces show as a diagonal corner ribbon (`.surface-corner`) plus a soft
   tint.
 - Anything that would need a manual Google Cloud console step is out: the

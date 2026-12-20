@@ -235,9 +235,9 @@
       var item = app.querySelector('.mail-item[data-mail="' + next + '"]');
       if (item) { item.focus({preventScroll: true}); }
     }
-  });
+  }, {signal: window.page.signal()});
 
-  window.addEventListener('resize', fitShown);
+  window.addEventListener('resize', fitShown, {signal: window.page.signal()});
   wireFrames();
   var fromHash = location.hash.indexOf('#mail-') === 0 && location.hash.slice(6);
   var current = app.querySelector('.mail-item.active');

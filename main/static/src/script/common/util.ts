@@ -1,5 +1,6 @@
 import {setLoading} from './bootstrap';
 import {all, on} from './dom';
+import {every} from './page';
 
 const initLoadingButton = (): void =>
   on('click', '.btn-loading', (_event, button) => setLoading(button));
@@ -53,9 +54,9 @@ const initTime = (): void => {
       time.textContent = days > 25 ? isoDate(date) : ago(date);
       time.title = longDate.format(date);
     }
-    window.setTimeout(recalculate, 45 * 1000);
   };
   recalculate();
+  every(recalculate, 45 * 1000);
 };
 
 const initAnnouncement = (): void => {
@@ -96,12 +97,17 @@ const initRowLink = (): void => {
   });
 };
 
+// Once per visit: these listen on the document.
 export const initCommon = (): void => {
   initLoadingButton();
   initConfirmButton();
+  initRowLink();
+};
+
+// For every page.
+export const initCommonPage = (): void => {
   initTime();
   initAnnouncement();
-  initRowLink();
 };
 
 export const clearNotifications = (): void => {

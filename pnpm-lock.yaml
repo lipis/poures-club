@@ -20,6 +20,9 @@ importers:
       flag-icons:
         specifier: 7.8.0
         version: 7.8.0
+      htmx.org:
+        specifier: 2.0.11
+        version: 2.0.11
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.11
@@ -399,6 +402,9 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  htmx.org@2.0.11:
+    resolution: {integrity: sha512-Thx/WtpeOQqSrqBCw/A1cwGJGg4UrVa3+sW0GmrM3p4gJgO89ecH4qtbnyzDDWFvBTqjnIMCgELTNt636dtamA==}
 
   iconv-lite@0.4.24:
     resolution: {integrity: sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==}
@@ -838,6 +844,8 @@ snapshots:
 
   graceful-fs@4.2.12:
     optional: true
+
+  htmx.org@2.0.11: {}
 
   iconv-lite@0.4.24:
     dependencies:

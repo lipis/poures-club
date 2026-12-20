@@ -12,6 +12,8 @@
 //   range    days to show, 0 for everything
 //   labels   draw names at the line ends (when there is room)
 // Returns {setRange(days), setPlayers(players), render()}.
+import {pageSignal} from '../common/page';
+
 export interface ChartPlayer {
   username: string;
   name: string;
@@ -537,15 +539,23 @@ export function EloChart(root: HTMLElement, options: ChartOptions) {
   }
 
   // A tap outside the chart closes the pinned tooltip on phones.
-  document.addEventListener('pointerdown', (e) => {
-    const target = e.target as Node | null;
-    if (pinned && !svg.contains(target) && !tip.contains(target)) hideTip();
-  });
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      const target = e.target as Node | null;
+      if (pinned && !svg.contains(target) && !tip.contains(target)) hideTip();
+    },
+    {signal: pageSignal()},
+  );
   let timer: number | undefined;
-  window.addEventListener('resize', () => {
-    clearTimeout(timer);
-    timer = window.setTimeout(render, 100);
-  });
+  window.addEventListener(
+    'resize',
+    () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(render, 100);
+    },
+    {signal: pageSignal()},
+  );
 
   prepare(options.players);
   render();

@@ -86,7 +86,7 @@
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>
               {{lang_switch()}}
             </div>
-            <a class="account-item account-signout" href="{{url_for('signout')}}"><span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}</a>
+            <a class="account-item account-signout" href="{{url_for('signout')}}" hx-boost="false"><span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}</a>
           </div>
         </div>
       # else
