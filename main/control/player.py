@@ -1,4 +1,3 @@
-
 from datetime import date
 import importlib
 
@@ -48,13 +47,28 @@ def _player_description(user_db, match_dbs, tennis):
   if not tennis:
     names = club_names(user_db)
     if names:
-      return _('{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.', name=display_name(user_db), brand=brand, clubs=', '.join(names))
+      return _(
+        '{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.',
+        name=display_name(user_db),
+        brand=brand,
+        clubs=', '.join(names),
+      )
     return _('{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
-    return _('{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.', name=display_name(user_db), brand=brand)
-  text = _('{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
-           name=display_name(user_db), brand=brand, rank=user_db.rank,
-           elo=i18n.format_number(user_db.elo), won=user_db.sets_won, lost=user_db.sets_lost)
+    return _(
+      '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.',
+      name=display_name(user_db),
+      brand=brand,
+    )
+  text = _(
+    '{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
+    name=display_name(user_db),
+    brand=brand,
+    rank=user_db.rank,
+    elo=i18n.format_number(user_db.elo),
+    won=user_db.sets_won,
+    lost=user_db.sets_lost,
+  )
   if user_db.streak >= 2:
     text += ' ' + _('Σερί {n} νικών.', n=user_db.streak)
   if match_dbs:
@@ -72,8 +86,11 @@ def player_share_title(user_db):
 def share_version(*user_dbs):
   """Changes whenever a share image of these players would look different,
   so chat apps fetch the new picture instead of their cached one."""
-  return '-'.join('%d.%d.%d.%d' % (round(u.elo), u.sets_won + u.sets_lost, u.streak, u.photo % 100000)
-                  for u in user_dbs if u)
+  return '-'.join(
+    '%d.%d.%d.%d' % (round(u.elo), u.sets_won + u.sets_lost, u.streak, u.photo % 100000)
+    for u in user_dbs
+    if u
+  )
 
 
 ###############################################################################
@@ -107,9 +124,10 @@ def player_achievements(user_db):
   all_badges, all_stats = match_cache.cached(
     'achievements',
     lambda: achievements.achievements(
-      match_cache.rows(), today.year, today=today,
-      active_days=active_days, current_no1=no1),
-    extra=(today, active_days, no1))
+      match_cache.rows(), today.year, today=today, active_days=active_days, current_no1=no1
+    ),
+    extra=(today, active_days, no1),
+  )
   badges = []
   mine = list(all_badges.get(user_db.key, []))
   if user_db.named_poures:
@@ -119,12 +137,16 @@ def player_achievements(user_db):
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
     n = i18n.format_number(value) if isinstance(value, (int, float)) else value
-    badges.append(dict(
-      badge,
-      title=_(title, n=n, place=badge.get('place'), year=badge.get('year')),
-      detail=_(detail, n=n),
-    ))
-  badges.sort(key=lambda b: (KIND_ORDER.get(b['kind'], 2), TIER_ORDER[b['tier']], -(b.get('year') or 0)))
+    badges.append(
+      dict(
+        badge,
+        title=_(title, n=n, place=badge.get('place'), year=badge.get('year')),
+        detail=_(detail, n=n),
+      )
+    )
+  badges.sort(
+    key=lambda b: (KIND_ORDER.get(b['kind'], 2), TIER_ORDER[b['tier']], -(b.get('year') or 0))
+  )
 
   stats = all_stats.get(user_db.key)
   if stats and stats['opponents']:
@@ -172,15 +194,19 @@ def player_profile(username):
     # Recent Elo of this player next to the players ranked closest to them.
     # (control.progress is shadowed by its view function in the package.)
     progress_module = importlib.import_module('control.progress')
-    recent_players = progress_module.nearest_players(
-      progress_module.chart_players(), user_db)
+    recent_players = progress_module.nearest_players(progress_module.chart_players(), user_db)
 
     badges, my_stats = player_achievements(user_db)
     ranked_count = len([u for u in model.User.ranked() if u.rank > 0])
     streaks = streak_headers(user_db, match_dbs)
-    if challenges.can_take_part(viewer_db) and challenges.can_take_part(user_db) and viewer_db.key != user_db.key:
+    if (
+      challenges.can_take_part(viewer_db)
+      and challenges.can_take_part(user_db)
+      and viewer_db.key != user_db.key
+    ):
       challenge = importlib.import_module('control.challenge').challenge_state(
-        viewer_db, user_db, challenges.all_challenges())
+        viewer_db, user_db, challenges.all_challenges()
+      )
 
   # Members only: the phone never reaches visitors, share cards or the API.
   whatsapp = ''
@@ -197,8 +223,11 @@ def player_profile(username):
     share_title=player_share_title(user_db),
     og_type='profile',
     og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
-    og_image_alt=_('Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname) if tennis else
-    _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
+    og_image_alt=_(
+      'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname
+    )
+    if tennis
+    else _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
     days_seen=days_seen,
@@ -234,7 +263,7 @@ def streak_headers(user_db, match_dbs):
       runs[start] = dict(
         result=result,
         count=count,
-        elo=sum(player_elo_diff(user_db, m) for m in match_dbs[start:end + 1]),
+        elo=sum(player_elo_diff(user_db, m) for m in match_dbs[start : end + 1]),
         first=match_dbs[end].date,
         last=match_dbs[start].date,
       )

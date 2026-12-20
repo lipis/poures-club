@@ -15,11 +15,15 @@ from main import app
 
 
 def years_played():
-  return match_cache.cached('review:years', lambda: sorted({row[0].year for row in match_cache.rows()}))
+  return match_cache.cached(
+    'review:years', lambda: sorted({row[0].year for row in match_cache.rows()})
+  )
 
 
 def review_of(year):
-  return match_cache.cached('review:%d' % year, lambda: review.year_review(match_cache.rows(), year))
+  return match_cache.cached(
+    'review:%d' % year, lambda: review.year_review(match_cache.rows(), year)
+  )
 
 
 def share_text(story, players):
@@ -27,9 +31,13 @@ def share_text(story, players):
   champion = players.get(story['awards']['champion']['player'])
   return i18n.gettext(
     'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.',
-    year=story['year'], brand=config.CONFIG_DB.brand_name, matches=i18n.format_number(totals['matches']),
-    sets=i18n.format_number(totals['sets']), players=totals['players'],
-    name=champion.nickname if champion else '?')
+    year=story['year'],
+    brand=config.CONFIG_DB.brand_name,
+    matches=i18n.format_number(totals['matches']),
+    sets=i18n.format_number(totals['sets']),
+    players=totals['players'],
+    name=champion.nickname if champion else '?',
+  )
 
 
 @app.route('/<int(min=2000, max=2100):year>/')

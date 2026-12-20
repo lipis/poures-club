@@ -28,6 +28,7 @@ def fixup_paths(path):
   # exists by importing it, and if so appending to its module search path.
   try:
     import google
+
     google.__path__.append(f'{path}/google')
   except ImportError:
     pass
@@ -46,6 +47,7 @@ def main(sdk_path, test_path, test_pattern):
 
   # Make sure all bundled third-party packages are available.
   import dev_appserver
+
   dev_appserver.fix_sys_path()
 
   # Loading appengine_config from the current project ensures that any
@@ -63,19 +65,21 @@ def main(sdk_path, test_path, test_pattern):
 
 if __name__ == '__main__':
   parser = argparse.ArgumentParser(
-    description=__doc__,
-    formatter_class=argparse.RawDescriptionHelpFormatter)
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+  )
   parser.add_argument(
-    'sdk_path',
-    help='The path to the Google App Engine SDK or the Google Cloud SDK.')
+    'sdk_path', help='The path to the Google App Engine SDK or the Google Cloud SDK.'
+  )
   parser.add_argument(
     '--test-path',
     help='The path to look for tests, defaults to the current directory.',
-    default=os.getcwd())
+    default=os.getcwd(),
+  )
   parser.add_argument(
     '--test-pattern',
     help='The file pattern for test modules, defaults to *_test.py.',
-    default='*_test.py')
+    default='*_test.py',
+  )
 
   args = parser.parse_args()
 
@@ -83,4 +87,3 @@ if __name__ == '__main__':
 
   if not result.wasSuccessful():
     sys.exit(1)
-

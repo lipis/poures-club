@@ -24,7 +24,7 @@ class FormerMember:
   google_photo = None
   clubs = ()
   elo = 0
-  rank = 10 ** 9  # never ranked: no "#N" next to them
+  rank = 10**9  # never ranked: no "#N" next to them
   sets_won = 0
   sets_lost = 0
   sets_total = 0
@@ -73,5 +73,6 @@ def member(key):
 def members(keys):
   """Like ndb.get_multi, but deleted members come back as FormerMember."""
   from google.appengine.ext import ndb
+
   keys = list(keys)
   return [db or FormerMember(key) for key, db in zip(keys, ndb.get_multi(keys))]

@@ -1,4 +1,3 @@
-
 from datetime import date
 
 import flask
@@ -47,8 +46,10 @@ def history():
   today = date.today()
   active_days = config.CONFIG_DB.days
   story = match_cache.cached(
-    'history', lambda: club_history.history(match_cache.rows(), today, active_days),
-    extra=(today, active_days))
+    'history',
+    lambda: club_history.history(match_cache.rows(), today, active_days),
+    extra=(today, active_days),
+  )
 
   player_dbs = model.User.players()
   players = {p.key: p for p in player_dbs}
@@ -59,10 +60,18 @@ def history():
     'history.html',
     html_class='history-page',
     title='Ιστορία',
-    share_title=i18n.gettext('{years} χρόνια Poures: η ιστορία μας', years=config.CONFIG_DB.founded_years(today)),
-    description=i18n.gettext('Η ιστορία του {brand}: κολλητοί από το {year}, από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.', brand=config.CONFIG_DB.brand_name, year=config.CONFIG_DB.founded_year),
+    share_title=i18n.gettext(
+      '{years} χρόνια Poures: η ιστορία μας', years=config.CONFIG_DB.founded_years(today)
+    ),
+    description=i18n.gettext(
+      'Η ιστορία του {brand}: κολλητοί από το {year}, από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.',
+      brand=config.CONFIG_DB.brand_name,
+      year=config.CONFIG_DB.founded_year,
+    ),
     og_image=flask.url_for('og_history', v=match_cache.generation()),
-    og_image_alt=i18n.gettext('Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.CONFIG_DB.founded_year),
+    og_image_alt=i18n.gettext(
+      'Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.CONFIG_DB.founded_year
+    ),
     story=story,
     players=players,
     launched=launched.date() if launched else None,
@@ -101,7 +110,9 @@ def open_clubs(user_db=None):
     closed.add('agents')
   if not poker_club.can_see(user_db):
     closed.add('poker')
-  return [(icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards]
+  return [
+    (icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards
+  ]
 
 
 def club_owners():
@@ -113,10 +124,7 @@ def club_owners():
 
 def chess_members():
   """Active chess club members with their chess.com username on the profile."""
-  return [
-    db for db in model.User.query(model.User.clubs == 'chess')
-    if db.active and db.chess
-  ]
+  return [db for db in model.User.query(model.User.clubs == 'chess') if db.active and db.chess]
 
 
 def chess_running(names):
@@ -139,15 +147,21 @@ def history_chess():
   everyone = chess_club.table(stats, players)
   # Only the top of the club Elo get the head-to-head table; everyone is in
   # the Elo ranking, so the page stays small as more players join.
-  top = {row['username'] for row in elo_rows[:chess_club.TOP]}
+  top = {row['username'] for row in elo_rows[: chess_club.TOP]}
   return flask.render_template(
     'history_chess.html',
     html_class='history-page',
     title='Σκάκι',
     share_title=i18n.gettext('Οι Poures στο σκάκι | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext('Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.', n=stats['games'], year=first_year),
+    description=i18n.gettext(
+      'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.',
+      n=stats['games'],
+      year=first_year,
+    ),
     og_image=flask.url_for('og_chess', v='%s-%s' % (stats['games'], len(players))),
-    og_image_alt=i18n.gettext('Οι τρεις πρώτοι στο Elo του club στο σκάκι και οι παρτίδες μας στο chess.com.'),
+    og_image_alt=i18n.gettext(
+      'Οι τρεις πρώτοι στο Elo του club στο σκάκι και οι παρτίδες μας στο chess.com.'
+    ),
     rows=chess_club.table(stats, [p for p in players if p[0].lower() in top]),
     player_count=len(everyone),
     top=chess_club.TOP,
@@ -187,10 +201,13 @@ def warcraft_cards(member_dbs):
   order and then by name; members with no race yet (the tavern) last."""
   order = {key: i for i, key in enumerate(races.KEYS)}
   cards = [(db, db.wc3_race) for db in member_dbs]
-  return sorted(cards, key=lambda card: (
-    order.get(card[1][0], 0) if card[1] else len(order),
-    (card[0].nickname or card[0].name or '').lower(),
-  ))
+  return sorted(
+    cards,
+    key=lambda card: (
+      order.get(card[1][0], 0) if card[1] else len(order),
+      (card[0].nickname or card[0].name or '').lower(),
+    ),
+  )
 
 
 @app.route('/history/warcraft3/')
@@ -202,8 +219,13 @@ def history_warcraft():
     'history_warcraft.html',
     html_class='history-page',
     title='Warcraft III',
-    share_title=i18n.gettext('Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext('Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.', year=config.CONFIG_DB.founded_year),
+    share_title=i18n.gettext(
+      'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name
+    ),
+    description=i18n.gettext(
+      'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.',
+      year=config.CONFIG_DB.founded_year,
+    ),
     members=member_dbs,
     cards=cards,
     founded=config.CONFIG_DB.founded_year,
@@ -223,7 +245,9 @@ def history_agents():
     html_class='history-page',
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext('Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.'),
+    description=i18n.gettext(
+      'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.'
+    ),
     og_image=flask.url_for('og_agents', v=len(member_dbs)),
     og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
     members=member_dbs,
@@ -261,7 +285,10 @@ def history_poker():
     html_class='history-page',
     title='Πόκερ',
     share_title=i18n.gettext('Πόκερ: έρχεται σύντομα | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext('Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(
+      'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.',
+      brand=config.CONFIG_DB.brand_name,
+    ),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_members(), owner),

@@ -12,10 +12,23 @@ from collections import defaultdict
 
 def _player():
   return {
-    'matches': 0, 'wins': 0, 'losses': 0, 'draws': 0, 'sets_won': 0, 'sets_lost': 0,
-    'start_elo': None, 'end_elo': None, 'peak_elo': None, 'days': 0,
-    'streak': 0, 'best_streak': 0, 'best_win': None, 'best_day': None,
-    'opponents': defaultdict(int), 'beaten': defaultdict(int), 'debut': False,
+    'matches': 0,
+    'wins': 0,
+    'losses': 0,
+    'draws': 0,
+    'sets_won': 0,
+    'sets_lost': 0,
+    'start_elo': None,
+    'end_elo': None,
+    'peak_elo': None,
+    'days': 0,
+    'streak': 0,
+    'best_streak': 0,
+    'best_win': None,
+    'best_day': None,
+    'opponents': defaultdict(int),
+    'beaten': defaultdict(int),
+    'debut': False,
     'months': defaultdict(int),
   }
 
@@ -55,7 +68,9 @@ def year_review(rows, year):
       pairs[pair]['sets'][p1] += s1
       pairs[pair]['sets'][p2] += s2
       for me, other, mine, theirs, elo_me, elo_other, diff in (
-          (p1, p2, s1, s2, e1, e2, d1), (p2, p1, s2, s1, e2, e1, d2)):
+        (p1, p2, s1, s2, e1, e2, d1),
+        (p2, p1, s2, s1, e2, e1, d2),
+      ):
         st = players[me]
         st['matches'] += 1
         st['sets_won'] += mine
@@ -74,9 +89,18 @@ def year_review(rows, year):
           st['best_streak'] = max(st['best_streak'], st['streak'])
           best = st['best_win']
           # The best win is the one against the highest rated opponent.
-          if not best or elo_other > best['elo'] or (elo_other == best['elo'] and mine - theirs > best['score'][0] - best['score'][1]):
-            st['best_win'] = {'opponent': other, 'elo': elo_other, 'gap': elo_other - elo_me,
-                              'date': day, 'score': (mine, theirs)}
+          if (
+            not best
+            or elo_other > best['elo']
+            or (elo_other == best['elo'] and mine - theirs > best['score'][0] - best['score'][1])
+          ):
+            st['best_win'] = {
+              'opponent': other,
+              'elo': elo_other,
+              'gap': elo_other - elo_me,
+              'date': day,
+              'score': (mine, theirs),
+            }
         elif mine < theirs:
           st['losses'] += 1
           st['streak'] = 0
@@ -89,13 +113,23 @@ def year_review(rows, year):
         pairs[pair]['wins'][winner] += 1
         elo_w, elo_l = (e1, e2) if s1 > s2 else (e2, e1)
         if elo_l - elo_w > 0 and (not upset or elo_l - elo_w > upset['value']):
-          upset = {'winner': winner, 'loser': loser, 'value': elo_l - elo_w, 'date': day,
-                   'score': (max(s1, s2), min(s1, s2))}
+          upset = {
+            'winner': winner,
+            'loser': loser,
+            'value': elo_l - elo_w,
+            'date': day,
+            'score': (max(s1, s2), min(s1, s2)),
+          }
       else:
         winner, loser = p1, p2
       if s1 + s2 > 0 and (not longest or s1 + s2 > longest['value']):
-        longest = {'winner': winner, 'loser': loser, 'value': s1 + s2, 'date': day,
-                   'score': (max(s1, s2), min(s1, s2))}
+        longest = {
+          'winner': winner,
+          'loser': loser,
+          'value': s1 + s2,
+          'date': day,
+          'score': (max(s1, s2), min(s1, s2)),
+        }
 
     if len(gains) > 2:
       totals['tournaments'] += 1
@@ -117,8 +151,11 @@ def year_review(rows, year):
     st['change'] = st['end_elo'] - st['start_elo']
     st['win_rate'] = 100.0 * st['wins'] / st['matches']
     rival = max(st['opponents'], key=lambda o: (st['opponents'][o], str(o)))
-    st['rival'] = {'player': rival, 'matches': st['opponents'][rival],
-                   'wins': st['beaten'].get(rival, 0)}
+    st['rival'] = {
+      'player': rival,
+      'matches': st['opponents'][rival],
+      'wins': st['beaten'].get(rival, 0),
+    }
     st['opponent_count'] = len(st['opponents'])
     st['best_month'] = max(st['months'], key=lambda m: (st['months'][m], -m))
     for key in ('opponents', 'beaten', 'months', 'streak'):
@@ -133,9 +170,14 @@ def year_review(rows, year):
   rivalries = []
   for pair, info in pairs.items():
     a, b = pair
-    rivalries.append({'players': [a, b], 'matches': info['matches'],
-                      'wins': [info['wins'].get(a, 0), info['wins'].get(b, 0)],
-                      'sets': [info['sets'].get(a, 0), info['sets'].get(b, 0)]})
+    rivalries.append(
+      {
+        'players': [a, b],
+        'matches': info['matches'],
+        'wins': [info['wins'].get(a, 0), info['wins'].get(b, 0)],
+        'sets': [info['sets'].get(a, 0), info['sets'].get(b, 0)],
+      }
+    )
   rivalries.sort(key=lambda r: (-r['matches'], -min(r['wins']), str(r['players'])))
 
   climber = max(result, key=lambda st: st['change'])
@@ -144,7 +186,9 @@ def year_review(rows, year):
   busiest_month = max(months, key=lambda m: (months[m], -m))
   awards = {
     'champion': {'player': result[0]['player'], 'value': result[0]['end_elo']},
-    'climber': {'player': climber['player'], 'value': climber['change']} if climber['change'] > 0 else None,
+    'climber': {'player': climber['player'], 'value': climber['change']}
+    if climber['change'] > 0
+    else None,
     'iron': top('matches'),
     'streak': top('best_streak', 2),
     'social': top('opponent_count', 2),
@@ -154,7 +198,11 @@ def year_review(rows, year):
     'busiest_day': busiest,
     'busiest_month': {'month': busiest_month, 'value': months[busiest_month]},
   }
-  return {'year': year, 'totals': totals, 'awards': awards,
-          'rivalries': rivalries[:3], 'players': result,
-          'months': [months.get(m, 0) for m in range(1, 13)]}
-
+  return {
+    'year': year,
+    'totals': totals,
+    'awards': awards,
+    'rivalries': rivalries[:3],
+    'players': result,
+    'months': [months.get(m, 0) for m in range(1, 13)],
+  }

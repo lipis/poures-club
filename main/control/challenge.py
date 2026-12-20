@@ -91,7 +91,11 @@ def challenge_create(username):
   if flask.request.method == 'GET':
     problem = challenges.check(me_db, user_db)
     if not problem:
-      together = [m for m in match_cache.player_matches(me_db.key) if user_db.key in (m.player1_key, m.player2_key)]
+      together = [
+        m
+        for m in match_cache.player_matches(me_db.key)
+        if user_db.key in (m.player1_key, m.player2_key)
+      ]
       return flask.render_template(
         'challenge_confirm.html',
         title=_('Πρόκληση'),
@@ -100,7 +104,8 @@ def challenge_create(username):
         together=len(together),
         last_played=together[0].date if together else None,
         expire_days=challenges.EXPIRE_DAYS,
-        back=_safe_next(flask.request.args.get('next')) or flask.url_for('player_profile', username=user_db.username),
+        back=_safe_next(flask.request.args.get('next'))
+        or flask.url_for('player_profile', username=user_db.username),
       )
   elif not ChallengeForm().validate_on_submit():
     flask.abort(400)
@@ -109,7 +114,13 @@ def challenge_create(username):
   if problem == 'exists':
     flask.flash(_('Υπάρχει ήδη πρόκληση ανάμεσά σας.'), category='warning')
   elif problem == 'max':
-    flask.flash(_('Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.', n=challenges.MAX_SENT), category='warning')
+    flask.flash(
+      _(
+        'Έχεις ήδη {n} προκλήσεις σε εκκρεμότητα. Περίμενε να παίξετε ή να σβήσουν.',
+        n=challenges.MAX_SENT,
+      ),
+      category='warning',
+    )
   elif problem:
     flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
   else:

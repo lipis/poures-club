@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 
 from api import fields
@@ -25,7 +23,6 @@ class ConfigAuth:
   @property
   def has_github(self):
     return bool(self.github_client_id and self.github_client_secret)
-
 
   FIELDS = {
     'facebook_app_id': fields.String,

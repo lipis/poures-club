@@ -1,4 +1,3 @@
-
 from datetime import datetime
 import calendar
 import os
@@ -56,4 +55,6 @@ MAX_PLAYERS = 1000
 
 # Public address used for canonical links, Open Graph and the sitemap.
 CANONICAL_ROOT = 'https://poures.club'
-DEFAULT_DESCRIPTION = 'Βαθμολογία Elo, αγώνες και κανόνες του Poures Club, του τένις κλαμπ για φίλους.'
+DEFAULT_DESCRIPTION = (
+  'Βαθμολογία Elo, αγώνες και κανόνες του Poures Club, του τένις κλαμπ για φίλους.'
+)

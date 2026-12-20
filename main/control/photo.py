@@ -124,7 +124,9 @@ def phone_save():
   user_db = auth.current_user_db()
   user_db.phone = phone
   user_db.put()
-  flask.flash(_('Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success')
+  flask.flash(
+    _('Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success'
+  )
   return flask.redirect(_phone_back())
 
 

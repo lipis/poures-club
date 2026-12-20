@@ -29,8 +29,11 @@ def race(year=None):
   # The places are for whoever can still play the Finals: this year, a
   # player who left the ranking keeps the row and not the place. A year that
   # is over is history and stays as it was.
-  out = [entry['player'] for entry in table
-         if not slam_store.can_play(people[entry['player'].id()])] if year == today.year else []
+  out = (
+    [entry['player'] for entry in table if not slam_store.can_play(people[entry['player'].id()])]
+    if year == today.year
+    else []
+  )
   rows = slam_race.number(table, out)
 
   me_db = auth.current_user_db() if auth.is_logged_in() else None
@@ -41,19 +44,28 @@ def race(year=None):
   for day, slam_db, places in slam_store.race_results():
     if day and first <= day <= last:
       order = sorted(places.items(), key=lambda item: -slam_race.BONUS[item[1]])
-      slam_rows.append(dict(
-        slam_db=slam_db, day=day,
-        places=[(people.get(key.id()), place, slam_race.BONUS[place]) for key, place in order],
-      ))
+      slam_rows.append(
+        dict(
+          slam_db=slam_db,
+          day=day,
+          places=[(people.get(key.id()), place, slam_race.BONUS[place]) for key, place in order],
+        )
+      )
   leader = next((entry for entry in rows if entry['place']), None)
   leader_db = people.get(leader['player'].id()) if leader else None
   brand = config.CONFIG_DB.brand_name
   if leader_db:
     description = _(
       'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
-      year=year, brand=brand, name=leader_db.nickname or leader_db.name, points=leader['points'])
+      year=year,
+      brand=brand,
+      name=leader_db.nickname or leader_db.name,
+      points=leader['points'],
+    )
   else:
-    description = _('Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand)
+    description = _(
+      'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals.', year=year, brand=brand
+    )
   return flask.render_template(
     'slam/race.html',
     html_class='race-page',

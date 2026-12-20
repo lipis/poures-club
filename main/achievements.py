@@ -20,21 +20,34 @@ def player_stats(rows):
   """{player: dict(matches, wins, losses, draws, best_win_streak,
   worst_loss_streak, peak_elo, peak_date, best_day, best_day_date,
   biggest_upset, upset_date, upset_opponent, opponents)}"""
-  stats = defaultdict(lambda: {
-    'matches': 0, 'wins': 0, 'losses': 0, 'draws': 0,
-    'best_win_streak': 0, 'worst_loss_streak': 0,
-    'peak_elo': 0, 'peak_date': None,
-    'best_day': 0, 'best_day_date': None,
-    'biggest_upset': 0, 'upset_date': None, 'upset_opponent': None,
-    'opponents': defaultdict(int),
-    '_win': 0, '_loss': 0,
-  })
+  stats = defaultdict(
+    lambda: {
+      'matches': 0,
+      'wins': 0,
+      'losses': 0,
+      'draws': 0,
+      'best_win_streak': 0,
+      'worst_loss_streak': 0,
+      'peak_elo': 0,
+      'peak_date': None,
+      'best_day': 0,
+      'best_day_date': None,
+      'biggest_upset': 0,
+      'upset_date': None,
+      'upset_opponent': None,
+      'opponents': defaultdict(int),
+      '_win': 0,
+      '_loss': 0,
+    }
+  )
   day_totals = defaultdict(lambda: defaultdict(float))  # date -> player -> diff
   day_start = defaultdict(dict)  # date -> player -> start elo
 
   for day, p1, p2, s1, s2, elo1, elo2, d1, d2 in _sorted(rows):
     for me, other, mine, theirs, elo_me, elo_other, diff in (
-        (p1, p2, s1, s2, elo1, elo2, d1), (p2, p1, s2, s1, elo2, elo1, d2)):
+      (p1, p2, s1, s2, elo1, elo2, d1),
+      (p2, p1, s2, s1, elo2, elo1, d2),
+    ):
       st = stats[me]
       st['matches'] += 1
       st['opponents'][other] += 1
@@ -84,7 +97,9 @@ def year_end_ranks(day_totals, day_start, before_year):
       per_year[day.year][player] = last_elo[player]
   return {
     year: sorted(elos, key=lambda p: -elos[p])
-    for year, elos in per_year.items() if year < before_year}
+    for year, elos in per_year.items()
+    if year < before_year
+  }
 
 
 def days_at_no1(day_totals, day_start, today, active_days):
@@ -115,21 +130,31 @@ def achievements(rows, this_year, today=None, active_days=None, current_no1=None
   stats, day_totals, day_start = player_stats(rows)
   result = defaultdict(list)
 
-  for year, ranking in sorted(year_end_ranks(day_totals, day_start, this_year).items(), reverse=True):
+  for year, ranking in sorted(
+    year_end_ranks(day_totals, day_start, this_year).items(), reverse=True
+  ):
     for place, player in enumerate(ranking[:3]):
-      result[player].append({
-        'kind': 'year', 'icon': ['🏆', '🥈', '🥉'][place],
-        'place': place + 1, 'year': year,
-        'tier': ['gold', 'silver', 'bronze'][place],
-      })
+      result[player].append(
+        {
+          'kind': 'year',
+          'icon': ['🏆', '🥈', '🥉'][place],
+          'place': place + 1,
+          'year': year,
+          'tier': ['gold', 'silver', 'bronze'][place],
+        }
+      )
 
   if today and active_days:
     for player, days in days_at_no1(day_totals, day_start, today, active_days).items():
       stats[player]['days_at_no1'] = days
-      result[player].append({
-        'kind': 'no1_now' if player == current_no1 else 'former_no1',
-        'icon': '👑', 'value': days, 'tier': 'gold' if player == current_no1 else 'record',
-      })
+      result[player].append(
+        {
+          'kind': 'no1_now' if player == current_no1 else 'former_no1',
+          'icon': '👑',
+          'value': days,
+          'tier': 'gold' if player == current_no1 else 'record',
+        }
+      )
 
   def record(key, kind, icon, tier, minimum=1):
     best = max([st[key] for st in stats.values()] or [0])
@@ -151,11 +176,15 @@ def achievements(rows, this_year, today=None, active_days=None, current_no1=None
   for player, st in stats.items():
     for milestone in MATCH_MILESTONES:
       if st['matches'] >= milestone:
-        result[player].append({'kind': 'matches', 'icon': '🎾', 'value': milestone, 'tier': 'milestone'})
+        result[player].append(
+          {'kind': 'matches', 'icon': '🎾', 'value': milestone, 'tier': 'milestone'}
+        )
         break
     for milestone in WIN_MILESTONES:
       if st['wins'] >= milestone:
-        result[player].append({'kind': 'wins', 'icon': '✅', 'value': milestone, 'tier': 'milestone'})
+        result[player].append(
+          {'kind': 'wins', 'icon': '✅', 'value': milestone, 'tier': 'milestone'}
+        )
         break
 
   return dict(result), stats

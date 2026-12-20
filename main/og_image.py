@@ -34,7 +34,9 @@ def _font(weight, size):
 
 @functools.cache
 def _logo(size):
-  return Image.open(os.path.join(ASSETS, 'logo.png')).convert('RGBA').resize((size, size), Image.LANCZOS)
+  return (
+    Image.open(os.path.join(ASSETS, 'logo.png')).convert('RGBA').resize((size, size), Image.LANCZOS)
+  )
 
 
 @functools.lru_cache(maxsize=1)
@@ -43,7 +45,11 @@ def _background():
   mask = Image.linear_gradient('L').rotate(45, resample=Image.BICUBIC, expand=True)
   mask = mask.crop((mask.width // 4, mask.height // 4, mask.width * 3 // 4, mask.height * 3 // 4))
   mask = mask.resize((WIDTH, HEIGHT), Image.BICUBIC)
-  img = Image.composite(Image.new('RGB', (WIDTH, HEIGHT), COURT_DARK), Image.new('RGB', (WIDTH, HEIGHT), COURT_LIGHT), mask)
+  img = Image.composite(
+    Image.new('RGB', (WIDTH, HEIGHT), COURT_DARK),
+    Image.new('RGB', (WIDTH, HEIGHT), COURT_LIGHT),
+    mask,
+  )
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
   for y in (int(HEIGHT * 0.12), int(HEIGHT * 0.88)):
@@ -105,7 +111,9 @@ def _framed_icon(img, icon, size, x, y):
   if picture is None:
     return
   shadow = Image.new('RGBA', (size + 40, size + 40), (0, 0, 0, 0))
-  ImageDraw.Draw(shadow).rounded_rectangle([20, 26, size + 20, size + 26], radius=size // 4, fill=(0, 0, 0, 70))
+  ImageDraw.Draw(shadow).rounded_rectangle(
+    [20, 26, size + 20, size + 26], radius=size // 4, fill=(0, 0, 0, 70)
+  )
   img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)), (x - 20, y - 20))
   img.alpha_composite(picture, (x, y))
 
@@ -130,6 +138,7 @@ def _icon_grid(img, icons):
 def _matrix_background():
   """Dark screen with faint columns of green code, brighter at the bottom of each drop."""
   import random
+
   rng = random.Random(2002)
   img = Image.new('RGBA', (WIDTH, HEIGHT), MATRIX_BLACK + (255,))
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
@@ -155,7 +164,9 @@ def _matrix_background():
   return img
 
 
-def render(title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=None, icons=None, theme=None):
+def render(
+  title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=None, icons=None, theme=None
+):
   """Returns PNG bytes. stats is a list of (label, value) pairs.
 
   icon: a club icon name (main/og/clubs/<icon>.png) drawn big on the right
@@ -164,7 +175,9 @@ def render(title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=
   """
   matrix = theme == 'matrix'
   img = _matrix_background().copy() if matrix else _background().copy()
-  accent, accent_text, muted = (MATRIX_GREEN, MATRIX_DARK, MATRIX_MUTED) if matrix else (BALL, COURT_DARK, MUTED)
+  accent, accent_text, muted = (
+    (MATRIX_GREEN, MATRIX_DARK, MATRIX_MUTED) if matrix else (BALL, COURT_DARK, MUTED)
+  )
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
 
@@ -250,7 +263,9 @@ def initials(name):
 def _rounded_mask(size, radius):
   # Drawn at 4x and scaled down for smooth corners.
   big = Image.new('L', (size * 4, size * 4), 0)
-  ImageDraw.Draw(big).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=radius * 4, fill=255)
+  ImageDraw.Draw(big).rounded_rectangle(
+    [0, 0, size * 4 - 1, size * 4 - 1], radius=radius * 4, fill=255
+  )
   return big.resize((size, size), Image.LANCZOS)
 
 
@@ -268,7 +283,13 @@ def avatar(size, photo=None, name='', radius=None):
     color = TILE_COLORS[sum(ord(c) for c in (name or '?')) % len(TILE_COLORS)]
     tile = Image.new('RGB', (size, size), color)
     draw = ImageDraw.Draw(tile)
-    draw.text((size // 2, size // 2), initials(name), font=_font('bold', int(size * 0.38)), fill=WHITE, anchor='mm')
+    draw.text(
+      (size // 2, size // 2),
+      initials(name),
+      font=_font('bold', int(size * 0.38)),
+      fill=WHITE,
+      anchor='mm',
+    )
   out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
   out.paste(tile, (0, 0), _rounded_mask(size, radius))
   return out
@@ -280,11 +301,15 @@ def _framed(img, picture, x, y, border=8):
   radius = size // 6 + border
   shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
   ImageDraw.Draw(shadow).rounded_rectangle(
-    [x - border + 6, y - border + 14, x + size + border + 6, y + size + border + 14], radius=radius, fill=SHADOW)
+    [x - border + 6, y - border + 14, x + size + border + 6, y + size + border + 14],
+    radius=radius,
+    fill=SHADOW,
+  )
   img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(14)))
   frame = Image.new('RGBA', img.size, (0, 0, 0, 0))
   ImageDraw.Draw(frame).rounded_rectangle(
-    [x - border, y - border, x + size + border, y + size + border], radius=radius, fill=WHITE)
+    [x - border, y - border, x + size + border, y + size + border], radius=radius, fill=WHITE
+  )
   img.alpha_composite(frame)
   img.alpha_composite(picture, (x, y))
 
@@ -312,8 +337,20 @@ def _png(img):
   return out.getvalue()
 
 
-def player_card(name, nickname='', photo=None, rank=None, stats=None, form=None, subtitle='',
-                kicker='', form_label='', brand='Poures Club', icons=None, founder=False):
+def player_card(
+  name,
+  nickname='',
+  photo=None,
+  rank=None,
+  stats=None,
+  form=None,
+  subtitle='',
+  kicker='',
+  form_label='',
+  brand='Poures Club',
+  icons=None,
+  founder=False,
+):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
 
@@ -329,10 +366,24 @@ def player_card(name, nickname='', photo=None, rank=None, stats=None, form=None,
   _framed(img, avatar(size, photo, name), px, py)
   if founder:
     # The founder mark (static/img/founder-mark.svg) in the photo's top-left, like on the site.
-    mark = Image.open(os.path.join(ASSETS, 'founder-mark.png')).convert('RGBA').resize((92, 92), Image.LANCZOS)
+    mark = (
+      Image.open(os.path.join(ASSETS, 'founder-mark.png'))
+      .convert('RGBA')
+      .resize((92, 92), Image.LANCZOS)
+    )
     img.alpha_composite(mark, (px + 16, py + 16))
   if rank:
-    _pill(draw, px + 24, py + size - 40, '#%d' % rank, _font('bold', 44), BALL, COURT_DARK, height=76, pad=22)
+    _pill(
+      draw,
+      px + 24,
+      py + size - 40,
+      '#%d' % rank,
+      _font('bold', 44),
+      BALL,
+      COURT_DARK,
+      height=76,
+      pad=22,
+    )
 
   x = px + size + 70
   text_width = WIDTH - x - PAD
@@ -364,7 +415,7 @@ def player_card(name, nickname='', photo=None, rank=None, stats=None, form=None,
 
   if icons and not form:
     tile, gap = 72, 12
-    for i, icon in enumerate(icons[:(text_width + gap) // (tile + gap)]):
+    for i, icon in enumerate(icons[: (text_width + gap) // (tile + gap)]):
       picture = club_icon(icon, tile)
       if picture is not None:
         img.alpha_composite(picture, (x + i * (tile + gap), y))
@@ -378,14 +429,33 @@ def player_card(name, nickname='', photo=None, rank=None, stats=None, form=None,
     # Oldest on the left, so the newest match is the last tile, like reading a scoreline.
     for i, (won, score) in enumerate(reversed(form[:count])):
       left = x + i * (tile + gap)
-      draw.rounded_rectangle([left, y, left + tile, y + tile], radius=12, fill=BALL if won else LOSS)
-      draw.text((left + tile / 2, y + tile / 2), score, font=_font('bold', 22), fill=COURT_DARK if won else (201, 42, 42), anchor='mm')
+      draw.rounded_rectangle(
+        [left, y, left + tile, y + tile], radius=12, fill=BALL if won else LOSS
+      )
+      draw.text(
+        (left + tile / 2, y + tile / 2),
+        score,
+        font=_font('bold', 22),
+        fill=COURT_DARK if won else (201, 42, 42),
+        anchor='mm',
+      )
 
   img.alpha_composite(overlay)
   return _png(img)
 
 
-def faceoff(left, right, middle, below='', tag='', kicker='', footer='', odds=None, odds_label='', brand='Poures Club'):
+def faceoff(
+  left,
+  right,
+  middle,
+  below='',
+  tag='',
+  kicker='',
+  footer='',
+  odds=None,
+  odds_label='',
+  brand='Poures Club',
+):
   """Two players face to face: framed photos, names under them and a big middle
   text (VS, or the set score). left/right are dicts with name, photo, line
   (rank and Elo) and optional won (True/False) to dim the loser's name.
@@ -408,11 +478,24 @@ def faceoff(left, right, middle, below='', tag='', kicker='', footer='', odds=No
       text, font = _fit(draw, player['line'], 'medium', 26, 360, min_size=20)
       draw.text((cx, top + size + 84), text, font=font, fill=MUTED, anchor='mt')
     if player.get('won'):
-      _pill(draw, cx + size // 2 - 8, top - 22, '\u2713', _font('bold', 30), BALL, COURT_DARK, anchor='r', height=48, pad=14)
+      _pill(
+        draw,
+        cx + size // 2 - 8,
+        top - 22,
+        '\u2713',
+        _font('bold', 30),
+        BALL,
+        COURT_DARK,
+        anchor='r',
+        height=48,
+        pad=14,
+      )
 
   mid = WIDTH // 2
   if tag:
-    _pill(draw, mid, top - 4, tag, _font('bold', 30), BALL, COURT_DARK, anchor='c', height=52, pad=20)
+    _pill(
+      draw, mid, top - 4, tag, _font('bold', 30), BALL, COURT_DARK, anchor='c', height=52, pad=20
+    )
   font = _font('bold', 120 if len(middle) <= 5 else 92)
   draw.text((mid, top + size // 2 - 6), middle, font=font, fill=WHITE, anchor='mm')
   if below:
@@ -427,10 +510,26 @@ def faceoff(left, right, middle, below='', tag='', kicker='', footer='', odds=No
     split = bar_left + (bar_right - bar_left) * max(0.0, min(100.0, odds[0])) / 100.0
     draw.rounded_rectangle([bar_left, y, bar_right, y + 40], radius=10, fill=CHIP)
     lead_left = odds[0] >= odds[1]
-    draw.rounded_rectangle([bar_left, y, split, y + 40], radius=10, fill=BALL if lead_left else (255, 255, 255, 90))
-    draw.rounded_rectangle([split, y, bar_right, y + 40], radius=10, fill=(255, 255, 255, 90) if lead_left else BALL)
-    draw.text((bar_left + 16, y + 20), '%d%%' % round(odds[0]), font=_font('bold', 24), fill=COURT_DARK, anchor='lm')
-    draw.text((bar_right - 16, y + 20), '%d%%' % round(odds[1]), font=_font('bold', 24), fill=COURT_DARK, anchor='rm')
+    draw.rounded_rectangle(
+      [bar_left, y, split, y + 40], radius=10, fill=BALL if lead_left else (255, 255, 255, 90)
+    )
+    draw.rounded_rectangle(
+      [split, y, bar_right, y + 40], radius=10, fill=(255, 255, 255, 90) if lead_left else BALL
+    )
+    draw.text(
+      (bar_left + 16, y + 20),
+      '%d%%' % round(odds[0]),
+      font=_font('bold', 24),
+      fill=COURT_DARK,
+      anchor='lm',
+    )
+    draw.text(
+      (bar_right - 16, y + 20),
+      '%d%%' % round(odds[1]),
+      font=_font('bold', 24),
+      fill=COURT_DARK,
+      anchor='rm',
+    )
   elif footer:
     text, font = _fit(draw, footer, 'medium', 28, WIDTH - PAD * 2, min_size=20)
     draw.text((mid, HEIGHT - 60), text, font=font, fill=MUTED, anchor='mm')
@@ -440,6 +539,7 @@ def faceoff(left, right, middle, below='', tag='', kicker='', footer='', odds=No
 
 
 # Year in review ---------------------------------------------------------------
+
 
 def year_card(year, podium, stats=None, subtitle='', kicker='', brand='Poures Club'):
   """Share image of a year in review: the year in big lime digits, the top
@@ -484,8 +584,20 @@ def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures C
     if index >= len(podium):
       continue
     player = podium[index]
-    _framed(img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top, border=6)
-    _pill(draw, cx - size // 2 + 10, top + size - 28, '#%d' % (index + 1), _font('bold', 26), BALL, COURT_DARK, height=42, pad=12)
+    _framed(
+      img, avatar(size, player.get('photo'), player.get('name')), cx - size // 2, top, border=6
+    )
+    _pill(
+      draw,
+      cx - size // 2 + 10,
+      top + size - 28,
+      '#%d' % (index + 1),
+      _font('bold', 26),
+      BALL,
+      COURT_DARK,
+      height=42,
+      pad=12,
+    )
     text, font = _fit(draw, player.get('name') or '?', 'bold', 28, 165, min_size=18)
     draw.text((cx, top + size + 22), text, font=font, fill=WHITE, anchor='mt')
     if player.get('line'):
@@ -555,7 +667,9 @@ def ranking_screenshot(player_rows, brand='Poures Club', heading='Βαθμολο
   top = 370
   row = 132
   rows = player_rows[:11]
-  draw.rounded_rectangle([40, top, width - 40, top + row * max(1, len(rows)) + 24], radius=36, fill=(255, 255, 255))
+  draw.rounded_rectangle(
+    [40, top, width - 40, top + row * max(1, len(rows)) + 24], radius=36, fill=(255, 255, 255)
+  )
   y = top + 12
   for index, (rank, name, elo) in enumerate(rows):
     if index:

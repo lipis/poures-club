@@ -85,7 +85,9 @@ def options(sets1, sets2):
   if not too_long(sets1, sets2):
     return []
   splits = _splits(sets1, sets2, min_parts(sets1, sets2), (MAX_SETS, MAX_SETS + 1))
-  return sorted(splits, key=lambda split: (_score(split, sets1, sets2), [(-a, -b) for a, b in split]))
+  return sorted(
+    splits, key=lambda split: (_score(split, sets1, sets2), [(-a, -b) for a, b in split])
+  )
 
 
 def suggest(sets1, sets2):
@@ -106,5 +108,5 @@ def parse(value):
       a, b = part.split('-')
       split.append((int(a), int(b)))
     return split
-  except (AttributeError, ValueError):
+  except AttributeError, ValueError:
     return None

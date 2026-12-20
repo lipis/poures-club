@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 
 from api import fields

@@ -1,4 +1,3 @@
-
 import email.utils
 import logging
 from datetime import date
@@ -19,6 +18,7 @@ import util
 # Slow work (emails, Elo days, ranking) runs later via deferred, App Engine's
 # task queue for plain Python functions, so requests stay fast.
 
+
 ###############################################################################
 # Helpers
 ###############################################################################
@@ -28,10 +28,12 @@ def mail_sender():
   Any address @<project id>.appspotmail.com is an authorized sender of the
   App Engine Mail API with no setup, unlike a Gmail address, which would have
   to be added in the console and often lands in spam."""
-  return email.utils.formataddr((
-    config.CONFIG_DB.brand_name,
-    'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
-  ))
+  return email.utils.formataddr(
+    (
+      config.CONFIG_DB.brand_name,
+      'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
+    )
+  )
 
 
 def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
@@ -50,7 +52,9 @@ def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
   subject = ' '.join(subject.split())
   logging.info('mail.queued to=%s subject=%r html=%s', to, subject, 'html' in kwargs)
   if config.DEVELOPMENT:
-    logging.info('mail.preview\n┌─ from: %s\n│  to:   %s\n│  subj: %s\n└─\n%s', sender, to, subject, body)
+    logging.info(
+      'mail.preview\n┌─ from: %s\n│  to:   %s\n│  subj: %s\n└─\n%s', sender, to, subject, body
+    )
   deferred.defer(send_mail, sender, to, subject, body, **kwargs)
 
 
@@ -71,6 +75,7 @@ def new_user_notification(user_db):
   if not config.CONFIG_DB.notify_on_new_user:
     return
   import admin_mail
+
   admin_mail.send(admin_mail.signup(user_db))
 
 
@@ -85,8 +90,12 @@ def verify_email_notification(user_db):
 
   import club_mail
   import i18n
+
   flask.flash(
-    i18n.gettext('Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.', email=user_db.email),
+    i18n.gettext(
+      'Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.',
+      email=user_db.email,
+    ),
     category='success',
   )
   club_mail.send_verify(user_db)
@@ -244,7 +253,7 @@ def calculate_rank():
       player_db.rank = rank
       rank += 1
     elif player_db.elo == 0 or not player_db.seen:
-      player_db.rank = config.MAX_PLAYERS ** 2
+      player_db.rank = config.MAX_PLAYERS**2
     else:
       player_db.rank = rank_inactive
       rank_inactive += 1
@@ -260,7 +269,9 @@ def task_calculate_sets(player_db):
 
 
 def calculate_sets(player_db):
-  match_qry = model.Match.query(ndb.OR(model.Match.player1_key == player_db.key, model.Match.player2_key == player_db.key))
+  match_qry = model.Match.query(
+    ndb.OR(model.Match.player1_key == player_db.key, model.Match.player2_key == player_db.key)
+  )
   match_qry = match_qry.order(-model.Match.date)
 
   match_dbs = match_qry.fetch()

@@ -1,5 +1,3 @@
-
-
 from google.appengine.api import users
 import flask
 

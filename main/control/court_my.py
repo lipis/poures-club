@@ -1,4 +1,3 @@
-
 import flask
 import flask_wtf
 import wtforms
@@ -18,7 +17,10 @@ def courts():
   return flask.render_template(
     'courts.html',
     title='Γήπεδα',
-    description=i18n.gettext('Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.', brand=config.CONFIG_DB.brand_name),
+    description=i18n.gettext(
+      'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.',
+      brand=config.CONFIG_DB.brand_name,
+    ),
     html_class='court',
     court_dbs=court_dbs,
   )

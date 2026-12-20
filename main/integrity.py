@@ -25,7 +25,9 @@ def check():
 
   user_keys = set()
   for match_db in match_dbs:
-    user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+    user_keys.update(
+      k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k
+    )
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
   users.update((db.key, db) for db in player_dbs)
 
@@ -36,26 +38,38 @@ def check():
   rated, final_elos = rating.replay(
     [
       dict(
-        date=m.date, player1=m.player1_key, player2=m.player2_key,
-        sets1=m.player1_sets or 0, sets2=m.player2_sets or 0,
-      ) for m in match_dbs
+        date=m.date,
+        player1=m.player1_key,
+        player2=m.player2_key,
+        sets1=m.player1_sets or 0,
+        sets2=m.player2_sets or 0,
+      )
+      for m in match_dbs
     ],
-    config_db.k, config_db.elo,
+    config_db.k,
+    config_db.elo,
   )
 
   # Matches: stored snapshot vs replay
   match_rows = []
   for index, match_db in enumerate(match_dbs):
     expected = rated[index]
-    stored = (match_db.elo1 or 0, match_db.elo2 or 0, match_db.elo1_diff or 0, match_db.elo2_diff or 0)
+    stored = (
+      match_db.elo1 or 0,
+      match_db.elo2 or 0,
+      match_db.elo1_diff or 0,
+      match_db.elo2_diff or 0,
+    )
     if any(abs(a - b) > TOLERANCE for a, b in zip(stored, expected)):
-      match_rows.append(dict(
-        match_db=match_db,
-        player1=name(match_db.player1_key),
-        player2=name(match_db.player2_key),
-        stored=stored,
-        expected=expected,
-      ))
+      match_rows.append(
+        dict(
+          match_db=match_db,
+          player1=name(match_db.player1_key),
+          player2=name(match_db.player2_key),
+          stored=stored,
+          expected=expected,
+        )
+      )
 
   # Players: stored Elo vs replay (no matches = 0)
   player_rows = []
@@ -85,20 +99,24 @@ def check():
       elif not users[key].is_player:
         problems.append('%s is not a player' % users[key].name)
     if problems:
-      odd_rows.append(dict(
-        match_db=match_db,
-        player1=name(match_db.player1_key),
-        player2=name(match_db.player2_key),
-        problems=problems,
-      ))
+      odd_rows.append(
+        dict(
+          match_db=match_db,
+          player1=name(match_db.player1_key),
+          player2=name(match_db.player2_key),
+          problems=problems,
+        )
+      )
 
-  logged_by_other = sum(
-    1 for m in match_dbs if m.user_key not in (m.player1_key, m.player2_key)
-  )
+  logged_by_other = sum(1 for m in match_dbs if m.user_key not in (m.player1_key, m.player2_key))
 
   issues = (
-    len(match_rows) + len(player_rows) + len(missing_days) + len(empty_days)
-    + len(duplicate_days) + len(odd_rows)
+    len(match_rows)
+    + len(player_rows)
+    + len(missing_days)
+    + len(empty_days)
+    + len(duplicate_days)
+    + len(odd_rows)
   )
   return dict(
     ok=issues == 0,

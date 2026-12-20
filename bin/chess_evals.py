@@ -61,8 +61,11 @@ def evaluate(board, engine, depth):
 def main():
   parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
   parser.add_argument('--depth', type=int, default=20, help='search depth (default 20)')
-  parser.add_argument('--engine', default=shutil.which('stockfish') or '/usr/games/stockfish',
-                      help='path to the Stockfish binary')
+  parser.add_argument(
+    '--engine',
+    default=shutil.which('stockfish') or '/usr/games/stockfish',
+    help='path to the Stockfish binary',
+  )
   args = parser.parse_args()
 
   if not os.path.exists(args.engine):
@@ -75,7 +78,9 @@ def main():
 
   with open(chess_club.PGN_PATH, encoding='utf-8') as pgn:
     games = chess_club.parse(pgn.read())
-  todo = [g for g in games if g.get('Link') and g.get('Result') in RESULTS and g['Link'] not in evals]
+  todo = [
+    g for g in games if g.get('Link') and g.get('Result') in RESULTS and g['Link'] not in evals
+  ]
   print(len(todo), 'new positions to evaluate')
 
   engine = chess.engine.SimpleEngine.popen_uci(args.engine)

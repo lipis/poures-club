@@ -13,10 +13,34 @@ DEFAULT = 'el'
 COOKIE = 'lang'
 
 MONTHS = {
-  'el': ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου',
-         'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'],
-  'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-         'August', 'September', 'October', 'November', 'December'],
+  'el': [
+    'Ιανουαρίου',
+    'Φεβρουαρίου',
+    'Μαρτίου',
+    'Απριλίου',
+    'Μαΐου',
+    'Ιουνίου',
+    'Ιουλίου',
+    'Αυγούστου',
+    'Σεπτεμβρίου',
+    'Οκτωβρίου',
+    'Νοεμβρίου',
+    'Δεκεμβρίου',
+  ],
+  'en': [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
 }
 MONTHS_SHORT = {
   'el': ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'],
@@ -27,6 +51,7 @@ MONTHS_SHORT = {
 def _user_lang():
   try:
     import auth
+
     user_db = auth.current_user_db()
   except Exception:
     return None
@@ -109,7 +134,6 @@ EN = {
   'Έξοδος': 'Sign out',
   'Προφιλ': 'Profile',
   'Γλώσσα': 'Language',
-
   # Homepage
   'Γεια σου, {name}': 'Hi, {name}',
   'θέση': 'place',
@@ -123,7 +147,6 @@ EN = {
   'Δες όλους τους αγώνες': 'See all matches',
   'Καλώς ήρθες στο': 'Welcome to',
   'Δεν υπάρχουν ακόμα αγώνες για βαθμολογία.': 'There are no matches yet to rank anyone.',
-
   # Ranking
   'Όνομα': 'Name',
   'Ανενεργοί': 'Inactive',
@@ -131,7 +154,6 @@ EN = {
   'νίκες': 'wins',
   'ήττα': 'loss',
   'ήττες': 'losses',
-
   'Σερί': 'Streak',
   'Ν': 'W',
   'Η': 'L',
@@ -141,11 +163,9 @@ EN = {
   'Έπεσε {n}': 'Down {n}',
   'Αλλαγή θέσης': 'Position change',
   'Αλλαγή θέσης τις τελευταίες 30 μέρες': 'Position change in the last 30 days',
-
   'Τουρνουά': 'Tournament',
   '{n} παίχτες': '{n} players',
   'Νικητής ημέρας': 'Winner of the day',
-
   # Matches
   'Επεξεργασία': 'Edit',
   'Χώμα': 'Clay',
@@ -158,7 +178,6 @@ EN = {
   'Δωρεάν': 'Free',
   'Δεν ξέρω': "Don't know",
   'Χρέωση': 'Fee',
-
   # Log a match
   'Πότε;': 'When?',
   'Σήμερα': 'Today',
@@ -182,19 +201,13 @@ EN = {
   'Δεν γίνεται μελλοντική ημερομηνία': "The date can't be in the future",
   'Διάλεξε διαφορετικό παίχτη': 'Pick a different player',
   'Δεν γίνεται 0 - 0': "It can't be 0 - 0",
-  'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.':
-    'Match logged. The ranking updates in a few seconds.',
+  'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.': 'Match logged. The ranking updates in a few seconds.',
   'Το ματς διαγράφτηκε.': 'The match was deleted.',
-  'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.':
-    'Only the players of a match can change it.',
-  'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.':
-    'This match is old. Ask an admin to change it.',
+  'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.': 'Only the players of a match can change it.',
+  'Ο αγώνας είναι παλιός. Μίλα με κάποιον admin για να τον αλλάξεις.': 'This match is old. Ask an admin to change it.',
   'Οι πρόσφατοι αγώνες σου': 'Your recent matches',
-  'Μπορείς να τους διορθώσεις μόνο τη μέρα του αγώνα':
-    'You can fix them on the match day only',
-  'Μπορείς να τους διορθώσεις για {days} μέρες από τον αγώνα':
-    'You can fix them for {days} days from the match',
-
+  'Μπορείς να τους διορθώσεις μόνο τη μέρα του αγώνα': 'You can fix them on the match day only',
+  'Μπορείς να τους διορθώσεις για {days} μέρες από τον αγώνα': 'You can fix them for {days} days from the match',
   # Player page
   'Κατάταξη': 'Rank',
   'Ήττες (σετ)': 'Sets lost',
@@ -205,8 +218,7 @@ EN = {
   'Τελευταίος αγώνας χθες': 'Last match yesterday',
   'Τελευταίος αγώνας πριν {days} μέρες': 'Last match {days} days ago',
   'Πρόσφατη πορεία': 'Recent form',
-  'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.':
-    "{name}'s Elo next to the players ranked closest to them.",
+  'Το Elo του {name} δίπλα στους πιο κοντινούς στη βαθμολογία.': "{name}'s Elo next to the players ranked closest to them.",
   '1 μήνας': '1 month',
   '3 μήνες': '3 months',
   '6 μήνες': '6 months',
@@ -223,7 +235,6 @@ EN = {
   'Ισοπαλία': 'Draw',
   'Δες': 'View',
   'Περίοδος': 'Period',
-
   # Achievements
   'Διακρίσεις': 'Achievements',
   'Αγώνες': 'Matches',
@@ -258,11 +269,9 @@ EN = {
   '{n}+ αγώνες': '{n}+ matches',
   '{n}+ νίκες': '{n}+ wins',
   'Ορόσημο': 'Milestone',
-
   # Progress page
   'Εξέλιξη Elo': 'Elo progress',
-  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι ή το δάχτυλο πάνω από το γράφημα για λεπτομέρειες.':
-    'Each player\'s rating at the end of every day they played. Hover or drag a finger over the chart for details.',
+  'Η βαθμολογία κάθε παίχτη στο τέλος κάθε μέρας που έπαιξε. Πέρνα το ποντίκι ή το δάχτυλο πάνω από το γράφημα για λεπτομέρειες.': "Each player's rating at the end of every day they played. Hover or drag a finger over the chart for details.",
   'Πίνακας': 'Table',
   'Παίχτης': 'Player',
   'Elo τώρα': 'Elo now',
@@ -271,7 +280,6 @@ EN = {
   'Μέρες αγώνων': 'Match days',
   'ανενεργός': 'inactive',
   'Εξέλιξη Elo ανά παίχτη': 'Elo progress per player',
-
   # Courts
   'Γήπεδο': 'Court',
   'Τηλ': 'Phone',
@@ -291,10 +299,8 @@ EN = {
   'Σύνδεσμος κράτησης': 'Booking link',
   'Οδός και περιοχή, π.χ. Κωνσταντινουπόλεως 12, Πυλαία.': 'Street and area, e.g. Konstantinoupoleos 12, Pylaia.',
   'Η σελίδα ή η εφαρμογή όπου κλείνεις γήπεδο, αν υπάρχει.': 'The page or app where you book a court, if there is one.',
-  'Άνοιξε το γήπεδο στο Google Maps, πάτα Κοινοποίηση και επικόλλησε εδώ τον σύνδεσμο.':
-    'Open the court in Google Maps, tap Share and paste the link here.',
-  'Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.':
-    'Latitude, longitude, e.g. 40.5872, 22.9881. In Google Maps, long-press on the court and copy the numbers. They give exact directions and the distance.',
+  'Άνοιξε το γήπεδο στο Google Maps, πάτα Κοινοποίηση και επικόλλησε εδώ τον σύνδεσμο.': 'Open the court in Google Maps, tap Share and paste the link here.',
+  'Πλάτος, μήκος, π.χ. 40.5872, 22.9881. Στο Google Maps, πάτα παρατεταμένα πάνω στο γήπεδο και αντέγραψε τους αριθμούς. Χρειάζονται για ακριβείς οδηγίες και για την απόσταση.': 'Latitude, longitude, e.g. 40.5872, 22.9881. In Google Maps, long-press on the court and copy the numbers. They give exact directions and the distance.',
   'Γράψε πλάτος και μήκος, π.χ. 40.5872, 22.9881': 'Enter latitude and longitude, e.g. 40.5872, 22.9881',
   'Πόσα γήπεδα έχει από κάθε επιφάνεια': 'How many courts of each surface',
   'Τα γήπεδα όπου παίζει το {brand}: οδηγίες, τηλέφωνα και επιφάνειες.': 'The courts where {brand} plays: directions, phones and surfaces.',
@@ -304,7 +310,6 @@ EN = {
   'Δες το στον χάρτη': 'See it on the map',
   'Οδηγίες': 'Directions',
   'Κράτηση': 'Book',
-
   # Rules page (headings; the rule texts have their own English version)
   'Στο γήπεδο': 'On court',
   'Πώς παίζουμε': 'How we play',
@@ -319,28 +324,22 @@ EN = {
   'Συμμετοχή': 'Joining',
   'Θες να παίξεις;': 'Want to play?',
   'Τένις': 'Tennis',
-  'Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.':
-    'We all know the rules of tennis. These are only the ones that are specific to us.',
+  'Τους κανόνες του τένις τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.': 'We all know the rules of tennis. These are only the ones that are specific to us.',
   'Γήπεδο ': 'Court ',
   'Διαφορά Elo': 'Elo gap',
   'Το φαβορί κερδίζει το σετ': 'Favourite wins the set',
   'Το φαβορί χάνει το σετ': 'Favourite loses the set',
   'ίδιο Elo': 'same Elo',
-
   '(προαιρετικό)': '(optional)',
   'Νικες (σετ)': 'Sets won',
-
   # History page
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
   'Η ιστορία μας': 'Our story',
-  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.':
-    'Poures is a group of friends from Thessaloniki who have played together since {year}. Tennis is our newest club.',
+  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.': 'Poures is a group of friends from Thessaloniki who have played together since {year}. Tennis is our newest club.',
   'Πώς ξεκίνησαν όλα': 'How it all started',
-  'Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.':
-    'Thessaloniki, summer {year}. It all started at Dec, an internet café on Navarinou, in the middle of the Warcraft III launch hype. The whole crew was there, for a couple of days straight.',
-  'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.':
-    'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
+  'Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.': 'Thessaloniki, summer {year}. It all started at Dec, an internet café on Navarinou, in the middle of the Warcraft III launch hype. The whole crew was there, for a couple of days straight.',
+  'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.': 'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',
   'Οι ιδρυτές': 'The founders',
   'Η ιστορία τους έρχεται σύντομα.': 'Their story is coming soon.',
   'Ναυαρίνου': 'Navarinou',
@@ -353,14 +352,11 @@ EN = {
   'Τα πάντα': 'Everything',
   'Ό,τι παίζεται, από το {year}': 'Whatever there is to play, since {year}',
   'Στο chess.com από το 2012': 'On chess.com since 2012',
-  'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.':
-    'Poures at chess: {n} games between us on chess.com since {year}, in one table.',
-  'Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.':
-    'Since {year} we play chess against each other on chess.com, mostly daily games with one move a day.',
+  'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.': 'Poures at chess: {n} games between us on chess.com since {year}, in one table.',
+  'Από το {year} παίζουμε σκάκι μεταξύ μας στο chess.com, κυρίως παρτίδες με μία κίνηση τη μέρα.': 'Since {year} we play chess against each other on chess.com, mostly daily games with one move a day.',
   'παρτίδες': 'games',
   'Σύνολο': 'Total',
-  'Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.':
-    'Wins–losses of the row player against the column player. ½ are the draws, which count as half a win in the score.',
+  'Νίκες–ήττες του παίχτη της γραμμής απέναντι στον παίχτη της στήλης. ½ είναι οι ισοπαλίες, που μετράνε μισή νίκη στο ποσοστό.': 'Wins–losses of the row player against the column player. ½ are the draws, which count as half a win in the score.',
   'Μέχρι την παρτίδα της {date}.': 'Up to the game of {date}.',
   'Όλες οι παρτίδες σε PGN': 'All games as PGN',
   'Τα προφίλ μας στο chess.com': 'Our chess.com profiles',
@@ -376,8 +372,7 @@ EN = {
   '{n} παρτίδες': '{n} games',
   'ρεκόρ {elo}': 'best {elo}',
   'Πρόκληση στο chess.com': 'Challenge on chess.com',
-  'Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Μετράνε οι daily παρτίδες μεταξύ μας (μέρες ανά κίνηση) και η ισοπαλία είναι μισή νίκη. Όλοι ξεκινάνε από {start}.':
-    'Elo moves after every single game, in the order they finished. Our daily games against each other count (days per move), and a draw is half a win. Everyone starts at {start}.',
+  'Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Μετράνε οι daily παρτίδες μεταξύ μας (μέρες ανά κίνηση) και η ισοπαλία είναι μισή νίκη. Όλοι ξεκινάνε από {start}.': 'Elo moves after every single game, in the order they finished. Our daily games against each other count (days per move), and a draw is half a win. Everyone starts at {start}.',
   'Η πρόκληση ανοίγει το chess.com: διάλεξε 3 μέρες ανά κίνηση.': 'Challenge opens chess.com: pick 3 days per move.',
   'Λύπης': 'Lipis',
   'Σταύρος': 'Stavros',
@@ -387,7 +382,6 @@ EN = {
   'Στέφανος': 'Stefanos',
   'Home games, online και σε όλο τον κόσμο': 'Home games, online and around the globe',
   'Από το 2021, με βαθμολογία Elo': 'Since 2021, with an Elo ranking',
-
   # Profile tags
   'Ιδρυτής': 'Founder',
   'Υποψήφιος': 'Prospect',
@@ -402,12 +396,12 @@ EN = {
   'Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.': 'Shows on the Warcraft III page and your profile.',
   'Εκεί που ξεκίνησαν όλα, το {year}': 'Where it all started, in {year}',
   'Εκεί που ξεκίνησαν όλα': 'Where it all started',
-  'Καλοκαίρι {year}, Dec στη Ναυαρίνου. Η παρέα μόλις είχε βρει το Warcraft III και δεν σηκώθηκε για μέρες. Ο καθένας με τη φυλή του.': 'Summer {year}, Dec on Navarinou. The crew had just found Warcraft III and didn\'t get up for days. Everyone has their race.',
+  'Καλοκαίρι {year}, Dec στη Ναυαρίνου. Η παρέα μόλις είχε βρει το Warcraft III και δεν σηκώθηκε για μέρες. Ο καθένας με τη φυλή του.': "Summer {year}, Dec on Navarinou. The crew had just found Warcraft III and didn't get up for days. Everyone has their race.",
   'Στην ταβέρνα': 'In the tavern',
   'Διάλεξε τη φυλή σου στο προφίλ σου. Όποιος δεν έχει ακόμα, περιμένει στην ταβέρνα.': 'Pick your race on your profile. Anyone without one yet waits in the tavern.',
   'Κανείς ακόμα. Οι ιδρυτές έρχονται σύντομα.': 'Nobody yet. The founders are on their way.',
   'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}': 'Warcraft III: where it all started | {brand}',
-  'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.': 'Poures started in {year} at an internet café, with Warcraft III. And everyone\'s race.',
+  'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.': "Poures started in {year} at an internet café, with Warcraft III. And everyone's race.",
   'Στο Warcraft III: {race}': 'In Warcraft III: {race}',
   'Αρχηγός': 'Owner',
   'Ο αρχηγός του club': 'Runs this club',
@@ -429,8 +423,7 @@ EN = {
   'Στη βαθμολογία, χωρίς αγώνα ακόμα': 'On the ranking, no match yet',
   'Το τένις είναι η βαθμολογία: είσαι μέσα.': 'Tennis is the ranking: you are on it.',
   'Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.': 'Tennis is the ranking. The Tennis owner or the admin adds you.',
-  'Οι ιδρυτές έχουν τη δική τους κάρτα με τα χρόνια τους στην παρέα, μια χρυσή πινελιά στο όνομα και σήμα στη φωτογραφία τους. Και μόνο ένας έχει το σήμα «Έδωσε το όνομα».':
-    'Founders get their own card with their years in the crew, a gold touch on their name and a badge on their photo. And only one member has the "Named the club" badge.',
+  'Οι ιδρυτές έχουν τη δική τους κάρτα με τα χρόνια τους στην παρέα, μια χρυσή πινελιά στο όνομα και σήμα στη φωτογραφία τους. Και μόνο ένας έχει το σήμα «Έδωσε το όνομα».': 'Founders get their own card with their years in the crew, a gold touch on their name and a badge on their photo. And only one member has the "Named the club" badge.',
   'Γνώρισε τους ιδρυτές': 'Meet the founders',
   'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
@@ -440,8 +433,7 @@ EN = {
   'Αυτή η διεύθυνση είναι σελίδα του site. Διάλεξε άλλη.': 'That address is a page of the site. Pick another one.',
   'Τα club σου': 'Your clubs',
   'Διάλεξε όσα παίζεις με την παρέα.': 'Pick the ones you play with the crew.',
-  'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.':
-    'Since March 2021 we keep every tennis match, with an Elo ranking.',
+  'Από τον Μάρτιο του 2021 κρατάμε κάθε αγώνα τένις, με βαθμολογία Elo.': 'Since March 2021 we keep every tennis match, with an Elo ranking.',
   'αγώνες': 'matches',
   'σετ': 'sets',
   'μέρες τένις': 'days of tennis',
@@ -460,7 +452,7 @@ EN = {
   'Η πρώτη μέρα με βαθμολογία': 'The first ranked day',
   'Ο πρώτος αγώνας': 'The first match',
   'Πρώτος αγώνας για': 'First match for',
-  'Ο αγώνας No. {n} του club': 'The club\'s match No. {n}',
+  'Ο αγώνας No. {n} του club': "The club's match No. {n}",
   'περνάει τον': 'passes',
   'και γίνεται No. 1': 'and becomes No. 1',
   'είναι το πρώτο No. 1': 'is the first No. 1',
@@ -469,21 +461,18 @@ EN = {
   'Όλοι οι αγώνες': 'All matches',
   'Μέρες στο No. 1': 'Days at No. 1',
   'Η πιο γεμάτη χρονιά': 'Busiest year',
-
   # Empty homepage
   'Το No. 1 είναι ελεύθερο': 'No. 1 is up for grabs',
   'Η βαθμολογία ξεκινάει με τον πρώτο αγώνα. Όποιος κερδίσει πρώτος, κάθεται πρώτος στον θρόνο.': 'The ranking starts with the first match. Win it and the throne is yours, for now.',
   'Κανένας αγώνας ακόμα': 'No matches yet',
   'Τα γήπεδα περιμένουν. Ο πρώτος αγώνας θα εμφανιστεί εδώ.': 'The courts are waiting. The first match will show up here.',
-
   # Footer
   'φτιαγμένο με': 'made with',
   'αγάπη': 'love',
   'από': 'by',
   'Θέλεις το ίδιο για τη δική σου παρέα;': 'Want the same for your own crew?',
   'Στείλε στον': 'Ping',
-  'από τα γνωστά κανάλια, κάπως θα τον βρεις.': 'through the usual channels, you\'ll find a way.',
-
+  'από τα γνωστά κανάλια, κάπως θα τον βρεις.': "through the usual channels, you'll find a way.",
   # Install as an app
   'Εγκατάσταση εφαρμογής': 'Install the app',
   '{brand} στην οθόνη σου': '{brand} on your home screen',
@@ -502,7 +491,6 @@ EN = {
   'Από το μενού του browser επίλεξε': 'From the browser menu choose',
   'ή': 'or',
   'Προσθήκη στην αρχική οθόνη': 'Add to Home screen',
-
   # Rules: line calls
   'Αποφάσεις': 'Calls',
   'Αποφάσεις στις γραμμές': 'Line calls',
@@ -525,7 +513,6 @@ EN = {
   'ήττες στη σειρά': 'losses in a row',
   'Τελευταίο ματς': 'Last match',
   '{days} μέρες': '{days} days ago',
-
   # Install as an app: /app/ page, sheet, toasts, manifest
   '{brand} στο κινητό σου': '{brand} on your phone',
   'Δεν χρειάζεται App Store ούτε Play Store. Η σελίδα μπαίνει στην αρχική οθόνη σαν κανονική εφαρμογή.': 'No App Store or Play Store needed. The site goes on your home screen like a regular app.',
@@ -683,11 +670,11 @@ EN = {
   # Year in review
   'Ανασκόπηση {year}': '{year} in review',
   'Ανασκόπηση χρονιάς': 'Year in review',
-  'Η χρονιά μας στο τένις: βραβεία, μονομαχίες και η χρονιά κάθε παίχτη.': 'Our year in tennis: awards, rivalries and every player\'s year.',
+  'Η χρονιά μας στο τένις: βραβεία, μονομαχίες και η χρονιά κάθε παίχτη.': "Our year in tennis: awards, rivalries and every player's year.",
   'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.': '{year} at {brand}: {matches} matches, {sets} sets, {players} players. Top of the Elo: {name}.',
   'νέοι παίχτες': 'new players',
   'Η χρονιά σου': 'Your year',
-  'Η χρονιά δεν έχει τελειώσει ακόμα: η σελίδα αλλάζει με κάθε νέο αγώνα.': 'The year isn\'t over yet: this page updates with every new match.',
+  'Η χρονιά δεν έχει τελειώσει ακόμα: η σελίδα αλλάζει με κάθε νέο αγώνα.': "The year isn't over yet: this page updates with every new match.",
   'Αγώνες ανά μήνα': 'Matches per month',
   'μ.ο. {n}': 'avg {n}',
   'Τα βραβεία της χρονιάς': 'Awards of the year',
@@ -707,7 +694,7 @@ EN = {
   '{n} διαφορετικοί αντίπαλοι': '{n} different opponents',
   'Η πιο γεμάτη μέρα': 'Busiest day',
   'Οι μονομαχίες της χρονιάς': 'Rivalries of the year',
-  'Η χρονιά κάθε παίχτη': 'Every player\'s year',
+  'Η χρονιά κάθε παίχτη': "Every player's year",
   'Πρώτη χρονιά': 'First year',
   'Καλύτερη νίκη': 'Best win',
   'Καλύτερο σερί': 'Best streak',
@@ -745,7 +732,6 @@ EN = {
   'Εφαρμογή στο κινητό': 'An app on your phone',
   'Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.': 'Add {brand} to your home screen and open it like an app.',
   'Διάβασε την ιστορία': 'Read the story',
-
   # Sign in
   'Μπες για να καταγράφεις αγώνες και να βλέπεις το Elo σου.': 'Sign in to log your matches and follow your Elo.',
   'Συνέχεια με {brand}': 'Continue with {brand}',
@@ -783,7 +769,7 @@ EN = {
   'Δεν υπάρχουν ακόμα αγώνες.': 'No matches yet.',
   'Δες τα ρεκόρ': 'See the records',
   'Η παλιά έκδοση': 'The old version',
-  'Εκεί μαζεύαμε τους αγώνες μας από το 2021. Τώρα επιτέλους τους δείχνουμε όπως τους θέλαμε. Η παλιά μένει για ανάμνηση, μόνο για ανάγνωση, και παγώνει στις 31 Δεκεμβρίου 2026.': 'That\'s where we collected our matches since 2021. Now we finally show them the way we wanted. The old one stays as a keepsake, read-only, and freezes on 31 December 2026.',
+  'Εκεί μαζεύαμε τους αγώνες μας από το 2021. Τώρα επιτέλους τους δείχνουμε όπως τους θέλαμε. Η παλιά μένει για ανάμνηση, μόνο για ανάγνωση, και παγώνει στις 31 Δεκεμβρίου 2026.': "That's where we collected our matches since 2021. Now we finally show them the way we wanted. The old one stays as a keepsake, read-only, and freezes on 31 December 2026.",
   'Δες την παλιά έκδοση': 'See the old version',
   'Διαφορετικοί αντίπαλοι': 'Different opponents',
   'Η μεγαλύτερη θητεία στο No. 1': 'Longest reign at No. 1',
@@ -924,7 +910,7 @@ EN = {
   'Καμία πρόκληση αυτή τη στιγμή.': 'No challenges right now.',
   'Όλες': 'All',
   'Ώρα για το πρώτο σου ματς!': 'Time for your first match!',
-  'Έχεις {weeks} εβδομάδες χωρίς ματς': "{weeks} weeks without a match",
+  'Έχεις {weeks} εβδομάδες χωρίς ματς': '{weeks} weeks without a match',
   'Προκάλεσε κάποιον που δεν παίζεις συχνά.': "Challenge someone you don't often play.",
   'Δες όλους': 'See everyone',
   'Υπάρχει ήδη πρόκληση ανάμεσά σας.': "There's already a challenge between you two.",
@@ -960,11 +946,10 @@ EN = {
   # The founders' welcome (control/founders.py, mail/welcome_founder.html)
   'Το {brand} πήρε το όνομά του από σένα': '{brand} got its name from you',
   'Καλώς ήρθες στο {brand}': 'Welcome to {brand}',
-  'Το {brand} είναι έτοιμο. Μένουν μόνο οι τελευταίες πινελιές.': "{brand} is ready. Just the final touches left.",
+  'Το {brand} είναι έτοιμο. Μένουν μόνο οι τελευταίες πινελιές.': '{brand} is ready. Just the final touches left.',
   'Ιδρυτής · Το όνομα είναι δικό σου': 'Founder · The name is yours',
   'Το {brand} πήρε το όνομά του από σένα, {name}!': '{brand} got its name from you, {name}!',
-  'Όπως τα είπαμε μεταξύ μας, το στήσαμε, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.':
-    "As we talked about, we set it up, with the name you came up with. The one who named it can't miss day one.",
+  'Όπως τα είπαμε μεταξύ μας, το στήσαμε, με το όνομα που σκέφτηκες εσύ. Ο νονός δεν γίνεται να λείπει από την πρώτη μέρα.': "As we talked about, we set it up, with the name you came up with. The one who named it can't miss day one.",
   'Γεια σου {name}! Το {brand} είναι έτοιμο.': 'Hi {name}! {brand} is ready.',
   'Όπως τα είπαμε μεταξύ μας, το στήσαμε. Το λέμε πρώτα σε εσάς, τους ιδρυτές.': 'As we talked about, we set it up. You founders hear it first.',
   'Για τους ιδρυτές': 'For the founders',
@@ -986,21 +971,20 @@ EN = {
   'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
   'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
   # Agents club (/history/agents/)
-  'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': 'Claude or your own weapon. If you pay, you\'re in.',
-  'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.':
-    'The Poures agents club: Claude or your own weapon. If you pay, you\'re in.',
+  'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': "Claude or your own weapon. If you pay, you're in.",
+  'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.': "The Poures agents club: Claude or your own weapon. If you pay, you're in.",
   'Claude ή το δικό σου όπλο.': 'Claude or your own weapon.',
-  'Αν πληρώνεις, είσαι μέσα.': 'If you pay, you\'re in.',
+  'Αν πληρώνεις, είσαι μέσα.': "If you pay, you're in.",
   'Νέο club': 'New club',
   'μέλη': 'members',
   'Κανείς ακόμα. Ξύπνα, Neo…': 'Nobody yet. Wake up, Neo…',
   'Claude ή το δικό σου όπλο: Codex, Cursor, Gemini, ό,τι κόβει.': 'Claude or your own weapon: Codex, Cursor, Gemini, whatever cuts.',
-  'Μόνο αν πληρώνεις. Free δεν μετράει.': 'Only if you pay. Free doesn\'t count.',
+  'Μόνο αν πληρώνεις. Free δεν μετράει.': "Only if you pay. Free doesn't count.",
   'Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.': 'You give the orders. Your agent writes the code.',
   'Πάρε το κόκκινο χάπι': 'Take the red pill',
   'Γράψε το όπλο σου στο προφίλ σου': 'Put your weapon on your profile',
   'Το όπλο σου': 'Your weapon',
-  'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.': 'Claude or anything else you pay for. Free doesn\'t count.',
+  'Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.': "Claude or anything else you pay for. Free doesn't count.",
   # Marathon + Cycling: Garmin personal records
   'Τα ρεκόρ μας στο τρέξιμο, από το Garmin': 'Our running records, from Garmin',
   'Τα ρεκόρ μας στο ποδήλατο, από το Garmin': 'Our cycling records, from Garmin',
@@ -1407,8 +1391,7 @@ EN = {
   'Μπες στο club από το προφίλ σου': 'Join the club on your profile',
   'Τη σελίδα τη βλέπουν μόνο τα μέλη του club.': "Only the club's members see this page.",
   'Πόκερ: έρχεται σύντομα': 'Poker: coming soon',
-  'Οι βραδιές πόκερ μπαίνουν στο site: cash game, freezeout και rebuy, ζωντανά από το κινητό του καθενός. Μια πρώτη ματιά, μόνο για τα μέλη του club.':
-    "Poker nights are coming to the site: cash game, freezeout and rebuy, live from everyone's phone. A sneak peek, for the club's members only.",
+  'Οι βραδιές πόκερ μπαίνουν στο site: cash game, freezeout και rebuy, ζωντανά από το κινητό του καθενός. Μια πρώτη ματιά, μόνο για τα μέλη του club.': "Poker nights are coming to the site: cash game, freezeout and rebuy, live from everyone's phone. A sneak peek, for the club's members only.",
   'Ρίξε μια ματιά': 'Take a peek',
 }
 

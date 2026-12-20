@@ -1,5 +1,3 @@
-
-
 from datetime import date
 import hashlib
 import re
@@ -102,7 +100,9 @@ class User(model.Base):
   email_match = ndb.BooleanProperty(default=True, verbose_name='Όταν κάποιος καταγράφει αγώνα μου')
   email_weekly = ndb.BooleanProperty(default=True, verbose_name='Η βαθμολογία κάθε δύο εβδομάδες')
   email_challenge = ndb.BooleanProperty(default=True, verbose_name='Προκλήσεις για αγώνα')
-  email_slam = ndb.BooleanProperty(default=True, verbose_name='Slam: κλήρωση, αντίπαλοι, αποτελέσματα')
+  email_slam = ndb.BooleanProperty(
+    default=True, verbose_name='Slam: κλήρωση, αντίπαλοι, αποτελέσματα'
+  )
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -148,7 +148,7 @@ class User(model.Base):
   def take_off_ranking(self):
     """Out of Tennis, so off the ranking; their matches and Elo stay."""
     self.clubs = clubs.clean([c for c in self.clubs if c != clubs.TENNIS], owns=self.owns)
-    self.rank = config.MAX_PLAYERS ** 2
+    self.rank = config.MAX_PLAYERS**2
 
   def club_tags_keys(self):
     return clubs.clean(self.clubs, owns=self.owns)
@@ -228,8 +228,7 @@ class User(model.Base):
 
     # gae-init's default: Gravatar, with a robot for anyone who has none.
     return 'https://gravatar.com/avatar/%(hash)s?d=robohash&r=x%(size)s' % {
-      'hash': hashlib.md5(
-        (self.email or self.username).encode('utf-8')).hexdigest(),
+      'hash': hashlib.md5((self.email or self.username).encode('utf-8')).hexdigest(),
       'size': '&s=%d' % size if size and size > 0 else '',
     }
 
@@ -244,17 +243,15 @@ class User(model.Base):
     ndb.Key('UserPhoto', key.id()).delete()
     # Whoever was in a Slam leaves it: out of the sign-ups, or a drop-out.
     import slam_store
+
     slam_store.safely(slam_store.queue_member_gone, key.id())
 
   @ndb.ComputedProperty
   def sets_total(self):
     return self.sets_won + self.sets_lost
 
-
   @classmethod
-  def get_dbs(
-    cls, admin=None, active=None, verified=None, permissions=None, clubs=None, **kwargs
-  ):
+  def get_dbs(cls, admin=None, active=None, verified=None, permissions=None, clubs=None, **kwargs):
     return super().get_dbs(
       clubs=clubs or util.param('clubs', list),
       admin=admin or util.param('admin', bool),
@@ -262,7 +259,7 @@ class User(model.Base):
       verified=verified or util.param('verified', bool),
       permissions=permissions or util.param('permissions', list),
       order=util.param('order') or 'name',
-      **kwargs
+      **kwargs,
     )
 
   # Player pages live at /<username>/, so a username can't be the first part
@@ -317,7 +314,10 @@ class User(model.Base):
     if not config.CONFIG_DB.check_unique_email:
       return True
     user_keys, _ = util.get_keys(
-      cls.query(), email=email, verified=True, limit=2,
+      cls.query(),
+      email=email,
+      verified=True,
+      limit=2,
     )
     return not user_keys or self_key in user_keys and not user_keys[1:]
 

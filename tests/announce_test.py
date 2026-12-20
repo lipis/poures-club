@@ -1,4 +1,3 @@
-
 from datetime import date
 import os
 import sys
@@ -21,7 +20,11 @@ class Member:
 
 class AnnounceTest(unittest.TestCase):
   def test_render_escapes_html_and_keeps_links_and_bold(self):
-    html = str(announce.render('Τουρνουά **Σάββατο**! <script>x</script>\n[Κανόνες](/rules/) [site](https://lipis.dev)'))
+    html = str(
+      announce.render(
+        'Τουρνουά **Σάββατο**! <script>x</script>\n[Κανόνες](/rules/) [site](https://lipis.dev)'
+      )
+    )
     self.assertIn('<strong>Σάββατο</strong>', html)
     self.assertIn('&lt;script&gt;', html)
     self.assertNotIn('<script>', html)
@@ -62,7 +65,9 @@ class AnnounceTest(unittest.TestCase):
     self.assertFalse(announce.for_place('home', False))
 
   def test_from_html(self):
-    text = announce.from_html('<b>New</b> courts &amp; more: <a href="/courts/" class="x">see <i>them</i></a><br/>bye')
+    text = announce.from_html(
+      '<b>New</b> courts &amp; more: <a href="/courts/" class="x">see <i>them</i></a><br/>bye'
+    )
     self.assertEqual(text, '**New** courts & more: [see them](/courts/)\nbye')
     self.assertEqual(announce.style_from_type('warning'), 'heads-up')
     self.assertEqual(announce.style_from_type('info'), 'news')

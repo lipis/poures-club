@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from google.appengine.api import wrap_wsgi_app
@@ -12,6 +11,7 @@ import i18n
 import og_image
 import recency
 import util
+
 
 # Only hosts from Admin > Config are trusted, so a spoofed Host header can't
 # leak into links and emails.
@@ -53,7 +53,8 @@ def founder_name(user_db, text):
   if not getattr(user_db, 'founder', False):
     return markupsafe.escape(text)
   return markupsafe.Markup('<span class="founder-name" title="%s">%s</span>') % (
-    founder_title(), text,
+    founder_title(),
+    text,
   )
 
 
@@ -62,7 +63,9 @@ def player_href(user_db):
   former (deleted) member, so `<a{{player_href(p)}}>` just isn't a link."""
   if not getattr(user_db, 'username', None):
     return ''
-  return markupsafe.Markup(' href="%s"') % flask.url_for('player_profile', username=user_db.username)
+  return markupsafe.Markup(' href="%s"') % flask.url_for(
+    'player_profile', username=user_db.username
+  )
 
 
 def founder_avatar(user_db, caller):
@@ -118,6 +121,7 @@ api_v1 = helpers.Api(app, prefix='/api/v1')
 
 import api.v1
 
+
 def load_config_db():
   """Load the datastore Config on the first request.
 
@@ -127,6 +131,7 @@ def load_config_db():
     return
   config.load_config_db()
   import migrate
+
   migrate.tennis_from_player(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
@@ -150,9 +155,12 @@ class ConfigMiddleware:
 
 if config.DEVELOPMENT and not config.TESTING:
   from werkzeug import debug
+
   try:
     app.wsgi_app = debug.DebuggedApplication(
-      app.wsgi_app, evalex=True, pin_security=False,
+      app.wsgi_app,
+      evalex=True,
+      pin_security=False,
     )
   except TypeError:
     app.wsgi_app = debug.DebuggedApplication(app.wsgi_app, evalex=True)

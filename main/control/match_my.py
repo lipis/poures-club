@@ -1,4 +1,3 @@
-
 from google.appengine.ext import ndb
 from datetime import datetime
 from datetime import date
@@ -76,7 +75,8 @@ def my_recent_matches(user_db):
     return []
   me = user_db.key
   match_dbs = [
-    match_db for match_db in model.Match.query(model.Match.date >= edit_since())
+    match_db
+    for match_db in model.Match.query(model.Match.date >= edit_since())
     if is_mine(match_db, me)
   ]
   match_dbs.sort(key=lambda m: (m.date, m.created or datetime.min), reverse=True)
@@ -150,12 +150,18 @@ def match_submit(match_id=0):
     # and the opponent from the last match they played.
     match_db.surface = auth.current_user_db().last_surface or 'hard'
     me = auth.current_user_key()
-    last_dbs = model.Match.query(
-      ndb.OR(model.Match.player1_key == me, model.Match.player2_key == me),
-    ).order(-model.Match.date).fetch(1)
+    last_dbs = (
+      model.Match.query(
+        ndb.OR(model.Match.player1_key == me, model.Match.player2_key == me),
+      )
+      .order(-model.Match.date)
+      .fetch(1)
+    )
     if last_dbs:
       last_db = last_dbs[0]
-      match_db.player2_key = last_db.player2_key if last_db.player1_key == me else last_db.player1_key
+      match_db.player2_key = (
+        last_db.player2_key if last_db.player1_key == me else last_db.player1_key
+      )
     # "Log the match" on the Slam page names the opponent.
     versus = flask.request.args.get('vs', type=int)
     if versus and versus != me.id():
@@ -166,23 +172,34 @@ def match_submit(match_id=0):
   user_dbs = model.User.players()
   # Active players by rank first, then everyone else by name.
   max_players = config.MAX_PLAYERS
-  user_dbs = sorted(user_dbs, key=lambda u: (
-    0 if u.rank and u.rank < max_players else 1,
-    u.rank or max_players,
-    (u.nickname or u.name or '').lower()))
-  player_choices = [{
-    'key': u.key.urlsafe().decode(),
-    'nickname': u.nickname or u.name,
-    'name': u.name,
-    'avatar': u.avatar_url_size(96),
-    'rank': u.rank if u.rank and u.rank < max_players else None,
-    'active': bool(u.rank and u.rank < max_players),
-  } for u in user_dbs]
+  user_dbs = sorted(
+    user_dbs,
+    key=lambda u: (
+      0 if u.rank and u.rank < max_players else 1,
+      u.rank or max_players,
+      (u.nickname or u.name or '').lower(),
+    ),
+  )
+  player_choices = [
+    {
+      'key': u.key.urlsafe().decode(),
+      'nickname': u.nickname or u.name,
+      'name': u.name,
+      'avatar': u.avatar_url_size(96),
+      'rank': u.rank if u.rank and u.rank < max_players else None,
+      'active': bool(u.rank and u.rank < max_players),
+    }
+    for u in user_dbs
+  ]
   form.player1_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   form.player2_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
   if flask.request.method == 'GET' and not form.errors:
-    form.player1_key.data = match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
-    form.player2_key.data = match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
+    form.player1_key.data = (
+      match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
+    )
+    form.player2_key.data = (
+      match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
+    )
 
   if form.validate_on_submit():
     form.player1_sets.data = form.player1_sets.data or 0
@@ -194,8 +211,12 @@ def match_submit(match_id=0):
     if form.player1_sets.data == form.player2_sets.data == 0:
       form.player2_sets.errors.append(_('Δεν γίνεται 0 - 0'))
     if not form.errors:
-      form.player1_key.data = ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
-      form.player2_key.data = ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
+      form.player1_key.data = (
+        ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
+      )
+      form.player2_key.data = (
+        ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
+      )
       form.populate_obj(match_db)
       match_db.put()
       if not match_id:
@@ -206,7 +227,10 @@ def match_submit(match_id=0):
       else:
         push.queue_match_changed(match_db, auth.current_user_key())
       task.task_calculate_day(match_db.date, old_date)
-      flask.flash(_('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success')
+      flask.flash(
+        _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
+        category='success',
+      )
       # Two players who are due to meet in the Slam: it counts for it, unless
       # they took the tick off (a friendly). Without the box on the form an
       # edit leaves it as it was.
@@ -214,14 +238,19 @@ def match_submit(match_id=0):
         counts = bool(flask.request.form.get('slam'))
       else:
         counts = None if match_id else True
-      in_slam = slam_store.safely(slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY)
+      in_slam = slam_store.safely(
+        slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY
+      )
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
       return flask.redirect(flask.url_for('welcome', match_id=match_db.key.id()))
 
   title = 'Νέος αγώνας'
   if match_id:
-    title = '%s vs %s' % (former.member(match_db.player1_key).nickname, former.member(match_db.player2_key).nickname,)
+    title = '%s vs %s' % (
+      former.member(match_db.player1_key).nickname,
+      former.member(match_db.player2_key).nickname,
+    )
   return flask.render_template(
     'match/match_submit.html',
     title=title,
@@ -249,10 +278,14 @@ def slam_box(match_id):
 
   def urlsafe(user_id):
     return ndb.Key(model.User, user_id).urlsafe().decode()
+
   return dict(
     name=slam_db.name,
     since=slam_store.first_day(slam_db).isoformat(),
-    pairs=[dict(keys=[urlsafe(a), urlsafe(b)], round=round_text(round_index)) for a, b, round_index in pairs],
+    pairs=[
+      dict(keys=[urlsafe(a), urlsafe(b)], round=round_text(round_index))
+      for a, b, round_index in pairs
+    ],
     # A new match counts unless they say it's a friendly; an old one counts
     # only if it does already.
     checked=linked or not match_id,

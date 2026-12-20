@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 
 import model
@@ -14,6 +12,7 @@ class Slam(model.Base):
   counts for which place of the bracket (links), so nothing about matches,
   Elo or records changes. A demo Slam (admin only) uses the real players and
   ranking but keeps pretend results in itself and tells nobody."""
+
   name = ndb.StringProperty(required=True)
   user_key = ndb.KeyProperty(kind=model.User)  # who created it
   demo = ndb.BooleanProperty(default=False)
@@ -86,14 +85,18 @@ class Slam(model.Base):
   def dropped(self):
     """{id: True if they left while their group was still being played} of
     whoever dropped out (what slams.play() takes)."""
-    return dict((int(user_id), bool((entry or {}).get('group')))
-                for user_id, entry in (self.dropouts or {}).items())
+    return dict(
+      (int(user_id), bool((entry or {}).get('group')))
+      for user_id, entry in (self.dropouts or {}).items()
+    )
 
   def _post_put_hook(self, future):
     import slam_store
+
     slam_store.forget()
 
   @classmethod
   def _post_delete_hook(cls, key, future):
     import slam_store
+
     slam_store.forget()

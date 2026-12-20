@@ -9,7 +9,6 @@ The maths is the same one Poures Club has always used:
 """
 
 
-
 def probability(rating1, rating2):
   return 1.0 / (1 + 10 ** ((rating1 - rating2) / 400.0))
 
@@ -76,7 +75,8 @@ def replay(matches, k, default_elo):
     results, day_elos = rate_day(
       elos,
       [(m['player1'], m['player2'], m['sets1'], m['sets2']) for _, m in items],
-      k, default_elo,
+      k,
+      default_elo,
     )
     for (index, _), result in zip(items, results):
       rated[index] = result

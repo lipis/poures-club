@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 import flask
 import flask_restful
@@ -32,10 +30,12 @@ class AdminUserListAPI(flask_restful.Resource):
       helpers.make_not_found_exception('User(s) %s not found' % user_keys)
     user_db_keys = [ndb.Key(urlsafe=k) for k in user_keys]
     delete_user_dbs(user_db_keys)
-    return flask.jsonify({
-      'result': user_keys,
-      'status': 'success',
-    })
+    return flask.jsonify(
+      {
+        'result': user_keys,
+        'status': 'success',
+      }
+    )
 
 
 @api_v1.resource('/admin/user/<string:user_key>/', endpoint='api.admin.user')
@@ -66,9 +66,15 @@ def delete_user_dbs(user_db_keys):
   delete_users(user_db_keys)
   leftover_keys = []
   for user_key in user_db_keys:
-    leftover_keys += model.Challenge.query(model.Challenge.challenger_key == user_key).fetch(keys_only=True)
-    leftover_keys += model.Challenge.query(model.Challenge.challenged_key == user_key).fetch(keys_only=True)
-    leftover_keys += model.PushSubscription.query(model.PushSubscription.user_key == user_key).fetch(keys_only=True)
+    leftover_keys += model.Challenge.query(model.Challenge.challenger_key == user_key).fetch(
+      keys_only=True
+    )
+    leftover_keys += model.Challenge.query(model.Challenge.challenged_key == user_key).fetch(
+      keys_only=True
+    )
+    leftover_keys += model.PushSubscription.query(
+      model.PushSubscription.user_key == user_key
+    ).fetch(keys_only=True)
   ndb.delete_multi(leftover_keys)
 
 

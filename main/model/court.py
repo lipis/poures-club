@@ -1,5 +1,3 @@
-
-
 import re
 from urllib.parse import quote
 
@@ -18,7 +16,9 @@ SURFACES = ('clay', 'hard', 'grass')
 _COORD = r'(-?\d{1,2}\.\d+)'
 _LINK_PATTERNS = [
   re.compile(r'!3d' + _COORD + r'!4d' + r'(-?\d{1,3}\.\d+)'),
-  re.compile(r'[?&](?:q|ll|query|destination|daddr)=' + _COORD + r'(?:,|%2C)\s*(-?\d{1,3}\.\d+)', re.I),
+  re.compile(
+    r'[?&](?:q|ll|query|destination|daddr)=' + _COORD + r'(?:,|%2C)\s*(-?\d{1,3}\.\d+)', re.I
+  ),
   re.compile(r'@' + _COORD + r',(-?\d{1,3}\.\d+)'),
 ]
 
@@ -54,10 +54,7 @@ class Court(model.Base):
 
   @classmethod
   def get_dbs(cls, order=None, **kwargs):
-    return super().get_dbs(
-      order=order or util.param('order') or 'name',
-      **kwargs
-    )
+    return super().get_dbs(order=order or util.param('order') or 'name', **kwargs)
 
   def _pre_put_hook(self):
     if not self.location:

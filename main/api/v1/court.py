@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 import flask
 import flask_restful
@@ -51,10 +49,12 @@ class AdminCourtListAPI(flask_restful.Resource):
       helpers.make_not_found_exception('Court(s) %s not found' % court_keys)
     court_db_keys = [ndb.Key(urlsafe=k) for k in court_keys]
     ndb.delete_multi(court_db_keys)
-    return flask.jsonify({
-      'result': court_keys,
-      'status': 'success',
-    })
+    return flask.jsonify(
+      {
+        'result': court_keys,
+        'status': 'success',
+      }
+    )
 
 
 @api_v1.resource('/admin/court/<string:court_key>/', endpoint='api.admin.court')

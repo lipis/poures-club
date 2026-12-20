@@ -31,7 +31,7 @@ def square_jpeg(raw):
   try:
     image = Image.open(io.BytesIO(raw))
     image.load()
-  except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+  except Image.DecompressionBombError, Image.DecompressionBombWarning:
     raise PhotoError('too big')
   except Exception:
     raise PhotoError('not an image')

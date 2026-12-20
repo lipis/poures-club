@@ -1,5 +1,3 @@
-
-
 from datetime import date
 
 from google.appengine.ext import ndb
@@ -11,6 +9,7 @@ import model
 class Announcement(model.Base):
   """A banner on top of the site: Greek and English text, a look, an audience
   and the days it runs. Rules in announce.py, pages in control/announcement.py."""
+
   text_el = ndb.TextProperty(default='', verbose_name='Greek text')
   text_en = ndb.TextProperty(default='', verbose_name='English text')
   style = ndb.StringProperty(default='news', choices=announce.STYLE_KEYS, verbose_name='Look')

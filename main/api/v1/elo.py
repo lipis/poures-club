@@ -1,5 +1,3 @@
-
-
 from google.appengine.ext import ndb
 import flask
 import flask_restful
@@ -51,10 +49,12 @@ class AdminEloListAPI(flask_restful.Resource):
       helpers.make_not_found_exception('Elo(s) %s not found' % elo_keys)
     elo_db_keys = [ndb.Key(urlsafe=k) for k in elo_keys]
     ndb.delete_multi(elo_db_keys)
-    return flask.jsonify({
-      'result': elo_keys,
-      'status': 'success',
-    })
+    return flask.jsonify(
+      {
+        'result': elo_keys,
+        'status': 'success',
+      }
+    )
 
 
 @api_v1.resource('/admin/elo/<string:elo_key>/', endpoint='api.admin.elo')

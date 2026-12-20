@@ -1,4 +1,3 @@
-
 from urllib.parse import quote
 
 from flask_restful import fields

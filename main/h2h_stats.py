@@ -23,10 +23,24 @@ def _result(s1, s2):
 def h2h_stats(rows):
   rows = sorted(rows, key=lambda r: r[0])  # oldest first, stable for same day
   side = {
-    1: {'wins': 0, 'sets': 0, 'best_streak': 0, 'streak_date': None,
-        'biggest': None, 'upset': None, 'elo': 0.0},
-    2: {'wins': 0, 'sets': 0, 'best_streak': 0, 'streak_date': None,
-        'biggest': None, 'upset': None, 'elo': 0.0},
+    1: {
+      'wins': 0,
+      'sets': 0,
+      'best_streak': 0,
+      'streak_date': None,
+      'biggest': None,
+      'upset': None,
+      'elo': 0.0,
+    },
+    2: {
+      'wins': 0,
+      'sets': 0,
+      'best_streak': 0,
+      'streak_date': None,
+      'biggest': None,
+      'upset': None,
+      'elo': 0.0,
+    },
   }
   draws = 0
   run_player, run = 0, 0
@@ -41,7 +55,9 @@ def h2h_stats(rows):
     side[1]['elo'] += diff1 or 0
     side[2]['elo'] -= diff1 or 0
 
-    year = years.setdefault(day.year, {'year': day.year, 'matches': 0, 'sets1': 0, 'sets2': 0, 'wins1': 0, 'wins2': 0})
+    year = years.setdefault(
+      day.year, {'year': day.year, 'matches': 0, 'sets1': 0, 'sets2': 0, 'wins1': 0, 'wins2': 0}
+    )
     year['matches'] += 1
     year['sets1'] += s1
     year['sets2'] += s2
@@ -66,7 +82,13 @@ def h2h_stats(rows):
     biggest = st['biggest']
     # Biggest margin, then most sets won; the latest one wins a tie.
     if not biggest or (margin, mine) >= (biggest['margin'], biggest['sets']):
-      st['biggest'] = {'margin': margin, 'sets': mine, 'against': theirs, 'date': day, 'surface': surface}
+      st['biggest'] = {
+        'margin': margin,
+        'sets': mine,
+        'against': theirs,
+        'date': day,
+        'surface': surface,
+      }
 
     gap = ((elo2 if winner == 1 else elo1) or 0) - ((elo1 if winner == 1 else elo2) or 0)
     if (elo1 and elo2 and gap > 0) and (not st['upset'] or gap >= st['upset']['gap']):

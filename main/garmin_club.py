@@ -54,7 +54,9 @@ PROFILE_URL = 'https://connect.garmin.com/modern/profile/%s'
 # A display name: the random id Garmin gives (0cccd7b1-ce44-...) or the
 # name a member picked.
 _id_re = re.compile(r'^[A-Za-z0-9._-]{2,64}$')
-_url_re = re.compile(r'^(?:https?://)?(?:connect\.garmin\.com)/(?:modern|app)/profile/([^/?#]+)', re.I)
+_url_re = re.compile(
+  r'^(?:https?://)?(?:connect\.garmin\.com)/(?:modern|app)/profile/([^/?#]+)', re.I
+)
 
 
 def id_filter(value):
@@ -89,7 +91,9 @@ def snapshot(raw, today=None):
       type_id = pr.get('typeId')
       if type_id not in TYPE_IDS or not pr.get('value'):
         continue
-      when = (pr.get('activityStartDateTimeLocalFormatted') or pr.get('prStartTimeGmtFormatted') or '')[:10]
+      when = (
+        pr.get('activityStartDateTimeLocalFormatted') or pr.get('prStartTimeGmtFormatted') or ''
+      )[:10]
       records[str(type_id)] = {
         'value': round(float(pr['value']), 1),
         'date': when,
@@ -116,7 +120,7 @@ def load(path=RECORDS_PATH):
     try:
       with open(path, encoding='utf-8') as text:
         _cache[path] = json.load(text)
-    except (OSError, ValueError):
+    except OSError, ValueError:
       _cache[path] = {}
   return _cache[path]
 
@@ -125,7 +129,7 @@ def updated(data=None):
   data = load() if data is None else data
   try:
     return date(*[int(part) for part in data.get('updated', '').split('-')])
-  except (TypeError, ValueError):
+  except TypeError, ValueError:
     return None
 
 
@@ -179,7 +183,7 @@ def stats(type_id, record):
 def parse_date(text):
   try:
     return date(*[int(part) for part in (text or '').split('-')])
-  except (TypeError, ValueError):
+  except TypeError, ValueError:
     return None
 
 
@@ -197,17 +201,21 @@ def rankings(club, members, data=None):
       record = (people.get((garmin_id or '').lower()) or {}).get(str(type_id))
       if not record:
         continue
-      rows.append({
-        'member': member,
-        'value': record['value'],
-        'shown': format_value(record['value'], kind),
-        'unit': UNITS[kind],
-        'date': parse_date(record.get('date')),
-        'name': record.get('name') or '',
-        'race': bool(record.get('race')),
-        'stats': stats(type_id, record),
-        'url': ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(garmin_id),
-      })
+      rows.append(
+        {
+          'member': member,
+          'value': record['value'],
+          'shown': format_value(record['value'], kind),
+          'unit': UNITS[kind],
+          'date': parse_date(record.get('date')),
+          'name': record.get('name') or '',
+          'race': bool(record.get('race')),
+          'stats': stats(type_id, record),
+          'url': ACTIVITY_URL % record['activity']
+          if record.get('activity')
+          else profile_url(garmin_id),
+        }
+      )
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])
     rows.sort(key=lambda row: (better(row), row['date'] or date.max))
     boards.append({'key': key, 'name': name, 'kind': kind, 'rows': rows})
@@ -229,7 +237,8 @@ def hidden(club, members, data=None):
   people = data.get('people') or {}
   types = [str(type_id) for type_id, _, _, _ in RECORDS[club]]
   return [
-    member for garmin_id, member in members
+    member
+    for garmin_id, member in members
     if (garmin_id or '').lower() in people
     and not any(t in people[(garmin_id or '').lower()] for t in types)
   ]

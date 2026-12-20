@@ -21,7 +21,13 @@ MAIN = [
 # "Add player" (put a member in the club, or add someone new) instead of
 # "New member". Tennis is the ranking today; padel can join the same way.
 PLAYER_VIEWS = {
-  'tennis': {'club': 'tennis', 'icon': 'tennis', 'title': 'Tennis players', 'one': 'tennis player', 'note': 'On the tennis ranking'},
+  'tennis': {
+    'club': 'tennis',
+    'icon': 'tennis',
+    'title': 'Tennis players',
+    'one': 'tennis player',
+    'note': 'On the tennis ranking',
+  },
 }
 
 
@@ -43,7 +49,12 @@ def addable(user_dbs, view):
 # Things that want a look. They are rare, so they only show when someone
 # is in them, on the side and quieter than the main views.
 ATTENTION = [
-  ('unverified', 'Not verified', 'envelope-exclamation', lambda u: bool(u.email) and not u.verified),
+  (
+    'unverified',
+    'Not verified',
+    'envelope-exclamation',
+    lambda u: bool(u.email) and not u.verified,
+  ),
   ('inactive', 'Inactive', 'slash-circle', lambda u: not u.active),
 ]
 
@@ -99,6 +110,7 @@ def pick_sort(order):
 def chips(user_dbs):
   """(main, attention): lists of dicts with key/label/icon/count.
   Prospects and the attention views only appear when someone is in them."""
+
   def build(views, keep_empty):
     out = []
     for key, label, icon, test in views:
@@ -106,6 +118,7 @@ def chips(user_dbs):
       if count or keep_empty(key):
         out.append({'key': key, 'label': label, 'icon': icon, 'count': count})
     return out
+
   return (
     build(MAIN, lambda key: key != 'prospects'),
     build(ATTENTION, lambda key: False),

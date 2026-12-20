@@ -1,5 +1,3 @@
-
-
 import flask
 import flask_login
 import functools
@@ -89,8 +87,7 @@ def current_user_id():
 
 
 def current_user_key():
-  return flask_login.current_user.user_db.key \
-      if flask_login.current_user.user_db else None
+  return flask_login.current_user.user_db.key if flask_login.current_user.user_db else None
 
 
 def current_user_db():
@@ -212,7 +209,7 @@ def signin():
     title='Είσοδος',
     html_class='auth',
     next_url=next_url,
-    **urls_for_oauth(next_url)
+    **urls_for_oauth(next_url),
   )
 
 
@@ -257,8 +254,7 @@ class LazyOAuthApp:
   def _get_client(self):
     if self._client is None or self._config_db is not config.CONFIG_DB:
       resolved = dict(
-        (key, value() if callable(value) else value)
-        for key, value in self._service_config.items()
+        (key, value() if callable(value) else value) for key, value in self._service_config.items()
       )
       self._client = OAuth(app).register(self._name, overwrite=True, **resolved)
       self._config_db = config.CONFIG_DB
@@ -300,9 +296,7 @@ def signin_oauth(oauth_app, scheme=None):
   try:
     flask.session.pop('oauth_token', None)
     save_request_params()
-    redirect_uri = flask.url_for(
-      '%s_authorized' % oauth_app.name, _external=True, _scheme=scheme
-    )
+    redirect_uri = flask.url_for('%s_authorized' % oauth_app.name, _external=True, _scheme=scheme)
     return oauth_app.authorize_redirect(redirect_uri)
   except OAuthError:
     flask.flash(
@@ -310,8 +304,6 @@ def signin_oauth(oauth_app, scheme=None):
       category='danger',
     )
     return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
-
-
 
 
 ###############################################################################
@@ -356,7 +348,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
     token=util.uuid(),
-    **props
+    **props,
   )
   user_db.put()
   task.new_user_notification(user_db)
@@ -371,10 +363,13 @@ def signin_user_db(user_db):
   if not user_db:
     return flask.redirect(flask.url_for('signin'))
   flask_user_db = FlaskUser(user_db)
-  auth_params = flask.session.get('auth-params', {
-    'next': flask.url_for('welcome'),
-    'remember': False,
-  })
+  auth_params = flask.session.get(
+    'auth-params',
+    {
+      'next': flask.url_for('welcome'),
+      'remember': False,
+    },
+  )
   flask.session.pop('auth-params', None)
   is_new = flask.session.pop('new-user', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):

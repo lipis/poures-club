@@ -8,7 +8,7 @@ from datetime import date
 # single bar stays lit, so the meter never reads as empty or broken.
 BARS = 4
 STEPS = (
-  (7, 4),   # this week
+  (7, 4),  # this week
   (14, 3),  # last two weeks
   (30, 2),  # this month
 )

@@ -16,9 +16,21 @@ import clubs
 SUIT = 'heart'
 PEEK = [
   ('A', 'Τρία είδη βραδιάς', 'Cash game, freezeout και rebuy. Πάντα Texas Hold’em.'),
-  ('K', 'Όλα από το κινητό σου', 'Buy-in, rebuy, add-on και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του.'),
-  ('Q', 'Ένα ρολόι για όλο το τραπέζι', 'Blinds και χρόνος σε κάθε κινητό. Όποιος παίζει μπορεί να το σταματήσει.'),
-  ('J', 'Θέσεις και πληρωμές', 'Ποιος βγήκε πότε και τι παίρνει κάθε θέση, χωρίς χαρτί και μολύβι.'),
+  (
+    'K',
+    'Όλα από το κινητό σου',
+    'Buy-in, rebuy, add-on και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του.',
+  ),
+  (
+    'Q',
+    'Ένα ρολόι για όλο το τραπέζι',
+    'Blinds και χρόνος σε κάθε κινητό. Όποιος παίζει μπορεί να το σταματήσει.',
+  ),
+  (
+    'J',
+    'Θέσεις και πληρωμές',
+    'Ποιος βγήκε πότε και τι παίρνει κάθε θέση, χωρίς χαρτί και μολύβι.',
+  ),
   ('10', 'Poker Elo', 'Τα τουρνουά μετράνε για Elo. Τα cash games όχι.'),
 ]
 
@@ -33,7 +45,10 @@ def can_see(user_db):
 def seats(member_dbs, owner_db=None):
   """The club's members for the page: the owner first, then by name."""
   owner_key = owner_db.key if owner_db else None
-  return sorted(member_dbs, key=lambda db: (
-    db.key != owner_key,
-    (db.nickname or db.name or '').lower(),
-  ))
+  return sorted(
+    member_dbs,
+    key=lambda db: (
+      db.key != owner_key,
+      (db.nickname or db.name or '').lower(),
+    ),
+  )

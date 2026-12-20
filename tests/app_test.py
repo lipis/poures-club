@@ -1,6 +1,6 @@
 """End-to-end tests on Python 3 with the App Engine datastore stubs.
 
-  python3 run.py -t
+python3 run.py -t
 """
 
 import json
@@ -24,6 +24,7 @@ from google.appengine.ext import testbed  # noqa: E402
 
 def base64_decode(value):
   import base64
+
   return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
 
 
@@ -33,17 +34,21 @@ class AppTest(unittest.TestCase):
     self.testbed.activate()
     self.testbed.init_datastore_v3_stub()
     self.testbed.init_memcache_stub()
-    self.testbed.init_taskqueue_stub(root_path=os.path.join(os.path.dirname(__file__), '..', 'main'))
+    self.testbed.init_taskqueue_stub(
+      root_path=os.path.join(os.path.dirname(__file__), '..', 'main')
+    )
     self.testbed.init_mail_stub()
     self.testbed.init_user_stub()
     self.taskqueue = self.testbed.get_stub(testbed.TASKQUEUE_SERVICE_NAME)
     ndb.get_context().clear_cache()
 
     import match_cache
+
     match_cache._local.clear()
     import config
     import main
     import model
+
     self.config = config
     self.model = model
     config.CONFIG_DB_LOADED = False
@@ -54,6 +59,7 @@ class AppTest(unittest.TestCase):
     # Never ask chess.com from the tests.
     import chess_club
     from unittest import mock
+
     running = mock.patch.object(chess_club, 'running', return_value=[])
     running.start()
     self.addCleanup(running.stop)
@@ -68,24 +74,30 @@ class AppTest(unittest.TestCase):
 
   def make_user(self, username, admin=False):
     user_db = self.model.User(
-      name=username.title(), nickname=username.title(), username=username, email='%s@example.com' % username,
-      admin=admin, active=True, verified=True, clubs=['tennis'],
+      name=username.title(),
+      nickname=username.title(),
+      username=username,
+      email='%s@example.com' % username,
+      admin=admin,
+      active=True,
+      verified=True,
+      clubs=['tennis'],
     )
     user_db.put()
     return user_db
 
   def test_admin_home_warns_about_a_lone_admin(self):
     self.login(self.admin)
-    self.assertIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+    self.assertIn('only admin', self.client.get('/admin/').get_data(as_text=True))
     self.bob.admin = True
     self.bob.put()
-    self.assertNotIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+    self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
     self.bob.admin = False
     self.bob.put()
     for db in (self.bob, self.carol):  # just the admin and one more
       db.active = False
       db.put()
-    self.assertNotIn("only admin", self.client.get('/admin/').get_data(as_text=True))
+    self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
 
   def test_admin_members_views(self):
     self.carol.verified = False
@@ -109,12 +121,24 @@ class AppTest(unittest.TestCase):
   def make_chess_members(self, skip=()):
     """The six who play each other on chess.com, as chess club members."""
     out = {}
-    for handle, name in [('Lipis', 'Lipis'), ('samanat', 'Stavros'), ('trooper8', 'Kostas'),
-                         ('Chris-Top', 'Christos'), ('itsouk', 'Ioannis'), ('Dr_S_prime', 'Stefanos')]:
+    for handle, name in [
+      ('Lipis', 'Lipis'),
+      ('samanat', 'Stavros'),
+      ('trooper8', 'Kostas'),
+      ('Chris-Top', 'Christos'),
+      ('itsouk', 'Ioannis'),
+      ('Dr_S_prime', 'Stefanos'),
+    ]:
       if handle.lower() in skip:
         continue
-      user_db = self.model.User(name=name, nickname=name, username='chess-' + handle.lower().replace('_', '-'),
-                                active=True, clubs=['chess'], chess=handle)
+      user_db = self.model.User(
+        name=name,
+        nickname=name,
+        username='chess-' + handle.lower().replace('_', '-'),
+        active=True,
+        clubs=['chess'],
+        chess=handle,
+      )
       user_db.put()
       out[handle.lower()] = user_db
     return out
@@ -134,18 +158,23 @@ class AppTest(unittest.TestCase):
         deferred.run(task.payload)
     self.fail('tasks never finished')
 
-  def submit(self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard'):
+  def submit(
+    self, user_db, player1, player2, sets1, sets2, day=None, match_id=None, surface='hard'
+  ):
     self.login(user_db)
     url = '/%d/update/' % match_id if match_id else '/submit/'
-    response = self.client.post(url, data={
-      'date': (day or date.today()).isoformat(),
-      'player1_key': player1.key.urlsafe(),
-      'player2_key': player2.key.urlsafe(),
-      'surface': surface,
-      'player1_sets': sets1,
-      'player2_sets': sets2,
-      'comments': '',
-    })
+    response = self.client.post(
+      url,
+      data={
+        'date': (day or date.today()).isoformat(),
+        'player1_key': player1.key.urlsafe(),
+        'player2_key': player2.key.urlsafe(),
+        'surface': surface,
+        'player1_sets': sets1,
+        'player2_sets': sets2,
+        'comments': '',
+      },
+    )
     self.assertIn(response.status_code, (200, 302))
     self.run_tasks()
     return response
@@ -164,6 +193,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
     self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
     import old
+
     self.addCleanup(setattr, old, 'today', old.today)
     old.today = lambda: date(2026, 12, 20)
     page = self.old_get('/').get_data(as_text=True)
@@ -184,7 +214,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/old').status_code, 301)
     # Each old page links to the same page on the new site.
     for url in ('/', '/rules/', '/courts/', '/alice/', '/alice/bob/'):
-      self.assertIn('href="%s">\n          Δες αυτή τη σελίδα' % url, self.old_get(url).get_data(as_text=True), url)
+      self.assertIn(
+        'href="%s">\n          Δες αυτή τη σελίδα' % url,
+        self.old_get(url).get_data(as_text=True),
+        url,
+      )
       self.assertEqual(self.client.get(url).status_code, 200, url)
     self.assertNotIn('Δες αυτή τη σελίδα', self.old_get('/nobody/').get_data(as_text=True))
     self.assertIn('noindex', page)
@@ -194,16 +228,20 @@ class AppTest(unittest.TestCase):
 
   def test_old_site_freezes_after_the_last_day(self):
     import old
+
     for name in ('today', 'FREEZE_DATE'):
       self.addCleanup(setattr, old, name, getattr(old, name))
     old.FREEZE_DATE = date(2026, 11, 10)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2026, 11, 5))
     self.submit(self.alice, self.bob, self.carol, 2, 0, day=date(2026, 11, 15))
     from datetime import datetime
+
     for match_db in self.model.Match.query():  # logged on the day it was played
       match_db.created = datetime.combine(match_db.date, datetime.min.time()) + timedelta(hours=18)
       match_db.put()
-    self.submit(self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9))  # logged after the freeze
+    self.submit(
+      self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9)
+    )  # logged after the freeze
     old.today = lambda: date(2026, 11, 20)
     page = self.old_get('/').get_data(as_text=True)
     self.assertIn('πάγωσαν', page)
@@ -222,8 +260,17 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/').status_code, 200)
     self.assertEqual(self.client.get('/history/').status_code, 200)
     self.login(self.admin)
-    for url in ['/admin/', '/admin/config/', '/admin/match/', '/admin/day/', '/admin/elo/', '/admin/check/',
-                '/api/v1/admin/match/?limit=-1', '/api/v1/admin/user/?limit=-1', '/submit/']:
+    for url in [
+      '/admin/',
+      '/admin/config/',
+      '/admin/match/',
+      '/admin/day/',
+      '/admin/elo/',
+      '/admin/check/',
+      '/api/v1/admin/match/?limit=-1',
+      '/api/v1/admin/user/?limit=-1',
+      '/submit/',
+    ]:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
   def test_history_founders_by_username(self):
@@ -234,8 +281,10 @@ class AppTest(unittest.TestCase):
     self.bob.active = False
     self.bob.put()
     page = self.client.get('/history/').get_data(as_text=True)
-    box = page[page.index('id="founders"'):page.index('id="clubs"')]
-    self.assertIn('founders-card', page[page.index('id="founders"') - 60:page.index('id="founders"')])
+    box = page[page.index('id="founders"') : page.index('id="clubs"')]
+    self.assertIn(
+      'founders-card', page[page.index('id="founders"') - 60 : page.index('id="founders"')]
+    )
     self.assertLess(box.index('/alice/'), box.index('/carol/'))
     self.assertNotIn('/bob/', box)
 
@@ -244,6 +293,7 @@ class AppTest(unittest.TestCase):
       self.login(self.alice)
       page = self.client.get('/submit/').get_data(as_text=True)
       return re.search(r'name="surface" value="(\w+)" checked', page).group(1)
+
     self.assertEqual(checked(), 'hard')
     self.submit(self.alice, self.alice, self.bob, 2, 0, surface='clay')
     self.assertEqual(checked(), 'clay')
@@ -270,6 +320,7 @@ class AppTest(unittest.TestCase):
 
   def test_numbers_follow_the_language(self):
     import i18n
+
     with self.app.test_request_context('/'):
       self.assertEqual(i18n.format_number(1504.4), '1.504')
       self.assertEqual(i18n.format_number(-21.44, 1), '-21,4')
@@ -286,6 +337,7 @@ class AppTest(unittest.TestCase):
   def test_ranking_shows_recent_moves(self):
     from datetime import timedelta
     import importlib
+
     welcome = importlib.import_module('control.welcome')
     old = date.today() - timedelta(60)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=old)
@@ -308,9 +360,13 @@ class AppTest(unittest.TestCase):
     match_db = self.model.Match.query().get()
     self.login(self.admin)
     skip = ('/signout/', '/signin/', '/_ah/', '/api/auth/callback/', '/admin/cron/')
-    ids = {'match_id': match_db.key.id(), 'user_id': self.alice.key.id(),
-           'match_key': match_db.key.urlsafe().decode(), 'user_key': self.alice.key.urlsafe().decode(),
-           'username': 'alice'}
+    ids = {
+      'match_id': match_db.key.id(),
+      'user_id': self.alice.key.id(),
+      'match_key': match_db.key.urlsafe().decode(),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'username': 'alice',
+    }
     checked = 0
     for rule in self.app.url_map.iter_rules():
       if 'GET' not in rule.methods or rule.rule.startswith(skip) or rule.endpoint == 'static':
@@ -319,7 +375,11 @@ class AppTest(unittest.TestCase):
         continue
       url = rule.rule
       for name in rule.arguments:
-        url = url.replace('<int:%s>' % name, str(ids[name])).replace('<string:%s>' % name, str(ids[name])).replace('<%s>' % name, str(ids[name]))
+        url = (
+          url.replace('<int:%s>' % name, str(ids[name]))
+          .replace('<string:%s>' % name, str(ids[name]))
+          .replace('<%s>' % name, str(ids[name]))
+        )
       response = self.client.get(url)
       self.assertLess(response.status_code, 500, url)
       checked += 1
@@ -334,7 +394,9 @@ class AppTest(unittest.TestCase):
     self.model.Challenge(challenger_key=self.alice.key, challenged_key=self.carol.key).put()
     elos = self.elos()
     self.login(self.admin)
-    response = self.client.delete('/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode())
+    response = self.client.delete(
+      '/api/v1/admin/user/?user_keys=%s' % self.bob.key.urlsafe().decode()
+    )
     self.assertEqual(response.status_code, 200)
     self.assertIsNone(self.bob.key.get(use_cache=False, use_memcache=False))
     self.run_tasks()
@@ -349,16 +411,29 @@ class AppTest(unittest.TestCase):
     later = self.elos()
     self.assertEqual(later['carol'] - elos['carol'], -(later['alice'] - elos['alice']))
     import club_mail
+
     with self.app.test_request_context('/'):
-      subject, html, text = club_mail.weekly_email(self.alice, date.today() - timedelta(days=14), date.today() + timedelta(days=1))
+      subject, html, text = club_mail.weekly_email(
+        self.alice, date.today() - timedelta(days=14), date.today() + timedelta(days=1)
+      )
     self.assertIn('Πρώην μέλος', text)
     for user_db in (None, self.alice, self.carol, self.admin):
       with self.client.session_transaction() as session:
         session.clear()
       if user_db:
         self.login(user_db)
-      for url in ['/', '/alice/', '/carol/', '/match/', '/match/%d/' % match_db.key.id(), '/records/',
-                  '/history/', '/progress/', '/alice/carol/', '/%s/' % date.today().strftime('%Y')]:
+      for url in [
+        '/',
+        '/alice/',
+        '/carol/',
+        '/match/',
+        '/match/%d/' % match_db.key.id(),
+        '/records/',
+        '/history/',
+        '/progress/',
+        '/alice/carol/',
+        '/%s/' % date.today().strftime('%Y'),
+      ]:
         response = self.client.get(url)
         self.assertLess(response.status_code, 500, '%s %s' % (url, user_db and user_db.username))
     self.assertEqual(self.client.get('/bob/').status_code, 404)
@@ -369,9 +444,13 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     self.assertIn('Former member', self.client.get('/alice/').get_data(as_text=True))
     # Every simple page, as an admin, still works.
-    ids = {'match_id': match_db.key.id(), 'user_id': self.alice.key.id(),
-           'match_key': match_db.key.urlsafe().decode(), 'user_key': self.alice.key.urlsafe().decode(),
-           'username': 'alice'}
+    ids = {
+      'match_id': match_db.key.id(),
+      'user_id': self.alice.key.id(),
+      'match_key': match_db.key.urlsafe().decode(),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'username': 'alice',
+    }
     skip = ('/signout/', '/signin/', '/_ah/', '/api/auth/callback/')
     for rule in self.app.url_map.iter_rules():
       if 'GET' not in rule.methods or rule.rule.startswith(skip) or rule.endpoint == 'static':
@@ -380,7 +459,11 @@ class AppTest(unittest.TestCase):
         continue
       url = rule.rule
       for name in rule.arguments:
-        url = url.replace('<int:%s>' % name, str(ids[name])).replace('<string:%s>' % name, str(ids[name])).replace('<%s>' % name, str(ids[name]))
+        url = (
+          url.replace('<int:%s>' % name, str(ids[name]))
+          .replace('<string:%s>' % name, str(ids[name]))
+          .replace('<%s>' % name, str(ids[name]))
+        )
       self.assertLess(self.client.get(url).status_code, 500, url)
 
   # Elo -----------------------------------------------------------------------
@@ -400,17 +483,23 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     self.submit(self.alice, self.alice, self.carol, 1, 0, day=today - timedelta(days=2))
     self.submit(self.alice, self.bob, self.carol, 1, 0, day=today - timedelta(days=1))
-    match_db = self.model.Match.query(self.model.Match.player2_key == self.carol.key,
-                                      self.model.Match.player1_key == self.alice.key).get()
+    match_db = self.model.Match.query(
+      self.model.Match.player2_key == self.carol.key, self.model.Match.player1_key == self.alice.key
+    ).get()
     self.login(self.admin)
     self.submit(self.admin, self.alice, self.carol, 1, 0, day=today, match_id=match_db.key.id())
     # Same result as entering the matches on their final dates from scratch.
     from rating import replay
-    rated, final = replay([
-      dict(date=1, player1='alice', player2='bob', sets1=1, sets2=0),
-      dict(date=2, player1='bob', player2='carol', sets1=1, sets2=0),
-      dict(date=3, player1='alice', player2='carol', sets1=1, sets2=0),
-    ], 30, 1500)
+
+    rated, final = replay(
+      [
+        dict(date=1, player1='alice', player2='bob', sets1=1, sets2=0),
+        dict(date=2, player1='bob', player2='carol', sets1=1, sets2=0),
+        dict(date=3, player1='alice', player2='carol', sets1=1, sets2=0),
+      ],
+      30,
+      1500,
+    )
     elos = self.elos()
     for name in ('alice', 'bob', 'carol'):
       self.assertAlmostEqual(elos[name], final[name], places=3)
@@ -440,7 +529,9 @@ class AppTest(unittest.TestCase):
     self.assertIn(b'2 to split', self.client.get('/admin/').data)
 
     # One with a chosen split, then the rest in one go.
-    long_db = self.model.Match.query(self.model.Match.player1_key == self.alice.key, self.model.Match.date == yesterday).get()
+    long_db = self.model.Match.query(
+      self.model.Match.player1_key == self.alice.key, self.model.Match.date == yesterday
+    ).get()
     bad = self.client.post('/admin/match/%d/split/' % long_db.key.id(), data={'split': '3-3 + 2-0'})
     self.assertEqual(bad.status_code, 302)
     self.assertEqual(self.model.Match.query().count(), 3)
@@ -449,12 +540,22 @@ class AppTest(unittest.TestCase):
     self.client.post('/admin/match/split/all/')
     self.run_tasks()
 
-    scores = sorted((m.date, m.player1_key.get().username, m.player1_sets, m.player2_sets) for m in self.model.Match.query())
-    self.assertEqual(scores, sorted([
-      (yesterday, 'alice', 3, 1), (yesterday, 'alice', 2, 2),
-      (yesterday, 'bob', 3, 0), (yesterday, 'bob', 1, 0),
-      (date.today(), 'alice', 2, 1),
-    ]))
+    scores = sorted(
+      (m.date, m.player1_key.get().username, m.player1_sets, m.player2_sets)
+      for m in self.model.Match.query()
+    )
+    self.assertEqual(
+      scores,
+      sorted(
+        [
+          (yesterday, 'alice', 3, 1),
+          (yesterday, 'alice', 2, 2),
+          (yesterday, 'bob', 3, 0),
+          (yesterday, 'bob', 1, 0),
+          (date.today(), 'alice', 2, 1),
+        ]
+      ),
+    )
     for match_db in self.model.Match.query():
       self.assertNotEqual(match_db.elo1, 0)
     after = self.elos()
@@ -481,8 +582,24 @@ class AppTest(unittest.TestCase):
     # A seventh player is only in the Elo ranking, not in the head-to-head.
     import chess_club
     from unittest import mock
-    extra = [{'White': 'seventh', 'Black': 'lipis', 'Result': '1-0', 'EndDate': '2026.01.01', 'TimeControl': '1/259200'}]
-    self.model.User(name='Seven', nickname='Seven', username='seven', active=True, clubs=['chess'], chess='seventh').put()
+
+    extra = [
+      {
+        'White': 'seventh',
+        'Black': 'lipis',
+        'Result': '1-0',
+        'EndDate': '2026.01.01',
+        'TimeControl': '1/259200',
+      }
+    ]
+    self.model.User(
+      name='Seven',
+      nickname='Seven',
+      username='seven',
+      active=True,
+      clubs=['chess'],
+      chess='seventh',
+    ).put()
     chess_club.load()
     mock.patch.object(chess_club, '_games', chess_club._games + extra).start()
     self.addCleanup(mock.patch.stopall)
@@ -512,10 +629,13 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('class="chess-board"'), 3)
     self.assertEqual(page.count(' moved"'), 6)  # last move: from and to, on each board
     self.assertEqual(page.count('<em class="pt">'), 6)  # a point for both players on each board
-    self.assertEqual(page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 3)
+    self.assertEqual(
+      page.count('<em class="pt">1</em>') + page.count('<em class="pt">½</em>') // 2, 3
+    )
 
   def test_shared_match_cache_follows_changes(self):
     import match_cache
+
     self.submit(self.alice, self.alice, self.bob, 2, 0)
     self.assertEqual(len(match_cache.matches()), 1)
     self.assertEqual(self.client.get('/alice/').status_code, 200)
@@ -537,6 +657,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(match_cache.player_matches(self.carol.key), [])
     # Also after memcache loses everything.
     from google.appengine.api import memcache
+
     memcache.flush_all()
     self.assertEqual(self.client.get('/_ah/warmup').status_code, 200)
     self.assertEqual(len(match_cache.matches()), 1)
@@ -577,8 +698,14 @@ class AppTest(unittest.TestCase):
     today = date.today()
     old_day = today - timedelta(days=3)
     match_db = self.model.Match(
-      user_key=self.alice.key, player1_key=self.alice.key, player2_key=self.bob.key,
-      player1_sets=1, player2_sets=0, surface='hard', date=old_day)
+      user_key=self.alice.key,
+      player1_key=self.alice.key,
+      player2_key=self.bob.key,
+      player1_sets=1,
+      player2_sets=0,
+      surface='hard',
+      date=old_day,
+    )
     match_db.put()
     # Played 3 days ago, even if logged just now: locked for players.
     self.submit(self.alice, self.alice, self.bob, 3, 0, day=old_day, match_id=match_db.key.id())
@@ -593,10 +720,17 @@ class AppTest(unittest.TestCase):
   def test_edit_window_is_configurable(self):
     yesterday = date.today() - timedelta(days=1)
     from datetime import datetime
+
     match_db = self.model.Match(
-      user_key=self.alice.key, player1_key=self.alice.key, player2_key=self.bob.key,
-      player1_sets=1, player2_sets=0, surface='hard', date=yesterday,
-      created=datetime.now() - timedelta(days=1))
+      user_key=self.alice.key,
+      player1_key=self.alice.key,
+      player2_key=self.bob.key,
+      player1_sets=1,
+      player2_sets=0,
+      surface='hard',
+      date=yesterday,
+      created=datetime.now() - timedelta(days=1),
+    )
     match_db.put()
     self.config.CONFIG_DB.edit_days = 1
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
@@ -607,8 +741,11 @@ class AppTest(unittest.TestCase):
 
   def test_new_sign_ups_are_users_not_players(self):
     import auth
+
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db('google_123', 'Dave', 'dave@example.com', 'dave@example.com', True)
+      user_db = auth.create_user_db(
+        'google_123', 'Dave', 'dave@example.com', 'dave@example.com', True
+      )
     self.assertFalse(user_db.is_player)
     self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.players()])
@@ -616,19 +753,27 @@ class AppTest(unittest.TestCase):
   def test_google_photo_is_the_avatar_before_gravatar(self):
     import auth
     from model.user import google_photo_url
+
     pic = 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s96-c'
     self.assertEqual(auth.google_picture({'picture': pic}), pic)
     self.assertEqual(auth.google_picture({}), '')
     self.assertEqual(auth.google_picture({'picture': 'http://x/y.jpg'}), '')
-    self.assertEqual(google_photo_url(pic, 200), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s200-c')
+    self.assertEqual(
+      google_photo_url(pic, 200), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s200-c'
+    )
     self.assertEqual(google_photo_url(pic), pic)
-    self.assertEqual(google_photo_url('https://lh3.googleusercontent.com/a/x', 64), 'https://lh3.googleusercontent.com/a/x')
+    self.assertEqual(
+      google_photo_url('https://lh3.googleusercontent.com/a/x', 64),
+      'https://lh3.googleusercontent.com/a/x',
+    )
     with self.app.test_request_context('/'):
       user_db = auth.create_user_db('google_321', 'Gus', 'gus@example.com', 'gus@example.com', True)
     self.assertIn('gravatar.com', user_db.avatar_url)
     self.assertFalse(user_db.has_photo())
     user_db.google_photo = pic
-    self.assertEqual(user_db.avatar_url_size(48), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s48-c')
+    self.assertEqual(
+      user_db.avatar_url_size(48), 'https://lh3.googleusercontent.com/a/ACg8ocAbc=s48-c'
+    )
     self.assertTrue(user_db.has_photo())
     # An uploaded photo always wins.
     user_db.photo = 123
@@ -636,8 +781,11 @@ class AppTest(unittest.TestCase):
 
   def test_new_sign_ups_land_on_their_page(self):
     import auth
+
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db('google_456', 'Erin', 'erin@example.com', 'erin@example.com', True)
+      user_db = auth.create_user_db(
+        'google_456', 'Erin', 'erin@example.com', 'erin@example.com', True
+      )
       response = auth.signin_user_db(user_db)
       self.assertTrue(response.headers['Location'].endswith('/erin/'))
       # Signing in again goes back to where they were.
@@ -646,8 +794,11 @@ class AppTest(unittest.TestCase):
 
   def test_club_tour_for_players_without_matches(self):
     import auth
+
     with self.app.test_request_context('/'):
-      user_db = auth.create_user_db('google_789', 'Finn', 'finn@example.com', 'finn@example.com', True)
+      user_db = auth.create_user_db(
+        'google_789', 'Finn', 'finn@example.com', 'finn@example.com', True
+      )
     self.login(user_db)
     page = self.client.get('/finn/').get_data(as_text=True)
     self.assertIn('club-tour', page)
@@ -679,7 +830,9 @@ class AppTest(unittest.TestCase):
 
   def test_h2h_highlights(self):
     for days, sets in ((400, (2, 0)), (30, (2, 1)), (20, (0, 2)), (10, (1, 2))):
-      self.submit(self.alice, self.alice, self.bob, sets[0], sets[1], day=date.today() - timedelta(days=days))
+      self.submit(
+        self.alice, self.alice, self.bob, sets[0], sets[1], day=date.today() - timedelta(days=days)
+      )
     self.run_tasks()
     page = self.client.get('/alice/bob/').get_data(as_text=True)
     self.assertIn('Τρέχον σερί', page)
@@ -696,7 +849,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('class="score-h2h" href="/match/', home)
     self.assertIn('class="gap-h2h" href="/', home)
     self.assertIn('data-href="/alice/bob/"', self.client.get('/alice/').get_data(as_text=True))
-    self.assertTrue(self.client.get('/h2h/?p1=bob&p2=alice').headers['Location'].endswith('/bob/alice/'))
+    self.assertTrue(
+      self.client.get('/h2h/?p1=bob&p2=alice').headers['Location'].endswith('/bob/alice/')
+    )
     self.assertTrue(self.client.get('/h2h/').headers['Location'].endswith('/alice/bob/'))
     never = self.client.get('/alice/carol/').get_data(as_text=True)
     self.assertNotIn('Τρέχον σερί', never)
@@ -729,14 +884,19 @@ class AppTest(unittest.TestCase):
     self.assertIsNotNone(self.model.Config.get_master_db().rank_calculated)
     self.assertIn(b'Recent activity', self.client.get('/admin/').data)
 
-
   # Sharing, SEO and the app -------------------------------------------------
   def test_share_images_and_meta(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
     match_db = self.model.Match.query().get()
-    for url in ['/og/home.png', '/og/page/rules.png', '/og/page/default.png', '/og/player/alice.png',
-                '/og/h2h/alice/bob.png', '/og/match/%d.png' % match_db.key.id()]:
+    for url in [
+      '/og/home.png',
+      '/og/page/rules.png',
+      '/og/page/default.png',
+      '/og/player/alice.png',
+      '/og/h2h/alice/bob.png',
+      '/og/match/%d.png' % match_db.key.id(),
+    ]:
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertEqual(response.content_type, 'image/png', url)
@@ -752,8 +912,9 @@ class AppTest(unittest.TestCase):
 
     sitemap = self.client.get('/sitemap.xml').get_data(as_text=True)
     self.assertIn('http://localhost/alice/', sitemap)
-    self.assertIn('Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True))
-
+    self.assertIn(
+      'Sitemap: http://localhost/sitemap.xml', self.client.get('/robots.txt').get_data(as_text=True)
+    )
 
   def test_club_share_images_and_titles(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
@@ -761,30 +922,50 @@ class AppTest(unittest.TestCase):
     self.make_chess_members()
     self.alice.founder = True
     self.alice.put()
-    member = self.model.User(name='Dora', nickname='Dora', username='dora', active=True, clubs=['poker', 'chess'])
+    member = self.model.User(
+      name='Dora', nickname='Dora', username='dora', active=True, clubs=['poker', 'chess']
+    )
     member.put()
-    for url in ['/og/history.png', '/og/chess.png', '/og/agents.png', '/og/records.png',
-                '/og/page/challenges.png', '/og/page/app-page.png', '/og/player/dora.png', '/og/player/alice.png']:
+    for url in [
+      '/og/history.png',
+      '/og/chess.png',
+      '/og/agents.png',
+      '/og/records.png',
+      '/og/page/challenges.png',
+      '/og/page/app-page.png',
+      '/og/player/dora.png',
+      '/og/player/alice.png',
+    ]:
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
 
     def meta(html, name):
-      return re.search(r'<meta (?:property|name)="%s" content="([^"]*)"' % re.escape(name), html).group(1)
+      return re.search(
+        r'<meta (?:property|name)="%s" content="([^"]*)"' % re.escape(name), html
+      ).group(1)
 
-    for page, image in [('/history/', '/og/history.png?v='), ('/history/chess/', '/og/chess.png?v='),
-                        ('/history/agents/', '/og/agents.png?v='), ('/records/', '/og/records.png?v=')]:
+    for page, image in [
+      ('/history/', '/og/history.png?v='),
+      ('/history/chess/', '/og/chess.png?v='),
+      ('/history/agents/', '/og/agents.png?v='),
+      ('/records/', '/og/records.png?v='),
+    ]:
       html = self.client.get(page).get_data(as_text=True)
       self.assertIn(image, meta(html, 'og:image'), page)
     html = self.client.get('/').get_data(as_text=True)
     self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(html, 'og:title'))
     self.assertIn('foundingDate', html)
-    self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'))
+    self.assertIn(
+      str(self.config.CONFIG_DB.founded_year),
+      meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'),
+    )
     self.assertIn('Πόκερ', meta(self.client.get('/dora/').get_data(as_text=True), 'og:description'))
 
   def test_every_club_icon_has_a_share_png(self):
     import clubs
     import og_image
+
     for _key, icon, _name in clubs.CLUBS:
       self.assertIsNotNone(og_image.club_icon(icon, 80), icon)
     self.assertIsNotNone(og_image.club_icon('everything', 80))
@@ -837,13 +1018,25 @@ class AppTest(unittest.TestCase):
     self.assertTrue(meta(html, 'og:image:alt'))
 
     # A new photo changes the share image URL, so chat apps fetch the new card.
-    before = re.search(r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)).group(0)
+    before = re.search(
+      r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)
+    ).group(0)
     self.login(self.alice)
-    self.client.post('/profile/photo/', data={'photo': (self._image(), 'me.jpg')}, content_type='multipart/form-data')
-    after = re.search(r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)).group(0)
+    self.client.post(
+      '/profile/photo/',
+      data={'photo': (self._image(), 'me.jpg')},
+      content_type='multipart/form-data',
+    )
+    after = re.search(
+      r'/og/player/alice.png\?v=[^"]+', self.client.get('/alice/').get_data(as_text=True)
+    ).group(0)
     self.assertNotEqual(before, after)
-    for url in ['/og/player/alice.png', '/og/h2h/alice/bob.png', '/og/h2h/alice/carol.png',
-                '/og/match/%d.png' % match_db.key.id()]:
+    for url in [
+      '/og/player/alice.png',
+      '/og/h2h/alice/bob.png',
+      '/og/h2h/alice/carol.png',
+      '/og/match/%d.png' % match_db.key.id(),
+    ]:
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
@@ -851,17 +1044,26 @@ class AppTest(unittest.TestCase):
   def test_whats_new(self):
     from datetime import date
     import importlib
+
     whats_new = importlib.import_module('control.whats_new')
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('/match/', page)
     self.assertIn('/courts/', page)
     self.assertIn('href="/history/#founders"', page)
-    self.assertLess(page.index('href="/old/"'), page.index('class="wn-review"'))  # old site comes first
-    self.assertIn('class="wn-review" href="/%d/"' % date.today().year, page)  # links the Year in review
-    cards = page[page.index('<div class="wn-list">'):]
-    self.assertLess(cards.index('href="/slams/"'), cards.index('href="/race/"'))  # the newest come first:
-    self.assertLess(cards.index('href="/race/"'), cards.index('href="/profile/"'))  # the Slams and their Race
+    self.assertLess(
+      page.index('href="/old/"'), page.index('class="wn-review"')
+    )  # old site comes first
+    self.assertIn(
+      'class="wn-review" href="/%d/"' % date.today().year, page
+    )  # links the Year in review
+    cards = page[page.index('<div class="wn-list">') :]
+    self.assertLess(
+      cards.index('href="/slams/"'), cards.index('href="/race/"')
+    )  # the newest come first:
+    self.assertLess(
+      cards.index('href="/race/"'), cards.index('href="/profile/"')
+    )  # the Slams and their Race
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
     original = whats_new.show_whats_new
@@ -877,14 +1079,19 @@ class AppTest(unittest.TestCase):
     self.assertIn('A page for every match', page)
     self.assertIn('Slams, photos, match pages', page)  # the description names them too
     self.assertIn('Sign up, watch the draw live', page)
-    self.assertIn('Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.', page)
+    self.assertIn(
+      'Every set you win during the year earns points, and every Slam a bonus. Your Elo is not affected.',
+      page,
+    )
 
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
     self.submit(self.carol, self.alice, self.bob, 1, 2)
     self.submit(self.alice, self.alice, self.carol, 2, 0)
     self.run_tasks()
-    first = self.model.Match.query(self.model.Match.player1_sets == 2, self.model.Match.surface == 'clay').get()
+    first = self.model.Match.query(
+      self.model.Match.player1_sets == 2, self.model.Match.surface == 'clay'
+    ).get()
     url = '/match/%d/' % first.key.id()
     self.assertIn(url, self.client.get('/').get_data(as_text=True))
     html = self.client.get(url).get_data(as_text=True)
@@ -903,7 +1110,12 @@ class AppTest(unittest.TestCase):
     self.assertIn('/%d/update/' % first.key.id(), self.client.get(url).get_data(as_text=True))
     # Logged by someone who didn't play: say who.
     second = self.model.Match.query(self.model.Match.user_key == self.carol.key).get()
-    self.assertIn('Καταγραφή: carol', self.client.get('/match/%d/' % second.key.id()).get_data(as_text=True).replace('Carol', 'carol'))
+    self.assertIn(
+      'Καταγραφή: carol',
+      self.client.get('/match/%d/' % second.key.id())
+      .get_data(as_text=True)
+      .replace('Carol', 'carol'),
+    )
     self.assertEqual(self.client.get('/match/999999/').status_code, 404)
 
   def test_install_as_app(self):
@@ -962,18 +1174,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
   def test_install_card_for_signed_in_non_players(self):
-    user_db = self.model.User(name='Dora', nickname='Dora', username='dora', email='dora@example.com', active=True)
+    user_db = self.model.User(
+      name='Dora', nickname='Dora', username='dora', email='dora@example.com', active=True
+    )
     user_db.put()
     self.login(user_db)
     self.assertIn('data-install-card', self.client.get('/').get_data(as_text=True))
-
 
   # Courts --------------------------------------------------------------------
   def test_parse_location(self):
     parse = self.model.court.parse_location
     self.assertEqual(parse('40.5872, 22.9881'), ndb.GeoPt(40.5872, 22.9881))
-    self.assertEqual(parse('https://www.google.com/maps/place/X/@40.6,22.9,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.5872!4d22.9881'),
-                     ndb.GeoPt(40.5872, 22.9881))
+    self.assertEqual(
+      parse(
+        'https://www.google.com/maps/place/X/@40.6,22.9,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.5872!4d22.9881'
+      ),
+      ndb.GeoPt(40.5872, 22.9881),
+    )
     self.assertEqual(parse('https://maps.google.com/?q=40.61,22.95'), ndb.GeoPt(40.61, 22.95))
     self.assertEqual(parse('https://www.google.com/maps/@40.6,22.9,15z'), ndb.GeoPt(40.6, 22.9))
     self.assertIsNone(parse('https://maps.app.goo.gl/abcdef'))
@@ -982,19 +1199,22 @@ class AppTest(unittest.TestCase):
 
   def test_courts_page_directions(self):
     self.login(self.admin)
-    response = self.client.post('/courts/add/', data={
-      'name': 'Pylaia Tennis',
-      'address': 'Pylaia',
-      'phone': '2310 123 456',
-      'booking_url': 'book.example.com/pylaia',
-      'google_maps_link': 'https://www.google.com/maps/place/P/@40.6,22.9,17z/data=!3d40.5872!4d22.9881',
-      'location': '',
-      'clay': '3',
-      'hard': '',
-      'grass': '',
-      'fee': 'free',
-      'comments': 'Lights until 23:00',
-    })
+    response = self.client.post(
+      '/courts/add/',
+      data={
+        'name': 'Pylaia Tennis',
+        'address': 'Pylaia',
+        'phone': '2310 123 456',
+        'booking_url': 'book.example.com/pylaia',
+        'google_maps_link': 'https://www.google.com/maps/place/P/@40.6,22.9,17z/data=!3d40.5872!4d22.9881',
+        'location': '',
+        'clay': '3',
+        'hard': '',
+        'grass': '',
+        'fee': 'free',
+        'comments': 'Lights until 23:00',
+      },
+    )
     self.assertEqual(response.status_code, 302)
     court_db = self.model.Court.query().get()
     self.assertEqual(court_db.location, ndb.GeoPt(40.5872, 22.9881))
@@ -1008,9 +1228,14 @@ class AppTest(unittest.TestCase):
     self.assertIn('40.5872, 22.9881', page)
 
     # Bad coordinates are an error, not a silent drop.
-    response = self.client.post('/courts/%d/update/' % court_db.key.id(), data={
-      'name': 'Pylaia Tennis', 'google_maps_link': 'https://maps.app.goo.gl/x', 'location': 'near the lake',
-    })
+    response = self.client.post(
+      '/courts/%d/update/' % court_db.key.id(),
+      data={
+        'name': 'Pylaia Tennis',
+        'google_maps_link': 'https://maps.app.goo.gl/x',
+        'location': 'near the lake',
+      },
+    )
     self.assertEqual(response.status_code, 200)
     self.assertEqual(court_db.key.get(use_cache=False, use_memcache=False).name, 'Pylaia Tennis')
 
@@ -1031,6 +1256,7 @@ class AppTest(unittest.TestCase):
   def _image(self, size=(1200, 800), fmt='JPEG', mode='RGB', exif_orientation=None):
     import io
     from PIL import Image
+
     image = Image.new(mode, size, (200, 30, 30) if mode == 'RGB' else (200, 30, 30, 0))
     out = io.BytesIO()
     kwargs = {}
@@ -1063,18 +1289,24 @@ class AppTest(unittest.TestCase):
     self.client.post('/profile/photo/later/')
     self.assertNotIn('profile-nudge', self.client.get('/').get_data(as_text=True))
     import importlib
+
     photo_control = importlib.import_module('control.photo')
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo'])
+    self.assertEqual(
+      photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo']
+    )
 
     # Members who aren't on the ranking get the card too.
-    member = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True)
+    member = self.model.User(
+      name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True
+    )
     member.put()
     self.login(member)
     self.assertIn('profile-nudge', self.client.get('/').get_data(as_text=True))
 
   def test_whatsapp_only_for_club_members(self):
     import util
+
     self.assertEqual(util.whatsapp_url('+30 694 123 4567'), 'https://wa.me/306941234567')
     self.assertEqual(util.whatsapp_url('0044 7700 900123'), 'https://wa.me/447700900123')
     self.assertEqual(util.whatsapp_url('2310123456'), 'https://wa.me/302310123456')
@@ -1084,7 +1316,9 @@ class AppTest(unittest.TestCase):
     link = 'https://wa.me/306941234567'
 
     self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
-    stranger = self.model.User(name='Eve', nickname='Eve', username='eve', email='eve@example.com', active=True)
+    stranger = self.model.User(
+      name='Eve', nickname='Eve', username='eve', email='eve@example.com', active=True
+    )
     stranger.put()
     self.login(stranger)
     self.assertNotIn('6941234567', self.client.get('/bob/').get_data(as_text=True))
@@ -1097,6 +1331,7 @@ class AppTest(unittest.TestCase):
     import io
     import photo
     from PIL import Image
+
     data = photo.square_jpeg(self._image((4000, 3000)).getvalue())
     image = Image.open(io.BytesIO(data))
     self.assertEqual(image.size, (photo.SIZE, photo.SIZE))
@@ -1113,9 +1348,14 @@ class AppTest(unittest.TestCase):
   def test_photo_upload_replace_and_remove(self):
     self.login(self.alice)
     self.assertIn('gravatar.com', self.alice.avatar_url)
-    response = self.client.post('/profile/photo/', data={
-      'photo': (self._image(), 'me.jpg'), 'next': '/profile/update/',
-    }, content_type='multipart/form-data')
+    response = self.client.post(
+      '/profile/photo/',
+      data={
+        'photo': (self._image(), 'me.jpg'),
+        'next': '/profile/update/',
+      },
+      content_type='multipart/form-data',
+    )
     self.assertEqual(response.status_code, 302)
     self.assertTrue(response.headers['Location'].endswith('/profile/update/'))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
@@ -1129,8 +1369,12 @@ class AppTest(unittest.TestCase):
     self.assertIn(url, self.client.get('/profile/').get_data(as_text=True))
 
     # A new upload replaces the old one: still one stored photo (#39).
-    response = self.client.post('/profile/photo/', data={'photo': (self._image((300, 300)), 'b.png')},
-                                content_type='multipart/form-data', headers={'X-Photo-Upload': '1'})
+    response = self.client.post(
+      '/profile/photo/',
+      data={'photo': (self._image((300, 300)), 'b.png')},
+      content_type='multipart/form-data',
+      headers={'X-Photo-Upload': '1'},
+    )
     self.assertEqual(response.get_json(), {'next': '/profile/'})
     self.assertEqual(self.model.UserPhoto.query().count(), 1)
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
@@ -1138,16 +1382,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url).status_code, 302)
 
     # A bad file changes nothing.
-    response = self.client.post('/profile/photo/', data={'photo': (io_bytes(b'nope'), 'x.jpg')},
-                                content_type='multipart/form-data')
+    response = self.client.post(
+      '/profile/photo/',
+      data={'photo': (io_bytes(b'nope'), 'x.jpg')},
+      content_type='multipart/form-data',
+    )
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).photo, alice.photo)
 
     # Others can't change it; admins can.
     self.login(self.bob)
-    self.assertEqual(self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 403)
+    self.assertEqual(
+      self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 403
+    )
     self.login(self.admin)
-    self.assertEqual(self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 302)
+    self.assertEqual(
+      self.client.post('/profile/photo/%d/remove/' % alice.key.id()).status_code, 302
+    )
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertEqual(alice.photo, 0)
     self.assertIn('gravatar.com', alice.avatar_url)
@@ -1155,7 +1406,11 @@ class AppTest(unittest.TestCase):
 
   def test_deleting_a_user_deletes_the_photo(self):
     self.login(self.bob)
-    self.client.post('/profile/photo/', data={'photo': (self._image(), 'me.jpg')}, content_type='multipart/form-data')
+    self.client.post(
+      '/profile/photo/',
+      data={'photo': (self._image(), 'me.jpg')},
+      content_type='multipart/form-data',
+    )
     self.assertEqual(self.model.UserPhoto.query().count(), 1)
     self.bob.key.delete()
     self.assertEqual(self.model.UserPhoto.query().count(), 0)
@@ -1165,9 +1420,16 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="nickname"', page)
     self.assertEqual(self.client.get('/profile/update/').status_code, 302)
-    response = self.client.post('/profile/', data={
-      'nickname': 'Ali', 'name': 'Alice A', 'email': 'alice@example.com', 'phone': '', 'username': 'alice.a',
-    })
+    response = self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Ali',
+        'name': 'Alice A',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice.a',
+      },
+    )
     self.assertEqual(response.status_code, 302)
     self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
@@ -1179,17 +1441,32 @@ class AppTest(unittest.TestCase):
     for field in ('email_match', 'email_weekly', 'email_challenge'):
       self.assertIn('name="%s"' % field, page)
     # Not in tennis (chess only): no tennis emails, and saving keeps them as they were.
-    dave = self.model.User(name='Dave', nickname='Dave', username='dave', email='dave@example.com',
-                           active=True, verified=True, clubs=['chess'], email_weekly=False)
+    dave = self.model.User(
+      name='Dave',
+      nickname='Dave',
+      username='dave',
+      email='dave@example.com',
+      active=True,
+      verified=True,
+      clubs=['chess'],
+      email_weekly=False,
+    )
     dave.put()
     self.login(dave)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertNotIn('account-emails', page)
     self.assertNotIn('name="email_match"', page)
-    self.client.post('/profile/', data={
-      'nickname': 'Dave', 'name': 'Dave', 'email': 'dave@example.com', 'phone': '', 'username': 'dave',
-      'clubs': ['chess'],
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Dave',
+        'name': 'Dave',
+        'email': 'dave@example.com',
+        'phone': '',
+        'username': 'dave',
+        'clubs': ['chess'],
+      },
+    )
     dave = dave.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(dave.email_match)
     self.assertFalse(dave.email_weekly)
@@ -1201,10 +1478,17 @@ class AppTest(unittest.TestCase):
     self.assertIn('value="chess"', page)
     # Tennis is locked on for players on the ranking.
     self.assertRegex(page, r'value="tennis"\s+checked\s+disabled')
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'clubs': ['padel', 'chess', 'nope'],
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'clubs': ['padel', 'chess', 'nope'],
+      },
+    )
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertEqual(alice.clubs, ['tennis', 'chess', 'padel'])
     self.assertFalse(alice.founder)
@@ -1250,7 +1534,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('class="poker-avatar"'), 1)
     self.assertNotIn('poker-join', page)
     # And the links to it: the History card, her club tag, What's new.
-    self.assertIn('class="club active" href="/history/poker/"', self.client.get('/history/').get_data(as_text=True))
+    self.assertIn(
+      'class="club active" href="/history/poker/"',
+      self.client.get('/history/').get_data(as_text=True),
+    )
     self.assertIn('href="/history/poker/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('href="/history/poker/"', self.client.get('/whats-new/').get_data(as_text=True))
     # Admins see it too, and are asked in.
@@ -1261,19 +1548,29 @@ class AppTest(unittest.TestCase):
     # A member who is no longer active is not at the table.
     self.alice.active = False
     self.alice.put()
-    self.assertEqual(self.client.get('/history/poker/').get_data(as_text=True).count('class="poker-avatar"'), 0)
+    self.assertEqual(
+      self.client.get('/history/poker/').get_data(as_text=True).count('class="poker-avatar"'), 0
+    )
     # In English too.
     self.client.get('/lang/en/')
     page = self.client.get('/history/poker/').get_data(as_text=True)
     self.assertIn('Coming soon', page)
     self.assertIn('Three kinds of night', page)
-    self.assertIn("Who&#39;s in", page)
+    self.assertIn('Who&#39;s in', page)
 
   def test_poker_club_seats_and_who_sees(self):
     import poker_club
+
     for username, nickname in (('zed', 'Zed'), ('abe', 'Abe')):
-      self.model.User(name=nickname, nickname=nickname, username=username, email='%s@example.com' % username,
-                      active=True, verified=True, clubs=['poker']).put()
+      self.model.User(
+        name=nickname,
+        nickname=nickname,
+        username=username,
+        email='%s@example.com' % username,
+        active=True,
+        verified=True,
+        clubs=['poker'],
+      ).put()
     members = self.model.User.query(self.model.User.clubs == 'poker').fetch()
     zed = next(db for db in members if db.username == 'zed')
     # By name, with the club's owner first.
@@ -1298,7 +1595,13 @@ class AppTest(unittest.TestCase):
     # No members yet: the card on History is faded, with no link.
     self.assertNotIn('href="/history/agents/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
-    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'email': 'alice@example.com',
+      'phone': '',
+      'username': 'alice',
+    }
     self.client.post('/profile/', data=dict(data, clubs=['agents'], weapon='  Claude Code '))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertIn('agents', alice.clubs)
@@ -1317,9 +1620,14 @@ class AppTest(unittest.TestCase):
 
   def test_garmin_records(self):
     import garmin_club
+
     data_file = {
       'updated': '2026-12-19',
-      'people': {'mcjojos': {'3': {'value': 1198.9, 'date': '2025-10-18', 'activity': 20728345514, 'name': '5k PB'}}},
+      'people': {
+        'mcjojos': {
+          '3': {'value': 1198.9, 'date': '2025-10-18', 'activity': 20728345514, 'name': '5k PB'}
+        }
+      },
     }
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = data_file
@@ -1328,12 +1636,23 @@ class AppTest(unittest.TestCase):
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
     self.assertIn('href="/history/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
-    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'email': 'alice@example.com',
+      'phone': '',
+      'username': 'alice',
+    }
     self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
     # A bad id is refused; the profile link is cut down to the id.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
-    self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='https://connect.garmin.com/modern/profile/MCJojos'))
+    self.client.post(
+      '/profile/',
+      data=dict(
+        data, clubs=['marathon'], garmin='https://connect.garmin.com/modern/profile/MCJojos'
+      ),
+    )
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, 'MCJojos')
     page = self.client.get('/history/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
@@ -1356,9 +1675,16 @@ class AppTest(unittest.TestCase):
 
   def test_private_birthday(self):
     from datetime import timedelta
+
     self.login(self.alice)
     self.assertIn('name="birthday"', self.client.get('/profile/').get_data(as_text=True))
-    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'email': 'alice@example.com',
+      'phone': '',
+      'username': 'alice',
+    }
     # A date in the future is refused.
     future = date.today() + timedelta(days=3)
     response = self.client.post('/profile/', data=dict(data, birthday=future.isoformat()))
@@ -1401,7 +1727,13 @@ class AppTest(unittest.TestCase):
     for key in ('gr', 'cy', 'dk', 'de', 'ch'):
       self.assertIn('name="country" value="%s"' % key, page)
     self.assertIn('Danmark', page)  # in their own language
-    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'email': 'alice@example.com',
+      'phone': '',
+      'username': 'alice',
+    }
     response = self.client.post('/profile/', data=dict(data, country='dk'))
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).country, 'dk')
@@ -1418,8 +1750,16 @@ class AppTest(unittest.TestCase):
     members['lipis'].put()
     import chess_club
     from unittest import mock
-    game = {'white': 'lipis', 'black': 'samanat', 'turn': 'white', 'url': 'https://www.chess.com/game/daily/1',
-            'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'start': 1, 'days': 3}
+
+    game = {
+      'white': 'lipis',
+      'black': 'samanat',
+      'turn': 'white',
+      'url': 'https://www.chess.com/game/daily/1',
+      'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      'start': 1,
+      'days': 3,
+    }
     with mock.patch.object(chess_club, 'running', return_value=[game]):
       page = self.client.get('/history/chess/').get_data(as_text=True)
     self.assertIn('Σειρά: <span class="founder-name"', page)
@@ -1430,20 +1770,31 @@ class AppTest(unittest.TestCase):
   def test_chess_username_on_profile(self):
     from unittest import mock
     import chess_club
+
     spelled = {'trooper8': 'trooper8', 'bobplays': 'BobPlays'}
-    lookup = mock.patch.object(chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower()))
+    lookup = mock.patch.object(
+      chess_club, 'lookup', side_effect=lambda name: spelled.get(name.lower())
+    )
     lookup.start()
     self.addCleanup(lookup.stop)
     self.make_chess_members(skip=('trooper8',))
     fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
     self.login(self.alice)
-    data = {'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice'}
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'email': 'alice@example.com',
+      'phone': '',
+      'username': 'alice',
+    }
     self.assertIn('name="chess"', self.client.get('/profile/').get_data(as_text=True))
     # A chess member is asked for it on the chess page.
     self.client.post('/profile/', data=dict(data, clubs=['chess']))
     self.assertIn('chess-ask', self.client.get('/history/chess/').get_data(as_text=True))
     # A pasted profile link becomes the username; it matches trooper8's games.
-    response = self.client.post('/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8'))
+    response = self.client.post(
+      '/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8')
+    )
     self.assertEqual(response.status_code, 302)
     self.assertEqual(fresh(self.alice).chess, 'trooper8')  # spelled as on chess.com
     # Club Elo, with a chess.com challenge for everyone but yourself.
@@ -1463,12 +1814,31 @@ class AppTest(unittest.TestCase):
     self.assertIn('<span>68</span><i>&ndash;</i><span>66</span>', page)  # same table as before
     # Nobody else can claim it, and nonsense is refused.
     self.login(self.bob)
-    bob = {'nickname': 'Bob', 'name': 'Bob', 'email': 'bob@example.com', 'phone': '', 'username': 'bob'}
-    self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='trooper8')).status_code, 200)
-    self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='no spaces!')).status_code, 200)
+    bob = {
+      'nickname': 'Bob',
+      'name': 'Bob',
+      'email': 'bob@example.com',
+      'phone': '',
+      'username': 'bob',
+    }
+    self.assertEqual(
+      self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='trooper8')).status_code,
+      200,
+    )
+    self.assertEqual(
+      self.client.post(
+        '/profile/', data=dict(bob, clubs=['chess'], chess='no spaces!')
+      ).status_code,
+      200,
+    )
     self.assertEqual(fresh(self.bob).chess, '')
     # Names chess.com doesn't know are refused.
-    self.assertEqual(self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='nobody_here')).status_code, 200)
+    self.assertEqual(
+      self.client.post(
+        '/profile/', data=dict(bob, clubs=['chess'], chess='nobody_here')
+      ).status_code,
+      200,
+    )
     # A new member is listed (and their games fetched next time) before any game.
     self.client.post('/profile/', data=dict(bob, clubs=['chess'], chess='@bobplays'))
     self.assertEqual(fresh(self.bob).chess, 'BobPlays')
@@ -1479,7 +1849,9 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.client.post('/profile/', data=dict(data, chess='trooper8'))
     self.assertEqual(fresh(self.alice).chess, '')
-    self.assertNotIn('<a href="/alice/">', self.client.get('/history/chess/').get_data(as_text=True))
+    self.assertNotIn(
+      '<a href="/alice/">', self.client.get('/history/chess/').get_data(as_text=True)
+    )
 
   def test_next_birthday(self):
     user = self.model.User(name='X', nickname='X', username='x', birthday=date(1980, 2, 29))
@@ -1488,10 +1860,13 @@ class AppTest(unittest.TestCase):
     user.birthday = date(1980, 1, 5)
     self.assertEqual(user.next_birthday(date(2026, 12, 19)), date(2027, 1, 5))
     self.assertEqual(user.next_birthday(date(2027, 1, 5)), date(2027, 1, 5))
-    self.assertIsNone(self.model.User(name='Y', nickname='Y', username='y').next_birthday(date(2026, 1, 1)))
+    self.assertIsNone(
+      self.model.User(name='Y', nickname='Y', username='y').next_birthday(date(2026, 1, 1))
+    )
 
   def test_birthday_reminder_a_week_ahead(self):
     import club_mail
+
     monday = date(2027, 1, 4)
     # Alice (ranked, so tennis) has her birthday on Wednesday next week;
     # Erin is in the chess club only; Bob's is this week, too soon.
@@ -1504,7 +1879,10 @@ class AppTest(unittest.TestCase):
     erin.clubs = ['chess']
     erin.birthday = date(1990, 1, 12)
     erin.put()
-    self.assertEqual([(d, u.username) for d, u in club_mail.birthdays_ahead(monday)], [(date(2027, 1, 13), 'alice')])
+    self.assertEqual(
+      [(d, u.username) for d, u in club_mail.birthdays_ahead(monday)],
+      [(date(2027, 1, 13), 'alice')],
+    )
     self.config.CONFIG_DB.feedback_email = ''
     self.assertEqual(club_mail.queue_birthdays(monday), 1)
     self.run_tasks()
@@ -1521,18 +1899,35 @@ class AppTest(unittest.TestCase):
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'founder': 'y',
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'founder': 'y',
+      },
+    )
     self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).founder)
 
   def test_admin_sets_founder_and_clubs(self):
     self.login(self.admin)
-    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'founder': 'y', 'clubs': ['tennis', 'poker'],
-    })
+    self.client.post(
+      '/admin/user/%d/update/' % self.bob.key.id(),
+      data={
+        'name': 'Bob',
+        'nickname': 'Bob',
+        'username': 'bob',
+        'email': 'bob@example.com',
+        'phone': '',
+        'active': 'y',
+        'verified': 'y',
+        'founder': 'y',
+        'clubs': ['tennis', 'poker'],
+      },
+    )
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(bob.founder)
     self.assertEqual(bob.clubs, ['tennis', 'poker'])
@@ -1548,8 +1943,15 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="back" value="player"', page)
     self.assertIn('href="/bob/">Cancel', page)
     data = {
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'bobby', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'clubs': ['tennis'], 'back': 'player',
+      'name': 'Bob',
+      'nickname': 'Bob',
+      'username': 'bobby',
+      'email': 'bob@example.com',
+      'phone': '',
+      'active': 'y',
+      'verified': 'y',
+      'clubs': ['tennis'],
+      'back': 'player',
     }
     response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data=data)
     self.assertTrue(response.headers['Location'].endswith('/bobby/'))
@@ -1561,8 +1963,16 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     url = '/admin/user/%d/update/' % self.bob.key.id()
     data = {
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'founder': 'y', 'clubs': ['tennis', 'warcraft3'], 'race': 'orc',
+      'name': 'Bob',
+      'nickname': 'Bob',
+      'username': 'bob',
+      'email': 'bob@example.com',
+      'phone': '',
+      'active': 'y',
+      'verified': 'y',
+      'founder': 'y',
+      'clubs': ['tennis', 'warcraft3'],
+      'race': 'orc',
     }
     self.client.post(url, data=data)
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
@@ -1581,8 +1991,13 @@ class AppTest(unittest.TestCase):
   def test_members_pick_their_own_race(self):
     self.login(self.bob)
     data = {
-      'nickname': 'Bob', 'name': 'Bob', 'email': 'bob@example.com', 'phone': '', 'username': 'bob',
-      'clubs': ['warcraft3'], 'race': 'undead',
+      'nickname': 'Bob',
+      'name': 'Bob',
+      'email': 'bob@example.com',
+      'phone': '',
+      'username': 'bob',
+      'clubs': ['warcraft3'],
+      'race': 'undead',
     }
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="race"', page)
@@ -1595,20 +2010,37 @@ class AppTest(unittest.TestCase):
 
   def test_players_cannot_give_themselves_the_name_badge(self):
     self.login(self.alice)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'named_poures': 'y',
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'named_poures': 'y',
+      },
+    )
     self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).named_poures)
 
   def test_name_badge_belongs_to_one_member(self):
     self.login(self.admin)
 
     def give(user_db, name):
-      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
-        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
-        'phone': '', 'active': 'y', 'verified': 'y', 'named_poures': 'y', 'clubs': ['tennis'],
-      })
+      self.client.post(
+        '/admin/user/%d/update/' % user_db.key.id(),
+        data={
+          'name': name,
+          'nickname': name,
+          'username': name.lower(),
+          'email': '%s@example.com' % name.lower(),
+          'phone': '',
+          'active': 'y',
+          'verified': 'y',
+          'named_poures': 'y',
+          'clubs': ['tennis'],
+        },
+      )
 
     give(self.bob, 'Bob')
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
@@ -1616,7 +2048,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('tag-named', page)
     self.assertIn('Σκέφτηκε το «Πούρες»', page)
     self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
-    self.assertIn('Bob has it now', self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True))
+    self.assertIn(
+      'Bob has it now',
+      self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True),
+    )
 
     # Giving it to Carol takes it off Bob: one member only.
     give(self.carol, 'Carol')
@@ -1626,14 +2061,25 @@ class AppTest(unittest.TestCase):
 
   def test_one_owner_per_club(self):
     import clubs
+
     self.assertEqual(clubs.clean(['poker'], owns=['chess', 'nope']), ['chess', 'poker'])
     self.login(self.admin)
 
     def give(user_db, name, owns):
-      self.client.post('/admin/user/%d/update/' % user_db.key.id(), data={
-        'name': name, 'nickname': name, 'username': name.lower(), 'email': '%s@example.com' % name.lower(),
-        'phone': '', 'active': 'y', 'verified': 'y', 'clubs': ['tennis'], 'owns': owns,
-      })
+      self.client.post(
+        '/admin/user/%d/update/' % user_db.key.id(),
+        data={
+          'name': name,
+          'nickname': name,
+          'username': name.lower(),
+          'email': '%s@example.com' % name.lower(),
+          'phone': '',
+          'active': 'y',
+          'verified': 'y',
+          'clubs': ['tennis'],
+          'owns': owns,
+        },
+      )
 
     def fresh(user_db):
       return user_db.key.get(use_cache=False, use_memcache=False)
@@ -1694,7 +2140,9 @@ class AppTest(unittest.TestCase):
       return user_db.key.get(use_cache=False, use_memcache=False)
 
     def act(key, user_db, action):
-      return self.client.post('/club/%s/' % key, data={'user_id': user_db.key.id(), 'action': action})
+      return self.client.post(
+        '/club/%s/' % key, data={'user_id': user_db.key.id(), 'action': action}
+      )
 
     # Only the owner (or the admin) gets in.
     self.login(self.alice)
@@ -1734,10 +2182,19 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
 
     def save(clubs):
-      self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
-        'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-        'active': 'y', 'verified': 'y', 'clubs': clubs,
-      })
+      self.client.post(
+        '/admin/user/%d/update/' % self.bob.key.id(),
+        data={
+          'name': 'Bob',
+          'nickname': 'Bob',
+          'username': 'bob',
+          'email': 'bob@example.com',
+          'phone': '',
+          'active': 'y',
+          'verified': 'y',
+          'clubs': clubs,
+        },
+      )
       return self.bob.key.get(use_cache=False, use_memcache=False)
 
     self.assertTrue(save(['tennis', 'poker']).is_player)
@@ -1746,7 +2203,10 @@ class AppTest(unittest.TestCase):
     self.assertGreaterEqual(bob.rank, self.config.MAX_PLAYERS)
     self.assertTrue(save(['tennis', 'poker']).is_player)
     # No "player" permission to tick any more.
-    self.assertNotIn('name="permissions"', self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True))
+    self.assertNotIn(
+      'name="permissions"',
+      self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True),
+    )
 
   def test_owners_cannot_leave_their_club(self):
     self.alice.owns = ['poker']
@@ -1755,10 +2215,20 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('club-owner-mark', page)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice', 'clubs': ['chess'],
-    })
-    self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'chess', 'poker'])
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'clubs': ['chess'],
+      },
+    )
+    self.assertEqual(
+      self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'chess', 'poker']
+    )
     # Nor on their own club page.
     self.client.post('/club/poker/', data={'user_id': self.alice.key.id(), 'action': 'remove'})
     self.assertIn('poker', self.alice.key.get(use_cache=False, use_memcache=False).clubs)
@@ -1766,16 +2236,26 @@ class AppTest(unittest.TestCase):
 
   def test_players_cannot_make_themselves_owners(self):
     self.login(self.alice)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'owns': ['tennis'],
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'owns': ['tennis'],
+      },
+    )
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).owns, [])
 
   def test_new_members_start_as_prospects(self):
     import auth
+
     with self.app.test_request_context('/'):
-      eve = auth.create_user_db('google_eve', 'Eve', 'eve@example.com', 'eve@example.com', verified=True)
+      eve = auth.create_user_db(
+        'google_eve', 'Eve', 'eve@example.com', 'eve@example.com', verified=True
+      )
     self.assertTrue(eve.prospect)
     page = self.client.get('/%s/' % eve.username).get_data(as_text=True)
     self.assertIn('prospect-card', page)
@@ -1788,26 +2268,49 @@ class AppTest(unittest.TestCase):
     self.carol.clubs = []
     self.carol.put()
     self.login(self.admin)
-    self.client.post('/admin/user/%d/update/' % self.carol.key.id(), data={
-      'name': 'Carol', 'nickname': 'Carol', 'username': self.carol.username, 'email': self.carol.email or '',
-      'phone': '', 'active': 'y', 'verified': 'y', 'prospect': 'y', 'clubs': ['tennis'],
-    })
+    self.client.post(
+      '/admin/user/%d/update/' % self.carol.key.id(),
+      data={
+        'name': 'Carol',
+        'nickname': 'Carol',
+        'username': self.carol.username,
+        'email': self.carol.email or '',
+        'phone': '',
+        'active': 'y',
+        'verified': 'y',
+        'prospect': 'y',
+        'clubs': ['tennis'],
+      },
+    )
     self.assertFalse(self.carol.key.get(use_cache=False, use_memcache=False).prospect)
 
   def test_admin_lifts_prospect(self):
     self.bob.prospect = True
     self.bob.put()
     self.login(self.admin)
-    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'clubs': ['tennis'],
-    })
+    self.client.post(
+      '/admin/user/%d/update/' % self.bob.key.id(),
+      data={
+        'name': 'Bob',
+        'nickname': 'Bob',
+        'username': 'bob',
+        'email': 'bob@example.com',
+        'phone': '',
+        'active': 'y',
+        'verified': 'y',
+        'clubs': ['tennis'],
+      },
+    )
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).prospect)
 
   def test_founder_emails_tag_members(self):
     import clubs
-    self.assertEqual(clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr'])
+
+    self.assertEqual(
+      clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr']
+    )
     import importlib
+
     importlib.import_module('control.admin').tag_founders(['carol@example.com'])
     self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
@@ -1827,7 +2330,15 @@ class AppTest(unittest.TestCase):
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
 
   def test_founder_page(self):
-    dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True)
+    dan = self.model.User(
+      name='Dan',
+      nickname='Dan',
+      username='dan',
+      email='dan@example.com',
+      active=True,
+      verified=True,
+      founder=True,
+    )
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
@@ -1840,8 +2351,16 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('player-retired', self.client.get('/dan/').get_data(as_text=True))
 
   def test_non_tennis_member_page_hides_tennis(self):
-    erin = self.model.User(name='Erin', nickname='Erin', username='erin', email='erin@example.com',
-                           active=True, verified=True, clubs=['chess', 'poker'], elo=1500.0)
+    erin = self.model.User(
+      name='Erin',
+      nickname='Erin',
+      username='erin',
+      email='erin@example.com',
+      active=True,
+      verified=True,
+      clubs=['chess', 'poker'],
+      elo=1500.0,
+    )
     erin.put()
     page = self.client.get('/erin/').get_data(as_text=True)
     self.assertIn('player-tags', page)
@@ -1868,6 +2387,7 @@ class AppTest(unittest.TestCase):
     self.bob.verified = False
     self.bob.put()
     import importlib
+
     importlib.import_module('control.admin').tag_founders(['carol.founder@example.com'])
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
 
@@ -1875,22 +2395,45 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
     self.assertIn('name="founder_emails"', page)
-    response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'main_club': 'tennis', 'founder_emails': 'Bob@Example.com\nnew@example.com', 'founded': '2002-07-01',
-      'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
-    })
+    response = self.client.post(
+      '/admin/config/',
+      data={
+        'brand_name': 'Poures',
+        'main_club': 'tennis',
+        'founder_emails': 'Bob@Example.com\nnew@example.com',
+        'founded': '2002-07-01',
+        'k': 30,
+        'elo': 1500,
+        'days': 60,
+        'edit_days': 3,
+      },
+    )
     self.assertEqual(response.status_code, 302)
-    self.assertEqual(self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com'])
+    self.assertEqual(
+      self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com']
+    )
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
     self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
 
   def test_admin_config_founding_date(self):
     self.login(self.admin)
-    self.assertIn('name="founded" required type="date" value="2002-07-01"', self.client.get('/admin/config/').get_data(as_text=True))
+    self.assertIn(
+      'name="founded" required type="date" value="2002-07-01"',
+      self.client.get('/admin/config/').get_data(as_text=True),
+    )
     self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
-    response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'main_club': 'tennis', 'founded': '2003-09-01', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
-    })
+    response = self.client.post(
+      '/admin/config/',
+      data={
+        'brand_name': 'Poures',
+        'main_club': 'tennis',
+        'founded': '2003-09-01',
+        'k': 30,
+        'elo': 1500,
+        'days': 60,
+        'edit_days': 3,
+      },
+    )
     self.assertEqual(response.status_code, 302)
     config_db = self.model.Config.get_master_db()
     self.assertEqual(config_db.founded, date(2003, 9, 1))
@@ -1899,56 +2442,118 @@ class AppTest(unittest.TestCase):
     self.assertIn('καλοκαίρι 2003', history)
     self.assertNotIn('2002', history)
     self.assertNotIn('2002', self.client.get('/whats-new/').get_data(as_text=True))
-    self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, founder=True).put()
+    self.model.User(
+      name='Dan',
+      nickname='Dan',
+      username='dan',
+      email='dan@example.com',
+      active=True,
+      verified=True,
+      founder=True,
+    ).put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('%d χρόνια' % config_db.founded_years(date.today()), page)
     # Full years: the day before the anniversary is still one short.
     self.assertEqual(config_db.founded_years(date(2026, 8, 31)), 22)
     self.assertEqual(config_db.founded_years(date(2026, 9, 1)), 23)
     # Required: an empty date doesn't save.
-    response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'main_club': 'tennis', 'founded': '', 'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
-    })
+    response = self.client.post(
+      '/admin/config/',
+      data={
+        'brand_name': 'Poures',
+        'main_club': 'tennis',
+        'founded': '',
+        'k': 30,
+        'elo': 1500,
+        'days': 60,
+        'edit_days': 3,
+      },
+    )
     self.assertEqual(response.status_code, 200)
     self.assertEqual(self.model.Config.get_master_db().founded, date(2003, 9, 1))
 
   def test_page_address_cannot_be_a_site_page(self):
     self.login(self.alice)
     for username in ('history', 'admin', 'old', 'p', 'h2h', 'whats-new', 'sw.js', '2024', '123'):
-      response = self.client.post('/profile/', data={
-        'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': username,
-      })
+      response = self.client.post(
+        '/profile/',
+        data={
+          'nickname': 'Alice',
+          'name': 'Alice',
+          'email': 'alice@example.com',
+          'phone': '',
+          'username': username,
+        },
+      )
       self.assertEqual(response.status_code, 200, username)
-      self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).username, 'alice', username)
+      self.assertEqual(
+        self.alice.key.get(use_cache=False, use_memcache=False).username, 'alice', username
+      )
     self.assertTrue(self.model.User.is_username_available('history.buff'))
     self.login(self.admin)
-    response = self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'records', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'clubs': ['tennis'],
-    })
+    response = self.client.post(
+      '/admin/user/%d/update/' % self.bob.key.id(),
+      data={
+        'name': 'Bob',
+        'nickname': 'Bob',
+        'username': 'records',
+        'email': 'bob@example.com',
+        'phone': '',
+        'active': 'y',
+        'verified': 'y',
+        'clubs': ['tennis'],
+      },
+    )
     self.assertIn('This is the address of a site page.', response.get_data(as_text=True))
 
   def test_new_usernames_avoid_site_pages(self):
     import auth
+
     with self.app.test_request_context():
-      self.assertEqual(auth.create_user_db('x1', 'History', 'history@example.com').username, 'history1')
+      self.assertEqual(
+        auth.create_user_db('x1', 'History', 'history@example.com').username, 'history1'
+      )
       self.assertEqual(auth.create_user_db('x2', 'N', '2001@example.com').username, 'player.2001')
 
   def test_members_cannot_put_themselves_on_the_ranking(self):
-    dan = self.model.User(name='Dan', nickname='Dan', username='dan', email='dan@example.com', active=True, verified=True, prospect=True)
+    dan = self.model.User(
+      name='Dan',
+      nickname='Dan',
+      username='dan',
+      email='dan@example.com',
+      active=True,
+      verified=True,
+      prospect=True,
+    )
     dan.put()
     self.login(dan)
-    self.client.post('/profile/', data={
-      'nickname': 'Dan', 'name': 'Dan', 'email': 'dan@example.com', 'phone': '', 'username': 'dan', 'clubs': ['tennis', 'chess'],
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Dan',
+        'name': 'Dan',
+        'email': 'dan@example.com',
+        'phone': '',
+        'username': 'dan',
+        'clubs': ['tennis', 'chess'],
+      },
+    )
     dan = dan.key.get(use_cache=False, use_memcache=False)
     self.assertFalse(dan.is_player)
     self.assertEqual(dan.clubs, ['chess'])
     # Players can't take themselves off it either.
     self.login(self.alice)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice', 'clubs': ['poker'],
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'clubs': ['poker'],
+      },
+    )
     self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).is_player)
 
     # New members show on the admin page, one click adds them to Tennis.
@@ -1965,19 +2570,22 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('New members', self.client.get('/admin/').get_data(as_text=True))
     # Admins only.
     self.login(self.alice)
-    self.assertNotEqual(self.client.post('/admin/user/%d/player/' % self.carol.key.id()).status_code, 302)
+    self.assertNotEqual(
+      self.client.post('/admin/user/%d/player/' % self.carol.key.id()).status_code, 302
+    )
 
   def test_players_with_no_games_show_as_invited(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('Καλεσμένοι', page)
-    invited = page[page.index('Καλεσμένοι'):page.index('</table>')]
+    invited = page[page.index('Καλεσμένοι') : page.index('</table>')]
     self.assertIn('/carol/', invited)
     self.assertNotIn('/alice/', invited)
 
   def test_old_players_move_into_tennis(self):
     import migrate
+
     self.alice.clubs = []
     self.alice.permissions = ['player']
     self.alice.put()
@@ -2004,10 +2612,19 @@ class AppTest(unittest.TestCase):
     self.bob.clubs = ['tennis', 'chess']
     self.bob.put()
     self.login(self.admin)
-    self.client.post('/admin/user/%d/update/' % self.bob.key.id(), data={
-      'name': 'Bob', 'nickname': 'Bob', 'username': 'bob', 'email': 'bob@example.com', 'phone': '',
-      'active': 'y', 'verified': 'y', 'clubs': ['chess'],
-    })
+    self.client.post(
+      '/admin/user/%d/update/' % self.bob.key.id(),
+      data={
+        'name': 'Bob',
+        'nickname': 'Bob',
+        'username': 'bob',
+        'email': 'bob@example.com',
+        'phone': '',
+        'active': 'y',
+        'verified': 'y',
+        'clubs': ['chess'],
+      },
+    )
     self.run_tasks()
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
     self.assertFalse(bob.is_player)
@@ -2019,7 +2636,6 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
     self.assertEqual(self.model.Match.query().count(), 1)
 
-
   def sent_mail(self):
     return self.testbed.get_stub(testbed.MAIL_SERVICE_NAME).get_sent_messages()
 
@@ -2028,6 +2644,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertEqual(self.client.post('/feedback/', data={'message': 'hi'}).status_code, 418)
     import task
+
     task.send_mail_notification('Hello', 'body')
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
@@ -2035,7 +2652,9 @@ class AppTest(unittest.TestCase):
   def test_feedback_email_comes_from_appspotmail(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.alice)
-    response = self.client.post('/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'})
+    response = self.client.post(
+      '/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'}
+    )
     self.assertEqual(response.status_code, 302)
     self.run_tasks()
     [message] = self.sent_mail()
@@ -2045,7 +2664,14 @@ class AppTest(unittest.TestCase):
     self.assertTrue(message.subject.endswith('Line one line two'))
     self.assertIn('feedback:', message.subject)
     html = message.html.decode()
-    for fact in ('feedback#', 'user.id', str(self.alice.key.id()), 'ua', 'version', '/admin/user/%d/' % self.alice.key.id()):
+    for fact in (
+      'feedback#',
+      'user.id',
+      str(self.alice.key.id()),
+      'ua',
+      'version',
+      '/admin/user/%d/' % self.alice.key.id(),
+    ):
       self.assertIn(fact, html)
     self.assertIn('user.email', message.body.decode())
     self.assertIn('line two', message.body.decode())
@@ -2067,10 +2693,10 @@ class AppTest(unittest.TestCase):
     import task
     from google.appengine.api import mail
     from unittest import mock
+
     with mock.patch.object(mail, 'send_mail', side_effect=mail.InvalidSenderError()):
       with self.assertRaises(deferred.PermanentTaskFailure):
         task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
-
 
   def test_match_logged_email_goes_to_the_opponent(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -2105,6 +2731,7 @@ class AppTest(unittest.TestCase):
 
   def test_weekly_email(self):
     import club_mail
+
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     start, end = club_mail.week_dates()
     self.assertEqual(start.weekday(), 0)
@@ -2116,7 +2743,10 @@ class AppTest(unittest.TestCase):
     self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
     self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
+    self.assertEqual(
+      self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
+      'cron.weekly ranking_emails=0 birthdays=0',
+    )
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
@@ -2126,13 +2756,19 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     # Only active players who didn't play in the two weeks: Alice, Bob and
     # Carol played, the admin never did (not on the ranking).
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=0 birthdays=0')
+    self.assertEqual(
+      self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
+      'cron.weekly ranking_emails=0 birthdays=0',
+    )
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent_before = len(self.sent_mail())
     self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True), 'cron.weekly ranking_emails=1 birthdays=0')
+    self.assertEqual(
+      self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
+      'cron.weekly ranking_emails=1 birthdays=0',
+    )
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
     [message] = self.sent_mail()[sent_before:]
@@ -2146,10 +2782,17 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get('/profile/').get_data(as_text=True)
     self.assertIn('name="email_weekly"', page)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-      'email_match': 'y',
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+        'email_match': 'y',
+      },
+    )
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertTrue(alice.email_match)
     self.assertFalse(alice.email_weekly)
@@ -2184,7 +2827,9 @@ class AppTest(unittest.TestCase):
     home = self.client.get('/').get_data(as_text=True)
     self.assertIn('/challenges/%d/accept/' % challenge_db.key.id(), home)
     self.login(self.carol)
-    self.assertEqual(self.client.post('/challenges/%d/accept/' % challenge_db.key.id()).status_code, 403)
+    self.assertEqual(
+      self.client.post('/challenges/%d/accept/' % challenge_db.key.id()).status_code, 403
+    )
 
     self.login(self.bob)
     self.client.post('/challenges/%d/accept/' % challenge_db.key.id(), data={'next': '/'})
@@ -2244,18 +2889,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.challenges()), 1)
 
   # Phone notifications (push.py) ----------------------------------------------
-  SUBSCRIPTION = {'endpoint': 'https://push.example.com/bob-phone', 'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}}
+  SUBSCRIPTION = {
+    'endpoint': 'https://push.example.com/bob-phone',
+    'keys': {'p256dh': 'BP256', 'auth': 'AUTH'},
+  }
 
   def mock_webpush(self, status=None):
     """Patches pywebpush.webpush; status raises a WebPushException with it."""
     from unittest import mock
     import pywebpush
+
     sent = []
 
     def webpush(subscription_info, data, **kwargs):
       sent.append((subscription_info['endpoint'], __import__('json').loads(data), kwargs))
       if status:
         raise pywebpush.WebPushException('gone', response=mock.Mock(status_code=status))
+
     patcher = mock.patch.object(pywebpush, 'webpush', side_effect=webpush)
     patcher.start()
     self.addCleanup(patcher.stop)
@@ -2263,10 +2913,13 @@ class AppTest(unittest.TestCase):
 
   def turn_on_push(self, user_db, quiet=False):
     self.login(user_db)
-    return self.client.post('/app/push/', json={'on': True, 'subscription': self.SUBSCRIPTION, 'quiet': quiet})
+    return self.client.post(
+      '/app/push/', json={'on': True, 'subscription': self.SUBSCRIPTION, 'quiet': quiet}
+    )
 
   def test_push_keys_are_made_once(self):
     import push
+
     key = push.public_key()
     self.assertEqual(len(base64_decode(key)), 65)
     self.assertEqual(len(base64_decode(self.config.CONFIG_DB.push_private_key)), 32)
@@ -2297,10 +2950,19 @@ class AppTest(unittest.TestCase):
     self.client.post('/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']})
     self.assertEqual(self.model.PushSubscription.query().count(), 1)
     self.login(self.bob)
-    self.assertEqual(self.client.post('/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']}).get_json(),
-                     {'on': False, 'devices': False})
+    self.assertEqual(
+      self.client.post(
+        '/app/push/', json={'on': False, 'endpoint': self.SUBSCRIPTION['endpoint']}
+      ).get_json(),
+      {'on': False, 'devices': False},
+    )
     self.assertEqual(self.model.PushSubscription.query().count(), 0)
-    self.assertEqual(self.client.post('/app/push/', json={'on': True, 'subscription': {'endpoint': 'http://x'}}).status_code, 400)
+    self.assertEqual(
+      self.client.post(
+        '/app/push/', json={'on': True, 'subscription': {'endpoint': 'http://x'}}
+      ).status_code,
+      400,
+    )
 
   def test_challenge_push_instead_of_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -2331,6 +2993,7 @@ class AppTest(unittest.TestCase):
   def test_gone_device_is_deleted_and_the_email_goes(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import push
+
     push.subscribe(self.bob, self.SUBSCRIPTION)
     self.mock_webpush(status=410)
     self.challenge(self.alice, self.bob)
@@ -2356,9 +3019,15 @@ class AppTest(unittest.TestCase):
 
   def subscribe(self, *user_dbs):
     import push
+
     for i, user_db in enumerate(user_dbs):
-      push.subscribe(user_db, {'endpoint': 'https://push.example.com/%s' % user_db.username,
-                               'keys': {'p256dh': 'BP256', 'auth': 'AUTH'}})
+      push.subscribe(
+        user_db,
+        {
+          'endpoint': 'https://push.example.com/%s' % user_db.username,
+          'keys': {'p256dh': 'BP256', 'auth': 'AUTH'},
+        },
+      )
 
   def pushes(self, sent, username):
     return [payload for endpoint, payload, _ in sent if endpoint.endswith('/' + username)]
@@ -2426,7 +3095,9 @@ class AppTest(unittest.TestCase):
     [challenge_db] = self.challenges()
     self.login(self.bob)
     url = '/challenges/%d/decline/' % challenge_db.key.id()
-    self.assertEqual(self.client.post(url, data={'reason': 'my dog ate my racket'}).status_code, 400)
+    self.assertEqual(
+      self.client.post(url, data={'reason': 'my dog ate my racket'}).status_code, 400
+    )
     self.assertEqual(self.client.post(url, data={}).status_code, 400)
     self.client.post(url, data={'reason': 'chicken'})
     [challenge_db] = self.challenges()
@@ -2451,11 +3122,14 @@ class AppTest(unittest.TestCase):
     self.challenge(dave, erin)
     self.assertEqual(len(self.challenges()), 2)
     self.login(erin)
-    self.assertNotIn('/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0])
+    self.assertNotIn(
+      '/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0]
+    )
 
   def test_challenges_expire_and_leave_no_trace(self):
     from datetime import datetime
     import challenges
+
     self.challenge(self.alice, self.bob)
     self.challenge(self.carol, self.bob)
     old, declined = sorted(self.challenges(), key=lambda c: c.challenger_key == self.carol.key)
@@ -2469,6 +3143,7 @@ class AppTest(unittest.TestCase):
 
   def test_challenge_picker_and_homepage_nudge(self):
     import challenges
+
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
     self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
@@ -2493,7 +3168,6 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
 
-
   def test_no_emails_for_admin_work_or_unverified_addresses(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     # An admin logs a match for two others: nobody is emailed.
@@ -2505,6 +3179,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 0)
     self.assertEqual(self.sent_mail(), [])
     import club_mail
+
     self.assertFalse(club_mail.wants(self.bob, 'challenge'))
     self.assertTrue(club_mail.wants(self.carol, 'challenge'))
 
@@ -2522,6 +3197,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/verify/later/', data={'next': '/rules/'})
     self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
     import importlib
+
     photo_control = importlib.import_module('control.photo')
     bob = self.bob.key.get(use_cache=False, use_memcache=False)
     self.assertFalse(photo_control.verify_nudge(bob, date.today() + timedelta(days=6)))
@@ -2547,15 +3223,28 @@ class AppTest(unittest.TestCase):
     self.alice.token = ''
     self.alice.put()
     self.login(self.alice)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice@example.com', 'phone': '', 'username': 'alice',
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice@example.com',
+        'phone': '',
+        'username': 'alice',
+      },
+    )
     self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).verified)
-    self.client.post('/profile/', data={
-      'nickname': 'Alice', 'name': 'Alice', 'email': 'alice2@example.com', 'phone': '', 'username': 'alice',
-    })
+    self.client.post(
+      '/profile/',
+      data={
+        'nickname': 'Alice',
+        'name': 'Alice',
+        'email': 'alice2@example.com',
+        'phone': '',
+        'username': 'alice',
+      },
+    )
     self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).verified)
-
 
   def test_admin_email_previews(self):
     self.config.CONFIG_DB.feedback_email = ''
@@ -2565,8 +3254,18 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
       page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
-      for key in ('match', 'weekly', 'challenge-open', 'challenge-accepted', 'challenge-declined',
-                  'verify', 'feedback', 'signup', 'birthdays', 'test'):
+      for key in (
+        'match',
+        'weekly',
+        'challenge-open',
+        'challenge-accepted',
+        'challenge-declined',
+        'verify',
+        'feedback',
+        'signup',
+        'birthdays',
+        'test',
+      ):
         self.assertIn('id="mail-%s"' % key, page)
       self.assertIn(word, page)
       self.assertIn('gmail-phone', page)
@@ -2576,11 +3275,12 @@ class AppTest(unittest.TestCase):
     self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
 
-
   def test_admin_sends_a_preview_to_themselves(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.login(self.bob)
-    self.assertNotEqual(self.client.post('/admin/emails/send/', data={'key': 'weekly'}).status_code, 302)
+    self.assertNotEqual(
+      self.client.post('/admin/emails/send/', data={'key': 'weekly'}).status_code, 302
+    )
     self.login(self.admin)
     self.config.CONFIG_DB.feedback_email = ''
     self.client.post('/admin/emails/send/', data={'key': 'weekly', 'lang': 'en'})
@@ -2589,7 +3289,9 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
     for key in ('match', 'weekly', 'challenge-open', 'verify', 'birthdays'):
-      response = self.client.post('/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'})
+      response = self.client.post(
+        '/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'}
+      )
       self.assertEqual(response.status_code, 302)
       self.assertIn('#mail-%s' % key, response.headers['Location'])
       self.assertIn('mail=%s' % key, response.headers['Location'])
@@ -2602,9 +3304,16 @@ class AppTest(unittest.TestCase):
 
   # Announcements -------------------------------------------------------------
   def announcement_form(self, **kwargs):
-    data = {'text_el': 'Τουρνουά το **Σάββατο**', 'text_en': 'Tournament on **Saturday**',
-            'style': 'event', 'audience': 'all', 'place': 'all', 'ends': '',
-            'dismissible': 'y', 'active': 'y'}
+    data = {
+      'text_el': 'Τουρνουά το **Σάββατο**',
+      'text_en': 'Tournament on **Saturday**',
+      'style': 'event',
+      'audience': 'all',
+      'place': 'all',
+      'ends': '',
+      'dismissible': 'y',
+      'active': 'y',
+    }
     data.update(kwargs)
     return data
 
@@ -2614,7 +3323,9 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertEqual(self.client.get('/admin/announcement/').status_code, 200)
     # Preview shows it and saves nothing.
-    page = self.client.post('/admin/announcement/create/', data=self.announcement_form(preview='1')).get_data(as_text=True)
+    page = self.client.post(
+      '/admin/announcement/create/', data=self.announcement_form(preview='1')
+    ).get_data(as_text=True)
     self.assertIn('<strong>Σάββατο</strong>', page)
     self.assertIn('<strong>Saturday</strong>', page)
     self.assertEqual(self.model.Announcement.query().count(), 0)
@@ -2636,7 +3347,9 @@ class AppTest(unittest.TestCase):
     # A deadline in the past is refused; once it has passed, it's gone.
     url = '/admin/announcement/%d/update/' % announcement_db.key.id()
     yesterday = date.today() - timedelta(days=1)
-    page = self.client.post(url, data=self.announcement_form(ends=yesterday.isoformat())).get_data(as_text=True)
+    page = self.client.post(url, data=self.announcement_form(ends=yesterday.isoformat())).get_data(
+      as_text=True
+    )
     self.assertIn('today or a later day', page)
     self.client.post(url, data=self.announcement_form(ends=date.today().isoformat()))
     self.login(self.alice)
@@ -2645,6 +3358,7 @@ class AppTest(unittest.TestCase):
     announcement_db.ends = yesterday
     announcement_db.put()
     import control.announcement
+
     control.announcement.clear_cache()
     self.assertNotIn('announce-text', self.client.get('/').get_data(as_text=True))
     self.login(self.admin)
@@ -2653,15 +3367,20 @@ class AppTest(unittest.TestCase):
 
   def test_announcement_audience_and_place(self):
     self.login(self.admin)
-    self.client.post('/admin/announcement/create/', data=self.announcement_form(
-      text_el='Μόνο για σκάκι', audience='club:chess', place='home'))
-    self.client.post('/admin/announcement/create/', data=self.announcement_form(
-      text_el='Μόνο ιδρυτές', audience='founders', dismissible=''))
+    self.client.post(
+      '/admin/announcement/create/',
+      data=self.announcement_form(text_el='Μόνο για σκάκι', audience='club:chess', place='home'),
+    )
+    self.client.post(
+      '/admin/announcement/create/',
+      data=self.announcement_form(text_el='Μόνο ιδρυτές', audience='founders', dismissible=''),
+    )
     self.login(self.alice)
     self.assertNotIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
     self.alice.clubs = ['chess']
     self.alice.put()
     import control.announcement
+
     control.announcement.clear_cache()
     self.assertIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
     self.assertNotIn('Μόνο για σκάκι', self.client.get('/rules/').get_data(as_text=True))
@@ -2691,10 +3410,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('announce-heads-up', page)
     self.assertEqual(self.model.Config.get_master_db().announcement_html, '')
     import control.announcement
+
     control.announcement.clear_cache()
     self.client.get('/')
     self.assertEqual(self.model.Announcement.query().count(), 1)
-
 
   def test_founders_welcome(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -2715,7 +3434,9 @@ class AppTest(unittest.TestCase):
     dave.put()
 
     self.login(self.alice)
-    self.assertNotEqual(self.client.post('/admin/founders/', data={'action': 'send'}).status_code, 302)
+    self.assertNotEqual(
+      self.client.post('/admin/founders/', data={'action': 'send'}).status_code, 302
+    )
 
     self.login(self.admin)
     page = self.client.get('/admin/').get_data(as_text=True)
@@ -2741,7 +3462,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('Warcraft', carol.html.decode())
     faces = carol.html.decode()
     self.assertLess(faces.index('title="Admin"'), faces.index('title="Alice"'))  # by username
-    self.assertLess(faces.index('title="Alice"'), faces.index('title="Bob"'))  # the crew's story, not tennis
+    self.assertLess(
+      faces.index('title="Alice"'), faces.index('title="Bob"')
+    )  # the crew's story, not tennis
     self.assertNotIn('Elo', carol.html.decode())
     self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
     # Once per founder.
@@ -2751,17 +3474,22 @@ class AppTest(unittest.TestCase):
 
   def test_founder_landing_on_history_and_home(self):
     from datetime import datetime
+
     self.assertIn('Μπες με Google', self.client.get('/history/?welcome=1').get_data(as_text=True))
     self.assertNotIn('Μπες με Google', self.client.get('/').get_data(as_text=True))
     self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/history/?welcome=1'))
     self.alice.phone, self.alice.founder, self.alice.named_poures = '', True, True
     self.alice.put()
     self.login(self.alice)
-    self.assertNotIn('Βάλε το κινητό σου', self.client.get('/history/').get_data(as_text=True))  # no email yet
+    self.assertNotIn(
+      'Βάλε το κινητό σου', self.client.get('/history/').get_data(as_text=True)
+    )  # no email yet
     page = self.client.get('/history/?welcome=1').get_data(as_text=True)
     self.assertIn('Βάλε το κινητό σου', page)
     self.assertIn('name="next" value="/history/?welcome=1"', page)
-    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '/history/?welcome=1'})
+    response = self.client.post(
+      '/profile/phone/', data={'phone': '6912345678', 'next': '/history/?welcome=1'}
+    )
     self.assertTrue(response.headers['Location'].endswith('/history/?welcome=1'))
     page = self.client.get('/history/?welcome=1').get_data(as_text=True)
     self.assertIn('πήρε το όνομά του από σένα, Alice!', page)  # once, she named it
@@ -2774,7 +3502,9 @@ class AppTest(unittest.TestCase):
     self.login(self.carol)
     self.assertIn('Είσαι μέσα, Carol!', self.client.get('/').get_data(as_text=True))
     # Never off-site.
-    response = self.client.post('/profile/phone/', data={'phone': '6912345678', 'next': '//evil.example/'})
+    response = self.client.post(
+      '/profile/phone/', data={'phone': '6912345678', 'next': '//evil.example/'}
+    )
     self.assertFalse(response.headers['Location'].startswith('//'))
 
   def test_admin_emails_page_shows_the_founders_welcome(self):
@@ -2799,8 +3529,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="mail-match" data-mail="match" hidden>', page)
     page = self.client.get('/admin/emails/?mail=nope').get_data(as_text=True)
     self.assertIn('id="mail-match" data-mail="match">', page)
+
   def test_main_activity_leads_the_club_lists(self):
     import clubs
+
     self.assertEqual(clubs.main(), 'tennis')
     self.assertEqual([key for key, _, _ in clubs.all_clubs()][:2], ['tennis', 'chess'])
     self.login(self.admin)
@@ -2808,15 +3540,25 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="main_club"', page)
     self.assertIn('<option selected value="tennis">Tennis</option>', page)
     self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['sports'])
-    response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'main_club': 'chess', 'founded': '2002-07-01',
-      'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
-    })
+    response = self.client.post(
+      '/admin/config/',
+      data={
+        'brand_name': 'Poures',
+        'main_club': 'chess',
+        'founded': '2002-07-01',
+        'k': 30,
+        'elo': 1500,
+        'days': 60,
+        'edit_days': 3,
+      },
+    )
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
     self.assertEqual(clubs.main(), 'chess')
     self.assertEqual([key for key, _, _ in clubs.all_clubs()][:2], ['chess', 'tennis'])
-    self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['games', 'sports'])
+    self.assertEqual(
+      self.client.get('/manifest.json').get_json()['categories'], ['games', 'sports']
+    )
     history = self.client.get('/history/').get_data(as_text=True)
     self.assertLess(history.index('clubs/chess.svg" alt=""'), history.index('clubs/padel.svg'))
     self.alice.clubs = ['tennis', 'poker', 'chess']
@@ -2824,10 +3566,18 @@ class AppTest(unittest.TestCase):
     # The ranking is still the Tennis club.
     self.assertTrue(self.alice.is_player)
     # An unknown key falls back to tennis.
-    response = self.client.post('/admin/config/', data={
-      'brand_name': 'Poures', 'main_club': 'golf', 'founded': '2002-07-01',
-      'k': 30, 'elo': 1500, 'days': 60, 'edit_days': 3,
-    })
+    response = self.client.post(
+      '/admin/config/',
+      data={
+        'brand_name': 'Poures',
+        'main_club': 'golf',
+        'founded': '2002-07-01',
+        'k': 30,
+        'elo': 1500,
+        'days': 60,
+        'edit_days': 3,
+      },
+    )
     self.assertEqual(response.status_code, 200)
     self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
 
@@ -2837,7 +3587,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/p/img/apple-touch-icon.png?%s"' % version, home)
     self.assertIn('src="/p/img/logo.svg?%s"' % version, home)
     self.assertIn('href="/favicon.ico?%s"' % version, home)
-    self.assertTrue(all(version in icon['src'] for icon in self.client.get('/manifest.json').get_json()['icons']))
+    self.assertTrue(
+      all(version in icon['src'] for icon in self.client.get('/manifest.json').get_json()['icons'])
+    )
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
     self.assertNotIn('logo-form', page)
@@ -2856,11 +3608,21 @@ class AppTest(unittest.TestCase):
       user_dbs.append(user_db)
     return user_dbs
 
-  def make_slam(self, players=(), by=None, fee=0, prize='winner', demo=False, name='Poures Open', game='knockout'):
+  def make_slam(
+    self,
+    players=(),
+    by=None,
+    fee=0,
+    prize='winner',
+    demo=False,
+    name='Poures Open',
+    game='knockout',
+  ):
     """A Slam made with the form by `by` (the admin), with `players` signed
     up. A knockout unless `game` says otherwise ('auto': the site picks)."""
     from datetime import datetime
     import slam_store
+
     self.login(by or self.admin)
     when = slam_store.to_local(datetime.utcnow() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')
     data = {'name': name, 'fee': str(fee), 'prize': prize, 'draw_at': when, 'format': game}
@@ -2877,6 +3639,7 @@ class AppTest(unittest.TestCase):
   def draw_time(self, slam_db, minutes_ago=1):
     """Moves the draw time into the past: the draw night has come."""
     from datetime import datetime
+
     slam_db = slam_db.key.get(use_cache=False)
     slam_db.draw_at = datetime.utcnow() - timedelta(minutes=minutes_ago)
     slam_db.put()
@@ -2896,6 +3659,7 @@ class AppTest(unittest.TestCase):
     last, which nobody draws. It comes by itself ten seconds later."""
     import slam_store
     import slams
+
     slam_db = self.draw_time(slam_db)
     for _ in range(200):
       slam_db = slam_store.advance(slam_db.key, press=(by or self.admin).key)
@@ -2916,8 +3680,11 @@ class AppTest(unittest.TestCase):
     """(fresh slam_db, {slot key: slot}) of a drawn Slam."""
     import slam_store
     import slams
+
     slam_db = slam_db.key.get(use_cache=False)
-    return slam_db, dict((slot['key'], slot) for slot in slams.all_slots(slam_store.bracket(slam_db)))
+    return slam_db, dict(
+      (slot['key'], slot) for slot in slams.all_slots(slam_store.bracket(slam_db))
+    )
 
   def slam_pair(self, slam_db, key):
     """The two players due to meet in a slot, as user entities."""
@@ -2930,11 +3697,15 @@ class AppTest(unittest.TestCase):
 
   def test_slam_is_made_by_admins_and_the_tennis_captain(self):
     import slam_store
+
     self.assertEqual(self.client.get('/slam/new/').status_code, 302)  # sign in first
     self.login(self.alice)
     self.assertEqual(self.client.get('/slam/new/').status_code, 403)
     self.assertNotIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
-    self.assertNotIn('/slams/"><span class="bi bi-fw bi-diagram-3"></span> Διαχείριση', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn(
+      '/slams/"><span class="bi bi-fw bi-diagram-3"></span> Διαχείριση',
+      self.client.get('/').get_data(as_text=True),
+    )
     # Bob owns the Tennis club: he's the captain.
     self.bob.owns = ['tennis']
     self.bob.put()
@@ -2944,34 +3715,52 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('name="demo"', page)  # demos are the admins' alone
     self.assertIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
     slam_db = self.make_slam(by=self.bob, fee=20, prize='split')
-    self.assertEqual((slam_db.status, slam_db.fee, slam_db.prize, slam_db.demo), ('open', 20, 'split', False))
+    self.assertEqual(
+      (slam_db.status, slam_db.fee, slam_db.prize, slam_db.demo), ('open', 20, 'split', False)
+    )
     self.assertEqual(slam_db.user_key, self.bob.key)
     # One Slam at a time, for the admin too.
     self.login(self.admin)
-    response = self.client.post('/slam/new/', data={'name': 'Second', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'})
+    response = self.client.post(
+      '/slam/new/',
+      data={'name': 'Second', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'},
+    )
     self.assertEqual(response.status_code, 200)
     self.assertIn('Ένα Slam τη φορά', response.get_data(as_text=True))
     self.assertEqual(len(slam_store.real_slams()), 1)
     # The draw can't be in the past, and the fee is one of the five.
     slam_db.key.delete()
-    for data in ({'draw_at': '2020-01-01T21:00', 'fee': '0'}, {'draw_at': '2099-01-01T21:00', 'fee': '15'}):
+    for data in (
+      {'draw_at': '2020-01-01T21:00', 'fee': '0'},
+      {'draw_at': '2099-01-01T21:00', 'fee': '15'},
+    ):
       response = self.client.post('/slam/new/', data=dict({'name': 'X', 'prize': 'winner'}, **data))
       self.assertEqual(response.status_code, 200)
     self.assertEqual(slam_store.real_slams(), [])
 
   def test_slam_edit_and_delete(self):
     import slam_store
+
     slam_db = self.make_slam(self.slam_players(3), fee=10)
     self.login(self.alice)
     self.assertEqual(self.client.get('/slam/%s/edit/' % slam_db.ref).status_code, 403)
     self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 403)
     self.login(self.admin)
-    response = self.client.post('/slam/%s/edit/' % slam_db.ref, data={
-      'name': 'Poures Open 2027', 'fee': '30', 'prize': 'split', 'draw_at': '2099-05-01T21:00'})
+    response = self.client.post(
+      '/slam/%s/edit/' % slam_db.ref,
+      data={
+        'name': 'Poures Open 2027',
+        'fee': '30',
+        'prize': 'split',
+        'draw_at': '2099-05-01T21:00',
+      },
+    )
     self.assertEqual(response.status_code, 302)
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.name, slam_db.fee, slam_db.prize), ('Poures Open 2027', 30, 'split'))
-    self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%d %H:%M'), '2099-05-01 21:00')
+    self.assertEqual(
+      slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%d %H:%M'), '2099-05-01 21:00'
+    )
     # Once drawn only the name changes, and only an admin can delete it.
     slam_db = self.draw_slam(slam_db)
     page = self.client.get('/slam/%s/edit/' % slam_db.ref).get_data(as_text=True)
@@ -2996,7 +3785,9 @@ class AppTest(unittest.TestCase):
     # The top two of the ranking have a place by default and must confirm it;
     # everyone else hears that sign-ups are open.
     self.assertEqual(slam_db.invited, [alice.key.id(), bob.key.id()])
-    subjects = dict((message.to.split('<')[1].rstrip('>'), message.subject) for message in self.sent_mail())
+    subjects = dict(
+      (message.to.split('<')[1].rstrip('>'), message.subject) for message in self.sent_mail()
+    )
     self.assertIn('έχεις θέση λόγω κατάταξης', subjects['alice@example.com'])
     self.assertIn('έχεις θέση λόγω κατάταξης', subjects['bob@example.com'])
     self.assertIn('Νέο Slam: Poures Open', subjects['carol@example.com'])
@@ -3057,7 +3848,9 @@ class AppTest(unittest.TestCase):
     url = '/slam/%s/' % slam_db.ref
     # A player can't sign someone else up.
     self.login(carol)
-    self.assertEqual(self.client.post(url + 'join/', data={'user_id': bob.key.id()}).status_code, 403)
+    self.assertEqual(
+      self.client.post(url + 'join/', data={'user_id': bob.key.id()}).status_code, 403
+    )
     # The captain confirms Alice's place, adds Carol, takes Carol out again.
     bob.owns = ['tennis']
     bob.put()
@@ -3074,6 +3867,7 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
     import slams
+
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.make_slam([alice, bob, carol, dave, eve])
     self.run_tasks()
@@ -3089,22 +3883,33 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     called = self.sent_mail()[before:]
     self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
-    self.assertEqual(len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1)
+    self.assertEqual(
+      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1
+    )
     # Carol is here, but the button is for the top seed when she shows up.
     state = self.client.get(url + 'state/').get_json()
-    self.assertEqual((state['phase'], state['holder'], state['mine'], state['count']), ('waiting', None, False, 5))
+    self.assertEqual(
+      (state['phase'], state['holder'], state['mine'], state['count']), ('waiting', None, False, 5)
+    )
     self.assertEqual(self.client.post(url + 'draw/').get_json()['status'], 'open')
     self.login(alice)
     state = self.client.get(url + 'state/').get_json()
-    self.assertEqual((state['holder'], state['holder_name'], state['mine'], state['viewers']), (alice.key.id(), 'Alice', True, 2))
+    self.assertEqual(
+      (state['holder'], state['holder_name'], state['mine'], state['viewers']),
+      (alice.key.id(), 'Alice', True, 2),
+    )
     self.assertNotIn('steps', state)
     # Her first press starts the show: the seeds take their lines.
     state = self.client.post(url + 'draw/').get_json()
-    self.assertEqual((state['phase'], state['revealed'], state['total'], state['by']), ('live', 1, 4, 'Alice'))
+    self.assertEqual(
+      (state['phase'], state['revealed'], state['total'], state['by']), ('live', 1, 4, 'Alice')
+    )
     self.assertEqual((state['auto'], state['locked']), (False, False))
     self.assertEqual(state['steps'], [[[0, alice.key.id()], [7, bob.key.id()]]])
     self.assertEqual(state['byes'], [1, 5, 6])
-    self.assertEqual(sorted(state['players']), sorted(str(u.key.id()) for u in (alice, bob, carol, dave, eve)))
+    self.assertEqual(
+      sorted(state['players']), sorted(str(u.key.id()) for u in (alice, bob, carol, dave, eve))
+    )
     # Names that aren't drawn yet stay on the server.
     drawn = slam_db.key.get(use_cache=False).draw
     hidden = [player for step in drawn['steps'][1:] for _, player in step]
@@ -3129,9 +3934,13 @@ class AppTest(unittest.TestCase):
     # the button is locked for everyone and the name comes by itself.
     self.login(self.admin)
     state = self.client.post(url + 'draw/', data={'revealed': 2}).get_json()
-    self.assertEqual((state['phase'], state['revealed'], state['locked'], state['mine']), ('live', 3, True, True))
+    self.assertEqual(
+      (state['phase'], state['revealed'], state['locked'], state['mine']), ('live', 3, True, True)
+    )
     locked = slam_db.key.get(use_cache=False)
-    self.assertEqual(state['next_at'], slam_store.fine_stamp(locked.draw_step_at + timedelta(seconds=slams.FINALE)))
+    self.assertEqual(
+      state['next_at'], slam_store.fine_stamp(locked.draw_step_at + timedelta(seconds=slams.FINALE))
+    )
     state = self.client.post(url + 'draw/', data={'revealed': 3}).get_json()
     self.assertEqual((state['status'], state['revealed'], state['locked']), ('draw', 3, True))
     self.login(alice)
@@ -3144,8 +3953,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((state['status'], state['phase'], state['revealed']), ('playing', 'done', 4))
     self.assertEqual(state['steps'], drawn['steps'])
     slam_db = slam_db.key.get(use_cache=False)
-    self.assertEqual((slam_db.status, slam_db.draw_by, slam_db.entrants),
-                     ('playing', alice.key, [u.key.id() for u in (alice, bob, carol, dave, eve)]))
+    self.assertEqual(
+      (slam_db.status, slam_db.draw_by, slam_db.entrants),
+      ('playing', alice.key, [u.key.id() for u in (alice, bob, carol, dave, eve)]),
+    )
     # Everyone hears who they play; the replay stays on the page.
     before = len(self.sent_mail())
     self.run_tasks()
@@ -3164,6 +3975,7 @@ class AppTest(unittest.TestCase):
   def test_slam_draw_starts_and_ends_on_its_own(self):
     import slam_store
     import slams
+
     players = self.slam_players(6)
     slam_db = self.make_slam(players)
     url = '/slam/%s/' % slam_db.ref
@@ -3174,30 +3986,42 @@ class AppTest(unittest.TestCase):
     state = self.client.get(url + 'state/').get_json()
     self.assertEqual((state['phase'], state['count_from']), ('waiting', slams.COUNTDOWN))
     wait = slams.DRAW_WINDOW - 3 * slams.AUTO_GAP - slams.FINALE
-    self.assertEqual(state['starts_at'], slam_store.fine_stamp(slam_db.draw_at + timedelta(seconds=wait)))
+    self.assertEqual(
+      state['starts_at'], slam_store.fine_stamp(slam_db.draw_at + timedelta(seconds=wait))
+    )
     self.assertEqual(slam_db.key.get(use_cache=False).status, 'open')
     # Half a minute later it has started alone, and the site draws the names.
     slam_db = self.seconds_pass(slam_db, 30)
     alone = slam_db.draw_at + timedelta(seconds=wait)
     end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
     state = self.client.get(url + 'state/').get_json()
-    self.assertEqual((state['phase'], state['by'], state['auto'], state['revealed'], state['locked']), ('live', None, True, 1, False))
-    self.assertEqual(state['next_at'], slam_store.fine_stamp(alone + timedelta(seconds=slams.AUTO_GAP)))
+    self.assertEqual(
+      (state['phase'], state['by'], state['auto'], state['revealed'], state['locked']),
+      ('live', None, True, 1, False),
+    )
+    self.assertEqual(
+      state['next_at'], slam_store.fine_stamp(alone + timedelta(seconds=slams.AUTO_GAP))
+    )
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.draw_started, slam_db.draw_step_at), (alone, alone))
     slam_db = slam_store.advance(slam_db.key, alone + timedelta(seconds=slams.AUTO_GAP))
-    self.assertEqual((slam_db.draw_revealed, slam_db.draw_step_at), (2, alone + timedelta(seconds=slams.AUTO_GAP)))
+    self.assertEqual(
+      (slam_db.draw_revealed, slam_db.draw_step_at), (2, alone + timedelta(seconds=slams.AUTO_GAP))
+    )
     # The last name waits its ten seconds like on any draw night.
     slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=1))
     self.assertEqual((slam_db.status, slam_db.draw_revealed), ('draw', 4))
     self.assertEqual(slam_db.draw_step_at, end - timedelta(seconds=slams.FINALE))
     # Ten minutes after the draw time it's all done, whatever happened.
     slam_db = slam_store.advance(slam_db.key, end)
-    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
+    self.assertEqual(
+      (slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end)
+    )
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
 
   def test_slam_draw_nobody_watched(self):
     import slams
+
     players = self.slam_players(4)
     slam_db = self.make_slam(players)
     self.run_tasks()
@@ -3209,12 +4033,17 @@ class AppTest(unittest.TestCase):
     self.assertEqual((state['status'], state['phase'], state['revealed']), ('playing', 'done', 3))
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual(slam_db.draw_done, slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW))
-    self.assertEqual(slam_db.draw_started, slam_db.draw_done - timedelta(seconds=slams.AUTO_GAP + slams.FINALE))
-    self.assertEqual((slam_db.draw_by, sorted(slam_db.entrants)), (None, sorted(u.key.id() for u in players)))
+    self.assertEqual(
+      slam_db.draw_started, slam_db.draw_done - timedelta(seconds=slams.AUTO_GAP + slams.FINALE)
+    )
+    self.assertEqual(
+      (slam_db.draw_by, sorted(slam_db.entrants)), (None, sorted(u.key.id() for u in players))
+    )
 
   def test_slam_holder_draws_at_their_own_pace(self):
     import slam_store
     import slams
+
     players = self.slam_players(6)
     slam_db = self.draw_time(self.make_slam(players))
     end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
@@ -3230,12 +4059,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.advance(slam_db.key, call - timedelta(seconds=1)).draw_revealed, 1)
     self.assertTrue(slam_store.due(slam_db, call))
     slam_db = slam_store.advance(slam_db.key, call)
-    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, True, call))
+    self.assertEqual(
+      (slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, True, call)
+    )
     # Their next tap takes the pace back: the site waits again.
     tap = call + timedelta(seconds=2)
     slam_db = slam_store.advance(slam_db.key, tap, press=players[0].key)
     self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (3, False))
-    self.assertEqual(slam_store.advance(slam_db.key, tap + timedelta(seconds=slams.AUTO_GAP + 1)).draw_revealed, 3)
+    self.assertEqual(
+      slam_store.advance(slam_db.key, tap + timedelta(seconds=slams.AUTO_GAP + 1)).draw_revealed, 3
+    )
     # The last call for the name before the last comes ten seconds before the end.
     slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=slams.FINALE))
     self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto), (4, True))
@@ -3243,11 +4076,14 @@ class AppTest(unittest.TestCase):
     slam_db = slam_store.advance(slam_db.key, end - timedelta(seconds=5), press=players[0].key)
     self.assertEqual((slam_db.status, slam_db.draw_revealed), ('draw', 4))
     slam_db = slam_store.advance(slam_db.key, end)
-    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
+    self.assertEqual(
+      (slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end)
+    )
 
   def test_slam_press_that_comes_late_draws_nothing_extra(self):
     import slam_store
     import slams
+
     players = self.slam_players(6)
     slam_db = self.draw_time(self.make_slam(players))
     end = slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW)
@@ -3255,27 +4091,43 @@ class AppTest(unittest.TestCase):
     # A press that comes after the site was due to start: the site started
     # the show, at its moment.
     slam_db = slam_store.advance(slam_db.key, alone + timedelta(seconds=3), press=players[0].key)
-    self.assertEqual((slam_db.draw_started, slam_db.draw_by, slam_db.draw_auto, slam_db.draw_revealed), (alone, None, True, 1))
+    self.assertEqual(
+      (slam_db.draw_started, slam_db.draw_by, slam_db.draw_auto, slam_db.draw_revealed),
+      (alone, None, True, 1),
+    )
     # A tap takes the pace: that name is theirs.
     tap = alone + timedelta(seconds=4)
     slam_db = slam_store.advance(slam_db.key, tap, press=players[0].key, seen=1)
-    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, False, tap))
+    self.assertEqual(
+      (slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (2, False, tap)
+    )
     # A second tap for the same name (two devices, a slow line) draws nothing.
-    slam_db = slam_store.advance(slam_db.key, tap + timedelta(seconds=1), press=players[0].key, seen=1)
+    slam_db = slam_store.advance(
+      slam_db.key, tap + timedelta(seconds=1), press=players[0].key, seen=1
+    )
     self.assertEqual((slam_db.draw_revealed, slam_db.draw_step_at), (2, tap))
     # A tap that comes after the site's last call for that name: the site
     # drew it when it was due, and the tap draws no second one.
     call = slams.last_call(slam_db.draw_at, 2, 5)
-    slam_db = slam_store.advance(slam_db.key, call + timedelta(seconds=1), press=players[0].key, seen=2)
-    self.assertEqual((slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (3, True, call))
+    slam_db = slam_store.advance(
+      slam_db.key, call + timedelta(seconds=1), press=players[0].key, seen=2
+    )
+    self.assertEqual(
+      (slam_db.draw_revealed, slam_db.draw_auto, slam_db.draw_step_at), (3, True, call)
+    )
     # Nobody comes back for a while: it ended on time all the same.
-    slam_db = slam_store.advance(slam_db.key, end + timedelta(minutes=3), press=players[0].key, seen=3)
-    self.assertEqual((slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end))
+    slam_db = slam_store.advance(
+      slam_db.key, end + timedelta(minutes=3), press=players[0].key, seen=3
+    )
+    self.assertEqual(
+      (slam_db.status, slam_db.draw_revealed, slam_db.draw_done), ('playing', 5, end)
+    )
     self.assertLess(slam_db.draw_started, slam_db.draw_done)
 
   def test_slam_of_three_draws_one_name(self):
     import slam_store
     import slams
+
     players = self.slam_players(3)
     slam_db = self.draw_time(self.make_slam(players))
     url = '/slam/%s/' % slam_db.ref
@@ -3284,15 +4136,21 @@ class AppTest(unittest.TestCase):
     self.login(players[0])
     self.client.get(url + 'state/')
     state = self.client.post(url + 'draw/').get_json()
-    self.assertEqual((state['phase'], state['revealed'], state['total'], state['locked']), ('live', 1, 2, True))
+    self.assertEqual(
+      (state['phase'], state['revealed'], state['total'], state['locked']), ('live', 1, 2, True)
+    )
     slam_db = slam_db.key.get(use_cache=False)
-    self.assertEqual(state['next_at'], slam_store.fine_stamp(slam_db.draw_started + timedelta(seconds=slams.FINALE)))
+    self.assertEqual(
+      state['next_at'],
+      slam_store.fine_stamp(slam_db.draw_started + timedelta(seconds=slams.FINALE)),
+    )
     self.seconds_pass(slam_db, slams.FINALE)
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
 
   def test_slam_needs_three_players_for_a_draw(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
+
     alice, bob = self.slam_players(2)
     slam_db = self.make_slam([alice, bob])
     self.run_tasks()
@@ -3312,7 +4170,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('δεν έγινε η κλήρωση', message.subject)
     # A new time opens the sign-ups again.
     self.login(self.admin)
-    self.client.post(url + 'edit/', data={'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-05-01T21:00'})
+    self.client.post(
+      url + 'edit/',
+      data={'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-05-01T21:00'},
+    )
     slam_db = slam_db.key.get(use_cache=False)
     self.assertTrue(slam_store.is_open(slam_db))
     self.assertEqual((slam_db.reminded, slam_db.called), (None, None))
@@ -3321,6 +4182,7 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
     import slams
+
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.make_slam([alice, carol])
     self.run_tasks()
@@ -3349,7 +4211,9 @@ class AppTest(unittest.TestCase):
     tool = self.client.get(url).get_data(as_text=True).split('slam-start')[1].split('</div>')[0]
     self.assertIn(url + 'start/', tool)
     self.assertIn('btn-confirm', tool)
-    self.assertEqual(tool.count('Μένουν εκτός όσοι δεν επιβεβαίωσαν τη θέση τους: Bob.'), 2)  # asked, and said
+    self.assertEqual(
+      tool.count('Μένουν εκτός όσοι δεν επιβεβαίωσαν τη θέση τους: Bob.'), 2
+    )  # asked, and said
     # She starts the draw days before its time: it's draw time from now on.
     self.flashes()
     before = len(self.sent_mail())
@@ -3365,18 +4229,27 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     called = self.sent_mail()[before:]
     self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
-    self.assertEqual(len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1)
+    self.assertEqual(
+      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1
+    )
     self.assertEqual(len([m for m in called if 'η κλήρωση ξεκινά' in m.subject]), 5)
     # Sign-ups are closed, and the ten minutes of the draw run from now: with
     # nobody at the button the site starts it ten seconds before they end.
     self.login(eve)
     self.client.post(url + 'join/')
-    self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id(), dave.key.id()])
+    self.assertEqual(
+      slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id(), dave.key.id()]
+    )
     state = self.client.get(url + 'state/').get_json()
     self.assertEqual((state['phase'], state['count'], state['mine']), ('waiting', 3, False))
     self.assertEqual(state['draw_at'], slam_store.stamp(slam_db.draw_at))
-    self.assertEqual(state['starts_at'], slam_store.fine_stamp(slams.start_alone_at(slam_db.draw_at, 3)))
-    self.assertEqual(slams.start_alone_at(slam_db.draw_at, 3), slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW - slams.FINALE))
+    self.assertEqual(
+      state['starts_at'], slam_store.fine_stamp(slams.start_alone_at(slam_db.draw_at, 3))
+    )
+    self.assertEqual(
+      slams.start_alone_at(slam_db.draw_at, 3),
+      slam_db.draw_at + timedelta(seconds=slams.DRAW_WINDOW - slams.FINALE),
+    )
     # Pressing it again moves nothing.
     self.login(self.admin)
     self.flashes()
@@ -3384,9 +4257,16 @@ class AppTest(unittest.TestCase):
     self.assertIn('έχει ήδη έρθει', self.flashes()[-1])
     self.assertEqual(slam_db.key.get(use_cache=False).draw_at, slam_db.draw_at)
     # Saving the form as it stands (it speaks in minutes) doesn't move it either.
-    response = self.client.post(url + 'edit/', data={
-      'name': 'Poures Open', 'fee': '10', 'prize': 'winner', 'format': 'knockout',
-      'draw_at': slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M')})
+    response = self.client.post(
+      url + 'edit/',
+      data={
+        'name': 'Poures Open',
+        'fee': '10',
+        'prize': 'winner',
+        'format': 'knockout',
+        'draw_at': slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M'),
+      },
+    )
     self.assertEqual(response.status_code, 302)
     fresh_db = slam_db.key.get(use_cache=False)
     self.assertEqual((fresh_db.fee, fresh_db.draw_at), (10, slam_db.draw_at))
@@ -3395,7 +4275,9 @@ class AppTest(unittest.TestCase):
     self.login(alice)
     state = self.client.post(url + 'draw/').get_json()
     self.assertEqual((state['phase'], state['by']), ('live', 'Alice'))
-    self.assertEqual(slam_db.key.get(use_cache=False).entrants, [alice.key.id(), carol.key.id(), dave.key.id()])
+    self.assertEqual(
+      slam_db.key.get(use_cache=False).entrants, [alice.key.id(), carol.key.id(), dave.key.id()]
+    )
     self.assertEqual(self.client.post(url + 'start/').status_code, 403)
 
   def test_slam_demo_draw_starts_now_and_tells_nobody(self):
@@ -3432,27 +4314,38 @@ class AppTest(unittest.TestCase):
   def test_slam_reminder_goes_out_once(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
+
     alice, bob, carol = self.slam_players(3)
     slam_db = self.make_slam([alice])
     self.run_tasks()
     before = len(self.sent_mail())
     from datetime import datetime
+
     slam_db = slam_db.key.get(use_cache=False)
     slam_db.draw_at = datetime.utcnow() + timedelta(minutes=30)
     slam_db.put()
     slam_store.clock(slam_db)
     slam_store.clock(slam_db.key.get(use_cache=False))
     self.run_tasks()
-    reminders = dict((m.to.split('<')[1].rstrip('>'), m.body.decode()) for m in self.sent_mail()[before:])
-    self.assertEqual(sorted(reminders), ['admin@example.com', 'alice@example.com', 'bob@example.com', 'carol@example.com'])
+    reminders = dict(
+      (m.to.split('<')[1].rstrip('>'), m.body.decode()) for m in self.sent_mail()[before:]
+    )
+    self.assertEqual(
+      sorted(reminders),
+      ['admin@example.com', 'alice@example.com', 'bob@example.com', 'carol@example.com'],
+    )
     self.assertIn('ζωντανά στη σελίδα του Slam', reminders['alice@example.com'])
-    self.assertIn('Επιβεβαίωσε τη θέση σου', reminders['bob@example.com'])  # default place, not confirmed
+    self.assertIn(
+      'Επιβεβαίωσε τη θέση σου', reminders['bob@example.com']
+    )  # default place, not confirmed
     self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή', reminders['carol@example.com'])
 
   def test_slam_matches_count_by_themselves(self):
     slam_db, players = self.playing_slam(4)
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual([slots[key]['state'] for key in ('0-0', '0-1', '1-0')], ['pending', 'pending', 'waiting'])
+    self.assertEqual(
+      [slots[key]['state'] for key in ('0-0', '0-1', '1-0')], ['pending', 'pending', 'waiting']
+    )
     a, b = self.slam_pair(slam_db, '0-0')
     c, d = self.slam_pair(slam_db, '0-1')
     elos = self.elos()
@@ -3464,7 +4357,9 @@ class AppTest(unittest.TestCase):
     self.submit(a, a, b, 1, 1)
     self.assertIn('Μετράει για το Poures Open: Ημιτελικός. Έμεινε στη μέση', self.flashes()[-1])
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['0-0']['state'], slots['0-0']['sets_a'], slots['0-0']['sets_b']), ('suspended', 1, 1))
+    self.assertEqual(
+      (slots['0-0']['state'], slots['0-0']['sets_a'], slots['0-0']['sets_b']), ('suspended', 1, 1)
+    )
     # Their next match carries it on: the sets add up.
     self.submit(b, b, a, 1, 0)
     self.assertIn('%s προκρίνεται' % b.nickname, self.flashes()[-1])
@@ -3483,21 +4378,45 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(self.flashes()), 1)
     # The tick off the box makes it a friendly.
     self.login(c)
-    response = self.client.post('/submit/', data={
-      'date': date.today().isoformat(), 'player1_key': c.key.urlsafe(), 'player2_key': d.key.urlsafe(),
-      'surface': 'hard', 'player1_sets': 2, 'player2_sets': 0, 'comments': '', 'slam_box': '1'})
+    response = self.client.post(
+      '/submit/',
+      data={
+        'date': date.today().isoformat(),
+        'player1_key': c.key.urlsafe(),
+        'player2_key': d.key.urlsafe(),
+        'surface': 'hard',
+        'player1_sets': 2,
+        'player2_sets': 0,
+        'comments': '',
+        'slam_box': '1',
+      },
+    )
     self.assertEqual(response.status_code, 302)
     self.run_tasks()
     self.assertEqual(len(self.flashes()), 1)
     self.assertEqual(self.slam_slots(slam_db)[1]['0-1']['state'], 'pending')
     # With the tick on it counts, and the final is set.
-    response = self.client.post('/submit/', data={
-      'date': date.today().isoformat(), 'player1_key': c.key.urlsafe(), 'player2_key': d.key.urlsafe(),
-      'surface': 'hard', 'player1_sets': 0, 'player2_sets': 2, 'comments': '', 'slam_box': '1', 'slam': '1'})
+    response = self.client.post(
+      '/submit/',
+      data={
+        'date': date.today().isoformat(),
+        'player1_key': c.key.urlsafe(),
+        'player2_key': d.key.urlsafe(),
+        'surface': 'hard',
+        'player1_sets': 0,
+        'player2_sets': 2,
+        'comments': '',
+        'slam_box': '1',
+        'slam': '1',
+      },
+    )
     self.run_tasks()
     self.assertIn('%s προκρίνεται' % d.nickname, self.flashes()[-1])
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['1-0']['state'], {slots['1-0']['a'], slots['1-0']['b']}), ('pending', {b.key.id(), d.key.id()}))
+    self.assertEqual(
+      (slots['1-0']['state'], {slots['1-0']['a'], slots['1-0']['b']}),
+      ('pending', {b.key.id(), d.key.id()}),
+    )
     # The label with the Slam and the round is on the match, linked to the Slam.
     semi_id = slam_db.links['0-1'][0]
     home = self.client.get('/').get_data(as_text=True)
@@ -3505,8 +4424,13 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/match/%d/' % semi_id).get_data(as_text=True)
     self.assertIn('class="slam-label" href="/slam/%s/"' % slam_db.ref, page)
     self.assertIn('Ημιτελικός', page)
-    friendly_id = [m.key.id() for m in self.model.Match.query() if m.key.id() not in slam_store_ids(slam_db)][0]
-    self.assertNotIn('slam-label', self.client.get('/match/%d/' % friendly_id).get_data(as_text=True).split('mp-rivalry')[0])
+    friendly_id = [
+      m.key.id() for m in self.model.Match.query() if m.key.id() not in slam_store_ids(slam_db)
+    ][0]
+    self.assertNotIn(
+      'slam-label',
+      self.client.get('/match/%d/' % friendly_id).get_data(as_text=True).split('mp-rivalry')[0],
+    )
 
   def test_slam_follows_edits_and_deletes(self):
     slam_db, players = self.playing_slam(4)
@@ -3521,25 +4445,56 @@ class AppTest(unittest.TestCase):
     self.login(a)
     page = self.client.get('/%d/update/' % match_id).get_data(as_text=True)
     self.assertIn('name="slam" value="1" checked', page)
-    self.client.post('/%d/update/' % match_id, data={
-      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
-      'surface': 'hard', 'player1_sets': 0, 'player2_sets': 2, 'comments': '', 'slam_box': '1', 'slam': '1'})
+    self.client.post(
+      '/%d/update/' % match_id,
+      data={
+        'date': date.today().isoformat(),
+        'player1_key': a.key.urlsafe(),
+        'player2_key': b.key.urlsafe(),
+        'surface': 'hard',
+        'player1_sets': 0,
+        'player2_sets': 2,
+        'comments': '',
+        'slam_box': '1',
+        'slam': '1',
+      },
+    )
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual(slots['0-0']['winner'], b.key.id())
     self.assertEqual({slots['1-0']['a'], slots['1-0']['b']}, {b.key.id(), c.key.id()})
     # An admin edit that says nothing about the Slam keeps it counting.
     self.login(self.admin)
-    self.client.post('/admin/match/%d/update/' % match_id, data={
-      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
-      'surface': 'clay', 'player1_sets': 1, 'player2_sets': 2, 'comments': ''})
+    self.client.post(
+      '/admin/match/%d/update/' % match_id,
+      data={
+        'date': date.today().isoformat(),
+        'player1_key': a.key.urlsafe(),
+        'player2_key': b.key.urlsafe(),
+        'surface': 'clay',
+        'player1_sets': 1,
+        'player2_sets': 2,
+        'comments': '',
+      },
+    )
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['0-0']['sets_a'] + slots['0-0']['sets_b'], slots['0-0']['winner']), (3, b.key.id()))
+    self.assertEqual(
+      (slots['0-0']['sets_a'] + slots['0-0']['sets_b'], slots['0-0']['winner']), (3, b.key.id())
+    )
     # Moved before the draw day: it can't be the Slam match.
-    self.client.post('/admin/match/%d/update/' % match_id, data={
-      'date': (date.today() - timedelta(days=3)).isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
-      'surface': 'clay', 'player1_sets': 1, 'player2_sets': 2, 'comments': ''})
+    self.client.post(
+      '/admin/match/%d/update/' % match_id,
+      data={
+        'date': (date.today() - timedelta(days=3)).isoformat(),
+        'player1_key': a.key.urlsafe(),
+        'player2_key': b.key.urlsafe(),
+        'surface': 'clay',
+        'player1_sets': 1,
+        'player2_sets': 2,
+        'comments': '',
+      },
+    )
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual((slots['0-0']['state'], slots['1-0']['state']), ('pending', 'waiting'))
@@ -3557,12 +4512,27 @@ class AppTest(unittest.TestCase):
     url = '/slam/%s/' % slam_db.ref
     # Logged as a friendly by mistake.
     self.login(a)
-    self.client.post('/submit/', data={
-      'date': date.today().isoformat(), 'player1_key': a.key.urlsafe(), 'player2_key': b.key.urlsafe(),
-      'surface': 'hard', 'player1_sets': 2, 'player2_sets': 0, 'comments': '', 'slam_box': '1'})
+    self.client.post(
+      '/submit/',
+      data={
+        'date': date.today().isoformat(),
+        'player1_key': a.key.urlsafe(),
+        'player2_key': b.key.urlsafe(),
+        'surface': 'hard',
+        'player1_sets': 2,
+        'player2_sets': 0,
+        'comments': '',
+        'slam_box': '1',
+      },
+    )
     self.run_tasks()
     [match_db] = self.model.Match.query().fetch()
-    self.assertEqual(self.client.post(url + 'link/', data={'match_id': match_db.key.id(), 'slot': '0-0'}).status_code, 403)
+    self.assertEqual(
+      self.client.post(
+        url + 'link/', data={'match_id': match_db.key.id(), 'slot': '0-0'}
+      ).status_code,
+      403,
+    )
     self.login(self.admin)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Μετράει για το Slam', page)
@@ -3606,10 +4576,17 @@ class AppTest(unittest.TestCase):
     self.login(a)
     self.assertNotIn('Δεν μπορείς να συνεχίσεις;', self.client.get(url).get_data(as_text=True))
     self.client.post(url + 'dropout/', data={'reason': 'work'})
-    self.assertEqual(slam_db.key.get(use_cache=False).dropouts[str(a.key.id())]['reason'], 'chicken')
+    self.assertEqual(
+      slam_db.key.get(use_cache=False).dropouts[str(a.key.id())]['reason'], 'chicken'
+    )
     # A player can't drop someone else; the admin can, and can take it back.
     self.login(c)
-    self.assertEqual(self.client.post(url + 'dropout/', data={'reason': 'work', 'user_id': d.key.id()}).status_code, 403)
+    self.assertEqual(
+      self.client.post(
+        url + 'dropout/', data={'reason': 'work', 'user_id': d.key.id()}
+      ).status_code,
+      403,
+    )
     self.login(self.admin)
     self.client.post(url + 'dropout/', data={'reason': 'away', 'user_id': d.key.id()})
     slam_db, slots = self.slam_slots(slam_db)
@@ -3622,6 +4599,7 @@ class AppTest(unittest.TestCase):
   def play_slam_out(self, slam_db):
     """Every open match goes 2-0 to the better seed, until there's a champion."""
     import slams
+
     for _ in range(20):
       slam_db, slots = self.slam_slots(slam_db)
       open_slots = [slot for slot in slots.values() if slot['state'] in slams.OPEN_STATES]
@@ -3629,7 +4607,13 @@ class AppTest(unittest.TestCase):
         break
       for slot in open_slots:
         first, second = sorted((slot['a'], slot['b']), key=slam_db.entrants.index)
-        self.submit(self.model.User.get_by_id(first), self.model.User.get_by_id(first), self.model.User.get_by_id(second), 2, 0)
+        self.submit(
+          self.model.User.get_by_id(first),
+          self.model.User.get_by_id(first),
+          self.model.User.get_by_id(second),
+          2,
+          0,
+        )
     return slam_db.key.get(use_cache=False)
 
   def test_slam_champion_trophy_and_settling_up(self):
@@ -3638,21 +4622,33 @@ class AppTest(unittest.TestCase):
     alice, bob = players[0], players[1]
     before = len(self.sent_mail())
     slam_db = self.play_slam_out(slam_db)
-    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', alice.key, bob.key))
+    self.assertEqual(
+      (slam_db.status, slam_db.champion_key, slam_db.runner_up_key),
+      ('finished', alice.key, bob.key),
+    )
     url = '/slam/%s/' % slam_db.ref
     # Everyone hears who won, and what they owe or get.
     mail = self.sent_mail()[before:]
-    self.assertEqual(len([m for m in mail if 'Alice πήρε το Poures Open!' in m.subject]), 8)  # the admin too
+    self.assertEqual(
+      len([m for m in mail if 'Alice πήρε το Poures Open!' in m.subject]), 8
+    )  # the admin too
     self.assertEqual(len([m for m in mail if 'Πήρες το Poures Open!' in m.subject]), 1)
-    self.assertEqual(len([m for m in mail if 'περιμένει' in m.subject and '€ από σένα' in m.subject]), 5)
-    self.assertEqual(len([m for m in mail if 'χρωστάς 10 € (Bob) και 10 € (Alice)' in m.subject]), 1)
+    self.assertEqual(
+      len([m for m in mail if 'περιμένει' in m.subject and '€ από σένα' in m.subject]), 5
+    )
+    self.assertEqual(
+      len([m for m in mail if 'χρωστάς 10 € (Bob) και 10 € (Alice)' in m.subject]), 1
+    )
     self.assertEqual(len([m for m in mail if 'παίρνεις 90 €' in m.subject]), 1)
     self.assertEqual(len([m for m in mail if 'παίρνεις 30 €' in m.subject]), 1)
     # The plan's example: 8 x 20 = 160, the runner-up's 30% to the ten is 50.
     import slam_store
+
     rows = slam_store.payments(slam_db)
     self.assertEqual(len(rows), 7)
-    self.assertEqual(sum(row['amount'] for row in rows if row['receiver'] == alice.key.id()), 90)  # 110 less her own 20
+    self.assertEqual(
+      sum(row['amount'] for row in rows if row['receiver'] == alice.key.id()), 90
+    )  # 110 less her own 20
     self.assertEqual(sum(row['amount'] for row in rows if row['receiver'] == bob.key.id()), 30)
     self.assertEqual(set(row['state'] for row in rows), {'due'})
     # The champion: on the Slam page, the list of Slams and their own page.
@@ -3681,7 +4677,11 @@ class AppTest(unittest.TestCase):
     [message] = self.sent_mail()[before:]
     self.assertIn(receiver.email, message.to)
     self.assertIn('Carol λέει ότι σου έδωσε 20 €', message.subject)
-    state = lambda: [r['state'] for r in slam_store.payments(slam_db.key.get(use_cache=False)) if r['key'] == row['key']][0]  # noqa: E731
+    state = lambda: [
+      r['state']
+      for r in slam_store.payments(slam_db.key.get(use_cache=False))
+      if r['key'] == row['key']
+    ][0]  # noqa: E731
     self.assertEqual(state(), 'paid')
     self.login(receiver)
     self.client.post(url + 'pay/', data=dict(data, mark='got'))
@@ -3693,6 +4693,7 @@ class AppTest(unittest.TestCase):
     # The Slam keeps its place in the header for two weeks, then it's history.
     self.assertIn('href="/slam/"', self.client.get('/').get_data(as_text=True))
     from datetime import datetime
+
     slam_db = slam_db.key.get(use_cache=False)
     slam_db.finished = datetime.utcnow() - timedelta(days=15)
     slam_db.put()
@@ -3714,13 +4715,16 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/').get_data(as_text=True)
     self.assertEqual(page.count('href="/slam/"'), 2)  # top bar and phone tab bar
     self.assertEqual(page.count('href="/race/"'), 1)  # the footer still has it
-    self.assertTrue(self.client.get('/slam/').headers['Location'].endswith('/slam/%s/' % slam_db.ref))
+    self.assertTrue(
+      self.client.get('/slam/').headers['Location'].endswith('/slam/%s/' % slam_db.ref)
+    )
     self.assertIn('Poures Open', self.client.get('/slams/').get_data(as_text=True))
 
   def test_slam_demo_is_hidden_and_tells_nobody(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     import slam_store
+
     alice, bob, carol, dave = self.slam_players(4)
     self.turn_on_push(bob)
     pushes = len(sent)
@@ -3738,7 +4742,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.running().key, real_db.key)
     # Only one demo at a time.
     self.login(self.admin)
-    response = self.client.post('/slam/new/', data={'name': 'Demo 2', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00', 'demo': 'y'})
+    response = self.client.post(
+      '/slam/new/',
+      data={
+        'name': 'Demo 2',
+        'fee': '0',
+        'prize': 'winner',
+        'draw_at': '2099-01-01T21:00',
+        'demo': 'y',
+      },
+    )
     self.assertEqual(response.status_code, 200)
     self.assertEqual(len([s for s in slam_store.all_slams() if s.demo]), 1)
     # The whole of it: draw, pretend results, a champion.
@@ -3750,7 +4763,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('noindex', page)
     self.assertIn('Δοκιμαστικό αποτέλεσμα', page)
     self.assertNotIn('/submit/', page.split('slam-bracket')[0].split('slam-mine')[1])
-    self.assertEqual(self.client.post(url + 'result/', data={'slot': '0-1', 'score': '2-0'}).status_code, 403)  # not her match
+    self.assertEqual(
+      self.client.post(url + 'result/', data={'slot': '0-1', 'score': '2-0'}).status_code, 403
+    )  # not her match
     self.client.post(url + 'result/', data={'slot': '0-0', 'score': '1-1'})
     demo_db, slots = self.slam_slots(demo_db)
     self.assertEqual(slots['0-0']['state'], 'suspended')
@@ -3760,10 +4775,19 @@ class AppTest(unittest.TestCase):
     demo_db, slots = self.slam_slots(demo_db)
     self.assertEqual((slots['0-0']['winner'], slots['1-0']['state']), (a.key.id(), 'pending'))
     self.client.post(url + 'result/', data={'slot': '1-0', 'score': '2-1'})
-    self.client.post(url + 'dropout/', data={'reason': 'away', 'user_id': a.key.id()})  # too late: it's over
+    self.client.post(
+      url + 'dropout/', data={'reason': 'away', 'user_id': a.key.id()}
+    )  # too late: it's over
     demo_db = demo_db.key.get(use_cache=False)
-    self.assertEqual((demo_db.status, demo_db.champion_key, demo_db.dropouts), ('finished', a.key, None))
-    self.assertEqual(self.client.post('/slam/%s/result/' % real_db.ref, data={'slot': '0-0', 'score': '2-0'}).status_code, 404)
+    self.assertEqual(
+      (demo_db.status, demo_db.champion_key, demo_db.dropouts), ('finished', a.key, None)
+    )
+    self.assertEqual(
+      self.client.post(
+        '/slam/%s/result/' % real_db.ref, data={'slot': '0-0', 'score': '2-0'}
+      ).status_code,
+      404,
+    )
     # Nothing real was touched and nobody heard a thing.
     self.run_tasks()
     self.assertEqual(self.model.Match.query().count(), 0)
@@ -3853,7 +4877,10 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual(slam_db.dropouts[str(dave.key.id())]['reason'], 'gone')
-    self.assertEqual((slots['0-1']['state'], slots['0-1']['winner'], slots['1-0']['state']), ('walkover', carol.key.id(), 'pending'))
+    self.assertEqual(
+      (slots['0-1']['state'], slots['0-1']['winner'], slots['1-0']['state']),
+      ('walkover', carol.key.id(), 'pending'),
+    )
     told = [m for m in self.sent_mail()[before:] if 'carol@example.com' in m.to]
     self.assertEqual(len([m for m in told if 'Πρώην μέλος αποσύρθηκε' in m.subject]), 1)
     # They were in at the draw, so their fee still counts.
@@ -3861,8 +4888,11 @@ class AppTest(unittest.TestCase):
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual(slam_db.champion_key, alice.key)
     import slam_store
-    self.assertEqual(sorted((r['payer'], r['receiver'], r['amount']) for r in slam_store.payments(slam_db)),
-                     sorted([(carol.key.id(), alice.key.id(), 10), (dave.key.id(), alice.key.id(), 10)]))
+
+    self.assertEqual(
+      sorted((r['payer'], r['receiver'], r['amount']) for r in slam_store.payments(slam_db)),
+      sorted([(carol.key.id(), alice.key.id(), 10), (dave.key.id(), alice.key.id(), 10)]),
+    )
     self.login(alice)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Λογαριασμός', page)
@@ -3893,10 +4923,14 @@ class AppTest(unittest.TestCase):
   def test_slam_problem_never_breaks_logging_a_match(self):
     from unittest import mock
     import slam_store
+
     slam_db, players = self.playing_slam(4)
     a, b = self.slam_pair(slam_db, '0-0')
     broken = mock.Mock(side_effect=RuntimeError('the Slam is broken'))
-    with mock.patch.object(slam_store, 'update', broken), mock.patch.object(slam_store, 'for_match_form', broken):
+    with (
+      mock.patch.object(slam_store, 'update', broken),
+      mock.patch.object(slam_store, 'for_match_form', broken),
+    ):
       # The form opens and the match is saved all the same.
       self.login(a)
       self.assertEqual(self.client.get('/submit/').status_code, 200)
@@ -3916,10 +4950,14 @@ class AppTest(unittest.TestCase):
     # Whoever runs the Slam marks the match by hand, and the page itself
     # notices the member who left.
     self.login(self.admin)
-    self.client.post('/slam/%s/link/' % slam_db.ref, data={'match_id': match_db.key.id(), 'slot': '0-0'})
+    self.client.post(
+      '/slam/%s/link/' % slam_db.ref, data={'match_id': match_db.key.id(), 'slot': '0-0'}
+    )
     self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['state'], 'done')
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 200)
-    self.assertEqual(slam_db.key.get(use_cache=False).dropouts[str(other.key.id())]['reason'], 'gone')
+    self.assertEqual(
+      slam_db.key.get(use_cache=False).dropouts[str(other.key.id())]['reason'], 'gone'
+    )
 
   # Slam: groups, double elimination and the replay of the matches --------------
   def slam_groups(self, slam_db):
@@ -3927,7 +4965,7 @@ class AppTest(unittest.TestCase):
     slam_db = slam_db.key.get(use_cache=False)
     lines, found, start = slam_db.draw['lines'], [], 0
     for size in slam_db.draw['groups']:
-      found.append([self.model.User.get_by_id(user_id) for user_id in lines[start:start + size]])
+      found.append([self.model.User.get_by_id(user_id) for user_id in lines[start : start + size]])
       start += size
     return found
 
@@ -3935,12 +4973,14 @@ class AppTest(unittest.TestCase):
     """The ids of a group's players in the order of its table."""
     import slam_store
     import slams
+
     slam_db = slam_db.key.get(use_cache=False)
     tables = slams.group_tables(slam_store.bracket(slam_db), slam_db.dropped, slam_db.entrants)
     return [row['player'] for row in tables[group][2]]
 
   def test_slam_format_is_chosen_until_the_draw(self):
     import slam_store
+
     players = self.slam_players(4)
     self.login(self.admin)
     page = self.client.get('/slam/new/').get_data(as_text=True)
@@ -3948,7 +4988,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('name="format" value="%s"' % value, page)
     # A format the site doesn't know is turned down.
     data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'draw_at': '2099-01-01T21:00'}
-    self.assertEqual(self.client.post('/slam/new/', data=dict(data, format='swiss')).status_code, 200)
+    self.assertEqual(
+      self.client.post('/slam/new/', data=dict(data, format='swiss')).status_code, 200
+    )
     self.assertEqual(slam_store.real_slams(), [])
     # Left alone, the site picks: it can't tell before enough players are in.
     self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 302)
@@ -3962,14 +5004,22 @@ class AppTest(unittest.TestCase):
       self.login(user_db)
       self.client.post(url + 'join/')
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('Με 4 παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', page)
+    self.assertIn(
+      'Με 4 παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', page
+    )
     self.assertIn('Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.', page)
     self.assertIn('Όμιλοι και νοκ άουτ', page)
     # Whoever runs it changes the format until the draw; players can't.
-    self.assertEqual(self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 403)
+    self.assertEqual(
+      self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 403
+    )
     self.login(self.admin)
-    self.assertIn('name="format" value="auto" checked', self.client.get(url + 'edit/').get_data(as_text=True))
-    self.assertEqual(self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 302)
+    self.assertIn(
+      'name="format" value="auto" checked', self.client.get(url + 'edit/').get_data(as_text=True)
+    )
+    self.assertEqual(
+      self.client.post(url + 'edit/', data=dict(data, format='double')).status_code, 302
+    )
     self.assertEqual(slam_db.key.get(use_cache=False).format, 'double')
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Με 4 παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', page)
@@ -3987,16 +5037,23 @@ class AppTest(unittest.TestCase):
     players = self.slam_players(8)
     ids = [user_db.key.id() for user_db in players]
     cases = (
-      (3, 'auto', 'groups', [3]), (5, 'auto', 'groups', [5]), (6, 'auto', 'groups', [3, 3]),
-      (7, 'auto', 'groups', [4, 3]), (8, 'auto', 'knockout', None),
+      (3, 'auto', 'groups', [3]),
+      (5, 'auto', 'groups', [5]),
+      (6, 'auto', 'groups', [3, 3]),
+      (7, 'auto', 'groups', [4, 3]),
+      (8, 'auto', 'knockout', None),
       # A second bracket needs four players: three get a plain knockout.
-      (3, 'double', 'knockout', None), (4, 'double', 'double', None), (8, 'groups', 'groups', [4, 4]),
+      (3, 'double', 'knockout', None),
+      (4, 'double', 'double', None),
+      (8, 'groups', 'groups', [4, 4]),
     )
     for count, choice, game, groups in cases:
       slam_db = self.draw_slam(self.make_slam(players[:count], game=choice))
       self.run_tasks()
       self.assertEqual((slam_db.game, slam_db.draw.get('groups')), (game, groups), (count, choice))
-      self.assertEqual(sorted(line for line in slam_db.draw['lines'] if line is not None), sorted(ids[:count]))
+      self.assertEqual(
+        sorted(line for line in slam_db.draw['lines'] if line is not None), sorted(ids[:count])
+      )
       if groups:
         # No byes in a group, and the two seeds head a group each when there are two.
         self.assertEqual(slam_db.draw['lines'][0], ids[0])
@@ -4017,7 +5074,9 @@ class AppTest(unittest.TestCase):
     self.client.get(url + 'state/')
     state = self.client.post(url + 'draw/').get_json()
     self.assertEqual((state['phase'], state['revealed'], state['total']), ('live', 1, 6))
-    self.assertEqual((state['groups'], state['group_names'], state['byes']), ([4, 3], ['Όμιλος Α', 'Όμιλος Β'], []))
+    self.assertEqual(
+      (state['groups'], state['group_names'], state['byes']), ([4, 3], ['Όμιλος Α', 'Όμιλος Β'], [])
+    )
     self.assertEqual(state['steps'], [[[0, alice.key.id()], [4, bob.key.id()]]])
     before = len(self.sent_mail())
     slam_db = self.draw_slam(slam_db, by=alice)
@@ -4026,14 +5085,30 @@ class AppTest(unittest.TestCase):
     drawn = [m for m in self.sent_mail()[before:] if 'βγήκαν οι όμιλοι' in m.subject]
     self.assertEqual(len(drawn), 7)
     group_a, group_b = self.slam_groups(slam_db)
-    self.assertEqual((len(group_a), len(group_b), group_a[0].key, group_b[0].key), (4, 3, alice.key, bob.key))
+    self.assertEqual(
+      (len(group_a), len(group_b), group_a[0].key, group_b[0].key), (4, 3, alice.key, bob.key)
+    )
     [message] = [m for m in drawn if 'bob@example.com' in m.to]
     others = sorted(group_b[1:], key=lambda user_db: user_db.rank)
-    self.assertIn('Όμιλος Β: παίζεις με %s και %s.' % (others[0].nickname, others[1].nickname), message.body.decode())
+    self.assertIn(
+      'Όμιλος Β: παίζεις με %s και %s.' % (others[0].nickname, others[1].nickname),
+      message.body.decode(),
+    )
     # The page: two tables, every match of the groups, and the semi-finals to come.
     page = self.client.get(url).get_data(as_text=True)
-    self.assertEqual((page.count('data-group-table='), page.count('id="mG0-'), page.count('id="mG1-')), (2, 6, 3))
-    for text in ('Όμιλος Α', 'Όμιλος Β', 'Τελική φάση', 'Ημιτελικά', 'Οι αγώνες σου', 'id="mS-0"', 'id="mS-1"', 'id="mF"'):
+    self.assertEqual(
+      (page.count('data-group-table='), page.count('id="mG0-'), page.count('id="mG1-')), (2, 6, 3)
+    )
+    for text in (
+      'Όμιλος Α',
+      'Όμιλος Β',
+      'Τελική φάση',
+      'Ημιτελικά',
+      'Οι αγώνες σου',
+      'id="mS-0"',
+      'id="mS-1"',
+      'id="mF"',
+    ):
       self.assertIn(text, page)
     self.assertEqual(page.count('bm bm-pending bm-mine'), 3)
     self.assertIn('"groups": [4, 3]', page)
@@ -4044,14 +5119,18 @@ class AppTest(unittest.TestCase):
     slam_db, _ = self.playing_slam(4, game='groups', fee=10, prize='split')
     self.assertEqual((slam_db.game, slam_db.draw['groups']), ('groups', [4]))
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual(sorted(slots), ['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3'])
+    self.assertEqual(
+      sorted(slots), ['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3']
+    )
     self.assertEqual([slots[key]['state'] for key in sorted(slots)], ['waiting'] + ['pending'] * 6)
     url = '/slam/%s/' % slam_db.ref
     # The match form knows every pair of the group.
     self.login(alice)
     form = self.client.get('/submit/?vs=%d' % bob.key.id()).get_data(as_text=True)
     self.assertIn('data-log-slam', form)
-    self.assertEqual(form.split('SLAM_PAIRS')[1][:3000].count('"round": %s' % json.dumps('Όμιλος')), 6)
+    self.assertEqual(
+      form.split('SLAM_PAIRS')[1][:3000].count('"round": %s' % json.dumps('Όμιλος')), 6
+    )
     # A group match counts like any Slam match; nobody goes through yet.
     self.submit(alice, alice, bob, 2, 1)
     self.assertIn('Μετράει για το Poures Open: Όμιλος.', self.flashes()[-1])
@@ -4075,10 +5154,21 @@ class AppTest(unittest.TestCase):
     # The table is final: the top two play the final, and they are told.
     self.assertEqual(self.slam_table(slam_db), [u.key.id() for u in (alice, carol, bob, dave)])
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['F']['state'], slots['F']['a'], slots['F']['b']), ('pending', alice.key.id(), carol.key.id()))
+    self.assertEqual(
+      (slots['F']['state'], slots['F']['a'], slots['F']['b']),
+      ('pending', alice.key.id(), carol.key.id()),
+    )
     mail = self.sent_mail()[before:]
-    self.assertEqual(sorted(m.to[0] if isinstance(m.to, list) else m.to for m in mail if 'επόμενος αντίπαλος' in m.subject),
-                     sorted(m.to[0] if isinstance(m.to, list) else m.to for m in mail if 'Τελικός' in m.body.decode()))
+    self.assertEqual(
+      sorted(
+        m.to[0] if isinstance(m.to, list) else m.to
+        for m in mail
+        if 'επόμενος αντίπαλος' in m.subject
+      ),
+      sorted(
+        m.to[0] if isinstance(m.to, list) else m.to for m in mail if 'Τελικός' in m.body.decode()
+      ),
+    )
     self.assertEqual(len([m for m in mail if 'επόμενος αντίπαλος' in m.subject]), 2)
     page = self.client.get(url).get_data(as_text=True)
     self.assertEqual(page.count('gt-mark-through'), 2)
@@ -4088,14 +5178,20 @@ class AppTest(unittest.TestCase):
     self.submit(carol, carol, alice, 2, 1)
     self.assertIn('Μετράει για το Poures Open: Τελικός. Carol πήρε το Slam!', self.flashes()[-1])
     slam_db = slam_db.key.get(use_cache=False)
-    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', carol.key, alice.key))
+    self.assertEqual(
+      (slam_db.status, slam_db.champion_key, slam_db.runner_up_key),
+      ('finished', carol.key, alice.key),
+    )
     self.assertEqual(len(slam_db.links['G0-0-2']), 1)
     self.assertEqual(len(slam_db.links['F']), 1)
     # 4 x 10: the runner-up's 30% to the ten is 10.
     import slam_store
+
     rows = slam_store.payments(slam_db)
-    self.assertEqual(sorted((row['payer'], row['receiver'], row['amount']) for row in rows),
-                     sorted([(bob.key.id(), carol.key.id(), 10), (dave.key.id(), carol.key.id(), 10)]))
+    self.assertEqual(
+      sorted((row['payer'], row['receiver'], row['amount']) for row in rows),
+      sorted([(bob.key.id(), carol.key.id(), 10), (dave.key.id(), carol.key.id(), 10)]),
+    )
 
   def test_slam_group_order_and_dropouts(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -4116,7 +5212,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_db.dropouts[str(a2.key.id())]['group'], True)
     # What was played stands; the match that was left is a win for Alice.
     self.assertEqual((slots['G0-1-2']['state'], slots['G0-1-2']['winner']), ('done', a2.key.id()))
-    self.assertEqual((slots['G0-0-1']['state'], slots['G0-0-1']['winner']), ('walkover', alice.key.id()))
+    self.assertEqual(
+      (slots['G0-0-1']['state'], slots['G0-0-1']['winner']), ('walkover', alice.key.id())
+    )
     [message] = self.sent_mail()[before:]
     self.assertIn('alice@example.com', message.to)
     self.assertIn('Το ματς σας στον όμιλο μετράει για νίκη σου.', message.body.decode())
@@ -4132,8 +5230,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.slam_table(slam_db, 1), [bob.key.id(), first.key.id(), second.key.id()])
     # Crossed semi-finals: each group's winner plays the other's runner-up.
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['S-0']['a'], slots['S-0']['b'], slots['S-0']['state']), (a3.key.id(), first.key.id(), 'pending'))
-    self.assertEqual((slots['S-1']['a'], slots['S-1']['b'], slots['S-1']['state']), (bob.key.id(), alice.key.id(), 'pending'))
+    self.assertEqual(
+      (slots['S-0']['a'], slots['S-0']['b'], slots['S-0']['state']),
+      (a3.key.id(), first.key.id(), 'pending'),
+    )
+    self.assertEqual(
+      (slots['S-1']['a'], slots['S-1']['b'], slots['S-1']['state']),
+      (bob.key.id(), alice.key.id(), 'pending'),
+    )
     page = self.client.get(url).get_data(as_text=True)
     self.assertEqual(page.count('gt-mark-through'), 4)
     self.assertIn('gt-gone', page)
@@ -4150,17 +5254,24 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μετράει για το Poures Open: Ημιτελικός. Bob προκρίνεται.', self.flashes()[-1])
     self.submit(bob, bob, a3, 2, 0)
     slam_db = slam_db.key.get(use_cache=False)
-    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', bob.key, a3.key))
+    self.assertEqual(
+      (slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', bob.key, a3.key)
+    )
 
   def test_slam_double_elimination(self):
     import slams
+
     slam_db, players = self.playing_slam(4, game='double')
     alice, bob = players[0], players[1]
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual(sorted(slots), ['0-0', '0-1', '1-0', 'F', 'L0-0', 'L1-0'])
     url = '/slam/%s/' % slam_db.ref
     page = self.client.get(url).get_data(as_text=True)
-    for text in ('Κύριο ταμπλό', 'Δεύτερη ευκαιρία', 'Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ.'):
+    for text in (
+      'Κύριο ταμπλό',
+      'Δεύτερη ευκαιρία',
+      'Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ.',
+    ):
       self.assertIn(text, page)
     # The seeds win the first round: the two who lost aren't out, they meet
     # in the second bracket.
@@ -4168,13 +5279,18 @@ class AppTest(unittest.TestCase):
     c, d = self.slam_pair(slam_db, '0-1')
     lost_a, lost_b = (b if a.key == alice.key else a), (d if c.key == bob.key else c)
     self.submit(alice, alice, lost_a, 2, 0)
-    self.assertIn('Μετράει για το Poures Open: Κύριο ταμπλό, γύρος 1. Alice προκρίνεται. %s συνεχίζει στη δεύτερη ευκαιρία.'
-                  % lost_a.nickname, self.flashes()[-1])
+    self.assertIn(
+      'Μετράει για το Poures Open: Κύριο ταμπλό, γύρος 1. Alice προκρίνεται. %s συνεχίζει στη δεύτερη ευκαιρία.'
+      % lost_a.nickname,
+      self.flashes()[-1],
+    )
     self.submit(bob, bob, lost_b, 2, 0)
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual({slots['L0-0']['a'], slots['L0-0']['b']}, {lost_a.key.id(), lost_b.key.id()})
     self.assertEqual(slots['L0-0']['state'], 'pending')
-    self.assertEqual(set(slams.alive(self.slam_rounds(slam_db), slam_db.dropped)), set(u.key.id() for u in players))
+    self.assertEqual(
+      set(slams.alive(self.slam_rounds(slam_db), slam_db.dropped)), set(u.key.id() for u in players)
+    )
     self.login(lost_a)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Δεύτερη ευκαιρία, γύρος 1', page.split('slam-mine')[1][:1500])
@@ -4187,27 +5303,44 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Δεν μπορείς να συνεχίσεις;', self.client.get(url).get_data(as_text=True))
     # Bob wins the main bracket; Alice drops to the second one and comes back.
     self.submit(bob, bob, alice, 2, 1)
-    self.assertIn('Τελικός κύριου ταμπλό. Bob προκρίνεται. Alice συνεχίζει στη δεύτερη ευκαιρία.', self.flashes()[-1])
+    self.assertIn(
+      'Τελικός κύριου ταμπλό. Bob προκρίνεται. Alice συνεχίζει στη δεύτερη ευκαιρία.',
+      self.flashes()[-1],
+    )
     slam_db, slots = self.slam_slots(slam_db)
     self.assertEqual({slots['L1-0']['a'], slots['L1-0']['b']}, {lost_a.key.id(), alice.key.id()})
-    self.assertEqual((slots['F']['a'], slots['F']['b'], slots['F']['state']), (bob.key.id(), None, 'waiting'))
+    self.assertEqual(
+      (slots['F']['a'], slots['F']['b'], slots['F']['state']), (bob.key.id(), None, 'waiting')
+    )
     self.submit(alice, alice, lost_a, 2, 0)
     self.assertIn('Τελικός δεύτερης ευκαιρίας. Alice προκρίνεται.', self.flashes()[-1])
     # One final between the winners of the two brackets, their second meeting.
     slam_db, slots = self.slam_slots(slam_db)
-    self.assertEqual((slots['F']['a'], slots['F']['b'], slots['F']['state']), (bob.key.id(), alice.key.id(), 'pending'))
+    self.assertEqual(
+      (slots['F']['a'], slots['F']['b'], slots['F']['state']),
+      (bob.key.id(), alice.key.id(), 'pending'),
+    )
     self.submit(alice, alice, bob, 2, 0)
     self.assertIn('Μετράει για το Poures Open: Τελικός. Alice πήρε το Slam!', self.flashes()[-1])
     slam_db = slam_db.key.get(use_cache=False)
-    self.assertEqual((slam_db.status, slam_db.champion_key, slam_db.runner_up_key), ('finished', alice.key, bob.key))
+    self.assertEqual(
+      (slam_db.status, slam_db.champion_key, slam_db.runner_up_key),
+      ('finished', alice.key, bob.key),
+    )
     self.assertEqual((len(slam_db.links['1-0']), len(slam_db.links['F'])), (1, 1))
     # The labels on the matches name the bracket.
     labels = self.client.get('/').get_data(as_text=True)
-    for text in ('Κύριο ταμπλό, γύρος 1', 'Δεύτερη ευκαιρία, γύρος 1', 'Τελικός κύριου ταμπλό', 'Τελικός δεύτερης ευκαιρίας'):
+    for text in (
+      'Κύριο ταμπλό, γύρος 1',
+      'Δεύτερη ευκαιρία, γύρος 1',
+      'Τελικός κύριου ταμπλό',
+      'Τελικός δεύτερης ευκαιρίας',
+    ):
       self.assertIn(text, labels)
 
   def slam_rounds(self, slam_db):
     import slam_store
+
     return slam_store.bracket(slam_db.key.get(use_cache=False))
 
   def test_slam_replay_carries_on_through_the_matches(self):
@@ -4222,8 +5355,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('"story": null', page)
     self.assertIn('Δες την κλήρωση', page)
     [frame] = self.client.get(url + 'story/').get_json()['frames']
-    self.assertEqual((sorted(frame['boxes']), sorted(frame['tables']), frame['lit']),
-                     (['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3'], ['0'], []))
+    self.assertEqual(
+      (sorted(frame['boxes']), sorted(frame['tables']), frame['lit']),
+      (['F', 'G0-0-1', 'G0-0-2', 'G0-0-3', 'G0-1-2', 'G0-1-3', 'G0-2-3'], ['0'], []),
+    )
     # A match, one left in the middle and a drop-out: a frame each, in the
     # order they happened, with what changed on the page.
     self.submit(alice, alice, bob, 2, 0)
@@ -4243,12 +5378,18 @@ class AppTest(unittest.TestCase):
     # (Carol and Dave were drawn onto the last two lines, in either order.)
     third, fourth = self.slam_groups(slam_db)[0][2:]
     line = 2 if third.key == dave.key else 3
-    self.assertEqual([frame['lit'] for frame in frames],
-                     [[], ['G0-0-1'], ['G0-2-3'], sorted(['G0-0-%d' % line, 'G0-1-%d' % line, 'G0-2-3'])])
-    self.assertEqual([frame.get('title') for frame in frames],
-                     [None, 'Alice 2–0 Bob', '%s 1–1 %s' % (third.nickname, fourth.nickname), 'Dave αποσύρθηκε'])
-    self.assertEqual([frame.get('note') for frame in frames],
-                     [None, None, 'Έμεινε στη μέση', 'Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους'])
+    self.assertEqual(
+      [frame['lit'] for frame in frames],
+      [[], ['G0-0-1'], ['G0-2-3'], sorted(['G0-0-%d' % line, 'G0-1-%d' % line, 'G0-2-3'])],
+    )
+    self.assertEqual(
+      [frame.get('title') for frame in frames],
+      [None, 'Alice 2–0 Bob', '%s 1–1 %s' % (third.nickname, fourth.nickname), 'Dave αποσύρθηκε'],
+    )
+    self.assertEqual(
+      [frame.get('note') for frame in frames],
+      [None, None, 'Έμεινε στη μέση', 'Τα υπόλοιπα ματς μετράνε νίκες για τους αντιπάλους'],
+    )
     self.assertEqual(set(frame['kicker'] for frame in frames[1:]), {'Όμιλος'})
     self.assertTrue(all(frame['day'] for frame in frames[1:]))
     self.assertEqual(sorted(frames[1]['boxes']), ['G0-0-1'])
@@ -4267,6 +5408,7 @@ class AppTest(unittest.TestCase):
 
   def test_slam_demo_replay_and_formats(self):
     import slam_store
+
     players = self.slam_players(5)
     demo_db = self.draw_slam(self.make_slam(players, demo=True, game='auto'))
     self.assertEqual((demo_db.game, demo_db.draw['groups']), ('groups', [5]))
@@ -4275,21 +5417,29 @@ class AppTest(unittest.TestCase):
     # Pretend results on the group's boxes, each with its time.
     self.login(alice)
     page = self.client.get(url).get_data(as_text=True)
-    self.assertEqual(page.split('slam-bracket')[0].split('slam-mine-many')[1].count('Δοκιμαστικό αποτέλεσμα'), 4)
+    self.assertEqual(
+      page.split('slam-bracket')[0].split('slam-mine-many')[1].count('Δοκιμαστικό αποτέλεσμα'), 4
+    )
     self.client.post(url + 'result/', data={'slot': 'G0-0-1', 'score': '2-1'})
     self.login(self.admin)
     self.client.post(url + 'result/', data={'slot': 'G0-1-2', 'score': '0-2'})
     demo_db, slots = self.slam_slots(demo_db)
     third = self.slam_groups(demo_db)[0][2]  # whoever was drawn onto the third line
     self.assertEqual([len(row) for rows in demo_db.results.values() for row in rows], [5, 5])
-    self.assertEqual((slots['G0-0-1']['winner'], slots['G0-1-2']['winner']), (alice.key.id(), third.key.id()))
+    self.assertEqual(
+      (slots['G0-0-1']['winner'], slots['G0-1-2']['winner']), (alice.key.id(), third.key.id())
+    )
     # The replay of a demo lives behind the same hard-to-guess address.
     frames = self.client.get(url + 'story/').get_json()['frames']
     self.assertEqual([frame['lit'] for frame in frames], [[], ['G0-0-1'], ['G0-1-2']])
-    self.assertEqual([frame.get('title') for frame in frames[1:]], ['Alice 2–1 Bob', '%s 2–0 Bob' % third.nickname])
+    self.assertEqual(
+      [frame.get('title') for frame in frames[1:]], ['Alice 2–1 Bob', '%s 2–0 Bob' % third.nickname]
+    )
     self.assertEqual(self.client.get('/slam/%d/story/' % demo_db.key.id()).status_code, 404)
     # A demo made before results kept their time still plays back.
-    demo_db.results = dict((key, [row[:4] for row in rows]) for key, rows in demo_db.results.items())
+    demo_db.results = dict(
+      (key, [row[:4] for row in rows]) for key, rows in demo_db.results.items()
+    )
     demo_db.put()
     slam_store.forget()
     self.assertEqual(len(self.client.get(url + 'story/').get_json()['frames']), 3)
@@ -4299,6 +5449,7 @@ class AppTest(unittest.TestCase):
   def race_rows(self, year):
     """{username: row} of a year's Race."""
     import slam_store
+
     return dict((row['player'].get().username, row) for row in slam_store.race(year))
 
   def race_names(self, page):
@@ -4307,13 +5458,19 @@ class AppTest(unittest.TestCase):
     return re.findall(r'slam-who-name">(?:<span[^>]*>)?([^<]+)', board)
 
   def test_race_counts_every_set_won_in_its_year(self):
-    self.submit(self.alice, self.alice, self.carol, 2, 0, day=date(2023, 12, 31))  # the December before
+    self.submit(
+      self.alice, self.alice, self.carol, 2, 0, day=date(2023, 12, 31)
+    )  # the December before
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2024, 3, 1))
     self.submit(self.bob, self.bob, self.carol, 2, 0, day=date(2024, 11, 30))
-    self.submit(self.carol, self.carol, self.alice, 3, 0, day=date(2024, 12, 1))  # the Race is closed
+    self.submit(
+      self.carol, self.carol, self.alice, 3, 0, day=date(2024, 12, 1)
+    )  # the Race is closed
     rows = self.race_rows(2024)
-    self.assertEqual([(rows[name]['matches'], rows[name]['sets']) for name in ('alice', 'bob', 'carol')],
-                     [(1, 2), (2, 3), (1, 0)])
+    self.assertEqual(
+      [(rows[name]['matches'], rows[name]['sets']) for name in ('alice', 'bob', 'carol')],
+      [(1, 2), (2, 3), (1, 0)],
+    )
     # A lost set costs nothing: nobody goes below zero, and Carol's lost match leaves her at 0.
     self.assertEqual(rows['carol']['points'], 0)
     # A 2-0 is worth exactly what it moved the winner's Elo.
@@ -4323,8 +5480,10 @@ class AppTest(unittest.TestCase):
     # ... and a set between two players is worth the K factor to the two of them together.
     self.assertAlmostEqual(rows['alice']['set_points'] / 2 + one_set, self.config.CONFIG_DB.k)
     # The standings count in whole points.
-    self.assertEqual([rows[name]['points'] for name in ('alice', 'bob')],
-                     [int(round(rows[name]['set_points'])) for name in ('alice', 'bob')])
+    self.assertEqual(
+      [rows[name]['points'] for name in ('alice', 'bob')],
+      [int(round(rows[name]['set_points'])) for name in ('alice', 'bob')],
+    )
     self.assertEqual(self.race_rows(2023), {})
     # Nobody's Elo heard of it.
     elos = self.elos()
@@ -4345,6 +5504,7 @@ class AppTest(unittest.TestCase):
   def test_race_this_year_and_who_can_reach_the_finals(self):
     from unittest import mock
     import slam_store
+
     dave = self.make_user('dave')
     with mock.patch.object(slam_store, 'today', return_value=date(2024, 6, 1)):
       # Nothing played yet: the page is there, and a player can start it.
@@ -4353,11 +5513,15 @@ class AppTest(unittest.TestCase):
       self.assertIn('Κανένας αγώνας ακόμα φέτος', page)
       self.assertNotIn('href="/submit/"', page.split('rc-board')[1])
       self.login(self.alice)
-      self.assertIn('href="/submit/"', self.client.get('/race/').get_data(as_text=True).split('rc-board')[1])
+      self.assertIn(
+        'href="/submit/"', self.client.get('/race/').get_data(as_text=True).split('rc-board')[1]
+      )
       # Others have played and she hasn't: the page tells her how to get on it.
       self.submit(self.carol, self.carol, dave, 1, 0, day=date(2024, 3, 3))
       self.login(self.alice)
-      self.assertIn('Δεν έχεις παίξει ακόμα φέτος', self.client.get('/race/').get_data(as_text=True))
+      self.assertIn(
+        'Δεν έχεις παίξει ακόμα φέτος', self.client.get('/race/').get_data(as_text=True)
+      )
       self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2024, 3, 1))
       self.submit(self.bob, self.bob, self.carol, 2, 1, day=date(2024, 3, 2))
       self.submit(self.alice, self.alice, dave, 2, 0, day=date(2024, 3, 4))
@@ -4398,31 +5562,44 @@ class AppTest(unittest.TestCase):
     from unittest import mock
     import slam_race
     import slam_store
+
     slam_db, players = self.playing_slam(4)
     alice, bob = players[0], players[1]
-    self.assertIn('μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True))
+    self.assertIn(
+      'μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True)
+    )
     # The draw was five days ago; the semi-finals four days ago, the final the day before yesterday.
     slam_db = slam_db.key.get(use_cache=False)
     back = timedelta(days=5)
-    slam_db.populate(draw_at=slam_db.draw_at - back, draw_started=slam_db.draw_started - back,
-                     draw_done=slam_db.draw_done - back)
+    slam_db.populate(
+      draw_at=slam_db.draw_at - back,
+      draw_started=slam_db.draw_started - back,
+      draw_done=slam_db.draw_done - back,
+    )
     slam_db.put()
     for key in ('0-0', '0-1'):
-      first, second = sorted(self.slam_pair(slam_db, key), key=lambda user_db: slam_db.entrants.index(user_db.key.id()))
+      first, second = sorted(
+        self.slam_pair(slam_db, key), key=lambda user_db: slam_db.entrants.index(user_db.key.id())
+      )
       self.submit(first, first, second, 2, 0, day=date.today() - timedelta(days=4))
     self.assertEqual(slam_store.race_results(), [])  # nothing before the final
     final_day = date.today() - timedelta(days=2)
     self.submit(alice, alice, bob, 2, 1, day=final_day)
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.status, slam_db.champion_key), ('finished', alice.key))
-    self.assertNotIn('μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True))
+    self.assertNotIn(
+      'μετράει και για το Race', self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True)
+    )
     # It ended on the day of the final, whenever that was logged.
-    (day, found_db, places), = slam_store.race_results()
+    ((day, found_db, places),) = slam_store.race_results()
     self.assertEqual((day, found_db.key), (final_day, slam_db.key))
     self.assertEqual(sorted(places.values()), ['champion', 'runner_up', 'semi', 'semi'])
     self.assertEqual((places[alice.key], places[bob.key]), ('champion', 'runner_up'))
     # The whole year counts here, so the test doesn't mind the day it runs.
-    with mock.patch.object(slam_race, 'END', (12, 31)), mock.patch.object(slam_store, 'today', return_value=final_day):
+    with (
+      mock.patch.object(slam_race, 'END', (12, 31)),
+      mock.patch.object(slam_store, 'today', return_value=final_day),
+    ):
       rows = self.race_rows(final_day.year)
       self.assertEqual([rows[user_db.username]['bonus'] for user_db in players], [150, 90, 45, 45])
       self.assertEqual(rows['alice']['points'], int(round(rows['alice']['set_points'] + 150)))
@@ -4442,6 +5619,7 @@ class AppTest(unittest.TestCase):
 
   def test_race_gets_nothing_from_a_demo_slam(self):
     import slam_store
+
     players = self.slam_players(4)
     demo_db = self.draw_slam(self.make_slam(players, demo=True))
     url = '/slam/demo-%s/' % demo_db.token
@@ -4462,6 +5640,7 @@ def slam_store_ids(slam_db):
 
 def io_bytes(data):
   import io
+
   return io.BytesIO(data)
 
 

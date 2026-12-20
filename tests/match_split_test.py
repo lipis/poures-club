@@ -1,6 +1,6 @@
 """Tests for splitting matches longer than best of five:
 
-  python tests/match_split_test.py
+python tests/match_split_test.py
 """
 
 import os

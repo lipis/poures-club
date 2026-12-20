@@ -48,8 +48,7 @@ def guard_is_newer(guard, *watched):
 
 
 def install_dependencies():
-  if guard_is_newer(FILE_UV_GUARD, FILE_PYPROJECT, FILE_LOCK) \
-      and os.path.exists(VENV_PYTHON):
+  if guard_is_newer(FILE_UV_GUARD, FILE_PYPROJECT, FILE_LOCK) and os.path.exists(VENV_PYTHON):
     return 0
   if not shutil.which('uv'):
     print_out('ERROR', 'uv not found: https://docs.astral.sh/uv/')
@@ -70,17 +69,33 @@ def install_dependencies():
 def run_start(host, port):
   os.makedirs(DIR_STORAGE, exist_ok=True)
   print_out('START', 'http://%s:%s/' % (host, port))
-  return subprocess.call([
-    VENV_PYTHON, os.path.join(DIR_ROOT, 'devserver.py'),
-    '--host', host, '--port', str(port),
-  ])
+  return subprocess.call(
+    [
+      VENV_PYTHON,
+      os.path.join(DIR_ROOT, 'devserver.py'),
+      '--host',
+      host,
+      '--port',
+      str(port),
+    ]
+  )
 
 
 def run_tests():
-  return subprocess.call([
-    VENV_PYTHON, '-W', 'ignore', '-m', 'unittest', 'discover',
-    '-s', os.path.join(DIR_ROOT, 'tests'), '-p', '*_test.py',
-  ])
+  return subprocess.call(
+    [
+      VENV_PYTHON,
+      '-W',
+      'ignore',
+      '-m',
+      'unittest',
+      'discover',
+      '-s',
+      os.path.join(DIR_ROOT, 'tests'),
+      '-p',
+      '*_test.py',
+    ]
+  )
 
 
 def doctor():
@@ -97,19 +112,22 @@ def doctor():
 
 def main():
   parser = argparse.ArgumentParser(description='Poures Club (gae-init) helper')
-  parser.add_argument('-d', '--dependencies', action='store_true',
-                      help='create temp/venv and install python dependencies')
-  parser.add_argument('-s', '--start', action='store_true',
-                      help='start the local server with App Engine API stubs')
-  parser.add_argument('-o', '--host', default='127.0.0.1',
-                      help='host of the local server')
-  parser.add_argument('-p', '--port', default='8080',
-                      help='port of the local server')
+  parser.add_argument(
+    '-d',
+    '--dependencies',
+    action='store_true',
+    help='create temp/venv and install python dependencies',
+  )
+  parser.add_argument(
+    '-s', '--start', action='store_true', help='start the local server with App Engine API stubs'
+  )
+  parser.add_argument('-o', '--host', default='127.0.0.1', help='host of the local server')
+  parser.add_argument('-p', '--port', default='8080', help='port of the local server')
   parser.add_argument('-t', '--test', action='store_true', help='run the tests')
-  parser.add_argument('-c', '--check', action='store_true',
-                      help='check that the required tools are installed')
-  parser.add_argument('-v', '--version', action='store_true',
-                      help='show the gae-init version')
+  parser.add_argument(
+    '-c', '--check', action='store_true', help='check that the required tools are installed'
+  )
+  parser.add_argument('-v', '--version', action='store_true', help='show the gae-init version')
   # Accepted for compatibility with the old gulp tasks; ignored.
   parser.add_argument('--appserver-args', nargs=argparse.REMAINDER, default=[])
   args = parser.parse_args()

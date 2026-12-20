@@ -1,4 +1,3 @@
-
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -34,7 +33,9 @@ ACTIVITY_SIZE = 12
 def recent_activity(size=ACTIVITY_SIZE, **groups):
   """(kind, db) pairs from every group, newest change first."""
   rows = [
-    (kind, db) for kind, dbs in groups.items() for db in dbs
+    (kind, db)
+    for kind, dbs in groups.items()
+    for db in dbs
     if db is not None and getattr(db, 'modified', None)
   ]
   rows.sort(key=lambda row: row[1].modified, reverse=True)
@@ -65,29 +66,37 @@ def admin():
   recent_match_dbs = model.Match.query().order(-model.Match.modified).fetch(ACTIVITY_SIZE)
   recent_user_dbs = model.User.query().order(-model.User.modified).fetch(ACTIVITY_SIZE)
   recent_court_dbs = model.Court.query().order(-model.Court.modified).fetch(ACTIVITY_SIZE)
-  recent_challenge_dbs = model.Challenge.query().order(-model.Challenge.modified).fetch(ACTIVITY_SIZE)
+  recent_challenge_dbs = (
+    model.Challenge.query().order(-model.Challenge.modified).fetch(ACTIVITY_SIZE)
+  )
   last_match_db = model.Match.query().order(-model.Match.date).get()
   user_keys = set()
   for match_db in recent_match_dbs:
-    user_keys.update(k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k)
+    user_keys.update(
+      k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k
+    )
   for challenge_db in recent_challenge_dbs:
     user_keys.update(k for k in (challenge_db.challenger_key, challenge_db.challenged_key) if k)
   users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
   activity = recent_activity(
-    matches=recent_match_dbs, users=recent_user_dbs, courts=recent_court_dbs,
-    challenges=recent_challenge_dbs, configs=[config_db],
+    matches=recent_match_dbs,
+    users=recent_user_dbs,
+    courts=recent_court_dbs,
+    challenges=recent_challenge_dbs,
+    configs=[config_db],
   )
 
   # New members (Prospects) not in Tennis yet: one click puts them on the ranking.
   wants_dbs = sorted(
     [db for db in model.User.query(model.User.prospect == True) if not db.is_player and db.active],
-    key=lambda db: db.created, reverse=True,
+    key=lambda db: db.created,
+    reverse=True,
   )
 
   # Players club emails can't reach: no email, or not confirmed yet.
   unverified_dbs = sorted(
     [db for db in player_dbs if db.active and (not db.email or not db.verified)],
-    key=lambda db: (bool(db.email), db.rank or config.MAX_PLAYERS ** 2, db.name),
+    key=lambda db: (bool(db.email), db.rank or config.MAX_PLAYERS**2, db.name),
   )
 
   # Private birthdays in the next two weeks (admins only, never public).
@@ -108,14 +117,18 @@ def admin():
     players=len(player_dbs),
     active_players=len(active_players),
     users=model.User.query().count(),
-    new_users=model.User.query(model.User.created >= datetime.utcnow() - timedelta(days=30)).count(),
+    new_users=model.User.query(
+      model.User.created >= datetime.utcnow() - timedelta(days=30)
+    ).count(),
     matches=model.Match.query().count(),
     matches_year=model.Match.query(model.Match.date >= date(today.year, 1, 1)).count(),
     matches_30=model.Match.query(model.Match.date >= today - timedelta(days=30)).count(),
     days=model.Day.query().count(),
     courts=model.Court.query().count(),
     last_match=last_match_db.date if last_match_db else None,
-    too_long=sum(1 for m in match_cache.matches() if match_split.too_long(m.player1_sets, m.player2_sets)),
+    too_long=sum(
+      1 for m in match_cache.matches() if match_split.too_long(m.player1_sets, m.player2_sets)
+    ),
   )
 
   return flask.render_template(
@@ -170,8 +183,14 @@ def admin_check():
 # Config Stuff
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):
-  analytics_id = wtforms.StringField(model.Config.analytics_id._verbose_name, filters=[util.strip_filter])
-  brand_name = wtforms.StringField(model.Config.brand_name._verbose_name, [wtforms.validators.DataRequired()], filters=[util.strip_filter])
+  analytics_id = wtforms.StringField(
+    model.Config.analytics_id._verbose_name, filters=[util.strip_filter]
+  )
+  brand_name = wtforms.StringField(
+    model.Config.brand_name._verbose_name,
+    [wtforms.validators.DataRequired()],
+    filters=[util.strip_filter],
+  )
   check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
   founder_emails = wtforms.TextAreaField(
     model.Config.founder_emails._verbose_name,
@@ -188,7 +207,11 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
   )
-  flask_secret_key = wtforms.StringField(model.Config.flask_secret_key._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
+  flask_secret_key = wtforms.StringField(
+    model.Config.flask_secret_key._verbose_name,
+    [wtforms.validators.Optional()],
+    filters=[util.strip_filter],
+  )
   main_club = wtforms.SelectField(
     model.Config.main_club._verbose_name,
     [wtforms.validators.InputRequired()],
@@ -196,8 +219,14 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     description='What the club is mainly about. It leads every list of clubs and picks the app store category. The ranking and share images stay tennis.',
   )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
-  salt = wtforms.StringField(model.Config.salt._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter])
-  trusted_hosts = wtforms.StringField(model.Config.trusted_hosts._verbose_name, [wtforms.validators.Optional()], description='Comma separated: 127.0.0.1, example.com, etc')
+  salt = wtforms.StringField(
+    model.Config.salt._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter]
+  )
+  trusted_hosts = wtforms.StringField(
+    model.Config.trusted_hosts._verbose_name,
+    [wtforms.validators.Optional()],
+    description='Comma separated: 127.0.0.1, example.com, etc',
+  )
   verify_email = wtforms.BooleanField(model.Config.verify_email._verbose_name)
   k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.DataRequired()])
   elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.DataRequired()])
@@ -212,7 +241,9 @@ def tag_founders(emails):
   """Members who already signed up with a founder email get the tag now."""
   if not emails:
     return
-  user_dbs = [u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)]
+  user_dbs = [
+    u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)
+  ]
   for user_db in user_dbs:
     user_db.founder = True
     user_db.prospect = False
@@ -226,8 +257,7 @@ def admin_config():
   form = ConfigUpdateForm(obj=config_db)
   if form.validate_on_submit():
     if form.trusted_hosts.data:
-      form.trusted_hosts.data = set(
-        [e.strip() for e in form.trusted_hosts.data.split(',')])
+      form.trusted_hosts.data = set([e.strip() for e in form.trusted_hosts.data.split(',')])
     else:
       form.trusted_hosts.data = []
     form.founder_emails.data = clubs.founder_emails(form.founder_emails.data)
@@ -261,6 +291,7 @@ def admin_emails():
   """Every email the site sends, as it would look in Gmail, with real data."""
   import i18n
   import mail_preview
+
   lang = flask.request.args.get('lang')
   lang = lang if lang in i18n.LANGUAGES else 'el'
   device = 'phone' if flask.request.args.get('device') == 'phone' else 'desktop'
@@ -288,6 +319,7 @@ def admin_emails_send():
   """Send one previewed email to the signed-in admin, exactly as rendered."""
   import i18n
   import mail_preview
+
   if not flask_wtf.FlaskForm().validate_on_submit():
     flask.abort(400)
   form = flask.request.form
@@ -297,7 +329,9 @@ def admin_emails_send():
   back = flask.url_for('admin_emails', lang=lang, device=device, mail=key, _anchor='mail-%s' % key)
   me_db = auth.current_user_db()
   if not config.CONFIG_DB.feedback_email:
-    flask.flash('Emails are off: set the feedback email in Admin > Config first.', category='danger')
+    flask.flash(
+      'Emails are off: set the feedback email in Admin > Config first.', category='danger'
+    )
     return flask.redirect(back)
   if not me_db.email:
     flask.flash('Your account has no email.', category='danger')
@@ -307,9 +341,15 @@ def admin_emails_send():
     flask.abort(404)
   kwargs = {'html': preview['html']} if preview['html'] else {}
   task.send_mail_notification(
-    preview['subject'], preview['text'], '%s <%s>' % (me_db.name, me_db.email),
-    brand_prefix=False, **kwargs)
-  flask.flash('Sent "%s" to %s. Check spam too.' % (preview['title'], me_db.email), category='success')
+    preview['subject'],
+    preview['text'],
+    '%s <%s>' % (me_db.name, me_db.email),
+    brand_prefix=False,
+    **kwargs,
+  )
+  flask.flash(
+    'Sent "%s" to %s. Check spam too.' % (preview['title'], me_db.email), category='success'
+  )
   return flask.redirect(back)
 
 
@@ -322,8 +362,11 @@ def admin_mail_test():
     flask.flash('Set the feedback email first.', category='danger')
     return flask.redirect(flask.url_for('admin_config'))
   import admin_mail
+
   admin_mail.send(admin_mail.test(auth.current_user_db()))
-  flask.flash('Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success')
+  flask.flash(
+    'Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success'
+  )
   return flask.redirect(flask.url_for('admin_config'))
 
 
@@ -331,12 +374,24 @@ def admin_mail_test():
 # Auth Stuff
 ###############################################################################
 class AuthUpdateForm(flask_wtf.FlaskForm):
-  facebook_app_id = wtforms.StringField(model.Config.facebook_app_id._verbose_name, filters=[util.strip_filter])
-  facebook_app_secret = wtforms.StringField(model.Config.facebook_app_secret._verbose_name, filters=[util.strip_filter])
-  github_client_id = wtforms.StringField(model.Config.github_client_id._verbose_name, filters=[util.strip_filter])
-  github_client_secret = wtforms.StringField(model.Config.github_client_secret._verbose_name, filters=[util.strip_filter])
-  google_client_id = wtforms.StringField(model.Config.google_client_id._verbose_name, filters=[util.strip_filter])
-  google_client_secret = wtforms.StringField(model.Config.google_client_secret._verbose_name, filters=[util.strip_filter])
+  facebook_app_id = wtforms.StringField(
+    model.Config.facebook_app_id._verbose_name, filters=[util.strip_filter]
+  )
+  facebook_app_secret = wtforms.StringField(
+    model.Config.facebook_app_secret._verbose_name, filters=[util.strip_filter]
+  )
+  github_client_id = wtforms.StringField(
+    model.Config.github_client_id._verbose_name, filters=[util.strip_filter]
+  )
+  github_client_secret = wtforms.StringField(
+    model.Config.github_client_secret._verbose_name, filters=[util.strip_filter]
+  )
+  google_client_id = wtforms.StringField(
+    model.Config.google_client_id._verbose_name, filters=[util.strip_filter]
+  )
+  google_client_secret = wtforms.StringField(
+    model.Config.google_client_secret._verbose_name, filters=[util.strip_filter]
+  )
 
 
 @app.route('/admin/auth/', methods=['GET', 'POST'])
@@ -364,13 +419,16 @@ def admin_auth():
 # Cron stuff
 ###############################################################################
 
+
 @app.route('/admin/recalculate/', methods=['POST'])
 @auth.admin_required
 def admin_recalculate():
   """Rebuild every Day, Elo and player rating from the matches."""
   config_db = model.Config.get_master_db()
-  if config_db.elo_recalculate_status == 'running' and \
-      config_db.elo_recalculate_started > datetime.utcnow() - timedelta(minutes=30):
+  if (
+    config_db.elo_recalculate_status == 'running'
+    and config_db.elo_recalculate_started > datetime.utcnow() - timedelta(minutes=30)
+  ):
     flask.flash('Recalculation is already running.', category='warning')
     return flask.redirect(flask.url_for('admin'))
   config_db.elo_recalculate_started = datetime.utcnow()
@@ -401,6 +459,7 @@ def admin_cron_weekly():
   members); on every other Monday, the two-week ranking email to every active
   player who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
   import club_mail
+
   birthdays = club_mail.queue_birthdays()
   ranking = club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
   line = 'cron.weekly ranking_emails=%d birthdays=%d' % (ranking, birthdays)

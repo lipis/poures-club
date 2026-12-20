@@ -103,7 +103,9 @@ def standings(rows, year, k, slam_results=()):
 
   def row_of(player):
     if player not in table:
-      table[player] = dict(player=player, points=0.0, set_points=0.0, bonus=0, sets=0, matches=0, slams=[])
+      table[player] = dict(
+        player=player, points=0.0, set_points=0.0, bonus=0, sets=0, matches=0, slams=[]
+      )
     return table[player]
 
   for row in rows:
@@ -129,17 +131,20 @@ def standings(rows, year, k, slam_results=()):
     # Whole points, as the page shows them: two players level on the page
     # are level in the order too, and no fraction nobody sees splits them.
     entry['points'] = int(round(entry['set_points'] + entry['bonus']))
-  return sorted(table.values(), key=lambda entry: (-entry['points'], -entry['sets'], entry['matches'], str(entry['player'])))
+  return sorted(
+    table.values(),
+    key=lambda entry: (-entry['points'], -entry['sets'], entry['matches'], str(entry['player'])),
+  )
 
 
 def number(table, out=()):
   """The standings with their places: copies of the rows, each with
-    place: 1, 2, 3... among the players who can still play the Finals; None
-      for those in `out` (no longer on the ranking), who keep their row,
-    behind: points to the place above (None for the first),
-    cut: the smallest of PLACES the row is inside (None below them all),
-    line: that number on the last row inside it, when others come after it
-      (where the page draws the line)."""
+  place: 1, 2, 3... among the players who can still play the Finals; None
+    for those in `out` (no longer on the ranking), who keep their row,
+  behind: points to the place above (None for the first),
+  cut: the smallest of PLACES the row is inside (None below them all),
+  line: that number on the last row inside it, when others come after it
+    (where the page draws the line)."""
   out = set(out)
   rows = []
   place = 0
@@ -157,4 +162,3 @@ def number(table, out=()):
       last = entry
     rows.append(entry)
   return rows
-

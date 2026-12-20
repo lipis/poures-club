@@ -102,7 +102,15 @@ def records(rows, today, active_days):
       pairs[pair][winner] += 1
       if score[1] == 0:
         sweeps[winner] += 1
-        whitewashes.append({'players': [winner, loser], 'value': score[0], 'score': score, 'date': day, 'match': index})
+        whitewashes.append(
+          {
+            'players': [winner, loser],
+            'value': score[0],
+            'score': score,
+            'date': day,
+            'match': index,
+          }
+        )
     entry = {'players': [winner, loser], 'score': score, 'date': day, 'match': index}
     longest.append(dict(entry, value=s1 + s2))
     if w_diff is not None:
@@ -117,39 +125,103 @@ def records(rows, today, active_days):
   # One podium place per player for "best day": keep each player's best.
   def best_per_player(entries):
     seen, result = set(), []
-    for e in sorted([e for e in entries if e['value'] > 0], key=lambda e: (-e['value'], e.get('date') or date_type.max)):
+    for e in sorted(
+      [e for e in entries if e['value'] > 0],
+      key=lambda e: (-e['value'], e.get('date') or date_type.max),
+    ):
       if e['players'][0] not in seen:
         seen.add(e['players'][0])
         result.append(e)
     return result[:PODIUM]
 
-  all_best_days = [{'players': [p], 'value': t, 'date': d} for d, ts in day_totals.items() for p, t in ts.items()]
-  all_worst_days = [{'players': [p], 'value': -t, 'date': d} for d, ts in day_totals.items() for p, t in ts.items()]
+  all_best_days = [
+    {'players': [p], 'value': t, 'date': d} for d, ts in day_totals.items() for p, t in ts.items()
+  ]
+  all_worst_days = [
+    {'players': [p], 'value': -t, 'date': d} for d, ts in day_totals.items() for p, t in ts.items()
+  ]
 
   reigns = _reigns(day_totals, day_start, today, active_days)
 
   players = [
     _record('no1_days', '👑', 'days', _top([{'players': [p], 'value': d} for p, d in no1.items()])),
-    _record('no1_reign', '🏰', 'days', _top([{'players': [p], 'value': n, 'date': a, 'until': b} for p, a, b, n in reigns])),
-    _record('peak_elo', '⛰️', 'elo', _top(per_player(lambda p, st: {'value': st['peak_elo'], 'date': st['peak_date']}))),
+    _record(
+      'no1_reign',
+      '🏰',
+      'days',
+      _top([{'players': [p], 'value': n, 'date': a, 'until': b} for p, a, b, n in reigns]),
+    ),
+    _record(
+      'peak_elo',
+      '⛰️',
+      'elo',
+      _top(per_player(lambda p, st: {'value': st['peak_elo'], 'date': st['peak_date']})),
+    ),
     _record('matches', '🏃', 'matches', _top(per_player(lambda p, st: {'value': st['matches']}))),
     _record('wins', '💪', 'wins', _top(per_player(lambda p, st: {'value': st['wins']}))),
-    _record('win_rate', '🎯', 'percent', _top(per_player(
-      lambda p, st: {'value': 100.0 * st['wins'] / st['matches'], 'wins': st['wins'], 'matches': st['matches']},
-      only=lambda st: st['matches'] >= MIN_MATCHES)), decimals=1),
-    _record('win_streak', '🔥', 'wins_row', _top(per_player(lambda p, st: {'value': st['best_win_streak']}))),
-    _record('sets', '🎾', 'sets', _top([{'players': [p], 'value': n} for p, n in sets_won.items()])),
-    _record('sweeps', '🧹', 'sweeps', _top([{'players': [p], 'value': n} for p, n in sweeps.items()])),
+    _record(
+      'win_rate',
+      '🎯',
+      'percent',
+      _top(
+        per_player(
+          lambda p, st: {
+            'value': 100.0 * st['wins'] / st['matches'],
+            'wins': st['wins'],
+            'matches': st['matches'],
+          },
+          only=lambda st: st['matches'] >= MIN_MATCHES,
+        )
+      ),
+      decimals=1,
+    ),
+    _record(
+      'win_streak',
+      '🔥',
+      'wins_row',
+      _top(per_player(lambda p, st: {'value': st['best_win_streak']})),
+    ),
+    _record(
+      'sets', '🎾', 'sets', _top([{'players': [p], 'value': n} for p, n in sets_won.items()])
+    ),
+    _record(
+      'sweeps', '🧹', 'sweeps', _top([{'players': [p], 'value': n} for p, n in sweeps.items()])
+    ),
     _record('best_day', '🚀', 'elo_plus', best_per_player(all_best_days), decimals=1),
-    _record('days_played', '📆', 'days_played', _top([{'players': [p], 'value': len(d)} for p, d in player_days.items()])),
-    _record('year_matches', '📊', 'matches', _top([{'players': [p], 'value': n, 'year': y} for (p, y), n in player_year.items()])),
-    _record('day_matches', '⚡', 'matches', _top([{'players': [p], 'value': n, 'date': d} for (p, d), n in player_day.items()])),
-    _record('opponents', '🤝', 'opponents', _top(per_player(lambda p, st: {'value': len(st['opponents'])}))),
+    _record(
+      'days_played',
+      '📆',
+      'days_played',
+      _top([{'players': [p], 'value': len(d)} for p, d in player_days.items()]),
+    ),
+    _record(
+      'year_matches',
+      '📊',
+      'matches',
+      _top([{'players': [p], 'value': n, 'year': y} for (p, y), n in player_year.items()]),
+    ),
+    _record(
+      'day_matches',
+      '⚡',
+      'matches',
+      _top([{'players': [p], 'value': n, 'date': d} for (p, d), n in player_day.items()]),
+    ),
+    _record(
+      'opponents',
+      '🤝',
+      'opponents',
+      _top(per_player(lambda p, st: {'value': len(st['opponents'])})),
+    ),
   ]
 
   fun = [
     _record('losses', '🫠', 'losses', _top(per_player(lambda p, st: {'value': st['losses']}))),
-    _record('loss_streak', '🌧️', 'losses_row', _top(per_player(lambda p, st: {'value': st['worst_loss_streak']}))),
+    _record(
+      'loss_streak',
+      '🌧️',
+      'losses_row',
+      _top(per_player(lambda p, st: {'value': st['worst_loss_streak']})),
+    ),
     _record('worst_day', '📉', 'elo_minus', best_per_player(all_worst_days), decimals=1),
   ]
 
@@ -163,7 +235,9 @@ def records(rows, today, active_days):
   rivalry_rows = []
   for pair, wins in pairs.items():
     a, b = pair
-    rivalry_rows.append({'players': [a, b], 'value': wins['n'], 'wins': [wins.get(a, 0), wins.get(b, 0)]})
+    rivalry_rows.append(
+      {'players': [a, b], 'value': wins['n'], 'wins': [wins.get(a, 0), wins.get(b, 0)]}
+    )
   for r in rivalry_rows:  # leader of the pair first
     if r['wins'][1] > r['wins'][0]:
       r['players'].reverse()
@@ -171,19 +245,59 @@ def records(rows, today, active_days):
   serious = [r for r in rivalry_rows if r['value'] >= MIN_RIVALRY]
   rivalries = [
     _record('rivalry', '⚔️', 'matches', _top([dict(r) for r in rivalry_rows])),
-    _record('closest', '⚖️', 'matches', sorted(
-      serious, key=lambda r: (abs(r['wins'][0] - r['wins'][1]) / float(r['value']), -r['value']))[:PODIUM]),
-    _record('one_sided', '🦈', 'percent', _top([
-      dict(r, matches=r['value'], value=100.0 * r['wins'][0] / r['value']) for r in serious]), decimals=0),
+    _record(
+      'closest',
+      '⚖️',
+      'matches',
+      sorted(
+        serious, key=lambda r: (abs(r['wins'][0] - r['wins'][1]) / float(r['value']), -r['value'])
+      )[:PODIUM],
+    ),
+    _record(
+      'one_sided',
+      '🦈',
+      'percent',
+      _top([dict(r, matches=r['value'], value=100.0 * r['wins'][0] / r['value']) for r in serious]),
+      decimals=0,
+    ),
   ]
 
   match_days = sorted(day_matches)
-  breaks = [{'value': (b - a).days, 'date': a, 'until': b} for a, b in zip(match_days, match_days[1:])]
+  breaks = [
+    {'value': (b - a).days, 'date': a, 'until': b} for a, b in zip(match_days, match_days[1:])
+  ]
   club = [
-    _record('busiest_day', '📅', 'matches', _top([{'value': n, 'date': d, 'players_count': len(day_players[d])} for d, n in day_matches.items()])),
-    _record('biggest_day', '🏆', 'players', _top([{'value': len(day_players[d]), 'date': d, 'matches': n} for d, n in day_matches.items()])),
-    _record('busiest_month', '🌙', 'matches', _top([{'value': n, 'month': date_type(y, m, 1)} for (y, m), n in month_matches.items()])),
-    _record('busiest_year', '📈', 'matches', _top([{'value': n, 'year': y} for y, n in year_matches.items()])),
+    _record(
+      'busiest_day',
+      '📅',
+      'matches',
+      _top(
+        [
+          {'value': n, 'date': d, 'players_count': len(day_players[d])}
+          for d, n in day_matches.items()
+        ]
+      ),
+    ),
+    _record(
+      'biggest_day',
+      '🏆',
+      'players',
+      _top(
+        [{'value': len(day_players[d]), 'date': d, 'matches': n} for d, n in day_matches.items()]
+      ),
+    ),
+    _record(
+      'busiest_month',
+      '🌙',
+      'matches',
+      _top([{'value': n, 'month': date_type(y, m, 1)} for (y, m), n in month_matches.items()]),
+    ),
+    _record(
+      'busiest_year',
+      '📈',
+      'matches',
+      _top([{'value': n, 'year': y} for y, n in year_matches.items()]),
+    ),
     _record('break', '🏖️', 'days', _top(breaks)),
   ]
 
@@ -199,8 +313,16 @@ def records(rows, today, active_days):
     return [r for r in group if r['top']]
 
   return {
-    'groups': [(name, keep(group)) for name, group in (
-      ('players', players), ('matches', matches), ('rivalries', rivalries),
-      ('club', club), ('fun', fun)) if keep(group)],
+    'groups': [
+      (name, keep(group))
+      for name, group in (
+        ('players', players),
+        ('matches', matches),
+        ('rivalries', rivalries),
+        ('club', club),
+        ('fun', fun),
+      )
+      if keep(group)
+    ],
     'totals': totals,
   }

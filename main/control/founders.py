@@ -74,7 +74,8 @@ def founders_card():
   """What the Admin home card needs."""
   founder_dbs = sorted(
     [db for db in model.User.query(model.User.founder == True) if db.active],  # noqa: E712
-    key=lambda db: (db.nickname or db.name or '').lower())
+    key=lambda db: (db.nickname or db.name or '').lower(),
+  )
   return dict(
     founders=founder_dbs,
     to_send=club_mail.welcome_invitees(auth.current_user_key()),
@@ -91,6 +92,8 @@ def admin_founders():
   if not FoundersForm().validate_on_submit():
     flask.abort(400)
   count = club_mail.queue_welcome(auth.current_user_key())
-  flask.flash('Welcome email on its way to %d %s.' % (count, 'founder' if count == 1 else 'founders'),
-              category='success')
+  flask.flash(
+    'Welcome email on its way to %d %s.' % (count, 'founder' if count == 1 else 'founders'),
+    category='success',
+  )
   return flask.redirect(flask.url_for('admin') + '#founders')

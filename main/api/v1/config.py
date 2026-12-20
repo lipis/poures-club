@@ -1,5 +1,3 @@
-
-
 import flask_restful
 
 from api import helpers
