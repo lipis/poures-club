@@ -6398,6 +6398,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', amount='40'))
     self.act(url, do='buy', amount='20')
     self.act(url, do='buy', player='g1', amount='30')  # a member playing taps for a guest
+    self.assertIn('Αυτό δεν το κάνεις εσύ', self.act(url, do='buy', player=alice, amount='10'))
     night_db = night_db.key.get(use_cache=False)
     self.assertEqual((night_db.status, night_db.pot), ('live', 7000))
     page = self.act(url, do='out', player='g1', custom='80')
@@ -6485,23 +6486,6 @@ class AppTest(unittest.TestCase):
     self.act(url, do='me', player='g2')
     self.act(url, do='buy', amount='10')
     self.assertEqual(night_db.key.get(use_cache=False).pot, 3000)
-
-  def test_poker_anyone_at_the_table_taps_for_anyone(self):
-    # Lipis, 2026-12-21: "anyone", so a player who went out can be brought back.
-    self.poker_players()
-    night_db = self.new_night()
-    url = '/poker/%d/' % night_db.key.id()
-    alice = 'u%d' % self.alice.key.id()
-    self.act(url, do='in')
-    self.act(url, do='buy', amount='20')
-    self.act(url, do='out', custom='0')
-    self.login(self.bob)
-    self.act(url, do='in')
-    self.act(url, do='buy', amount='20')
-    self.act(url, do='buy', player=alice, amount='10')  # back in, tapped by Bob
-    night_db = night_db.key.get(use_cache=False)
-    self.assertEqual(night_db.actions[-1]['by'], 'u%d' % self.bob.key.id())
-    self.assertEqual(night_db.pot, 5000)
 
   def test_poker_host_seats_and_max(self):
     self.poker_players()

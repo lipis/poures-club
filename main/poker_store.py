@@ -197,8 +197,8 @@ def me_id(user_db, night_db):
 
 
 def can_act_for(user_db, night_db, player):
-  """The player themselves, the host, or anyone at the table, for anyone
-  (Lipis, 2026-12-21: "anyone"; it was only for guests before)."""
+  """The player themselves; the host for anyone; any member playing for a
+  guest (plan: "the host or any member playing taps for a guest")."""
   if not player:
     return False
   if is_host(user_db, night_db):
@@ -206,7 +206,7 @@ def can_act_for(user_db, night_db, player):
   me = me_id(user_db, night_db)
   if me and me == player['id']:
     return True
-  return bool(at_table(user_db, night_db))
+  return bool(not player['user'] and at_table(user_db, night_db))
 
 
 def can_sit(user_db, night_db):
