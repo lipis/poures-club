@@ -1,0 +1,73 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+
+# block content
+  <div class="poker-night poker-edit">
+    <div class="poker-panel">
+      <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> Cash game</span>
+      # if night_db
+        <h1>{{_('Αλλαγές στη βραδιά')}}</h1>
+      # else
+        <h1>{{_('Νέα βραδιά πόκερ')}}</h1>
+        <p class="poker-form-intro">{{_('Τα μέλη του Poker μαθαίνουν τη βραδιά στο κινητό τους και λένε αν είναι μέσα. Εσύ είσαι ήδη.')}}</p>
+      # endif
+      <form method="POST" action="." novalidate>
+        {{form.csrf_token}}
+        <div class="form-group {{'has-error' if form.starts_at.errors}}">
+          {{form.starts_at.label(_(form.starts_at.label.text), class='control-label')}}
+          {{form.starts_at(class='form-control', type='datetime-local')}}
+          {{forms.field_errors(form.starts_at)}}
+          <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
+        </div>
+        {{forms.text_field(form.place, maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
+
+        <div class="form-group">
+          <span class="control-label">{{_(form.blinds.label.text)}}</span>
+          <div class="slam-seg" role="radiogroup" aria-label="{{_(form.blinds.label.text)}}">
+            # for value, label in form.blinds.choices
+              <label>
+                <input type="radio" name="blinds" value="{{value}}" {{'checked' if (form.blinds.data or form.blinds.default) == value}}>
+                <span>{{label}}</span>
+              </label>
+            # endfor
+          </div>
+          <p class="help-block">{{_('Straddle επιτρέπεται, ως 4 σε κάθε χέρι. Παίζεται στο τραπέζι και δεν μπαίνει στο site.')}}</p>
+        </div>
+
+        <div class="form-group {{'has-error' if form.max_buy_in.errors}}">
+          {{form.max_buy_in.label(_(form.max_buy_in.label.text), class='control-label')}}
+          <div class="input-group poker-max">
+            {{form.max_buy_in(class='form-control', type='number', min=1, max=500, step=1, inputmode='numeric')}}
+            <span class="input-group-addon">€</span>
+          </div>
+          {{forms.field_errors(form.max_buy_in)}}
+          <p class="help-block">{{_('Για κάθε buy-in και top up. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.')}}</p>
+        </div>
+
+        # if form.demo
+          <div class="slam-form-demo {{'has-error' if form.demo.errors}}">
+            <label class="slam-switch">
+              {{form.demo()}} <span><b>Demo</b>: {{_('δοκιμή πριν το κανονικό')}}</span>
+            </label>
+            <p class="help-block">{{_('Δεν ειδοποιεί κανέναν και δεν φαίνεται πουθενά: μόνο όποιος έχει το link της τη βλέπει. Δεν μετράει πουθενά. Ένα demo τη φορά.')}}</p>
+            {{forms.field_errors(form.demo)}}
+            # if demo_db
+              <p class="help-block">{{_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.')}} <a href="{{url_for('poker_night', ref=demo_db.ref)}}">{{_('Δες το')}}</a></p>
+            # endif
+          </div>
+        # endif
+
+        <div class="poker-form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">
+            # if night_db
+              <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}
+            # else
+              <span class="bi bi-suit-spade-fill"></span> {{_('Στήσε τη βραδιά')}}
+            # endif
+          </button>
+          <a class="btn btn-link" href="{{url_for('poker_night', ref=night_db.ref) if night_db else url_for('history_poker')}}">{{_('Άκυρο')}}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+# endblock

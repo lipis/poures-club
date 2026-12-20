@@ -18,6 +18,7 @@ dependencies = [
   "pillow==13.0.0",
   "pywebpush==2.5.0",
   "requests==2.34.2",
+  "segno==1.6.6",
   "unidecode==1.4.0",
   "werkzeug==3.0.6",
   "wtforms[email]==3.3.2",

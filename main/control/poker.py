@@ -1,0 +1,559 @@
+"""Poker nights: setting one up (/poker/new/), the night itself, live on
+every phone at the table (/poker/<id>/), and what the players and the host
+tap there. The rules are in poker.py, the datastore side in poker_store.py.
+
+The table's link (/poker/<id>/?k=<token>, also as a QR code) lets anyone at
+the table in, account or not. A demo night (admins only) lives at
+/poker/demo-<token>/: nothing links to it and it tells nobody anything.
+
+The live part of the page is its own small page (/poker/<id>/live/): the
+phones ask for it every few seconds and swap it in, and every tap posts to
+/poker/<id>/act/ and gets it back, so nothing reloads the whole page."""
+
+from datetime import datetime
+from datetime import timedelta
+import io
+
+import flask
+import flask_wtf
+import wtforms
+
+import auth
+import i18n
+from i18n import gettext as _
+import poker
+import poker_store
+import util
+
+from main import app
+
+ERRORS = {
+  poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
+  poker.NO_AMOUNT: 'Γράψε ένα ποσό.',
+  poker.OVER_MAX: 'Πάνω από το max buy-in.',
+  poker.NOT_PLAYING: 'Δεν παίζει αυτή τη στιγμή.',
+  poker.OVER_POT: 'Τόσα δεν έχει το pot.',
+  poker.CLOSED: 'Η βραδιά έκλεισε.',
+  'not-yours': 'Αυτό δεν το κάνεις εσύ.',
+  'not-host': 'Αυτό το κάνει ο οικοδεσπότης.',
+  'no-name': 'Γράψε ένα όνομα.',
+  'not-closing': 'Κλείνει όταν βγουν όλοι και το pot είναι 0.',
+  'no-undo': 'Αυτό δεν παίρνεται πίσω πια.',
+  'has-money': 'Έχει ήδη βάλει λεφτά.',
+  'gone': 'Η βραδιά δεν υπάρχει πια.',
+}
+
+
+###############################################################################
+# Helpers
+###############################################################################
+def me_db():
+  user_db = auth.current_user_db() if auth.is_logged_in() else None
+  return user_db if user_db and user_db.key else None
+
+
+def get_night(ref):
+  night_db = poker_store.by_ref(ref)
+  if not night_db:
+    flask.abort(404)
+  return night_db
+
+
+def night_url(night_db, **kwargs):
+  return flask.url_for('poker_night', ref=night_db.ref, **kwargs)
+
+
+def table_link(night_db):
+  """The link for the table (and its QR code)."""
+  if night_db.demo:
+    return flask.url_for('poker_night', ref=night_db.ref, _external=True)
+  return flask.url_for('poker_night', ref=night_db.ref, k=night_db.token, _external=True)
+
+
+def money(cents, sign=False):
+  """Euros as the page shows them: '20 €', '+12.50 €'."""
+  text = poker.euros(cents, sign=sign)
+  if i18n.get_lang() == 'el':
+    text = text.replace('.', ',')
+  return text + '\u00a0€'
+
+
+app.jinja_env.filters['poker_money'] = money
+app.jinja_env.filters['poker_euros'] = poker.euros
+
+
+def player_view(player, user_dbs):
+  """What the page needs to show a player."""
+  user_db = user_dbs.get(player['user']) if player['user'] else None
+  if player['user']:
+    name = (user_db.nickname or user_db.name) if user_db else _('Πρώην μέλος')
+  else:
+    name = player['name']
+  return {
+    'id': player['id'],
+    'name': name,
+    'guest': not player['user'],
+    'user_db': user_db,
+    'seat': player.get('seat'),
+    'table': poker.table_of(player.get('seat')),
+  }
+
+
+class NightActionForm(flask_wtf.FlaskForm):
+  pass  # only the CSRF token
+
+
+###############################################################################
+# Setting a night up
+###############################################################################
+class NightForm(flask_wtf.FlaskForm):
+  starts_at = wtforms.DateTimeLocalField(
+    'Πότε',
+    [wtforms.validators.DataRequired()],
+    format='%Y-%m-%dT%H:%M',
+  )
+  place = wtforms.StringField(
+    'Πού',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    filters=[util.strip_filter],
+  )
+  blinds = wtforms.RadioField(
+    'Blinds',
+    choices=[(blinds, blinds.replace('/', ' / ') + ' €') for blinds in poker.BLINDS],
+    default=poker.BLINDS[0],
+  )
+  max_buy_in = wtforms.IntegerField(
+    'Max buy-in',
+    [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=poker.MAX_LIMIT)],
+    default=poker.MAX_BUY_IN,
+  )
+  demo = wtforms.BooleanField('Demo')
+
+
+def suggested_start(now):
+  """Tonight at nine; already past eight, the next quarter of an hour."""
+  local = poker_store.to_local(now).replace(tzinfo=None)
+  nine = local.replace(hour=21, minute=0, second=0, microsecond=0)
+  if local.hour < 20:
+    return nine
+  local += timedelta(minutes=15 - local.minute % 15)
+  return local.replace(second=0, microsecond=0)
+
+
+@app.route('/poker/new/', methods=['GET', 'POST'])
+@auth.login_required
+def poker_new():
+  user_db = auth.current_user_db()
+  if not poker_store.can_host(user_db):
+    flask.abort(403)
+  form = NightForm()
+  if not user_db.admin:
+    del form.demo
+  demo_db = poker_store.demo() if user_db.admin else None
+  if flask.request.method == 'GET':
+    last_db = poker_store.last_of_kind('cash')
+    form.starts_at.data = suggested_start(datetime.utcnow())
+    if last_db:
+      form.place.data = last_db.place
+      form.blinds.data = last_db.blinds
+      form.max_buy_in.data = last_db.max_buy_in
+    if form.demo is not None:
+      form.demo.data = bool(flask.request.args.get('demo'))
+  if form.validate_on_submit():
+    is_demo = bool(form.demo is not None and form.demo.data)
+    if is_demo and demo_db:
+      form.demo.errors.append(_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
+    else:
+      night_db = poker_store.create(
+        user_db,
+        poker_store.to_utc(form.starts_at.data),
+        form.place.data,
+        form.blinds.data,
+        form.max_buy_in.data,
+        demo=is_demo,
+      )
+      return flask.redirect(night_url(night_db))
+  return flask.render_template(
+    'poker/night_form.html',
+    html_class='poker-form-page',
+    title=_('Νέα βραδιά πόκερ'),
+    form=form,
+    night_db=None,
+    demo_db=demo_db,
+  )
+
+
+@app.route('/poker/<ref>/edit/', methods=['GET', 'POST'])
+@auth.login_required
+def poker_edit(ref):
+  night_db = get_night(ref)
+  user_db = auth.current_user_db()
+  if not poker_store.is_host(user_db, night_db):
+    flask.abort(403)
+  form = NightForm(obj=night_db)
+  del form.demo
+  if flask.request.method == 'GET':
+    form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
+  if form.validate_on_submit():
+    values = {
+      'starts_at': poker_store.to_utc(form.starts_at.data),
+      'place': form.place.data or '',
+      'blinds': form.blinds.data,
+      'max_buy_in': form.max_buy_in.data,
+    }
+
+    def edit(db):
+      for name, value in values.items():
+        setattr(db, name, value)
+
+    poker_store.change(night_db, edit)
+    return flask.redirect(night_url(night_db))
+  return flask.render_template(
+    'poker/night_form.html',
+    html_class='poker-form-page',
+    title=_('Αλλαγές στη βραδιά'),
+    form=form,
+    night_db=night_db,
+    demo_db=None,
+  )
+
+
+@app.route('/poker/<ref>/delete/', methods=['POST'])
+@auth.login_required
+def poker_delete(ref):
+  """Only a night with no money tapped yet (or a demo) can go."""
+  night_db = get_night(ref)
+  user_db = auth.current_user_db()
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  if not poker_store.is_host(user_db, night_db):
+    flask.abort(403)
+  if poker.live(night_db.actions) and not night_db.demo:
+    flask.flash(_(ERRORS['has-money']), category='danger')
+    return flask.redirect(night_url(night_db))
+  night_db.key.delete()
+  flask.flash(_('Η βραδιά σβήστηκε.'), category='success')
+  return flask.redirect(flask.url_for('history_poker'))
+
+
+###############################################################################
+# The night
+###############################################################################
+def live_context(night_db, user_db, error=None):
+  """Everything the live part of the page shows, as this visitor sees it."""
+  now = datetime.utcnow()
+  host = poker_store.is_host(user_db, night_db)
+  sees_money = poker_store.sees_money(user_db, night_db)
+  user_dbs = poker_store.user_dbs(night_db)
+  the_pot, lines, _broken = poker.replay(night_db.actions)
+  lines = poker.ledger(night_db.players, night_db.actions)
+  me = poker_store.me_id(user_db, night_db)
+  my_player = poker.find(night_db.players, me)
+  open_night = night_db.status != 'closed'
+  dealt = any(player.get('seat') for player in night_db.players)
+  order = sorted(
+    night_db.players,
+    key=lambda p: (p.get('seat') or 99, p['at']) if dealt else (p['at'],),
+  )
+  players = []
+  for player in order:
+    view = player_view(player, user_dbs)
+    view['line'] = lines[player['id']]
+    view['mine'] = player['id'] == me
+    view['acts'] = open_night and poker_store.can_act_for(user_db, night_db, player)
+    view['suggested'] = poker.suggested_out(night_db.actions, player['id'])
+    view['can_leave'] = (
+      open_night
+      and (host or view['mine'])
+      and poker.can_leave(night_db.players, night_db.actions, player['id'])
+    )
+    players.append(view)
+  # The list of taps, newest first, with who can take which back.
+  views = dict((p['id'], p) for p in players)
+  actions = []
+  for action in reversed(night_db.actions or []):
+    by = views.get(action['by'])
+    if not by and action['by'].startswith('u'):
+      by_db = user_dbs.get(int(action['by'][1:])) or None
+      by = {'name': (by_db.nickname or by_db.name) if by_db else _('Οικοδεσπότης')}
+    actions.append(
+      {
+        'n': action['n'],
+        'kind': action['kind'],
+        'cents': action['cents'],
+        'player': views.get(action['player']),
+        'by': by if action['by'] != action['player'] else None,
+        'at': poker_store.to_local(poker.parse_time(action['at'])),
+        'undone': action.get('undone'),
+        'undo': open_night
+        and bool(me or host)
+        and poker.can_undo(night_db.actions, action['n'], me, now, host=host),
+      }
+    )
+  if user_db and user_db.key:
+    me_text = None
+  else:
+    me_text = my_player['name'] if my_player else None
+  return {
+    'night_db': night_db,
+    'host': host,
+    'sees_money': sees_money,
+    'pot': the_pot,
+    'players': players,
+    'playing': sum(1 for p in players if p['line']['playing']),
+    'actions': actions,
+    'me': views.get(me),
+    'me_text': me_text,
+    'can_sit': poker_store.can_sit(user_db, night_db) and not my_player,
+    'guest_pick': (not user_db and open_night and [p for p in players if p['guest']]),
+    'anonymous': not user_db,
+    'add_guest': open_night and (host or poker_store.at_table(user_db, night_db)),
+    'add_self': open_night and not user_db and not my_player,
+    'can_close': host and open_night and poker.can_close(night_db.actions),
+    'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
+    'choices': poker.buy_in_choices(night_db.max_buy_in),
+    'results': poker.results(night_db.players, night_db.actions),
+    'dealt': dealt,
+    'error': _(ERRORS[error]) if error in ERRORS else None,
+    'step': night_db.step or 0,
+    'action_form': NightActionForm(),
+    'live_url': flask.url_for('poker_live', ref=night_db.ref),
+    'act_url': flask.url_for('poker_act', ref=night_db.ref),
+  }
+
+
+@app.route('/poker/<ref>/')
+def poker_night(ref):
+  night_db = get_night(ref)
+  key = flask.request.args.get('k')
+  if key:
+    if key == night_db.token:
+      poker_store.remember(night_db)
+    return flask.redirect(night_url(night_db))
+  user_db = me_db()
+  if not poker_store.can_view(user_db, night_db):
+    if not user_db:
+      return flask.redirect(flask.url_for('signin', next=flask.request.path))
+    flask.abort(403)
+  host_db = night_db.user_key.get() if night_db.user_key else None
+  context = live_context(night_db, user_db)
+  shows_link = night_db.status != 'closed' and (
+    context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
+  )
+  return flask.render_template(
+    'poker/night.html',
+    html_class='poker-night-page',
+    title=_('Βραδιά πόκερ'),
+    host_db=host_db,
+    when=poker_store.when_text(night_db),
+    starts_local=poker_store.to_local(night_db.starts_at),
+    table_link=table_link(night_db) if shows_link else None,
+    **context,
+  )
+
+
+@app.route('/poker/<ref>/live/')
+def poker_live(ref):
+  """The live part of the page; 204 when nothing changed since ?step=."""
+  night_db = get_night(ref)
+  user_db = me_db()
+  if not poker_store.can_view(user_db, night_db):
+    flask.abort(403)
+  step = flask.request.args.get('step', type=int)
+  if step is not None and step == (night_db.step or 0):
+    response = flask.make_response('', 204)
+  else:
+    response = flask.make_response(
+      flask.render_template('poker/night_live.html', **live_context(night_db, user_db))
+    )
+  response.headers['Cache-Control'] = 'no-store'
+  return response
+
+
+@app.route('/poker/<ref>/qr.svg')
+def poker_qr(ref):
+  """The table's link as a QR code, for whoever may hand it out."""
+  import segno
+
+  night_db = get_night(ref)
+  user_db = me_db()
+  if night_db.status == 'closed' or not poker_store.can_view(user_db, night_db):
+    flask.abort(404)
+  out = io.BytesIO()
+  segno.make(table_link(night_db), error='m').save(
+    out, kind='svg', scale=8, border=2, dark='#212529', light='#ffffff', xmldecl=False
+  )
+  response = flask.make_response(out.getvalue())
+  response.headers['Content-Type'] = 'image/svg+xml'
+  response.headers['Cache-Control'] = 'private, max-age=3600'
+  return response
+
+
+###############################################################################
+# Taps
+###############################################################################
+def amount_cents(form):
+  """A quick amount (whole euros) or the one typed in."""
+  typed = form.get('custom')
+  if typed and typed.strip():
+    return poker.parse_cents(typed)
+  quick = form.get('amount')
+  return poker.parse_cents(quick) if quick else None
+
+
+@app.route('/poker/<ref>/act/', methods=['POST'])
+def poker_act(ref):
+  night_db = get_night(ref)
+  user_db = me_db()
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  if not poker_store.can_view(user_db, night_db):
+    flask.abort(403)
+  form = flask.request.form
+  what = form.get('do', '')
+  now = datetime.utcnow()
+  host = poker_store.is_host(user_db, night_db)
+  error = None
+
+  if what == 'me':
+    # A guest on the table's link says which name is theirs.
+    player = poker.find(night_db.players, form.get('player'))
+    if not user_db and player and not player['user']:
+      poker_store.set_guest_me(night_db, player['id'])
+  elif what == 'notme':
+    poker_store.set_guest_me(night_db, None)
+  else:
+    error = tap(night_db, user_db, what, form, host, now)
+
+  if flask.request.headers.get('X-Poker'):
+    night_db = poker_store.by_ref(ref) or night_db
+    response = flask.make_response(
+      flask.render_template('poker/night_live.html', **live_context(night_db, user_db, error))
+    )
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+  if error:
+    flask.flash(_(ERRORS.get(error, ERRORS['not-yours'])), category='danger')
+  return flask.redirect(night_url(night_db))
+
+
+def tap(night_db, user_db, what, form, host, now):
+  """One tap on the night. Returns an error code, or None."""
+  me = poker_store.me_id(user_db, night_db)
+  player_id = form.get('player') or me
+
+  if what == 'in':
+    if not poker_store.can_sit(user_db, night_db):
+      return 'not-yours'
+
+    def sit(db):
+      poker.add_member(db.players, user_db.key.id(), now)
+
+    return poker_store.change(night_db, sit)[1]
+
+  if what == 'guest':
+    # The host or a member playing adds a guest by name; someone on the
+    # table's link with no account adds themselves.
+    name = poker.guest_name(form.get('name'))
+    if not name:
+      return 'no-name'
+    adds_self = not user_db and not poker_store.guest_me(night_db)
+    if night_db.status == 'closed':
+      return poker.CLOSED
+    if not (host or poker_store.at_table(user_db, night_db) or adds_self):
+      return 'not-yours'
+    added = {}
+
+    def seat_guest(db):
+      added['player'] = poker.add_guest(db.players, name, now)
+
+    night_db, error = poker_store.change(night_db, seat_guest)
+    if not error and adds_self and added.get('player'):
+      poker_store.set_guest_me(night_db, added['player']['id'])
+    return error
+
+  if night_db.status == 'closed' and what != 'reopen':
+    return poker.CLOSED
+
+  if what == 'leave':
+    player = poker.find(night_db.players, player_id)
+    if not player or not (host or player['id'] == me):
+      return 'not-yours'
+
+    def stand_up(db):
+      if not poker.can_leave(db.players, db.actions, player['id']):
+        return 'has-money'
+      db.players = poker.remove(db.players, player['id'])
+
+    return poker_store.change(night_db, stand_up)[1]
+
+  if what in ('buy', 'out'):
+    player = poker.find(night_db.players, player_id)
+    if not poker_store.can_act_for(user_db, night_db, player):
+      return 'not-yours'
+    cents = amount_cents(form)
+    by = me or player['id']
+
+    def money_tap(db):
+      if what == 'buy':
+        _action, error = poker.add_money(
+          db.players, db.actions, player['id'], cents, db.max_buy_in, by, now
+        )
+      else:
+        _action, error = poker.cash_out(db.players, db.actions, player['id'], cents, by, now)
+      if not error and db.status == 'open':
+        db.status = 'live'
+      return error
+
+    return poker_store.change(night_db, money_tap)[1]
+
+  if what == 'undo':
+    number = form.get('n', type=int)
+    if not me and not host:
+      return 'not-yours'
+
+    def take_back(db):
+      if not poker.undo(db.actions, number, me or '', now, host=host):
+        return 'no-undo'
+
+    return poker_store.change(night_db, take_back)[1]
+
+  if not host:
+    return 'not-host'
+
+  if what == 'seats':
+
+    def deal(db):
+      poker.deal_seats(db.players)
+
+    return poker_store.change(night_db, deal)[1]
+
+  if what == 'max':
+    value = form.get('max', type=int)
+    if not value or value < 1 or value > poker.MAX_LIMIT:
+      return poker.NO_AMOUNT
+
+    def set_max(db):
+      db.max_buy_in = value
+
+    return poker_store.change(night_db, set_max)[1]
+
+  if what == 'close':
+
+    def close(db):
+      if not poker.can_close(db.actions):
+        return 'not-closing'
+      db.status = 'closed'
+      db.closed = now
+
+    return poker_store.change(night_db, close)[1]
+
+  if what == 'reopen':
+
+    def reopen(db):
+      db.status = 'live' if poker.live(db.actions) else 'open'
+      db.closed = None
+
+    return poker_store.change(night_db, reopen)[1]
+
+  return 'not-yours'

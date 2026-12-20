@@ -59,6 +59,7 @@ $(() => {
   initImageUpload();
   initPhotoNudge();
   initPush();
+  initPoker();
   initSlam();
   initSlamForm();
 });
