@@ -75,6 +75,15 @@
       <details class="poker-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
         <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}}</summary>
         <p>{{_('Πόσες μάρκες από την καθεμία, για ένα stack ή ένα ποσό.') if night_db.tournament else _('Πόσες μάρκες από την καθεμία για ένα ποσό: η μάρκα του 25 είναι 0,25 €, του 100 είναι 1 €.')}}</p>
+        ## The club's chips, in their colours.
+        <div class="poker-chips-row">
+          <span class="poker-chips-label">{{_('Οι μάρκες μας')}}</span>
+          <span class="poker-pile">
+            # for chip, colour in [(25, _('κόκκινη')), (100, _('λευκή-μπλε')), (500, _('πράσινη')), (1000, _('μαύρη'))]
+              <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b> {{colour}}</span>
+            # endfor
+          </span>
+        </div>
         # for label, amount, chips in chips_help
           <div class="poker-chips-row">
             <span class="poker-chips-label">{{label}}{{(' · ' ~ amount|num) if night_db.tournament}}</span>
