@@ -42,7 +42,7 @@
 # endmacro
 
 ## The stage of the draw: the names still in the pot and the lines of the
-## first round. The live draw and the replay both fill it (site/slam.js).
+## first round. The live draw and the replay both fill it (site/slam.ts).
 # macro stage()
   <div class="stage" data-stage>
     <div class="stage-spot" data-stage-spot aria-live="polite"></div>
@@ -185,7 +185,7 @@
 
     # if slam_db.status in ('open', 'draw')
       ## The draw room: hidden until the draw time, then the page asks for
-      ## news every couple of seconds and this fills up (site/slam.js).
+      ## news every couple of seconds and this fills up (site/slam.ts).
       <section class="slam-card slam-room" id="room" hidden
         data-room
         data-state-url="{{url_for('slam_state', ref=slam_db.ref)}}"
@@ -220,7 +220,7 @@
               <span class="bi bi-shuffle"></span> {{_('Επόμενο όνομα')}}
             </button>
             ## The countdown before the site steps in, and the one of the
-            ## last name (site/slam.js).
+            ## last name (site/slam.ts).
             <div class="room-count" data-room-count hidden>
               <b data-room-count-n aria-hidden="true"></b>
               <p aria-live="polite"><span data-room-count-text></span> <span class="room-count-hint" data-room-count-hint hidden></span></p>
@@ -517,7 +517,7 @@
         </div>
         ## The replay: the draw again, name by name, on the stage; then the
         ## boxes below go back to the day of the draw and the matches come
-        ## in one by one, in the order they were played (site/slam.js).
+        ## in one by one, in the order they were played (site/slam.ts).
         <div class="slam-replay" data-replay hidden>
           <div class="room-bar">
             <span class="room-live-tag room-replay-tag"><span class="bi bi-arrow-counterclockwise"></span> {{_('Επανάληψη')}}</span>

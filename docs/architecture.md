@@ -28,6 +28,32 @@
     vite.config.js        asset build (main/static/src -> main/static/dist)
     run.py devserver.py   local tools and server
 
+## Front end
+
+One Vite entry, `main/static/src/main.ts`, built to hashed files in
+`main/static/dist/` (`pnpm build`); templates link them with `asset()`.
+
+- **Styles** (`style/style.css`): plain CSS with nesting, custom properties
+  and custom media (`@media (--phone)`), lowered by Lightning CSS for
+  Safari/iOS 16.2+. `open-color.css` has the palette, `base/` our base
+  (what the site uses of Bootstrap 3 + Cosmo), then one file per area.
+- **Scripts** (`script/`): strict TypeScript ES modules. `common/` has the
+  DOM helpers (`dom.ts`), the dropdown/collapse/alert behaviour
+  (`bootstrap.ts`), page lifetime (`page.ts`) and htmx (`nav.ts`); `site/`
+  has one module per feature, started from `site/app.ts`.
+- **Pages** load once: the bundle runs in `<head>`, and `<body hx-boost>`
+  (htmx) turns every link and form into a background request that swaps
+  the body, with a short View Transition crossfade. `initApp()` runs once
+  per visit, `initPage()` for every page; timers and window/document
+  listeners started by a page go through `every()`, `later()` and
+  `pageSignal()` so they stop when it is left. Links and forms that need a
+  real load (sign-in, downloads, photo uploads, the poker table) carry
+  `hx-boost="false"`.
+- **Live pages** (the Slam draw room, poker nights) poll the server every
+  few seconds and swap their own part.
+- The service worker (`templates/sw.js`, served at `/sw.js`) caches
+  `/p/...` files and shows an offline page.
+
 ## Elo
 
 Matches are the source of truth. `Day` and `Elo` entities are rebuilt from
@@ -212,7 +238,7 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   bumps `step`) and tells the Poker members about a new night by push.
 - `control/poker.py` serves `/poker/new/`, `/poker/<id>/` and its
   `edit`, `delete`, `qr.svg`, `live/` (the live part of the page, or 204
-  when `?step=` hasn't changed) and `act/` (every tap). `site/poker.js`
+  when `?step=` hasn't changed) and `act/` (every tap). `site/poker.ts`
   polls `live/` and posts taps with fetch, so the page never reloads.
 - Who: any Poker member hosts; the host, the club's owner and admins act as
   host. Nights that are coming or on show only to Poker members and to
@@ -237,7 +263,7 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   moves through the levels that ran out. A rebuy tournament stops for the
   add-on after its last rebuy level, and starting the next level closes
   rebuys, late registration and add-ons. Anyone playing pauses it, sets the
-  minutes left or changes the level; `site/poker.js` counts down between
+  minutes left or changes the level; `site/poker.ts` counts down between
   answers and warns in the last minute.
 - Poker Elo (`poker_store.elo()`): every closed real tournament in order,
   one game against the whole table (K 32, start 1500); guests play as 1500

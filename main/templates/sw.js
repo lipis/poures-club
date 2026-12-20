@@ -4,7 +4,7 @@
 // Rendered by control/pwa.py with the deployed version, so every deploy ships a
 // new worker. It takes over right away, with no prompt: pages always come from the
 // network and static files are versioned (?<version>), so the next page load is the
-// new version. Open pages are never reloaded mid-use (see site/install.js).
+// new version. Open pages are never reloaded mid-use (see site/install.ts).
 const VERSION = {{version|tojson}};
 const CACHE = 'poures-' + VERSION;
 const OFFLINE = '/p/offline.html';
