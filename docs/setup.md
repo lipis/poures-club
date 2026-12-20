@@ -55,8 +55,8 @@ Vite (`vite.config.js`) builds one entry, `main/static/src/main.ts`: the
 styles (`style/style.css`) and the scripts, plus the fonts, icons and flags
 they use, all with hashed file names. Templates link them with
 `{{asset('main.ts')}}` (`main/assets.py` reads `main/vite-manifest.json`).
-Bootstrap 3 + Cosmo are frozen as plain CSS in
-`main/static/src/style/vendor/bootstrap3-cosmo.css`.
+The CSS base (grid, forms, buttons...) is in `main/static/src/style/base/`,
+the parts of Bootstrap 3 + Cosmo the site uses.
 
 ## Data
 

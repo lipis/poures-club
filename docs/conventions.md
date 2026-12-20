@@ -12,9 +12,11 @@ Most players use the site on a phone. Check every page at phone width
 
 - Use the `--oc-*` custom properties from `main/static/src/style/open-color.css`
   (for example `var(--oc-teal-7)`). No other hex values.
-- Bootstrap 3 + Cosmo are frozen CSS (`style/vendor/bootstrap3-cosmo.css`),
-  already on Open Color. To change one of their rules, override it in our
-  CSS; `bootstrap-oc.css` holds the few colours they hard-code.
+- `style/base/` is our base: the parts of Bootstrap 3 + Cosmo the site uses
+  (grid, type, forms, buttons, tables, panels, alerts...), on Open Color.
+  It's ours to edit; there is no Bootstrap package any more. A Bootstrap
+  class that isn't in `base/` does nothing: add the rule there, or better,
+  write the component in its own CSS file.
 - For tints use `color-mix(in srgb, var(--oc-*) N%, transparent)`. Don't
   darken or lighten a colour: pick the next Open Color shade.
 - The palette is teal and blue.

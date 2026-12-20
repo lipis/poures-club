@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.js", "**/*.ts", "**/*.json", "!main/old", "!main/static/old", "!main/static/src/style/vendor", "!main/chess", "!main/templates", "!**/node_modules"]
+    "includes": ["**/*.js", "**/*.ts", "**/*.json", "!main/old", "!main/static/old", "!main/chess", "!main/templates", "!**/node_modules"]
   },
   "formatter": {
     "indentStyle": "space",
