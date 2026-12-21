@@ -1,0 +1,206 @@
+# extends 'base.html'
+## The poker house rules, numbered like the tennis rules on /rules/. Lipis
+## settled them in the "Discuss the poker rules" thread (2026-12-21).
+# set brand = config.CONFIG_DB.brand_name
+# block content
+  <div class="row rules-page poker-rules">
+    <div class="col-md-8 col-md-offset-2">
+      <header class="rules-hero">
+        <div class="hero-art" aria-hidden="true">🃏</div>
+        <div class="rules-hero-kicker">{{brand}} · {{_('Πόκερ')}}</div>
+        <h1>{{_('Κανόνες πόκερ')}}</h1>
+        <p>{{_("Τους κανόνες του Hold'em τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.")}}</p>
+        <nav class="rules-toc">
+          <a href="#table">♠️ {{_('Τραπέζι')}}</a>
+          <a href="#tournaments">🏆 {{_('Τουρνουά')}}</a>
+          <a href="#cash">💵 Cash game</a>
+          <a href="#manners">🤝 {{_('Τρόποι')}}</a>
+          <a href="#phone">📱 {{_('Κινητό')}}</a>
+          <a href="#elo">📈 Elo</a>
+        </nav>
+      </header>
+
+      <section class="rules-section" id="table">
+        <div class="rules-head">
+          <span class="rules-num">01</span>
+          <span class="rules-icon">♠️</span>
+          <div>
+            <h2>{{_('Στο τραπέζι')}}</h2>
+            <p>{{_('Πώς παίζουμε')}}</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li>Strictly <strong>Texas Hold'em</strong>. Nothing else gets dealt at a {{brand}} night.</li>
+        <li>The app deals random seats. It's only a suggestion: the table can move around in real life.</li>
+        <li>Chips are 25, 100, 500 and 1000.</li>
+        <li>The pot is <strong>real cash</strong>. Every buy-in, rebuy, add-on and top-up goes on the table the moment you tap it. No IOUs, founders included.</li>
+        <li>Money and the order people go out are strict. Everything else is relaxed, and the table decides.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li>Μόνο <strong>Texas Hold'em</strong>. Τίποτα άλλο δεν μοιράζεται σε βραδιά των {{brand}}.</li>
+        <li>Τις θέσεις τις βγάζει τυχαία το app. Είναι μόνο πρόταση: στην πράξη το τραπέζι κάθεται όπως θέλει.</li>
+        <li>Μάρκες των 25, 100, 500 και 1000.</li>
+        <li>Το pot είναι <strong>αληθινά λεφτά</strong>. Κάθε buy-in, rebuy, add-on και top-up μπαίνει στο τραπέζι μόλις το πατήσεις. Χωρίς χρωστούμενα, ούτε για τους ιδρυτές.</li>
+        <li>Τα λεφτά και η σειρά που βγαίνει ο καθένας είναι αυστηρά. Όλα τα άλλα είναι χαλαρά και τα αποφασίζει το τραπέζι.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="tournaments">
+        <div class="rules-head">
+          <span class="rules-num">02</span>
+          <span class="rules-icon">🏆</span>
+          <div>
+            <h2>{{_('Τουρνουά')}}</h2>
+            <p>Freezeout · rebuy</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li><strong>Freezeout</strong> or <strong>rebuy</strong>. Stacks are usually 1500 (sometimes 2000), or 3000 in a freezeout.</li>
+        <li>Levels last 15 minutes in a rebuy and 20 in a freezeout. Blinds start at <strong>25/50</strong>, never 25/25.</li>
+        <li>One clock, on every phone. Anyone playing can pause it or fix the minutes. A one minute warning, then the next level starts by itself.</li>
+        <li>Rebuys single or double, with no cap in the rebuy period. Late registration for the first few levels.</li>
+        <li>The <strong>add-on</strong> costs the same as a buy-in and gives more chips (2k → 3k, 3k → 5k). The clock stops for it, and the next level closes rebuys, add-ons and late registration.</li>
+        <li>Payouts: up to 4 players the winner takes all, 5–6 get 65/35, 7–9 get 50/30/20, 10+ get 40/25/20/15. Rounded to 5 €, and first place takes the rest.</li>
+        <li><strong>Deals</strong> are fine. The host edits the payouts so they add up to the pot.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li><strong>Freezeout</strong> ή <strong>rebuy</strong>. Stack συνήθως 1500 (καμιά φορά 2000), ή 3000 στο freezeout.</li>
+        <li>Τα levels κρατάνε 15 λεπτά στο rebuy και 20 στο freezeout. Τα blinds ξεκινάνε από <strong>25/50</strong>, ποτέ 25/25.</li>
+        <li>Ένα ρολόι, σε όλα τα κινητά. Όποιος παίζει μπορεί να το σταματήσει ή να διορθώσει τα λεπτά. Ένα λεπτό πριν το τέλος έρχεται προειδοποίηση και μετά το επόμενο level ξεκινάει μόνο του.</li>
+        <li>Rebuy μονό ή διπλό, χωρίς όριο όσο κρατάνε τα rebuys. Late registration για τα πρώτα levels.</li>
+        <li>Το <strong>add-on</strong> κοστίζει όσο ένα buy-in και δίνει περισσότερες μάρκες (2k → 3k, 3k → 5k). Το ρολόι σταματάει γι' αυτό, και το επόμενο level κλείνει rebuys, add-ons και late registration.</li>
+        <li>Έπαθλα: μέχρι 4 παίχτες τα παίρνει όλα ο νικητής, 5–6 παίρνουν 65/35, 7–9 50/30/20 και 10+ 40/25/20/15. Στρογγυλεμένα στα 5 €, και ο πρώτος παίρνει ό,τι μείνει.</li>
+        <li>Τα <strong>deals</strong> επιτρέπονται. Ο host αλλάζει τα έπαθλα ώστε να βγαίνουν όσο το pot.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="cash">
+        <div class="rules-head">
+          <span class="rules-num">03</span>
+          <span class="rules-icon">💵</span>
+          <div>
+            <h2>Cash game</h2>
+            <p>{{_('Με ευρώ στο τραπέζι')}}</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li>Blinds are 0.25/0.50 or 0.25/0.25.</li>
+        <li><strong>Straddles</strong>: up to 4, each one doubling the last (1, 2, 4, 8 € with a 0.50 big blind). Out before the deal, and the last straddler acts last preflop.</li>
+        <li>Buy in and top up <strong>in tens</strong>, up to the table max. The host raises the max whenever the table agrees.</li>
+        <li><strong>Table stakes.</strong> Only chips on the table play. No wallet in the middle of a hand.</li>
+        <li><strong>Top up between hands</strong>, never during one.</li>
+        <li><strong>No ratholing.</strong> Back the same night, you sit down with at least what you left with.</li>
+        <li><strong>Missed blinds.</strong> Sat out when the blinds reached you? Post them when you come back.</li>
+        <li><strong>Last orbit.</strong> Say "last round" and play until the button passes you.</li>
+        <li><strong>Run it up to 3 times</strong>, if everyone all-in agrees. Each run wins an equal share. No agreement, one run.</li>
+        <li><strong>7-2 bounty.</strong> Win a pot showing 7-2 and everyone dealt in pays you 1 € in chips.</li>
+        <li>You leave by counting your chips, rounded to 5 €. The night closes only when the pot is <strong>0</strong>.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li>Blinds 0.25/0.50 ή 0.25/0.25.</li>
+        <li><strong>Straddle</strong>: μέχρι 4, ο καθένας διπλάσιος από τον προηγούμενο (1, 2, 4, 8 € με big blind 0.50). Μπαίνει πριν το μοίρασμα και ο τελευταίος straddler μιλάει τελευταίος preflop.</li>
+        <li>Buy-in και top-up <strong>σε δεκάρια</strong>, μέχρι το max του τραπεζιού. Ο host ανεβάζει το max όποτε συμφωνεί το τραπέζι.</li>
+        <li><strong>Table stakes.</strong> Παίζουν μόνο οι μάρκες που είναι στο τραπέζι. Πορτοφόλι στη μέση του χεριού δεν βγαίνει.</li>
+        <li><strong>Top-up ανάμεσα στα χέρια</strong>, ποτέ μέσα σε ένα.</li>
+        <li><strong>Όχι ratholing.</strong> Αν ξαναρθείς την ίδια βραδιά, κάθεσαι με τουλάχιστον όσα είχες όταν έφυγες.</li>
+        <li><strong>Χαμένα blinds.</strong> Αν έλειπες όταν σου ήρθαν τα blinds, τα βάζεις όταν γυρίσεις.</li>
+        <li><strong>Τελευταίος γύρος.</strong> Λες «τελευταίος γύρος» και παίζεις μέχρι να σε περάσει το button.</li>
+        <li><strong>Run it μέχρι 3 φορές</strong>, αν συμφωνούν όλοι όσοι είναι all-in. Κάθε run παίρνει ίσο μέρος του pot. Χωρίς συμφωνία, μία φορά.</li>
+        <li><strong>Bounty στο 7-2.</strong> Κερδίζεις pot δείχνοντας 7-2 και όσοι μοιράστηκαν σου δίνουν από 1 € σε μάρκες.</li>
+        <li>Φεύγεις μετρώντας τις μάρκες σου, στρογγυλεμένες στα 5 €. Η βραδιά κλείνει μόνο όταν το pot είναι <strong>0</strong>.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="manners">
+        <div class="rules-head">
+          <span class="rules-num">04</span>
+          <span class="rules-icon">🤝</span>
+          <div>
+            <h2>{{_('Τρόποι στο τραπέζι')}}</h2>
+            <p>{{_('Σαν κύριοι (σχεδόν)')}}</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li><strong>Act in turn</strong>, even with 7-2 (unless you're going for the bounty).</li>
+        <li><strong>Say it, then do it.</strong> A bet counts when you say it or push the chips. No string bets.</li>
+        <li><strong>Only the players in the pot talk about the hand.</strong> Folded or watching, you keep quiet until it's over.</li>
+        <li><strong>Show one, show all, in tournaments.</strong> In a cash game you show whoever you like.</li>
+        <li><strong>Cards speak.</strong> Both cards face up at showdown, and a wrong call doesn't change the hand.</li>
+        <li><strong>Chips stay in sight</strong>, stacked and on the table.</li>
+        <li><strong>Mistakes get fixed, not argued.</strong> Misdeal: redeal. Exposed card: burned. If in doubt, the host decides.</li>
+        <li><strong>Phones down during a hand</strong>, except to tap in the app.</li>
+        <li><strong>No peeking at what would have come.</strong> Once the hand is over, the deck stays closed.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li><strong>Μιλάς στη σειρά σου</strong>, ακόμα και με 7-2 (εκτός αν πας για το bounty).</li>
+        <li><strong>Το λες και το κάνεις.</strong> Το ποντάρισμα μετράει μόλις το πεις ή σπρώξεις τις μάρκες. Όχι string bets.</li>
+        <li><strong>Για το χέρι μιλάνε μόνο όσοι είναι στο pot.</strong> Αν πέταξες ή απλώς βλέπεις, σωπαίνεις μέχρι να τελειώσει.</li>
+        <li><strong>Show one, show all, στα τουρνουά.</strong> Στο cash game δείχνεις σε όποιον θες.</li>
+        <li><strong>Τα φύλλα μιλάνε.</strong> Στο showdown και τα δύο φύλλα ανοιχτά, και μια λάθος ανακοίνωση δεν αλλάζει το χέρι.</li>
+        <li><strong>Οι μάρκες φαίνονται</strong>, σε στοίβες πάνω στο τραπέζι.</li>
+        <li><strong>Τα λάθη διορθώνονται, δεν συζητιούνται.</strong> Misdeal: ξαναμοίρασμα. Φύλλο που άνοιξε: καίγεται. Στην αμφιβολία αποφασίζει ο host.</li>
+        <li><strong>Κινητά κάτω όσο παίζεται το χέρι</strong>, εκτός από τα πατήματα στο app.</li>
+        <li><strong>Δεν ανοίγουμε τι θα ερχόταν.</strong> Όταν τελειώσει το χέρι, η τράπουλα μένει κλειστή.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="phone">
+        <div class="rules-head">
+          <span class="rules-num">05</span>
+          <span class="rules-icon">📱</span>
+          <div>
+            <h2>{{_('Στο κινητό')}}</h2>
+            <p>{{_('Η βραδιά ζωντανά')}}</p>
+          </div>
+        </div>
+      # if get_lang() == 'en'
+      <ol class="rule-list">
+        <li>You tap your own actions. The host taps for anyone and any player taps for a guest, but members don't tap for other members.</li>
+        <li>Undo your last action within one minute. The host can reopen a closed night to fix a mistake.</li>
+        <li><strong>Guests</strong>: the host adds them by name, or they follow the table link or QR. They play the night but never show up in the rankings.</li>
+        <li>Money shows only to Poker club members who are no longer Prospects. Everyone else sees places, who played and the Elo.</li>
+      </ol>
+      # else
+      <ol class="rule-list">
+        <li>Τις κινήσεις σου τις πατάς εσύ. Ο host πατάει για όλους και όποιος παίζει πατάει για τους καλεσμένους, αλλά τα μέλη δεν πατάνε για άλλα μέλη.</li>
+        <li>Την τελευταία σου κίνηση την αναιρείς μέσα σε ένα λεπτό. Ο host ξανανοίγει μια κλειστή βραδιά για να διορθώσει ένα λάθος.</li>
+        <li><strong>Καλεσμένοι</strong>: τους προσθέτει ο host με το όνομά τους, ή μπαίνουν από το link ή το QR του τραπεζιού. Παίζουν τη βραδιά αλλά δεν μπαίνουν ποτέ στις κατατάξεις.</li>
+        <li>Τα λεφτά τα βλέπουν μόνο τα μέλη του Poker club που δεν είναι πια υποψήφιοι. Οι υπόλοιποι βλέπουν θέσεις, ποιος έπαιξε και το Elo.</li>
+      </ol>
+      # endif
+      </section>
+
+      <section class="rules-section" id="elo">
+        <div class="rules-head">
+          <span class="rules-num">06</span>
+          <span class="rules-icon">📈</span>
+          <div>
+            <h2>Elo</h2>
+            <p>{{_('Πώς κινείται το Elo')}}</p>
+          </div>
+        </div>
+      <ol class="rule-list">
+        <li>{{_('Μετράνε μόνο τα τουρνουά (freezeout και rebuy). Τα cash games δεν μετράνε.')}}</li>
+        <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=poker_start)}}</li>
+        <li>{{_('Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι: κερδίζεις όσους βγήκαν πριν από σένα και χάνεις από όσους βγήκαν μετά. Όσο πιο ψηλά είναι το Elo τους, τόσο περισσότερα κερδίζεις.')}}</li>
+        <li>{{_('Όσοι κι αν παίξουν, ένα τουρνουά μετράει όσο μία παρτίδα σκάκι ({k} πόντοι). Με 8 παίχτες ίδιου Elo ο νικητής παίρνει {first}, ο δεύτερος {second} και ο πρώτος που βγαίνει {last}.', k=poker_k, first='%+d' % poker_example[0], second='%+d' % poker_example[1], last='%+d' % poker_example[-1])}}</li>
+        <li>{{_('Τα λεφτά δεν μετράνε: buy-in, rebuys, add-on και έπαθλα δεν αλλάζουν το Elo.')}}</li>
+        <li>{{_('Σε deal, όσοι ήταν ακόμα μέσα μοιράζονται τη θέση τους σαν ισοπαλία. Οι καλεσμένοι μετράνε σαν παίχτες {start} και δεν κρατάνε Elo.', start=poker_start)}}</li>
+      </ol>
+      <p class="rules-text"><a href="{{url_for('club_poker')}}">{{_('Η κατάταξη και οι βραδιές')}} &rarr;</a></p>
+      </section>
+    </div>
+  </div>
+# endblock

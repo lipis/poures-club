@@ -274,6 +274,20 @@ class AppTest(unittest.TestCase):
     ]:
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
+  def test_poker_rules_page(self):
+    page = self.client.get('/rules/poker/').get_data(as_text=True)
+    self.assertIn('Κανόνες πόκερ', page)
+    self.assertIn('Bounty στο 7-2', page)
+    self.assertIn('Show one, show all, στα τουρνουά', page)
+    self.assertIn('+16', page)  # the Elo example: 8 equal players, the winner
+    self.assertIn('href="/rules/poker/"', self.client.get('/rules/').get_data(as_text=True))
+    self.assertIn('/rules/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.client.set_cookie('lang', 'en')
+    page = self.client.get('/rules/poker/').get_data(as_text=True)
+    self.assertIn('Poker rules', page)
+    self.assertIn('Run it up to 3 times', page)
+    self.assertIn('Like gentlemen (mostly)', page)
+
   def test_history_founders_by_username(self):
     for user_db in (self.carol, self.alice):
       user_db.founder = True
@@ -6882,7 +6896,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('class="poker-card"', page)
     self.assertIn('id="elo"', page)
     self.assertLess(page.index('href="/alice/"'), page.index('href="/bob/"'))
-    self.assertIn('/rules/#elo-poker', page)
+    self.assertIn('/rules/poker/#elo', page)
     self.assertIn('Nikos', page)
     self.assertNotIn('Demo guest', page)
     self.assertNotIn('id="money"', page)

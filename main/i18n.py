@@ -137,6 +137,23 @@ EN = {
   'Εξέλιξη': 'Progress',
   'Γήπεδα': 'Courts',
   'Κανόνες': 'Rules',
+  'Κανόνες πόκερ': 'Poker rules',
+  "Τους κανόνες του Hold'em τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.": (
+    "We know the rules of Hold'em. These are only the ones that are ours."
+  ),
+  'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.': (
+    'The poker rules at {brand}: tournaments, cash game and table manners.'
+  ),
+  'Τραπέζι': 'Table',
+  'Τρόποι': 'Manners',
+  'Κινητό': 'Phone',
+  'Με ευρώ στο τραπέζι': 'Euros on the table',
+  'Τρόποι στο τραπέζι': 'Table manners',
+  'Σαν κύριοι (σχεδόν)': 'Like gentlemen (mostly)',
+  'Στο κινητό': 'On the phone',
+  'Η βραδιά ζωντανά': 'The night, live',
+  'Η κατάταξη και οι βραδιές': 'The ranking and the nights',
+  'Όλοι οι κανόνες του πόκερ': 'All the poker rules',
   'Απόρρητο': 'Privacy',
   'Απόρρητο και όροι': 'Privacy and terms',
   'Τι κρατάμε για σένα στο {brand} και γιατί.': 'What {brand} keeps about you, and why.',

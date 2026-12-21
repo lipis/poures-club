@@ -51,6 +51,7 @@
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
+      <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
       # if host
         <div class="poker-head-tools">
           <a class="btn btn-default btn-sm" href="{{url_for('poker_edit', ref=night_db.ref)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγές')}}</a>
