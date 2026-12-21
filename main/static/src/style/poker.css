@@ -832,8 +832,49 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0 14px;
+  /* A label that wraps to two lines pushes its box down: keep the boxes of
+     a row level by putting each label at the bottom of its cell. */
+  > .form-group {
+    display: flex;
+    flex-direction: column;
+    > .control-label {
+      margin-top: auto;
+    }
+  }
 }
 
+/* The levels on the night form: shown, not edited. */
+.poker-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--oc-gray-0);
+    font-variant-numeric: tabular-nums;
+  }
+  b {
+    font-weight: 700;
+  }
+}
+.poker-level-n {
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--oc-teal-1);
+  color: var(--oc-teal-8);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
 .poker-clock {
   display: flex;
   flex-direction: column;

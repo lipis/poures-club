@@ -132,6 +132,7 @@ def form_length(form, kind):
 
 
 app.jinja_env.filters['poker_euros'] = poker.euros
+app.jinja_env.filters['poker_levels'] = poker_tour.parse_levels
 
 
 def player_view(player, user_dbs):
