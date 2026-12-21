@@ -22,10 +22,38 @@ table a:not(.btn):hover,
   text-decoration: none;
 }
 
-.img-error {
-  max-width: 100%;
-  margin: auto;
-  display: block;
+.error-card {
+  max-width: 520px;
+  margin: 32px auto 48px;
+  padding: 36px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow);
+  text-align: center;
+  .error-code {
+    display: block;
+    margin-top: 12px;
+    color: var(--oc-teal-7);
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  h1 {
+    margin: 4px 0 8px;
+    font-size: 28px;
+  }
+  p {
+    margin: 0 0 22px;
+    color: var(--ui-subtle);
+    font-size: 16px;
+  }
+}
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .anchor {

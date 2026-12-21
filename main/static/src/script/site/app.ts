@@ -8,6 +8,7 @@ import {initAuth} from './auth';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initPoker} from './poker';
+import {initProfile} from './profile';
 import {initPush} from './push';
 import {initSlam, initSlamForm} from './slam';
 import {initUserList, initUserMerge} from './user';
@@ -73,6 +74,7 @@ export const initPage = (): void => {
   initHomeFab();
   initImageUpload();
   initPhotoNudge();
+  initProfile();
   initPush();
   initPoker();
   initSlam();

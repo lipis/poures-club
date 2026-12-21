@@ -223,10 +223,7 @@ def match_submit(match_id=0):
       form.populate_obj(match_db)
       match_db.put()
       if not match_id:
-        remember_surface(auth.current_user_key(), match_db.surface)
-        club_mail.queue_match_logged(match_db)
-        push.queue_club_match(match_db)
-        challenges.match_logged(match_db)
+        tell_match_logged(match_db)
       else:
         push.queue_match_changed(match_db, auth.current_user_key())
       task.task_calculate_day(match_db.date, old_date)
@@ -265,6 +262,14 @@ def match_submit(match_id=0):
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
   )
+
+
+def tell_match_logged(match_db):
+  """What follows a new match, from the form or from a Slam's page."""
+  remember_surface(auth.current_user_key(), match_db.surface)
+  club_mail.queue_match_logged(match_db)
+  push.queue_club_match(match_db)
+  challenges.match_logged(match_db)
 
 
 def slam_box(match_id, prefer=None):

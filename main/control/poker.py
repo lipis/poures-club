@@ -471,6 +471,10 @@ def live_context(night_db, user_db, error=None):
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'step': night_db.step or 0,
     'action_form': NightActionForm(),
+    'stack_chips': poker_tour.chips_for(
+      night_db.setup['stack'] if night_db.tournament else night_db.max_buy_in * 100,
+      black=night_db.tournament,
+    ),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
     'act_url': flask.url_for('poker_act', ref=night_db.ref),
   }
@@ -520,6 +524,10 @@ def tour_context(night_db, context, now):
     # The table: places first.
     players.sort(key=lambda v: (v['place'] or 999, v['name'].lower()))
   chips = sum(p['line']['chips'] for p in players)
+  # The bubble: the next one out is the last to leave with nothing. Only once
+  # the field is closed, and not when the winner takes it all.
+  paid = len([cents for cents in table if cents])
+  playing_on = open_night and clock['started'] and not late and not done and paid > 1
   return {
     'setup': setup,
     'clock': clock,
@@ -535,6 +543,9 @@ def tour_context(night_db, context, now):
     'average': chips // len(left) if left else 0,
     'payout_table': table,
     'payout_fixed': not late,
+    'levels': levels,
+    'bubble': playing_on and len(left) == paid + 1,
+    'in_money': playing_on and len(left) <= paid,
     'done': done,
     'deal': deal,
     'is_playing': bool(context['me']) or context['host'],

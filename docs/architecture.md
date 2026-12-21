@@ -235,7 +235,8 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   money.
 - `model.PokerNight` holds a night. `poker_store.py` finds nights, decides
   who sees and does what, changes a night in a transaction (each change
-  bumps `step`) and tells the Poker members about a new night by push.
+  bumps `step`). A new night notifies nobody: the host sends the invite
+  (WhatsApp or the share sheet) from its page.
 - `control/poker.py` serves `/poker/new/`, `/poker/<id>/` and its
   `edit`, `delete`, `qr.svg`, `live/` (the live part of the page, or 204
   when `?step=` hasn't changed) and `act/` (every tap). `site/poker.ts`

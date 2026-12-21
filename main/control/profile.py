@@ -1,5 +1,6 @@
 import datetime
 
+from google.appengine.ext import ndb
 import flask
 import flask_wtf
 import wtforms
@@ -188,6 +189,49 @@ def profile():
     # and Slams for the players).
     push_key=push.public_key() if user_db.active else '',
   )
+
+
+class ProfileAutoForm(flask_wtf.FlaskForm):
+  pass  # only the CSRF token
+
+
+@app.route('/profile/auto/', methods=['POST'])
+@auth.login_required
+def profile_auto():
+  """One tap on the profile page, saved at once: a club, the country, the
+  Warcraft race or an email switch."""
+  if not ProfileAutoForm().validate_on_submit():
+    flask.abort(400)
+  name = flask.request.form.get('name')
+  value = flask.request.form.get('value') or ''
+  on = bool(flask.request.form.get('on'))
+  if not save_tap(auth.current_user_key(), name, value, on):
+    flask.abort(400)
+  return flask.jsonify(saved=True)
+
+
+@ndb.transactional()
+def save_tap(user_key, name, value, on):
+  user_db = user_key.get(use_cache=False)
+  if not user_db:
+    return False
+  if name == 'clubs':
+    # Tennis is the ranking: only the admin or the Tennis owner changes it.
+    # A club left by a slip keeps what was typed for it (the chess.com name).
+    if value not in clubs.KEYS or value == clubs.TENNIS:
+      return False
+    keys = set(user_db.clubs) | {value} if on else set(user_db.clubs) - {value}
+    user_db.clubs = clubs.clean(keys, owns=user_db.owns)
+  elif name == 'country':
+    user_db.country = countries.clean(value)
+  elif name == 'race':
+    user_db.race = races.clean(value, races.can_have(user_db.clubs))
+  elif name in clubs.emails_for(user_db.club_tags_keys()):
+    setattr(user_db, name, on)
+  else:
+    return False
+  user_db.put()
+  return True
 
 
 @app.route('/profile/update/', methods=['GET', 'POST'])

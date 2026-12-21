@@ -1399,3 +1399,102 @@
   flex: 0 0 110px;
   font-weight: 800;
 }
+
+/* The invite, right under the night's facts. */
+.poker-invite {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 10px;
+  .btn {
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .btn-primary {
+    flex: 0 1 auto;
+  }
+  @media (--phone) {
+    .btn {
+      padding-inline: 10px;
+    }
+    .btn-primary {
+      flex: 1;
+    }
+  }
+}
+
+/* What a stack is in chips, on the felt under the pot or the clock. */
+.poker-felt-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--oc-white) 25%, transparent);
+  .poker-pile {
+    justify-content: center;
+  }
+  .poker-pile-chip {
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  }
+}
+
+.poker-bubble {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--oc-orange-5);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 800;
+}
+.poker-in-money {
+  background: var(--oc-green-2);
+}
+.poker-big-clock .poker-bubble {
+  font-size: 22px;
+}
+
+.poker-levels-panel {
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    small {
+      color: var(--ui-subtle);
+      font-weight: 500;
+    }
+    .poker-act-chevron {
+      margin-left: auto;
+    }
+  }
+  &[open] .poker-act-chevron {
+    transform: rotate(180deg);
+  }
+  .is-past {
+    opacity: 0.5;
+  }
+  .is-now {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+  .poker-level-mark {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-style: dashed;
+    background: none;
+    color: var(--ui-subtle);
+    font-size: 12px;
+    font-weight: 700;
+  }
+}
