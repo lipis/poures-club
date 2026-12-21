@@ -1,0 +1,21 @@
+## Who else is in: one box for members and guests (site/poker.ts). Type a
+## few letters and Enter adds the marked one; the box stays ready for the next.
+## The host's Poker members are one tap away; the rest show up when typed.
+<form method="POST" action="{{act_url}}" data-poker-form data-poker-add class="poker-add">
+  {{action_form.csrf_token}}
+  <input type="hidden" name="do" value="guest">
+  <div class="input-group">
+    <input type="text" id="poker-add-name" name="name" class="form-control" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Μέλος ή καλεσμένος') if invite else _('Όνομα καλεσμένου')}}" aria-label="{{_('Μέλος ή καλεσμένος') if invite else _('Όνομα καλεσμένου')}}">
+    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Καλεσμένος') if invite else _('Πρόσθεσε')}}</button></span>
+  </div>
+  # if invite
+    <div class="poker-add-members">
+      # for db, in_club in invite
+        <button type="submit" name="user" value="{{db.key.id()}}" class="btn btn-default btn-sm" data-add-member="{{db.nickname or ''}} {{db.name or ''}} {{db.username or ''}}" {{'data-add-club' if in_club}} {{'hidden' if not in_club}}><img src="{{db.avatar_url_size(48)}}" alt="" width="22" height="22" loading="lazy"> {{db.nickname or db.name}}</button>
+      # endfor
+    </div>
+    <p class="help-block">{{_('Γράψε και πάτα Enter, ή διάλεξε με τα βελάκια. Όποιος δεν είναι μέλος μπαίνει σαν καλεσμένος, μόνο για απόψε.')}}</p>
+  # else
+    <p class="help-block">{{_('Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.')}}</p>
+  # endif
+</form>

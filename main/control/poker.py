@@ -461,6 +461,7 @@ def live_context(night_db, user_db, error=None):
     'can_sit': poker_store.can_sit(user_db, night_db) and not my_player,
     'guest_pick': (not user_db and open_night and [p for p in players if p['guest']]),
     'anonymous': not user_db,
+    'invite': poker_store.invitable(night_db) if host and open_night else [],
     'add_guest': open_night and (host or poker_store.at_table(user_db, night_db)),
     'add_self': open_night and not user_db and not my_player,
     'can_close': host and open_night and poker.can_close(night_db.actions),
@@ -763,6 +764,22 @@ def poker_act(ref):
   return flask.redirect(night_url(night_db))
 
 
+def seat_member(night_db, member_id, host, now):
+  """The host puts a member at the table. Returns an error code, or None."""
+  if not host:
+    return 'not-host'
+  if night_db.status == 'closed':
+    return poker.CLOSED
+  member_db = model.User.get_by_id(member_id)
+  if not member_db or not member_db.active:
+    return poker.NO_PLAYER
+
+  def sit(db):
+    poker.add_member(db.players, member_id, now)
+
+  return poker_store.change(night_db, sit)[1]
+
+
 def tap(night_db, user_db, what, form, host, now):
   """One tap on the night. Returns an error code, or None."""
   me = poker_store.me_id(user_db, night_db)
@@ -782,6 +799,9 @@ def tap(night_db, user_db, what, form, host, now):
   if what == 'guest':
     # The host or a member playing adds a guest by name; someone on the
     # table's link with no account adds themselves.
+    member_id = form.get('user', type=int)
+    if member_id:
+      return seat_member(night_db, member_id, host, now)
     name = poker.guest_name(form.get('name'))
     if not name:
       return 'no-name'

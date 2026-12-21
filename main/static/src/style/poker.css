@@ -1498,3 +1498,30 @@
     font-weight: 700;
   }
 }
+
+/* Members to add, under the add box. */
+.poker-add-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    font-weight: 700;
+    &[hidden] {
+      display: none;
+    }
+  }
+  img {
+    border-radius: 6px;
+    object-fit: cover;
+  }
+}
+.poker-add .is-picked {
+  border-color: var(--oc-green-8);
+  background: var(--oc-green-8);
+  color: var(--oc-white);
+}

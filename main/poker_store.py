@@ -143,7 +143,7 @@ def can_view(user_db, night_db):
     return True
   if night_db.status == 'closed':
     return True
-  return is_member(user_db) or has_link(night_db)
+  return is_member(user_db) or has_link(night_db) or at_table(user_db, night_db)
 
 
 def at_table(user_db, night_db):
@@ -254,6 +254,18 @@ def create(user_db, starts_at, place, blinds, max_buy_in, demo=False, kind='cash
   poker.add_member(night_db.players, user_db.key.id(), datetime.utcnow())
   night_db.put()
   return night_db
+
+
+def invitable(night_db):
+  """[(User, in the Poker club)]: who the host can still put at the table,
+  the Poker club first, by name."""
+  taken = set(player['user'] for player in night_db.players or [] if player['user'])
+  found = [
+    (user_db, clubs.POKER in user_db.club_tags_keys())
+    for user_db in model.User.query(model.User.active == True)  # noqa: E712
+    if user_db.key.id() not in taken
+  ]
+  return sorted(found, key=lambda f: (not f[1], (f[0].nickname or f[0].name or '').lower()))
 
 
 def user_dbs(night_db):

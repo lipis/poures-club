@@ -1693,6 +1693,8 @@ EN = {
   'Ξεκινήσαμε με το Warcraft III και από τότε παίζουμε ό,τι παίζεται. Κάθε club έχει πλέον τη δική του σελίδα.': 'We started with Warcraft III and have played whatever there is to play ever since. Every club now has its own page.',
   'Όλα τα club': 'All clubs',
   # Issue 226
+  'Μέλος ή καλεσμένος': 'Member or guest',
+  'Γράψε και πάτα Enter, ή διάλεξε με τα βελάκια. Όποιος δεν είναι μέλος μπαίνει σαν καλεσμένος, μόνο για απόψε.': 'Type and press Enter, or pick with the arrows. Anyone who isn’t a member joins as a guest, for tonight only.',
   'Στήσε τη βραδιά και μετά στείλε την πρόσκληση στην παρέα. Εσύ είσαι ήδη μέσα.': 'Set the night up, then send the invite to the crew. You’re already in.',
   'Πόκερ, {when}. Είσαι μέσα;': 'Poker, {when}. Are you in?',
   'Κάλεσε την παρέα': 'Invite the crew',
