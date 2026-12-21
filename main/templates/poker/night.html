@@ -49,7 +49,7 @@
         # endif
       </ul>
       ## The invite: straight to WhatsApp, or the phone's share sheet.
-      # if table_link
+      # if table_link and not can_sit
         # set invite = _('Πόκερ, {when}. Είσαι μέσα;', when=when)
         <div class="poker-invite">
           <a class="btn btn-primary" href="https://wa.me/?text={{(invite ~ ' ' ~ table_link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Κάλεσε την παρέα')}}</a>

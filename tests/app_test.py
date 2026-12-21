@@ -6725,8 +6725,11 @@ class AppTest(unittest.TestCase):
     self.wind_clock(night_db, 16)
     page = self.act(url)
     self.assertIn('Διάλειμμα', page)
+    self.assertIn('Τελευταία ευκαιρία για add-on', page)
+    self.assertNotIn('Πάρε add-on', page)  # Alice has hers
     self.login(self.carol)
-    self.act(url, do='addon')
+    self.assertIn('Πάρε add-on', self.act(url))
+    self.assertNotIn('Πάρε add-on', self.act(url, do='addon'))
     self.act(url, do='next')
     self.assertIn('Το late registration έκλεισε', self.act(url, do='buy', times='1'))
     night_db = night_db.key.get(use_cache=False)
