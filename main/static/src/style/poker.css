@@ -832,6 +832,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0 14px;
+  /* A label that wraps to two lines pushes its box down: keep the boxes of
+     a row level by putting each label at the bottom of its cell. */
+  > .form-group {
+    display: flex;
+    flex-direction: column;
+    > .control-label {
+      margin-top: auto;
+    }
+  }
 }
 
 .poker-clock {
