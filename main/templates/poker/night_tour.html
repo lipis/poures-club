@@ -100,6 +100,14 @@
   </li>
 # endmacro
 
+# include 'poker/addon_note.html'
+# if addon_left and me and me.can_addon
+  <form method="POST" action="{{act_url}}" data-poker-form class="poker-addon-take">
+    {{hidden('addon', me)}}
+    <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-plus-circle-fill"></span> {{_('Πάρε add-on')}} · {{setup.buy_in}}&nbsp;€</button>
+  </form>
+# endif
+
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   # if closed or done
@@ -417,24 +425,21 @@
   # if host
     <section class="poker-panel poker-host">
       <h2><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}</h2>
-      # if not clock.started
-        <form method="POST" action="{{act_url}}" data-poker-form>
-          {{hidden('start')}}
-          <button type="submit" class="btn btn-primary btn-block" {{'disabled' if entrants < 2}}><span class="bi bi-play-fill"></span> {{_('Ξεκίνα το ρολόι')}}</button>
-        </form>
-        # if entrants < 2
-          <p class="help-block">{{_('Ξεκινάει με δύο buy-in και πάνω.')}}</p>
-        # endif
-      # endif
-      <form method="POST" action="{{act_url}}" data-poker-form class="poker-host-row">
+      <form method="POST" action="{{act_url}}" data-poker-form class="poker-seats-form">
         {{hidden('seats')}}
-        <div class="input-group input-group-sm poker-tables">
-          <span class="input-group-addon">{{_('Τραπέζια')}}</span>
-          <input type="number" name="tables" class="form-control" min="1" max="10" value="{{tables if dealt else suggested_tables}}" aria-label="{{_('Τραπέζια')}}">
-          <span class="input-group-btn"><button type="submit" class="btn btn-default" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button></span>
-        </div>
+        <label for="poker-tables">{{_('Τραπέζια')}} <small>{{_('Ως 9 σε κάθε τραπέζι.')}}</small></label>
+        <input type="number" id="poker-tables" name="tables" class="form-control" min="1" max="10" inputmode="numeric" value="{{tables if dealt else suggested_tables}}">
+        <button type="submit" class="btn btn-default" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
       </form>
-      <p class="help-block">{{_('Ως 9 σε κάθε τραπέζι.')}}</p>
+      # if not clock.started
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-start-form">
+          {{hidden('start')}}
+          <button type="submit" class="btn btn-primary btn-lg btn-block" {{'disabled' if entrants < 2}}><span class="bi bi-play-fill"></span> {{_('Ξεκίνα το ρολόι')}}</button>
+          # if entrants < 2
+            <p class="help-block">{{_('Ξεκινάει με δύο buy-in και πάνω.')}}</p>
+          # endif
+        </form>
+      # endif
     </section>
   # endif
 # endif

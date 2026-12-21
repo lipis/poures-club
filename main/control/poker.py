@@ -567,6 +567,10 @@ def tour_context(night_db, context, now):
     'clock_running': poker_tour.running(clock),
     'late': late,
     'addon': addon,
+    # The add-on break: who is still in and hasn't taken theirs.
+    'addon_left': [p for p in left if not p['line']['addon']]
+    if addon and clock['break'] and open_night and not done
+    else None,
     'left': len(left),
     'entrants': poker_tour.entrants(night_db.actions),
     'average': chips // len(left) if left else 0,

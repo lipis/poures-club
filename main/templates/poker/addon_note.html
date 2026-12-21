@@ -1,0 +1,13 @@
+## The add-on break's reminder, on the phones and the big clock (Lipis,
+## 2026-12-21): last chance, and who hasn't taken theirs.
+# if addon_left is not none
+  <div class="poker-addon-note" role="status">
+    # if addon_left
+      <b><span class="bi bi-bell-fill"></span> {{_('Τελευταία ευκαιρία για add-on')}}</b>
+      <span>{{setup.buy_in}}&nbsp;€ = {{setup.addon|num}} {{_('μάρκες')}}</span>
+      <small>{{_('Δεν πήραν ακόμα')}}: {{addon_left|map(attribute='name')|join(', ')}}</small>
+    # else
+      <b><span class="bi bi-check-circle-fill"></span> {{_('Όλοι πήραν add-on')}}</b>
+    # endif
+  </div>
+# endif
