@@ -1003,3 +1003,45 @@
     }
   }
 }
+
+/* What a club asks for, on its own row right under the club. */
+.account-clubs .club-picks .club-box {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0 0 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--oc-teal-2);
+  border-left: 4px solid var(--oc-teal-6);
+  border-radius: var(--ui-radius-sm);
+  background: color-mix(in srgb, var(--oc-teal-0) 45%, transparent);
+  &[hidden] {
+    display: none;
+  }
+  .form-group {
+    margin-bottom: 0;
+  }
+}
+.club-box-head {
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* "Saved" after a tap (site/profile.ts), above the phone's tab bar. */
+.auto-saved {
+  position: fixed;
+  z-index: 1100;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-weight: 700;
+  transform: translateX(-50%);
+  &.is-failed {
+    background: var(--oc-red-8);
+  }
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height, 62px) + 16px + env(safe-area-inset-bottom));
+  }
+}

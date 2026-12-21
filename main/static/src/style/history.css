@@ -1112,3 +1112,9 @@
     }
   }
 }
+
+.chess-moved {
+  flex: none;
+  color: var(--oc-gray-6);
+  font-weight: 500;
+}

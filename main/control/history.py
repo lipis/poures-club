@@ -1,4 +1,5 @@
 from datetime import date
+import time
 
 import flask
 from google.appengine.api import memcache
@@ -172,13 +173,27 @@ def chess_members():
 
 
 def chess_running(names):
-  """Running games between us, asked from chess.com at most every 30 minutes."""
+  """Running games between us, asked from chess.com at most every 5 minutes."""
   key = 'chess-running:' + ','.join(sorted(names))
   games = memcache.get(key)
   if games is None:
     games = chess_club.running(names)
-    memcache.set(key, games, time=30 * 60)
+    memcache.set(key, games, time=5 * 60)
   return games
+
+
+def moved_ago(epoch):
+  """'πριν 3 ώρες': how long since the last move of a running game."""
+  if not epoch:
+    return ''
+  minutes = max(0, int(time.time() - epoch) // 60)
+  if minutes < 1:
+    return i18n.gettext('μόλις τώρα')
+  if minutes < 60:
+    return i18n.gettext('πριν {n} λ.', n=minutes)
+  if minutes < 24 * 60:
+    return i18n.gettext('πριν {n} ώ.', n=minutes // 60)
+  return i18n.gettext('πριν {n} μ.', n=minutes // (24 * 60))
 
 
 @app.route('/clubs/chess/')
@@ -187,11 +202,11 @@ def club_chess():
   names = [handle.lower() for handle, _, _ in players]
   stats = chess_club.load([handle.lower() for handle, _, _ in players])
   first_year = stats['first'].year if stats['first'] else None
-  elo_rows = chess_club.elo_table(players)
+  elo_rows = chess_club.elo_table(players, everyone=True)
   everyone = chess_club.table(stats, players)
   # Only the top of the club Elo get the head-to-head table; everyone is in
   # the Elo ranking, so the page stays small as more players join.
-  top = {row['username'] for row in elo_rows[: chess_club.TOP]}
+  top = {row['username'] for row in elo_rows[: chess_club.TOP] if row['games']}
   return flask.render_template(
     'history_chess.html',
     html_class='clubs-page',
@@ -214,6 +229,7 @@ def club_chess():
     running=chess_running(names)[:4],
     recent=chess_club.recent(names),
     chess_board=chess_club.board,
+    moved_ago=moved_ago,
     by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
     players=players,
     games=stats['games'],

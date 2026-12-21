@@ -48,6 +48,15 @@
           <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
         # endif
       </ul>
+      ## The invite: straight to WhatsApp, or the phone's share sheet.
+      # if table_link
+        # set invite = _('Πόκερ, {when}. Είσαι μέσα;', when=when)
+        <div class="poker-invite">
+          <a class="btn btn-primary" href="https://wa.me/?text={{(invite ~ ' ' ~ table_link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Κάλεσε την παρέα')}}</a>
+          <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-text="{{invite}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Πρόσκληση')}}</button>
+          <a class="btn btn-default" href="#link" title="{{_('QR code του τραπεζιού')}}" aria-label="{{_('QR code του τραπεζιού')}}"><span class="bi bi-qr-code"></span></a>
+        </div>
+      # endif
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif

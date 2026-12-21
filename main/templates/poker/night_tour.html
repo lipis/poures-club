@@ -125,6 +125,11 @@
     # endif
     <span class="poker-warning">{{_('Τελευταίο λεπτό. Πάτα Pause αν παίζεται χέρι.')}}</span>
   # endif
+  # if bubble
+    <span class="poker-bubble"><span class="bi bi-exclamation-diamond-fill"></span> Bubble · {{_('ο επόμενος που βγαίνει δεν παίρνει τίποτα')}}</span>
+  # elif in_money
+    <span class="poker-bubble poker-in-money"><span class="bi bi-cash-stack"></span> {{_('Όλοι στα λεφτά')}}</span>
+  # endif
   <ul class="poker-clock-stats">
     # if sees_money
       <li><small>Pot</small><b>{{pot|poker_money}}</b></li>
@@ -146,6 +151,14 @@
         {{_('Το late registration έκλεισε.')}}
       # endif
     </p>
+    <div class="poker-felt-stack">
+      <span class="poker-pot-label">Stack {{setup.stack|num}}</span>
+      <span class="poker-pile">
+        # for chip, count in stack_chips
+          <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
+        # endfor
+      </span>
+    </div>
   # endif
 </div>
 
@@ -193,6 +206,21 @@
       </div>
     # endif
   </div>
+# endif
+
+## Every level, with the one being played marked.
+# if not closed and not done
+  <details class="poker-panel poker-levels-panel" id="poker-levels">
+    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+    <ol class="poker-levels">
+      # for small, big in levels
+        <li class="{{'is-now' if clock.started and loop.index == level_no else 'is-past' if clock.started and loop.index < level_no}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
+        # if loop.index == setup.late and not loop.last
+          <li class="poker-level-mark">{{_('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')}}</li>
+        # endif
+      # endfor
+    </ol>
+  </details>
 # endif
 
 # if error

@@ -182,7 +182,8 @@ export const initPoker = (): void => {
       const link = button.dataset.pokerCopy || '';
       try {
         if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-          await navigator.share({url: link});
+          const text = button.dataset.text;
+          await navigator.share(text ? {text, url: link} : {url: link});
           return;
         }
         await navigator.clipboard.writeText(link);

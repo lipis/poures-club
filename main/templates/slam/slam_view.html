@@ -51,9 +51,34 @@
   </div>
 # endmacro
 
+## A real result in one tap: the scores from `first`'s side, today on the
+## surface they last played unless they change it.
+# macro quick_log(slot, first, second, mine=false)
+  # set first_name = _('Εσύ') if mine else (first.nickname or first.name)
+  # set second_name = second.nickname or second.name
+  <form class="slam-log" method="POST" action="{{url_for('slam_log', ref=slam_db.ref)}}">
+    {{form.csrf_token}}
+    <input type="hidden" name="slot" value="{{slot.key}}">
+    <span class="slam-log-label">{{_('Αποτέλεσμα')}}: <b>{{first_name}} – {{second_name}}</b></span>
+    <div class="slam-log-scores">
+      # for a, b in scores
+        <button type="submit" name="score" value="{{a}}-{{b}}" class="btn btn-default btn-confirm {{'slam-log-win' if a > b}}" data-message="{{_('Καταγραφή: {a} {score} {b};', a=first_name, score='%d–%d' % (a, b), b=second_name)}}">{{a}}–{{b}}</button>
+      # endfor
+    </div>
+    <div class="slam-log-more">
+      <input class="form-control input-sm" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
+      <select class="form-control input-sm" name="surface" aria-label="{{_('Επιφάνεια')}}">
+        # for key, name in surfaces
+          <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>
+        # endfor
+      </select>
+    </div>
+  </form>
+# endmacro
+
 ## What a manager (or a demo's player) can do with a match: behind the dots.
 # macro tools(box)
-  # if box.can_score or (manager and box.state in ('pending', 'suspended')) or (manager and not slam_db.demo and box.matches)
+  # if box.can_score or box.can_log or (manager and box.state in ('pending', 'suspended')) or (manager and not slam_db.demo and box.matches)
     <details class="bm-tools">
       <summary><span class="bi bi-three-dots"></span> <span class="sr-only">{{_('Εργαλεία')}}</span></summary>
       # if box.can_score
@@ -67,6 +92,9 @@
             # endfor
           </div>
         </form>
+      # endif
+      # if box.can_log
+        {{quick_log(box, people[box.a], people[box.b])}}
       # endif
       # if manager and not slam_db.demo
         # for match_db in box.matches
@@ -168,6 +196,9 @@
             {{_('{n} μέσα ως τώρα', n=signed_dbs|length)}}
           # endif
         </li>
+        # if slam_db.status == 'playing' and matches_left
+          <li><span class="bi bi-hourglass-split"></span> {{_('Μένει 1 αγώνας ως το τέλος') if matches_left == 1 else _('Μένουν {n} αγώνες ως το τέλος', n=matches_left)}}</li>
+        # endif
         <li><span class="bi bi-diagram-3"></span> {{format_plan.name or _('Τρόπος ανάλογα με τις συμμετοχές')}}</li>
         <li><span class="bi bi-cash-coin"></span> {{money()}}</li>
       </ul>
@@ -488,7 +519,7 @@
               </div>
               <div class="slam-mine-actions">
                 # if not slam_db.demo
-                  <a class="btn btn-primary" href="{{url_for('match_submit', vs=rival.key.id(), slam_id=slam_db.key.id())}}"><span class="bi bi-plus-lg"></span> {{_('Καταγραφή αγώνα')}}</a>
+                  <a class="btn btn-default" href="{{url_for('match_submit', vs=rival.key.id(), slam_id=slam_db.key.id())}}"><span class="bi bi-pencil-square"></span> {{_('Καταγραφή αγώνα')}}</a>
                 # else
                   <a class="btn btn-primary" href="#m{{my_slot.key}}" data-open-tools><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</a>
                 # endif
@@ -496,6 +527,9 @@
                   <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
                 # endif
               </div>
+              # if not slam_db.demo
+                {{quick_log(my_slot, me_db, rival, mine=true)}}
+              # endif
             </div>
           # endfor
           # if my_slots|length > 1

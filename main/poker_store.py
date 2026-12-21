@@ -14,26 +14,21 @@ Who is who on a night:
 - A demo night is the admins' alone: its address is its secret link, it
   tells nobody and never counts."""
 
-import logging
 from datetime import datetime
 from datetime import timedelta
 
 import flask
-from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
 import clubs
-import config
 import i18n
 import model
 import poker
 import poker_tour
-import push
 import slam_store
 import util
 
 LIST = 50  # how many nights the lists look at
-KIND_NAMES = {'cash': 'cash game', 'freezeout': 'freezeout', 'rebuy': 'rebuy tournament'}
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
 
 
@@ -258,8 +253,6 @@ def create(user_db, starts_at, place, blinds, max_buy_in, demo=False, kind='cash
   # The host is in from the start.
   poker.add_member(night_db.players, user_db.key.id(), datetime.utcnow())
   night_db.put()
-  if not demo:
-    queue_new(night_db)
   return night_db
 
 
@@ -268,55 +261,6 @@ def user_dbs(night_db):
   ids = [player['user'] for player in night_db.players or [] if player['user']]
   found = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids]) if ids else []
   return dict((user_db.key.id(), user_db) for user_db in found if user_db)
-
-
-###############################################################################
-# Telling the Poker club
-###############################################################################
-def queue_new(night_db):
-  if night_db.demo:
-    return
-  deferred.defer(send_new, night_db.key, _countdown=0)
-
-
-def send_new(night_key):
-  import club_mail
-
-  club_mail.ensure_config()
-  night_db = night_key.get()
-  if not night_db or night_db.demo or night_db.status == 'closed':
-    return
-  members = model.User.query(model.User.active == True)  # noqa: E712
-  for user_db in members:
-    if user_db.key == night_db.user_key or not is_member(user_db):
-      continue
-    if clubs.POKER not in user_db.club_tags_keys():
-      continue  # admins outside the club aren't asked to play
-    deferred.defer(send_new_one, night_key, user_db.key.id())
-
-
-def send_new_one(night_key, user_id):
-  import club_mail
-
-  club_mail.ensure_config()
-  night_db = night_key.get()
-  user_db = model.User.get_by_id(user_id)
-  if not night_db or night_db.demo or night_db.status == 'closed' or not user_db:
-    return
-  host_db = night_db.user_key.get() if night_db.user_key else None
-  _ = i18n.gettext
-  with push.in_lang(user_db):
-    title = _('Βραδιά πόκερ: {when}', when=when_text(night_db))
-    body = _(
-      '{host} στήνει cash game, blinds {blinds}. Είσαι μέσα;',
-      host=(host_db.nickname or host_db.name) if host_db else config.CONFIG_DB.brand_name,
-      blinds=night_db.blinds,
-    )
-    if night_db.place:
-      body += ' ' + night_db.place
-    url = flask.url_for('poker_night', ref=night_db.ref)
-  if push.send(user_db, title, body, url, tag='poker-%s' % night_key.id()):
-    logging.info('push.sent kind=poker-new night=%s user=%s', night_key.id(), user_id)
 
 
 def when_text(night_db):

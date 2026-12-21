@@ -27,6 +27,11 @@
     # endif
     <span class="poker-warning">{{_('Τελευταίο λεπτό')}}</span>
   # endif
+  # if bubble
+    <span class="poker-bubble"><span class="bi bi-exclamation-diamond-fill"></span> Bubble · {{_('ο επόμενος που βγαίνει δεν παίρνει τίποτα')}}</span>
+  # elif in_money
+    <span class="poker-bubble poker-in-money"><span class="bi bi-cash-stack"></span> {{_('Όλοι στα λεφτά')}}</span>
+  # endif
   <ul class="poker-big-stats">
     # if sees_money
       <li><small>Pot</small><b>{{pot|poker_money}}</b></li>
