@@ -5,12 +5,12 @@
   {{action_form.csrf_token}}
   <input type="hidden" name="do" value="guest">
   <div class="input-group">
-    <input type="text" id="poker-add-name" name="name" class="form-control" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Μέλος ή καλεσμένος') if invite else _('Όνομα καλεσμένου')}}" aria-label="{{_('Μέλος ή καλεσμένος') if invite else _('Όνομα καλεσμένου')}}">
-    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Καλεσμένος') if invite else _('Πρόσθεσε')}}</button></span>
+    <input type="text" id="poker-add-name" name="name" class="form-control" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}" aria-label="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}">
+    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Καλεσμένος') if members else _('Πρόσθεσε')}}</button></span>
   </div>
-  # if invite
+  # if members
     <div class="poker-add-members">
-      # for db, in_club in invite
+      # for db, in_club in members
         <button type="submit" name="user" value="{{db.key.id()}}" class="btn btn-default btn-sm" data-add-member="{{db.nickname or ''}} {{db.name or ''}} {{db.username or ''}}" {{'data-add-club' if in_club}} {{'hidden' if not in_club}}><img src="{{db.avatar_url_size(48)}}" alt="" width="22" height="22" loading="lazy"> {{db.nickname or db.name}}</button>
       # endfor
     </div>

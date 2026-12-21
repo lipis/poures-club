@@ -261,9 +261,10 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   registration closes, or make a deal (the players left share what is due
   and tie in the Elo).
 - The clock is one source of truth in `PokerNight.clock`; `normalize()`
-  moves through the levels that ran out. A rebuy tournament stops for the
-  add-on after its last rebuy level, and starting the next level closes
-  rebuys, late registration and add-ons. Anyone playing pauses it, sets the
+  moves through the levels that ran out. Every four levels there is a
+  10 minute break and then the next level starts by itself; a rebuy
+  tournament also has one after its last rebuy level, for the add-on, and
+  the next level closes rebuys, late registration and add-ons. Anyone playing pauses it, sets the
   minutes left or changes the level; `site/poker.ts` counts down between
   answers and warns in the last minute.
 - Poker Elo (`poker_store.elo()`): every closed real tournament in order,

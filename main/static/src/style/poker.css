@@ -452,6 +452,13 @@
 }
 
 .poker-sit {
+  .poker-join {
+    display: grid;
+    gap: 8px;
+  }
+  .poker-signin {
+    margin-top: 8px;
+  }
   .poker-pick {
     display: flex;
     flex-wrap: wrap;
@@ -860,6 +867,15 @@
     border-radius: var(--ui-radius-sm);
     background: var(--oc-gray-0);
     font-variant-numeric: tabular-nums;
+  }
+  .poker-level-mark {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-style: dashed;
+    background: none;
+    color: var(--ui-subtle);
+    font-size: 12px;
+    font-weight: 700;
   }
   b {
     font-weight: 700;
@@ -1487,15 +1503,6 @@
     border-color: var(--oc-green-8);
     background: var(--oc-green-8);
     color: var(--oc-white);
-  }
-  .poker-level-mark {
-    grid-column: 1 / -1;
-    justify-content: center;
-    border-style: dashed;
-    background: none;
-    color: var(--ui-subtle);
-    font-size: 12px;
-    font-weight: 700;
   }
 }
 

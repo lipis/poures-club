@@ -12,9 +12,9 @@ change, and the seats, which are only a suggestion.
 
 The clock is one source of truth on the site: {'level': 0.., 'left':
 seconds left at 'since', 'since': ISO time it was last set while running
-(None: paused), 'started': the tournament is on, 'break': the add-on break
-of a rebuy tournament}. normalize() brings it to now, moving through the
-levels that ran out on their own.
+(None: paused), 'started': the tournament is on, 'break': the break after
+that level}. normalize() brings it to now, moving through the levels and
+the breaks that ran out on their own.
 """
 
 import math
@@ -44,6 +44,8 @@ DEFAULTS = {
   'freezeout': {'buy_in': 20, 'stack': 3000, 'late': 2, 'minutes': 20},
 }
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
+BREAK_EVERY = 4  # levels between breaks (Lipis, 2026-12-21)
+BREAK = 10  # minutes: then the next level starts by itself
 WARNING = 60  # seconds: the warning with a Pause button before a level ends
 TABLE = 9  # players a table
 K = 32  # the Elo of a whole tournament moves like one chess game
@@ -101,6 +103,16 @@ def levels_text(levels):
   return ', '.join('%d/%d' % (small, big) for small, big in levels)
 
 
+def breaks(setup):
+  """The levels with a break after them: every fourth, and the last rebuy
+  level, for the add-ons. Never after the last level."""
+  count = len(setup.get('levels') or LEVELS)
+  found = set(range(BREAK_EVERY, count, BREAK_EVERY))
+  if setup.get('kind') == 'rebuy' and 0 < (setup.get('late') or 0) < count:
+    found.add(setup['late'])
+  return sorted(found)
+
+
 def tables_for(count):
   """How many tables a field needs: nine a table."""
   return max(1, int(math.ceil(count / float(TABLE))))
@@ -130,12 +142,13 @@ def length(setup, players):
     chips += (players // 2) * setup['stack'] + players * (setup.get('addon') or 0)
   levels = setup.get('levels') or LEVELS
   minutes = setup['minutes']
+  stops = breaks(setup)
 
   def until(share):
     for index, (_small, big) in enumerate(levels):
       if big >= chips * share:
-        return index * minutes, False
-    return len(levels) * minutes, True
+        return index * minutes + BREAK * len([n for n in stops if n <= index]), False
+    return len(levels) * minutes + BREAK * len(stops), True
 
   soon, _ = until(0.05)
   late, past = until(0.10)
@@ -182,8 +195,8 @@ def running(clock):
 
 
 def normalize(clock, setup, now):
-  """The clock as it stands at `now`: levels that ran out moved on by
-  themselves; the end of the last rebuy level stops it for the add-on."""
+  """The clock as it stands at `now`: levels and breaks that ran out
+  moved on by themselves."""
   clock = dict(clock or new_clock())
   if not running(clock):
     return clock
@@ -191,13 +204,14 @@ def normalize(clock, setup, now):
   seconds = setup['minutes'] * 60
   elapsed = (now - poker.parse_time(clock['since'])).total_seconds()
   left = clock['left']
+  stops = breaks(setup)
   while elapsed >= left:
     elapsed -= left
-    if setup.get('kind') == 'rebuy' and clock['level'] == setup['late'] - 1 and not clock['break']:
-      # The break: the clock waits for the add-ons and for someone to start
-      # the next level.
-      clock.update({'break': True, 'since': None, 'left': 0})
-      return clock
+    if clock['level'] + 1 in stops and not clock['break']:
+      clock['break'] = True
+      left = BREAK * 60
+      continue
+    clock['break'] = False
     if clock['level'] + 1 < len(levels):
       clock['level'] += 1
     left = seconds
@@ -221,13 +235,13 @@ def pause(clock, setup, now):
 
 def resume(clock, setup, now):
   clock = normalize(clock, setup, now)
-  if clock['started'] and not clock['break']:
+  if clock['started']:
     clock['since'] = poker.stamp(now)
   return clock
 
 
 def set_left(clock, setup, now, minutes):
-  """Anyone at the table changes the minutes left in the level."""
+  """Anyone at the table changes the minutes left in the level or the break."""
   clock = normalize(clock, setup, now)
   clock['left'] = max(0, min(int(minutes * 60), 6 * 60 * 60))
   if running(clock):
@@ -257,6 +271,17 @@ def next_level(clock, setup, now):
   return clock
 
 
+def break_in(clock, setup):
+  """Seconds of play until the next break (of a normalized clock), or None:
+  not started, in a break already or none left."""
+  if not clock.get('started') or clock['break']:
+    return None
+  for after in breaks(setup):
+    if after > clock['level']:
+      return clock['left'] + (after - clock['level'] - 1) * setup['minutes'] * 60
+  return None
+
+
 def left_now(clock, setup, now):
   """Seconds left in the level at `now`."""
   return int(math.ceil(normalize(clock, setup, now)['left']))
@@ -267,22 +292,19 @@ def left_now(clock, setup, now):
 ###############################################################################
 def late_open(clock, setup):
   """Late registration (and rebuys) stay open for the first `late` levels;
-  in a rebuy tournament through the break too, until the next level
-  starts."""
+  through the break after them too, until the next level starts."""
   clock = clock or new_clock()
   if not clock.get('started'):
-    return True
-  if clock.get('break'):
     return True
   return clock['level'] < setup['late']
 
 
 def addon_open(clock, setup):
-  """The add-on: in the last rebuy level and the break."""
+  """The add-on: in the last rebuy level and the break after it."""
   if setup.get('kind') != 'rebuy' or not setup.get('addon'):
     return False
   clock = clock or new_clock()
-  return bool(clock.get('started')) and (clock.get('break') or clock['level'] == setup['late'] - 1)
+  return bool(clock.get('started')) and clock['level'] == setup['late'] - 1
 
 
 ###############################################################################

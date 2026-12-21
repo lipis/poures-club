@@ -12,7 +12,7 @@ export const initPoker = (): void => {
   const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
-  let step = Number(root.dataset.step || 0);
+  let step = root.dataset.step || '0';
   let busy = false;
 
   // Someone is typing an amount or a name, or moving one with −5 / +5:
@@ -133,7 +133,7 @@ export const initPoker = (): void => {
       if (el instanceof HTMLDetailsElement) el.open = true;
     }
     const mark = live.querySelector<HTMLElement>('[data-poker-step]');
-    if (mark) step = Number(mark.dataset.pokerStep);
+    if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
   };
@@ -152,6 +152,12 @@ export const initPoker = (): void => {
     const text = clock.querySelector('[data-clock-text]');
     if (text) {
       text.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
+    const pause = clock.querySelector<HTMLElement>('[data-break-in]');
+    if (pause) {
+      const gone = (Date.now() - shownAt) / 1000;
+      const secs = Math.max(0, Number(pause.dataset.breakIn) - gone);
+      pause.textContent = String(Math.ceil(secs / 60));
     }
     clock.classList.toggle(
       'is-warning',

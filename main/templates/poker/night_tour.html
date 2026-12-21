@@ -113,15 +113,23 @@
       <span class="poker-pot-meta poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=players|length, length=length)}}</span>
     # endif
   # elif clock.break
-    <span class="poker-pot-label">{{_('Διάλειμμα')}}</span>
-    <span class="poker-blinds">Add-on</span>
-    <span class="poker-pot-meta">{{_('Με το επόμενο level κλείνουν late registration, rebuys και add-on.')}}</span>
+    <span class="poker-pot-label">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
+    <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    # if blinds_next
+      <span class="poker-pot-meta">{{_('Μετά')}}: Level {{level_no + 1}} · {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
+    # endif
+    # if closes_field
+      <span class="poker-pot-meta">{{_('Με το επόμενο level κλείνουν late registration, rebuys και add-on.') if rebuy else _('Με το επόμενο level κλείνει το late registration.')}}</span>
+    # endif
   # else
     <span class="poker-pot-label">Level {{level_no}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
+    # endif
+    # if break_in is not none
+      <span class="poker-pot-meta"><span class="bi bi-cup-hot"></span> {{_('Διάλειμμα σε')}} <span data-break-in="{{break_in|int}}">{{((break_in + 59) // 60)|int}}</span>′</span>
     # endif
     <span class="poker-warning">{{_('Τελευταίο λεπτό. Πάτα Pause αν παίζεται χέρι.')}}</span>
   # endif
@@ -167,9 +175,10 @@
     # if clock.break
       <form method="POST" action="{{act_url}}" data-poker-form>
         {{hidden('next')}}
-        <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Να ξεκινήσει το level {n}; Κλείνουν rebuys και add-on.', n=level_no + 1)}}"><span class="bi bi-play-fill"></span> Level {{level_no + 1}}</button>
+        <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Να ξεκινήσει το level {n}; Κλείνουν rebuys και add-on.', n=level_no + 1) if closes_field and rebuy else _('Να ξεκινήσει το level {n};', n=level_no + 1)}}"><span class="bi bi-play-fill"></span> Level {{level_no + 1}}</button>
       </form>
-    # elif clock_running
+    # endif
+    # if clock_running
       <form method="POST" action="{{act_url}}" data-poker-form>
         {{hidden('pause')}}
         <button type="submit" class="btn btn-default poker-pause"><span class="bi bi-pause-fill"></span> Pause</button>
@@ -180,7 +189,6 @@
         <button type="submit" class="btn btn-primary"><span class="bi bi-play-fill"></span> {{_('Συνέχεια')}}</button>
       </form>
     # endif
-    # if not clock.break
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes">
         {{hidden('minutes')}}
         <div class="input-group input-group-sm">
@@ -188,6 +196,7 @@
           <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-stopwatch"></span> {{_('Ορισμός')}}</button></span>
         </div>
       </form>
+    # if not clock.break
       <div class="poker-level-step">
         # if level_no > 1
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
@@ -214,9 +223,12 @@
     <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
     <ol class="poker-levels">
       # for small, big in levels
-        <li class="{{'is-now' if clock.started and loop.index == level_no else 'is-past' if clock.started and loop.index < level_no}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
+        <li class="{{'is-now' if clock.started and loop.index == level_no and not clock.break else 'is-past' if clock.started and loop.index <= level_no}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
         # if loop.index == setup.late and not loop.last
           <li class="poker-level-mark">{{_('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')}}</li>
+        # endif
+        # if loop.index in breaks
+          <li class="poker-level-mark {{'is-now' if clock.break and loop.index == level_no}}"><span class="bi bi-cup-hot"></span>&nbsp;{{_('Διάλειμμα')}} {{break_minutes}}′</li>
         # endif
       # endfor
     </ol>
@@ -280,7 +292,7 @@
 # endif
 
 # if not closed and not done
-  ## Me.
+  ## Me (not in yet: night_join.html, on top).
   # if me
     <section class="poker-panel poker-me">
       <div class="poker-me-head">
@@ -314,35 +326,6 @@
           <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Τελικά δεν έρχομαι')}}</button>
         </form>
       # endif
-    </section>
-  # elif can_sit
-    <section class="poker-panel poker-sit">
-      <form method="POST" action="{{act_url}}" data-poker-form>
-        {{hidden('in')}}
-        <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('Είμαι μέσα')}}</button>
-      </form>
-    </section>
-  # elif anonymous
-    <section class="poker-panel poker-sit">
-      <h2>{{_('Ποιος είσαι;')}}</h2>
-      # if guest_pick
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-pick">
-          {{hidden('me')}}
-          # for p in guest_pick
-            <button type="submit" name="player" value="{{p.id}}" class="btn btn-default">{{p.name}}</button>
-          # endfor
-        </form>
-      # endif
-      # if add_self and late
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-add">
-          {{hidden('guest')}}
-          <div class="input-group">
-            <input type="text" name="name" class="form-control" maxlength="30" autocomplete="off" placeholder="{{_('Το όνομά σου')}}" aria-label="{{_('Το όνομά σου')}}">
-            <span class="input-group-btn"><button type="submit" class="btn btn-primary"><span class="bi bi-person-plus"></span> {{_('Κάθομαι')}}</button></span>
-          </div>
-        </form>
-      # endif
-      <p class="help-block">{{_('Χωρίς λογαριασμό: μετράει μόνο για απόψε.')}} <a href="{{url_for('signin', next=request.path)}}">{{_('Έχεις λογαριασμό; Μπες')}}</a></p>
     </section>
   # endif
 
