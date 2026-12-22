@@ -1,5 +1,8 @@
-// The tour of the clubs (/tour/): one slide at a time. Tap the right side,
-// swipe or press the right arrow for the next one, the left side to go back.
+// The tour of the clubs (/tour/): one slide at a time. A slide moves on by
+// itself once there was time to read it: its bar and the Next button fill up
+// until then. Holding a finger on it, the pause button or the space bar stop
+// that. Tap the right side, swipe or press the right arrow for the next one
+// now, the left side to go back.
 // The slide you leave on is kept in this browser, so the tour carries on
 // from there; that it was started is saved on the member's account, and the
 // homepage stops offering it.
@@ -11,6 +14,13 @@ const PLACE_KEY = 'tour-at';
 // How much of the screen, from the left, goes back instead of on.
 const BACK_SHARE = 0.3;
 const SWIPE = 45;
+// Pressed for longer than this is holding the slide, not a tap.
+const HOLD_MS = 350;
+// How long a slide stays: a look at the picture and time for its words.
+const LOOK_MS = 5000;
+const WORD_MS = 280;
+const SHORTEST_MS = 8000;
+const LONGEST_MS = 14000;
 const RAIN = 'ΠΟΥΡΕΣアカサタナハマヤラワ0123456789';
 const RAIN_SIZE = 18;
 
@@ -40,6 +50,13 @@ const savePlace = (id: string): void => {
   } catch {
     // Private mode: the tour starts from the beginning next time.
   }
+};
+
+const readingTime = (slide: HTMLElement): number => {
+  const words = all('h1, h1 + p', slide)
+    .map((part) => part.textContent?.trim().split(/\s+/).length || 0)
+    .reduce((sum, some) => sum + some, 0);
+  return Math.max(SHORTEST_MS, Math.min(LOOK_MS + words * WORD_MS, LONGEST_MS));
 };
 
 // Digital rain behind the Agents cover, drawn only while it's on screen.
@@ -127,6 +144,8 @@ export const initTour = (): void => {
   const next = find<HTMLButtonElement>('next');
   const close = find<HTMLAnchorElement>('close');
   const resume = find<HTMLButtonElement>('resume');
+  const pause = find<HTMLButtonElement>('pause');
+  const signal = pageSignal();
   let at = 0;
   let told = tour.dataset.signedIn !== '1';
 
@@ -139,6 +158,51 @@ export const initTour = (): void => {
       (slide, i) => i > at && slide.dataset.club !== slides[at].dataset.club,
     );
 
+  // The countdown to the next slide. Whoever asked for less motion starts
+  // it themselves, with the pause button.
+  let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let held = false;
+  let countdown: Animation[] = [];
+  const stopCountdown = (): void => {
+    for (const fill of countdown) fill.cancel();
+    countdown = [];
+  };
+  const syncCountdown = (): void => {
+    const run = !paused && !held && !document.hidden;
+    for (const fill of countdown) {
+      if (run) fill.play();
+      else fill.pause();
+    }
+  };
+  const startCountdown = (): void => {
+    stopCountdown();
+    // The last slide stays, and so does the first while it offers to carry on.
+    if (at === slides.length - 1 || (at === 0 && resume && !resume.hidden)) {
+      return;
+    }
+    const duration = readingTime(slides[at]);
+    countdown = [bars[at], next]
+      .filter((element) => element !== null)
+      .map((element) =>
+        element.animate(
+          {transform: ['scaleX(0)', 'scaleX(1)']},
+          {duration, fill: 'both', pseudoElement: '::before'},
+        ),
+      );
+    countdown[0].onfinish = () => go(1);
+    syncCountdown();
+  };
+  const setPaused = (value: boolean): void => {
+    paused = value;
+    pause?.querySelector('[data-pause]')?.toggleAttribute('hidden', paused);
+    pause?.querySelector('[data-play]')?.toggleAttribute('hidden', !paused);
+    const label = paused ? pause?.dataset.playLabel : pause?.dataset.pauseLabel;
+    pause?.setAttribute('aria-label', label || '');
+    pause?.setAttribute('title', label || '');
+    syncCountdown();
+  };
+  signal.addEventListener('abort', stopCountdown);
+
   const show = (index: number, focus = true): void => {
     at = Math.max(0, Math.min(index, slides.length - 1));
     const last = at === slides.length - 1;
@@ -146,12 +210,13 @@ export const initTour = (): void => {
       slide.hidden = i !== at;
     });
     bars.forEach((bar, i) => {
-      bar.classList.toggle('done', i <= at);
+      bar.classList.toggle('done', i < at || last);
     });
     if (count) count.textContent = `${at + 1} / ${slides.length}`;
     if (prev) prev.disabled = at === 0;
     // Nothing to skip before the first club or once they are all behind.
     if (skip) skip.hidden = !slides[at].dataset.club;
+    if (pause) pause.hidden = last;
     next?.querySelector('[data-next]')?.toggleAttribute('hidden', last);
     next?.querySelector('[data-finish]')?.toggleAttribute('hidden', !last);
     if (focus) {
@@ -168,21 +233,35 @@ export const initTour = (): void => {
         seen();
       }
     }
+    startCountdown();
   };
   const go = (step: number): void => {
     if (at + step >= slides.length) leave();
     else if (at + step >= 0) show(at + step);
   };
 
-  const signal = pageSignal();
   let startX: number | null = null;
   let startY = 0;
   let swiped = false;
+  let pressedAt = 0;
+  const release = (): void => {
+    if (!held) return;
+    held = false;
+    syncCountdown();
+  };
   tour.addEventListener('pointerdown', (event) => {
     swiped = false;
+    pressedAt = event.timeStamp;
+    held = true;
+    syncCountdown();
     startX = event.pointerType === 'mouse' ? null : event.clientX;
     startY = event.clientY;
   });
+  window.addEventListener('pointerup', release, {signal});
+  window.addEventListener('pointercancel', release, {signal});
+  document.addEventListener('visibilitychange', syncCountdown, {signal});
+  // Scrolling a long slide is still reading it: the time starts over.
+  tour.addEventListener('scroll', startCountdown, {capture: true});
   tour.addEventListener('pointerup', (event) => {
     if (startX === null) return;
     const x = event.clientX - startX;
@@ -196,9 +275,15 @@ export const initTour = (): void => {
   tour.addEventListener('click', (event) => {
     const target = event.target as Element;
     const link = target.closest('a');
-    if (link) leftThroughLink = !link.hasAttribute('data-tour-close');
+    if (link) {
+      leftThroughLink = !link.hasAttribute('data-tour-close');
+      stopCountdown();
+    }
+    // Trying a race on: time to look at it.
+    if (target.closest('[data-tour-race]')) startCountdown();
     // Buttons and links do their own thing, and so does the top row.
-    if (swiped || target.closest('a, button, .tour-top')) return;
+    const holding = event.timeStamp - pressedAt > HOLD_MS;
+    if (swiped || holding || target.closest('a, button, .tour-top')) return;
     // Selecting text is not a tap.
     if (window.getSelection()?.toString()) return;
     go(event.clientX < window.innerWidth * BACK_SHARE ? -1 : 1);
@@ -206,6 +291,7 @@ export const initTour = (): void => {
   prev?.addEventListener('click', () => go(-1));
   next?.addEventListener('click', () => go(1));
   skip?.addEventListener('click', () => show(nextStop()));
+  pause?.addEventListener('click', () => setPaused(!paused));
   find('again')?.addEventListener('click', () => show(0));
   document.addEventListener(
     'keydown',
@@ -214,12 +300,21 @@ export const initTour = (): void => {
       if (event.key === 'ArrowRight') go(1);
       else if (event.key === 'ArrowLeft') go(-1);
       else if (event.key === 'Escape') leave();
+      else if (
+        event.key === ' ' &&
+        !(event.target as Element).closest('a, button')
+      ) {
+        event.preventDefault();
+        setPaused(!paused);
+      }
     },
     {signal},
   );
 
   initRain(tour);
   initRaces(tour);
+
+  setPaused(paused);
 
   const place = savedPlace();
   const saved = slides.findIndex((slide) => slide.dataset.tourSlide === place);
@@ -233,6 +328,7 @@ export const initTour = (): void => {
         name.textContent = slides[saved].dataset.name || String(saved + 1);
       }
       resume.hidden = false;
+      stopCountdown();
       resume.addEventListener('click', () => show(saved));
     }
   }

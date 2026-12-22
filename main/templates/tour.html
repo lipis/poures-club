@@ -250,6 +250,7 @@
       </div>
       <div class="tour-tools">
         <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
         <button type="button" class="tour-tool" data-tour-skip>{{_('Επόμενο club')}} <span class="bi bi-chevron-double-right"></span></button>
         <a class="tour-tool tour-close" href="{{url_for('clubs')}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
       </div>
@@ -284,7 +285,7 @@
               <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
             # elif loop.first
               <button type="button" class="tour-open" data-tour-resume hidden>{{_('Συνέχισε από εκεί που ήσουν')}}: <span data-tour-resume-name></span> <span class="bi bi-arrow-right"></span></button>
-              <p class="tour-hint">{{_('Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο.')}}</p>
+              <p class="tour-hint">{{_('Προχωράει μόνη της. Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο, ή κράτα πατημένο για να σταματήσει.')}}</p>
             # elif loop.last
               <div class="tour-actions">
                 # if me
