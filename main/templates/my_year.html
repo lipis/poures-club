@@ -3,6 +3,10 @@
 ## tour of the clubs (templates/tour.html, script/site/tour.ts, style/tour.css)
 ## with their real numbers, and a picture to share at the end.
 
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
 # macro face(user, size=160)
   {% call founder_avatar(user) %}<img class="tour-face" src="{{user.avatar_url_size(size)}}" alt="">{% endcall %}
 # endmacro
@@ -96,7 +100,7 @@
 # endmacro
 
 # block content
-  <main class="tour" data-tour data-signed-in="1" data-tour-seen="{{url_for('my_year_answer', year=year, answer='seen')}}">
+  <main class="tour" data-tour data-signed-in="{{1 if mine else 0}}"{% if mine %} data-tour-seen="{{url_for('my_year_answer', year=year, answer='seen')}}"{% endif %}>
     <header class="tour-top">
       <div class="tour-bars" aria-hidden="true">
         # for slide in slides
@@ -106,7 +110,7 @@
       <div class="tour-tools">
         <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
         <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
-        <a class="tour-tool tour-close" href="{{url_for('my_years')}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+        <a class="tour-tool tour-close" href="{{close_url}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
       </div>
     </header>
 

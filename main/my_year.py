@@ -15,6 +15,7 @@ import collections
 
 READY = (12, 25)  # month, day
 LAST_DAY = (1, 6)  # of the next January: the last day in the spotlight
+TREES = (12, 1)  # the admins have their links from here on, to try it first
 
 # text and title are templates for the words that control/my_year.py fills in.
 Slide = collections.namedtuple('Slide', 'art title text')
@@ -45,8 +46,8 @@ def is_ready(year, today):
 
 
 def featured(today):
-  """The year in the spotlight today: the homepage card, and the trees in
-  Admin > Members. None for most of the year."""
+  """The year in the spotlight today, with the homepage card. None for most
+  of the year."""
   if (today.month, today.day) >= READY:
     return today.year
   if (today.month, today.day) <= LAST_DAY:
@@ -54,11 +55,15 @@ def featured(today):
   return None
 
 
+def tree_year(today):
+  """The year of the trees in Admin > Members: December to January 6."""
+  return today.year if (today.month, today.day) >= TREES else featured(today)
+
+
 def can_open(user_db, year, today):
-  """Members from Christmas Day; admins look at it any time before."""
-  if not user_db:
-    return False
-  return is_ready(year, today) or bool(user_db.admin and year <= today.year)
+  """Everyone from Christmas Day; admins look at it any time before. user_db:
+  who is looking, None for a visitor."""
+  return is_ready(year, today) or bool(user_db and user_db.admin and year <= today.year)
 
 
 ###############################################################################

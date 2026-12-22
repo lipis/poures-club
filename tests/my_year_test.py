@@ -44,6 +44,13 @@ class MyYearTest(unittest.TestCase):
       (date(2027, 7, 1), None),
     ):
       self.assertEqual(my_year.featured(day), year, day)
+    for day, year in (
+      (date(2026, 11, 30), None),
+      (date(2026, 12, 1), 2026),
+      (date(2027, 1, 6), 2026),
+      (date(2027, 1, 7), None),
+    ):
+      self.assertEqual(my_year.tree_year(day), year, day)
     self.assertFalse(my_year.is_ready(2026, date(2026, 12, 24)))
     self.assertTrue(my_year.is_ready(2026, date(2026, 12, 25)))
     self.assertTrue(my_year.is_ready(2026, date(2027, 7, 1)))

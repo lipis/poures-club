@@ -22,6 +22,7 @@ import tour
 import util
 
 from main import app
+from .my_year import players_of
 
 
 ###############################################################################
@@ -36,6 +37,7 @@ def user_list():
   view = member_views.pick_view(flask.request.args)
   order = member_views.pick_sort(flask.request.args.get('order'))
   main_chips, attention_chips = member_views.chips(user_dbs)
+  tree_year = my_year.tree_year(slam_store.today())
   return flask.render_template(
     'user/user_list.html',
     html_class='user-list',
@@ -52,8 +54,10 @@ def user_list():
     sorts=member_views.SORTS,
     group_label=member_views.group_label if order == 'smart' else None,
     query=util.param('email') or '',
-    # While it's on: a tree next to whoever looked at their year (my_year.py).
-    tree_year=my_year.featured(slam_store.today()),
+    # While it's on: a tree that opens the year of whoever has one, with its
+    # lights on once they looked at it (my_year.py).
+    tree_year=tree_year,
+    tree_keys=players_of(tree_year),
     # And a compass next to whoever took the tour of the clubs (tour.py).
     mark_tour=slam_store.today() <= tour.MARK_UNTIL,
   )

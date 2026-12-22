@@ -1823,6 +1823,45 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('/2025/mine/', home)
       self.assertNotIn('href="/years/"', home)
 
+  def test_member_year_hidden_links(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
+    with self.on_day(date(2025, 12, 24)):
+      # The admins try anyone's before Christmas; it stays closed for the rest.
+      self.login(self.admin)
+      response = self.client.get('/2025/bob/')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      page = response.get_data(as_text=True)
+      self.assertIn('content="noindex, nofollow"', page)
+      self.assertIn('Εσύ και Alice', page)
+      self.assertIn('data-signed-in="0"', page)
+      self.assertNotIn('data-tour-seen', page)
+      address = page.split('data-url="')[1].split('"')[0].replace('&amp;', '&')
+      self.assertTrue(address.startswith('/2025/bob/story.png'))
+      self.assertEqual(self.client.get(address).mimetype, 'image/png')
+      self.assertIn('href="/2025/" data-tour-close', page)
+      self.assertEqual(self.client.get('/2025/carol/').status_code, 404)  # didn't play
+      # A tree for each of the two who played, none lit yet, leads there and back.
+      members = self.client.get('/admin/user/').get_data(as_text=True)
+      self.assertEqual((members.count('🎄'), members.count('🌲')), (0, 2))
+      self.assertIn('href="/2025/bob/?from=admin"', members)
+      page = self.client.get('/2025/bob/?from=admin').get_data(as_text=True)
+      self.assertIn('href="/admin/user/" data-tour-close', page)
+      self.assertEqual(self.client.get('/2025/nobody/').status_code, 404)
+      self.assertEqual(self.client.get('/2026/bob/').status_code, 404)
+      self.login(self.alice)
+      for path in ('/2025/bob/', '/2025/alice/', '/2025/bob/story.png'):
+        self.assertEqual(self.client.get(path).status_code, 404, path)
+    with self.on_day(date(2025, 12, 25)):
+      # A member's own address is the same as /mine/.
+      self.assertIn('data-tour-seen', self.client.get('/2025/alice/').get_data(as_text=True))
+      for path in ('/', '/2025/', '/bob/', '/years/', '/sitemap.xml'):
+        self.assertNotIn('/2025/bob/', self.client.get(path).get_data(as_text=True), path)
+      with self.client.session_transaction() as session:
+        session.clear()
+      self.assertEqual(self.client.get('/2025/bob/?from=admin').status_code, 200)
+      self.assertEqual(self.client.get('/2025/bob/story.png').status_code, 200)
+      self.assertFalse(self.bob.key.get().year_seen)
+
   def test_my_year_slides_card_and_tree(self):
     import io
     from PIL import Image
@@ -1869,14 +1908,14 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get('/2025/mine/').status_code, 404)
       self.assertNotIn('/2025/mine/', self.client.get('/').get_data(as_text=True))
       self.assertEqual(self.client.get('/years/').status_code, 200)
-      # The admins see a tree next to whoever saw it.
+      # The admins see a tree with lights next to whoever saw it.
       self.login(self.admin)
       members = self.client.get('/admin/user/').get_data(as_text=True)
-      self.assertEqual(members.count('class="ul-tree"'), 1)
+      self.assertEqual((members.count('🎄'), members.count('🌲')), (1, 1))
 
     # After January 6 the card and the tree are gone, and it's in the archive.
     with self.on_day(date(2026, 1, 7)):
-      self.assertNotIn('ul-tree', self.client.get('/admin/user/').get_data(as_text=True))
+      self.assertNotIn('ul-year', self.client.get('/admin/user/').get_data(as_text=True))
       self.login(self.bob)
       self.assertIn('href="/2025/mine/"', self.client.get('/years/').get_data(as_text=True))
       page = self.client.get('/2025/mine/').get_data(as_text=True)

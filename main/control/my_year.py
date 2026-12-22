@@ -1,5 +1,6 @@
-"""A member's own year in review: the slides (/2026/mine/), the picture to
-share and the archive of their years (/years/). See my_year.py."""
+"""A member's own year in review: the slides (/2026/mine/, and /2026/<username>/
+for everyone else), the picture to share and the archive of their years
+(/years/). See my_year.py."""
 
 import collections
 import re
@@ -13,6 +14,7 @@ import config
 import former
 import i18n
 import match_cache
+import model
 import my_year
 import slam_store
 import summits
@@ -26,6 +28,12 @@ def stats_of(user_key, year):
   """Their numbers of a year (review.year_review), or None."""
   story = review_of(year)
   return next((st for st in story['players'] if st['player'] == user_key), None) if story else None
+
+
+def players_of(year):
+  """The keys of everyone who has slides for a year."""
+  story = review_of(year) if year else None
+  return {st['player'] for st in story['players']} if story else set()
 
 
 def years_of(user_db):
@@ -136,12 +144,13 @@ def picture_parts(user_db, stats, year):
   )
 
 
-def _mine(year):
-  """(member, their numbers) or the 404 of a year that isn't theirs to open."""
-  user_db = auth.current_user_db()
-  stats = (
-    stats_of(user_db.key, year) if my_year.can_open(user_db, year, slam_store.today()) else None
-  )
+def _year_of(user_db, year):
+  """(member, their numbers) or the 404 of a year they didn't play, or that
+  whoever is looking can't open yet."""
+  viewer_db = auth.current_user_db()
+  stats = None
+  if user_db and my_year.can_open(viewer_db, year, slam_store.today()):
+    stats = stats_of(user_db.key, year)
   if not stats:
     flask.abort(404)
   return user_db, stats
@@ -150,7 +159,29 @@ def _mine(year):
 @app.route('/<int(min=2000, max=2100):year>/mine/', endpoint='my_year')
 @auth.login_required
 def my_year_slides(year):
-  user_db, stats = _mine(year)
+  return _slides(auth.current_user_db(), year)
+
+
+@app.route('/<int(min=2000, max=2100):year>/<username>/')
+def member_year(year, username):
+  """Anyone's year, as they see it themselves. Hidden: nothing on the site
+  links here, and search engines are told to leave it out."""
+  response = flask.make_response(_slides(model.User.get_by('username', username), year))
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+def _slides(user_db, year):
+  user_db, stats = _year_of(user_db, year)
+  viewer_db = auth.current_user_db()
+  mine = bool(viewer_db) and user_db.key == viewer_db.key
+  # Closing goes back to where they came from: the trees, their archive.
+  if flask.request.args.get('from') == 'admin' and viewer_db and viewer_db.admin:
+    close_url = flask.url_for('user_list')
+  elif mine:
+    close_url = flask.url_for('my_years')
+  else:
+    close_url = flask.url_for('year_review', year=year)
   festive = my_year.featured(slam_store.today()) == year
   won = my_year.awards(review_of(year), user_db.key)
   words = words_of(user_db, stats, year)
@@ -163,6 +194,9 @@ def my_year_slides(year):
   )
   version = '%08x' % (zlib.crc32(seen.encode('utf-8')) & 0xFFFFFFFF)
   picture = dict(year=year, lang=i18n.get_lang(), v=version)
+  if not mine:
+    picture['username'] = user_db.username
+  picture_view = 'my_year_picture' if mine else 'member_year_picture'
   root = config.CANONICAL_ROOT if config.PRODUCTION else flask.request.url_root.rstrip('/')
   return flask.render_template(
     'my_year.html',
@@ -170,6 +204,8 @@ def my_year_slides(year):
     title=i18n.gettext('Το {year} σου με τους Πουρέδες', year=year),
     year=year,
     me=user_db,
+    mine=mine,
+    close_url=close_url,
     stats=stats,
     slides=my_year.slides(stats, won=won, festive=festive, live=year == slam_store.today().year),
     words=words,
@@ -179,8 +215,8 @@ def my_year_slides(year):
     run_dbs=[former.member(key) for _day, key in stats['best_run']],
     chart=my_year.chart([stats['start_elo']] + stats['path']),
     early=not my_year.is_ready(year, slam_store.today()),
-    story_url=flask.url_for('my_year_picture', **picture),
-    story_download=flask.url_for('my_year_picture', download=1, **picture),
+    story_url=flask.url_for(picture_view, **picture),
+    story_download=flask.url_for(picture_view, download=1, **picture),
     story_file='poures-%d.png' % year,
     page_url=root
     + flask.url_for('year_review', year=year)
@@ -191,12 +227,22 @@ def my_year_slides(year):
 @app.route('/<int(min=2000, max=2100):year>/mine/story.png')
 @auth.login_required
 def my_year_picture(year):
+  return _picture(auth.current_user_db(), year)
+
+
+@app.route('/<int(min=2000, max=2100):year>/<username>/story.png')
+def member_year_picture(year, username):
+  response = _picture(model.User.get_by('username', username), year)
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+def _picture(user_db, year):
   """The picture at the end (year_story.py): tall, for an Instagram story.
-  Only its member gets it. lang: the language it is written in; download:
-  sent as a file to keep."""
+  lang: the language it is written in; download: sent as a file to keep."""
   if flask.request.args.get('lang') in i18n.LANGUAGES:
     flask.g.lang = flask.request.args.get('lang')
-  user_db, stats = _mine(year)
+  user_db, stats = _year_of(user_db, year)
   rival_db = former.member(stats['rival']['player'])
   photos = avatars.many([user_db, rival_db])
   data = year_story.story(
@@ -219,7 +265,7 @@ def my_year_picture(year):
 @auth.login_required
 def my_year_answer(year, answer):
   """They started the slides (seen), or closed the homepage card (no)."""
-  user_db, _stats = _mine(year)
+  user_db, _stats = _year_of(auth.current_user_db(), year)
   name = 'year_seen' if answer == 'seen' else 'year_hidden'
   if (getattr(user_db, name) or 0) < year:
     setattr(user_db, name, year)
