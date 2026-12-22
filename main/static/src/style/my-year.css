@@ -1,0 +1,321 @@
+/* A member's own year in review (/2026/mine/): the slides of tour.css with */
+/* their own numbers. And the archive of their years (/years/). */
+
+.my-year {
+  .tour-slide {
+    --from: var(--oc-blue-8);
+    --to: var(--oc-indigo-9);
+  }
+  .my-start-slide,
+  .my-end-slide {
+    --from: var(--oc-green-9);
+    --to: var(--oc-teal-9);
+  }
+  .my-wins-slide,
+  .my-streak-slide {
+    --from: var(--oc-teal-8);
+    --to: var(--oc-blue-9);
+  }
+  .my-rival-slide,
+  .my-best-win-slide {
+    --from: var(--oc-orange-9);
+    --to: var(--oc-red-9);
+  }
+  .my-awards-slide {
+    --from: var(--oc-indigo-9);
+    --to: var(--oc-gray-9);
+  }
+}
+
+/* Room for the hint on small phones. */
+@media (max-height: 700px) and (--phone) {
+  .my-start .tour-face,
+  .my-start .founder-avatar {
+    width: 110px !important;
+    height: 110px !important;
+  }
+}
+.my-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  .tour-face,
+  .founder-avatar {
+    width: clamp(140px, 18vw, 240px);
+    height: clamp(140px, 18vw, 240px);
+  }
+  > b {
+    color: var(--tour-accent);
+    font-family: var(--font-family-display);
+    font-size: clamp(88px, 12vw, 180px);
+    font-weight: 800;
+    line-height: 1;
+  }
+}
+
+.my-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  height: clamp(220px, 34vh, 340px);
+  @media (--tablet-up) {
+    gap: 8px;
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 0;
+  }
+  b {
+    font-size: 13px;
+    font-weight: 800;
+  }
+  i {
+    flex: 0 1 auto;
+    width: 100%;
+    min-height: 3px;
+    border-radius: 6px;
+    background: var(--oc-blue-3);
+  }
+  .peak i {
+    background: var(--oc-blue-7);
+  }
+  small {
+    margin-top: 6px;
+    color: var(--oc-gray-6);
+    font-size: 11px;
+    @media (--tablet-up) {
+      font-size: 13px;
+    }
+  }
+}
+
+.my-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  span {
+    width: 22px;
+    height: 22px;
+  }
+}
+.my-form span,
+.my-legend i {
+  border-radius: 6px;
+  background: var(--oc-gray-4);
+  &.won {
+    background: var(--oc-green-6);
+  }
+  &.lost {
+    background: var(--oc-red-4);
+  }
+}
+.my-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 16px;
+  font-size: 16px;
+  font-weight: 800;
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+  }
+}
+.my-elo {
+  .tour-chart {
+    margin: 0;
+  }
+  .top {
+    fill: var(--oc-lime-5);
+    stroke: var(--oc-gray-9);
+    stroke-width: 2;
+  }
+  .my-legend {
+    margin-top: 8px;
+  }
+}
+
+.my-run {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  > span {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    @media (--laptop-up) {
+      width: 96px;
+      height: 96px;
+    }
+  }
+  .tour-face,
+  .founder-avatar {
+    width: 100%;
+    height: 100%;
+  }
+  .bi {
+    position: absolute;
+    z-index: 1;
+    right: -7px;
+    bottom: -7px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    font-size: 18px;
+  }
+  .my-run-more {
+    display: grid;
+    place-items: center;
+    border-radius: 22%;
+    background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+    font-size: 24px;
+    font-weight: 800;
+  }
+}
+
+.my-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+}
+.my-duel-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  .tour-face,
+  .founder-avatar {
+    width: clamp(76px, 9vw, 128px);
+    height: clamp(76px, 9vw, 128px);
+  }
+  > b {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.my-duel-score {
+  text-align: center;
+  b {
+    display: block;
+    font-family: var(--font-family-display);
+    font-size: clamp(38px, 5vw, 68px);
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+}
+
+.my-awards {
+  @media (--phone) {
+    gap: 10px;
+    padding: 16px;
+  }
+  .my-award {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--oc-yellow-1);
+    font-size: 24px;
+  }
+}
+
+.my-picture {
+  width: auto !important;
+  img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(74vh, 860px);
+    margin: 0 auto;
+    border-radius: 18px;
+    box-shadow: 0 30px 60px -24px var(--oc-black);
+    @media (--phone) {
+      max-height: 56vh;
+    }
+  }
+}
+.my-year .my-share {
+  border-color: var(--oc-lime-4);
+  background: var(--oc-lime-4);
+  color: var(--oc-gray-9);
+}
+
+/* The homepage card. ------------------------------------------------------- */
+.tour-card-home.is-year {
+  border-color: var(--oc-green-3);
+  background: var(--oc-green-0);
+}
+
+/* The archive. ------------------------------------------------------------- */
+.my-years-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 18px;
+    background: linear-gradient(150deg, var(--oc-blue-8), var(--oc-indigo-9));
+    color: var(--oc-white);
+    &:hover,
+    &:focus {
+      background: linear-gradient(150deg, var(--oc-blue-7), var(--oc-indigo-8));
+      text-decoration: none;
+    }
+  }
+}
+.my-years-year {
+  color: var(--oc-lime-4);
+  font-family: var(--font-family-display);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+.my-years-facts {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  font-size: 14px;
+}
+.my-years-go {
+  font-size: 26px;
+}
+.ul-tree {
+  font-size: 16px;
+  line-height: 1;
+}

@@ -119,6 +119,12 @@
                 # if current_user.id == user_db.key.id()
                   <span class="ul-badge you">You</span>
                 # endif
+                # if mark_tour and user_db.tour_seen
+                  <span class="ul-tree" role="img" title="Saw the tour of the clubs" aria-label="Saw the tour of the clubs">🧭</span>
+                # endif
+                # if tree_year and user_db.year_seen == tree_year
+                  <span class="ul-tree" role="img" title="Saw their {{tree_year}}" aria-label="Saw their {{tree_year}}">🎄</span>
+                # endif
                 # if user_db.founder
                   <span class="ul-badge founder" title="Founder"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder</span>
                 # endif

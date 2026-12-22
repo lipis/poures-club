@@ -1,0 +1,145 @@
+# extends 'base.html'
+## A member's own year in review (my_year.py has the words): the slides of the
+## tour of the clubs (templates/tour.html, script/site/tour.ts, style/tour.css)
+## with their real numbers, and a picture to share at the end.
+
+# macro face(user, size=160)
+  {% call founder_avatar(user) %}<img class="tour-face" src="{{user.avatar_url_size(size)}}" alt="">{% endcall %}
+# endmacro
+
+## The two of them with a score between.
+# macro duel(user, mine, theirs, under)
+  <div class="tour-card my-duel">
+    <span class="my-duel-who">{{face(me)}}<b>{{words.name}}</b></span>
+    <span class="my-duel-score"><b>{{mine}}&ndash;{{theirs}}</b><small>{{under}}</small></span>
+    <span class="my-duel-who">{{face(user)}}<b>{{user.nickname}}</b></span>
+  </div>
+# endmacro
+
+# macro picture(slide)
+  # if slide.art == 'start'
+    <div class="my-start">
+      {{face(me, 336)}}
+      <b>{{year}}</b>
+    </div>
+
+  # elif slide.art == 'matches'
+    <div class="tour-card my-months" role="img" aria-label="{{_('Αγώνες ανά μήνα')}}">
+      # set peak = stats.months|max
+      # for count in stats.months
+        <span class="{{'peak' if count == peak}}">
+          <b>{{count or ''}}</b>
+          <i style="height: {{(100 * count / peak)|round(1)}}%"></i>
+          <small>{{months_short()[loop.index0]}}</small>
+        </span>
+      # endfor
+    </div>
+
+  # elif slide.art == 'wins'
+    <div class="tour-card">
+      <div class="my-form" aria-hidden="true">
+        # for result in stats.form
+          <span class="{{'won' if result > 0 else 'lost' if result < 0}}"></span>
+        # endfor
+      </div>
+      <div class="my-legend">
+        <span><i class="won"></i> {{stats.wins}} {{plural(stats.wins, 'νίκη', 'νίκες')}}</span>
+        <span><i class="lost"></i> {{stats.losses}} {{plural(stats.losses, 'ήττα', 'ήττες')}}</span>
+        # if stats.draws
+          <span><i></i> {{stats.draws}} {{plural(stats.draws, 'ισοπαλία', 'ισοπαλίες')}}</span>
+        # endif
+      </div>
+    </div>
+
+  # elif slide.art == 'elo'
+    # set points, top = chart
+    # set line = points|map('join', ' ')|join('L')
+    <div class="tour-card my-elo">
+      <svg class="tour-chart" viewBox="-6 -6 332 122" aria-hidden="true">
+        <path class="area" d="M{{line}}V110H0Z"/>
+        <path class="line" d="M{{line}}"/>
+        <rect class="top" x="{{points[top][0] - 5}}" y="{{points[top][1] - 5}}" width="10" height="10" rx="3"/>
+      </svg>
+      <div class="my-legend">
+        <span>{{words.start}}</span>
+        <span class="tour-change {{'up' if stats.change|round >= 0 else 'down'}}">{{'+' if stats.change|round > 0}}{{stats.change|num}}</span>
+        <span>{{words.end}}</span>
+      </div>
+    </div>
+
+  # elif slide.art == 'streak'
+    <div class="my-run">
+      # for user in run_dbs[:12]
+        <span>{{face(user, 112)}}<i class="bi bi-check-lg"></i></span>
+      # endfor
+      # if run_dbs|length > 12
+        <span class="my-run-more">+{{run_dbs|length - 12}}</span>
+      # endif
+    </div>
+
+  # elif slide.art == 'rival'
+    {{duel(rival_db, stats.rival.wins, stats.rival.losses, _('νίκες'))}}
+
+  # elif slide.art == 'best-win'
+    {{duel(beaten_db, stats.best_win.score[0], stats.best_win.score[1], _('σετ'))}}
+
+  # elif slide.art == 'awards'
+    <ul class="tour-card tour-perks my-awards">
+      # for emoji, name, text, value in won
+        <li><span class="my-award">{{emoji}}</span><span><b>{{_(name)}}</b>{{_(text, n=value|num)}}</span></li>
+      # endfor
+    </ul>
+
+  # elif slide.art == 'end'
+    <a class="my-picture" href="{{story_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}"><img src="{{story_url}}" alt="{{title}}" width="1080" height="1920" loading="lazy"></a>
+  # endif
+# endmacro
+
+# block content
+  <main class="tour" data-tour data-signed-in="1" data-tour-seen="{{url_for('my_year_answer', year=year, answer='seen')}}">
+    <header class="tour-top">
+      <div class="tour-bars" aria-hidden="true">
+        # for slide in slides
+          <span></span>
+        # endfor
+      </div>
+      <div class="tour-tools">
+        <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        <button type="button" class="tour-tool tour-pause" data-tour-pause data-pause-label="{{_('Παύση')}}" data-play-label="{{_('Συνέχεια')}}" aria-label="{{_('Παύση')}}"><span class="bi bi-pause-fill" data-pause></span><span class="bi bi-play-fill" data-play hidden></span></button>
+        <a class="tour-tool tour-close" href="{{url_for('my_years')}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+
+    # for slide in slides
+      <section class="tour-slide my-{{slide.art}}-slide" data-tour-slide="{{slide.art}}" {{'hidden' if not loop.first}}>
+        <div class="tour-inner">
+          <div class="tour-text">
+            <span class="tour-kicker"><img src="/p/img/clubs/tennis.svg" alt=""> {{words.name}} · {{year}}</span>
+            <h1 tabindex="-1">{{_(slide.title, **words)}}</h1>
+            <p>{{_(slide.text, **words)}}</p>
+            # if loop.first
+              <p class="tour-hint">{{_('Προχωράει μόνο του. Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο, ή κράτα πατημένο για να σταματήσει.')}}</p>
+              # if early
+                <p class="tour-hint"><span class="bi bi-eye"></span> {{_('Το βλέπεις πριν από τους άλλους: για τα μέλη ανοίγει τα Χριστούγεννα.')}}</p>
+              # endif
+            # elif loop.last
+              <div class="tour-actions">
+                <button type="button" class="tour-open my-share" data-picture-share data-copy data-url="{{story_url}}" data-file="{{story_file}}" data-title="{{title}}" data-page="{{page_url}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}"><span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span></button>
+                <a class="tour-open" href="{{story_download}}" download="{{story_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
+                <a class="tour-open" href="{{url_for('year_review', year=year)}}"><span class="bi bi-people"></span> {{_('Όλη η παρέα')}}</a>
+                <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
+              </div>
+              <p class="tour-hint">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της χρονιάς. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</p>
+            # endif
+          </div>
+          <div class="tour-art">{{picture(slide)}}</div>
+        </div>
+      </section>
+    # endfor
+
+    <nav class="tour-nav" aria-label="{{title}}">
+      <button type="button" class="tour-prev" data-tour-prev aria-label="{{_('Προηγούμενο')}}" disabled><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="tour-next" data-tour-next><span data-next>{{_('Επόμενο')}}</span><span data-finish hidden>{{_('Τέλος')}}</span> <span class="bi bi-chevron-right"></span></button>
+    </nav>
+  </main>
+# endblock

@@ -32,6 +32,12 @@ const fetchPicture = (button: HTMLElement): Promise<File | null> => {
   return picture;
 };
 
+// A picture that is already on the page, not in a box: fetched ahead too.
+export const readyPicture = (root: ParentNode | undefined): void => {
+  const button = root?.querySelector<HTMLElement>('[data-picture-share]');
+  if (button) void fetchPicture(button);
+};
+
 export const initPictureShare = (): void => {
   on('click', '[data-picture-open]', (_event, opener) => {
     const button = document

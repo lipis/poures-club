@@ -391,6 +391,52 @@ def meetings_soon(now=None):
 
 
 ###############################################################################
+# Their own year in review (my_year.py), once, at noon on Christmas Day
+###############################################################################
+def year_text(stats, year):
+  """(title, body, url) for a member whose year is ready, in the language of
+  the moment."""
+  _ = i18n.gettext
+  body = i18n.plural(stats['matches'], '1 αγώνας', '{n} αγώνες').format(n=stats['matches'])
+  if stats['wins']:
+    body += ', ' + i18n.plural(stats['wins'], '1 νίκη', '{n} νίκες').format(n=stats['wins'])
+  return (
+    _('Το {year} σου είναι έτοιμο', year=year),
+    _('{numbers} και μια εικόνα για το Instagram.', numbers=body),
+    flask.url_for('my_year', year=year),
+  )
+
+
+def year_ready(today=None):
+  """Everyone who played this year and has a device on. Each year is told
+  once, whatever happens to the job. No email. Returns how many heard."""
+  import match_cache
+  import my_year
+  import review
+  import slam_store
+
+  today = today or slam_store.today()
+  if not my_year.is_ready_day(today):
+    return 0
+  story = review.year_review(match_cache.rows(), today.year)
+  if not story:
+    return 0
+  sent = 0
+  for stats in story['players']:
+    user_db = stats['player'].get()
+    if not user_db or not user_db.active or (user_db.year_told or 0) >= today.year:
+      continue
+    if not has_devices(user_db):
+      continue
+    user_db.year_told = today.year
+    user_db.put()
+    with in_lang(user_db):
+      title, body, url = year_text(stats, today.year)
+    sent += bool(send(user_db, title, body, url, tag='year-%d' % today.year))
+  return sent
+
+
+###############################################################################
 # To the admins: someone joined, next week's birthdays. In English,
 # like the admin pages, and never an email (Lipis): whoever has no device on
 # finds the same things on the Admin home.

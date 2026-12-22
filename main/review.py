@@ -24,10 +24,16 @@ def _player():
     'days': 0,
     'streak': 0,
     'best_streak': 0,
+    'run': [],
+    'best_run': [],
+    'form': [],
+    'path': [],
+    'peak_date': None,
     'best_win': None,
     'best_day': None,
     'opponents': defaultdict(int),
     'beaten': defaultdict(int),
+    'lost_to': defaultdict(int),
     'debut': False,
     'months': defaultdict(int),
   }
@@ -38,7 +44,10 @@ def year_review(rows, year):
 
   players: newest Elo first, each a dict with matches, wins, losses, draws,
   sets, start/end/peak Elo, change, best win, best streak, best day, most
-  played opponent and whether it was their first year."""
+  played opponent and whether it was their first year. For their own slides
+  (my_year.py) also form (1, 0 or -1 for every match, in order), path (their
+  Elo after each day they played), months and best_run, the wins of the best
+  streak as (date, opponent)."""
   seen_before = set()
   by_day = defaultdict(list)
   for row in rows:
@@ -86,7 +95,10 @@ def year_review(rows, year):
           st['wins'] += 1
           st['beaten'][other] += 1
           st['streak'] += 1
-          st['best_streak'] = max(st['best_streak'], st['streak'])
+          st['form'].append(1)
+          st['run'].append((day, other))
+          if st['streak'] > st['best_streak']:
+            st['best_streak'], st['best_run'] = st['streak'], list(st['run'])
           best = st['best_win']
           # The best win is the one against the highest rated opponent.
           if (
@@ -103,10 +115,13 @@ def year_review(rows, year):
             }
         elif mine < theirs:
           st['losses'] += 1
-          st['streak'] = 0
+          st['lost_to'][other] += 1
+          st['form'].append(-1)
+          st['streak'], st['run'] = 0, []
         else:
           st['draws'] += 1
-          st['streak'] = 0
+          st['form'].append(0)
+          st['streak'], st['run'] = 0, []
 
       if s1 != s2:
         winner, loser = (p1, p2) if s1 > s2 else (p2, p1)
@@ -139,7 +154,9 @@ def year_review(rows, year):
       st = players[p]
       st['days'] += 1
       st['end_elo'] = start[p] + gain
-      st['peak_elo'] = max(st['peak_elo'] or 0, st['end_elo'])
+      st['path'].append(st['end_elo'])
+      if st['peak_elo'] is None or st['end_elo'] > st['peak_elo']:
+        st['peak_elo'], st['peak_date'] = st['end_elo'], day
       if not st['best_day'] or gain > st['best_day']['value']:
         st['best_day'] = {'value': gain, 'date': day}
       if gain > 0 and (not best_day or gain > best_day['value']):
@@ -155,10 +172,12 @@ def year_review(rows, year):
       'player': rival,
       'matches': st['opponents'][rival],
       'wins': st['beaten'].get(rival, 0),
+      'losses': st['lost_to'].get(rival, 0),
     }
     st['opponent_count'] = len(st['opponents'])
     st['best_month'] = max(st['months'], key=lambda m: (st['months'][m], -m))
-    for key in ('opponents', 'beaten', 'months', 'streak'):
+    st['months'] = [st['months'].get(m, 0) for m in range(1, 13)]
+    for key in ('opponents', 'beaten', 'lost_to', 'streak', 'run'):
       st.pop(key)
     result.append(st)
   result.sort(key=lambda st: (-st['end_elo'], str(st['player'])))

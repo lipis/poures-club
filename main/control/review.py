@@ -9,7 +9,9 @@ import config
 import i18n
 import match_cache
 import model
+import my_year
 import review
+import slam_store
 
 from main import app
 
@@ -61,6 +63,7 @@ def year_review(year):
     story=story,
     players=players,
     mine=mine,
+    mine_open=bool(mine) and my_year.can_open(auth.current_user_db(), year, slam_store.today()),
     years=years_played(),
     current=year == date.today().year,
   )

@@ -39,7 +39,7 @@ MAGNUS = {
 
 def show_tour_card(user_db):
   """The homepage offers the tour until the member starts it or says no."""
-  return bool(user_db and user_db.key and not user_db.tour_seen)
+  return bool(user_db and user_db.key and not user_db.tour_seen and not user_db.tour_hidden)
 
 
 app.jinja_env.globals['show_tour_card'] = show_tour_card
@@ -104,12 +104,13 @@ def club_tour():
   )
 
 
-@app.route('/tour/seen/', methods=['POST'])
+@app.route('/tour/<any(seen, no):answer>/', methods=['POST'])
 @auth.login_required
-def club_tour_seen():
-  """They started the tour, or said no on the homepage: no more card."""
+def club_tour_answer(answer):
+  """They started the tour (seen), or said no on the homepage: no more card."""
   user_db = auth.current_user_db()
-  if not user_db.tour_seen:
-    user_db.tour_seen = date.today()
+  name = 'tour_seen' if answer == 'seen' else 'tour_hidden'
+  if not getattr(user_db, name):
+    setattr(user_db, name, date.today())
     user_db.put()
-  return flask.jsonify({'state': 'seen'})
+  return flask.jsonify({'state': answer})

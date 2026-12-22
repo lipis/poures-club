@@ -391,6 +391,19 @@ def admin_cron_meetings():
   return line
 
 
+@app.route('/admin/cron/year/')
+@auth.cron_required
+def admin_cron_year():
+  """At noon on Christmas Day: everyone who played this year hears once that
+  their own year in review is ready (my_year.py). On any other day it does
+  nothing."""
+  import push
+
+  line = 'cron.year sent=%d' % push.year_ready()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/rank/')
 @auth.cron_required
 def admin_cron_rank():
