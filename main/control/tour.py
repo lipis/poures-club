@@ -36,17 +36,6 @@ MAGNUS = {
   'black_took': ['wP', 'wP', 'wP', 'wP', 'wN', 'wN', 'wB', 'wB'],
 }
 
-# Where Rafael Nadal leads everybody, or at least the other two of the big
-# three: number, unit, what it is. From rolandgarros.com's "numbers and
-# figures" of his career, which ended in November 2024.
-RAFA = [
-  (14, '', 'φορές πρωταθλητής στο Roland Garros'),
-  (81, '', 'νίκες στη σειρά στο χώμα'),
-  (90.5, '%', 'νίκες στο χώμα'),
-  (912, '', 'εβδομάδες στη σειρά στο top 10'),
-  (2, '', 'ολυμπιακά χρυσά'),
-]
-
 
 def show_tour_card(user_db):
   """The homepage offers the tour until the member starts it or says no."""
@@ -109,7 +98,6 @@ def club_tour():
     # From Black's side: the reader sits at the bottom.
     board=[row[::-1] for row in chess_club.board(MAGNUS['fen'])[::-1]],
     magnus=MAGNUS,
-    rafa=RAFA,
     races=races.RACES,
     my_race=(me.wc3_race if me else None) or races.RACES[0],
     **poker_elo(),

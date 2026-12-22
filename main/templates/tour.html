@@ -157,18 +157,6 @@
       <div class="tour-champion"><span class="bi bi-trophy-fill"></span>{{face()}}</div>
     </div>
 
-  ## His real numbers, no example: each one better than any rival's.
-  # elif slide.id == 'tennis-rafa'
-    <div class="tour-card tour-rafa">
-      <div class="tour-push-head">{{rival('Nadal')}}<span><b>Rafael Nadal</b><small>2001–2024</small></span></div>
-      <ul class="tour-facts">
-        # for value, unit, text in rafa
-          <li><b>{{value|num(1 if unit == '%' else 0)}}<small>{{unit}}</small></b><span>{{_(text)}}</span></li>
-        # endfor
-      </ul>
-    </div>
-    <p class="tour-under">{{_('Και καμία σπασμένη ρακέτα.')}}</p>
-
   # elif slide.id == 'tennis-page'
     <div class="tour-card">
       {{example()}}

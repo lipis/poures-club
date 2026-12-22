@@ -148,12 +148,6 @@
   --from: var(--oc-blue-8);
   --to: var(--oc-indigo-9);
 }
-/* Nadal's slide is on clay. */
-.tour-art-rafa {
-  --from: var(--oc-orange-9);
-  --to: color-mix(in srgb, var(--oc-orange-9) 45%, var(--oc-gray-9));
-  --tour-accent: var(--oc-yellow-3);
-}
 .tour-poker {
   --from: var(--oc-green-9);
   --to: var(--oc-gray-9);
@@ -414,70 +408,6 @@ canvas.tour-scene {
   color: var(--oc-lime-4);
   font-size: 24px;
   font-weight: 800;
-}
-.tour-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  @media (--phone) {
-    gap: 8px;
-    margin-top: 12px;
-  }
-  li {
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--oc-orange-0);
-    @media (--phone) {
-      padding: 7px 12px;
-    }
-  }
-  b {
-    display: block;
-    color: var(--oc-orange-9);
-    font-family: var(--font-family-display);
-    font-size: 34px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    @media (--phone) {
-      font-size: 26px;
-    }
-  }
-  small {
-    margin-left: 2px;
-    font-size: 0.6em;
-  }
-  span {
-    display: block;
-    color: var(--oc-gray-7);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  /* The one he is known for, across the whole card. */
-  li:first-child {
-    display: flex;
-    grid-column: 1 / -1;
-    align-items: center;
-    gap: 16px;
-    background: var(--oc-orange-9);
-    b {
-      color: var(--oc-white);
-      font-size: 56px;
-      line-height: 1;
-      @media (--phone) {
-        font-size: 44px;
-      }
-    }
-    span {
-      color: var(--oc-white);
-      font-size: 17px;
-      font-weight: 700;
-    }
-  }
 }
 .tour-ranking,
 .tour-records,
