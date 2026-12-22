@@ -1,0 +1,12 @@
+{% extends 'mail/base.html' %}
+{% import 'mail/macros.html' as m with context %}
+{% set title, body, url = note() %}
+
+{% block preheader %}{{note()[1]}}{% endblock %}
+
+{% block content %}
+  {{m.eyebrow('Clubs', '#6741d9')}}
+  {{m.title(title)}}
+  {{m.lead(body)}}
+  {{m.button(abs_url(url), _('Άνοιξε το club σου'))}}
+{% endblock %}

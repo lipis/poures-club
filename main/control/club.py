@@ -2,13 +2,18 @@
 members"): add or remove members. Founders do the same for every club but
 Tennis (clubs.runs). Tennis is the ranking, so the Tennis owner
 puts members on it (which lifts Prospect) or takes them off. Matches and Elo
-stay with the admin."""
+stay with the admin.
+
+The captain can also hand the club over to another of its members (Lipis,
+2026-12-22), who gets a notification. Founders can't: it isn't theirs to give."""
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 import wtforms
 
 import auth
+import club_mail
 import clubs
 import config
 import i18n
@@ -23,11 +28,16 @@ class ClubMemberForm(flask_wtf.FlaskForm):
   action = wtforms.StringField()
 
 
-ACTIONS = ('add', 'remove')
+ACTIONS = ('add', 'remove', 'captain')
 
 
 def can_manage(user_db, key):
   return bool(user_db) and bool(user_db.admin or clubs.runs(user_db, key))
+
+
+def can_hand_over(user_db, key):
+  """The captain gives the club away; the admin moves it like anywhere else."""
+  return bool(user_db) and bool(user_db.admin or (user_db.active and key in user_db.owns))
 
 
 def club_for(key):
@@ -58,6 +68,61 @@ def apply_action(member_db, key, action):
   return False
 
 
+def hand_over(key, from_key, to_key):
+  """Make to_key the captain in place of from_key (None: nobody was). Returns
+  (from_db, to_db), or None when it can't be done any more: the club changed
+  hands in the meantime, or the new captain isn't an active member of it."""
+
+  def txn():
+    to_db = to_key.get()
+    from_db = from_key.get() if from_key else None
+    if not to_db or not to_db.active or key not in to_db.club_tags_keys():
+      return None
+    if from_key and (from_key == to_key or not from_db or key not in from_db.owns):
+      return None
+    to_db.owns = clubs.clean(list(to_db.owns) + [key])
+    to_db.clubs = clubs.clean(to_db.clubs, owns=to_db.owns)
+    if from_db:
+      # The last captain stays in the club as a member.
+      from_db.clubs = from_db.club_tags_keys()
+      from_db.owns = [k for k in from_db.owns if k != key]
+    ndb.put_multi([db for db in (from_db, to_db) if db])
+    return from_db, to_db
+
+  return ndb.transaction(txn, xg=True)
+
+
+def captain_of(key):
+  return clubs.owners(model.User.query(model.User.owns == key)).get(key)
+
+
+def hand_over_page(me, club, to_key):
+  """The captain's (or the admin's) tap on "Make captain", after the confirm."""
+  key, _icon, name = club
+  # A captain gives away their own; the admin moves it from whoever has it.
+  from_db = me if key in me.owns else captain_of(key)
+  done = hand_over(key, from_db.key if from_db else None, to_key)
+  if not done:
+    flask.flash(i18n.gettext('Δεν έγινε. Δοκίμασε ξανά.'), category='danger')
+    return flask.redirect(flask.url_for('club_manage', key=key))
+  to_db = done[1]
+  if to_db.key != me.key:
+    club_mail.queue_new_captain(to_db, key, me)
+  flask.flash(
+    i18n.gettext(
+      'Νέος αρχηγός στο club {club}: {name}.',
+      club=i18n.gettext(name),
+      name=to_db.nickname or to_db.name,
+    ),
+    category='success',
+  )
+  # Whoever gave it away may have no business on the manage page any more.
+  me = me.key.get()
+  return flask.redirect(
+    flask.url_for('club_manage', key=key) if can_manage(me, key) else flask.url_for('clubs')
+  )
+
+
 @app.route('/club/<key>/')
 def club_manage_old(key):
   """Where the manage page lived before the clubs moved to /clubs/."""
@@ -79,6 +144,10 @@ def club_manage(key):
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or form.action.data not in ACTIONS:
       flask.abort(400)
+    if form.action.data == 'captain':
+      if not can_hand_over(me, key):
+        flask.abort(403)
+      return hand_over_page(me, club, member_db.key)
     recount = apply_action(member_db, key, form.action.data)
     member_db.put()
     if recount:
@@ -103,6 +172,10 @@ def club_manage(key):
     tennis=tennis,
     form=form,
     owner_db=owner_db,
+    heirs=[db for db in inside if not owner_db or db.key != owner_db.key]
+    if can_hand_over(me, key)
+    else [],
+    mine=bool(owner_db) and owner_db.key == me.key,
     members=inside,
     outside=outside,
   )

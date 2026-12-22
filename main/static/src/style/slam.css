@@ -502,13 +502,41 @@ a.slam-kicker:focus {
   font-weight: 600;
 }
 
+/* "You're in", with the way out beside it. */
 .slam-join-in {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--oc-teal-8) !important;
-  font-size: 20px !important;
-  font-weight: 900;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--oc-teal-6) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--oc-teal-6) 10%, transparent);
+  p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--oc-teal-8);
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  @media (--phone) {
+    width: 100%;
+  }
+}
+
+.slam-withdraw {
+  min-height: 40px;
+  border-radius: 9px;
+  color: var(--oc-gray-7);
+  font-weight: 700;
+  &:hover,
+  &:focus-visible {
+    border-color: var(--oc-red-3);
+    background: var(--oc-red-0);
+    color: var(--oc-red-8);
+  }
 }
 
 .slam-join-hint {

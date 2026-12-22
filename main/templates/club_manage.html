@@ -1,16 +1,16 @@
 # extends 'base.html'
 
-# macro action(db, name, label, icon, style='default')
+# macro action(db, name, label, icon, style='default', ask='')
   <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
     {{form.csrf_token}}
     <input type="hidden" name="user_id" value="{{db.key.id()}}">
     <input type="hidden" name="action" value="{{name}}">
-    <button class="btn btn-{{style}} btn-sm"><span class="bi bi-{{icon}}"></span> {{label}}</button>
+    <button class="btn btn-{{style}} btn-sm {{'btn-confirm' if ask}}" {% if ask %}data-message="{{ask|string|forceescape}}" data-yes="{{label}}"{% endif %}><span class="bi bi-{{icon}}"></span> {{label}}</button>
   </form>
 # endmacro
 
-# macro row(db)
-  <li class="cm-row" id="m{{db.key.id()}}">
+# macro row(db, anchor=True)
+  <li class="cm-row" {% if anchor %}id="m{{db.key.id()}}"{% endif %}>
     <a class="cm-who" href="{{url_for('player_profile', username=db.username)}}">
       <img src="{{db.avatar_url_size(80)}}" alt="">
       <span>
@@ -90,6 +90,31 @@
           <p class="cm-empty">{{_('Όλοι είναι ήδη μέσα.')}}</p>
         # endif
       </section>
+
+      # if heirs
+        <details class="cm-card cm-handover">
+          <summary><span class="bi bi-lightning-charge-fill"></span> {{_('Παράδωσε την αρχηγία') if mine else _('Άλλαξε αρχηγό')}}</summary>
+          <p class="cm-empty">
+            # if mine
+              {{_('Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα λάβει ειδοποίηση.')}}
+            # else
+              {{_('Διάλεξε τον νέο αρχηγό από τα μέλη. Θα λάβει ειδοποίηση.')}}
+            # endif
+          </p>
+          <ul class="cm-list">
+            # for db in heirs
+              # set who = db.nickname or db.name
+              # call row(db, anchor=False)
+                # if mine
+                  {{action(db, 'captain', _('Όρισε αρχηγό'), 'lightning-charge-fill', ask=_('Ο νέος αρχηγός στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο ο νέος αρχηγός ή ο admin το γυρίζει πίσω. Σίγουρα;', club=_(name), name=who))}}
+                # else
+                  {{action(db, 'captain', _('Όρισε αρχηγό'), 'lightning-charge-fill', ask=_('Ο νέος αρχηγός στο club {club} θα είναι: {name}. Σίγουρα;', club=_(name), name=who))}}
+                # endif
+              # endcall
+            # endfor
+          </ul>
+        </details>
+      # endif
     </div>
   </div>
 # endblock

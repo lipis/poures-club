@@ -644,6 +644,7 @@ def slam_view(ref):
       slam_db.prize,
     ),
     reasons=challenges.REASONS,
+    left_dbs=slam_store.left_dbs(slam_db) if slam_db.status == 'open' else [],
     min_players=slams.MIN_PLAYERS,
     draw_minutes=slams.DRAW_WINDOW // 60,
     finale_seconds=slams.FINALE,
@@ -1077,7 +1078,11 @@ def slam_leave(ref):
   who_db = target_db(slam_db, user_db)
   # In the Finals a "no" gives the place away: it goes to the next in the Race.
   gave = bool(slam_db.finals_year) and who_db.key.id() in slam_store.holders(slam_db)
-  if not slam_store.leave(slam_db.key, who_db.key.id()):
+  # The withdraw box sends why; a plain "not playing" has no reason.
+  reason = flask.request.form.get('reason')
+  if reason not in challenges.REASON_KEYS:
+    reason = None
+  if not slam_store.leave(slam_db.key, who_db.key.id(), reason=reason):
     flask.flash(_('Οι συμμετοχές έκλεισαν.'), category='warning')
   elif gave and who_db.key == user_db.key:
     flask.flash(
