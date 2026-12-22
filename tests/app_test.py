@@ -3482,7 +3482,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('tag-owner', page)
     self.assertIn('Αρχηγός', page)
     self.assertNotIn('tag-owner', self.client.get('/alice/').get_data(as_text=True))
-    self.assertIn('club-owner', self.client.get('/clubs/').get_data(as_text=True))
+    # The Clubs page shows the bolt and the name; the word is for screen readers.
+    page = self.client.get('/clubs/').get_data(as_text=True)
+    self.assertIn('club-owner', page)
+    self.assertIn('<span class="sr-only">Αρχηγός:</span> Bob', page)
     edit = self.client.get('/admin/user/%d/update/' % self.carol.key.id()).get_data(as_text=True)
     self.assertIn('<small class="owner-now">now Bob</small>', edit)
 
