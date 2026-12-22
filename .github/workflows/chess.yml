@@ -10,6 +10,9 @@ name: Chess games
 # approve pull requests". main's ruleset still applies: the PR needs a green
 # `test` check, which this workflow starts itself (pushes made with the
 # workflow token don't start other workflows, a manual dispatch does).
+# GitHub also holds back the pull request's own Test run until a person
+# approves it, and the ruleset doesn't count the one started here. So once
+# that run passes, its result is written on the commit as the `test` status.
 
 on:
   schedule:
@@ -24,6 +27,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  statuses: write
 
 jobs:
   update:
@@ -74,6 +78,15 @@ jobs:
             sleep 10
           done
           [ -n "$run" ] || { echo "::error::test run never started"; exit 1; }
+          # The status goes on the very commit that was tested, and only if
+          # its run passed: a failed run stops the job here.
+          sha=$(git rev-parse HEAD)
+          tested=$(gh run view "$run" --json headSha --jq .headSha)
+          [ "$tested" = "$sha" ] || { echo "::error::tested $tested, not $sha"; exit 1; }
           gh run watch "$run" --exit-status --interval 20
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/$sha" \
+            -f state=success -f context=test \
+            -f description='Passed in the run this job started' \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/$run"
           gh pr merge "$branch" --squash --delete-branch
           gh workflow run deploy.yml --ref main -f promote=true

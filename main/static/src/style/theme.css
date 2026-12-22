@@ -258,13 +258,23 @@ textarea.form-control {
   height: auto;
 }
 
-.input-group .form-control:first-child {
+.input-group .form-control:first-child,
+.input-group-addon:first-child {
   border-radius: var(--ui-radius-sm) 0 0 var(--ui-radius-sm);
 }
 
 .input-group-addon:last-child,
 .input-group-btn:last-child > .btn {
   border-radius: 0 var(--ui-radius-sm) var(--ui-radius-sm) 0;
+}
+
+/* The field sets the height; with padding this stood a pixel taller. */
+.input-group-sm > .input-group-addon {
+  padding-block: 0;
+}
+
+.input-group .form-control + .input-group-addon {
+  border-left: 0;
 }
 
 .alert {

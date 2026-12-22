@@ -77,7 +77,9 @@ whole history), and
 updates the "As of" date. Then `bin/chess_evals.py` runs Stockfish on the
 last position of each new game into `main/chess/evals.json`, the evaluation
 bar next to the finished boards. The change goes through a pull request: the
-workflow starts `test` on it, merges it when it passes, then starts a deploy.
+workflow starts `test` on it, writes the result on the commit as the `test`
+status when it passes (main's ruleset doesn't count a run started this way),
+merges it, then starts a deploy.
 
 It needs one repository setting: Settings > Actions > General > Workflow
 permissions > "Allow GitHub Actions to create and approve pull requests".
