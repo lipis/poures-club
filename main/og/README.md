@@ -10,3 +10,5 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
   screenshot of the SVG at 160x160 with a transparent background works).
 - `founder-mark.png`: `static/img/founder-mark.svg` at 160px, drawn on
   founders' photos in their player card.
+- `trophy.png`: Bootstrap Icons' `trophy-fill.svg` (MIT) in white at 320px,
+  for the poster of a Slam's draw (`slam_poster.py`), which tints it.

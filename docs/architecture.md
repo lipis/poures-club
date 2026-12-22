@@ -175,6 +175,19 @@ older thing.
   opens a box that asks who won (`result_box` in `slam/slam_view.html`),
   a tap on a score is the answer, and the page comes back with that match
   where it was on the screen. A demo gives its pretend results the same way.
+- The poster of the draw (`/slam/<id>/poster.png`, `slam_poster.py`) is a
+  picture to pass around: 1080x1350, drawn on request with Pillow like the
+  share images. It shows the draw as it came out on draw night and nothing
+  that happened since (the stored draw is never rewritten): a bracket in two
+  halves that meet at the trophy, the groups over their final rounds, or the
+  main bracket of a double elimination over its final. `control/slam.py`
+  (`poster_parts`) hands it the names in the reader's language; the address
+  carries the language and a version (`poster_version`) that changes with a
+  name or a photo, so copies can be kept. The Slam page opens it in a box
+  with Share (the picture itself where the phone can share files, else the
+  Slam's address) and Download.
+- Two groups carry the names of two greats, as the ATP Finals name theirs
+  (`slams.GROUP_GREATS`: Sampras and Agassi); one group is just "the group".
 - The draw is made in one go when it starts and revealed step by step
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred

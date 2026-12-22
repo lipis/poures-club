@@ -1004,7 +1004,11 @@ def exit_round(rounds, player):
 ROUND_NAMES = {1: 'Τελικός', 2: 'Ημιτελικός', 4: 'Προημιτελικός'}
 ROUND_TITLES = {1: 'Τελικός', 2: 'Ημιτελικά', 4: 'Προημιτελικά'}
 ROUND_OF = {8: 'Φάση των 16', 16: 'Φάση των 32', 32: 'Φάση των 64', 64: 'Φάση των 128'}
-GROUP_NAMES = ['Όμιλος Α', 'Όμιλος Β']
+# Two groups carry the names of two greats, the way the ATP Finals name
+# theirs (Lipis, 2026-12-22): Sampras, whose family is from Sparta, and
+# Agassi, his great rival.
+GROUP_GREATS = ['Sampras', 'Agassi']
+GROUP_NAMES = ['Όμιλος Sampras', 'Όμιλος Agassi']
 FORMAT_NAMES = {KNOCKOUT: 'Νοκ άουτ', DOUBLE: 'Διπλός αποκλεισμός', GROUPS: 'Όμιλοι και νοκ άουτ'}
 
 

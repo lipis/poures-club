@@ -161,6 +161,25 @@
   </dialog>
 # endmacro
 
+## The poster of the draw (control/slam.py slam_poster): the draw as it came
+## out on draw night, a picture to pass around. Share sends the picture
+## itself where the phone can (site/slam.ts), else the Slam's address.
+# macro poster_box()
+  <dialog class="ask poster-box" id="slam-poster" aria-labelledby="slam-poster-title">
+    <p id="slam-poster-title">{{_('Η αφίσα της κλήρωσης')}}</p>
+    <a class="poster-view" href="{{poster_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+      <img src="{{poster_url}}" alt="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" width="1080" height="1350" loading="lazy">
+    </a>
+    <div class="ask-actions">
+      <button type="button" class="btn btn-primary" autofocus data-poster-share data-url="{{poster_url}}" data-file="{{poster_file}}" data-title="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" data-page="{{poster_page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
+        <span class="bi bi-share"></span> <span data-poster-share-label>{{_('Κοινοποίηση')}}</span>
+      </button>
+      <a class="btn btn-default" href="{{poster_download}}" download="{{poster_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
+    </div>
+    <button type="button" class="btn btn-link poster-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+  </dialog>
+# endmacro
+
 ## The boxes of every match that whoever looks may give a result to.
 # macro result_boxes()
   # for section in sections
@@ -659,7 +678,12 @@
       <section class="slam-card slam-bracket" id="bracket">
         <div class="slam-card-head">
           <h2>{{_('Ταμπλό') if game != 'groups' else _('Όμιλοι') if slam_db.draw.groups|length > 1 else _('Όμιλος')}}</h2>
-          <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Επανάληψη') if replay.story else _('Δες την κλήρωση')}}</button>
+          <div class="slam-card-tools">
+            # if poster_url
+              <button type="button" class="btn btn-default btn-sm" data-ask="slam-poster" data-poster-open aria-haspopup="dialog"><span class="bi bi-image"></span> {{_('Αφίσα')}}</button>
+            # endif
+            <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Επανάληψη') if replay.story else _('Δες την κλήρωση')}}</button>
+          </div>
         </div>
         ## The replay: the draw again, name by name, on the stage; then the
         ## boxes below go back to the day of the draw and the matches come
@@ -722,6 +746,9 @@
         </div>
       </section>
       {{result_boxes()}}
+      # if poster_url
+        {{poster_box()}}
+      # endif
 
       ## Wildcards and alternates: who stands by, who came in after the draw,
       ## and the tools of whoever runs it. Nothing to show: no card.

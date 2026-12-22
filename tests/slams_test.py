@@ -825,9 +825,11 @@ class LabelTest(unittest.TestCase):
 
   def test_groups(self):
     self.assertEqual(self.labels(groups([4])), ['Όμιλος', 'Τελικός'])
-    self.assertEqual(self.labels(groups([4, 3])), ['Όμιλος Α', 'Όμιλος Β', 'Ημιτελικός', 'Τελικός'])
     self.assertEqual(
-      self.labels(groups([4, 3]), True), ['Όμιλος Α', 'Όμιλος Β', 'Ημιτελικά', 'Τελικός']
+      self.labels(groups([4, 3])), ['Όμιλος Sampras', 'Όμιλος Agassi', 'Ημιτελικός', 'Τελικός']
+    )
+    self.assertEqual(
+      self.labels(groups([4, 3]), True), ['Όμιλος Sampras', 'Όμιλος Agassi', 'Ημιτελικά', 'Τελικός']
     )
 
   def test_double_elimination(self):
