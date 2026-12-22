@@ -172,7 +172,7 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     model.Config.feedback_email._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
-    description='Feedback and admin emails land here. Leave it empty and nothing is sent.',
+    description='Feedback lands here. Leave it empty and the site sends no emails.',
   )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
 
@@ -352,13 +352,13 @@ def admin_rank():
 @auth.cron_required
 def admin_cron_weekly():
   """Every Monday morning: the admins hear about next week's birthdays (tennis
-  members); on every other Monday, the two-week ranking email to every active
-  player who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
+  members); on every other Monday, the two-week ranking to every active player
+  who didn't play in them, phone first. ?force=1 sends the ranking on any day (admins)."""
   import club_mail
 
   birthdays = club_mail.queue_birthdays()
   ranking = club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
-  line = 'cron.weekly ranking_emails=%d birthdays=%d' % (ranking, birthdays)
+  line = 'cron.weekly ranking=%d birthdays=%d' % (ranking, birthdays)
   logging.info(line)
   return line
 

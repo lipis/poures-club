@@ -390,6 +390,24 @@ def meetings_soon(now=None):
   return sent
 
 
+###############################################################################
+# To the admins: someone joined, next week's birthdays. In English,
+# like the admin pages, and never an email (Lipis): whoever has no device on
+# finds the same things on the Admin home.
+###############################################################################
+def queue_admins(title, body, url, tag):
+  deferred.defer(to_admins, title, body, url, tag)
+
+
+def to_admins(title, body, url, tag):
+  """Returns how many admins heard."""
+  import club_mail
+
+  club_mail.ensure_config()
+  admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+  return sum(send(user_db, title, body, url, tag=tag) for user_db in admin_dbs)
+
+
 def test(user_db):
   """Right after turning them on, so the member sees that it works."""
   _ = i18n.gettext
