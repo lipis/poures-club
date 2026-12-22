@@ -58,7 +58,14 @@ One Vite entry, `main/static/src/main.ts`, built to hashed files in
     at the scroll position the page was left at. A link uses a copy up to
     10 seconds old;
   - scroll positions are kept per address (also across a full reload, in
-    `sessionStorage`); `history.scrollRestoration` is `manual`.
+    `sessionStorage`); `history.scrollRestoration` is `manual`;
+  - the first photos of a fetched page are asked for with it, so they don't
+    pop in after the page shows.
+
+  The page's `<html>` classes (`html_class`) change in the same step as the
+  `<body>`, never before: the fade starts with a picture of the old page,
+  and the old page is styled by its own classes. The old page is taken out
+  in one go before htmx swaps (htmx would send an event per element).
 
   Any save drops the kept pages: a form that isn't a GET, or a script's own
   `fetch()` with another method. That only works because a GET never
