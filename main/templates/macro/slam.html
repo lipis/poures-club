@@ -22,7 +22,18 @@
 
 ## A player: photo and name, linked to their page. A member who was deleted
 ## since (former.py) has no page to link to.
-# macro who(user_db, size=64, seed=0)
+## The small mark of whoever holds a place as a wildcard ('wc') or as an
+## alternate ('alt'), the way a real draw writes them.
+# macro mark(kind)
+  # if kind == 'wc'
+    <span class="slam-mark" title="Wildcard">WC</span>
+  # elif kind == 'alt'
+    <span class="slam-mark slam-mark-alt" title="{{_('Αναπληρωματικός')}}">ALT</span>
+  # endif
+# endmacro
+
+
+# macro who(user_db, size=64, seed=0, kind='')
   # if user_db and user_db.username
     <a class="slam-who" href="{{url_for('player_profile', username=user_db.username)}}">
       {% call founder_avatar(user_db) %}<img src="{{user_db.avatar_url_size(size)}}" alt="">{% endcall %}
@@ -30,6 +41,7 @@
       # if seed
         <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seed)}}">{{seed}}</span>
       # endif
+      {{mark(kind)}}
     </a>
   # elif user_db
     <span class="slam-who slam-who-gone">
@@ -42,8 +54,11 @@
 
 ## One side of a match box. void: nobody was ever going to stand there (a
 ## bye carried into a second bracket), which the box says from the start.
-# macro side(box, user_id, sets, people, seeds, dropouts, void=false)
-  # set user_db = people.get(user_id) if user_id is not none else none
+## was: who really played it, when the match is over and the place was
+## taken over by an alternate since (the box then shows them).
+# macro side(box, user_id, sets, people, seeds, dropouts, void=false, marks={}, was=none)
+  # set shown = was if was is not none else user_id
+  # set user_db = people.get(shown) if shown is not none else none
   # set won = box.winner is not none and box.winner == user_id
   # set lost = box.winner is not none and box.winner != user_id and user_id is not none
   ## Struck through from the match they gave away on: what they won stays won.
@@ -53,9 +68,10 @@
       <a class="bm-player" href="{{url_for('player_profile', username=user_db.username)}}">
         <img src="{{user_db.avatar_url_size(64)}}" alt="">
         <span class="bm-name">{{user_db.nickname or user_db.name}}</span>
-        # if user_id in seeds
-          <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(user_id) + 1)}}">{{seeds.index(user_id) + 1}}</span>
+        # if shown in seeds
+          <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(shown) + 1)}}">{{seeds.index(shown) + 1}}</span>
         # endif
+        {{mark(marks.get(shown))}}
       </a>
     # elif user_db
       <span class="bm-player bm-gone">
@@ -80,10 +96,10 @@
 ## player) can do with it goes in its call block, on the Slam page only. The
 ## replay asks for boxes one by one (control/slam.py slam_story), so
 ## everything a box shows comes in as arguments.
-# macro box(box, people, seeds, dropouts)
+# macro box(box, people, seeds, dropouts, marks={})
   <div class="bm bm-{{box.state}} {{'bm-mine' if box.mine}}" id="m{{box.key}}" {{'hidden' if box.void}}>
-    {{side(box, box.a, box.sets_a, people, seeds, dropouts, box.void_a)}}
-    {{side(box, box.b, box.sets_b, people, seeds, dropouts, box.void_b)}}
+    {{side(box, box.a, box.sets_a, people, seeds, dropouts, box.void_a, marks, box.was_a)}}
+    {{side(box, box.b, box.sets_b, people, seeds, dropouts, box.void_b, marks, box.was_b)}}
     # if box.state == 'pending' and box.days is not none
       <div class="bm-foot"><span class="bi bi-hourglass-split"></span> {{_('σήμερα') if box.days == 0 else _('1 μέρα') if box.days == 1 else _('{n} μέρες', n=box.days)}}</div>
     # elif box.state == 'suspended'
@@ -109,7 +125,7 @@
 
 ## The standings of a group: dict(index, rows, places, done), rows as
 ## slams.group_table() gives them. The top `places` go through.
-# macro table(group, people, seeds, dropouts, me=none)
+# macro table(group, people, seeds, dropouts, me=none, marks={})
   <table class="gt {{'gt-done' if group.done}}" data-group-table="{{group.index}}">
     <thead>
       <tr>
@@ -142,6 +158,7 @@
               # if row.player in seeds
                 <span class="slam-seed" title="{{_('Φαβορί Νο {n}', n=seeds.index(row.player) + 1)}}">{{seeds.index(row.player) + 1}}</span>
               # endif
+              {{mark(marks.get(row.player))}}
               # if row.gone and (row.player|string) in dropouts
                 # set emoji, reason = slam_reason(dropouts[row.player|string].reason)
                 <span class="gt-mark" title="{{_('Αποσύρθηκε')}}: {{_(reason)}}">{{emoji}}</span>

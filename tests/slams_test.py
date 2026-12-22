@@ -981,6 +981,265 @@ class EventsTest(unittest.TestCase):
     self.assertEqual(slams.events(after, over), [dict(kind='champion', champion=1, runner_up=2)])
 
 
+class FieldTest(unittest.TestCase):
+  """After the draw: late wildcards and alternates."""
+
+  def knockout(self, count, seed=3):
+    draw = slams.draw_for(slams.KNOCKOUT, players(count), random.Random(seed))
+    draw['entrants'] = players(count)
+    return draw
+
+  def rounds(self, draw, changes=(), played=None, dropped=None):
+    return slams.build_draw(slams.field(draw, list(changes)), played, dropped)
+
+  def test_nothing_changed_is_the_draw_itself(self):
+    draw = self.knockout(5)
+    now = slams.field(draw)
+    self.assertEqual((now['lines'], now['entrants']), (draw['lines'], players(5)))
+    self.assertEqual((now['stands'], now['roots'], now['added']), ({}, {}, []))
+    self.assertEqual(states(slams.build_draw(now)), states(slams.build_draw(draw)))
+
+  def test_a_late_wildcard_takes_the_bye_of_the_lowest_seed(self):
+    draw = self.knockout(5)  # three byes in a bracket of 8
+    byes = slams.bye_lines(draw)
+    self.assertEqual(len(byes), 3)
+    change = slams.late_place(draw, [], 9)
+    self.assertEqual((change['kind'], change['player']), ('in', 9))
+    # The best seeds keep their bye: the lowest one who had one gives it up.
+    across = [draw['lines'][line ^ 1] for line in byes]
+    self.assertEqual(draw['lines'][change['line'] ^ 1], max(across))
+    now = slams.field(draw, [change])
+    self.assertEqual(now['lines'][change['line']], 9)
+    self.assertEqual(now['entrants'], players(5) + [9])  # last in the seeding
+    self.assertEqual(now['added'], [change['line']])
+    self.assertEqual(len(slams.bye_lines(now)), 2)
+    slot = slams.find_slot(slams.build_draw(now), 9, max(across))
+    self.assertEqual(slot['state'], slams.PENDING)
+    # The next wildcards take the byes that are left, then there is no room.
+    changes = [change]
+    for player in (10, 11):
+      changes.append(slams.late_place(draw, changes, player))
+    self.assertEqual(slams.bye_lines(slams.field(draw, changes)), [])
+    self.assertIsNone(slams.late_place(draw, changes, 12))
+
+  def test_no_wildcard_on_a_bye_that_was_played_past(self):
+    draw = self.knockout(3)  # the top seed has the only bye, straight to the final
+    [bye] = slams.bye_lines(draw)
+    self.assertEqual(draw['lines'][bye ^ 1], 1)
+    semi = slams.find_slot(slams.build_draw(draw), 2, 3)
+    played = {semi['key']: [(2, 3, 2, 0)]}
+    # The final wasn't started: the wildcard still fits, and plays the top seed.
+    self.assertEqual(slams.late_place(draw, [], 9, played)['line'], bye)
+    # A set of the final was played: too late, nothing of it may be lost.
+    played['1-0'] = [(1, 2, 1, 0)]
+    self.assertIsNone(slams.late_place(draw, [], 9, played))
+
+  def test_a_late_wildcard_joins_the_smallest_group(self):
+    draw = slams.draw_for(slams.GROUPS, players(7), random.Random(2))
+    draw['entrants'] = players(7)
+    self.assertEqual(draw['groups'], [4, 3])
+    change = slams.late_place(draw, [], 9)
+    self.assertEqual(change['group'], 1)
+    now = slams.field(draw, [change])
+    self.assertEqual((now['groups'], now['size'], now['lines'][-1]), ([4, 4], 8, 9))
+    # The next one is drawn into one of the two, which are level again.
+    seen = set(
+      slams.late_place(draw, [change], 10, rng=random.Random(seed))['group'] for seed in range(20)
+    )
+    self.assertEqual(seen, {0, 1})
+    first = dict(kind='in', player=10, group=0)
+    now = slams.field(draw, [change, first])
+    self.assertEqual(now['groups'], [5, 4])
+    self.assertEqual(now['lines'][4], 10)  # the last place of the first group
+    self.assertEqual(now['lines'][:4], draw['lines'][:4])
+    self.assertEqual(now['lines'][5:8], draw['lines'][4:])
+    self.assertEqual(sorted(now['added']), [4, 8])
+
+  def test_a_group_wildcard_loses_nothing_that_was_played(self):
+    draw = slams.draw_for(slams.GROUPS, players(6), random.Random(2))
+    draw['entrants'] = players(6)
+    one, two, three = draw['lines'][3:]  # the second group
+    played = {'G1-0-1': [(one, two, 2, 0)], 'G1-0-2': [(one, three, 2, 1)]}
+    before = self.rounds(draw, played=played)
+    change = dict(kind='in', player=9, group=0)
+    after = self.rounds(draw, [change], played)
+    self.assertTrue(slams.keeps_play(before, after))
+    # The second group's places kept their keys, though its lines moved down.
+    self.assertEqual(
+      (slot_of(after, 'G1-0-1')['winner'], slot_of(after, 'G1-0-2')['winner']), (one, one)
+    )
+    # The newcomer meets everyone of the first group.
+    met = sorted(
+      (slot['a'] if slot['b'] == 9 else slot['b'])
+      for slot in slams.all_slots(after)
+      if 9 in (slot['a'], slot['b'])
+    )
+    self.assertEqual(met, sorted(draw['lines'][:3]))
+
+  def test_no_wildcard_in_a_group_whose_players_played_on(self):
+    draw = slams.draw_for(slams.GROUPS, players(4), random.Random(2))
+    draw['entrants'] = players(4)
+    lines = draw['lines']
+    played = {}
+    for one in range(4):
+      for two in range(one + 1, 4):
+        first, second = sorted((lines[one], lines[two]))
+        played['G0-%d-%d' % (one, two)] = [(first, second, 2, 0)]
+    # All played, the final not yet: a wildcard opens the group again.
+    self.assertEqual(slams.late_place(draw, [], 9, played)['group'], 0)
+    played['F'] = [(1, 2, 1, 0)]
+    self.assertIsNone(slams.late_place(draw, [], 9, played))
+
+  def test_an_alternate_takes_the_place_and_what_was_played(self):
+    draw = self.knockout(4)
+    first = slams.find_slot(slams.build_draw(draw), 1, draw['lines'][draw['lines'].index(1) ^ 1])
+    rival = first['a'] if first['b'] == 1 else first['b']
+    played = {first['key']: [(1, rival, 2, 0)]}
+    before = self.rounds(draw, played=played)
+    swap = dict(kind='swap', out=1, player=9)
+    now = slams.field(draw, [swap])
+    self.assertEqual(now['lines'], [9 if player == 1 else player for player in draw['lines']])
+    self.assertEqual(now['entrants'], [9, 2, 3, 4])  # the place in the seeding too
+    self.assertEqual(now['seeds'][0], None)  # no seed number for the alternate
+    self.assertEqual((now['stands'], now['roots']), ({1: 9}, {9: 1}))
+    after = slams.build_draw(now, played)
+    self.assertTrue(slams.keeps_play(before, after))
+    # The match the player won stands, shows them, and counts for the place.
+    slot = slot_of(after, first['key'])
+    self.assertEqual((slot['state'], slot['winner']), (slams.DONE, 9))
+    self.assertEqual({slot['was_a'], slot['was_b']}, {1, None})
+    last = slams.final(after)
+    self.assertIn(9, (last['a'], last['b']))
+    self.assertNotIn(1, slams.alive(after))
+    self.assertIn(9, slams.alive(after))
+    # The final is the alternate's to play, and to win.
+    other = None
+    second = [slot for slot in after[0] if slot['key'] != first['key']][0]
+    played[second['key']] = [(second['a'], second['b'], 2, 1)]
+    after = slams.build_draw(now, played)
+    other = second['a']
+    played[slams.final(after)['key']] = [(9, other, 2, 0)]
+    after = slams.build_draw(now, played)
+    self.assertEqual((slams.champion(after), slams.runner_up(after)), (9, other))
+    self.assertEqual((slams.final(after)['was_a'], slams.final(after)['was_b']), (None, None))
+
+  def test_a_match_left_in_the_middle_is_carried_on_by_the_alternate(self):
+    draw = self.knockout(2)
+    played = {'0-0': [(1, 2, 1, 0)]}
+    now = slams.field(draw, [dict(kind='swap', out=1, player=9)])
+    slot = slams.final(slams.build_draw(now, played))
+    self.assertEqual((slot['state'], slot['was_a'], slot['was_b']), (slams.SUSPENDED, None, None))
+    played['0-0'].append((2, 9, 0, 1))
+    slot = slams.final(slams.build_draw(now, played))
+    self.assertEqual((slot['state'], slot['winner']), (slams.DONE, 9))
+    self.assertEqual((slot['sets_a'], slot['sets_b']), (2, 0) if slot['a'] == 9 else (0, 2))
+    self.assertEqual((slot['was_a'], slot['was_b']), (None, None))  # they finished it themselves
+
+  def test_an_alternate_turns_a_walkover_back_unless_it_was_played_past(self):
+    draw = self.knockout(4)
+    rival = draw['lines'][draw['lines'].index(4) ^ 1]
+    before = self.rounds(draw, dropped=[4])
+    slot = slams.first_stop(before, rival)
+    self.assertEqual((slot['state'], slot['winner']), (slams.WALKOVER, rival))
+    swap = dict(kind='swap', out=4, player=9)
+    after = self.rounds(draw, [swap])
+    self.assertTrue(slams.keeps_play(before, after))
+    self.assertEqual(slams.find_slot(after, 9, rival)['state'], slams.PENDING)
+    # Once whoever went through has played the next match, it stays a walkover.
+    other = [slot for slot in before[0] if rival not in (slot['a'], slot['b'])][0]
+    played = {other['key']: [(other['a'], other['b'], 2, 0)]}
+    played['1-0'] = [(rival, other['a'], 1, 0)]
+    before = self.rounds(draw, played=played, dropped=[4])
+    self.assertEqual(slams.final(before)['state'], slams.SUSPENDED)
+    self.assertFalse(slams.keeps_play(before, self.rounds(draw, [swap], played)))
+
+  def test_places_can_change_hands_more_than_once(self):
+    draw = self.knockout(4)
+    changes = [dict(kind='swap', out=2, player=9), dict(kind='swap', out=9, player=10)]
+    now = slams.field(draw, changes)
+    self.assertEqual(now['stands'], {2: 10, 9: 10})
+    self.assertEqual(now['roots'], {10: 2})
+    self.assertEqual(now['entrants'], [1, 10, 3, 4])
+    # A late wildcard can hand the place on as well.
+    draw = self.knockout(3)
+    late = slams.late_place(draw, [], 9)
+    now = slams.field(draw, [late, dict(kind='swap', out=9, player=10)])
+    self.assertEqual(now['lines'][late['line']], 10)
+    self.assertEqual(now['entrants'], [1, 2, 3, 10])
+    self.assertEqual((now['roots'], now['added']), ({10: 9}, [late['line']]))
+
+  def test_the_alternate_pays_and_the_pot_stays(self):
+    draw = self.knockout(8)
+    before = slams.settlement(players(8), 1, 2, 20, 'split')
+    now = slams.field(draw, [dict(kind='swap', out=5, player=9)])
+    after = slams.settlement(now['entrants'], 1, 2, 20, 'split')
+    # Who went out owes nothing; the alternate pays exactly what they would have.
+    self.assertNotIn(5, [payer for payer, _, _ in after])
+    self.assertEqual(
+      sorted((9 if payer == 5 else payer, receiver, amount) for payer, receiver, amount in before),
+      sorted(after),
+    )
+    self.assertEqual(sum(amount for _, _, amount in after), sum(amount for _, _, amount in before))
+    self.assertEqual(slams.prizes(len(now['entrants']), 20, 'split'), slams.prizes(8, 20, 'split'))
+    # An alternate who wins it collects like any champion.
+    wins = slams.settlement(now['entrants'], 9, 2, 20, 'winner')
+    self.assertEqual(set(receiver for _, receiver, _ in wins), {9})
+    self.assertEqual(sum(amount for _, _, amount in wins), 7 * 20)
+    # A late wildcard is one more entrant: one more fee in the pot.
+    draw = self.knockout(5)
+    now = slams.field(draw, [slams.late_place(draw, [], 9)])
+    pays = slams.settlement(now['entrants'], 1, 2, 20, 'winner')
+    self.assertIn(9, [payer for payer, _, _ in pays])
+    self.assertEqual(sum(amount for _, _, amount in pays), 5 * 20)
+
+  def test_a_walkover_won_before_the_take_over_is_no_news(self):
+    draw = self.knockout(4)
+    rival = draw['lines'][draw['lines'].index(1) ^ 1]
+    before = slams.snapshot(self.rounds(draw, dropped=[rival]))
+    swap = dict(kind='swap', out=1, player=9)
+    now = slams.field(draw, [swap])
+    after = slams.snapshot(slams.build_draw(now, None, [rival]), before)
+    kinds = [event['kind'] for event in slams.events(before, after, [rival], now['stands'])]
+    self.assertNotIn('walkover', kinds)
+    # Without knowing who stands for whom it would be told again.
+    self.assertIn('walkover', [e['kind'] for e in slams.events(before, after, [rival])])
+
+  def test_the_replay_brings_them_in_when_they_came(self):
+    draw = self.knockout(3)
+    late = slams.late_place(draw, [], 9)
+    semi = slams.find_slot(slams.build_draw(draw), 2, 3)
+    changes = [late, dict(kind='swap', out=2, player=10)]
+    now = slams.field(draw, changes)
+    key = slams.first_stop(slams.build_draw(now), 9)['key']
+    moves = [
+      ('match', semi['key'], (2, 3, 2, 0)),
+      ('in', 9),
+      ('swap', 2, 10),
+      ('match', key, (9, 1, 2, 1)),
+      ('match', '1-0', (10, 9, 2, 0)),
+    ]
+    frames = slams.timeline(now, moves)
+    self.assertEqual([frame['move'] for frame in frames], [None, 0, 1, 2, 3, 4])
+    self.assertEqual([(frame['what'] or [None])[0] for frame in frames][2:4], ['in', 'swap'])
+    # At the draw the line was a bye and the place was the player's own.
+    self.assertEqual(slot_of(frames[0]['rounds'], key)['state'], slams.BYE)
+    drawn = slot_of(frames[0]['rounds'], semi['key'])
+    self.assertIn(2, (drawn['a'], drawn['b']))
+    # The wildcard arrives: a match is on where the bye was, and the final
+    # waits for its winner. Nothing was played, so nothing lights up.
+    self.assertEqual(slot_of(frames[2]['rounds'], key)['state'], slams.PENDING)
+    self.assertEqual(sorted(frames[2]['changed']), sorted([key, '1-0']))
+    self.assertEqual(frames[2]['lit'], [])
+    # The alternate arrives: the match the player won still shows the player.
+    won = slot_of(frames[3]['rounds'], semi['key'])
+    self.assertEqual((won['winner'], {won['was_a'], won['was_b']}), (10, {2, None}))
+    self.assertEqual(frames[3]['changed'], ['1-0'])
+    self.assertEqual(frames[3]['lit'], [])
+    self.assertEqual(slams.champion(frames[-1]['rounds']), 10)
+    # Somebody who is in the moves but not in the field changes nothing.
+    self.assertEqual(len(slams.timeline(now, [('in', 77)])), 1)
+
+
 class SettlementTest(unittest.TestCase):
   def check(self, entrants, payments, champion, runner_up, fee, prize):
     """Everyone pays their fee once in total; the money in equals the prizes."""

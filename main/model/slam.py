@@ -67,6 +67,17 @@ class Slam(model.Base):
   dropouts = ndb.JsonProperty()
   snapshot = ndb.JsonProperty()
 
+  # Wildcards and alternates. wildcards: whoever got their place from the
+  # people who run the Slam (before the draw they are simply signed up with
+  # it; after it they take a free place). alternates: who stands by to take
+  # a place over, first come first. changes: what happened to the field
+  # after the draw, in order (slams.field): dict(kind='in', player, line or
+  # group, at, by) for a late wildcard and dict(kind='swap', out, player,
+  # reason, at, by) for an alternate who took the place of `out` over.
+  wildcards = ndb.IntegerProperty(repeated=True)
+  alternates = ndb.IntegerProperty(repeated=True)
+  changes = ndb.JsonProperty()
+
   # The end. payments: {'payer-receiver': {paid, got}} (who confirmed what).
   finished = ndb.DateTimeProperty()
   champion_key = ndb.KeyProperty(kind=model.User)
@@ -79,9 +90,34 @@ class Slam(model.Base):
     return 'demo-%s' % self.token if self.demo else str(self.key.id())
 
   @property
+  def field(self):
+    """The draw as it stands now (slams.field): what was drawn, with the
+    late wildcards and the alternates on their places. None before it."""
+    return slams.field(self.draw, self.changes) if self.draw else None
+
+  @property
   def entrants(self):
-    """Ids in seed order, once drawn."""
-    return list((self.draw or {}).get('entrants') or [])
+    """Ids in seed order, once drawn: who holds a place now (and pays for
+    it). A late wildcard comes last; an alternate stands where the player
+    they took over from stood."""
+    return list((self.field or {}).get('entrants') or [])
+
+  @property
+  def everyone(self):
+    """Ids of whoever had a place in the draw at any time: the entrants,
+    and the players alternates took over from."""
+    drawn = list((self.draw or {}).get('entrants') or [])
+    return list(dict.fromkeys(drawn + self.entrants))
+
+  @property
+  def marks(self):
+    """{id: 'wc' or 'alt'} of whoever holds a place as a wildcard or as an
+    alternate: the small mark next to their name."""
+    found = dict((user_id, 'wc') for user_id in self.wildcards or [])
+    for change in self.changes or []:
+      if change['kind'] == slams.SWAP:
+        found[change['player']] = 'alt'
+    return found
 
   @property
   def steps(self):
