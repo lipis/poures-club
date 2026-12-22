@@ -14,14 +14,14 @@ import clubs
 # hue used by the .race-<key> styles.
 RACES = [
   ('human', 'shield-fill', 'Human', 'blue'),
-  ('orc', 'hammer', 'Orc', 'red'),
+  ('orc', 'hammer', 'Orc', 'green'),
   ('undead', 'snow2', 'Undead', 'grape'),
   ('nightelf', 'moon-stars-fill', 'Night Elf', 'indigo'),
   ('random', 'shuffle', 'Random', 'gray'),
 ]
 
 # Each race's card shows its land: main/static/img/races/<key>-scene.svg
-# (Human castle town, Orc red canyons, Undead snowy peaks, Night Elf moonlit
+# (Human castle town, Orc green canyons, Undead snowy peaks, Night Elf moonlit
 # forest, Random swamp).
 
 KEYS = [key for key, _, _, _ in RACES]
