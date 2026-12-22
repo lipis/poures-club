@@ -175,8 +175,6 @@ started and what a founder has.
   Clubs page and the account menu always have the link.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
-- The wooden chess board is a 3D render: `bin/tour_chess.py` builds it with
-  Blender's Python module (how to run it is at the top of the file).
 
 ## Slams
 

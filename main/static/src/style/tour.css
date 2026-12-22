@@ -152,10 +152,6 @@
   --from: var(--oc-green-9);
   --to: var(--oc-gray-9);
 }
-.tour-chess {
-  --from: var(--oc-gray-7);
-  --to: var(--oc-gray-9);
-}
 .tour-agents {
   --from: var(--oc-gray-9);
   --to: var(--oc-gray-9);
@@ -814,35 +810,156 @@ canvas.tour-scene {
   }
 }
 
-/* Chess: a real wooden board, rendered by bin/tour_chess.py. ---------------- */
+/* Chess: a finished game the way chess.com shows it (its colours, like the --- */
+/* boards on the club's page): players over and under the green board. */
+.tour-chess {
+  --from: #302e2b;
+  --to: #262522;
+}
 .tour-board {
   width: 100%;
-  max-width: min(640px, 72vh);
+  max-width: min(520px, 58vh);
   @media (--phone) {
-    max-width: min(360px, 37vh);
+    max-width: max(230px, min(320px, 36vh));
+    /* The buttons need the room. */
+    & + .tour-under {
+      display: none;
+    }
   }
 }
-.tour-wood {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 26px 26px color-mix(in srgb, var(--oc-black) 55%, transparent));
+.tour-squares {
+  display: grid;
+  /* Eight equal rows too: an empty one has nothing to hold it open. */
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  border-radius: 4px;
+  container-type: inline-size;
+  > span {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    font-size: 2.6cqw;
+    line-height: 1;
+  }
+  .light {
+    background: #eeeed2;
+    color: #769656;
+  }
+  .dark {
+    background: #769656;
+    color: #eeeed2;
+  }
+  .light.moved {
+    background: #f5f682;
+  }
+  .dark.moved {
+    background: #b9ca43;
+  }
+  img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  i {
+    position: absolute;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .rank {
+    top: 0.3em;
+    left: 0.3em;
+  }
+  .file {
+    right: 0.3em;
+    bottom: 0.25em;
+  }
+  /* How it ended, on the corner of the two kings. */
+  b {
+    position: absolute;
+    z-index: 1;
+    top: -18%;
+    right: -18%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46%;
+    height: 46%;
+    border-radius: 28%;
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--oc-black) 45%, transparent);
+    color: var(--oc-white);
+    font-size: 3.6cqw;
+  }
+  .mate {
+    background: var(--oc-red-7);
+  }
+  .winner {
+    background: var(--oc-green-7);
+    font-size: 2.9cqw;
+  }
 }
-.tour-score {
-  position: relative; /* over the board's shadow */
+.tour-seat {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
-  padding: 8px 14px 8px 8px;
-  border-radius: 14px;
-  background: var(--oc-white);
-  color: var(--oc-gray-9);
+  padding: 8px 0;
+  @media (--phone) {
+    padding: 6px 0;
+  }
+  .tour-face {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    font-size: 18px;
+  }
+  small {
+    color: var(--tour-soft);
+    font-size: 13px;
+  }
+}
+.tour-seat-who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.tour-taken {
+  height: 18px;
   b {
-    color: var(--oc-green-8);
-    font-family: var(--font-family-display);
-    font-size: 24px;
-    font-weight: 800;
+    margin-left: 6px;
+  }
+  color: var(--tour-soft);
+  font-size: 12px;
+  font-weight: 700;
+  img {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: -2px;
+    vertical-align: top;
+    /* So the black ones show on the dark page. */
+    filter: drop-shadow(0 0 0.6px var(--oc-white)) drop-shadow(0 0 0.6px var(--oc-white));
+    &.same {
+      margin-left: -5px;
+    }
+  }
+}
+.tour-clock {
+  min-width: 48px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  &.won {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
   }
 }
 

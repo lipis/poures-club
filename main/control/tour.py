@@ -26,6 +26,14 @@ from .welcome import poker_elo
 
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
+# How Morphy's Opera Game ended, 17.Rd8#: the squares of the last move, as
+# (row, column) from the top left, and the pieces each side had taken.
+OPERA = {
+  'fen': '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17',
+  'moved': [(7, 3), (0, 3)],
+  'taken': ['bP', 'bP', 'bP', 'bN', 'bB', 'bR'],
+  'lost': ['wP', 'wN', 'wN', 'wB', 'wR', 'wQ'],
+}
 
 
 def show_tour_card(user_db):
@@ -86,6 +94,8 @@ def club_tour():
     gain=int(round(gain)),
     ls_mode=club_keys.LS_MODES[club_keys.ls_group(me, club_keys.AGENTS) if me else 'members'],
     ls_group=club_keys.ls_group(me, club_keys.AGENTS) if me else 'members',
+    board=chess_club.board(OPERA['fen']),
+    opera=OPERA,
     races=races.RACES,
     my_race=(me.wc3_race if me else None) or races.RACES[0],
     **poker_elo(),

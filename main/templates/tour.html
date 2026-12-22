@@ -15,6 +15,28 @@
   <span class="tour-example">{{_('Παράδειγμα')}}</span>
 # endmacro
 
+## A player's line over or under the chess board, like on chess.com: name,
+## Elo, the pieces they took and by how much they are ahead.
+# macro chess_seat(name, elo, taken, ahead)
+  <div class="tour-seat">
+    # if name is none
+      {{face()}}
+    # else
+      <span class="tour-face tour-face-none">{{name[0]}}</span>
+    # endif
+    <span class="tour-seat-who">
+      <span><b>{{you if name is none else name}}</b> <small>({{elo}})</small></span>
+      <span class="tour-taken" aria-hidden="true">
+        # for piece in taken
+          <img class="{{'same' if not loop.first and piece == loop.previtem}}" src="/p/img/chess/{{piece}}.svg" alt="">
+        # endfor
+        <b>{{ahead}}</b>
+      </span>
+    </span>
+    <span class="tour-clock {{'won' if name is none}}">{{1 if name is none else 0}}</span>
+  </div>
+# endmacro
+
 ## A small ranking with you in it: rows of (place, name, value, change).
 # macro ranking(rows)
   <div class="tour-card">
@@ -165,8 +187,32 @@
 
   # elif slide.id == 'chess-board'
     <div class="tour-board">
-      <img class="tour-wood" src="/p/img/tour/chess-board.webp?{{config.CURRENT_VERSION_ID}}" width="1129" height="935" alt="">
-      <div class="tour-score me">{{face()}}<span class="tour-who">{{you}}</span><b>1</b></div>
+      {{chess_seat('Tal', 1482, opera.lost, '+10')}}
+      <div class="tour-squares" aria-hidden="true">
+        # for row in board
+          # set rank = loop.index0
+          # for square in row
+            # set file = loop.index0
+            <span class="{{'dark' if (rank + file) % 2 else 'light'}} {{'moved' if (rank, file) in opera.moved}}">
+              # if file == 0
+                <i class="rank">{{8 - rank}}</i>
+              # endif
+              # if rank == 7
+                <i class="file">{{'abcdefgh'[file]}}</i>
+              # endif
+              # if square
+                <img src="/p/img/chess/{{square[0]}}.svg" alt="">
+                # if square[0] == 'bK'
+                  <b class="mate">#</b>
+                # elif square[0] == 'wK'
+                  <b class="winner"><span class="bi bi-trophy-fill"></span></b>
+                # endif
+              # endif
+            </span>
+          # endfor
+        # endfor
+      </div>
+      {{chess_seat(none, 1556, opera.taken, '')}}
     </div>
     <p class="tour-under">{{_('Ματ όπως το έκανε ο Morphy στην Όπερα, το 1858.')}}</p>
 
