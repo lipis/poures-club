@@ -71,12 +71,34 @@
       <a class="btn btn-default mp-whatsapp" href="https://wa.me/?text={{(title + ' ' + share_url)|urlencode}}" target="_blank" rel="noopener">
         <span class="bi bi-whatsapp"></span> WhatsApp
       </a>
+      <button type="button" class="btn btn-default mp-story" data-ask="match-story" data-picture-open aria-haspopup="dialog">
+        <span class="bi bi-instagram"></span> Story
+      </button>
       # if current_user.user_db and can_edit_match(match_db)
         <a class="btn btn-default mp-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}">
           <span class="bi bi-pencil"></span> {{_('Διόρθωση')}}
         </a>
       # endif
     </div>
+
+    ## The story picture (control/match.py match_story): tall, for an Instagram
+    ## story. Share hands the picture to the phone's share menu and copies the
+    ## match's link at the same tap (common/share.ts): Instagram takes a
+    ## story's link only by its own Link sticker, so it is ready to paste there.
+    <dialog class="ask picture-box story-box" id="match-story" aria-labelledby="match-story-title">
+      <p id="match-story-title">{{_('Story για το Instagram')}}</p>
+      <a class="picture-view" href="{{story_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+        <img src="{{story_url}}" alt="{{title}}" width="1080" height="1920" loading="lazy">
+      </a>
+      <div class="ask-note">{{_('Η Κοινοποίηση αντιγράφει και τον σύνδεσμο του αγώνα. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.')}}</div>
+      <div class="ask-actions">
+        <button type="button" class="btn btn-primary" autofocus data-picture-share data-copy data-url="{{story_url}}" data-file="{{story_file}}" data-title="{{title}}" data-page="{{share_url}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
+          <span class="bi bi-share"></span> <span data-picture-share-label>{{_('Κοινοποίηση')}}</span>
+        </button>
+        <a class="btn btn-default" href="{{story_download}}" download="{{story_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
+      </div>
+      <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+    </dialog>
 
     # if match_dbs
       <section class="mp-day">

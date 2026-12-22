@@ -69,6 +69,10 @@
           _('Σκορ, Elo, πόσες φορές έχετε παίξει μεταξύ σας και οι άλλοι αγώνες της ίδιας μέρας. Πάτα το σκορ σε οποιονδήποτε αγώνα.'),
           url_for('match_view', match_id=latest_match.key.id()) if latest_match else none, _('Δες τον τελευταίο αγώνα'))}}
 
+        {{item('🤳', 'violet', _('Ο αγώνας σου σε story'),
+          _('Κάθε αγώνας έχει μια ψηλή εικόνα για story στο Instagram: το γήπεδο από ψηλά, οι δυο σας και το σκορ στο φιλέ. Οι αγώνες ενός Slam παίζονται νύχτα. Πάτα Story στη σελίδα του αγώνα.'),
+          url_for('match_view', match_id=latest_match.key.id()) if latest_match else none, _('Δες τον τελευταίο αγώνα'))}}
+
         {{item('⚔️', 'red', _('Head-to-head'),
           _('Highlights, σερί, φόρμα, σύγκριση και ανά χρονιά για κάθε ζευγάρι παικτών.'),
           url_for('h2h', username1=pair[0].username, username2=pair[1].username) if pair else url_for('h2h_pick'),

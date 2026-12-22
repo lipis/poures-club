@@ -1740,37 +1740,12 @@ a.slam-kicker:focus {
   font-weight: 700;
 }
 
-/* The poster of the draw, in a box: the picture, then Share and Download. */
-.poster-box {
-  width: min(440px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 18px 16px 10px;
-  overflow-y: auto;
-  p {
-    margin-bottom: 12px;
-  }
-}
-
-.poster-view {
-  display: block;
-  margin-bottom: 14px;
-  border-radius: 14px;
+/* The poster of the draw, in a picture box (ask.css). */
+.poster-box .picture-view {
   background: var(--oc-blue-9);
-  overflow: hidden;
   img {
-    display: block;
-    width: 100%;
-    height: auto;
     aspect-ratio: 4 / 5;
   }
-}
-
-.poster-close {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  color: var(--ui-muted);
-  font-weight: 700;
 }
 
 /* Who won: a row for each player with the scores of a win, then the scores */

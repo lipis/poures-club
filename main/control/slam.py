@@ -208,8 +208,9 @@ def current_slam():
 
 
 def slam_label(match_db):
-  """The Slam a match counts for: dict(name, url, round) or None. For the
-  small label on match lists and the match page."""
+  """The Slam a match counts for: dict(name, url, round, final, champion_key)
+  or None. For the small label on match lists and the match page, and for
+  the match's story picture (final: it was the match for the trophy)."""
   if 'slam_labels' not in flask.g:
     try:
       flask.g.slam_labels = slam_store.labels()
@@ -220,7 +221,13 @@ def slam_label(match_db):
   if not found:
     return None
   slam_db, label, blanks = found
-  return dict(name=slam_db.name, url=slam_url(slam_db), round=_(label, **blanks))
+  return dict(
+    name=slam_db.name,
+    url=slam_url(slam_db),
+    round=_(label, **blanks),
+    final=label == 'Final',
+    champion_key=slam_db.champion_key,
+  )
 
 
 def slam_titles(user_db):

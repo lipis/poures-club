@@ -332,6 +332,30 @@
     .mp-whatsapp .bi {
       color: var(--oc-green-7);
     }
+    .mp-story .bi {
+      color: var(--oc-pink-7);
+    }
+  }
+
+  /* The story picture in its box (ask.css): tall, so it gets the height */
+  /* the screen can spare and the buttons stay in sight under it. */
+  .story-box {
+    .picture-view {
+      width: fit-content;
+      max-width: 100%;
+      margin-inline: auto;
+      img {
+        width: auto;
+        height: max(200px, min(100dvh - 300px, 560px));
+        max-width: 100%;
+        aspect-ratio: 9 / 16;
+      }
+    }
+    .ask-note {
+      margin: 0 0 14px;
+      text-align: center;
+      text-wrap: balance;
+    }
   }
 
   .mp-day {

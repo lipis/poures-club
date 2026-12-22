@@ -2,6 +2,7 @@ import {setLoading} from './bootstrap';
 import {all, on} from './dom';
 import {visit} from './nav';
 import {every} from './page';
+import {initPictureShare} from './share';
 
 const initLoadingButton = (): void =>
   on('click', '.btn-loading', (_event, button) => setLoading(button));
@@ -141,6 +142,7 @@ export const initCommon = (): void => {
   initLoadingButton();
   initConfirmButton();
   initAskBox();
+  initPictureShare();
   initRowLink();
 };
 

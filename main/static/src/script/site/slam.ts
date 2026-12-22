@@ -700,54 +700,6 @@ export const initSlam = (): void => {
       }),
     );
 
-  // The poster of the draw. Share sends the picture itself where the phone
-  // can share files, else the Slam's address (or copies it). The picture is
-  // fetched when the box opens, so it is at hand when Share is pressed: a
-  // share must start right with the tap.
-  const shareButton = root.querySelector<HTMLElement>('[data-poster-share]');
-  if (shareButton) {
-    const {
-      url = '',
-      file = 'slam.png',
-      title = '',
-      page = '',
-    } = shareButton.dataset;
-    let picture: Promise<File | null> | null = null;
-    const fetchPicture = (): Promise<File | null> => {
-      picture ||= fetch(url, {signal: gone})
-        .then((answer) => (answer.ok ? answer.blob() : null))
-        .then((blob) =>
-          blob ? new File([blob], file, {type: 'image/png'}) : null,
-        )
-        .catch(() => null);
-      return picture;
-    };
-    root
-      .querySelector('[data-poster-open]')
-      ?.addEventListener('click', () => void fetchPicture());
-    shareButton.addEventListener('click', () => {
-      void fetchPicture()
-        .then((found) => {
-          if (found && navigator.canShare?.({files: [found]})) {
-            return navigator.share({
-              files: [found],
-              title,
-              text: `${title} ${page}`,
-            });
-          }
-          if (navigator.share) return navigator.share({title, url: page});
-          return navigator.clipboard?.writeText(page).then(() => {
-            const label = shareButton.querySelector(
-              '[data-poster-share-label]',
-            );
-            if (label) label.textContent = shareButton.dataset.copied || '';
-          });
-        })
-        // Closing the share sheet is no error.
-        .catch(() => undefined);
-    });
-  }
-
   // Replay: the draw again, then the tournament match by match ----------------
   // The draw plays on the stage. Then the page asks for the story
   // (/slam/<ref>/story/): the boxes as they were after the draw, and what
