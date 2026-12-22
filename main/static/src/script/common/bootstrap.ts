@@ -21,8 +21,11 @@ const initDropdown = (): void => {
     const target = event.target as Element | null;
     const toggle = target?.closest<HTMLElement>('[data-toggle="dropdown"]');
     if (!toggle) {
-      // A click on a form inside a menu keeps it open, like Bootstrap.
-      if (!target?.closest('.dropdown form')) closeDropdowns();
+      // A click on a form inside a menu keeps it open, like Bootstrap, and so
+      // does unfolding a part of it.
+      if (!target?.closest('.dropdown form, .dropdown summary')) {
+        closeDropdowns();
+      }
       return;
     }
     event.preventDefault();

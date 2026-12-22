@@ -24,6 +24,19 @@
   </div>
 # endmacro
 
+# macro manage_links(managed, manages_slam, short=False)
+  # for key, icon, name, owner in managed
+    <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
+      # if owner
+        <span class="bi bi-lightning-charge-fill account-owner"></span>
+      # endif
+    </a>
+  # endfor
+  # if manages_slam
+    <a class="account-item {{'active' if page.startswith('slam')}}" href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> {{'Slam' if short else _('Διαχείριση: {club}', club='Slam')}}</a>
+  # endif
+# endmacro
+
 <header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}">
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
@@ -61,6 +74,9 @@
                 <small>{{request.host}}/{{me.username}}</small>
               </span>
             </a>
+            # if current_user.admin
+              <a class="account-item" href="{{url_for('admin')}}"><span class="bi bi-fw bi-gear"></span> Admin</a>
+            # endif
             <a class="account-item" href="{{url_for('player_profile', username=me.username)}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
             <a class="account-item {{'active' if 'profile' in page}}" href="{{url_for('profile')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Ρυθμίσεις προφίλ')}}</a>
             # if has_years(me)
@@ -73,18 +89,16 @@
             # if config.CONFIG_DB.feedback_email
               <a class="account-item" href="{{url_for('feedback')}}"><span class="bi bi-fw bi-chat"></span> Feedback</a>
             # endif
-            # for key, icon, name, owner in me.managed_clubs
-              <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_('Διαχείριση: {club}', club=_(name))}}
-                # if owner
-                  <span class="bi bi-lightning-charge-fill account-owner"></span>
-                # endif
-              </a>
-            # endfor
-            # if slam_can_manage()
-              <a class="account-item {{'active' if page.startswith('slam')}}" href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> {{_('Διαχείριση: {club}', club='Slam')}}</a>
-            # endif
-            # if current_user.admin
-              <a class="account-item" href="{{url_for('admin')}}"><span class="bi bi-fw bi-gear"></span> Admin</a>
+            ## One or two clubs to manage are links right here; more fold into one row.
+            # set managed = me.managed_clubs
+            # set manages_slam = slam_can_manage()
+            # if managed|length + (1 if manages_slam else 0) > 2
+              <details class="account-fold" {{'open' if request.endpoint == 'club_manage'}}>
+                <summary class="account-item"><span class="bi bi-fw bi-people"></span> {{_('Διαχείριση club')}} <span class="bi bi-chevron-down account-fold-caret"></span></summary>
+                {{manage_links(managed, manages_slam, short=True)}}
+              </details>
+            # else
+              {{manage_links(managed, manages_slam)}}
             # endif
             <div class="account-row">
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>

@@ -3632,6 +3632,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('href="/clubs/poker/manage/"', page)
     self.assertIn('Διαχείριση: Πόκερ', page)
+    self.assertNotIn('account-fold', page)
     self.assertNotIn('href="/clubs/tennis/manage/"', page)
 
     # The admin walks the same flow for the clubs they are in.
@@ -3640,6 +3641,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/clubs/tennis/manage/"', page)
     self.assertIn('href="/clubs/chess/manage/"', page)
     self.assertNotIn('href="/clubs/poker/manage/"', page)
+
+    # More than two fold into one row, and Admin comes before everything else.
+    self.assertIn('account-fold', page)  # two clubs and the Slams
+    menu = page[page.index('account-menu') :]
+    self.assertLess(menu.index('</span> Admin</a>'), menu.index('Η σελίδα μου'))
 
     # Plain members get none.
     self.login(self.alice)
