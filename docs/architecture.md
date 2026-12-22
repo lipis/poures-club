@@ -447,6 +447,24 @@ chat apps fetch the new one.
 - To give a club a scene: add a `Look` to `og_scenes.LOOKS` under the club's
   key, a route in `control/og.py` and `og_image=` on its page.
 
+## The logo
+
+- `static/img/logo.svg` is the logo: the potato on a lime rounded tile. It
+  stands for all the clubs, so it carries nothing of any one of them. Pages
+  link it through `logo_url()` (`control/logo.py`), which adds the deploy
+  version so phones fetch a new one after a deploy.
+- The pictures made from it, to render again whenever it changes (a headless
+  browser screenshot of the SVG works): `logo-192.png` and `logo-512.png`
+  (the tile with see-through corners, for the manifest and the emails),
+  `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (a full lime
+  square with the potato at 92%, so a phone's mask never cuts it),
+  `favicon.ico` (16, 32 and 48 px, the potato a tenth bigger at 16 and 32)
+  and `main/og/logo.png` (512 px, for the share images, the launch screens
+  and the poster of a Slam).
+- The founder mark (`founder-mark.svg`) and the `everything` club icon are
+  the same potato with nothing on it but a spark. `tests/logo_test.py`
+  checks the sizes, the edges and that the three share one outline.
+
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the
