@@ -28,7 +28,7 @@
       <p>No Elo rows yet. They show up after the first match.</p>
     </div>
   # else
-    <ul class="ul-list">
+    <ul class="ul-list ul-columns">
       # for elo_db in elo_dbs
         # set user_db = member(elo_db.user_key) if elo_db.user_key else None
         # set day_id = elo_db.day_key.id()|string if elo_db.day_key else ''

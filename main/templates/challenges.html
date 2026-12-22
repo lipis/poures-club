@@ -9,6 +9,8 @@
       <p>{{_('Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά. Ένα κανονικό ματς για Elo: κανονίζετε μόνοι σας, και μόλις καταγραφεί, η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.', days=expire_days)}}</p>
     </header>
 
+    ## Dealt into as many columns as fit the window (layout.css).
+    <div class="page-columns">
     # if my_dbs
       <section class="ch-card">
         <h2>{{ch.mine_title(my_dbs, me_db)}}</h2>
@@ -62,5 +64,6 @@
         <p class="text-muted">{{_('Καμία πρόκληση αυτή τη στιγμή.')}}</p>
       # endif
     </section>
+    </div>
   </div>
 # endblock

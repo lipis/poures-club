@@ -1,6 +1,5 @@
 /* Admin > Users > edit: the profile card + panels look (profile.css), in English. */
 .user-edit {
-  max-width: 1040px;
 
   .user-edit-facts {
     display: flex;
@@ -295,6 +294,29 @@
     gap: 8px;
     .btn-default {
       min-width: 100px;
+    }
+  }
+}
+
+/* Wide screens: the member and their access on the left, the tags beside. */
+@media (--wide-up) {
+  .user-edit .account-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    gap: 0 16px;
+    align-items: start;
+    > * {
+      grid-column: 1;
+      min-width: 0;
+      margin-bottom: 16px;
+    }
+    > .account-clubs {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+    > .account-actions {
+      grid-column: 1 / -1;
     }
   }
 }

@@ -17,7 +17,7 @@
           # endfor
         </nav>
       # endif
-      <form method="POST" action="." novalidate>
+      <form class="form-columns" method="POST" action="." novalidate>
         {{form.csrf_token}}
         <input type="hidden" name="kind" value="{{kind}}">
         <div class="form-group {{'has-error' if form.starts_at.errors}}">
@@ -53,7 +53,7 @@
         </div>
 
         # else
-          <div class="poker-form-grid">
+          <div class="poker-form-grid form-columns-all">
             {{forms.number_field(form.buy_in, min=1, max=500, step=1, inputmode='numeric', suffix='€')}}
             {{forms.number_field(form.stack, min=100, step=100, inputmode='numeric')}}
             {{forms.number_field(form.minutes, min=1, max=120, step=1, inputmode='numeric')}}
@@ -71,7 +71,7 @@
             # endif
             {{_('Ως 9 σε κάθε τραπέζι.')}}
           </p>
-          <div class="form-group {{'has-error' if form.levels.errors}}">
+          <div class="form-group form-columns-all {{'has-error' if form.levels.errors}}">
             ## The club's levels: shown, not edited (Lipis, 2026-12-21).
             <span class="control-label">{{form.levels.label.text}}</span>
             <input type="hidden" name="levels" value="{{form.levels.data or ''}}">
@@ -87,7 +87,7 @@
         # endif
 
         # if form.demo
-          <div class="slam-form-demo {{'has-error' if form.demo.errors}}">
+          <div class="slam-form-demo form-columns-all {{'has-error' if form.demo.errors}}">
             <label class="slam-switch">
               {{form.demo()}} <span><b>Demo</b>: {{_('δοκιμή πριν το κανονικό')}}</span>
             </label>
@@ -99,7 +99,7 @@
           </div>
         # endif
 
-        <div class="poker-form-actions">
+        <div class="poker-form-actions form-columns-all">
           <button type="submit" class="btn btn-primary btn-lg">
             # if night_db
               <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}

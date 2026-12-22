@@ -52,6 +52,9 @@
     ## Where the Race leads: its Finals once they are set up; before that,
     ## the way to set them up for whoever runs the Slams.
     # set finals = finals_card(finals_db)
+    ## Desktops: the standings on the left, everything else in a column on the
+    ## right (layout.css, .page-aside).
+    <div class="page-aside">
     # if finals
       {{sl.finals_link(finals)}}
     # elif finals_setup
@@ -83,7 +86,7 @@
       </section>
     # endif
 
-    <section class="slam-card rc-board">
+    <section class="slam-card rc-board page-main">
       <div class="slam-card-head">
         <h2>{{_('Η κατάταξη του Race')}}</h2>
         # if rows and rows|selectattr('bonus')|list
@@ -216,5 +219,6 @@
         # endfor
       </nav>
     # endif
+    </div>
   </div>
 # endblock

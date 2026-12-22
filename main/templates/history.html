@@ -20,7 +20,7 @@
 # block content
   # set totals = story.totals
   <div class="row history-page">
-    <div class="col-md-8 col-md-offset-2">
+    <div class="col-xs-12">
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true">📜</div>
         <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
@@ -35,6 +35,8 @@
         </nav>
       </header>
 
+      ## Laptops and up: the start of it all next to the founders (history.css).
+      <div class="history-top">
       <section class="story-card" id="start">
         <h2>🖥️ {{_('Πώς ξεκίνησαν όλα')}}</h2>
         <p>{{_('Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.', year=founded)}}</p>
@@ -59,6 +61,7 @@
         # endif
         <p class="soon">{{_('Η ιστορία τους έρχεται σύντομα.')}}</p>
       </section>
+      </div>
 
       <section class="story-card" id="clubs">
         <h2>🎲 {{_('Τα club μας')}}</h2>

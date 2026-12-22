@@ -3,6 +3,10 @@
 # import 'macro/utils.html' as utils
 
 # block content
+  ## Wide screens: the two of them on the left, their matches on the right
+  ## (h2h.css, .h2h-layout).
+  <div class="h2h-layout{{' has-history' if match_dbs}}">
+  <div class="h2h-main">
   <form class="h2h-pick" action="{{url_for('h2h_pick')}}" method="get" data-h2h-pick>
     {{pick_select('p1', player1_db, player2_db)}}
     <a class="h2h-swap" href="{{url_for('h2h', username1=player2_db.username, username2=player1_db.username)}}" title="{{_('Αντιστροφή')}}" aria-label="{{_('Αντιστροφή')}}"><span class="bi bi-arrow-left-right"></span></a>
@@ -151,8 +155,10 @@
       {{next_set(player2_db, player1_db, player2_elo_wins, player1_db, player2_db)}}
     </div>
   </section>
+  </div>
 
   # if match_dbs
+    <div class="h2h-history">
     # set ns = namespace(clay1=0, clay2=0, hard1=0, hard2=0, grass1=0, grass2=0)
     # for match_db in match_dbs
       # set flip = match_db.player1_key != player1_db.key
@@ -237,7 +243,9 @@
         # endfor
       </div>
     </section>
+    </div>
   # endif
+  </div>
 # endblock
 
 

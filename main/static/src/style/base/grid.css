@@ -1,29 +1,20 @@
 /* The 12-column grid: .container, .row, .col-xs/sm/md/lg-*. */
 
-.container {
-  padding-right: 15px;
-  padding-left: 15px;
-  margin-right: auto;
-  margin-left: auto;
+/* The page runs edge to edge on every screen: no fixed widths, only a side
+   gutter (--page-gutter) that grows a little with the window. */
+:root {
+  --page-gutter: 15px;
 }
 @media (min-width: 768px) {
-  .container {
-    width: 750px;
+  :root {
+    --page-gutter: clamp(20px, 2.2vw, 44px);
   }
 }
-@media (min-width: 992px) {
-  .container {
-    width: 970px;
-  }
-}
-@media (min-width: 1200px) {
-  .container {
-    width: 1170px;
-  }
-}
+.container,
 .container-fluid {
-  padding-right: 15px;
-  padding-left: 15px;
+  width: 100%;
+  padding-right: var(--page-gutter);
+  padding-left: var(--page-gutter);
   margin-right: auto;
   margin-left: auto;
 }

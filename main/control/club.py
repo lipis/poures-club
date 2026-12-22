@@ -155,9 +155,10 @@ def club_manage(key):
     return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
 
   tennis = key == clubs.TENNIS
-  # Founders first, Prospects last; Tennis goes by the ranking.
+  # The captain first, then founders, Prospects last; Tennis goes by the ranking.
   member_dbs = clubs.member_order(
     model.User.query(model.User.active == True),  # noqa: E712
+    key,
     rank=(lambda db: (not db.is_player, db.rank or config.MAX_PLAYERS)) if tennis else None,
   )
   inside = [db for db in member_dbs if key in db.club_tags_keys()]

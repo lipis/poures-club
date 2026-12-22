@@ -347,3 +347,27 @@
 .results-title {
   text-align: left;
 }
+
+/* Wide screens: the page splits in two. Who they are (photo, tags, numbers,
+   founder card, achievements) on the left, their tennis (chart and results)
+   on the right. A member with no tennis keeps one column. */
+.player-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  @media (--wide-up) {
+    &.has-main {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 36px;
+      align-items: start;
+    }
+  }
+}
+.player-side,
+.player-main {
+  min-width: 0;
+}
+@media (--wide-up) {
+  .player-layout.has-main .player-main > :first-child {
+    margin-top: 0;
+  }
+}

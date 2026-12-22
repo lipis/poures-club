@@ -71,7 +71,7 @@
 
 # block content
   <div class="row history-page chess-page">
-    <div class="col-md-8 col-md-offset-2">
+    <div class="col-xs-12">
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/chess.svg" alt=""></div>
         <div class="history-kicker">{{_('Από το {year}', year=first_year)}}</div>
@@ -92,6 +92,8 @@
 
       # set me = current_user.user_db
       # set my_chess = (me.chess or '').lower() if me and 'chess' in me.club_tags_keys() else ''
+      ## Laptops and up: the ranking next to the boards (history.css).
+      <div class="chess-top">
       # if elo_rows
         <section class="story-card chess-elo" id="elo">
           <h3 class="club-group">{{_('Elo της λέσχης')}}</h3>
@@ -151,6 +153,7 @@
           # endif
         </section>
       # endif
+      </div>
 
       <section class="story-card">
         <div class="chess-scroll">

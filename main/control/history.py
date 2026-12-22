@@ -224,7 +224,9 @@ def club_chess():
   place = {row['member'].key: i for i, row in enumerate(elo_rows) if row['games']}
   handle_of = {member.key: handle for handle, _, member in players}
   profiles = club_keys.member_order(
-    [member for _, _, member in players], rank=lambda db: place.get(db.key, len(place))
+    [member for _, _, member in players],
+    club_keys.CHESS,
+    rank=lambda db: place.get(db.key, len(place)),
   )
   return flask.render_template(
     'history_chess.html',
@@ -276,12 +278,14 @@ def warcraft_members():
 
 
 def warcraft_cards(member_dbs):
-  """[(member, race or None)]: one gamer card per member, founders first and
-  Prospects last, in each group by race in game order and then by name;
+  """[(member, race or None)]: one gamer card per member, the captain first,
+  then founders, Prospects last, in each group by race in game order and then by name;
   members with no race yet (the tavern) after the others."""
   order = {key: i for i, key in enumerate(races.KEYS)}
   member_dbs = club_keys.member_order(
-    member_dbs, rank=lambda db: order[db.wc3_race[0]] if db.wc3_race else len(order)
+    member_dbs,
+    club_keys.WARCRAFT,
+    rank=lambda db: order[db.wc3_race[0]] if db.wc3_race else len(order),
   )
   return [(db, db.wc3_race) for db in member_dbs]
 
@@ -312,7 +316,9 @@ def club_warcraft():
 @app.route('/clubs/agents/')
 def club_agents():
   """The Agents club: Claude or your own weapon. If you pay, you're in."""
-  member_dbs = club_keys.member_order(agents_members(), rank=lambda db: not db.weapon)
+  member_dbs = club_keys.member_order(
+    agents_members(), club_keys.AGENTS, rank=lambda db: not db.weapon
+  )
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
@@ -484,9 +490,9 @@ def club_garmin(club):
     description=i18n.gettext(page['intro']),
     boards=boards,
     ranked=any(board['rows'] for board in boards),
-    hidden=club_keys.member_order(garmin_club.hidden(club, linked)),
-    pending=club_keys.member_order(garmin_club.pending(linked)),
-    unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin]),
+    hidden=club_keys.member_order(garmin_club.hidden(club, linked), club),
+    pending=club_keys.member_order(garmin_club.pending(linked), club),
+    unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin], club),
     updated=garmin_club.updated(),
     owner=club_owners().get(page['icon']),
     profile_url=garmin_club.profile_url,

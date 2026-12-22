@@ -178,10 +178,10 @@
       letter-spacing: 0;
     }
   }
-  /* Two cards per row, one on phones. */
+  /* As many cards per row as fit the window, one on phones. */
   .wc-cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
     gap: 22px 16px;
     @media (--phone) {
       grid-template-columns: minmax(0, 1fr);

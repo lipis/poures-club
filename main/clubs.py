@@ -101,16 +101,17 @@ def owners(user_dbs):
   return found
 
 
-def member_order(member_dbs, rank=None):
-  """A club's plain member list (not a ranking): founders on top, then the
-  rest, Prospects last (Lipis, 2026-12-22). Inside each group by rank(member)
-  where the club has something to sort by, then by name."""
+def member_order(member_dbs, club, rank=None):
+  """A club's plain member list (not a ranking): its captain always first,
+  then founders, the rest, and Prospects last (Lipis, 2026-12-22). Inside each
+  group by rank(member) where the club has something to sort by, then by name."""
 
   def key(user_db):
+    captain = club in (getattr(user_db, 'owns', None) or [])
     prospect = bool(getattr(user_db, 'prospect', False))
     founder = bool(getattr(user_db, 'founder', False))
     return (
-      2 if prospect else 0 if founder else 1,
+      0 if captain else 3 if prospect else 1 if founder else 2,
       rank(user_db) if rank else 0,
       (user_db.nickname or user_db.name or '').lower(),
     )

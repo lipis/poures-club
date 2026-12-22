@@ -1108,8 +1108,7 @@ textarea.form-control {
   grid-template-areas: 'main picker';
   gap: 20px;
   align-items: start;
-  max-width: 980px;
-  margin: 16px auto 24px;
+  margin: 16px 0 24px;
 
   .log-main {
     grid-area: main;
@@ -1806,8 +1805,85 @@ textarea.form-control {
   }
 }
 
-.home-grid {
+/* The homepage runs edge to edge. Phones and tablets: your own cards, then the
+   ranking, then the matches. Laptops: ranking and matches side by side under
+   the cards. Wide screens: three columns, your cards on the right. */
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'side' 'ranking' 'matches';
+  column-gap: 30px;
   margin-top: 8px;
+  &:not(.has-side) {
+    grid-template-areas: 'ranking' 'matches';
+  }
+  @media (--laptop-up) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'side side' 'ranking matches';
+    &:not(.has-side) {
+      grid-template-areas: 'ranking matches';
+    }
+  }
+  @media (--wide-up) {
+    column-gap: 36px;
+    &.has-side {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(380px, 0.7fr);
+      grid-template-areas: 'ranking matches side';
+    }
+    &:not(.has-side) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+  }
+  @media (--xwide-up) {
+    &.has-side {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(420px, 1.3fr);
+    }
+  }
+}
+.home-ranking {
+  grid-area: ranking;
+  min-width: 0;
+}
+.home-matches {
+  grid-area: matches;
+  min-width: 0;
+  container: home-matches / inline-size;
+}
+.home-side {
+  grid-area: side;
+  min-width: 0;
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+    gap: 12px;
+    align-items: start;
+    > * {
+      margin: 0 !important;
+    }
+  }
+  @media (--wide-up) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    /* Level with the ranking table, under the section titles. */
+    margin-top: 68px;
+  }
+}
+/* A wide matches column deals the cards in two (the day's title stays with
+   its first match). */
+@container home-matches (min-width: 860px) {
+  .match-list {
+    columns: 2;
+    column-gap: 16px;
+    .match-card,
+    .match-slam {
+      break-inside: avoid;
+    }
+    .match-date {
+      break-after: avoid;
+      break-inside: avoid;
+    }
+  }
 }
 
 .home-section-title {

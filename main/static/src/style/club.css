@@ -154,4 +154,17 @@
       margin-left: auto;
     }
   }
+  /* Wide screens: the members sit side by side instead of one long list. */
+  @media (--laptop-up) {
+    .cm-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 0 32px;
+    }
+    .cm-row,
+    .cm-row:first-child {
+      border-top: 0;
+      border-bottom: 1px solid var(--oc-gray-2);
+    }
+  }
 }

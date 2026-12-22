@@ -15,7 +15,6 @@
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  max-width: 960px;
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -355,6 +354,25 @@
       margin-bottom: 0;
     }
   }
+  /* The Garmin address is long: on the narrowest phones it sits on top of
+     its box instead of pushing it off the screen. */
+  @media (max-width: 359px) {
+    .account-garmin .input-group {
+      display: block;
+      .input-group-addon {
+        display: block;
+        width: auto;
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        text-align: left;
+      }
+      .form-control {
+        display: block;
+        float: none;
+        border-radius: 0 0 10px 10px;
+      }
+    }
+  }
   legend {
     margin-bottom: 8px;
     border: 0;
@@ -583,6 +601,33 @@
     &.account-pair-names {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0 10px;
+    }
+  }
+}
+
+/* Wide screens: who you are on the left, your clubs on the right. */
+@media (--wide-up) {
+  .account-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(10, auto) 1fr;
+    column-gap: 40px;
+    align-items: start;
+    > * {
+      grid-column: 1;
+      min-width: 0;
+    }
+    > .account-clubs {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+    > .account-actions {
+      grid-column: 1 / -1;
+      align-items: center;
+      gap: 16px;
+      .help-block {
+        margin: 0;
+      }
     }
   }
 }

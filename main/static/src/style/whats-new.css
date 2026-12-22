@@ -136,6 +136,13 @@
     > .wn-card:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }
+    /* Wide screens: as many cards across as fit. */
+    @media (--laptop-up) {
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      > .wn-card:last-child:nth-child(odd) {
+        grid-column: auto;
+      }
+    }
   }
 
   /* The old version card sits alone at the top, full width. */

@@ -9,8 +9,7 @@
   --slam-gold: var(--oc-yellow-5);
 }
 .slam {
-  max-width: 920px;
-  margin: 0 auto;
+  margin: 0;
   padding-bottom: 24px;
   /* The page hides and shows parts as the draw goes (site/slam.js). */
   [hidden] {
@@ -19,7 +18,6 @@
 }
 
 .slam-edit {
-  max-width: 600px;
   margin-top: 12px;
 }
 
@@ -608,6 +606,14 @@ a.slam-kicker:focus {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* A wide card deals its rules into columns. */
+  @media (--laptop-up) {
+    columns: 460px;
+    column-gap: 36px;
+    li {
+      break-inside: avoid;
+    }
+  }
   li {
     display: flex;
     align-items: flex-start;

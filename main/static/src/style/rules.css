@@ -194,6 +194,17 @@
       }
     }
   }
+  /* A short list alone on a page as wide as the window (privacy): its */
+  /* points sit side by side. */
+  @media (--laptop-up) {
+    .rule-list-columns {
+      columns: 420px;
+      column-gap: 40px;
+      > li {
+        break-inside: avoid;
+      }
+    }
+  }
   ul.rule-list > li::before {
     content: '';
     width: 8px;
