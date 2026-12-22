@@ -31,33 +31,33 @@
   color: var(--oc-blue-9);
 }
 .user-tags .tag-race.race-orc {
-  border-color: var(--oc-red-2);
-  background: var(--oc-red-0);
+  border-color: var(--oc-green-2);
+  background: var(--oc-green-0);
   &:hover {
-    background: var(--oc-red-1);
+    background: var(--oc-green-1);
   }
   a {
-    color: var(--oc-red-9);
+    color: var(--oc-green-9);
   }
 }
 .race-pick.race-orc input:checked + span {
-  border-color: var(--oc-red-5);
-  background: var(--oc-red-0);
-  color: var(--oc-red-9);
+  border-color: var(--oc-green-5);
+  background: var(--oc-green-0);
+  color: var(--oc-green-9);
 }
 .founder-card .founder-card-race.race-orc {
-  border-color: var(--oc-red-2);
-  background: var(--oc-red-0);
-  color: var(--oc-red-9);
+  border-color: var(--oc-green-2);
+  background: var(--oc-green-0);
+  color: var(--oc-green-9);
 }
 .warcraft-page .wc-card.race-orc {
   .wc-race {
-    color: var(--oc-red-3);
+    color: var(--oc-green-3);
   }
 }
 .ul-badge.race-orc {
-  background: var(--oc-red-0);
-  color: var(--oc-red-9);
+  background: var(--oc-green-0);
+  color: var(--oc-green-9);
 }
 .user-tags .tag-race.race-undead {
   border-color: var(--oc-grape-2);
