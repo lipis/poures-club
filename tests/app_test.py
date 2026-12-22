@@ -1255,6 +1255,9 @@ class AppTest(unittest.TestCase):
     ]
     self.assertEqual(order, sorted(order))
     self.assertIn('Δες ποιοι προκρίνονται', cards)
+    # A card with a link is clickable all over; one without isn't.
+    self.assertEqual(cards.count('wn-linked'), cards.count('class="wn-try"'))
+    self.assertLess(cards.count('wn-linked'), cards.count('<article'))
     self.assertNotIn('href="/courts/"', cards)
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))

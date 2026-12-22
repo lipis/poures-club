@@ -1,7 +1,7 @@
 # extends 'base.html'
 
 # macro item(emoji, tone, heading, text, href=none, cta=none)
-  <article class="wn-card wn-{{tone}}">
+  <article class="wn-card wn-{{tone}} {{'wn-linked' if href}}">
     <div class="wn-icon" aria-hidden="true">{{emoji}}</div>
     <div class="wn-body">
       <h2>{{heading}}</h2>
