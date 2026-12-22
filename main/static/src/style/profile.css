@@ -576,14 +576,25 @@
 
 .account-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 16px;
   padding: 4px 0 16px;
+  .help-block {
+    margin: 0;
+  }
   .btn {
+    flex-shrink: 0;
     min-width: 140px;
     height: 44px;
     font-weight: 600;
   }
   @media (--phone) {
+    flex-wrap: wrap;
+    gap: 12px;
+    .help-block {
+      flex-basis: 100%;
+    }
     .btn {
       flex: 1;
     }
@@ -623,11 +634,6 @@
     }
     > .account-actions {
       grid-column: 1 / -1;
-      align-items: center;
-      gap: 16px;
-      .help-block {
-        margin: 0;
-      }
     }
   }
 }
