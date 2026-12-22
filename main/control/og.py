@@ -7,6 +7,7 @@ import flask
 from google.appengine.ext import ndb
 
 import chess_club
+import club_elo
 import clubs as club_keys
 import config
 import former
@@ -143,17 +144,23 @@ def club_names(user_db):
   return ' · '.join(names[key] for key in club_keys.clean(user_db.clubs, user_db.owns))
 
 
+ELO_LABELS = {'chess': 'Elo σκάκι', 'poker': 'Elo πόκερ'}
+
+
 @app.route('/og/player/<username>.png')
 def og_player(username):
   user_db = model.User.get_by('username', username)
   if not user_db:
     flask.abort(404)
+  # The Elos first: tennis, then chess and poker when they moved from their
+  # starting value (issue 237). Alone, the tennis one is just "Elo".
+  others = [(key, elo) for key, elo in club_elo.moved(user_db) if key != club_keys.TENNIS]
   stats = []
   if user_db.elo > 0:
-    stats = [
-      ('Elo', number(user_db.elo)),
-      ('Σετ', '%d-%d' % (user_db.sets_won, user_db.sets_lost)),
-    ]
+    stats.append(('Elo τένις' if others else 'Elo', number(user_db.elo)))
+  stats += [(ELO_LABELS[key], number(elo)) for key, elo in others]
+  if user_db.elo > 0:
+    stats.append(('Σετ', '%d-%d' % (user_db.sets_won, user_db.sets_lost)))
     if user_db.streak:
       stats.append(('Σερί', signed(user_db.streak)))
   matches = len(match_cache.player_matches(user_db.key))

@@ -248,6 +248,10 @@
     font-size: 16px;
     margin: 0;
   }
+  /* What PourElo is, before the list of how it moves. */
+  .rules-intro {
+    margin-bottom: 16px;
+  }
 
   /* Chess Elo, a short second part under the tennis Elo. */
   .rules-sub {

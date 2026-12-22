@@ -7,6 +7,7 @@ import flask
 import achievements
 import auth
 import challenges
+import club_elo
 import clubs
 import config
 import former
@@ -228,7 +229,11 @@ def player_profile(username):
     tennis=tennis,
     share_title=player_share_title(user_db),
     og_type='profile',
-    og_image=flask.url_for('og_player', username=username, v=share_version(user_db)),
+    og_image=flask.url_for(
+      'og_player',
+      username=username,
+      v='-'.join(v for v in (share_version(user_db), club_elo.version(user_db)) if v),
+    ),
     og_image_alt=_(
       'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname
     )

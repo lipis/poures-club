@@ -33,7 +33,9 @@ class Config(model.Base, model.ConfigAuth):
   verify_email = ndb.BooleanProperty(
     default=True, verbose_name='Ask members to confirm their email'
   )
-  k = ndb.IntegerProperty(default=30, verbose_name='K factor')
+  # Tennis K factor: 32, the classic value of chess Elo, the same as our chess
+  # and poker (it was 30 until issue 237; migrate.official_k moved the site).
+  k = ndb.IntegerProperty(default=32, verbose_name='K factor')
   elo = ndb.IntegerProperty(default=1500, verbose_name='Starting Elo')
   days = ndb.IntegerProperty(default=60, verbose_name='Active days')
   edit_days = ndb.IntegerProperty(default=3, verbose_name='Edit days')
@@ -42,6 +44,9 @@ class Config(model.Base, model.ConfigAuth):
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
   # One-time move from the old 'player' permission to the Tennis club (migrate.py)
   tennis_from_player_done = ndb.BooleanProperty(default=False)
+  # One-time move of the tennis K factor from 30 to 32 (migrate.py). Also set
+  # when an admin saves the Config: the K factor there is theirs to choose.
+  k_official_done = ndb.BooleanProperty(default=False)
   # Last time the ranking was recalculated (daily cron or Admin > Run now)
   rank_calculated = ndb.DateTimeProperty(verbose_name='Ranking calculated')
   # Members whose email is here get the Founder tag when they sign in.

@@ -1,6 +1,7 @@
 """One-time data moves that run by themselves after a deploy (main.py), so
 nothing needs a manual step."""
 
+from datetime import datetime
 import logging
 
 from google.appengine.ext import ndb
@@ -33,3 +34,46 @@ def tennis_from_player(config_db):
   config_db.tennis_from_player_done = True
   config_db.put()
   logging.info('Tennis club from player: %d members updated', len(changed))
+
+
+OLD_K = 30
+OFFICIAL_K = 32
+
+
+def official_k(config_db):
+  """Tennis moves from its old K factor of 30 to 32, the classic value of
+  chess Elo that our chess and poker already use, and every match since
+  2021 is rated again with it (Lipis, 2026-12-22, issue 237: "Recalculate
+  everything (K 32)"). The order of the ranking stays as it was; nobody
+  moves more than a few points.
+
+  Once: a new install starts at 32 and has nothing to move, and a K factor
+  saved in Admin > Config afterwards is left alone."""
+  if config_db.k_official_done or config_db.k != OLD_K:
+    return
+  moved = _move_to_official_k()
+  # This instance's copy follows, whoever made the move.
+  fresh_db = model.Config.get_master_db()
+  config_db.k = fresh_db.k
+  config_db.k_official_done = fresh_db.k_official_done
+  config_db.elo_recalculate_started = fresh_db.elo_recalculate_started
+  if not moved:
+    return
+  import task
+
+  task.recalculate_all()
+  logging.info('Official K: tennis K %d -> %d, recalculation started', OLD_K, OFFICIAL_K)
+
+
+@ndb.transactional
+def _move_to_official_k():
+  """True for the one instance that makes the move, so the recalculation
+  starts once even when two instances wake up together."""
+  config_db = ndb.Key(model.Config, 'master').get()
+  if not config_db or config_db.k_official_done or config_db.k != OLD_K:
+    return False
+  config_db.k = OFFICIAL_K
+  config_db.k_official_done = True
+  config_db.elo_recalculate_started = datetime.utcnow()
+  config_db.put()
+  return True

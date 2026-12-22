@@ -135,7 +135,10 @@
             <p>{{_('Πώς κινείται το Elo')}}</p>
           </div>
         </div>
+      ## Our version has a name, said only here (Lipis, issue 237): every
+      ## other page keeps saying Elo.
       # if get_lang() == 'en'
+      <p class="rules-text rules-intro" id="pourelo">Our rating has a name: <strong>PourElo</strong>. It is the classic Elo of chess, with its usual K factor of <strong>{{config.CONFIG_DB.k}}</strong>, and two rules of our own for tennis: every set counts, and a whole day is rated at once. Tennis, chess and poker each keep their own. Everywhere else on the site we just call it Elo.</p>
       <ol class="rule-list">
         <li>Every new player starts at <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
         <li>Every <strong>set</strong> counts as a separate win or loss. A 2-1 gives the win points twice and the loss points once.</li>
@@ -144,6 +147,7 @@
         <li>Anyone who hasn't played for <strong>{{config.CONFIG_DB.days}} days</strong> becomes inactive until they play again. Their Elo stays the same.</li>
       </ol>
       # else
+      <p class="rules-text rules-intro" id="pourelo">Η βαθμολογία μας έχει όνομα: <strong>PourElo</strong>. Είναι το κλασικό Elo του σκακιού, με τον συνηθισμένο του συντελεστή K = <strong>{{config.CONFIG_DB.k}}</strong>, και δύο δικούς μας κανόνες για το τένις: μετράει κάθε σετ, και όλη η μέρα υπολογίζεται μαζί. Τένις, σκάκι και πόκερ έχουν το καθένα το δικό του. Σε όλο το υπόλοιπο site το λέμε απλά Elo.</p>
       <ol class="rule-list">
         <li>Κάθε νέος παίχτης ξεκινάει με <strong>{{config.CONFIG_DB.elo}} Elo</strong>.</li>
         <li>Κάθε <strong>σετ</strong> μετράει σαν ξεχωριστή νίκη ή ήττα. Ένα 2-1 δίνει δύο φορές τους πόντους της νίκης και μία φορά αυτούς της ήττας.</li>

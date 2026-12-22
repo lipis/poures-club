@@ -86,6 +86,18 @@ App Engine, so it is easy to test. `Match._pre_put_hook` stores the winner
 as player 1. `/admin/check/` is a read-only check that the stored Elos match
 a fresh replay.
 
+The K factor is 32 (`Config.k`, Admin > Config), the classic value of chess
+Elo and the same as our chess and poker. It was 30 until issue 237:
+`migrate.official_k` moves a site that still has 30 to 32 by itself after
+the deploy and rates every match again, once. The rules page calls our
+version PourElo (classic Elo, every set counts, a day is rated at once);
+every other page just says Elo.
+
+Tennis, chess and poker each keep their own Elo and none knows about the
+others. `club_elo.py` puts a member's three side by side: in each club's
+tag on their page (`bit/user_tags.html`) and, when they moved from their
+starting value, on the picture of their page (`control/og.py`).
+
 ## Reading matches
 
 Use `match_cache` for anything that needs all matches

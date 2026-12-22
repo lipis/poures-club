@@ -406,9 +406,9 @@ class AppTest(unittest.TestCase):
       self.assertEqual(i18n.format_number(1504.4), '1,504')
       self.assertEqual(i18n.format_number(21.44, 1), '21.4')
     self.submit(self.alice, self.alice, self.bob, 1, 0)
-    self.assertIn('1.515', self.client.get('/').get_data(as_text=True))
+    self.assertIn('1.516', self.client.get('/').get_data(as_text=True))
     self.client.get('/lang/en/')
-    self.assertIn('1,515', self.client.get('/').get_data(as_text=True))
+    self.assertIn('1,516', self.client.get('/').get_data(as_text=True))
 
   def test_ranking_shows_recent_moves(self):
     from datetime import timedelta
@@ -548,11 +548,211 @@ class AppTest(unittest.TestCase):
     self.submit(self.admin, self.alice, self.bob, 1, 0, day=yesterday)
     self.submit(self.alice, self.alice, self.carol, 2, 1)
     elos = self.elos()
-    self.assertEqual(elos['bob'], 1485.0)
+    # K 32: a set between two equal players moves 16 points.
+    self.assertEqual(elos['bob'], 1484.0)
     self.assertEqual(self.model.Day.query().count(), 2)
     self.assertEqual(self.model.Elo.query().count(), 2 + 3)
     match_dbs = self.model.Match.query(self.model.Match.date == date.today()).fetch()
-    self.assertEqual(match_dbs[0].elo1, 1515.0)
+    self.assertEqual(match_dbs[0].elo1, 1516.0)
+
+  def test_official_k_moves_the_site_once(self):
+    import main
+    import migrate
+
+    def wake_up():
+      # A new instance loads the Config and runs the one-time moves.
+      self.config.CONFIG_DB_LOADED = False
+      main.load_config_db()
+      return self.model.Config.get_master_db()
+
+    # A new install starts at 32: nothing to move, nothing queued.
+    config_db = wake_up()
+    self.assertEqual((config_db.k, config_db.k_official_done), (32, False))
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+
+    # The site as it was: K 30, and matches rated with it.
+    config_db.k = 30
+    config_db.put()
+    self.config.load_config_db(config_db)
+    self.submit(self.alice, self.alice, self.bob, 1, 0, day=date.today() - timedelta(days=1))
+    self.submit(self.alice, self.alice, self.carol, 2, 1)
+    before = self.elos()
+    self.assertEqual(before['bob'], 1485.0)
+    self.assertEqual(self.model.Config.get_master_db().k_official_done, False)
+
+    # The deploy: K becomes 32 and every match is rated again, by itself.
+    config_db = wake_up()
+    self.assertEqual((config_db.k, config_db.k_official_done), (32, True))
+    self.assertEqual(self.config.CONFIG_DB.k, 32)
+    self.assertEqual(config_db.elo_recalculate_status, 'running')
+    self.run_tasks()
+    after = self.elos()
+    self.assertEqual(after['bob'], 1484.0)
+    from rating import replay
+
+    _, final = replay(
+      [
+        dict(date=1, player1='alice', player2='bob', sets1=1, sets2=0),
+        dict(date=2, player1='alice', player2='carol', sets1=2, sets2=1),
+      ],
+      32,
+      1500,
+    )
+    for name in ('alice', 'bob', 'carol'):
+      self.assertAlmostEqual(after[name], final[name], places=3)
+      self.assertNotEqual(after[name], before[name])
+    self.assertEqual(self.model.Config.get_master_db().elo_recalculate_status, 'done')
+    match_db = self.model.Match.query(self.model.Match.player2_key == self.bob.key).get()
+    self.assertEqual((match_db.elo1_diff, match_db.elo2_diff), (16.0, -16.0))
+    self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
+
+    # Once: the next instances leave it alone, and so does a second claim.
+    wake_up()
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+    self.assertFalse(migrate._move_to_official_k())
+
+    # A K factor an admin saves afterwards is theirs: it is never moved back.
+    self.login(self.admin)
+    data = {
+      'brand_name': 'Poures',
+      'main_club': 'tennis',
+      'founded': '2002-07-01',
+      'k': 30,
+      'elo': 1500,
+      'days': 60,
+      'edit_days': 3,
+    }
+    self.assertEqual(self.client.post('/admin/config/', data=data).status_code, 302)
+    config_db = wake_up()
+    self.assertEqual((config_db.k, config_db.k_official_done), (30, True))
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+
+  def test_a_new_install_that_picks_k_30_keeps_it(self):
+    import main
+
+    # Saved in Admin > Config before any move: the choice stands.
+    self.login(self.admin)
+    data = {
+      'brand_name': 'Poures',
+      'main_club': 'tennis',
+      'founded': '2002-07-01',
+      'k': 30,
+      'elo': 1500,
+      'days': 60,
+      'edit_days': 3,
+    }
+    self.client.post('/admin/config/', data=data)
+    self.config.CONFIG_DB_LOADED = False
+    main.load_config_db()
+    self.assertEqual(self.model.Config.get_master_db().k, 30)
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+
+  def test_a_member_has_an_elo_in_each_club_that_keeps_one(self):
+    from unittest import mock
+
+    import chess_club
+    import club_elo
+    import og_image
+    import poker_store
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False)
+
+    def tag_elos(url):
+      page = self.client.get(url).get_data(as_text=True)
+      return re.findall(r'<b class="tag-elo" title="Elo">([^<]+)</b>', page)
+
+    # Nobody has played anything: no Elo anywhere.
+    self.assertEqual(tag_elos('/alice/'), [])
+    with self.app.test_request_context('/'):
+      self.assertEqual(club_elo.of(fresh(self.alice)), {})
+
+    # Tennis: one match.
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    self.assertEqual(tag_elos('/alice/'), ['1.516'])
+
+    # Chess: the daily games between us, once both are in the club.
+    for user_db, handle in ((self.alice, 'trooper8'), (self.bob, 'samanat')):
+      user_db = fresh(user_db)
+      user_db.clubs = ['tennis', 'chess', 'poker']
+      user_db.chess = handle
+      user_db.put()
+    rows = chess_club.elo_table(chess_club.handles(club_elo.chess_members()))
+    chess = dict((row['member'].key, row['elo']) for row in rows)
+    self.assertNotEqual(round(chess[self.alice.key]), 1500)
+    # Poker: the closed tournaments. Bob sat one out and is back at 1500 sharp.
+    poker = {'u%d' % self.alice.key.id(): 1532, 'u%d' % self.bob.key.id(): 1500}
+    with mock.patch.object(poker_store, 'elo', return_value=(poker, {})):
+      with self.app.test_request_context('/'):
+        alice = fresh(self.alice)
+        self.assertEqual(
+          club_elo.of(alice), {'tennis': 1516.0, 'chess': chess[self.alice.key], 'poker': 1532}
+        )
+        self.assertEqual([key for key, _ in club_elo.moved(alice)], ['tennis', 'poker', 'chess'])
+      with self.app.test_request_context('/'):
+        # An Elo back at its start is still his Elo, but nothing to show off.
+        bob = fresh(self.bob)
+        self.assertEqual(club_elo.of(bob)['poker'], 1500)
+        self.assertEqual([key for key, _ in club_elo.moved(bob)], ['tennis', 'chess'])
+      with self.app.test_request_context('/'):
+        number = self.app.jinja_env.filters['num']
+        shown = ['1.516', '1.532', number(chess[self.alice.key])]
+      # Her page: each club's tag carries its Elo, in the clubs' order.
+      self.assertEqual(tag_elos('/alice/'), shown)
+      self.login(self.alice)
+      self.assertEqual(tag_elos('/profile/'), shown)
+      # The picture of her page: the three Elos lead, each with its club, and
+      # its address changes with them.
+      page = self.client.get('/alice/').get_data(as_text=True)
+      address = re.search(r'/og/player/alice.png\?v=([^"]+)', page).group(1)
+      self.assertTrue(address.endswith('-1532.%d' % round(chess[self.alice.key])), address)
+      with mock.patch.object(og_image, 'player_card', wraps=og_image.player_card) as card:
+        response = self.client.get('/og/player/alice.png')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data[:4], b'\x89PNG')
+        self.assertEqual(
+          [label for label, _ in card.call_args.kwargs['stats']],
+          ['Elo τένις', 'Elo πόκερ', 'Elo σκάκι', 'Σετ', 'Σερί'],
+        )
+        # Bob's poker Elo is at its start: it stays off his picture.
+        self.client.get('/og/player/bob.png')
+        self.assertEqual(
+          [label for label, _ in card.call_args.kwargs['stats']],
+          ['Elo τένις', 'Elo σκάκι', 'Σετ', 'Σερί'],
+        )
+    # Out of the poker club and with no tournament played: tennis and chess.
+    self.assertEqual(len(tag_elos('/alice/')), 2)
+    # Tennis alone is just "Elo" on the picture, as ever.
+    with mock.patch.object(og_image, 'player_card', wraps=og_image.player_card) as card:
+      self.carol.clubs = ['tennis']
+      self.submit(self.carol, self.carol, self.bob, 1, 0)
+      self.client.get('/og/player/carol.png')
+      self.assertEqual(
+        [label for label, _ in card.call_args.kwargs['stats']], ['Elo', 'Σετ', 'Σερί']
+      )
+
+  def test_the_rules_page_calls_our_elo_pourelo(self):
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('id="pourelo"', page)
+    self.assertIn('<strong>PourElo</strong>', page)
+    self.assertIn('K = <strong>32</strong>', page)
+    self.assertIn('αθροίζουν πάντα <strong>32 πόντους</strong>', page)
+    # Only there: every other page keeps saying Elo.
+    self.submit(self.alice, self.alice, self.bob, 1, 0)
+    for url in (
+      '/',
+      '/alice/',
+      '/alice/bob/',
+      '/progress/',
+      '/records/',
+      '/race/',
+      '/clubs/chess/',
+    ):
+      self.assertNotIn('PourElo', self.client.get(url).get_data(as_text=True), url)
+    self.client.get('/lang/en/')
+    page = self.client.get('/rules/').get_data(as_text=True)
+    self.assertIn('<strong>PourElo</strong>', page)
+    self.assertIn('K factor of <strong>32</strong>', page)
 
   def test_moving_a_match_recalculates_both_days(self):
     today = date.today()
@@ -573,7 +773,7 @@ class AppTest(unittest.TestCase):
         dict(date=2, player1='bob', player2='carol', sets1=1, sets2=0),
         dict(date=3, player1='alice', player2='carol', sets1=1, sets2=0),
       ],
-      30,
+      32,
       1500,
     )
     elos = self.elos()
@@ -589,7 +789,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/%d/delete/' % match_db.key.id())
     self.run_tasks()
-    self.assertEqual(self.elos()['alice'], 1515.0)
+    self.assertEqual(self.elos()['alice'], 1516.0)
     self.assertEqual(self.model.Day.query().count(), 1)
 
   def test_admin_splits_long_matches_and_keeps_the_elo(self):
@@ -1284,6 +1484,7 @@ class AppTest(unittest.TestCase):
         '<h2>Slam</h2>',
         '<h2>Race</h2>',
         '<h2>Poures Finals</h2>',
+        'href="/rules/#elo"',
         'href="/challenges/"',
         'href="/profile/"',
         'Βάλε τα γενέθλιά σου',

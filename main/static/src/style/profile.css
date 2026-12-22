@@ -262,6 +262,12 @@
     color: var(--oc-gray-7);
     text-decoration: none;
   }
+  /* The member's Elo in that club (club_elo.py). */
+  .tag-elo {
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
   .tag-prospect {
     background: var(--oc-teal-0);
     &:hover {
