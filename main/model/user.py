@@ -25,6 +25,10 @@ class User(model.Base):
   # through App Engine). Google is the only sign-in (Lipis, 2026-12-22); older
   # members may still have a 'facebook_' or 'github_' one that does nothing.
   auth_ids = ndb.StringProperty(repeated=True)
+  # When they first signed in to an account the admin had already made for them
+  # (auth.create_user_db). None for those who signed up themselves, and for
+  # everyone who connected before this was kept (2026-12-22).
+  connected = ndb.DateTimeProperty()
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
   # gae-init's permission strings. There's no 'player' one any more: the

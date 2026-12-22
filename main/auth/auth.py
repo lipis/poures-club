@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import flask
 import flask_login
 import functools
@@ -317,10 +319,13 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
       user_db = user_dbs[0]
       if not user_db.auth_ids and not user_db.tour_seen and not user_db.tour_hidden:
         flask.session['first-sign-in'] = True
+      connected = not user_db.auth_ids
+      if connected:
+        user_db.connected = datetime.utcnow()
       user_db.auth_ids.append(auth_id)
       user_db.verified = True
       user_db.put()
-      task.new_user_notification(user_db)
+      task.new_user_notification(user_db, connected=connected)
       return user_db
 
   if isinstance(username, bytes):
