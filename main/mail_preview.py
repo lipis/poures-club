@@ -185,7 +185,7 @@ def _previews(viewer_db):
     out.append(
       _club(
         'founder-welcome-name',
-        'Welcome, to who came up with the name',
+        'Welcome, to the Godfather',
         'Same time, instead of the one above',
         namer_db,
         club_mail.welcome_email(namer_db),

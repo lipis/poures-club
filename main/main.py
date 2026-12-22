@@ -45,7 +45,9 @@ app.jinja_env.globals.update(
 
 
 def founder_title():
-  return i18n.gettext('Ιδρυτής των Πουρών, εκεί από το {year}', year=config.CONFIG_DB.founded_year)
+  return i18n.gettext(
+    'Ιδρυτής των Πουρέδων, εκεί από το {year}', year=config.CONFIG_DB.founded_year
+  )
 
 
 def founder_name(user_db, text):

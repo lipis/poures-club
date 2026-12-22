@@ -207,7 +207,7 @@
                 </span>
                 <span class="af-chips">
                   # if db.named_poures
-                    <span class="ul-badge" title="Came up with the name: gets a special email"><span class="bi bi-lightbulb"></span> Name</span>
+                    <span class="ul-badge" title="Came up with the name: gets a special email"><span class="bi bi-lightbulb"></span> Godfather</span>
                   # endif
                   # if db.auth_ids
                     <span class="ul-badge created">Signed in</span>
@@ -233,7 +233,7 @@
             </button>
             <a class="btn btn-link btn-sm" href="{{url_for('admin_emails')}}#mail-founder-welcome">Preview</a>
           </div>
-          <p class="help-block">Once per founder, in their language. Not you. Whoever came up with the name gets a special one.
+          <p class="help-block">Once per founder, in their language. Not you. The Godfather (came up with the name) gets a special one.
             # if not config.CONFIG_DB.feedback_email
               <strong class="text-danger">Emails are off until the feedback email is set in Config.</strong>
             # endif

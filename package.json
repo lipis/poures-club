@@ -19,7 +19,6 @@
     "dev": "node bin/dev.js",
     "check": "biome check . && tsc -p .",
     "fix": "biome check --write .",
-    "magic": "./magic.py -p 5892833722499072/6d7b",
     "deploy:gae": "vite build && gcloud app deploy main/app.yaml main/cron.yaml main/index.yaml --project=poures-tour"
   },
   "dependencies": {

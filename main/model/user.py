@@ -66,7 +66,7 @@ class User(model.Base):
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
-  named_poures = ndb.BooleanProperty(default=False, verbose_name='Came up with the name')
+  named_poures = ndb.BooleanProperty(default=False, verbose_name='Godfather')
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')

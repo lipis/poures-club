@@ -17,19 +17,20 @@ POKER = 'poker'
 GARMIN = (MARATHON, CYCLING)
 
 # (key, icon, name); icon is main/static/img/clubs/<icon>.svg
-# Tennis first, chess second (Lipis, 2026-12-19); the club's main activity
+# Tennis, poker, chess, agents, then the rest by kind, and the clubs with no
+# page yet at the end (Lipis, 2026-12-22, issue 244). The club's main activity
 # (Config.main_club) always moves to the front, see ordered().
 CLUBS = [
   (TENNIS, 'tennis', 'Τένις'),
+  (POKER, 'poker', 'Πόκερ'),
   (CHESS, 'chess', 'Σκάκι'),
+  (AGENTS, 'agents', 'Agents'),
+  (WARCRAFT, 'warcraft', 'Warcraft III'),
+  (MARATHON, 'marathon', 'Μαραθώνιος'),
+  (CYCLING, 'cycling', 'Ποδήλατο'),
   ('padel', 'padel', 'Padel'),
   ('beach-volley', 'beach-volley', 'Beach volley'),
   ('3on3', '3on3', '3 on 3'),
-  (MARATHON, 'marathon', 'Μαραθώνιος'),
-  (CYCLING, 'cycling', 'Ποδήλατο'),
-  (WARCRAFT, 'warcraft', 'Warcraft III'),
-  (POKER, 'poker', 'Πόκερ'),
-  (AGENTS, 'agents', 'Agents'),
 ]
 
 KEYS = [key for key, _, _ in CLUBS]
