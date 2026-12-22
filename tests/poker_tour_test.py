@@ -192,6 +192,30 @@ class TournamentTest(unittest.TestCase):
     self.assertTrue(tour.swap_out(self.actions, 'u2'))
     self.assertEqual(tour.standings(self.actions)[1], (2, ['u2']))
 
+  def test_the_most_in_one_go(self):
+    def most(pid, clock):
+      return tour.max_out(self.players, self.actions, self.setup, clock, pid, pid, NOW)[1]
+
+    for pid in ('u1', 'u2', 'u3'):
+      self.buy(pid)
+    self.out('u2')
+    stop = tour.normalize(self.clock, self.setup, NOW + timedelta(minutes=61))
+    self.assertTrue(stop['break'])
+    self.assertEqual(tour.max_cost(self.setup), (3000, 5500))
+    # Not before the add-on, and not without a buy-in: nothing is written.
+    before = len(self.actions)
+    self.assertEqual(most('u1', self.clock), tour.NO_ADDON)
+    self.assertEqual(most('u4', stop), tour.NOT_IN)
+    self.assertEqual(len(self.actions), before)
+    # Both at once, and only once; who went out is back in.
+    for pid in ('u1', 'u2'):
+      self.assertIsNone(most(pid, stop))
+      self.assertEqual(most(pid, stop), tour.NO_ADDON)
+      line = tour.replay(self.actions)[1][pid]
+      self.assertEqual((line['in'], line['chips'], line['rebuys']), (4000, 7000, 2))
+      self.assertTrue(line['addon'] and line['playing'])
+    self.assertEqual(len(self.actions), before + 4)
+
   def test_freezeout_has_no_rebuys(self):
     self.setup = setup_of('freezeout')
     self.buy('u1')

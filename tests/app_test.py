@@ -8857,6 +8857,19 @@ class AppTest(unittest.TestCase):
     self.assertIn('Τελευταία ευκαιρία για add-on', page)
     self.assertNotIn('Πάρε add-on', page)  # Alice has hers
     self.login(self.carol)
+    page = self.act(url)
+    self.assertIn('Πάρε add-on', page)
+    # The most in one go, small under it (and for the guest); it asks with the total.
+    self.assertEqual(page.count('value="max"'), 2)
+    self.assertIn('Διπλό rebuy και add-on: 30\u00a0€ για 5.500 μάρκες;', page)
+    page = self.act(url, do='max')
+    self.assertEqual(page.count('value="max"'), 1)
+    self.assertNotIn('Πάρε add-on', page)
+    # Taken back in two taps, the add-on first.
+    for _ in range(2):
+      taps = night_db.key.get(use_cache=False).actions
+      self.act(url, do='undo', n=max(a['n'] for a in taps if not a.get('undone')))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 4000 + 2000 + 1000 + 1000)
     self.assertIn('Πάρε add-on', self.act(url))
     self.assertNotIn('Πάρε add-on', self.act(url, do='addon'))
     self.act(url, do='next')

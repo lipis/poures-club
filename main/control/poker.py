@@ -591,6 +591,10 @@ def tour_context(night_db, context, now):
     view['can_addon'] = (
       open_night and addon and view['acts'] and line['playing'] and not line['addon']
     )
+    # The most in one go, only in the add-on break; also for who went out.
+    view['can_max'] = (
+      view['can_buy'] and addon and clock['break'] and line['entries'] and not line['addon']
+    )
     view['can_bust'] = open_night and view['acts'] and line['playing'] and len(left) > 1
     view['can_swap'] = (
       open_night and context['host'] and view['id'] in out and view['id'] != out[-1]
@@ -619,6 +623,7 @@ def tour_context(night_db, context, now):
     'shows_timer': done or not open_night or poker_tour.shows_timer(clock, setup),
     'late': late,
     'addon': addon,
+    'max_cost': poker_tour.max_cost(setup) if addon else None,
     # The add-on break: who is still in and hasn't taken theirs.
     'addon_left': [p for p in left if not p['line']['addon']]
     if addon and clock['break'] and open_night and not done
@@ -1001,7 +1006,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
   def broken(acts):
     return poker_tour.replay(acts)[3]
 
-  if what in ('buy', 'addon', 'bust'):
+  if what in ('buy', 'addon', 'max', 'bust'):
     player = poker.find(night_db.players, player_id)
     if not poker_store.can_act_for(user_db, night_db, player):
       return 'not-yours'
@@ -1018,6 +1023,10 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
         )
       elif what == 'addon':
         _action, error = poker_tour.add_on(
+          db.players, db.actions, db.setup, clock, player['id'], by, now
+        )
+      elif what == 'max':
+        _action, error = poker_tour.max_out(
           db.players, db.actions, db.setup, clock, player['id'], by, now
         )
       else:

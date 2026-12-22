@@ -1350,6 +1350,13 @@
 }
 .poker-addon-take {
   margin-bottom: 14px;
+  &:has(+ .poker-max) {
+    margin-bottom: 8px;
+  }
+}
+.poker-addon-take + .poker-max {
+  margin-bottom: 14px;
+  text-align: center;
 }
 
 /* The host's box: the tables and the seats on one line, then the start. */

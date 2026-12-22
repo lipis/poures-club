@@ -1676,6 +1676,10 @@ EN = {
   'Δεν πήραν ακόμα': 'Not taken yet',
   'Όλοι πήραν add-on': 'Everyone took the add-on',
   'Πάρε add-on': 'Take the add-on',
+  'διπλό rebuy + add-on': 'double rebuy + add-on',
+  'Διπλό rebuy και add-on: {total} για {chips} μάρκες;': (
+    'Double rebuy and the add-on: {total} for {chips} chips?'
+  ),
   'Με το επόμενο level κλείνει το late registration.': 'The next level closes late registration.',
   'Να ξεκινήσει το level {n};': 'Start level {n}?',
   'Με το επόμενο level κλείνουν late registration, rebuys και add-on.': 'The next level closes late registration, rebuys and add-ons.',

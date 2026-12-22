@@ -45,6 +45,16 @@
   # endif
 # endmacro
 
+## The most in one go: a double rebuy and the add-on. Small, and it asks.
+# macro max_form(p)
+  # set cents, chips = max_cost
+  # set what = _('Διπλό rebuy και add-on: {total} για {chips} μάρκες;', total=cents|poker_money, chips=chips|num)
+  <form method="POST" action="{{act_url}}" data-poker-form class="poker-max">
+    {{hidden('max', p)}}
+    <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{what if p.mine else p.name ~ '. ' ~ what}}" data-yes="Max · {{cents|poker_money}}"><b>Max · {{cents|poker_money}}</b> <small>{{_('διπλό rebuy + add-on')}}</small></button>
+  </form>
+# endmacro
+
 ## Buy-in or rebuy (single or double), the add-on and out, for one player.
 # macro tour_forms(p)
   # if p.can_buy or p.can_addon or p.can_bust
@@ -67,6 +77,10 @@
           <span class="poker-money-label">Add-on</span>
           <div class="poker-buys"><button type="submit" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> <small>{{setup.addon|num}} {{_('μάρκες')}}</small></button></div>
         </form>
+      # endif
+      ## Mine is on top, under the add-on button, while I'm still in.
+      # if p.can_max and not (p.mine and p.can_addon)
+        {{max_form(p)}}
       # endif
       # if p.can_bust
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
@@ -132,6 +146,9 @@
     {{hidden('addon', me)}}
     <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-plus-circle-fill"></span> {{_('Πάρε add-on')}} · {{setup.buy_in}}&nbsp;€</button>
   </form>
+  # if me.can_max
+    {{max_form(me)}}
+  # endif
 # endif
 
 ## The clock, on felt. The countdown runs in the browser between answers.

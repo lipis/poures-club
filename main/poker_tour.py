@@ -464,6 +464,30 @@ def add_on(players, actions, setup, clock, player_id, by, now):
   )
 
 
+def max_cost(setup):
+  """What the most in one go is: a double rebuy and the add-on. (cents, chips)."""
+  return setup['buy_in'] * 100 * 3, setup['stack'] * 2 + setup['addon']
+
+
+def max_out(players, actions, setup, clock, player_id, by, now):
+  """A double rebuy and the add-on in one tap (Lipis, 2026-12-22): both or
+  nothing. It takes someone who went out back in. Two actions, so each can
+  be taken back like any other."""
+  if not poker.find(players, player_id):
+    return None, poker.NO_PLAYER
+  if not addon_open(clock, setup):
+    return None, NO_ADDON
+  line = replay(actions)[1].get(player_id)
+  if not line or not line['entries']:
+    return None, NOT_IN
+  if line['addon']:
+    return None, NO_ADDON
+  action, error = buy_in(players, actions, setup, clock, player_id, 2, by, now)
+  if error:
+    return None, error
+  return add_on(players, actions, setup, clock, player_id, by, now)
+
+
 def bust(players, actions, player_id, by, now):
   """Out. The last one still in can't go out: they won."""
   if not poker.find(players, player_id):
