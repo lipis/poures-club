@@ -953,6 +953,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('class="row-link'), 3)
     self.assertIn('data-href="/alice/carol/"', page)
 
+  def test_recent_elo_chart_only_for_active_players(self):
+    today = date.today()
+    long_ago = today - timedelta(days=self.config.ACTIVE_DAYS + 1)
+    self.submit(self.admin, self.alice, self.carol, 2, 0, day=long_ago)
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today)
+    for username in ('alice', 'bob'):
+      self.assertIn('recent-chart', self.client.get('/%s/' % username).get_data(as_text=True))
+    # Carol hasn't played for too long: her results stay, the chart goes.
+    page = self.client.get('/carol/').get_data(as_text=True)
+    self.assertNotIn('recent-chart', page)
+    self.assertIn('data-href="/carol/alice/"', page)
+
   def test_matches_older_than_two_days_are_admin_only(self):
     today = date.today()
     old_day = today - timedelta(days=3)
