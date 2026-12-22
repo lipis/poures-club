@@ -328,6 +328,7 @@ EN = {
   # History page
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
+  'Τένις με Elo και ό,τι άλλο παίζουμε μαζί από το {year}.': 'Tennis with Elo, and everything else we play together since {year}.',
   'Η ιστορία μας': 'Our story',
   'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει ακόμα μαζί. Το τένις είναι το πιο καινούριο μας club.': 'Poures is a group of friends from Thessaloniki who still play together. Tennis is our newest club.',
   'Πώς ξεκίνησαν όλα': 'How it all started',

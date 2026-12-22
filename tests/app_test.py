@@ -7,6 +7,7 @@ python -m unittest discover -s tests -p '*_test.py'
 import json
 import os
 import re
+import struct
 import sys
 import unittest
 import warnings
@@ -1757,7 +1758,19 @@ class AppTest(unittest.TestCase):
     self.assertEqual(worker.status_code, 200)
     self.assertIn('no-cache', worker.headers['Cache-Control'])
     self.assertIn(self.config.CURRENT_VERSION_ID, worker.get_data(as_text=True))
-    for url in ['/og/splash/1290x2796.png', '/og/screenshot/ranking.png']:
+    # The install dialog shows the whole club, in the size the manifest says.
+    self.assertEqual([s['form_factor'] for s in data['screenshots']], ['narrow', 'wide'])
+    for shot in data['screenshots']:
+      self.assertIn('/og/install/', shot['src'])
+      self.assertIn('lang=el', shot['src'])
+      picture = self.client.get(shot['src'])
+      self.assertEqual(picture.status_code, 200, shot['src'])
+      width, height = struct.unpack('>II', picture.data[16:24])
+      self.assertEqual('%dx%d' % (width, height), shot['sizes'])
+      english = self.client.get(shot['src'].replace('lang=el', 'lang=en'))
+      self.assertNotEqual(english.data, picture.data)
+    self.assertEqual(self.client.get('/og/install/square.png').status_code, 404)
+    for url in ['/og/splash/1290x2796.png']:
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
