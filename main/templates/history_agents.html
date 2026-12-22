@@ -18,6 +18,18 @@
           <img class="agents-avatar" src="{{row.shaman.avatar_url_size(64)}}" alt="">
           <span class="agents-who">{{row.shaman.nickname or row.shaman.name}}</span>
         </a>
+        # if row.can_leave
+          <form method="POST" action="{{url_for('meeting_shaman', club='agents', meeting_id=row.db.key.id())}}">
+            {{meetings.tap.csrf_token}}
+            <button class="agents-seat-leave" title="{{_('Άφησε τη θέση')}}" aria-label="{{_('Άφησε τη θέση')}}"><span class="bi bi-x-lg"></span></button>
+          </form>
+        # endif
+      # elif row.can_take
+        <form method="POST" action="{{url_for('meeting_shaman', club='agents', meeting_id=row.db.key.id())}}">
+          {{meetings.tap.csrf_token}}
+          <input type="hidden" name="take" value="1">
+          <button class="agents-seat-take"><span class="bi bi-plus-lg"></span> {{_('το παίρνω εγώ')}}</button>
+        </form>
       # else
         <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
       # endif

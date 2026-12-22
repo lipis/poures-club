@@ -149,7 +149,9 @@ every request made pages slow.
   shows it as its Join button, an older one doesn't, and a new meeting
   starts with the link that was saved last. Any member adds one at
   `/clubs/<key>/meetings/new/`; whoever added it, whoever runs the club and
-  the admins change or delete it. Nobody is notified.
+  the admins change or delete it. While a coming meeting has no shaman, any
+  member takes the seat with one tap (`meeting_shaman`), and whoever sits in
+  it can leave it. Nobody is notified.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage, day and month only. The year and the age never leave the
   member's own profile and the admin's edit page; visitors see nothing.

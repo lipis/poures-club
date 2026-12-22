@@ -5,7 +5,8 @@ The meetings happen online, in a Meet (Lipis, 2026-12-22). A meeting is a
 time, and maybe a topic, the link of the call and a shaman: the member who
 leads it. Only the club's members see the meetings, the link with them, and
 any of them adds one. Whoever added it, whoever runs the club and the admins
-change or delete it.
+change or delete it. While a coming meeting has no shaman, any member takes
+the seat with one tap, and whoever sits in it can leave it.
 """
 
 from datetime import timedelta
@@ -45,6 +46,27 @@ def can_change(user_db, meeting_db):
   )
 
 
+def is_coming(meeting_db, now):
+  """Ahead of us, or started in the last few hours."""
+  return meeting_db.starts_at >= now - STILL_ON
+
+
+def can_take(user_db, meeting_db, now):
+  """The empty shaman's seat of a coming meeting is any member's to take."""
+  return (
+    is_member(user_db, meeting_db.club) and not meeting_db.shaman_key and is_coming(meeting_db, now)
+  )
+
+
+def can_leave(user_db, meeting_db, now):
+  """Whoever sits in the shaman's seat of a coming meeting can leave it."""
+  return (
+    bool(user_db and meeting_db.shaman_key)
+    and meeting_db.shaman_key == user_db.key
+    and is_coming(meeting_db, now)
+  )
+
+
 def members(club):
   """The club's active members by name, for the list of who can be shaman."""
   member_dbs = [db for db in model.User.query(model.User.clubs == club) if db.active]
@@ -61,10 +83,9 @@ def split(meeting_dbs, now):
   """(coming, older): the coming ones with the soonest first, one that
   started in the last few hours still among them; then the older ones, the
   latest first."""
-  line = now - STILL_ON
-  coming = sorted((db for db in meeting_dbs if db.starts_at >= line), key=lambda db: db.starts_at)
+  coming = sorted((db for db in meeting_dbs if is_coming(db, now)), key=lambda db: db.starts_at)
   older = sorted(
-    (db for db in meeting_dbs if db.starts_at < line), key=lambda db: db.starts_at, reverse=True
+    (db for db in meeting_dbs if not is_coming(db, now)), key=lambda db: db.starts_at, reverse=True
   )
   return coming, older
 

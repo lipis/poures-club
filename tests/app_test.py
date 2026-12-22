@@ -2138,7 +2138,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(meeting_db.shaman_key)
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('<span>20:30</span>', page)
-    self.assertIn('κανείς ακόμα', page)
+    self.assertIn('το παίρνω εγώ', page)
 
     # Another member sees it, with no pencil: it isn't theirs to change.
     edit = '/clubs/agents/meetings/%d/' % meeting_db.key.id()
@@ -2149,6 +2149,34 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(edit).status_code, 403)
     self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
     self.assertEqual(self.client.get('/clubs/agents/meetings/999999/').status_code, 404)
+
+    # The shaman's seat is empty: any member takes it with one tap.
+    seat = edit + 'shaman/'
+
+    def shaman_key():
+      return meeting_db.key.get(use_cache=False, use_memcache=False).shaman_key
+
+    self.assertIn('action="%s"' % seat, page)
+    self.assertEqual(self.client.post(seat, data={'take': '1'}).status_code, 302)
+    self.assertEqual(shaman_key(), self.bob.key)
+    self.client.post(seat, data={'take': '1'})  # a second tap changes nothing
+    self.assertEqual(shaman_key(), self.bob.key)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('agents-seat-leave', page)
+    self.assertNotIn('το παίρνω εγώ', page)
+    # Once taken, nobody takes it over with a tap, or empties it for him.
+    self.login(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertNotIn('action="%s"' % seat, page)
+    self.client.post(seat, data={'take': '1'})
+    self.client.post(seat)
+    self.assertEqual(shaman_key(), self.bob.key)
+    self.login(self.carol)
+    self.assertEqual(self.client.post(seat, data={'take': '1'}).status_code, 403)
+    # He leaves it again.
+    self.login(self.bob)
+    self.assertEqual(self.client.post(seat).status_code, 302)
+    self.assertIsNone(shaman_key())
 
     # Whoever added it gives it a topic, the link of the call and a shaman.
     self.login(self.alice)
@@ -2205,6 +2233,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('οι προηγούμενες', page)
     self.assertIn('Καμία συνάντηση μπροστά μας', page)
     self.assertNotIn('meet.google.com', page)  # the call is over
+    self.assertNotIn('action="%s"' % seat, page)  # and so is the say on its shaman
     self.bob.owns = ['agents']
     self.bob.put()
     self.login(self.bob)
@@ -2241,6 +2270,20 @@ class AppTest(unittest.TestCase):
     self.assertFalse(meetings.can_see(admin, 'poker'))
     self.assertTrue(meetings.can_change(admin, dbs[0]))
     self.assertFalse(meetings.can_change(guest, dbs[0]))
+    # The empty shaman's seat of a coming meeting is a member's to take, not an
+    # admin's from outside the club, and only whoever sits in it leaves it.
+    member = self.make_user('neo')
+    member.clubs = ['agents']
+    self.assertTrue(meetings.can_take(member, dbs[3], now))
+    self.assertFalse(meetings.can_take(member, dbs[0], now))
+    self.assertFalse(meetings.can_take(admin, dbs[3], now))
+    self.assertFalse(meetings.can_leave(member, dbs[3], now))
+    self.assertFalse(meetings.can_leave(admin, dbs[3], now))
+    dbs[3].shaman_key = member.key
+    self.assertFalse(meetings.can_take(member, dbs[3], now))
+    self.assertTrue(meetings.can_leave(member, dbs[3], now))
+    dbs[0].shaman_key = member.key
+    self.assertFalse(meetings.can_leave(member, dbs[0], now))
     # The link of the call: kept with https:// in front, and only such a one is a link.
     self.assertEqual(
       meetings.clean_link(' meet.google.com/abc-defg-hij '), 'https://meet.google.com/abc-defg-hij'

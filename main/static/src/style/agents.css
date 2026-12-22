@@ -295,6 +295,52 @@
     }
   }
 
+  /* The shaman's seat: one tap takes it while it is empty, one leaves it. */
+  .agents-meet-shaman form {
+    display: flex;
+    margin: 0;
+  }
+
+  .agents-seat-take {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px dashed var(--oc-green-7);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-green-3);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      border-color: var(--oc-green-4);
+      color: var(--oc-green-2);
+    }
+  }
+
+  .agents-seat-leave {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+      color: var(--oc-green-2);
+    }
+  }
+
   .agents-meet-label {
     color: var(--oc-green-6);
     font-size: 12px;

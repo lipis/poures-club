@@ -50,17 +50,18 @@ class MeetingForm(flask_wtf.FlaskForm):
       )
 
 
-class MeetingDeleteForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token of the delete button."""
+class MeetingTapForm(flask_wtf.FlaskForm):
+  """Only for the CSRF token of a button: delete, or the shaman's seat."""
 
 
 def club_page(club):
   return flask.url_for('club_%s' % club) + '#meetings'
 
 
-def rows(meeting_dbs, user_db):
+def rows(meeting_dbs, user_db, now):
   """Meetings as the page shows them: Athens time, the link of the call when
-  it is one to press, the shaman, and whether this member may change them."""
+  it is one to press, the shaman, and what this member may do: change them,
+  take the empty shaman's seat, leave their own."""
   shaman_keys = list({db.shaman_key for db in meeting_dbs if db.shaman_key})
   shamans = dict(zip(shaman_keys, ndb.get_multi(shaman_keys)))
   return [
@@ -70,6 +71,8 @@ def rows(meeting_dbs, user_db):
       'link': meeting_db.link if meetings.is_link(meeting_db.link) else '',
       'shaman': shamans.get(meeting_db.shaman_key),
       'can_change': meetings.can_change(user_db, meeting_db),
+      'can_take': meetings.can_take(user_db, meeting_db, now),
+      'can_leave': meetings.can_leave(user_db, meeting_db, now),
     }
     for meeting_db in meeting_dbs
   ]
@@ -80,11 +83,13 @@ def for_page(club, user_db):
   they are not theirs to see, else the coming ones and the last few."""
   if not meetings.can_see(user_db, club):
     return None
-  coming, older = meetings.split(meetings.of(club), datetime.utcnow())
+  now = datetime.utcnow()
+  coming, older = meetings.split(meetings.of(club), now)
   return {
-    'coming': rows(coming, user_db),
-    'older': rows(older[: meetings.OLDER], user_db),
+    'coming': rows(coming, user_db, now),
+    'older': rows(older[: meetings.OLDER], user_db, now),
     'more': max(len(older) - meetings.OLDER, 0),
+    'tap': MeetingTapForm(),
   }
 
 
@@ -138,7 +143,7 @@ def meeting_page(club, user_db, meeting_db=None):
     html_class='clubs-page',
     title=_('Αλλαγές στη συνάντηση') if meeting_db else _('Νέα συνάντηση'),
     form=form,
-    delete_form=MeetingDeleteForm() if meeting_db else None,
+    delete_form=MeetingTapForm() if meeting_db else None,
     club=club,
     club_name=dict((key, name) for key, _icon, name in clubs.CLUBS)[club],
     second_name=clubs.SECOND_NAMES.get(club),
@@ -163,6 +168,29 @@ def meeting_edit(club, meeting_id):
   return meeting_page(club, user_db, meeting_db)
 
 
+@app.route('/clubs/<club>/meetings/<int:meeting_id>/shaman/', methods=['POST'])
+@auth.login_required
+def meeting_shaman(club, meeting_id):
+  """One tap on the shaman's seat of a coming meeting: a member takes it
+  while it is empty, or leaves the one they sit in."""
+  user_db = member_or_403(club)
+  meeting_db = get_meeting(club, meeting_id)
+  now = datetime.utcnow()
+  if MeetingTapForm().validate_on_submit():
+    if flask.request.form.get('take'):
+      if meetings.can_take(user_db, meeting_db, now):
+        meeting_db.shaman_key = user_db.key
+        meeting_db.put()
+        flask.flash(_('Είσαι ο shaman της συνάντησης.'), category='success')
+      elif meeting_db.shaman_key != user_db.key:
+        flask.flash(_('Η θέση του shaman δεν είναι πια ελεύθερη.'), category='warning')
+    elif meetings.can_leave(user_db, meeting_db, now):
+      meeting_db.shaman_key = None
+      meeting_db.put()
+      flask.flash(_('Άφησες τη θέση του shaman.'), category='success')
+  return flask.redirect(club_page(club))
+
+
 @app.route('/clubs/<club>/meetings/<int:meeting_id>/delete/', methods=['POST'])
 @auth.login_required
 def meeting_delete(club, meeting_id):
@@ -170,7 +198,7 @@ def meeting_delete(club, meeting_id):
   meeting_db = get_meeting(club, meeting_id)
   if not meetings.can_change(user_db, meeting_db):
     flask.abort(403)
-  if MeetingDeleteForm().validate_on_submit():
+  if MeetingTapForm().validate_on_submit():
     meeting_db.key.delete()
     flask.flash(_('Η συνάντηση σβήστηκε.'), category='success')
   return flask.redirect(club_page(club))
