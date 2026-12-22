@@ -214,14 +214,14 @@ class AppTest(unittest.TestCase):
       if user_db.elo:
         self.assertAlmostEqual(old.data()['players'][user_db.username].elo, user_db.elo)
         self.assertEqual(old.data()['players'][user_db.username].rank, user_db.rank)
-    for url in ('/rules/', '/courts/', '/alice/', '/alice/bob/'):
+    for url in ('/rules/', '/alice/', '/alice/bob/'):
       self.assertEqual(self.old_get(url).status_code, 200, url)
     self.assertEqual(self.old_get('/nobody/').status_code, 404)
     self.assertEqual(self.client.post('/old/submit/').status_code, 405)
     self.assertEqual(self.old_get('/admin/config/').status_code, 404)
     self.assertEqual(self.client.get('/old').status_code, 301)
     # Each old page links to the same page on the new site.
-    for url in ('/', '/rules/', '/courts/', '/alice/', '/alice/bob/'):
+    for url in ('/', '/rules/', '/alice/', '/alice/bob/'):
       self.assertIn(
         'href="%s">\n          Δες αυτή τη σελίδα' % url,
         self.old_get(url).get_data(as_text=True),
@@ -262,7 +262,7 @@ class AppTest(unittest.TestCase):
 
   # Pages ---------------------------------------------------------------------
   def test_pages_render(self):
-    for url in ['/', '/rules/', '/history/', '/courts/', '/signin/']:
+    for url in ['/', '/rules/', '/history/', '/signin/']:
       response = self.client.get(url)
       self.assertIn(response.status_code, (200, 302, 404), url)
     self.assertEqual(self.client.get('/').status_code, 200)
@@ -353,14 +353,14 @@ class AppTest(unittest.TestCase):
       self.assertTrue(response.headers['Location'].endswith(new), old)
     self.assertEqual(self.client.get('/history/nope/').status_code, 404)
 
-  def test_phone_tabbar_has_clubs_not_rules(self):
+  def test_phone_tabbar(self):
     page = self.client.get('/').get_data(as_text=True)
     tabbar = page[page.index('<nav class="tabbar"') :]
     tabbar = tabbar[: tabbar.index('</nav>')]
     self.assertIn('href="/clubs/"', tabbar)
-    self.assertNotIn('href="/rules/"', tabbar)
+    self.assertIn('href="/rules/"', tabbar)
     self.assertEqual(tabbar.count('<a '), 5)
-    # Rules is still in the top bar and in the footer.
+    # Rules is also in the top bar and in the footer.
     self.assertIn('<a class="" href="/rules/"', page)
     self.assertIn('bi-list-ul"></span> Κανόνες', page)
 
@@ -949,7 +949,6 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/finn/').get_data(as_text=True)
     self.assertIn('club-tour', page)
     self.assertIn('Καλώς ήρθες στους Πουρέδες!', page)
-    self.assertIn('/courts/', page)
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     self.run_tasks()
     self.assertNotIn('club-tour', self.client.get('/alice/').get_data(as_text=True))
@@ -1037,7 +1036,6 @@ class AppTest(unittest.TestCase):
     self.alice.auth_ids = ['google_1']
     self.alice.put()
     self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.model.Court(name='Hidden court', google_maps_link='https://maps.example').put()
     slam = dict(user_key=self.alice.key, draw_at=now)
     self.model.Slam(name='Winter Slam', signed=[self.bob.key.id()], **slam).put()
     self.model.Slam(
@@ -1064,7 +1062,7 @@ class AppTest(unittest.TestCase):
     ):
       self.assertIn(text, rows)
     # No admin changes, no demos, and nobody who never signed in.
-    for text in ('Config', 'Hidden court', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
+    for text in ('Config', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
       self.assertNotIn(text, rows)
 
   # Sharing, SEO and the app -------------------------------------------------
@@ -1380,77 +1378,6 @@ class AppTest(unittest.TestCase):
     user_db.put()
     self.login(user_db)
     self.assertIn('data-install-card', self.client.get('/').get_data(as_text=True))
-
-  # Courts --------------------------------------------------------------------
-  def test_parse_location(self):
-    parse = self.model.court.parse_location
-    self.assertEqual(parse('40.5872, 22.9881'), ndb.GeoPt(40.5872, 22.9881))
-    self.assertEqual(
-      parse(
-        'https://www.google.com/maps/place/X/@40.6,22.9,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.5872!4d22.9881'
-      ),
-      ndb.GeoPt(40.5872, 22.9881),
-    )
-    self.assertEqual(parse('https://maps.google.com/?q=40.61,22.95'), ndb.GeoPt(40.61, 22.95))
-    self.assertEqual(parse('https://www.google.com/maps/@40.6,22.9,15z'), ndb.GeoPt(40.6, 22.9))
-    self.assertIsNone(parse('https://maps.app.goo.gl/abcdef'))
-    self.assertIsNone(parse(''))
-    self.assertIsNone(parse('hello'))
-
-  def test_courts_page_directions(self):
-    self.login(self.admin)
-    response = self.client.post(
-      '/courts/add/',
-      data={
-        'name': 'Pylaia Tennis',
-        'address': 'Pylaia',
-        'phone': '2310 123 456',
-        'booking_url': 'book.example.com/pylaia',
-        'google_maps_link': 'https://www.google.com/maps/place/P/@40.6,22.9,17z/data=!3d40.5872!4d22.9881',
-        'location': '',
-        'clay': '3',
-        'hard': '',
-        'grass': '',
-        'fee': 'free',
-        'comments': 'Lights until 23:00',
-      },
-    )
-    self.assertEqual(response.status_code, 302)
-    court_db = self.model.Court.query().get()
-    self.assertEqual(court_db.location, ndb.GeoPt(40.5872, 22.9881))
-    self.assertEqual(court_db.booking_url, 'https://book.example.com/pylaia')
-    self.assertEqual(court_db.hard, 0)
-    self.assertEqual(court_db.tel, '2310123456')
-    self.assertEqual(court_db.fee, 'free')
-
-    # The edit page opens for a court that has coordinates.
-    page = self.client.get('/courts/%d/update/' % court_db.key.id()).get_data(as_text=True)
-    self.assertIn('40.5872, 22.9881', page)
-
-    # Bad coordinates are an error, not a silent drop.
-    response = self.client.post(
-      '/courts/%d/update/' % court_db.key.id(),
-      data={
-        'name': 'Pylaia Tennis',
-        'google_maps_link': 'https://maps.app.goo.gl/x',
-        'location': 'near the lake',
-      },
-    )
-    self.assertEqual(response.status_code, 200)
-    self.assertEqual(court_db.key.get(use_cache=False, use_memcache=False).name, 'Pylaia Tennis')
-
-    page = self.client.get('/courts/').get_data(as_text=True)
-    self.assertIn('https://www.google.com/maps/dir/?api=1&amp;destination=40.5872,22.9881', page)
-    self.assertIn('tel:2310123456', page)
-    self.assertIn('https://book.example.com/pylaia', page)
-    self.assertIn('court-fee free', page)
-    self.assertIn('data-value="free"', page)
-    self.assertIn('data-value="paid"', page)
-    self.assertIn('data-value="grass"', page)
-    self.assertNotIn('maps.apple.com', page)
-    self.client.get('/lang/en/')
-    page = self.client.get('/courts/').get_data(as_text=True)
-    self.assertIn('Directions', page)
 
   # Photos ---------------------------------------------------------------------
   def _image(self, size=(1200, 800), fmt='JPEG', mode='RGB', exif_orientation=None):
@@ -3811,13 +3738,13 @@ class AppTest(unittest.TestCase):
 
   def test_old_config_announcement_moves_over(self):
     config_db = self.model.Config.get_master_db()
-    config_db.announcement_html = '<b>Νέα</b> γήπεδα: <a href="/courts/">δες</a>'
+    config_db.announcement_html = '<b>Νέα</b> νέα: <a href="/whats-new/">δες</a>'
     config_db.announcement_type = 'warning'
     config_db.put()
     self.config.CONFIG_DB.announcement_html = config_db.announcement_html
     self.config.CONFIG_DB.announcement_type = 'warning'
     page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('<strong>Νέα</strong> γήπεδα: <a href="/courts/">δες</a>', page)
+    self.assertIn('<strong>Νέα</strong> νέα: <a href="/whats-new/">δες</a>', page)
     self.assertIn('announce-heads-up', page)
     self.assertEqual(self.model.Config.get_master_db().announcement_html, '')
     import control.announcement

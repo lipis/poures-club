@@ -66,9 +66,9 @@ class AnnounceTest(unittest.TestCase):
 
   def test_from_html(self):
     text = announce.from_html(
-      '<b>New</b> courts &amp; more: <a href="/courts/" class="x">see <i>them</i></a><br/>bye'
+      '<b>New</b> rules &amp; more: <a href="/rules/" class="x">see <i>them</i></a><br/>bye'
     )
-    self.assertEqual(text, '**New** courts & more: [see them](/courts/)\nbye')
+    self.assertEqual(text, '**New** rules & more: [see them](/rules/)\nbye')
     self.assertEqual(announce.style_from_type('warning'), 'heads-up')
     self.assertEqual(announce.style_from_type('info'), 'news')
 

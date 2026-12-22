@@ -307,7 +307,6 @@
     <section class="admin-group">
       <h3>Tennis</h3>
       {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
-      {{admin_link('Courts', 'geo-alt', url_for('admin_court_list'), '%d courts' % stats.courts)}}
       {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
       {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
     </section>
