@@ -500,6 +500,9 @@ chat apps fetch the new one.
   with icons for the rest; a club without a scene stays on the court.
 - To give a club a scene: add a `Look` to `og_scenes.LOOKS` under the club's
   key, a route in `control/og.py` and `og_image=` on its page.
+- The install dialog's pictures (`/og/install/narrow.png` for phones,
+  `wide.png` for computers, in `control/pwa.py`) show the whole club: the
+  logo, the name and every club out of `clubs.CLUBS`, tennis first and big.
 
 ## The logo
 
