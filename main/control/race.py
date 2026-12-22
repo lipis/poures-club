@@ -102,5 +102,5 @@ def race(year=None):
       not finals_db and slam_race.season(today) == year and slam_store.can_manage(me_db)
     ),
     finals_sizes=slam_race.PLACES,
-    set_value=config.CONFIG_DB.k / 2.0,
+    set_value=config.K_FACTOR / 2.0,
   )

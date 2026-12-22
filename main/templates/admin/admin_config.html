@@ -7,48 +7,9 @@
     <div class="row">
       <div class="col-md-6">
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-graph-up"></span> Elo &amp; ranking</h2></header>
-          <div class="row admin-config-elo">
-            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.k)}}</div>
-            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.elo)}}</div>
-            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.days)}}</div>
-            <div class="col-xs-6 col-sm-3">{{forms.number_field(form.edit_days)}}</div>
-          </div>
-          <p class="help-block">
-            K and starting Elo apply to new matches; recalibrate to redo them all.
-            Active days: no match for that long and a player goes inactive.
-            Edit days: how long players can fix a match (0 = admins only).
-          </p>
-          <div class="admin-action">
-            <div class="what">
-              <strong>Elo recalibration</strong>
-              # if config_db.elo_recalculate_status == 'done'
-                <span class="admin-pill ok"><span class="bi bi-check-lg"></span> Done</span>
-                <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-              # elif config_db.elo_recalculate_status == 'running'
-                <span class="admin-pill warn">Running</span>
-                <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-              # else
-                <span class="admin-pill">Not run yet</span>
-              # endif
-            </div>
-            <a class="btn btn-link btn-sm" href="{{url_for('admin')}}">Recalibrate</a>
-          </div>
-        </section>
-
-        <section class="admin-card">
-          <header>
-            <h2><span class="bi bi-fw bi-house"></span> Club</h2>
-            <a href="{{url_for('admin_announcement_list')}}"><span class="bi bi-megaphone"></span> Announcements</a>
-          </header>
+          <header><h2><span class="bi bi-fw bi-house"></span> Club</h2></header>
           {{forms.text_field(form.brand_name)}}
-          {{forms.select_field(form.main_club)}}
           {{forms.date_field(form.founded)}}
-        </section>
-
-        <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-tags"></span> Founders</h2></header>
-          {{forms.textarea_field(form.founder_emails, rows=4)}}
         </section>
       </div>
 
@@ -69,9 +30,8 @@
         </section>
 
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-shield-fill"></span> Security &amp; analytics</h2></header>
+          <header><h2><span class="bi bi-fw bi-bar-chart"></span> Analytics</h2></header>
           <div class="panel-group">
-            # include 'admin/bit/security.html'
             # include 'admin/bit/google_analytics_tracking_id.html'
           </div>
         </section>

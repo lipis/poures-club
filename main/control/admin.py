@@ -9,10 +9,8 @@ import flask_wtf
 import wtforms
 
 import activity
-import announce
 import auth
 import birthdays
-import clubs
 import config
 import i18n
 import integrity
@@ -23,7 +21,6 @@ import util
 import task
 
 from main import app
-from . import announcement as announcement_control
 
 
 ###############################################################################
@@ -75,7 +72,7 @@ def admin():
   today = date.today()
   config_db = model.Config.get_master_db()
   player_dbs = model.User.players()
-  active_day = today - timedelta(config_db.days)
+  active_day = today - timedelta(config.ACTIVE_DAYS)
   active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
 
   last_match_db = model.Match.query().order(-model.Match.date).get()
@@ -135,8 +132,6 @@ def admin():
     wants_dbs=wants_dbs,
     birthday_dbs=birthday_dbs,
     lone_admin=lone_admin,
-    announcement_dbs=announcement_control.running(),
-    plain=announce.plain,
   )
 
 
@@ -181,10 +176,6 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
   )
-  founder_emails = wtforms.TextAreaField(
-    model.Config.founder_emails._verbose_name,
-    description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
-  )
   feedback_email = wtforms.StringField(
     model.Config.feedback_email._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Email()],
@@ -196,46 +187,7 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
   )
-  flask_secret_key = wtforms.StringField(
-    model.Config.flask_secret_key._verbose_name,
-    [wtforms.validators.Optional()],
-    filters=[util.strip_filter],
-  )
-  main_club = wtforms.SelectField(
-    model.Config.main_club._verbose_name,
-    [wtforms.validators.InputRequired()],
-    choices=[(key, i18n.EN.get(name, name)) for key, _, name in clubs.CLUBS],
-    description='What the club is mainly about. It leads every list of clubs and picks the app store category. The ranking and share images stay tennis.',
-  )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
-  salt = wtforms.StringField(
-    model.Config.salt._verbose_name, [wtforms.validators.Optional()], filters=[util.strip_filter]
-  )
-  trusted_hosts = wtforms.StringField(
-    model.Config.trusted_hosts._verbose_name,
-    [wtforms.validators.Optional()],
-    description='Comma separated: 127.0.0.1, example.com, etc',
-  )
-  k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.DataRequired()])
-  elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.DataRequired()])
-  days = wtforms.IntegerField(model.Config.days._verbose_name, [wtforms.validators.DataRequired()])
-  edit_days = wtforms.IntegerField(
-    model.Config.edit_days._verbose_name,
-    [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=365)],
-  )
-
-
-def tag_founders(emails):
-  """Members who already signed up with a founder email get the tag now."""
-  if not emails:
-    return
-  user_dbs = [
-    u for u in model.User.query(model.User.founder == False) if u.is_founder_email(emails)
-  ]
-  for user_db in user_dbs:
-    user_db.founder = True
-    user_db.prospect = False
-  ndb.put_multi(user_dbs)
 
 
 @app.route('/admin/config/', methods=['GET', 'POST'])
@@ -244,26 +196,11 @@ def admin_config():
   config_db = model.Config.get_master_db()
   form = ConfigUpdateForm(obj=config_db)
   if form.validate_on_submit():
-    if form.trusted_hosts.data:
-      form.trusted_hosts.data = set([e.strip() for e in form.trusted_hosts.data.split(',')])
-    else:
-      form.trusted_hosts.data = []
-    form.founder_emails.data = clubs.founder_emails(form.founder_emails.data)
     form.populate_obj(config_db)
-    # The K factor saved here is the admin's choice: migrate.official_k
-    # never touches it again.
-    config_db.k_official_done = True
-    if not config_db.flask_secret_key:
-      config_db.flask_secret_key = util.uuid()
-    if not config_db.salt:
-      config_db.salt = util.uuid()
     config_db.put()
-    tag_founders(config_db.founder_emails)
     config.load_config_db(config_db)
     app.config.update(CONFIG_DB=config_db)
     return flask.redirect(flask.url_for('admin'))
-  form.trusted_hosts.data = ', '.join(config_db.trusted_hosts)
-  form.founder_emails.data = '\n'.join(config_db.founder_emails)
 
   return flask.render_template(
     'admin/admin_config.html',
@@ -280,7 +217,6 @@ def admin_config():
 @auth.admin_required
 def admin_emails():
   """Every email the site sends, as it would look in Gmail, with real data."""
-  import i18n
   import mail_preview
 
   lang = flask.request.args.get('lang')
@@ -308,7 +244,6 @@ def admin_emails():
 @auth.admin_required
 def admin_emails_send():
   """Send one previewed email to the signed-in admin, exactly as rendered."""
-  import i18n
   import mail_preview
 
   if not flask_wtf.FlaskForm().validate_on_submit():

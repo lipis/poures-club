@@ -43,7 +43,7 @@ def chart_players():
   # Colours follow the player, not the rank: active players get the palette
   # slots in the order they joined the club.
   player_dbs.sort(key=lambda player_db: player_db.created)
-  active_day = date.today() - timedelta(config.CONFIG_DB.days)
+  active_day = date.today() - timedelta(config.ACTIVE_DAYS)
   players = []
   slot = 0
   for player_db in player_dbs:

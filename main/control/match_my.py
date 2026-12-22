@@ -29,7 +29,7 @@ from main import app
 ###############################################################################
 def edit_days():
   """Days players can fix their matches, the match day included (0 = admins only)."""
-  return max(config.CONFIG_DB.edit_days or 0, 0)
+  return config.EDIT_DAYS
 
 
 def edit_since():
@@ -51,7 +51,7 @@ def is_mine(match_db, user_key):
 
 def can_change_match(match_db, user_db=None):
   """Admins can change any match. Players can change a match they played in
-  or logged, if it was played in the last CONFIG_DB.edit_days days."""
+  or logged, if it was played in the last config.EDIT_DAYS days."""
   user_db = user_db or auth.current_user_db()
   if not user_db or not user_db.key:
     return False, _('Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.')

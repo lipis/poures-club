@@ -375,8 +375,8 @@ def og_records():
   records = importlib.import_module('control.records')
   story = match_cache.cached(
     'records',
-    lambda: records.all_records(date.today(), config.CONFIG_DB.days),
-    extra=(date.today(), config.CONFIG_DB.days),
+    lambda: records.all_records(date.today(), config.ACTIVE_DAYS),
+    extra=(date.today(), config.ACTIVE_DAYS),
   )
   no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
   top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]

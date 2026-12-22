@@ -14,26 +14,15 @@
   </div>
 
   # if lone_admin
-    <div class="admin-announcement admin-lone">
+    <div class="admin-note">
       <span class="bi bi-shield-exclamation"></span>
       <span><strong>You're the only admin.</strong> Make another member admin, so someone can step in if you're not reachable for something major.</span>
       <a href="{{url_for('user_list', view='admins')}}">Admins</a>
     </div>
   # endif
 
-  # if announcement_dbs
-    <div class="admin-announcement">
-      <span class="bi bi-megaphone"></span>
-      <span>
-        <strong>{{announcement_dbs|count}} live</strong>
-        &middot; <em>{{plain(announcement_dbs[0].text_el)|truncate(70)}}</em>
-      </span>
-      <a href="{{url_for('admin_announcement_list')}}">Announcements</a>
-    </div>
-  # endif
-
   <div class="admin-stats">
-    {{stat('Tennis players', stats.players, '%d active in the last %d days' % (stats.active_players, config_db.days), url_for('user_list', view='tennis'), 'people')}}
+    {{stat('Tennis players', stats.players, '%d active in the last %d days' % (stats.active_players, config.ACTIVE_DAYS), url_for('user_list', view='tennis'), 'people')}}
     {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
     {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'graph-up')}}
     # if stats.last_match
@@ -180,7 +169,7 @@
       <section class="admin-card">
         <header>
           <h2>Elo &amp; ranking</h2>
-          <a href="{{url_for('admin_config')}}">K {{config_db.k}} &middot; start {{config_db.elo}}</a>
+          <span class="text-muted">K {{config.K_FACTOR}} &middot; start {{config.START_ELO}}</span>
         </header>
 
         <div class="admin-action">
@@ -237,7 +226,7 @@
             # else
               <small class="text-muted">Not updated since this was added.</small>
             # endif
-            <small class="text-muted">The daily cron runs at 01:00 and marks players inactive after {{config_db.days}} days without a match.</small>
+            <small class="text-muted">The daily cron runs at 01:00 and marks players inactive after {{config.ACTIVE_DAYS}} days without a match.</small>
           </div>
           <form action="{{url_for('admin_rank')}}" method="POST">
             <button class="btn btn-default btn-sm"><span class="bi bi-sort-down"></span> Run now</button>
@@ -261,14 +250,13 @@
           <div class="what">
             <strong>Match edit window</strong>
             <small class="text-muted">
-              # if config_db.edit_days > 0
-                Players can fix or delete their matches for {{config_db.edit_days}} {{'day' if config_db.edit_days == 1 else 'days'}}, the match day included. Older ones are admin only.
+              # if config.EDIT_DAYS > 0
+                Players can fix or delete their matches for {{config.EDIT_DAYS}} {{'day' if config.EDIT_DAYS == 1 else 'days'}}, the match day included. Older ones are admin only.
               # else
                 Off: only admins can fix matches.
               # endif
             </small>
           </div>
-          <a class="btn btn-link btn-sm" href="{{url_for('admin_config')}}#edit_days">Change</a>
         </div>
       </section>
     </div>
@@ -291,8 +279,7 @@
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
       {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
-      {{admin_link('Announcements', 'megaphone', url_for('admin_announcement_list'), '%d live' % announcement_dbs|count if announcement_dbs else 'Banners on top of the site')}}
-      {{admin_link('Config', 'sliders', url_for('admin_config'), 'Elo, edit window, club')}}
+      {{admin_link('Config', 'sliders', url_for('admin_config'), 'Club, email, analytics')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>
     <section class="admin-group">

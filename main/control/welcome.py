@@ -180,7 +180,7 @@ def privacy():
 def rules():
   player_dbs = model.User.ranked()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
-  k = config.CONFIG_DB.k
+  k = config.K_FACTOR
   # Points per set for the favourite (higher Elo) at a few rating gaps.
   elo_examples = []
   for gap in (0, 100, 200, 300, 400):

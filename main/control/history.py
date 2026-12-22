@@ -46,7 +46,7 @@ CLUBS = [
 @app.route('/history/')
 def history():
   today = date.today()
-  active_days = config.CONFIG_DB.days
+  active_days = config.ACTIVE_DAYS
   story = match_cache.cached(
     'history',
     lambda: club_history.history(match_cache.rows(), today, active_days),
@@ -87,7 +87,7 @@ def history():
 
 @app.route('/clubs/')
 def clubs():
-  """Every club in one place, tennis (the main activity) first. Each club's
+  """Every club in one place, tennis first. Each club's
   own page lives under /clubs/<club>/."""
   return flask.render_template(
     'clubs.html',
@@ -150,7 +150,7 @@ def viewer():
 
 
 def open_clubs(user_db=None, tennis=None):
-  """CLUBS as user_db sees it, the main activity first.
+  """CLUBS as user_db sees it, tennis first.
   Agents stays faded with no link until someone joins (Lipis asked). tennis
   replaces tennis's link (History's own #tennis part)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
@@ -171,7 +171,7 @@ def manageable(user_db):
   owner. The account menu only lists the ones they are in."""
   if not user_db:
     return []
-  return [c for c in club_keys.all_clubs() if user_db.admin or club_keys.runs(user_db, c[0])]
+  return [c for c in club_keys.CLUBS if user_db.admin or club_keys.runs(user_db, c[0])]
 
 
 def club_owners():

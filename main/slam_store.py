@@ -1530,7 +1530,7 @@ def race(year):
   and the bonuses of its Slams. Worked out once per change to the matches,
   the Slams or the K factor."""
   results = race_results()
-  k = config.CONFIG_DB.k
+  k = config.K_FACTOR
   mark = (k, tuple((slam_db.key.id(), slam_db.modified) for _, slam_db, _ in results))
   return match_cache.cached(
     'race:%d' % year, lambda: slam_race.standings(match_cache.rows(), year, k, results), extra=mark

@@ -20,7 +20,7 @@ def all_records(today, active_days):
 @app.route('/records/')
 def records():
   today = date.today()
-  active_days = config.CONFIG_DB.days
+  active_days = config.ACTIVE_DAYS
   story = match_cache.cached(
     'records', lambda: all_records(today, active_days), extra=(today, active_days)
   )

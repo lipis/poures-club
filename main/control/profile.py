@@ -152,7 +152,7 @@ def profile():
     html_class='profile-view',
     form=form,
     user_db=user_db,
-    clubs=clubs.all_clubs(),
+    clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,

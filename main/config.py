@@ -34,18 +34,24 @@ USER_AGENT = '%s/%s' % (APPLICATION_ID, CURRENT_VERSION_ID)
 CONFIG_DB_LOADED = False
 CONFIG_DB = None
 SECRET_KEY = None
-TRUSTED_HOSTS = []
 
 
 def load_config_db(config_db=None):
-  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY, TRUSTED_HOSTS
+  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY
   import model
 
   CONFIG_DB = config_db or model.Config.get_master_db()
   SECRET_KEY = CONFIG_DB.flask_secret_key.encode('ascii')
-  TRUSTED_HOSTS = CONFIG_DB.trusted_hosts
   CONFIG_DB_LOADED = True
 
+
+# Tennis ranking (Lipis, 2026-12-22: fixed here, no longer admin settings).
+# After changing K_FACTOR or START_ELO run the Elo recalibration on the admin
+# page, so older matches follow.
+K_FACTOR = 32  # the classic value of chess Elo, the same as our chess and poker
+START_ELO = 1500
+ACTIVE_DAYS = 60  # no match for this long and a player goes inactive
+EDIT_DAYS = 3  # how long players can fix a match, its day included (0 = admins only)
 
 DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
 TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.

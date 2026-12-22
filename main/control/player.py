@@ -123,7 +123,7 @@ TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 
 def player_achievements(user_db):
   no1 = model.User.query(model.User.rank == 1).get(keys_only=True)
   today = date.today()
-  active_days = config.CONFIG_DB.days
+  active_days = config.ACTIVE_DAYS
   all_badges, all_stats = match_cache.cached(
     'achievements',
     lambda: achievements.achievements(

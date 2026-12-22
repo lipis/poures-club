@@ -203,7 +203,7 @@ def user_update(user_id=0):
   if user_id:
     user_db = model.User.get_by_id(user_id)
   else:
-    user_db = model.User(name='', username='', elo=float(config.CONFIG_DB.elo))
+    user_db = model.User(name='', username='', elo=float(config.START_ELO))
     # "Add player" on a club's players list starts them in that club.
     club = member_views.player_view(flask.request.args.get('view'))
     if club:
@@ -308,7 +308,7 @@ def user_update(user_id=0):
     from_player=from_player,
     send_welcome=send_welcome,
     mail_on=bool(config.CONFIG_DB.feedback_email),
-    clubs=clubs.all_clubs(),
+    clubs=clubs.CLUBS,
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
     chess=clubs.CHESS,
