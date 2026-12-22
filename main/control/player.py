@@ -48,12 +48,12 @@ def _player_description(user_db, match_dbs, tennis):
     names = club_names(user_db)
     if names:
       return _(
-        '{name}, μέλος των Πουρών στο {brand}. Club: {clubs}.',
+        '{name}, μέλος των Πουρέδων στο {brand}. Club: {clubs}.',
         name=display_name(user_db),
         brand=brand,
         clubs=', '.join(names),
       )
-    return _('{name}, μέλος των Πουρών στο {brand}.', name=display_name(user_db), brand=brand)
+    return _('{name}, μέλος των Πουρέδων στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
     return _(
       '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.',
@@ -111,7 +111,7 @@ ACHIEVEMENT_TEXT = {
   'loss_streak': ('Το μεγαλύτερο σερί ηττών', '{n} ήττες στη σειρά'),
   'matches': ('{n}+ αγώνες', 'Ορόσημο'),
   'wins': ('{n}+ νίκες', 'Ορόσημο'),
-  'named_poures': ('Έδωσε το όνομα', 'Σκέφτηκε το «Πούρες»'),
+  'named_poures': ('Godfather', 'Σκέφτηκε το «Πούρες»'),
 }
 KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}

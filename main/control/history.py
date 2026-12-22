@@ -24,23 +24,21 @@ from main import app
 
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
-# on the page yet, so they are shown faded. Tennis first, chess second, the
-# rest by kind (ball games, endurance, mind games) with no headings;
-# open_clubs() moves the main activity (Admin > Config) to the front.
-# "Everything" stays last.
+# on the page yet, so they are shown faded. The same order as clubs.CLUBS
+# (open_clubs() sorts by it), with no headings, and "Everything" stays last.
 # Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
 # page until the first real poker night closes.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
+  ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
-  ('padel', 'Padel', '', None),
-  ('beach-volley', 'Beach volley', '', None),
-  ('3on3', '3 on 3', '', None),
+  ('agents', 'Agents', 'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/clubs/cycling/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
-  ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
-  ('agents', 'Agents', 'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/clubs/agents/'),
+  ('padel', 'Padel', '', None),
+  ('beach-volley', 'Beach volley', '', None),
+  ('3on3', '3 on 3', '', None),
   ('everything', 'Τα πάντα', 'Ό,τι παίζεται, από το {year}', None),
 ]
 

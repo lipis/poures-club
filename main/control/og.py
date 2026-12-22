@@ -162,7 +162,7 @@ def og_player(username):
   if tennis:
     subtitle = matches_text(matches) if matches else 'Δεν έχει παίξει ακόμα'
   else:
-    subtitle = club_names(user_db) or 'Μέλος των Πουρών'
+    subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
   if user_db.founder:
     kicker = 'Ιδρυτής · από το %s' % config.CONFIG_DB.founded_year
   else:

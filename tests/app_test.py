@@ -307,7 +307,14 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/').get_data(as_text=True)
     self.assertIn('clubs-home', page)
     # Tennis first, and its card goes to the ranking.
-    self.assertLess(page.index('clubs/tennis.svg'), page.index('clubs/chess.svg'))
+    # Lipis's order (issue 244): the four first, Warcraft III last of
+    # the open ones, and the clubs still to come at the end.
+    grid = page[page.index('id="clubs"') :]
+    self.assertEqual(
+      re.findall(r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', grid),
+      ['tennis', 'poker', 'chess', 'agents', 'marathon', 'cycling', 'warcraft']
+      + ['padel', 'beach-volley', '3on3', 'everything'],
+    )
     self.assertIn('class="club active" href="/"', page)
     self.assertIn('class="club active" href="/clubs/chess/"', page)
     # History keeps a short clubs part: small cards, and a link here.
@@ -2151,6 +2158,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/bob/').get_data(as_text=True)
     self.assertIn('tag-named', page)
     self.assertIn('Σκέφτηκε το «Πούρες»', page)
+    self.assertIn('Godfather', page)
     self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn(
       'Bob has it now',
@@ -2166,7 +2174,7 @@ class AppTest(unittest.TestCase):
   def test_one_owner_per_club(self):
     import clubs
 
-    self.assertEqual(clubs.clean(['poker'], owns=['chess', 'nope']), ['chess', 'poker'])
+    self.assertEqual(clubs.clean(['poker'], owns=['chess', 'nope']), ['poker', 'chess'])
     self.login(self.admin)
 
     def give(user_db, name, owns):
@@ -2331,7 +2339,7 @@ class AppTest(unittest.TestCase):
       },
     )
     self.assertEqual(
-      self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'chess', 'poker']
+      self.alice.key.get(use_cache=False, use_memcache=False).clubs, ['tennis', 'poker', 'chess']
     )
     # Nor on their own club page.
     self.client.post(
@@ -2432,7 +2440,7 @@ class AppTest(unittest.TestCase):
     home = self.client.get('/').get_data(as_text=True)
     # Once in the ranking and once on the match card, never for Bob.
     self.assertEqual(home.count(mark), 2)
-    self.assertIn('title="Ιδρυτής των Πουρών, εκεί από το 2002">Alice</span>', home)
+    self.assertIn('title="Ιδρυτής των Πουρέδων, εκεί από το 2002">Alice</span>', home)
     self.assertNotIn('2002">Bob</span>', home)
     self.assertEqual(home.count('class="founder-badge"'), 2)
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
@@ -2476,7 +2484,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('badges-card', page)
     self.assertNotIn('recent-chart', page)
-    self.assertIn('μέλος των Πουρών', page)
+    self.assertIn('μέλος των Πουρέδων', page)
     # Their own page still has the club tour, without "no matches yet".
     self.login(erin)
     page = self.client.get('/erin/').get_data(as_text=True)
@@ -3618,7 +3626,7 @@ class AppTest(unittest.TestCase):
   def test_admin_emails_page_shows_the_founders_welcome(self):
     self.login(self.admin)
     page = self.client.get('/admin/emails/').get_data(as_text=True)
-    self.assertIn('Welcome, to who came up with the name', page)
+    self.assertIn('Welcome, to the Godfather', page)
 
   def test_admin_emails_list_in_groups_and_one_open(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
@@ -3642,7 +3650,9 @@ class AppTest(unittest.TestCase):
     import clubs
 
     self.assertEqual(clubs.main(), 'tennis')
-    self.assertEqual([key for key, _, _ in clubs.all_clubs()][:2], ['tennis', 'chess'])
+    self.assertEqual(
+      [key for key, _, _ in clubs.all_clubs()][:4], ['tennis', 'poker', 'chess', 'agents']
+    )
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
     self.assertIn('name="main_club"', page)
@@ -3663,7 +3673,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
     self.assertEqual(clubs.main(), 'chess')
-    self.assertEqual([key for key, _, _ in clubs.all_clubs()][:2], ['chess', 'tennis'])
+    self.assertEqual(
+      [key for key, _, _ in clubs.all_clubs()][:4], ['chess', 'tennis', 'poker', 'agents']
+    )
     self.assertEqual(
       self.client.get('/manifest.json').get_json()['categories'], ['games', 'sports']
     )
