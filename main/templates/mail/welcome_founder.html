@@ -38,7 +38,7 @@
   </table>
 
   {% set steps = [] %}
-  {% if not signed_in %}{% set _x = steps.append((_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email), None)) %}{% endif %}
+  {% if not signed_in %}{% set _x = steps.append((_('Μπες με Google, με τον λογαριασμό που έχει το {email}.', email=user_db.email), None)) %}{% endif %}
   {% if not user_db.phone %}{% set _x = steps.append((_('Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.'), None)) %}{% endif %}
   {% if steps %}
     <p style="margin:20px 0 10px;font-size:15px;line-height:1.55;color:#495057;">{{_('Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:')}}</p>

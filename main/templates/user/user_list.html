@@ -78,7 +78,7 @@
           {{view_chip(chip)}}
         # endfor
       </nav>
-      # if attention_chips or view in ('unverified', 'inactive')
+      # if attention_chips or view in ('unverified', 'no-google', 'inactive')
         <nav class="ul-chips ul-attention" aria-label="Needs a look">
           # for chip in attention_chips
             {{view_chip(chip, True)}}

@@ -524,7 +524,7 @@ def welcome_email(user_db):
     subject=subject,
     namer=namer,
     year=config.CONFIG_DB.founded_year,
-    signed_in=bool(user_db.auth_ids),
+    signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
     founders=founder_faces(),
   )
 
@@ -668,5 +668,5 @@ def member_welcome_email(user_db, club_keys=None):
     'welcome_member',
     subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.CONFIG_DB.brand_name),
     clubs=parts,
-    signed_in=bool(user_db.auth_ids),
+    signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
   )

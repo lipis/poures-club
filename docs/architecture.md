@@ -99,6 +99,10 @@ every request made pages slow.
   they're in a club. One email per member (`User.club_welcomed`), with a part
   for each of their clubs (`club_mail.CLUB_WELCOME`; a new club needs its
   line there), the app and the notifications.
+- Google is the only sign-in (`auth/google.py`; `auth/gae.py` stands in until
+  its keys are set in Admin > Sign-in). A Google account joins the member with
+  the same confirmed email. Members who only used Facebook or GitHub, before
+  those went, show under "No Google sign-in" in Admin > Members.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.

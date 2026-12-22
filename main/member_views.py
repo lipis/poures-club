@@ -55,6 +55,7 @@ ATTENTION = [
     'envelope-exclamation',
     lambda u: bool(u.email) and not u.verified,
   ),
+  ('no-google', 'No Google sign-in', 'google', lambda u: u.active and u.lost_sign_in),
   ('inactive', 'Inactive', 'slash-circle', lambda u: not u.active),
 ]
 

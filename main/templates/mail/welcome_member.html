@@ -31,7 +31,7 @@
 
   <p style="margin:22px 0 8px;font-size:15px;line-height:1.55;font-weight:700;color:#212529;">{{_('Για να μη χάνεις τίποτα')}}</p>
   {% set steps = [] %}
-  {% if not signed_in %}{% set _x = steps.append((_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email), url_for('signin', _external=True))) %}{% endif %}
+  {% if not signed_in %}{% set _x = steps.append((_('Μπες με Google, με τον λογαριασμό που έχει το {email}.', email=user_db.email), url_for('signin', _external=True))) %}{% endif %}
   {% set _x = steps.append((_('Βάλε την εφαρμογή στο κινητό σου.'), url_for('pwa_install_page', _external=True))) %}
   {% set _x = steps.append((_('Από εκεί, άνοιξε τις ειδοποιήσεις στο προφίλ σου.'), profile_url + '#push')) %}
   {% if not user_db.phone %}{% set _x = steps.append((_('Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.'), profile_url)) %}{% endif %}

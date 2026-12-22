@@ -992,7 +992,7 @@ EN = {
   'Η ιστορία φαίνεται καλύτερα σε υπολογιστή.': 'The story looks best on a computer.',
   'Από το {year} μέχρι σήμερα, όλα μας τα club σε μία ιστορία. Ξεκίνα από την αρχή.': 'From {year} to today, all our clubs in one story. Start from the beginning.',
   'Αυτό το email πάει μόνο στους ιδρυτές.': 'Only the founders get this email.',
-  'Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, Facebook or GitHub, using the account with {email}.',
+  'Μπες με Google, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, using the account with {email}.',
   'Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your mobile, so the crew can reach you on WhatsApp.',
   'Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:': "We've set up the rest for you. Just the final touches left:",
   # The new members' welcome (club_mail.member_welcome_email, mail/welcome_member.html)
@@ -1015,7 +1015,7 @@ EN = {
   'Από εκεί, άνοιξε τις ειδοποιήσεις στο προφίλ σου.': 'From there, turn on notifications on your profile.',
   'Δες το club σου': 'See your club',
   'Δες τα club': 'See the clubs',
-  'Μπες με Google, Facebook ή GitHub': 'Sign in with Google, Facebook or GitHub',
+  'Μπες με Google': 'Sign in with Google',
   'Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.': 'With the account that has the email your invite came to.',
   'Για να σε βρίσκει η παρέα στο WhatsApp. Το βλέπουν μόνο τα μέλη της λέσχης.': 'So the crew can reach you on WhatsApp. Only club members see it.',
   # Agents club (/clubs/agents/)

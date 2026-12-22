@@ -13,8 +13,6 @@
 
         <div class="auth-providers">
           {{utils.signin_button('Google', 'google', google_signin_url if config.CONFIG_DB.has_google else gae_signin_url)}}
-          {{utils.signin_button('Facebook', 'facebook', facebook_signin_url) if config.CONFIG_DB.has_facebook}}
-          {{utils.signin_button('GitHub', 'github', github_signin_url) if config.CONFIG_DB.has_github}}
         </div>
 
         <label class="auth-remember remember">

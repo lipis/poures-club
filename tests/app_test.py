@@ -834,6 +834,29 @@ class AppTest(unittest.TestCase):
       self.config.CONFIG_DB.google_client_id = ''
       self.config.CONFIG_DB.google_client_secret = ''
 
+  def test_google_is_the_only_sign_in(self):
+    html = self.client.get('/signin/').get_data(as_text=True)
+    self.assertEqual(html.count('class="auth-provider '), 1)
+    for path in ('/signin/facebook/', '/signin/github/', '/api/auth/callback/facebook/'):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+    # The admin sees who only ever signed in with the ones that are gone.
+    self.bob.auth_ids = ['facebook_1']
+    self.bob.put()
+    self.carol.auth_ids = ['github_2', 'federated_3']
+    self.carol.put()
+    self.assertTrue(self.bob.lost_sign_in)
+    self.assertFalse(self.carol.lost_sign_in)
+    self.assertFalse(self.alice.lost_sign_in)  # never signed in
+    self.login(self.admin)
+    page = self.client.get('/admin/user/?view=no-google').get_data(as_text=True)
+    self.assertIn('No Google sign-in', page)
+    self.assertIn('@bob', page)
+    self.assertNotIn('@carol', page)
+    self.assertIn('Facebook: no longer signs in', page)
+    page = self.client.get('/admin/auth/').get_data(as_text=True)
+    self.assertIn('google_client_id', page)
+    self.assertNotIn('facebook', page)
+
   def test_privacy_page(self):
     # Google's sign-in setup links to it as privacy policy and terms.
     res = self.client.get('/privacy/')
@@ -3546,7 +3569,7 @@ class AppTest(unittest.TestCase):
     self.carol.founder, self.carol.auth_ids, self.carol.verified = True, [], False
     self.carol.put()
     dave = self.make_user('dave')
-    dave.auth_ids = ['github_4']
+    dave.auth_ids = ['google_4']
     dave.put()
 
     self.login(self.alice)
@@ -3571,7 +3594,7 @@ class AppTest(unittest.TestCase):
     carol = sent['carol@example.com']
     self.assertIn('Καλώς ήρθες στο', carol.subject)
     self.assertIn('Όπως τα είπαμε', carol.html.decode())
-    self.assertIn('Google, Facebook', carol.html.decode())  # never signed in: asked to
+    self.assertIn('Μπες με Google', carol.html.decode())  # never signed in: asked to
     self.assertIn('WhatsApp', carol.html.decode())  # no mobile yet: asked for it
     self.assertIn('/history/?welcome=1', carol.body.decode())
     self.assertIn('καλύτερα σε υπολογιστή', carol.html.decode())
@@ -3582,7 +3605,7 @@ class AppTest(unittest.TestCase):
       faces.index('title="Alice"'), faces.index('title="Bob"')
     )  # the crew's story, not tennis
     self.assertNotIn('Elo', carol.html.decode())
-    self.assertNotIn('Google, Facebook', sent['dave@example.com'].html.decode())
+    self.assertNotIn('Μπες με Google', sent['dave@example.com'].html.decode())
     # Once per founder.
     self.client.post('/admin/founders/', data={'action': 'send'})
     self.run_tasks()
@@ -3666,7 +3689,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('το όνομά σου στο chess.com', body)  # not on their profile yet
       self.assertIn('Έρχεται σύντομα', body)  # Padel has no page yet
       self.assertNotIn('Slam', body)  # not in Tennis
-      self.assertIn('Google, Facebook', body)  # never signed in
+      self.assertIn('Μπες με Google', body)  # never signed in
       self.assertIn('/app/', body)
       self.assertIn('ειδοποιήσεις', body)
 

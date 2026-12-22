@@ -5,11 +5,9 @@
   <div class="admin-edit">
     <form class="account-panel" method="POST" action="." novalidate>
       {{form.csrf_token}}
-      <legend>Sign-in providers</legend>
-      <p class="help-block">Open a provider to set its keys. A tick means it's set up.</p>
+      <legend>Sign-in</legend>
+      <p class="help-block">Everyone signs in with Google. Open it to set the keys. A tick means it's set up.</p>
       <div class="panel-group">
-        # include 'admin/bit/facebook_oauth.html'
-        # include 'admin/bit/github_oauth.html'
         # include 'admin/bit/google_oauth.html'
       </div>
       <div class="account-actions">
@@ -25,7 +23,7 @@
 # block scripts
 <script>
 (function () {
-  // Copy a provider's agent prompt to the clipboard.
+  // Copy the agent prompt to the clipboard.
   document.querySelectorAll('[data-copy-prompt]').forEach(function (button) {
     var box = button.closest('.agent-prompt').querySelector('textarea');
     var label = button.querySelector('[data-copy-label]');

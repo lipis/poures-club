@@ -374,18 +374,6 @@ def admin_mail_test():
 # Auth Stuff
 ###############################################################################
 class AuthUpdateForm(flask_wtf.FlaskForm):
-  facebook_app_id = wtforms.StringField(
-    model.Config.facebook_app_id._verbose_name, filters=[util.strip_filter]
-  )
-  facebook_app_secret = wtforms.StringField(
-    model.Config.facebook_app_secret._verbose_name, filters=[util.strip_filter]
-  )
-  github_client_id = wtforms.StringField(
-    model.Config.github_client_id._verbose_name, filters=[util.strip_filter]
-  )
-  github_client_secret = wtforms.StringField(
-    model.Config.github_client_secret._verbose_name, filters=[util.strip_filter]
-  )
   google_client_id = wtforms.StringField(
     model.Config.google_client_id._verbose_name, filters=[util.strip_filter]
   )
