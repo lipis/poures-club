@@ -277,12 +277,12 @@
           <th class="col-xs-1 hidden-xs">H2H</th>
         </tr>
       </thead>
-      <tbody>
-        ## One row per match: see result_rows() in control/player.py.
+        ## One row per match, a long streak in a group of its own: see
+        ## result_rows() and row_groups() in control/player.py.
         # set match_title = _('Αγώνας')
         # set edit_title = _('Διόρθωση')
-        # for row in rows
-          # set run = row.run
+        # for run, rows in row_groups
+          <tbody{{' class="streak"'|safe if run}}>
           # if run
             <tr class="streak-head streak-{{run.result}}">
               <td colspan="6">
@@ -295,6 +295,7 @@
               </td>
             </tr>
           # endif
+          # for row in rows
           <tr class="row-link surface-row-{{row.surface}}" data-href="{{row.href}}">
             <td class="{{row.result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{row.surface}}">{{row.surface_label}}</span><a class="score-link" href="{{row.match_url}}">{{row.result_text}}</a></td>
             <td class="score not-link {{row.result}}-bg has-corner-xs"><span class="surface-corner {{row.surface}} visible-xs-block">{{row.surface_label}}</span>
@@ -314,8 +315,9 @@
             </td>
             <td class="text-center hidden-xs"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>
           </tr>
+          # endfor
+          </tbody>
         # endfor
-      </tbody>
     </table>
   # endif
 # endblock

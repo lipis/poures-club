@@ -120,6 +120,37 @@ class AppTest(unittest.TestCase):
     self.assertEqual([[m.date for m in b] for b in batches], [[5, 5, 4, 4, 4], [3, 2, 1]])
     self.assertEqual(match_batches([]), [])
 
+  def test_homepage_puts_each_day_under_its_own_header(self):
+    for day in (date(2024, 5, 1), date(2024, 5, 1), date(2024, 5, 3)):
+      self.model.Match(
+        user_key=self.alice.key,
+        player1_key=self.alice.key,
+        player2_key=self.bob.key,
+        player1_sets=2,
+        player2_sets=1,
+        surface='hard',
+        date=day,
+      ).put()
+    page = self.client.get('/').get_data(as_text=True)
+    days = page.split('<section class="match-day">')[1:]
+    self.assertEqual([d.split('</section>')[0].count('class="score-h2h"') for d in days], [1, 2])
+
+  def test_player_results_group_long_streaks(self):
+    from control.player import row_groups
+
+    streaks = {2: {'count': 7}, 9: {'count': 8}}
+    groups = [(bool(run), rows) for run, rows in row_groups(list(range(20)), streaks)]
+    self.assertEqual(
+      groups,
+      [
+        (False, [0, 1]),
+        (True, list(range(2, 9))),
+        (True, list(range(9, 17))),
+        (False, [17, 18, 19]),
+      ],
+    )
+    self.assertEqual(row_groups([], {}), [])
+
   def test_homepage_loads_the_rest_and_marks_the_end(self):
     start = date(2024, 5, 1)
     for n in range(70):

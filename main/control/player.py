@@ -216,7 +216,7 @@ def player_profile(username):
     streaks = match_cache.cached(
       'streak_headers:%s' % user_db.key.id(), lambda: streak_headers(user_db, match_dbs)
     )
-    rows = result_rows(user_db, streaks, viewer_db)
+    rows = result_rows(user_db, viewer_db)
     if (
       challenges.can_take_part(viewer_db)
       and challenges.can_take_part(user_db)
@@ -254,7 +254,7 @@ def player_profile(username):
     else _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
-    rows=rows,
+    row_groups=row_groups(rows, streaks),
     days_seen=days_seen,
     ranked_count=ranked_count,
     recent_players=recent_players,
@@ -307,7 +307,7 @@ Played = collections.namedtuple(
 )
 ResultRow = collections.namedtuple(
   'ResultRow',
-  'run surface surface_label href match_url result result_text won lost '
+  'surface surface_label href match_url result result_text won lost '
   'elo_class elo_text opponent date_text edit_url',
 )
 RESULT_TEXT = {'win': 'Νίκη', 'loss': 'Ήττα', 'draw': 'Ισοπαλία'}
@@ -370,7 +370,7 @@ def can_edit_check(viewer_db):
   )
 
 
-def result_rows(user_db, streaks, viewer_db):
+def result_rows(user_db, viewer_db):
   """A row of the results table for every match, newest first. A long
   career is hundreds of rows, so whatever repeats (the opponent's name and
   photo, the links, the words) is worked out once and not once per row."""
@@ -393,7 +393,7 @@ def result_rows(user_db, streaks, viewer_db):
   can_edit = can_edit_check(viewer_db)
 
   rows = []
-  for index, played in enumerate(played_list):
+  for played in played_list:
     h2h_url, cell = opponents[played.opponent_key.id()]
     surface = played.surface
     if surface not in surface_label:
@@ -404,7 +404,6 @@ def result_rows(user_db, streaks, viewer_db):
     elo_diff = played.elo_diff
     rows.append(
       ResultRow(
-        run=streaks.get(index),
         surface=surface,
         surface_label=surface_label[surface],
         href=h2h_url or link,
@@ -435,3 +434,18 @@ def player_elo_diff(user_db, match_db):
   if user_db.key == match_db.player2_key:
     return match_db.elo2_diff or 0
   return match_db.elo1_diff or 0
+
+
+def row_groups(rows, streaks):
+  """The rows as [(run, rows)]: every long streak (see streak_headers) with
+  its own rows, and the rows between streaks together with run None."""
+  groups = []
+  start = 0
+  for index, run in sorted(streaks.items()):
+    if index > start:
+      groups.append((None, rows[start:index]))
+    start = index + run['count']
+    groups.append((run, rows[index:start]))
+  if start < len(rows):
+    groups.append((None, rows[start:]))
+  return groups

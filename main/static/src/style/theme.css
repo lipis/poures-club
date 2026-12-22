@@ -589,6 +589,27 @@ textarea.form-control {
   text-transform: uppercase;
 }
 
+/* On phones the day stays under the top bar while its matches scroll by, and
+   the next day pushes it away. The band behind it hides the cards. */
+.match-day-head {
+  @media (--phone) {
+    position: sticky;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    z-index: 5;
+    margin: 20px calc(-1 * var(--page-gutter)) 0;
+    padding: 8px var(--page-gutter);
+    background: var(--ui-bg);
+    .match-date,
+    .match-date.tournament {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    .match-date.tournament {
+      padding: 8px 12px;
+    }
+  }
+}
+
 .match-card {
   background: var(--ui-card);
   border: 1px solid var(--ui-border);
@@ -835,6 +856,47 @@ textarea.form-control {
   border-top-color: var(--oc-pink-3);
   strong {
     color: var(--oc-pink-8);
+  }
+}
+
+/* On phones a streak's header stays under the top bar while its matches scroll
+   by. A sticky cell stays inside its table, so there every group of rows is
+   laid out as a table of its own, with set widths to keep the columns level. */
+@media (--phone) {
+  .results {
+    display: block;
+    overflow: clip; /* hidden would keep the header from sticking */
+    > thead,
+    > tbody {
+      display: table;
+      width: 100%;
+    }
+    > tbody + tbody {
+      border-top: 0;
+    }
+    > tbody.streak > .streak-head > td {
+      position: sticky;
+      top: calc(var(--topbar-height) + env(safe-area-inset-top));
+      z-index: 5;
+      .streak-meta {
+        display: inline-block;
+      }
+    }
+    > thead > tr > th:nth-child(2),
+    > tbody > tr > .score {
+      width: 80px;
+    }
+    > thead > tr > th:nth-child(3),
+    > tbody > tr > .elo {
+      width: 62px;
+    }
+    > thead > tr > th:nth-child(4) {
+      width: auto;
+    }
+    > thead > tr > th:nth-child(5),
+    > tbody > tr > .result-date {
+      width: 108px;
+    }
   }
 }
 
@@ -1874,7 +1936,7 @@ textarea.form-control {
     .match-slam {
       break-inside: avoid;
     }
-    .match-date {
+    .match-day-head {
       break-after: avoid;
       break-inside: avoid;
     }
@@ -1929,7 +1991,7 @@ textarea.form-control {
     + .match-list {
       margin-top: 28px;
     }
-    > .match-date:first-child {
+    > .match-day:first-child :is(.match-day-head, .match-date) {
       margin-top: 0;
     }
   }
@@ -2231,9 +2293,6 @@ textarea.form-control {
       color: var(--oc-gray-9);
     }
   }
-}
-.welcome .match-list > .match-date.tournament:first-child {
-  margin-top: 0;
 }
 
 /* My recent matches (homepage) ----------------------------------------------- */
