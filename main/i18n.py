@@ -916,7 +916,7 @@ EN = {
   'Δεκτή': 'Accepted',
   'Κανονίστε μέρα και γήπεδο': 'Sort out a day and a court',
   'Δέχομαι': 'Accept',
-  'ή όχι, γιατί:': 'or no, because:',
+  'Όχι, γιατί…': 'No, because…',
   'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.': "Challenge someone you don't often play.",
   'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά. Ένα κανονικό ματς για Elo: κανονίζετε μόνοι σας, και μόλις καταγραφεί, η πρόκληση σβήνει. Αν δεν παίξετε σε {days} μέρες, σβήνει μόνη της.': "Challenge someone you don't often play. A normal match for Elo: you sort it out between you, and once it's logged the challenge disappears. If you don't play within {days} days, it disappears on its own.",
   'Οι προκλήσεις σου': 'Your challenges',

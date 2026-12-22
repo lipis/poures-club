@@ -15,16 +15,7 @@
     padding: 44px 32px 28px;
     border-radius: 22px;
     color: var(--oc-white);
-    background: /* a court line */
-      linear-gradient(
-        0deg,
-        transparent 0,
-        transparent 18%,
-        color-mix(in srgb, var(--oc-white) 14%, transparent) 18%,
-        color-mix(in srgb, var(--oc-white) 14%, transparent) 18.8%,
-        transparent 18.8%
-      ),
-      linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
     box-shadow: 0 20px 40px -18px color-mix(in srgb, var(--court-dark) 70%, transparent);
 
     h1 {
