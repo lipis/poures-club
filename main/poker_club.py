@@ -42,13 +42,8 @@ def can_see(user_db):
   return bool(user_db.admin or clubs.POKER in user_db.club_tags_keys())
 
 
-def seats(member_dbs, owner_db=None):
-  """The club's members for the page: the owner first, then by name."""
-  owner_key = owner_db.key if owner_db else None
-  return sorted(
-    member_dbs,
-    key=lambda db: (
-      db.key != owner_key,
-      (db.nickname or db.name or '').lower(),
-    ),
-  )
+def seats(member_dbs, ranked=()):
+  """The club's members for the page: founders, the rest, Prospects; by
+  Poker Elo (ranked: member ids, best first), then by name."""
+  place = dict((user_id, i) for i, user_id in enumerate(ranked))
+  return clubs.member_order(member_dbs, rank=lambda db: place.get(db.key.id(), len(place)))

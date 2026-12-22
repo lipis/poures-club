@@ -1709,9 +1709,10 @@ class AppTest(unittest.TestCase):
       ).put()
     members = self.model.User.query(self.model.User.clubs == 'poker').fetch()
     zed = next(db for db in members if db.username == 'zed')
-    # By name, with the club's owner first.
+    # By name, or by Poker Elo once there is one.
     self.assertEqual([db.nickname for db in poker_club.seats(members)], ['Abe', 'Zed'])
-    self.assertEqual([db.nickname for db in poker_club.seats(members, zed)], ['Zed', 'Abe'])
+    ranked = [zed.key.id()]
+    self.assertEqual([db.nickname for db in poker_club.seats(members, ranked)], ['Zed', 'Abe'])
     # Signed out or not in the club: nothing. A Prospect in the club does see it.
     self.assertFalse(poker_club.can_see(None))
     self.assertFalse(poker_club.can_see(self.bob))
@@ -1723,6 +1724,39 @@ class AppTest(unittest.TestCase):
     # The club's owner is in it without ticking it.
     self.bob.owns = ['poker']
     self.assertTrue(poker_club.can_see(self.bob))
+
+  def test_club_members_founders_first_prospects_last(self):
+    keys = ['agents', 'poker', 'warcraft3', 'marathon', 'chess']
+    # By name alone it would be Alice, Bob, Carol.
+    for user_db, founder, prospect in (
+      (self.alice, False, True),
+      (self.bob, False, False),
+      (self.carol, True, False),
+    ):
+      user_db.founder, user_db.prospect = founder, prospect
+      user_db.clubs = keys
+      user_db.chess = user_db.username + 'plays'
+      user_db.put()
+
+    def order(url, start):
+      page = self.client.get(url).get_data(as_text=True)
+      page = page[page.index(start) :]
+      return sorted(('Alice', 'Bob', 'Carol'), key=lambda name: page.index(name))
+
+    wanted = ['Carol', 'Bob', 'Alice']
+    self.assertEqual(order('/clubs/agents/', 'agents-list'), wanted)
+    self.assertEqual(order('/clubs/warcraft3/', 'wc-cards'), wanted)
+    self.assertEqual(order('/clubs/marathon/', 'garmin-waiting'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'chess-elo-list'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'chess-profiles'), wanted)
+    self.login(self.admin)
+    self.assertEqual(order('/clubs/poker/', 'id="members"'), wanted)
+    self.assertEqual(order('/clubs/poker/manage/', 'cm-list'), wanted)
+    # Tennis: invited (no match yet) under the ranking.
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis']
+      user_db.put()
+    self.assertEqual(order('/', 'invited'), wanted)
 
   def test_agents_club(self):
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
@@ -1770,6 +1804,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('garmin-marathon', page)
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
+    # Visitors with a Garmin are asked to join, then land on the club picks.
+    self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('/signin/?next=http://localhost/profile/%23clubs', page)
     self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
@@ -1780,6 +1817,14 @@ class AppTest(unittest.TestCase):
       'username': 'alice',
     }
     self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
+    # So are members outside the club; in the club, only the Garmin is missing.
+    page = self.client.get('/clubs/cycling/').get_data(as_text=True)
+    self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('href="/profile/#clubs"', page)
+    self.client.post('/profile/', data=dict(data, clubs=['cycling']))
+    page = self.client.get('/clubs/cycling/').get_data(as_text=True)
+    self.assertNotIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('href="/profile/#garmin-box"', page)
     # A bad id is refused; the profile link is cut down to the id.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
@@ -1793,6 +1838,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
+    self.assertNotIn('garmin-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))

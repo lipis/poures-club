@@ -206,7 +206,7 @@
           {{_('Μέχρι την παρτίδα της {date}.', date=last_game|date_text)}}</p>
         <h3 class="club-group">{{_('Τα προφίλ μας στο chess.com')}}</h3>
         <div class="chess-profiles">
-          # for handle, name, member in players|sort(attribute='2.nickname')
+          # for handle, member in profiles
             <a class="chess-profile" href="https://www.chess.com/member/{{handle}}" target="_blank" rel="noopener">
               <span class="chess-profile-photo">
                 # if member
@@ -214,7 +214,7 @@
                 # endif
               </span>
               <span class="chess-profile-text">
-                <span class="chess-profile-name">{{chess_flag(member)}}{{founder_name(member, chess_name(name, member))}}</span>
+                <span class="chess-profile-name">{{chess_flag(member)}}{{founder_name(member, member.nickname)}}</span>
                 <span class="chess-profile-handle">{{handle}}</span>
               </span>
               <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span>

@@ -34,12 +34,26 @@
             # endif
           # endfor
         </div>
-        <p class="clubs-join">
+        <nav class="clubs-next">
           # if current_user.id > 0
-            <a href="{{url_for('profile')}}#clubs"><span class="bi bi-plus-lg"></span> {{_('Διάλεξε τα club σου στο προφίλ σου')}}</a>
+            <a href="{{url_for('profile')}}#clubs">
+              <span class="bi bi-plus-lg"></span>
+              <span class="clubs-next-text">
+                <b>{{_('Διάλεξε τα club σου')}}</b>
+                <small>{{_('Στο προφίλ σου')}}</small>
+              </span>
+              <span class="bi bi-chevron-right"></span>
+            </a>
           # endif
-          <a href="{{url_for('history')}}"><span class="bi bi-book"></span> {{_('Η ιστορία μας')}}</a>
-        </p>
+          <a href="{{url_for('history')}}">
+            <span class="bi bi-book"></span>
+            <span class="clubs-next-text">
+              <b>{{_('Η ιστορία μας')}}</b>
+              <small>{{_('Από το {year}', year=founded)}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        </nav>
         # if manage
           <nav class="clubs-manage" aria-label="{{_('Διαχείριση μελών')}}">
             <span class="clubs-manage-title"><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση μελών')}}</span>
