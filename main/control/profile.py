@@ -81,12 +81,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
   )
-  weapon = wtforms.StringField(
-    model.User.weapon._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)],
-    filters=[util.strip_filter],
-    description='Claude ή ό,τι άλλο πληρώνεις. Free δεν μετράει.',
-  )
   race = wtforms.RadioField(
     model.User.race._verbose_name,
     choices=races.choices(),
@@ -156,8 +150,6 @@ def profile():
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''
-      if clubs.AGENTS not in user_db.clubs:
-        user_db.weapon = ''
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
@@ -178,7 +170,6 @@ def profile():
     clubs=clubs.all_clubs(),
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
-    agents=clubs.AGENTS,
     warcraft=clubs.WARCRAFT,
     garmin_clubs=clubs.GARMIN,
     races=races.RACES,

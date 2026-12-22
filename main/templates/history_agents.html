@@ -8,7 +8,7 @@
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/agents.svg" alt=""></div>
         <div class="history-kicker">{{_('Νέο club')}}</div>
         <h1>Agents<span class="agents-cursor" aria-hidden="true">_</span></h1>
-        <p>{{_('Claude ή το δικό σου όπλο.')}} {{_('Αν πληρώνεις, είσαι μέσα.')}}</p>
+        <p>{{_('Αν πληρώνεις για AI agent, είσαι μέσα.')}}</p>
         <div class="history-totals">
           <div><b>{{members|length}}</b><span>{{_('μέλη')}}</span></div>
         </div>
@@ -31,7 +31,6 @@
                   # if owner and owner.key == member.key
                     <span class="agents-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
                   # endif
-                  <span class="agents-weapon">{{member.weapon or '???'}}</span>
                 </a>
               </li>
             # endfor
@@ -43,7 +42,7 @@
         <div class="agents-rules">
           <div class="agents-prompt">poures@club:~$ cat rules.txt</div>
           <ol>
-            <li>{{_('Claude ή το δικό σου όπλο: Codex, Cursor, Gemini, ό,τι κόβει.')}}</li>
+            <li>{{_('Claude, Codex, Cursor, Gemini, ό,τι θέλεις.')}}</li>
             <li>{{_('Μόνο αν πληρώνεις. Free δεν μετράει.')}}</li>
             <li>{{_('Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.')}}</li>
           </ol>
@@ -53,8 +52,6 @@
           <a class="agents-pill" href="{{url_for('signin', next=request.path)}}"><span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}</a>
         # elif not joined
           <a class="agents-pill" href="{{url_for('profile')}}#clubs"><span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}</a>
-        # elif not me.weapon
-          <a class="agents-pill" href="{{url_for('profile')}}#clubs"><span class="bi bi-pencil"></span> {{_('Γράψε το όπλο σου στο προφίλ σου')}}</a>
         # endif
       </section>
     </div>

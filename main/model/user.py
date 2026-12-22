@@ -91,9 +91,6 @@ class User(model.Base):
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
-  # Agents club: the AI agent they pay for (Claude, or their own weapon), as
-  # they typed it. Shown on /clubs/agents/; cleared when they leave the club.
-  weapon = ndb.StringProperty(default='', verbose_name='Το όπλο σου')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')

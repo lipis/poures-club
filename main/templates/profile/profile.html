@@ -93,12 +93,6 @@
               <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
             </details>
           </div>
-          # elif key == agents
-          # set agents_on = agents in picked
-          <div class="account-agents club-box" id="agents-box" {{'hidden' if not agents_on}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/agents.svg" alt=""> {{_('Agents')}}</b>
-            {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
-          </div>
           # elif key == warcraft
           <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>
             <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
@@ -167,15 +161,6 @@
 <script>
 (function () {
   // The chess.com username only shows once Chess is picked.
-  // The same for the agent of an Agents club member.
-  var agentsPick = document.querySelector('.club-pick input[value="{{agents}}"]');
-  var agentsBox = document.getElementById("agents-box");
-  if (agentsPick && agentsBox) {
-    agentsPick.addEventListener('change', function () {
-      agentsBox.hidden = !agentsPick.checked;
-      if (agentsPick.checked) agentsBox.querySelector('input').focus();
-    });
-  }
   var chessPick = document.querySelector('.club-pick input[value="{{chess}}"]');
   var chessBox = document.getElementById("chess-box");
   if (chessPick && chessBox) {

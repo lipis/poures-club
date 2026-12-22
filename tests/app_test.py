@@ -2000,21 +2000,18 @@ class AppTest(unittest.TestCase):
       'phone': '',
       'username': 'alice',
     }
-    self.client.post('/profile/', data=dict(data, clubs=['agents'], weapon='  Claude Code '))
+    self.client.post('/profile/', data=dict(data, clubs=['agents']))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertIn('agents', alice.clubs)
-    self.assertEqual(alice.weapon, 'Claude Code')
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertIn('Claude Code', page)
     self.assertIn('href="/alice/"', page)
     self.assertIn('href="/clubs/agents/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('href="/clubs/agents/"', self.client.get('/history/').get_data(as_text=True))
-    # Leaving the club drops the weapon too.
-    self.client.post('/profile/', data=dict(data, clubs=['poker'], weapon='Claude Code'))
+    # Leaving the club takes them off the page.
+    self.client.post('/profile/', data=dict(data, clubs=['poker']))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertNotIn('agents', alice.clubs)
-    self.assertEqual(alice.weapon, '')
-    self.assertNotIn('Claude Code', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def test_sign_in_returns_to_the_page(self):
     import util

@@ -128,20 +128,6 @@
     color: var(--oc-violet-3);
   }
 
-  .agents-weapon {
-    flex-shrink: 0;
-    max-width: 50%;
-    margin-left: auto;
-    overflow: hidden;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
-    color: var(--oc-green-3);
-    font-size: 13px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
   .agents-empty {
     margin: 0 0 22px;
     color: var(--oc-green-2);
