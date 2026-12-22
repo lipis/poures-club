@@ -5,12 +5,12 @@
   <div class="row history-page summits">
     <div class="col-xs-12">
       <section class="story-card summit-form">
-        <a class="summit-form-back" href="{{back}}">&larr; {{_(summit_db.name) if summit_db else 'Summits'}}</a>
+        <a class="summit-form-back" href="{{back}}">&larr; {{summit_db.name if summit_db else 'Summits'}}</a>
         <h1>{{title}}</h1>
         <form method="POST" action="{{request.path}}" novalidate>
           {{form.csrf_token}}
           <div class="form-columns">
-            {{forms.text_field(form.name, maxlength=60, autocomplete='off', placeholder=_('π.χ. Λισαβόνα'))}}
+            {{forms.text_field(form.name, maxlength=60, autocomplete='off', placeholder=_('π.χ. Lisbon'))}}
             {{forms.text_field(form.place, maxlength=100, autocomplete='off', placeholder=_('Αν δεν φαίνεται από το όνομα'))}}
             {{forms.select_field(form.country)}}
             {{forms.number_field(form.year, inputmode='numeric')}}
@@ -38,7 +38,7 @@
             {{forms.field_errors(form.user_keys)}}
           </fieldset>
           # endif
-          {{forms.textarea_field(form.story, rows=10, maxlength=20000)}}
+          {{forms.text_field(form.tagline, maxlength=80, autocomplete='off', placeholder=_('Το θέμα του summit σε μια γραμμή'))}}
           <div class="summit-buttons">
             <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
             <a class="btn btn-default" href="{{back}}">{{_('Άκυρο')}}</a>

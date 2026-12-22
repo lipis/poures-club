@@ -217,7 +217,8 @@ started and what a founder has.
 ## The summits
 
 `/summits/` tells the trips of the crew. They are always called summits, in
-both languages, and lists show the latest first.
+both languages. Each has one name, in English, that is never translated, and
+lists show the latest first.
 
 - `summits.py` (no App Engine imports, tests in `tests/summits_test.py`) says
   when one was and works the map out: how `static/img/summits/europe.svg` is
@@ -228,7 +229,7 @@ both languages, and lists show the latest first.
   once after a deploy (`migrate.first_summits`); after that they are changed
   on the site.
 - Visitors see the name, the place, the year and the cover, the one photo that
-  was made public by hand. The month, who was there, the story and the other
+  was made public by hand. The month, who was there, the tagline and the other
   photos are for signed-in members (`show` in `control/summit.py` leaves them
   out for everyone else, and `summit_photo` checks every image).
 - Who does what: founders and admins write every summit and pick the covers.

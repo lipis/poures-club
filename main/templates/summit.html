@@ -18,6 +18,9 @@
           <a class="summit-back" href="{{url_for('summit_list')}}"><span class="bi bi-chevron-left"></span> Summits</a>
           {{cards.mark(row)}}
           <h1>{{row.name}}</h1>
+          # if row.tagline
+            <p class="summit-tagline">{{row.tagline}}</p>
+          # endif
           <p>{{cards.flag(row)}} {{row.when}}{{(' · ' + row.place) if row.place}}</p>
         </div>
       </header>
@@ -30,39 +33,26 @@
 
       # if not member
         <section class="story-card summit-locked">
-          <h2><span class="bi bi-lock-fill"></span> {{_('Η ιστορία είναι για τα μέλη')}}</h2>
-          <p>{{_('Ποιοι ήταν εκεί, τι έγινε και οι φωτογραφίες φαίνονται μόνο στα μέλη των Πουρέδων.')}}</p>
+          <h2><span class="bi bi-lock-fill"></span> {{_('Τα υπόλοιπα είναι για τα μέλη')}}</h2>
+          <p>{{_('Ποιοι ήταν εκεί και οι φωτογραφίες φαίνονται μόνο στα μέλη των Πουρέδων.')}}</p>
           <a class="btn btn-primary" href="{{url_for('signin', next=request.path)}}" hx-boost="false">{{_('Είσοδος')}}</a>
         </section>
       # else
-        <div class="summit-body">
-          <section class="story-card">
-            <h2>{{_('Η ιστορία')}}</h2>
-            # if row.story
-              <div class="summit-story">{{row.story}}</div>
-            # else
-              <p class="muted">{{_('Κανείς δεν την έχει γράψει ακόμα.')}}</p>
-              # if can_edit
-                <a class="btn btn-default btn-sm" href="{{url_for('summit_edit', ref=row.id)}}#story">{{_('Γράψ’ την εσύ')}}</a>
-              # endif
-            # endif
-          </section>
-          <section class="story-card">
-            <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
-            # if row.people
-              <div class="summit-people">
-                # for person in row.people
-                  <a class="summit-person"{{player_href(person)}}>
-                    <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
-                    <span>{{person.nickname or person.name}}</span>
-                  </a>
-                # endfor
-              </div>
-            # else
-              <p class="muted">{{_('Δεν έχουν μπει ακόμα.')}}</p>
-            # endif
-          </section>
-        </div>
+        <section class="story-card">
+          <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
+          # if row.people
+            <div class="summit-people">
+              # for person in row.people
+                <a class="summit-person"{{player_href(person)}}>
+                  <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
+                  <span>{{person.nickname or person.name}}</span>
+                </a>
+              # endfor
+            </div>
+          # else
+            <p class="muted">{{_('Δεν έχουν μπει ακόμα.')}}</p>
+          # endif
+        </section>
 
         # if photos or can_add
           <section class="story-card" id="photos">

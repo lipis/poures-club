@@ -4,7 +4,7 @@ import model
 
 
 class Summit(model.Base):
-  """A trip of the crew (summits.py): when, where, who, and its story. The key
+  """A trip of the crew (summits.py): when, where, who, and a tagline. The key
   is what its address says (/summits/prague/). Everyone sees the name, the
   place, the year and the cover; the rest is for signed-in members."""
 
@@ -20,7 +20,7 @@ class Summit(model.Base):
   founding = ndb.BooleanProperty(default=False)  # where the Poures Club was established
   user_key = ndb.KeyProperty(kind=model.User)  # who added it; none for the first ones
   user_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who was there
-  story = ndb.TextProperty(default='')
+  tagline = ndb.StringProperty(default='')  # what it was about, in a few words
   # The one photo everyone sees (a SummitPhoto id); only ever set by hand.
   cover = ndb.IntegerProperty()
 

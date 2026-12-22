@@ -234,6 +234,11 @@
     background: var(--oc-yellow-4);
     color: var(--oc-gray-9);
   }
+  .summit-tagline {
+    color: var(--oc-gray-7);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
   .summit-faces {
     display: flex;
     flex-wrap: wrap;
@@ -345,6 +350,11 @@
   .summit-hero-photo {
     min-height: clamp(300px, 56vh, 620px);
   }
+  .summit-hero-text .summit-tagline {
+    margin-bottom: 6px;
+    color: var(--oc-white);
+    font-size: 20px;
+  }
   .summit-hero-text {
     position: relative;
     z-index: 1;
@@ -387,23 +397,6 @@
     display: flex;
     justify-content: flex-end;
     margin: -4px 0 14px;
-  }
-  .summit-body {
-    @media (--laptop-up) {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      gap: 18px;
-    }
-  }
-  .summit-story {
-    font-size: 17px;
-    line-height: 1.6;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    @media (--desktop-up) {
-      columns: 380px;
-      column-gap: 36px;
-    }
   }
   .summit-people,
   .summit-pick-list {

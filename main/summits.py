@@ -26,10 +26,10 @@ def _seed(id, name, country, lat, lon, year, period='', **more):
 
 
 SEEDS = [
-  _seed('arachova', 'Αράχωβα', 'gr', 38.481, 22.585, 2002, 'winter', founding=True),
-  _seed('mykonos', 'Μύκονος', 'gr', 37.446, 25.329, 2003, 'summer'),
-  _seed('sofia', 'Σόφια', 'bg', 42.698, 23.322, 2005),
-  _seed('copenhagen', 'Κοπεγχάγη', 'dk', 55.676, 12.568, 2006, ongoing=True),
+  _seed('arachova', 'Arachova', 'gr', 38.481, 22.585, 2002, 'winter', founding=True),
+  _seed('mykonos', 'Mykonos', 'gr', 37.446, 25.329, 2003, 'summer'),
+  _seed('sofia', 'Sofia', 'bg', 42.698, 23.322, 2005),
+  _seed('copenhagen', 'Copenhagen', 'dk', 55.676, 12.568, 2006, ongoing=True),
   _seed(
     'support-greece-2012',
     'Support Greece',
@@ -38,9 +38,9 @@ SEEDS = [
     23.913,
     2012,
     '7',
-    place='Κάμπινγκ Αρμενιστής, Χαλκιδική',
+    place='Armenistis camping, Chalkidiki',
   ),
-  _seed('amsterdam', 'Άμστερνταμ', 'nl', 52.373, 4.892, 2013),
+  _seed('amsterdam', 'Amsterdam', 'nl', 52.373, 4.892, 2013),
   _seed(
     'google-io',
     'Google I/O',
@@ -48,14 +48,14 @@ SEEDS = [
     37.427,
     -122.081,
     2014,
-    place='San Francisco και Mountain View',
+    place='San Francisco and Mountain View',
     year_end=2017,
   ),
-  _seed('budapest', 'Βουδαπέστη', 'hu', 47.498, 19.040, 2017),
-  _seed('belgrade', 'Βελιγράδι', 'rs', 44.787, 20.457, 2018),
-  _seed('bratislava', 'Μπρατισλάβα', 'sk', 48.149, 17.107, 2024),
-  _seed('prague', 'Πράγα', 'cz', 50.076, 14.438, 2025),
-  _seed('berlin', 'Βερολίνο', 'de', 52.520, 13.405, 2026),
+  _seed('budapest', 'Budapest', 'hu', 47.498, 19.040, 2017),
+  _seed('belgrade', 'Belgrade', 'rs', 44.787, 20.457, 2018),
+  _seed('bratislava', 'Bratislava', 'sk', 48.149, 17.107, 2024),
+  _seed('prague', 'Prague', 'cz', 50.076, 14.438, 2025),
+  _seed('berlin', 'Berlin', 'de', 52.520, 13.405, 2026),
 ]
 
 ###############################################################################

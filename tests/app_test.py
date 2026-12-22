@@ -8744,6 +8744,8 @@ class AppTest(unittest.TestCase):
 
     model = self.model
     self.assertEqual(model.Summit.query().count(), 12)
+    # Each has one name, the English one, in Greek pages too.
+    self.assertIn('Prague<', self.client.get('/summits/').get_data(as_text=True))
     # The latest comes first, on the page and on History.
     for path, part in (
       ('/summits/', 'class="summit-cards"'),
@@ -8763,7 +8765,7 @@ class AppTest(unittest.TestCase):
   def test_summits_show_visitors_the_place_and_the_year_only(self):
     summit_db = self.model.Summit.get_by_id('support-greece-2012')
     summit_db.user_keys = [self.bob.key]
-    summit_db.story = 'What happens in Armenistis'
+    summit_db.tagline = 'What happens in Armenistis'
     summit_db.put()
     for path in ('/summits/', '/summits/support-greece-2012/', '/history/'):
       page = self.client.get(path).get_data(as_text=True)
@@ -8789,7 +8791,7 @@ class AppTest(unittest.TestCase):
       'lat': '38.72',
       'lon': '-9.14',
       'user_keys': [str(self.bob.key.id()), str(self.carol.key.id())],
-      'story': 'One\nTwo',
+      'tagline': 'One two',
     }
     self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)  # to sign in
     self.login(self.alice)
@@ -8832,7 +8834,7 @@ class AppTest(unittest.TestCase):
     for wrong in ({'lon': ''}, {'lat': ''}, {'year_end': '2020'}, {'name': ' '}, {'lat': '99'}):
       response = self.client.post('/summits/sofia/edit/', data=dict(data, **wrong))
       self.assertEqual(response.status_code, 200, wrong)
-    self.assertEqual(model.Summit.get_by_id('sofia').name, 'Σόφια')
+    self.assertEqual(model.Summit.get_by_id('sofia').name, 'Sofia')
 
   def test_whoever_was_at_a_summit_adds_new_ones(self):
     model = self.model

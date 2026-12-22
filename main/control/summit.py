@@ -54,7 +54,7 @@ def can_add_photos(user_db, summit_db):
 
 
 def can_read(user_db):
-  """Who was there, the month, the story and the photos: signed-in members."""
+  """Who was there, the month, the tagline and the photos: signed-in members."""
   return bool(user_db and user_db.active)
 
 
@@ -78,16 +78,16 @@ def show(summit_db, member, user_dbs=None):
   row = {
     'db': summit_db,
     'id': summit_db.key.id(),
-    'name': _(summit_db.name),
-    'place': _(summit_db.place) if summit_db.place else '',
+    'name': summit_db.name,
+    'place': summit_db.place or '',
     'when': summits.when(summit_db, _) if member else summits.years(summit_db, _),
     'people': [],
-    'story': '',
+    'tagline': '',
   }
   if member:
     by_key = user_dbs or {}
     row['people'] = people([by_key.get(key) for key in summit_db.user_keys])
-    row['story'] = summit_db.story or ''
+    row['tagline'] = summit_db.tagline or ''
   return row
 
 
@@ -132,7 +132,6 @@ def summit_list():
     description=i18n.gettext('Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα.'),
     rows=rows[::-1],  # the latest first
     chart=summits.chart(summit_dbs, [row['name'] for row in rows]),
-    founded=config.FOUNDED_YEAR,
     member=member,
     can_create=can_create(me),
   )
@@ -207,9 +206,9 @@ class SummitForm(flask_wtf.FlaskForm):
   user_keys = wtforms.SelectMultipleField(
     'Ποιοι ήταν εκεί', choices=[], coerce=int, validate_choice=False
   )
-  story = wtforms.TextAreaField(
-    'Η ιστορία',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=20000)],
+  tagline = wtforms.StringField(
+    'Με λίγα λόγια',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
     filters=[util.strip_filter],
   )
 
@@ -246,7 +245,18 @@ def new_id(name, year):
   return found
 
 
-TEXTS = ('name', 'place', 'country', 'lat', 'lon', 'year', 'period', 'year_end', 'ongoing', 'story')
+TEXTS = (
+  'name',
+  'place',
+  'country',
+  'lat',
+  'lon',
+  'year',
+  'period',
+  'year_end',
+  'ongoing',
+  'tagline',
+)
 
 
 def form_data(summit_db):
