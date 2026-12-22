@@ -26,7 +26,7 @@ from main import app
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
 # on the page yet, so they are shown faded. The same order as clubs.CLUBS
-# (open_clubs() sorts by it), with no headings, and "Everything" stays last.
+# (open_clubs() sorts by it), with no headings.
 # Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
 # page until the first real poker night closes.
 CLUBS = [
@@ -40,7 +40,6 @@ CLUBS = [
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
   ('3on3', '3 on 3', '', None),
-  ('everything', 'Τα πάντα', 'Ό,τι παίζεται, από το {year}', None),
 ]
 
 
@@ -151,7 +150,7 @@ def viewer():
 
 
 def open_clubs(user_db=None, tennis=None):
-  """CLUBS as user_db sees it, the main activity first and "Everything" last.
+  """CLUBS as user_db sees it, the main activity first.
   Agents stays faded with no link until someone joins (Lipis asked). tennis
   replaces tennis's link (History's own #tennis part)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}

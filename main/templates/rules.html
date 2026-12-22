@@ -19,8 +19,6 @@
           <a href="#calls">📣 {{_('Αποφάσεις')}}</a>
           <a href="#record">📝 {{_('Καταγραφή')}}</a>
           <a href="#elo">📈 Elo</a>
-          <a href="#perks">🎁 {{_('Δωράκια')}}</a>
-          <a href="#join">👋 {{_('Συμμετοχή')}}</a>
         </nav>
       </header>
 
@@ -208,45 +206,6 @@
       </ul>
       <p class="rules-text"><a href="{{url_for('rules_poker')}}">{{_('Όλοι οι κανόνες του πόκερ')}} &rarr;</a></p>
 
-      </section>
-
-      <section class="rules-section" id="perks">
-        <div class="rules-head">
-          <span class="rules-num">05</span>
-          <span class="rules-icon">🎁</span>
-          <div>
-            <h2>{{_('Δωράκια')}}</h2>
-            <p>{{_('Ποιος πληρώνει το γήπεδο')}}</p>
-          </div>
-        </div>
-      # if get_lang() == 'en'
-      <ol class="rule-list">
-        <li>With <strong>4+ players</strong> on a day, whoever is <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} at the end of the day doesn't pay for the court.</li>
-        <li>When only 2 play on a court, the <strong>winner</strong> pays for it. You win points, you lose money.</li>
-      </ol>
-      # else
-      <ol class="rule-list">
-        <li>Με <strong>4+ παίχτες</strong> τη μέρα, το <strong>No. 1</strong>{% if player_dbs %} ({{no1.nickname or no1.name}}){% endif %} στο τέλος της μέρας δεν πληρώνει γήπεδο.</li>
-        <li>Όταν παίζουν μόνο 2 σε ένα γήπεδο, το γήπεδο το πληρώνει ο <strong>νικητής</strong>. Κερδίζεις πόντους, χάνεις λεφτά.</li>
-      </ol>
-      # endif
-
-      </section>
-
-      <section class="rules-section" id="join">
-        <div class="rules-head">
-          <span class="rules-num">06</span>
-          <span class="rules-icon">👋</span>
-          <div>
-            <h2>{{_('Συμμετοχή')}}</h2>
-            <p>{{_('Θες να παίξεις;')}}</p>
-          </div>
-        </div>
-        # if get_lang() == 'en'
-        <p class="rules-text">To join {{config.CONFIG_DB.brand_name}}, ask <a href="{{url_for('player_profile', username='lipis')}}">Lipis</a>.</p>
-        # else
-        <p class="rules-text">Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
-        # endif
       </section>
       </div>
     </div>
