@@ -161,6 +161,11 @@
       <li><small>{{_('Μέσος όρος')}}</small><b>{{average|num}}</b></li>
     # endif
   </ul>
+  ## The total time, very quietly, once the add-on break is over (Lipis,
+  ## 2026-12-22): the clock is the star.
+  # if timer and shows_timer
+    <span class="poker-tour-timer" title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
+  # endif
   # if not closed and not done
     <p class="poker-clock-note">
       # if late

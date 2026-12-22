@@ -122,13 +122,17 @@
     # endif
     <span class="poker-pot-meta">
       # if closed
-        {{results|length}} {{plural(results|length, 'παίχτης', 'παίχτες')}}
+        {{results|length}} {{plural(results|length, 'παίχτης', 'παίχτες')}}{{' · %s %s' % (seconds|poker_time, _('ώρες')) if seconds >= 60}}
       # elif night_db.status == 'live'
         {{playing}} {{plural(playing, 'παίζει', 'παίζουν')}} · {{players|length}} {{_('μέσα')}}
       # else
         {{_('{n} μέσα ως τώρα', n=players|length)}}
       # endif
     </span>
+    ## Runs by itself, from the first buy-in until everyone is out (poker.timer()).
+    # if timer and not closed
+      <span class="poker-timer {{'is-stopped' if not timer.running}}" title="{{_('Πόση ώρα παίζετε')}}" {{('data-poker-timer=%d' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time(true)}}</span></span>
+    # endif
   </div>
   # if not closed
     <div class="poker-felt-stack">

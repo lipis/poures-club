@@ -457,6 +457,14 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   everyone is out and the pot is 0. A player takes back their own last tap
   within a minute; the host takes back any tap, unless that would break the
   money.
+- The timer of a cash game (`poker.timer()`) runs by itself, from the first
+  buy-in until the last player is out; the phones count between answers. How
+  long a night was played is saved in `PokerNight.seconds` when it first
+  closes, tournaments too (from the start of the clock to the last one out or
+  the deal), and reopening the night doesn't change it.
+  A tournament shows its total time (`poker_tour.timer()`) small and faint
+  under the clock once the add-on break is over (a freezeout: its first break). `poker_stats.seconds()` reads it, or works it out for older nights; the
+  Poker page shows each night's time and the total to everyone.
 - `model.PokerNight` holds a night. `poker_store.py` finds nights, decides
   who sees and does what, changes a night in a transaction (each change
   bumps `step`). A new night notifies nobody: the host sends the invite
