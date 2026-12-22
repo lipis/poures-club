@@ -70,14 +70,17 @@ def send_mail(sender, to, subject, body, **kwargs):
 ###############################################################################
 # Admin Notifications
 ###############################################################################
-def new_user_notification(user_db):
+def new_user_notification(user_db, connected=False):
+  """connected: their first sign-in, to an account the admin had made."""
   if not config.CONFIG_DB.notify_on_new_user:
     return
   import push
 
   push.queue_admins(
-    '%s joined' % user_db.name,
-    'Open their page to see their clubs and add them to Tennis.',
+    ('%s signed in for the first time' if connected else '%s joined') % user_db.name,
+    'Their account is now connected to their Google sign-in.'
+    if connected
+    else 'Open their page to see their clubs and add them to Tennis.',
     flask.url_for('user_update', user_id=user_db.key.id()),
     tag='signup-%s' % user_db.key.id(),
   )
