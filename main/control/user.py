@@ -8,6 +8,7 @@ import wtforms
 
 import auth
 import chess_club
+import club_mail
 import clubs
 import countries
 import config
@@ -227,6 +228,8 @@ def user_update(user_id=0):
   for permission in user_db.permissions:
     form.permissions.choices.append((permission, permission))
   form.permissions.choices = sorted(set(form.permissions.choices))
+  # Not a field on the form object: populate_obj would put it on the member.
+  send_welcome = bool(flask.request.form.get('send_welcome'))
   if form.validate_on_submit():
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append('Check the date.')
@@ -266,6 +269,17 @@ def user_update(user_id=0):
       take_clubs_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
+      if send_welcome:
+        # After everything above, so it goes by what was just saved.
+        blocker = club_mail.queue_member_welcome(user_db)
+        who = user_db.nickname or user_db.name
+        if blocker:
+          flask.flash(
+            'Saved, but no welcome for %s: %s.' % (who, club_mail.WELCOME_BLOCKERS[blocker]),
+            category='warning',
+          )
+        else:
+          flask.flash('Welcome email on its way to %s.' % who, category='success')
       # Opened from the player page: back there (under the new username if
       # it changed).
       if from_player:
@@ -283,6 +297,8 @@ def user_update(user_id=0):
     form=form,
     user_db=user_db,
     from_player=from_player,
+    send_welcome=send_welcome,
+    mail_on=bool(config.CONFIG_DB.feedback_email),
     clubs=clubs.all_clubs(),
     races=races.RACES,
     warcraft=clubs.WARCRAFT,

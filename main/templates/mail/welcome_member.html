@@ -1,0 +1,40 @@
+{% extends 'mail/base.html' %}
+{% import 'mail/macros.html' as m with context %}
+{% set who = user_db.nickname or user_db.name %}
+{% set one = clubs|length == 1 %}
+{% set link = clubs[0].path if one and clubs[0].path else url_for('clubs') %}
+
+{% block preheader %}{% for club in clubs %}{{_(club.name)}}{{', ' if not loop.last}}{% endfor %}{% endblock %}
+
+{% block content %}
+  {{m.eyebrow(_('Είσαι μέσα'))}}
+  {{m.title(_('Καλώς ήρθες στην παρέα, {name}!', name=who))}}
+  {{m.lead(_('Παίζουμε μαζί από το {year}, και από σήμερα παίζεις κι εσύ. Να τι σε περιμένει.', year=founded))}}
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;">
+    <tr>
+      <td colspan="2" style="padding:16px 18px 0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#868e96;">{{_('Το club σου') if one else _('Τα club σου')}}</td>
+    </tr>
+    {% for club in clubs %}
+      <tr>
+        <td width="30" valign="top" style="padding:{{'10px' if loop.first else '14px'}} 0 {{'16px' if loop.last else '0'}} 18px;font-size:20px;line-height:1.3;">{{club.emoji}}</td>
+        <td valign="top" style="padding:{{'10px' if loop.first else '14px'}} 18px {{'16px' if loop.last else '0'}} 10px;">
+          <div style="font-size:16px;line-height:1.4;font-weight:800;color:#212529;">
+            {%- if club.path %}<a href="{{abs_url(club.path)}}" style="color:#212529;text-decoration:none;">{{_(club.name)}}</a>{% else %}{{_(club.name)}}{% endif -%}
+          </div>
+          <div style="font-size:14px;line-height:1.5;color:#495057;">{{_(club.about, year=founded) if club.path else _('Έρχεται σύντομα. Μόλις ξεκινήσει, είσαι ήδη μέσα.')}}</div>
+          {% if club.todo %}<div style="margin:4px 0 0;font-size:14px;line-height:1.5;"><a href="{{profile_url}}#clubs" style="color:#087f5b;font-weight:600;text-decoration:underline;">{{_(club.todo)}}</a></div>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <p style="margin:22px 0 8px;font-size:15px;line-height:1.55;font-weight:700;color:#212529;">{{_('Για να μη χάνεις τίποτα')}}</p>
+  {% set steps = [] %}
+  {% if not signed_in %}{% set _x = steps.append((_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email), url_for('signin', _external=True))) %}{% endif %}
+  {% set _x = steps.append((_('Βάλε την εφαρμογή στο κινητό σου.'), url_for('pwa_install_page', _external=True))) %}
+  {% set _x = steps.append((_('Από εκεί, άνοιξε τις ειδοποιήσεις στο προφίλ σου.'), profile_url + '#push')) %}
+  {% if not user_db.phone %}{% set _x = steps.append((_('Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.'), profile_url)) %}{% endif %}
+  {{m.steps(steps)}}
+  {{m.button(abs_url(link), _('Δες το club σου') if one else _('Δες τα club'))}}
+{% endblock %}

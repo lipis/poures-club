@@ -74,6 +74,9 @@ class User(model.Base):
   # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
   welcome_seen = ndb.DateTimeProperty()
+  # When the admin sent them the new members' welcome, about their clubs
+  # (club_mail.py). Founders get the one above instead.
+  club_welcomed = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). Owners are always in the clubs they own.

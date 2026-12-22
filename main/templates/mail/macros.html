@@ -37,3 +37,19 @@
 {%- macro avatar(user_db, size=40) -%}
 <img src="{{abs_url(user_db.avatar_url_size(size * 2))}}" width="{{size}}" height="{{size}}" alt="" style="display:block;border:0;border-radius:{{(size / 4)|int}}px;background:#e9ecef;">
 {%- endmacro -%}
+
+{#- Numbered steps: [(text, url or None)]. -#}
+{%- macro steps(items) -%}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+  {% for text, url in items %}
+    <tr>
+      <td width="34" valign="top" style="padding:4px 0;">
+        <div style="width:24px;height:24px;line-height:24px;border-radius:7px;background:#e6fcf5;color:#087f5b;text-align:center;font-size:13px;font-weight:800;">{{loop.index}}</div>
+      </td>
+      <td valign="top" style="padding:6px 0 4px;font-size:15px;line-height:1.45;color:#212529;">
+        {%- if url %}<a href="{{url}}" style="color:#087f5b;font-weight:600;text-decoration:underline;">{{text}}</a>{% else %}{{text}}{% endif -%}
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+{%- endmacro -%}

@@ -10,5 +10,5 @@
 {% if challenge_db.status == 'accepted' %}{{url_for('player_profile', username=other_db.username, _external=True)}}{% else %}{{url_for('challenge_list', _external=True)}}{% endif %}
 
 --
-{{_('Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.')}}
+{{_('Poures, η παρέα από το {year}. Παίζουμε για την πλάκα, με fair play.', year=founded)}}
 {{_('Δεν θέλω αυτό το email')}}: {{off_url}}
