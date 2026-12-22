@@ -88,7 +88,7 @@ def progress():
     html_class='progress-page',
     title='Εξέλιξη',
     description=i18n.gettext(
-      'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.', brand=config.CONFIG_DB.brand_name
+      'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.', brand=config.BRAND_NAME
     ),
     players=players,
     today=date.today().isoformat(),

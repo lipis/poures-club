@@ -1,3 +1,4 @@
+from datetime import date
 from datetime import datetime
 import calendar
 import os
@@ -43,6 +44,22 @@ def load_config_db(config_db=None):
   CONFIG_DB = config_db or model.Config.get_master_db()
   SECRET_KEY = CONFIG_DB.flask_secret_key.encode('ascii')
   CONFIG_DB_LOADED = True
+
+
+# The club (Lipis, 2026-12-22: constants, no longer admin settings).
+BRAND_NAME = 'Poures Club'
+# Poures started at Dec, Navarinou, Thessaloniki during the Warcraft III
+# launch, summer 2002. No exact day is known; the year is what the site shows
+# ("since 2002") and the date counts the founders' years.
+FOUNDED = date(2002, 7, 1)
+FOUNDED_YEAR = FOUNDED.year
+# Google Analytics: live site only, so local runs and tests don't count.
+ANALYTICS_ID = 'G-6NG13PXF2Y' if PRODUCTION else ''
+
+
+def founded_years(today):
+  """Full years since the founding date."""
+  return today.year - FOUNDED.year - ((today.month, today.day) < (FOUNDED.month, FOUNDED.day))
 
 
 # Tennis ranking (Lipis, 2026-12-22: fixed here, no longer admin settings).

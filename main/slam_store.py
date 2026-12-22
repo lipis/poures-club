@@ -128,7 +128,7 @@ def finals(year, demo=False):
 
 
 def finals_name(year):
-  return '%s Finals %d' % (config.CONFIG_DB.brand_name.split()[0], year)
+  return '%s Finals %d' % (config.BRAND_NAME.split()[0], year)
 
 
 def current(now=None):

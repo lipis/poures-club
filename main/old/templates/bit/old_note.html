@@ -2,10 +2,10 @@
   <div class="container">
     <span class="fa fa-fw fa-{{'snowflake-o' if frozen else 'history'}}"></span>
     # if frozen
-      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.CONFIG_DB.brand_name}}, μόνο για ανάγνωση.
+      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.BRAND_NAME}}, μόνο για ανάγνωση.
       Τα αποτελέσματα πάγωσαν στις <strong>{{freeze_date|date_text}}</strong>.
     # else
-      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.CONFIG_DB.brand_name}}, μόνο για ανάγνωση.
+      Αυτή είναι η <strong>παλιά έκδοση</strong> του {{config.BRAND_NAME}}, μόνο για ανάγνωση.
       Τα αποτελέσματα ενημερώνονται μέχρι τις <strong>{{freeze_date|date_text}}</strong> και μετά παγώνουν.
     # endif
     # if not new_page_url

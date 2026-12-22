@@ -28,7 +28,7 @@ def mail_sender():
   to be added in the console and often lands in spam."""
   return email.utils.formataddr(
     (
-      config.CONFIG_DB.brand_name,
+      config.BRAND_NAME,
       'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
     )
   )
@@ -41,7 +41,7 @@ def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
   if not config.CONFIG_DB.feedback_email:
     logging.info('mail.off subject=%r (Config.feedback_email is empty)', subject)
     return
-  brand_name = config.CONFIG_DB.brand_name
+  brand_name = config.BRAND_NAME
   sender = mail_sender()
   to = to or config.CONFIG_DB.feedback_email
   # A subject is one line.

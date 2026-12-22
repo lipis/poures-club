@@ -58,7 +58,7 @@ def pwa_install_state():
 
 
 def brand():
-  return config.CONFIG_DB.brand_name
+  return config.BRAND_NAME
 
 
 def png(data, max_age):

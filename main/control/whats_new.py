@@ -54,7 +54,7 @@ def whats_new():
     title='Τι νέο',
     description=i18n.gettext(
       'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και άλλα.',
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     ),
     latest_match=latest_match,
     share_player=me or (ranked[0] if ranked else None),

@@ -42,7 +42,7 @@ def records():
     title='Ρεκόρ όλων των εποχών',
     description=i18n.gettext(
       'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.',
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     ),
     og_image=flask.url_for('og_records', v=match_cache.generation()),
     og_image_alt=i18n.gettext(

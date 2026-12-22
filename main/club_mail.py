@@ -88,9 +88,9 @@ def render(user_db, kind, template, **context):
     flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
     context.update(
       user_db=user_db,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
       root=config.CANONICAL_ROOT,
-      founded=config.CONFIG_DB.founded_year,
+      founded=config.FOUNDED_YEAR,
       off_url=flask.url_for(
         'email_off',
         user_id=user_db.key.id(),
@@ -183,7 +183,7 @@ def match_logged_email(match_db, logger_db, user_db, opponent_db):
   def subject():
     return i18n.gettext(
       '{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
-      logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
+      logger=logger_db.nickname if logger_db else config.BRAND_NAME,
       me=user_db.nickname,
       opponent=opponent_db.nickname,
       a=my_sets,
@@ -293,13 +293,13 @@ def weekly_email(user_db, start, end):
     return (
       i18n.gettext(
         'Δύο εβδομάδες στο {brand}: {count} αγώνες',
-        brand=config.CONFIG_DB.brand_name,
+        brand=config.BRAND_NAME,
         count=len(match_dbs),
       )
       if len(match_dbs) != 1
       else i18n.gettext(
         'Δύο εβδομάδες στο {brand}: 1 αγώνας',
-        brand=config.CONFIG_DB.brand_name,
+        brand=config.BRAND_NAME,
       )
     )
 
@@ -601,7 +601,7 @@ def member_welcome_email(user_db, club_keys=None):
     user_db,
     None,
     'welcome_member',
-    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.CONFIG_DB.brand_name),
+    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.BRAND_NAME),
     clubs=parts,
     signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
   )

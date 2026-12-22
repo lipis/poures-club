@@ -7,7 +7,7 @@
 <section class="install-card" data-install-card>
   <img class="install-card-icon" src="{{logo_url('icon', 180)}}" alt="" width="64" height="64">
   <div class="install-card-text">
-    <h2>{{_('Βάλε το {brand} στην οθόνη σου', brand=config.CONFIG_DB.brand_name)}}</h2>
+    <h2>{{_('Βάλε το {brand} στην οθόνη σου', brand=config.BRAND_NAME)}}</h2>
     <p>{{_('Ανοίγει με ένα πάτημα, σε πλήρη οθόνη, και σου στέλνει ειδοποιήσεις για προκλήσεις και αγώνες.')}}</p>
     <div class="install-card-actions">
       <a class="install-card-btn" href="{{url_for('pwa_install_page')}}" data-install-open><span class="bi bi-download"></span> {{_('Εγκατάσταση εφαρμογής')}}</a>

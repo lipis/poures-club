@@ -168,24 +168,11 @@ def admin_check():
 # Config Stuff
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):
-  analytics_id = wtforms.StringField(
-    model.Config.analytics_id._verbose_name, filters=[util.strip_filter]
-  )
-  brand_name = wtforms.StringField(
-    model.Config.brand_name._verbose_name,
-    [wtforms.validators.DataRequired()],
-    filters=[util.strip_filter],
-  )
   feedback_email = wtforms.StringField(
     model.Config.feedback_email._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
     description='Feedback and admin emails land here. Leave it empty and nothing is sent.',
-  )
-  founded = wtforms.DateField(
-    model.Config.founded._verbose_name,
-    [wtforms.validators.DataRequired()],
-    description='When Poures started. The site shows the year ("since 2002") and counts the founders\' years from this day.',
   )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
 

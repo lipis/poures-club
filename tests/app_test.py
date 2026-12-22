@@ -1284,10 +1284,10 @@ class AppTest(unittest.TestCase):
       html = self.client.get(page).get_data(as_text=True)
       self.assertIn(image, meta(html, 'og:image'), page)
     html = self.client.get('/').get_data(as_text=True)
-    self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(html, 'og:title'))
+    self.assertIn(str(self.config.FOUNDED_YEAR), meta(html, 'og:title'))
     self.assertIn('foundingDate', html)
     self.assertNotIn(
-      str(self.config.CONFIG_DB.founded_year),
+      str(self.config.FOUNDED_YEAR),
       meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'),
     )
     self.assertIn('Πόκερ', meta(self.client.get('/dora/').get_data(as_text=True), 'og:description'))
@@ -2938,7 +2938,7 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % self.model.Config.get_master_db().founded_years(date.today()), page)
+    self.assertIn('%d χρόνια' % self.config.founded_years(date.today()), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
@@ -2977,52 +2977,11 @@ class AppTest(unittest.TestCase):
     # Players always count as tennis.
     self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
 
-  def test_admin_config_founding_date(self):
-    self.login(self.admin)
-    self.assertIn(
-      'name="founded" required type="date" value="2002-07-01"',
-      self.client.get('/admin/config/').get_data(as_text=True),
-    )
+  def test_founding_year_and_founder_years(self):
     self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'founded': '2003-09-01',
-      },
-    )
-    self.assertEqual(response.status_code, 302)
-    config_db = self.model.Config.get_master_db()
-    self.assertEqual(config_db.founded, date(2003, 9, 1))
-    history = self.client.get('/history/').get_data(as_text=True)
-    self.assertIn('από το 2003', history)
-    self.assertIn('καλοκαίρι 2003', history)
-    self.assertNotIn('2002', history)
-    self.assertNotIn('2002', self.client.get('/whats-new/').get_data(as_text=True))
-    self.model.User(
-      name='Dan',
-      nickname='Dan',
-      username='dan',
-      email='dan@example.com',
-      active=True,
-      verified=True,
-      founder=True,
-    ).put()
-    page = self.client.get('/dan/').get_data(as_text=True)
-    self.assertIn('%d χρόνια' % config_db.founded_years(date.today()), page)
     # Full years: the day before the anniversary is still one short.
-    self.assertEqual(config_db.founded_years(date(2026, 8, 31)), 22)
-    self.assertEqual(config_db.founded_years(date(2026, 9, 1)), 23)
-    # Required: an empty date doesn't save.
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'founded': '',
-      },
-    )
-    self.assertEqual(response.status_code, 200)
-    self.assertEqual(self.model.Config.get_master_db().founded, date(2003, 9, 1))
+    self.assertEqual(self.config.founded_years(date(2026, 6, 30)), 23)
+    self.assertEqual(self.config.founded_years(date(2026, 7, 1)), 24)
 
   def test_page_address_cannot_be_a_site_page(self):
     self.login(self.alice)
@@ -4033,7 +3992,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['sports'])
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
-    gone_fields = ('K factor', 'Edit days', 'Trusted Hosts', 'Secret Key', 'Salt')
+    gone_fields = (
+      'K factor',
+      'Edit days',
+      'Trusted Hosts',
+      'Secret Key',
+      'Salt',
+      'Brand Name',
+      'Tracking ID',
+    )
     for gone in ('Main activity', 'Founder emails', 'Announcements', *gone_fields):
       self.assertNotIn(gone, page)
     self.assertEqual(self.client.get('/admin/announcement/').status_code, 404)
@@ -4055,7 +4022,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
     self.login(self.admin)
     response = self.client.post(
-      '/admin/config/', data={'brand_name': 'Poures', 'founded': '2002-07-01'}
+      '/admin/config/', data={'feedback_email': 'admin@example.com', 'notify_on_new_user': 'y'}
     )
     self.assertEqual(response.status_code, 302)
     # Saving the page leaves the hidden secrets alone.
