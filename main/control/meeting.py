@@ -1,0 +1,168 @@
+"""The meetings of a club (meetings.py), kept on the club's own page for its
+members only: adding one, changing it and deleting it. The Agents keep them
+first."""
+
+from datetime import datetime
+
+import flask
+import flask_wtf
+from google.appengine.ext import ndb
+import wtforms
+
+import auth
+import clubs
+from i18n import gettext as _
+import meetings
+import model
+import util
+
+from main import app
+
+
+class MeetingForm(flask_wtf.FlaskForm):
+  starts_at = wtforms.DateTimeLocalField(
+    'Πότε',
+    [wtforms.validators.DataRequired()],
+    format='%Y-%m-%dT%H:%M',
+  )
+  topic = wtforms.StringField(
+    'Θέμα',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
+    filters=[util.strip_filter],
+  )
+  place = wtforms.StringField(
+    'Πού',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
+    filters=[util.strip_filter],
+  )
+  shaman = wtforms.SelectField('Shaman', [wtforms.validators.Optional()], choices=[])
+
+  def validate_starts_at(self, field):
+    now = datetime.utcnow()
+    starts_at = meetings.to_utc(field.data)
+    if starts_at.year < 2002 or starts_at > now + meetings.AHEAD:
+      raise wtforms.validators.ValidationError(_('Διάλεξε μια μέρα πιο κοντά στο σήμερα.'))
+
+
+class MeetingDeleteForm(flask_wtf.FlaskForm):
+  """Only for the CSRF token of the delete button."""
+
+
+def club_page(club):
+  return flask.url_for('club_%s' % club) + '#meetings'
+
+
+def rows(meeting_dbs, user_db):
+  """Meetings as the page shows them: Athens time, the shaman, and whether
+  this member may change them."""
+  shaman_keys = list({db.shaman_key for db in meeting_dbs if db.shaman_key})
+  shamans = dict(zip(shaman_keys, ndb.get_multi(shaman_keys)))
+  return [
+    {
+      'db': meeting_db,
+      'local': meetings.to_local(meeting_db.starts_at),
+      'shaman': shamans.get(meeting_db.shaman_key),
+      'can_change': meetings.can_change(user_db, meeting_db),
+    }
+    for meeting_db in meeting_dbs
+  ]
+
+
+def for_page(club, user_db):
+  """What the club's page shows of its meetings to this member: None when
+  they are not theirs to see, else the coming ones and the last few."""
+  if not meetings.can_see(user_db, club):
+    return None
+  coming, older = meetings.split(meetings.of(club), datetime.utcnow())
+  return {
+    'coming': rows(coming, user_db),
+    'older': rows(older[: meetings.OLDER], user_db),
+    'more': max(len(older) - meetings.OLDER, 0),
+  }
+
+
+def member_or_403(club):
+  if club not in meetings.CLUBS:
+    flask.abort(404)
+  user_db = auth.current_user_db()
+  if not meetings.can_see(user_db, club):
+    flask.abort(403)
+  return user_db
+
+
+def get_meeting(club, meeting_id):
+  meeting_db = model.Meeting.get_by_id(meeting_id)
+  if not meeting_db or meeting_db.club != club:
+    flask.abort(404)
+  return meeting_db
+
+
+def meeting_page(club, user_db, meeting_db=None):
+  form = MeetingForm()
+  member_dbs = meetings.members(club)
+  # Whoever is the shaman stays on the list even after leaving the club.
+  shaman_db = meeting_db.shaman_key.get() if meeting_db and meeting_db.shaman_key else None
+  if shaman_db and shaman_db.key not in [db.key for db in member_dbs]:
+    member_dbs.append(shaman_db)
+  form.shaman.choices = [('', _('Κανείς ακόμα'))] + [
+    (str(db.key.id()), db.nickname or db.name) for db in member_dbs
+  ]
+  if flask.request.method == 'GET':
+    if meeting_db:
+      form.starts_at.data = meetings.to_local(meeting_db.starts_at).replace(tzinfo=None)
+      form.topic.data = meeting_db.topic
+      form.place.data = meeting_db.place
+      form.shaman.data = str(meeting_db.shaman_key.id()) if meeting_db.shaman_key else ''
+    else:
+      form.starts_at.data = meetings.suggested_start(datetime.utcnow())
+  if form.validate_on_submit():
+    new = meeting_db is None
+    meeting_db = meeting_db or model.Meeting(club=club, user_key=user_db.key)
+    meeting_db.starts_at = meetings.to_utc(form.starts_at.data)
+    meeting_db.topic = form.topic.data or ''
+    meeting_db.place = form.place.data or ''
+    meeting_db.shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
+    meeting_db.put()
+    flask.flash(_('Η συνάντηση μπήκε.') if new else _('Η συνάντηση άλλαξε.'), category='success')
+    return flask.redirect(club_page(club))
+  return flask.render_template(
+    'club_meeting.html',
+    html_class='clubs-page',
+    title=_('Αλλαγές στη συνάντηση') if meeting_db else _('Νέα συνάντηση'),
+    form=form,
+    delete_form=MeetingDeleteForm() if meeting_db else None,
+    club=club,
+    club_name=dict((key, name) for key, _icon, name in clubs.CLUBS)[club],
+    second_name=clubs.SECOND_NAMES.get(club),
+    meeting_db=meeting_db,
+    back=club_page(club),
+  )
+
+
+@app.route('/clubs/<club>/meetings/new/', methods=['GET', 'POST'])
+@auth.login_required
+def meeting_new(club):
+  return meeting_page(club, member_or_403(club))
+
+
+@app.route('/clubs/<club>/meetings/<int:meeting_id>/', methods=['GET', 'POST'])
+@auth.login_required
+def meeting_edit(club, meeting_id):
+  user_db = member_or_403(club)
+  meeting_db = get_meeting(club, meeting_id)
+  if not meetings.can_change(user_db, meeting_db):
+    flask.abort(403)
+  return meeting_page(club, user_db, meeting_db)
+
+
+@app.route('/clubs/<club>/meetings/<int:meeting_id>/delete/', methods=['POST'])
+@auth.login_required
+def meeting_delete(club, meeting_id):
+  user_db = member_or_403(club)
+  meeting_db = get_meeting(club, meeting_id)
+  if not meetings.can_change(user_db, meeting_db):
+    flask.abort(403)
+  if MeetingDeleteForm().validate_on_submit():
+    meeting_db.key.delete()
+    flask.flash(_('Η συνάντηση σβήστηκε.'), category='success')
+  return flask.redirect(club_page(club))

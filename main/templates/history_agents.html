@@ -1,16 +1,58 @@
 # extends 'base.html'
 
+## One meeting of the club, as its members see it.
+# macro meeting(row, style='weekday')
+  <li class="agents-meet">
+    <div class="agents-meet-when">
+      <b>{{row.local|date_text(style)}}</b>
+      <span>{{row.local.strftime('%H:%M')}}</span>
+    </div>
+    <div class="agents-meet-what">
+      <b>{{row.db.topic or _('Συνάντηση')}}</b>
+      # if row.db.place.startswith('https://')
+        <a href="{{row.db.place}}" target="_blank" rel="noopener nofollow"><span class="bi bi-link-45deg"></span> {{row.db.place[8:]}}</a>
+      # elif row.db.place
+        <span><span class="bi bi-geo-alt"></span> {{row.db.place}}</span>
+      # endif
+    </div>
+    <div class="agents-meet-shaman">
+      <span class="agents-meet-label">shaman:</span>
+      # if row.shaman
+        <a href="{{url_for('player_profile', username=row.shaman.username)}}">
+          <img class="agents-avatar" src="{{row.shaman.avatar_url_size(64)}}" alt="">
+          <span class="agents-who">{{row.shaman.nickname or row.shaman.name}}</span>
+        </a>
+      # else
+        <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
+      # endif
+    </div>
+    # if row.can_change
+      <a class="agents-meet-edit" href="{{url_for('meeting_edit', club='agents', meeting_id=row.db.key.id())}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil"></span></a>
+    # endif
+  </li>
+# endmacro
+
 # block content
   <div class="row history-page agents-page">
     <div class="col-xs-12">
       <header class="history-hero agents-hero">
         <canvas class="agents-rain" aria-hidden="true"></canvas>
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/agents.svg" alt=""></div>
-        <div class="history-kicker">{{_('Νέο club')}}</div>
+        <div class="history-kicker">{{second_name}}</div>
         <h1>Agents<span class="agents-cursor" aria-hidden="true">_</span></h1>
         <p>{{_('Αν πληρώνεις για AI agent, είσαι μέσα.')}}</p>
         <div class="history-totals">
           <div><b>{{members|length}}</b><span>{{_('μέλη')}}</span></div>
+          # if mentor
+            <div class="agents-mentor">
+              # if mentor_db
+                <b><a href="{{url_for('player_profile', username=mentor_db.username)}}">{{mentor_db.nickname or mentor_db.name}}</a></b>
+              # else
+                <b>{{mentor}}</b>
+              # endif
+              <span>mentor</span>
+            </div>
+          # endif
         </div>
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
@@ -19,6 +61,33 @@
 
       # set me = current_user.user_db
       # set joined = me and 'agents' in me.club_tags_keys()
+      ## The meetings: only the club's members get them (meetings is None for the rest).
+      # if meetings is not none
+        <section class="story-card agents-terminal agents-meetings" id="meetings">
+          <div class="agents-meet-head">
+            <div class="agents-prompt">poures@club:~$ ls meetings/</div>
+            <a class="agents-add" href="{{url_for('meeting_new', club='agents')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα συνάντηση')}}</a>
+          </div>
+          # if meetings.coming
+            <ul class="agents-meets">
+              # for row in meetings.coming
+                {{meeting(row)}}
+              # endfor
+            </ul>
+          # else
+            <p class="agents-empty">{{_('Καμία συνάντηση μπροστά μας. Βάλε την επόμενη.')}}</p>
+          # endif
+          # if meetings.older
+            <div class="agents-prompt agents-older"># {{_('οι προηγούμενες')}}</div>
+            <ul class="agents-meets agents-meets-old">
+              # for row in meetings.older
+                {{meeting(row, 'long')}}
+              # endfor
+            </ul>
+          # endif
+          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Τις συναντήσεις τις βλέπουν μόνο τα μέλη του club.')}}</div>
+        </section>
+      # endif
       <section class="story-card agents-terminal" id="members">
         <div class="agents-prompt">poures@club:~$ ls -l agents/</div>
         # if members

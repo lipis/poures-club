@@ -1,0 +1,42 @@
+# extends 'base.html'
+# import 'macro/forms.html' as forms
+
+# block content
+  <div class="row history-page">
+    <div class="col-xs-12">
+      <section class="story-card meeting-form">
+        <a class="meeting-back" href="{{back}}">&larr; {{club_name}}{{(' · ' + second_name) if second_name}}</a>
+        <h1>{{title}}</h1>
+        <div class="meeting-intro"><span class="bi bi-lock-fill"></span> {{_('Τις συναντήσεις τις βλέπουν μόνο τα μέλη του club.')}}</div>
+        <form method="POST" action="." novalidate>
+          {{form.csrf_token}}
+          <div class="form-group {{'has-error' if form.starts_at.errors}}">
+            {{form.starts_at.label(_(form.starts_at.label.text), class='control-label')}}
+            {{form.starts_at(class='form-control', type='datetime-local')}}
+            {{forms.field_errors(form.starts_at)}}
+            <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
+          </div>
+          {{forms.text_field(form.topic, maxlength=80, autocomplete='off', placeholder=_('π.χ. τι έφτιαξε ο καθένας'))}}
+          {{forms.text_field(form.place, maxlength=80, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά, ή ένα link'))}}
+          <div class="form-group {{'has-error' if form.shaman.errors}}">
+            {{form.shaman.label(class='control-label')}}
+            {{forms.field_optional(form.shaman)}}
+            {{form.shaman(class='form-control')}}
+            {{forms.field_errors(form.shaman)}}
+            <p class="help-block">{{_('Ο shaman οδηγεί τη συνάντηση. Μπαίνει και αργότερα.')}}</p>
+          </div>
+          <div class="meeting-buttons">
+            <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
+            <a class="btn btn-default" href="{{back}}">{{_('Άκυρο')}}</a>
+          </div>
+        </form>
+        # if delete_form
+          <form class="meeting-delete" method="POST" action="{{url_for('meeting_delete', club=club, meeting_id=meeting_db.key.id())}}">
+            {{delete_form.csrf_token}}
+            <button class="btn btn-danger btn-sm btn-confirm" data-message="{{_('Να σβηστεί η συνάντηση;')}}" data-yes="{{_('Σβήσιμο')}}"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
+          </form>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock

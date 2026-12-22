@@ -24,6 +24,7 @@
       old/                the 2023 site, read-only, served at /old/
       chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
+      meetings.py         a club's meetings, for its members only (the Agents)
     tests/                unittest files, *_test.py
     vite.config.js        asset build (main/static/src -> main/static/dist)
     run.py devserver.py   local tools and server
@@ -133,6 +134,19 @@ every request made pages slow.
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
   captain and the admins.
+- A club can have a second name and a mentor (`clubs.SECOND_NAMES`,
+  `clubs.MENTORS`): the Agents are also the Dead Pixel Society. The second
+  name shows on the club's own page and share image only; every list keeps
+  the first. The mentor is a username in code: with no account behind it
+  the page shows the plain username, with one it links to their page, and
+  in the club their group in the list says `mentor`.
+- Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
+  `meetings.CLUBS` (the Agents) keeps them on its page, for its members
+  only; visitors and other members get no hint of them. A meeting is a time
+  (kept in UTC, typed and shown in Athens time) and maybe a topic, a place
+  and a shaman, the member who leads it. Any member adds one at
+  `/clubs/<key>/meetings/new/`; whoever added it, whoever runs the club and
+  the admins change or delete it. Nobody is notified.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage, day and month only. The year and the age never leave the
   member's own profile and the admin's edit page; visitors see nothing.

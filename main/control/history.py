@@ -22,6 +22,8 @@ import races
 
 from main import app
 
+from . import meeting as meeting_pages
+
 
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
@@ -319,20 +321,35 @@ def club_warcraft():
   )
 
 
+def mentor_member(username):
+  """The member behind a mentor's username, if they have an account."""
+  user_db = model.User.get_by('username', username) if username else None
+  return user_db if user_db and user_db.active else None
+
+
 @app.route('/clubs/agents/')
 def club_agents():
   """The Agents club: if you pay for an AI agent, you're in."""
   member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
+  mentor = club_keys.MENTORS.get(club_keys.AGENTS)
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.BRAND_NAME),
-    description=i18n.gettext('Το club των agents στους Poures: αν πληρώνεις, είσαι μέσα.'),
-    og_image=flask.url_for('og_agents', v=len(member_dbs)),
+    description=i18n.gettext(
+      'Το club των agents στους Poures, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.'
+    ),
+    og_image=flask.url_for('og_agents', v='%d-dps' % len(member_dbs)),
     og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
     members=member_dbs,
     rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
+    second_name=club_keys.SECOND_NAMES.get(club_keys.AGENTS),
+    # The mentor may have no account yet: then only the username shows.
+    mentor=mentor,
+    mentor_db=mentor_member(mentor),
+    # Only for the club's members: None for everybody else.
+    meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
   )
 
 

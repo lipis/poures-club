@@ -108,6 +108,9 @@
     .agents-group-captain {
       color: var(--oc-violet-3);
     }
+    .agents-group-mentor {
+      color: var(--oc-cyan-3);
+    }
     .agents-group-founders {
       color: var(--oc-yellow-4);
     }
@@ -189,6 +192,162 @@
     line-height: 1.7;
   }
 
+  /* The mentor in the hero: a name where the others have a number. */
+  .agents-mentor a {
+    color: inherit;
+  }
+
+  /* The meetings, for the club's members only. */
+  .agents-meet-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 6px;
+    .agents-prompt {
+      margin: 0;
+    }
+  }
+
+  .agents-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--oc-green-6);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      background: var(--oc-green-3);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+  }
+
+  .agents-meets {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .agents-meet {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) minmax(0, 230px) 30px;
+    align-items: center;
+    gap: 4px 18px;
+    padding: 10px 0;
+    border-top: 1px solid color-mix(in srgb, var(--oc-green-6) 22%, transparent);
+    color: var(--oc-green-2);
+    font-size: 14px;
+    &:first-child {
+      border-top: 0;
+    }
+    @media (--phone) {
+      grid-template-columns: minmax(0, 1fr) 30px;
+      > div {
+        grid-column: 1;
+      }
+    }
+  }
+
+  .agents-meet-when {
+    display: flex;
+    flex-direction: column;
+    b {
+      color: var(--oc-white);
+    }
+    span {
+      color: var(--oc-green-5);
+      font-size: 13px;
+    }
+    @media (--phone) {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+    }
+  }
+
+  .agents-meet-what {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    b {
+      color: var(--oc-green-3);
+      overflow-wrap: anywhere;
+    }
+    > span,
+    > a {
+      overflow: hidden;
+      color: var(--oc-green-5);
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .agents-meet-shaman {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--oc-green-2);
+    }
+  }
+
+  .agents-meet-label {
+    color: var(--oc-green-6);
+    font-size: 12px;
+  }
+
+  .agents-meet-none {
+    color: var(--oc-gray-5);
+  }
+
+  .agents-meet-edit {
+    display: inline-flex;
+    grid-column: 4;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--oc-green-5);
+    &:hover,
+    &:focus {
+      background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+      color: var(--oc-green-2);
+      text-decoration: none;
+    }
+    @media (--phone) {
+      grid-row: 1 / span 3;
+      grid-column: 2;
+      align-self: start;
+    }
+  }
+
+  .agents-older {
+    margin-top: 4px;
+  }
+
+  .agents-meets-old .agents-meet {
+    opacity: 0.6;
+  }
+
+  .agents-note {
+    margin: 0;
+    color: var(--oc-green-6);
+    font-size: 12px;
+  }
+
   .agents-pill {
     display: inline-flex;
     align-items: center;
@@ -204,6 +363,38 @@
       color: var(--oc-white);
       text-decoration: none;
     }
+  }
+}
+
+/* A meeting's form (club_meeting.html): a plain card, like the site's other forms. */
+.meeting-form {
+  max-width: 560px;
+  margin-top: 12px;
+  margin-right: auto;
+  margin-left: auto;
+  padding-bottom: 20px;
+  h1 {
+    margin: 8px 0 6px;
+    font-size: 26px;
+  }
+  .meeting-back {
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .meeting-intro {
+    margin: 0 0 18px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+  .meeting-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .meeting-delete {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--oc-gray-2);
   }
 }
 

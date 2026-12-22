@@ -373,7 +373,7 @@ def og_agents():
   return png(
     og_image.render(
       'Agents',
-      kicker='Club',
+      kicker='Club · %s' % club_keys.SECOND_NAMES[club_keys.AGENTS],
       subtitle='Αν πληρώνεις για AI agent, είσαι μέσα.',
       stats=[('Μέλη', number(len(members)))] if members else None,
       icon='agents',

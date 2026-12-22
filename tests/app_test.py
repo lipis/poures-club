@@ -2060,6 +2060,162 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('agents', alice.clubs)
     self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
+  def join_agents(self, *user_dbs):
+    for user_db in user_dbs:
+      user_db.clubs = ['agents']
+      user_db.put()
+
+  def test_agents_page_has_its_second_name_and_its_mentor(self):
+    import clubs
+
+    self.join_agents(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<div class="history-kicker">Dead Pixel Society</div>', page)
+    self.assertIn('<h1>Agents<', page)
+    # The mentor has no account yet: the username, with no link.
+    self.assertIn('<b>ksymeon</b>', page)
+    self.assertIn('<span>mentor</span>', page)
+    self.assertNotIn('href="/ksymeon/"', page)
+    # Every list keeps the first name.
+    for path in ('/clubs/', '/history/', '/alice/'):
+      listed = self.client.get(path).get_data(as_text=True)
+      self.assertIn('Agents', listed, path)
+      self.assertNotIn('Dead Pixel Society', listed, path)
+    self.assertEqual(self.client.get('/og/agents.png').status_code, 200)
+    # With an account the mentor's name links to their page, in the club or not.
+    mentor = self.make_user('ksymeon')
+    mentor.nickname = 'Kostas'
+    mentor.put()
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<b><a href="/ksymeon/">Kostas</a></b>', page)
+    self.assertNotIn('agents-group-mentor', page)
+    # In the club, their group in the list says so: a captain stays a captain.
+    self.join_agents(mentor)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<td class="agents-group agents-group-mentor">mentor</td>', page)
+    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'mentor')
+    self.assertEqual(clubs.ls_group(mentor, 'poker'), 'members')
+    mentor.owns = ['agents']
+    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'captain')
+
+  def test_agents_meetings_are_for_the_members_only(self):
+    from datetime import datetime, timedelta
+
+    import meetings
+    import model
+
+    self.join_agents(self.alice, self.bob)
+    new = '/clubs/agents/meetings/new/'
+    # Nobody but the club: no list on the page, no form.
+    self.assertNotIn('id="meetings"', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertEqual(self.client.get(new).status_code, 302)
+    self.login(self.carol)
+    self.assertNotIn('id="meetings"', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertEqual(self.client.get(new).status_code, 403)
+    self.assertEqual(self.client.post(new, data={'starts_at': '2027-01-14T20:30'}).status_code, 403)
+    self.assertEqual(self.client.get('/clubs/poker/meetings/new/').status_code, 404)
+    self.assertEqual(model.Meeting.query().count(), 0)
+
+    # A member sees the empty list and adds one: only the time is a must.
+    self.login(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('id="meetings"', page)
+    self.assertIn('Καμία συνάντηση μπροστά μας', page)
+    form = self.client.get(new).get_data(as_text=True)
+    self.assertIn('type="datetime-local"', form)
+    self.assertIn('<option value="%d">Bob</option>' % self.bob.key.id(), form)
+    self.assertNotIn('<option value="%d">' % self.carol.key.id(), form)
+    self.assertEqual(self.client.post(new, data={'starts_at': ''}).status_code, 200)
+    self.assertEqual(model.Meeting.query().count(), 0)
+    soon = (meetings.to_local(datetime.utcnow()) + timedelta(days=3)).replace(hour=20, minute=30)
+    response = self.client.post(new, data={'starts_at': soon.strftime('%Y-%m-%dT%H:%M')})
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/clubs/agents/#meetings'))
+    meeting_db = model.Meeting.query().get()
+    self.assertEqual(meeting_db.club, 'agents')
+    self.assertEqual(meeting_db.user_key, self.alice.key)
+    self.assertEqual(meetings.to_local(meeting_db.starts_at).strftime('%H:%M'), '20:30')
+    self.assertIsNone(meeting_db.shaman_key)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<span>20:30</span>', page)
+    self.assertIn('κανείς ακόμα', page)
+
+    # Another member sees it, with no pencil: it isn't theirs to change.
+    edit = '/clubs/agents/meetings/%d/' % meeting_db.key.id()
+    self.login(self.bob)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<span>20:30</span>', page)
+    self.assertNotIn('href="%s"' % edit, page)
+    self.assertEqual(self.client.get(edit).status_code, 403)
+    self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
+    self.assertEqual(self.client.get('/clubs/agents/meetings/999999/').status_code, 404)
+
+    # Whoever added it gives it a topic, a place and a shaman.
+    self.login(self.alice)
+    self.assertIn('href="%s"' % edit, self.client.get('/clubs/agents/').get_data(as_text=True))
+    data = {
+      'starts_at': soon.strftime('%Y-%m-%dT%H:%M'),
+      'topic': 'Skills and hooks',
+      'place': 'https://meet.example.com/dps',
+      'shaman': str(self.bob.key.id()),
+    }
+    self.assertEqual(self.client.post(edit, data=dict(data, shaman='12345')).status_code, 200)
+    self.assertEqual(self.client.post(edit, data=data).status_code, 302)
+    meeting_db = meeting_db.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(meeting_db.shaman_key, self.bob.key)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('Skills and hooks', page)
+    self.assertIn('href="https://meet.example.com/dps"', page)
+    self.assertIn('shaman:', page)
+    self.assertIn('href="/bob/"', page)
+    # A place that only looks like a link stays text.
+    meeting_db.place = 'javascript:alert(1)'
+    meeting_db.put()
+    self.assertNotIn('href="javascript', self.client.get('/clubs/agents/').get_data(as_text=True))
+
+    # Once it's over it moves under the earlier ones; the captain can delete it.
+    meeting_db.starts_at = datetime.utcnow() - timedelta(days=2)
+    meeting_db.put()
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('οι προηγούμενες', page)
+    self.assertIn('Καμία συνάντηση μπροστά μας', page)
+    self.bob.owns = ['agents']
+    self.bob.put()
+    self.login(self.bob)
+    self.assertIn('href="%s"' % edit, self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertEqual(self.client.post(edit + 'delete/').status_code, 302)
+    self.assertEqual(model.Meeting.query().count(), 0)
+
+  def test_meetings_split_into_coming_and_earlier(self):
+    from datetime import datetime, timedelta
+
+    import meetings
+    import model
+
+    now = datetime(2027, 1, 10, 18, 0)
+    hours = (-30, -5, -3, 2, 50)
+    dbs = [model.Meeting(club='agents', starts_at=now + timedelta(hours=h)) for h in hours]
+    coming, older = meetings.split(dbs, now)
+    # One that started three hours ago is still on; five hours ago is over.
+    self.assertEqual(
+      [db.starts_at for db in coming], [now + timedelta(hours=h) for h in (-3, 2, 50)]
+    )
+    self.assertEqual([db.starts_at for db in older], [now + timedelta(hours=h) for h in (-5, -30)])
+    # Tomorrow evening at eight, Athens time, whatever the hour now.
+    self.assertEqual(meetings.suggested_start(now), datetime(2027, 1, 11, 20, 0))
+    self.assertEqual(
+      meetings.suggested_start(datetime(2027, 1, 10, 23, 30)), datetime(2027, 1, 12, 20, 0)
+    )
+    # Admins see and change them without being in the club; a club that keeps none has none.
+    admin = model.User(name='Ann', nickname='Ann', username='ann', admin=True)
+    guest = model.User(name='Gus', nickname='Gus', username='gus')
+    self.assertTrue(meetings.can_see(admin, 'agents'))
+    self.assertFalse(meetings.can_see(guest, 'agents'))
+    self.assertFalse(meetings.can_see(None, 'agents'))
+    self.assertFalse(meetings.can_see(admin, 'poker'))
+    self.assertTrue(meetings.can_change(admin, dbs[0]))
+    self.assertFalse(meetings.can_change(guest, dbs[0]))
+
   def test_sign_in_returns_to_the_page(self):
     import util
 
