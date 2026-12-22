@@ -20,7 +20,7 @@
       slam_race.py        the Race to the Poures Finals: a year's points
       match_cache.py      all matches cached in memory + memcache
       records.py achievements.py h2h_stats.py history.py review.py
-      og_image.py og/     share images drawn with Pillow at request time
+      og_image.py og_scenes.py og/   share images drawn with Pillow at request time
       old/                the 2023 site, read-only, served at /old/
       chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
@@ -403,6 +403,32 @@ Step 4, the extras:
 - An admin links a guest who made an account later (`/poker/<ref>/link/`,
   `poker.link_guest()`): the guest's place, actions and deal become the
   member's, so the tables and the Elo follow.
+
+## Share images
+
+Every page's picture for chat apps and social cards is drawn on request with
+Pillow (`og_image.py`, served by `control/og.py`), 1200x630, in Greek, from
+live data. The address carries a `v` that changes when the picture would, so
+chat apps fetch the new one.
+
+- The tennis court is the look of the site: the home page, players,
+  head-to-heads, matches, the year and the records.
+- A club with a page has a scene of its own (`og_scenes.py`), drawn by code
+  and not from a file: Poker is a felt table with a hand that spells POURES,
+  Warcraft III a night sky with the banners of the four races, the Marathon
+  the bend of a track, Cycling a mountain stage, Chess a board with a few
+  pieces, and Agents the Matrix screen. A scene is drawn once per instance at
+  twice the size, with its art on the right and the left kept for the words;
+  `Look.room` says how far the row of numbers may run.
+- What goes on a scene is live: the nights and players of Poker (nothing
+  before the first night, like the page), how many play each Warcraft race,
+  the club's best Garmin records, the chess podium.
+- A member's picture (`og_player`): a tennis player gets the tennis card,
+  with small icons of their other clubs next to the kicker. Anyone else gets
+  the look of the first of their clubs in club order, faded behind the photo,
+  with icons for the rest; a club without a scene stays on the court.
+- To give a club a scene: add a `Look` to `og_scenes.LOOKS` under the club's
+  key, a route in `control/og.py` and `og_image=` on its page.
 
 ## The old site
 

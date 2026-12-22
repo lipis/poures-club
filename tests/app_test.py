@@ -1383,6 +1383,129 @@ class AppTest(unittest.TestCase):
     )
     self.assertIn('Πόκερ', meta(self.client.get('/dora/').get_data(as_text=True), 'og:description'))
 
+  def test_each_club_page_shares_its_own_scene(self):
+    from unittest import mock
+
+    import og_image
+
+    for page, image in [
+      ('/clubs/poker/', '/og/poker.png'),
+      ('/clubs/warcraft3/', '/og/warcraft3.png'),
+      ('/clubs/marathon/', '/og/marathon.png'),
+      ('/clubs/cycling/', '/og/cycling.png'),
+    ]:
+      html = self.client.get(page).get_data(as_text=True)
+      shown = re.search(r'<meta property="og:image" content="([^"]*)"', html).group(1)
+      self.assertIn(image + '?v=', shown, page)
+      with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+        response = self.client.get(image)
+      self.assertEqual(response.status_code, 200, image)
+      self.assertTrue(response.data.startswith(b'\x89PNG'), image)
+      # The scene is the club's own, never the tennis court.
+      self.assertEqual(render.call_args.kwargs['theme'], page.split('/')[2], page)
+    # Chess keeps its podium, on the board.
+    self.make_chess_members()
+    with mock.patch.object(og_image, 'podium_card', wraps=og_image.podium_card) as card:
+      self.client.get('/og/chess.png')
+    self.assertEqual(card.call_args.kwargs['theme'], 'chess')
+
+  def test_warcraft_share_image_counts_the_races(self):
+    from unittest import mock
+
+    import og_image
+
+    for name, race in (('Dora', 'orc'), ('Eve', 'orc'), ('Fay', 'human'), ('Gus', '')):
+      self.model.User(
+        name=name,
+        nickname=name,
+        username=name.lower(),
+        active=True,
+        clubs=['warcraft3'],
+        race=race,
+      ).put()
+    with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+      self.client.get('/og/warcraft3.png')
+    self.assertEqual(render.call_args.kwargs['stats'], [('Human', '1'), ('Orc', '2')])
+    # A new race on a card is a new picture for the chat apps.
+    before = re.search(
+      r'/og/warcraft3.png\?v=([^"]+)', self.client.get('/clubs/warcraft3/').get_data(as_text=True)
+    ).group(1)
+    gus = self.model.User.get_by('username', 'gus')
+    gus.race = 'undead'
+    gus.put()
+    after = re.search(
+      r'/og/warcraft3.png\?v=([^"]+)', self.client.get('/clubs/warcraft3/').get_data(as_text=True)
+    ).group(1)
+    self.assertNotEqual(before, after)
+
+  def test_poker_share_image_keeps_quiet_until_the_first_night(self):
+    from unittest import mock
+
+    import og_image
+
+    self.model.User(
+      name='Dora', nickname='Dora', username='dora', active=True, clubs=['poker']
+    ).put()
+    with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+      self.client.get('/og/poker.png')
+    # Nobody has played: no numbers, and nothing about who is in.
+    self.assertIsNone(render.call_args.kwargs['stats'])
+    self.assertIn('Έρχεται σύντομα', render.call_args.kwargs['subtitle'])
+
+  def test_member_share_image_takes_the_look_of_their_first_club(self):
+    from unittest import mock
+
+    import og_image
+
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.alice.clubs = ['tennis', 'poker', 'chess']
+    self.alice.put()
+    for name, keys, race in (
+      ('Dora', ['chess', 'poker', 'warcraft3'], 'orc'),
+      ('Eve', ['padel', 'agents'], ''),
+      ('Fay', ['padel'], ''),
+    ):
+      self.model.User(
+        name=name, nickname=name, username=name.lower(), active=True, clubs=keys, race=race
+      ).put()
+
+    def card(username):
+      with mock.patch.object(og_image, 'player_card', wraps=og_image.player_card) as drawn:
+        response = self.client.get('/og/player/%s.png' % username)
+      self.assertEqual(response.status_code, 200, username)
+      return drawn.call_args.kwargs
+
+    # A tennis player keeps the tennis card, with their other clubs as icons.
+    alice = card('alice')
+    self.assertIsNone(alice['theme'])
+    self.assertEqual(alice['icons'], ['poker', 'chess'])
+    self.assertEqual(alice['kicker'], 'Παίκτης')
+    self.assertTrue(alice['form'])
+    # Anyone else: the first of their clubs in club order, icons for the rest.
+    dora = card('dora')
+    self.assertEqual(dora['theme'], 'poker')
+    self.assertEqual(dora['kicker'], 'Πόκερ')
+    self.assertEqual(dora['icons'], ['chess', 'warcraft'])
+    self.assertIn(('Φυλή', 'Orc'), dora['stats'])
+    eve = card('eve')
+    self.assertEqual((eve['theme'], eve['icons']), ('agents', ['padel']))
+    # A club with no scene of its own stays on the court, with all its icons.
+    fay = card('fay')
+    self.assertEqual((fay['theme'], fay['kicker'], fay['icons']), (None, 'Μέλος', ['padel']))
+    # Joining a club is a new picture for the chat apps.
+    before = re.search(
+      r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
+    ).group(1)
+    fay_db = self.model.User.get_by('username', 'fay')
+    fay_db.clubs = ['padel', 'cycling']
+    fay_db.put()
+    after = re.search(
+      r'/og/player/fay.png\?v=([^"]+)', self.client.get('/fay/').get_data(as_text=True)
+    ).group(1)
+    self.assertNotEqual(before, after)
+    self.assertEqual(card('fay')['theme'], 'cycling')
+
   def test_every_club_icon_has_a_share_png(self):
     import clubs
     import og_image
