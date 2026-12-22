@@ -78,18 +78,27 @@
           </div>
           {{forms.text_field(form.username, autocomplete='off', autocapitalize='none', spellcheck='false', prefix=request.host + '/', **{'data-preview-input': 'username'})}}
           <div class="account-pair">
-            <div class="form-group {{'has-error' if form.email.errors}}">
-              <label class="control-label" for="email">Email</label>
-              # if user_db.email
-                # if user_db.verified
-                  <span class="account-pill ok">Verified</span>
-                # else
-                  <span class="account-pill warn">Not verified</span>
-                # endif
-              # endif
-              {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
-              {{forms.field_errors(form.email)}}
-            </div>
+            ## Once they have signed in with Google the email is locked.
+            # if email_locked
+              <div class="form-group">
+                <label class="control-label" for="email">Email</label>
+                <input class="form-control" id="email" type="email" value="{{user_db.email}}" disabled>
+                <p class="help-block"><span class="bi bi-lock"></span>
+                  # if user_db.email and user_db.verified
+                    Locked: they have signed in with Google.
+                  # else
+                    Locked. It becomes their Google email when they next sign in, and no club emails go out until then.
+                  # endif
+                </p>
+              </div>
+            # else
+              <div class="form-group {{'has-error' if form.email.errors}}">
+                <label class="control-label" for="email">Email</label>
+                {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
+                {{forms.field_errors(form.email)}}
+                <p class="help-block">The Google account they'll sign in with. It locks once they do.</p>
+              </div>
+            # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">
               <label class="control-label" for="phone">Phone</label>
               {{form.phone(class='form-control', type='tel', autocomplete='off', inputmode='tel')}}
@@ -188,10 +197,6 @@
         <fieldset class="account-panel account-access">
           <legend>Access</legend>
           <div class="user-edit-switches">
-            <label class="account-switch">
-              {{form.verified()}}
-              <span>Verified <small>The email is theirs.</small></span>
-            </label>
             <label class="account-switch {{'is-locked' if is_me}}">
               # if is_me
                 <input type="checkbox" checked disabled>
@@ -229,14 +234,15 @@
           ## The new members' welcome (club_mail.py): where they stand, live as
           ## the admin ticks, and the option to send it once they're in.
           # set in_clubs = picked or owned
+          # set email_ok = (user_db.email and user_db.verified) if email_locked else form.email.data
           # macro check(key, ok, yes, no)
             <li data-check="{{key}}" {{'class=is-ok' if ok}}><span class="bi bi-check-lg"></span><span class="bi bi-x-lg"></span> <span class="yes">{{yes}}</span><span class="no">{{no}}</span></li>
           # endmacro
-          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}">
+          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}" {{'data-email-ok' if email_locked and email_ok}}>
             <legend>Welcome email</legend>
             <div class="for-member">
               <ul class="welcome-checks">
-                {{check('verified', form.verified.data and form.email.data, 'Email confirmed', 'Email not confirmed')}}
+                {{check('email', email_ok, 'Has an email', 'No email from Google yet' if email_locked else 'No email yet')}}
                 {{check('in', not form.prospect.data, 'Let in', 'Still a Prospect')}}
                 {{check('clubs', in_clubs, 'In a club', 'Not in a club yet')}}
                 {{check('active', form.active.data, 'Active', 'Not active')}}
@@ -313,6 +319,8 @@
   if (welcomeBox) {
     var form = welcomeBox.form;
     var send = form.elements.send_welcome;
+    // Not on the form once it's locked.
+    var email = form.querySelector('input[name="email"]');
     var ticked = function (name) {
       var input = form.querySelector('input[name="' + name + '"]');
       return !!input && input.checked;
@@ -321,7 +329,7 @@
       // A founder, or someone new in Tennis, stops being a Prospect on save.
       var newPlayer = !welcomeBox.dataset.tennis && !!form.querySelector('input[name="clubs"][value="tennis"]:checked');
       var checks = {
-        verified: ticked('verified') && !!form.elements.email.value.trim(),
+        email: email ? !!email.value.trim() : 'emailOk' in welcomeBox.dataset,
         in: !ticked('prospect') || ticked('founder') || newPlayer,
         clubs: !!form.querySelector('input[name="clubs"]:checked'),
         active: ticked('active')

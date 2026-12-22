@@ -15,7 +15,6 @@ import i18n
 import model
 import push
 import util
-import task
 
 from main import app
 
@@ -35,11 +34,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
     description='Στην κατάταξη και στους αγώνες.',
-  )
-  email = wtforms.StringField(
-    model.User.email._verbose_name,
-    [wtforms.validators.DataRequired(), wtforms.validators.Email()],
-    filters=[util.email_filter],
   )
   phone = wtforms.StringField(
     'Κινητό (WhatsApp)',
@@ -105,9 +99,6 @@ def profile():
   form = ProfileUpdateForm(obj=user_db)
 
   if form.validate_on_submit():
-    email = form.email.data
-    if email and not user_db.is_email_available(email, user_db.key):
-      form.email.errors.append(i18n.gettext('Αυτό το email το έχει ήδη άλλος λογαριασμός.'))
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append(i18n.gettext('Έλεγξε την ημερομηνία.'))
     if form.chess.data and not util.is_valid_chess(form.chess.data):
@@ -137,9 +128,6 @@ def profile():
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
-      # Only a new address needs confirming (saving the profile used to
-      # un-verify everyone who had no token, e.g. Google sign-ins).
-      send_verification = (user_db.email or '').lower() != (email or '').lower()
       was_player = user_db.is_player
       # Switches of clubs they're not in aren't on the form: keep them as is.
       hidden = [f for f, _ in clubs.EMAILS if f not in clubs.emails_for(user_db.club_tags_keys())]
@@ -161,9 +149,6 @@ def profile():
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
-      if send_verification:
-        user_db.verified = False
-        task.verify_email_notification(user_db)
       user_db.put()
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
       # Show them their page with the changes, not the form again.

@@ -152,28 +152,6 @@
           # endfor
         </section>
       # endif
-      # if unverified_dbs
-        <section class="admin-card admin-unverified">
-          <header>
-            <h2><span class="bi bi-envelope-exclamation"></span> Email not confirmed <span class="badge">{{unverified_dbs|length}}</span></h2>
-            <small class="text-muted">no club emails until they confirm</small>
-          </header>
-          # for user_db in unverified_dbs
-            <div class="admin-action">
-              <img class="admin-wants-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
-              <div class="what">
-                <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
-                <small class="text-muted">{{user_db.email or 'no email'}}{% if user_db.rank and user_db.rank < config.MAX_PLAYERS %} &middot; #{{user_db.rank}}{% endif %}</small>
-              </div>
-              <span class="label label-{{'warning' if user_db.email else 'default'}}">{{'Unconfirmed' if user_db.email else 'Missing'}}</span>
-            </div>
-          # endfor
-          <p class="help-block">
-            Share <code>{{url_for('email_verify_send', _external=True)}}</code> in the group chat:
-            one tap (after signing in) sends them the confirm link. Signed-in members also see a reminder on every page.
-          </p>
-        </section>
-      # endif
       # if birthday_dbs
         <section class="admin-card admin-birthdays">
           <header>
