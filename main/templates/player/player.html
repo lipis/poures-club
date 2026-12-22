@@ -56,6 +56,7 @@
         <p class="player-nick">{{_('Γνωστός ως')}} <strong>{{user_db.nickname}}</strong></p>
       # endif
       # set tags_class = 'player-tags'
+      # set tennis_profile = tennis
       # include 'bit/user_tags.html'
       # set trophies = slam_titles(user_db)
       # if trophies
@@ -126,7 +127,7 @@
     </div>
   </section>
 
-  # if user_db.founder
+  # if user_db.founder and not tennis
     <section class="founder-card">
       <span class="founder-card-art" aria-hidden="true">🥔</span>
       <div class="founder-card-text">
@@ -222,7 +223,7 @@
   # endif
 
   # set is_me = current_user.id == user_db.key.id()
-  # if not match_dbs and not user_db.founder and (tennis or is_me)
+  # if not match_dbs and (tennis or (is_me and not user_db.founder))
     # set tour = [
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),

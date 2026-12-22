@@ -1376,7 +1376,7 @@ class AppTest(unittest.TestCase):
     html = self.client.get('/').get_data(as_text=True)
     self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(html, 'og:title'))
     self.assertIn('foundingDate', html)
-    self.assertIn(
+    self.assertNotIn(
       str(self.config.CONFIG_DB.founded_year),
       meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'),
     )
@@ -2559,9 +2559,14 @@ class AppTest(unittest.TestCase):
     give(self.bob, 'Bob')
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
     page = self.client.get('/bob/').get_data(as_text=True)
-    self.assertIn('tag-named', page)
-    self.assertIn('Σκέφτηκε το «Πουρές»', page)
-    self.assertIn('Godfather', page)
+    # Bob plays tennis, so his page doesn't say it; a member who doesn't, does.
+    self.assertNotIn('Godfather', page)
+    zed = self.model.User(
+      name='Zed', nickname='Zed', username='zed', active=True, clubs=['poker'], named_poures=True
+    )
+    zed.put()
+    self.assertIn('tag-named', self.client.get('/zed/').get_data(as_text=True))
+    zed.key.delete()
     self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn(
       'Bob has it now',
@@ -2981,6 +2986,43 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('2002">Bob</span>', home)
     self.assertEqual(home.count('class="founder-badge"'), 2)
     self.assertIn(mark, self.client.get('/alice/bob/').get_data(as_text=True))
+
+  def test_tennis_players_page_leaves_out_founder_and_godfather(self):
+    self.alice.founder = self.alice.named_poures = True
+    self.alice.put()
+
+    def shown():
+      page = self.client.get('/alice/').get_data(as_text=True)
+      return [
+        mark
+        for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Poures')
+        if mark in page
+      ]
+
+    # In the Tennis club with no matches yet, then on the ranking.
+    self.assertEqual(shown(), [])
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.run_tasks()
+    self.assertEqual(shown(), [])
+    # Hasn't played for years, then retired: still a tennis profile.
+    self.alice = self.alice.key.get(use_cache=False, use_memcache=False)
+    self.alice.seen = date(2021, 1, 1)
+    self.alice.put()
+    self.assertEqual(shown(), [])
+    self.alice.take_off_ranking()
+    self.alice.put()
+    self.assertIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
+    self.assertEqual(shown(), [])
+    # Lists and match cards keep the founder's mark.
+    self.assertIn('founder-badge', self.client.get('/').get_data(as_text=True))
+
+    # A founder who doesn't play tennis keeps everything.
+    self.carol.founder = self.carol.named_poures = True
+    self.carol.clubs = ['chess']
+    self.carol.put()
+    page = self.client.get('/carol/').get_data(as_text=True)
+    for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Poures'):
+      self.assertIn(mark, page)
 
   def test_founder_page(self):
     dan = self.model.User(
