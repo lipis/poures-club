@@ -351,10 +351,11 @@ def club_poker():
   # The nights to come: for the club's members.
   nights = None
   if poker_store.is_member(me):
+    can_demo = poker_store.can_demo(me)
     nights = {
       'upcoming': poker_store.upcoming(),
-      'demo': poker_store.demo() if me.admin else None,
-      'admin': me.admin,
+      'demo': poker_store.demo() if can_demo else None,
+      'can_demo': can_demo,
       'can_host': poker_store.can_host(me),
     }
   ratings, per_night = poker_store.elo(played)

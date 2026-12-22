@@ -11,8 +11,9 @@ Who is who on a night:
 - Everyone sees a closed night (who played); the money of a closed night
   only its players, the people with its link and the Poker members who are
   no longer Prospects (plan, point 12).
-- A demo night is the admins' alone: its address is its secret link, it
-  tells nobody and never counts."""
+- A demo night is for the club's captain (its owner) and the admins, one in
+  the whole app: its address is its secret link, it tells nobody and never
+  counts."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -66,6 +67,13 @@ def demo():
   return model.PokerNight.query(model.PokerNight.demo == True).get()  # noqa: E712
 
 
+def clear_demo():
+  """Makes room for a new demo: there is only ever one."""
+  ndb.delete_multi(
+    model.PokerNight.query(model.PokerNight.demo == True).fetch(keys_only=True)  # noqa: E712
+  )
+
+
 def last_of_kind(kind):
   """A new night starts from the settings of the last night of its kind."""
   for night_db in recent():
@@ -110,13 +118,19 @@ def can_host(user_db):
   return is_member(user_db)
 
 
+def can_demo(user_db):
+  """The Poker captain (the club's owner) and the admins share the one demo:
+  any of them sets it up, runs it and starts it again."""
+  return is_member(user_db) and bool(user_db.admin or clubs.POKER in (user_db.owns or []))
+
+
 def is_host(user_db, night_db):
   """The night's host, whoever runs the club (its owner, the founders) and
-  the admins."""
+  the admins. A demo: whoever may set one up."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
-    return bool(user_db.admin)
+    return can_demo(user_db)
   return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
 
 
