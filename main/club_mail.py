@@ -88,9 +88,9 @@ def render(user_db, kind, template, **context):
     flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
     context.update(
       user_db=user_db,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
       root=config.CANONICAL_ROOT,
-      founded=config.CONFIG_DB.founded_year,
+      founded=config.FOUNDED_YEAR,
       off_url=flask.url_for(
         'email_off',
         user_id=user_db.key.id(),
@@ -177,13 +177,13 @@ def match_logged_email(match_db, logger_db, user_db, opponent_db):
   draw = match_db.player1_sets == match_db.player2_sets
   my_sets = match_db.player1_sets if me_key == match_db.player1_key else match_db.player2_sets
   their_sets = match_db.player2_sets if me_key == match_db.player1_key else match_db.player1_sets
-  edit_until = match_db.date + timedelta(max(config.CONFIG_DB.edit_days, 1) - 1)
+  edit_until = match_db.date + timedelta(max(config.EDIT_DAYS, 1) - 1)
   rated = bool(elo or elo_diff)
 
   def subject():
     return i18n.gettext(
       '{logger} κατέγραψε τον αγώνα σας: {me} {a}-{b} {opponent}',
-      logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
+      logger=logger_db.nickname if logger_db else config.BRAND_NAME,
       me=user_db.nickname,
       opponent=opponent_db.nickname,
       a=my_sets,
@@ -204,7 +204,7 @@ def match_logged_email(match_db, logger_db, user_db, opponent_db):
     rated=rated,
     elo_before=elo,
     elo_diff=elo_diff,
-    can_fix=config.CONFIG_DB.edit_days > 0 and edit_until >= date.today(),
+    can_fix=config.EDIT_DAYS > 0 and edit_until >= date.today(),
     edit_until=edit_until,
   )
 
@@ -245,7 +245,7 @@ def is_send_monday(today):
 
 
 def is_active(user_db):
-  """On the ranking: played in the last Config.days days (see task.calculate_rank)."""
+  """On the ranking: played in the last config.ACTIVE_DAYS days (see task.calculate_rank)."""
   return bool(user_db.rank and 0 < user_db.rank < config.MAX_PLAYERS and user_db.elo > 0)
 
 
@@ -293,13 +293,13 @@ def weekly_email(user_db, start, end):
     return (
       i18n.gettext(
         'Δύο εβδομάδες στο {brand}: {count} αγώνες',
-        brand=config.CONFIG_DB.brand_name,
+        brand=config.BRAND_NAME,
         count=len(match_dbs),
       )
       if len(match_dbs) != 1
       else i18n.gettext(
         'Δύο εβδομάδες στο {brand}: 1 αγώνας',
-        brand=config.CONFIG_DB.brand_name,
+        brand=config.BRAND_NAME,
       )
     )
 
@@ -586,7 +586,7 @@ def member_welcome_email(user_db, club_keys=None):
   theirs, for the previews."""
   keys = user_db.club_tags_keys() if club_keys is None else club_keys
   parts, asked = [], set()
-  for key, _, name in clubs.all_clubs():
+  for key, _, name in clubs.CLUBS:
     if key not in keys:
       continue
     emoji, path, about, field, todo = CLUB_WELCOME[key]
@@ -601,7 +601,7 @@ def member_welcome_email(user_db, club_keys=None):
     user_db,
     None,
     'welcome_member',
-    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.CONFIG_DB.brand_name),
+    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.BRAND_NAME),
     clubs=parts,
     signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
   )

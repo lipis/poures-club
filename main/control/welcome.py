@@ -129,16 +129,16 @@ def welcome():
     viewer_db=user_db,
     share_title=i18n.gettext(
       '{brand}, est. {year}: τένις με Elo',
-      brand=config.CONFIG_DB.brand_name,
-      year=config.CONFIG_DB.founded_year,
+      brand=config.BRAND_NAME,
+      year=config.FOUNDED_YEAR,
     ),
     description=i18n.gettext(
       'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.',
-      year=config.CONFIG_DB.founded_year,
+      year=config.FOUNDED_YEAR,
     ),
     og_image_alt=i18n.gettext(
       'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.',
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     ),
     og_image=flask.url_for('og_home', v='est-%d' % len(match_dbs)),
     match_dbs=match_dbs,
@@ -167,9 +167,7 @@ def privacy():
     'privacy.html',
     title='Απόρρητο',
     html_class='privacy rules',
-    description=i18n.gettext(
-      'Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.CONFIG_DB.brand_name
-    ),
+    description=i18n.gettext('Τι κρατάμε για σένα στο {brand} και γιατί.', brand=config.BRAND_NAME),
   )
 
 
@@ -180,7 +178,7 @@ def privacy():
 def rules():
   player_dbs = model.User.ranked()
   player_dbs = None if len(player_dbs) < 3 else player_dbs
-  k = config.CONFIG_DB.k
+  k = config.K_FACTOR
   # Points per set for the favourite (higher Elo) at a few rating gaps.
   elo_examples = []
   for gap in (0, 100, 200, 300, 400):
@@ -192,7 +190,7 @@ def rules():
     title='Κανόνες',
     html_class='rules',
     description=i18n.gettext(
-      'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.CONFIG_DB.brand_name
+      'Πώς παίζεται το {brand}: αγώνες, σετ, Elo και κατάταξη.', brand=config.BRAND_NAME
     ),
     player_dbs=player_dbs,
     elo_examples=elo_examples,
@@ -222,7 +220,7 @@ def rules_poker():
     html_class='poker-rules-page',
     description=i18n.gettext(
       'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.',
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     ),
     **poker_elo(),
   )

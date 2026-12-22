@@ -1,3 +1,4 @@
+from datetime import date
 from datetime import datetime
 import calendar
 import os
@@ -34,18 +35,40 @@ USER_AGENT = '%s/%s' % (APPLICATION_ID, CURRENT_VERSION_ID)
 CONFIG_DB_LOADED = False
 CONFIG_DB = None
 SECRET_KEY = None
-TRUSTED_HOSTS = []
 
 
 def load_config_db(config_db=None):
-  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY, TRUSTED_HOSTS
+  global CONFIG_DB, CONFIG_DB_LOADED, SECRET_KEY
   import model
 
   CONFIG_DB = config_db or model.Config.get_master_db()
   SECRET_KEY = CONFIG_DB.flask_secret_key.encode('ascii')
-  TRUSTED_HOSTS = CONFIG_DB.trusted_hosts
   CONFIG_DB_LOADED = True
 
+
+# The club (Lipis, 2026-12-22: constants, no longer admin settings).
+BRAND_NAME = 'Poures Club'
+# Poures started at Dec, Navarinou, Thessaloniki during the Warcraft III
+# launch, summer 2002. No exact day is known; the year is what the site shows
+# ("since 2002") and the date counts the founders' years.
+FOUNDED = date(2002, 7, 1)
+FOUNDED_YEAR = FOUNDED.year
+# Google Analytics: live site only, so local runs and tests don't count.
+ANALYTICS_ID = 'G-6NG13PXF2Y' if PRODUCTION else ''
+
+
+def founded_years(today):
+  """Full years since the founding date."""
+  return today.year - FOUNDED.year - ((today.month, today.day) < (FOUNDED.month, FOUNDED.day))
+
+
+# Tennis ranking (Lipis, 2026-12-22: fixed here, no longer admin settings).
+# After changing K_FACTOR or START_ELO run the Elo recalibration on the admin
+# page, so older matches follow.
+K_FACTOR = 32  # the classic value of chess Elo, the same as our chess and poker
+START_ELO = 1500
+ACTIVE_DAYS = 60  # no match for this long and a player goes inactive
+EDIT_DAYS = 3  # how long players can fix a match, its day included (0 = admins only)
 
 DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
 TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.

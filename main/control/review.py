@@ -32,7 +32,7 @@ def share_text(story, players):
   return i18n.gettext(
     'Το {year} στο {brand}: {matches} αγώνες, {sets} σετ, {players} παίχτες. Πρώτος στο Elo: {name}.',
     year=story['year'],
-    brand=config.CONFIG_DB.brand_name,
+    brand=config.BRAND_NAME,
     matches=i18n.format_number(totals['matches']),
     sets=i18n.format_number(totals['sets']),
     players=totals['players'],
@@ -49,7 +49,7 @@ def year_review(year):
   players = {p.key: p for p in player_dbs}
   me = auth.current_user_key()
   mine = next((st for st in story['players'] if st['player'] == me), None)
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   return flask.render_template(
     'review.html',
     html_class='year-review',

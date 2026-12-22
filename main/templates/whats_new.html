@@ -20,7 +20,7 @@
         <div class="hero-art" aria-hidden="true">🎁</div>
         <div class="wn-kicker">{{_('Δεκέμβριος 2026')}}</div>
         <h1>{{_('Τι νέο')}}</h1>
-        <p>{{_('Πολλά καινούρια πράγματα για να δοκιμάσεις στο {brand}. Αυτά είναι τα αγαπημένα μας.', brand=config.CONFIG_DB.brand_name)}}</p>
+        <p>{{_('Πολλά καινούρια πράγματα για να δοκιμάσεις στο {brand}. Αυτά είναι τα αγαπημένα μας.', brand=config.BRAND_NAME)}}</p>
       </header>
 
       <div class="wn-list wn-old">
@@ -80,7 +80,7 @@
 
         ## General.
         {{item('📲', 'cyan', _('Εφαρμογή στο κινητό'),
-          _('Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.', brand=config.CONFIG_DB.brand_name),
+          _('Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.', brand=config.BRAND_NAME),
           url_for('pwa_install_page'), _('Εγκατάσταση εφαρμογής'))}}
 
         {{item('📸', 'grape', _('Φωτογραφία προφίλ'),
@@ -93,7 +93,7 @@
 
         ## The crew and the clubs.
         {{item('📖', 'gray', _('Η ιστορία μας'),
-          _('Από το internet café του {year} μέχρι σήμερα, χρονιά με τη χρονιά.', year=config.CONFIG_DB.founded_year),
+          _('Από το internet café του {year} μέχρι σήμερα, χρονιά με τη χρονιά.', year=config.FOUNDED_YEAR),
           url_for('history'), _('Διάβασε την ιστορία'))}}
 
         {{item('🥔', 'yellow', _('Οι ιδρυτές'),

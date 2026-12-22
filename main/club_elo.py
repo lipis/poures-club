@@ -47,7 +47,7 @@ def _poker(user_db):
 
 LOOKUP = {clubs.TENNIS: _tennis, CHESS: _chess, POKER: _poker}
 START = {
-  clubs.TENNIS: lambda: config.CONFIG_DB.elo,
+  clubs.TENNIS: lambda: config.START_ELO,
   CHESS: lambda: chess_club.ELO_START,
   POKER: lambda: poker_tour.START,
 }

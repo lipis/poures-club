@@ -10,7 +10,7 @@
   }
 }
 
-.admin-announcement {
+.admin-note {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -336,16 +336,6 @@
 }
 
 /* Config -------------------------------------------------------------------- */
-
-.admin-config-form {
-  .admin-card .panel-group {
-    margin-bottom: 0;
-  }
-  .admin-card .admin-action {
-    border-top: 1px solid var(--ui-border);
-    padding-bottom: 0;
-  }
-}
 
 .admin-save {
   display: flex;

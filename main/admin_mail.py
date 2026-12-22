@@ -88,7 +88,7 @@ def render(kind, subject, fields, payload=None, rows=None, links=(), note=''):
   from main import app
 
   fields = [(k, v) for k, v in fields if v not in (None, '')]
-  subject = '[%s] %s: %s' % (config.CONFIG_DB.brand_name, kind, subject)
+  subject = '[%s] %s: %s' % (config.BRAND_NAME, kind, subject)
   subject = ' '.join(subject.split())
   context = dict(
     kind=kind,
@@ -97,7 +97,7 @@ def render(kind, subject, fields, payload=None, rows=None, links=(), note=''):
     payload=payload,
     rows=rows,
     note=note,
-    brand=config.CONFIG_DB.brand_name,
+    brand=config.BRAND_NAME,
     root=config.CANONICAL_ROOT,
     key_width=max([len(k) for k, _ in fields] + [4]),
     col_widths=[max(len(r[i]) for r in rows) for i in range(len(rows[0]))] if rows else [],

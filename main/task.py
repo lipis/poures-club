@@ -28,7 +28,7 @@ def mail_sender():
   to be added in the console and often lands in spam."""
   return email.utils.formataddr(
     (
-      config.CONFIG_DB.brand_name,
+      config.BRAND_NAME,
       'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
     )
   )
@@ -41,7 +41,7 @@ def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
   if not config.CONFIG_DB.feedback_email:
     logging.info('mail.off subject=%r (Config.feedback_email is empty)', subject)
     return
-  brand_name = config.CONFIG_DB.brand_name
+  brand_name = config.BRAND_NAME
   sender = mail_sender()
   to = to or config.CONFIG_DB.feedback_email
   # A subject is one line.
@@ -95,8 +95,8 @@ def task_calculate_day(day, old_date=None):
 
 
 def recalculate_all():
-  """Rate every match again, from the first one: Admin > Actions and
-  migrate.official_k. Whoever calls it has marked the Config as started."""
+  """Rate every match again, from the first one (Admin > Actions). Whoever calls
+  it has marked the Config as started."""
   first_match_db = model.Match.query().order(model.Match.date).get()
   if first_match_db:
     task_calculate_day(first_match_db.date)
@@ -132,8 +132,8 @@ def calculate_day(day, old_date=None):
   results, day_elos = rating.rate_day(
     start_elos,
     [(m.player1_key, m.player2_key, m.player1_sets or 0, m.player2_sets or 0) for m in match_dbs],
-    config.CONFIG_DB.k,
-    config.CONFIG_DB.elo,
+    config.K_FACTOR,
+    config.START_ELO,
   )
   for match_db, (elo1, elo2, elo1_diff, elo2_diff) in zip(match_dbs, results):
     match_db.elo1 = elo1
@@ -234,7 +234,7 @@ def calculate_rank():
   player_dbs = sorted(model.User.players(), key=lambda u: -u.elo)
   rank = 1
   rank_inactive = config.MAX_PLAYERS
-  active_day = date.today() - timedelta(config.CONFIG_DB.days)
+  active_day = date.today() - timedelta(config.ACTIVE_DAYS)
   for index, player_db in enumerate(player_dbs):
     if player_db.elo > 0 and player_db.seen and player_db.seen >= active_day:
       player_db.rank = rank

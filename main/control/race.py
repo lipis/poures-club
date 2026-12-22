@@ -60,7 +60,7 @@ def race(year=None):
       )
   leader = next((entry for entry in rows if entry['place']), None)
   leader_db = people.get(leader['player'].id()) if leader else None
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   if leader_db:
     description = _(
       'Το Race {year} του {brand}: ο δρόμος για τα Poures Finals. Πρώτος {name} με {points} πόντους.',
@@ -102,5 +102,5 @@ def race(year=None):
       not finals_db and slam_race.season(today) == year and slam_store.can_manage(me_db)
     ),
     finals_sizes=slam_race.PLACES,
-    set_value=config.CONFIG_DB.k / 2.0,
+    set_value=config.K_FACTOR / 2.0,
   )

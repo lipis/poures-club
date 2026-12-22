@@ -9,7 +9,7 @@
           {{share_title}}
         # else
           {{_(title) + ' |' if title}}
-          {{config.CONFIG_DB.brand_name}}
+          {{config.BRAND_NAME}}
         # endif
       # endblock
     </title>
@@ -32,7 +32,6 @@
     # if season
       # include 'bit/season.html'
     # endif
-    # include 'bit/announcement.html'
     # if current_user.admin and request.path.startswith('/admin/')
       # include 'admin/bit/admin_nav.html'
     # endif

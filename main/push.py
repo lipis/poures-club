@@ -197,7 +197,7 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
   with in_lang(user_db):
     title = _(
       '{logger} κατέγραψε τον αγώνα σας',
-      logger=logger_db.nickname if logger_db else config.CONFIG_DB.brand_name,
+      logger=logger_db.nickname if logger_db else config.BRAND_NAME,
     )
     body = '%s %s-%s %s' % (user_db.nickname, my_sets, their_sets, opponent_db.nickname)
     if elo_diff:
@@ -239,7 +239,7 @@ def match_changed(match_key, by_key, before):
   player_keys = {match_db.player1_key, match_db.player2_key, *before}
   user_dbs = [u for u in ndb.get_multi(list(player_keys | {by_key})) if u]
   names = {u.key: u.nickname or u.name for u in user_dbs}
-  by_name = names.get(by_key) or config.CONFIG_DB.brand_name
+  by_name = names.get(by_key) or config.BRAND_NAME
   for user_db in user_dbs:
     if user_db.key == by_key or user_db.key not in player_keys:
       continue

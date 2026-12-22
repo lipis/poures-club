@@ -9,7 +9,6 @@ from datetime import date
 import flask
 
 import auth
-import clubs
 import config
 import i18n
 import model
@@ -59,7 +58,7 @@ def pwa_install_state():
 
 
 def brand():
-  return config.CONFIG_DB.brand_name
+  return config.BRAND_NAME
 
 
 def png(data, max_age):
@@ -67,19 +66,6 @@ def png(data, max_age):
   response.headers['Content-Type'] = 'image/png'
   response.headers['Cache-Control'] = 'public, max-age=%d' % max_age
   return response
-
-
-# App store categories for the main activity (Admin > Config).
-MIND_GAMES = ('chess', 'poker', 'warcraft3')
-
-
-def categories():
-  main = clubs.main()
-  if main in MIND_GAMES:
-    return ['games', 'sports']
-  if main == clubs.AGENTS:
-    return ['productivity']
-  return ['sports']
 
 
 @app.route('/manifest.json')
@@ -99,7 +85,7 @@ def pwa_manifest():
     'orientation': 'portrait',
     'background_color': '#f1f3f5',
     'theme_color': '#ffffff',
-    'categories': categories(),
+    'categories': ['sports'],
     'prefer_related_applications': False,
     'launch_handler': {'client_mode': 'navigate-existing'},
     'icons': [

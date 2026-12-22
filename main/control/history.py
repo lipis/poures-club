@@ -46,7 +46,7 @@ CLUBS = [
 @app.route('/history/')
 def history():
   today = date.today()
-  active_days = config.CONFIG_DB.days
+  active_days = config.ACTIVE_DAYS
   story = match_cache.cached(
     'history',
     lambda: club_history.history(match_cache.rows(), today, active_days),
@@ -63,21 +63,21 @@ def history():
     html_class='history-page',
     title='Ιστορία',
     share_title=i18n.gettext(
-      '{years} χρόνια Poures: η ιστορία μας', years=config.CONFIG_DB.founded_years(today)
+      '{years} χρόνια Poures: η ιστορία μας', years=config.founded_years(today)
     ),
     description=i18n.gettext(
       'Η ιστορία του {brand}, est. {year}: από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.',
-      brand=config.CONFIG_DB.brand_name,
-      year=config.CONFIG_DB.founded_year,
+      brand=config.BRAND_NAME,
+      year=config.FOUNDED_YEAR,
     ),
     og_image=flask.url_for('og_history', v='est-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext(
-      'Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.CONFIG_DB.founded_year
+      'Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.FOUNDED_YEAR
     ),
     story=story,
     players=players,
     launched=launched.date() if launched else None,
-    founded=config.CONFIG_DB.founded_year,
+    founded=config.FOUNDED_YEAR,
     founders=founder_members(),
     clubs=open_clubs(viewer()),
     players_by_username={p.username: p for p in player_dbs},
@@ -87,18 +87,18 @@ def history():
 
 @app.route('/clubs/')
 def clubs():
-  """Every club in one place, tennis (the main activity) first. Each club's
+  """Every club in one place, tennis first. Each club's
   own page lives under /clubs/<club>/."""
   return flask.render_template(
     'clubs.html',
     html_class='clubs-page',
     title='Club',
-    share_title=i18n.gettext('Τα club των Poures | {brand}', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext('Τα club των Poures | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
       'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
-      year=config.CONFIG_DB.founded_year,
+      year=config.FOUNDED_YEAR,
     ),
-    founded=config.CONFIG_DB.founded_year,
+    founded=config.FOUNDED_YEAR,
     clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
     owners=club_owners(),
     manage=manageable(viewer()),
@@ -150,7 +150,7 @@ def viewer():
 
 
 def open_clubs(user_db=None, tennis=None):
-  """CLUBS as user_db sees it, the main activity first.
+  """CLUBS as user_db sees it, tennis first.
   Agents stays faded with no link until someone joins (Lipis asked). tennis
   replaces tennis's link (History's own #tennis part)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
@@ -171,7 +171,7 @@ def manageable(user_db):
   owner. The account menu only lists the ones they are in."""
   if not user_db:
     return []
-  return [c for c in club_keys.all_clubs() if user_db.admin or club_keys.runs(user_db, c[0])]
+  return [c for c in club_keys.CLUBS if user_db.admin or club_keys.runs(user_db, c[0])]
 
 
 def club_owners():
@@ -231,7 +231,7 @@ def club_chess():
     'history_chess.html',
     html_class='clubs-page',
     title='Σκάκι',
-    share_title=i18n.gettext('Οι Poures στο σκάκι | {brand}', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext('Οι Poures στο σκάκι | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
       'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.',
       n=stats['games'],
@@ -299,11 +299,11 @@ def club_warcraft():
     html_class='clubs-page',
     title='Warcraft III',
     share_title=i18n.gettext(
-      'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.CONFIG_DB.brand_name
+      'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.BRAND_NAME
     ),
     description=i18n.gettext(
       'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.',
-      year=config.CONFIG_DB.founded_year,
+      year=config.FOUNDED_YEAR,
     ),
     og_image=flask.url_for(
       'og_warcraft',
@@ -314,7 +314,7 @@ def club_warcraft():
     ),
     members=member_dbs,
     cards=cards,
-    founded=config.CONFIG_DB.founded_year,
+    founded=config.FOUNDED_YEAR,
     owner=club_owners().get('warcraft'),
   )
 
@@ -327,7 +327,7 @@ def club_agents():
     'history_agents.html',
     html_class='clubs-page',
     title='Agents',
-    share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext('Το club των agents στους Poures: αν πληρώνεις, είσαι μέσα.'),
     og_image=flask.url_for('og_agents', v=len(member_dbs)),
     og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
@@ -399,7 +399,7 @@ def club_poker():
     summary['names'] = [player_name(player, users) for player in summary['players']]
     past.append((night_db, summary))
   launched = bool(played)
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   return flask.render_template(
     'history_poker.html',
     nights=nights,
@@ -492,7 +492,7 @@ def club_garmin(club):
     club=club,
     page=page,
     title=page['title'],
-    share_title=i18n.gettext(page['share'], brand=config.CONFIG_DB.brand_name),
+    share_title=i18n.gettext(page['share'], brand=config.BRAND_NAME),
     description=i18n.gettext(page['intro']),
     og_image=flask.url_for(
       'og_%s' % club, v='%s-%d' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards))

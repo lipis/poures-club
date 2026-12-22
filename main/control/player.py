@@ -37,7 +37,7 @@ def club_names(user_db):
 def founder_line(user_db):
   if not user_db.founder:
     return ''
-  return _('Ιδρυτής των Poures από το {year}.', year=config.CONFIG_DB.founded_year)
+  return _('Ιδρυτής των Poures από το {year}.', year=config.FOUNDED_YEAR)
 
 
 def player_description(user_db, match_dbs=None, tennis=True):
@@ -48,7 +48,7 @@ def player_description(user_db, match_dbs=None, tennis=True):
 
 
 def _player_description(user_db, match_dbs, tennis):
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   if not tennis:
     names = club_names(user_db)
     if names:
@@ -82,7 +82,7 @@ def _player_description(user_db, match_dbs, tennis):
 
 
 def player_share_title(user_db):
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   if user_db.elo <= 0:
     return '%s | %s' % (user_db.name, brand)
   return _('{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.rank, brand=brand)
@@ -131,7 +131,7 @@ TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 
 def player_achievements(user_db):
   no1 = model.User.query(model.User.rank == 1).get(keys_only=True)
   today = date.today()
-  active_days = config.CONFIG_DB.days
+  active_days = config.ACTIVE_DAYS
   all_badges, all_stats = match_cache.cached(
     'achievements',
     lambda: achievements.achievements(
@@ -167,8 +167,8 @@ def player_achievements(user_db):
 # Profile View
 ###############################################################################
 def founder_years(today):
-  """Full years since Poures started (Admin > Config > Founding date)."""
-  return config.CONFIG_DB.founded_years(today)
+  """Full years since Poures started (config.FOUNDED)."""
+  return config.founded_years(today)
 
 
 @app.route('/<username>/')

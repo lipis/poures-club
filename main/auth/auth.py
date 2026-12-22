@@ -339,7 +339,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   props.setdefault('permissions', [])
   # Everyone who joins starts as a Prospect (Lipis): the admin lifts it.
   props.setdefault('prospect', 'tennis' not in props.get('clubs', []))
-  props.setdefault('elo', float(config.CONFIG_DB.elo))
+  props.setdefault('elo', float(config.START_ELO))
   user_db = model.User(
     name=name,
     nickname=name,
@@ -372,9 +372,6 @@ def signin_user_db(user_db):
   flask.session.pop('auth-params', None)
   is_new = flask.session.pop('new-user', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
-    if not user_db.founder and user_db.is_founder_email(config.CONFIG_DB.founder_emails):
-      user_db.founder = True
-      user_db.prospect = False
     user_db.put_async()
     if is_new:
       # Their page shows a short tour of the club until they have matches.
