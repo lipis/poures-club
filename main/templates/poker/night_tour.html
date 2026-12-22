@@ -29,10 +29,10 @@
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-quick">
           {{hidden('buy', p)}}
           <span class="poker-money-label">{{'Rebuy' if p.line.entries else 'Buy-in'}}</span>
-          <div class="poker-chips">
-            <button type="submit" name="times" value="1" class="btn btn-default poker-chip">{{setup.buy_in}}&nbsp;€ <small>{{setup.stack|num}}</small></button>
+          <div class="poker-buys">
+            <button type="submit" name="times" value="1" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> {{('<small>%s</small> ' % _('Μονό'))|safe if p.can_double}}<small>{{setup.stack|num}} {{_('μάρκες')}}</small></button>
             # if p.can_double
-              <button type="submit" name="times" value="2" class="btn btn-default poker-chip">×2 · {{setup.buy_in * 2}}&nbsp;€ <small>{{(setup.stack * 2)|num}}</small></button>
+              <button type="submit" name="times" value="2" class="btn btn-default poker-buy"><b>{{setup.buy_in * 2}}&nbsp;€</b> <small>{{_('Διπλό')}}</small> <small>{{(setup.stack * 2)|num}} {{_('μάρκες')}}</small></button>
             # endif
           </div>
         </form>
@@ -41,7 +41,7 @@
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-quick">
           {{hidden('addon', p)}}
           <span class="poker-money-label">Add-on</span>
-          <button type="submit" class="btn btn-default poker-chip">{{setup.buy_in}}&nbsp;€ <small>{{setup.addon|num}}</small></button>
+          <div class="poker-buys"><button type="submit" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> <small>{{setup.addon|num}} {{_('μάρκες')}}</small></button></div>
         </form>
       # endif
       # if p.can_bust
@@ -110,6 +110,18 @@
   </form>
 # endif
 
+## The minutes left, right under the time: a tap adds or takes away.
+# macro minutes_form()
+  # if is_playing
+    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes" aria-label="{{_('Λεπτά που μένουν')}}">
+      {{hidden('minutes')}}
+      # for by in [-1, 1, 5]
+        <button type="submit" name="by" value="{{by}}" class="btn">{{'+' if by > 0 else '−'}}{{by|abs}}′</button>
+      # endfor
+    </form>
+  # endif
+# endmacro
+
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   # if closed or done
@@ -125,6 +137,7 @@
   # elif clock.break
     <span class="poker-pot-label">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
     <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    {{minutes_form()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: Level {{level_no + 1}} · {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -135,6 +148,7 @@
     <span class="poker-pot-label">Level {{level_no}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    {{minutes_form()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -211,13 +225,6 @@
         </form>
       # endif
     </div>
-    ## The minutes left: a tap adds or takes away.
-    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes" aria-label="{{_('Λεπτά που μένουν')}}">
-      {{hidden('minutes')}}
-      # for by in [-5, -1, 1, 5]
-        <button type="submit" name="by" value="{{by}}" class="btn btn-default">{{'+' if by > 0 else '−'}}{{by|abs}}′</button>
-      # endfor
-    </form>
   </div>
 # endif
 

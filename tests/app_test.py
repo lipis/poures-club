@@ -6719,6 +6719,7 @@ class AppTest(unittest.TestCase):
     page = self.act(url, do='seats', tables='2')
     self.assertIn('Τραπέζι 1', page)
     self.assertIn('Τραπέζι 2', page)
+    self.assertIn('<b>A</b>', page)  # seat 1 is an ace
     self.assertEqual(
       page.count('aria-label="Θέση 2"'), 2 + (night_db.key.get().players[0]['seat'] == 2)
     )

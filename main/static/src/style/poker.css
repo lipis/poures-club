@@ -711,6 +711,27 @@
   }
 
 }
+/* The money lines up in every row, with buttons, open or without: the
+   chevron has its own place at the end (Lipis, 2026-12-22). */
+.poker-players .poker-row {
+  position: relative;
+  padding-right: 28px;
+  > .poker-row-money {
+    order: 1;
+    min-width: 58px;
+  }
+  > .poker-row-act {
+    flex: 0 0 calc(100% + 28px);
+    margin-right: -28px;
+    &:not([open]) {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      margin: 0;
+      transform: translateY(-50%);
+    }
+  }
+}
 .poker-add {
   margin-top: 12px;
 }
@@ -1032,13 +1053,56 @@
   border-color: var(--oc-yellow-6);
   background: var(--oc-yellow-4);
 }
-.poker-minutes {
+/* A buy-in, single or double: the euros big, what you get under them. */
+.poker-buys {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  max-width: 420px;
+}
+.poker-buy {
+  min-height: 62px;
+  padding: 8px 6px;
+  border: 2px solid var(--oc-green-6);
+  border-radius: 12px;
+  white-space: normal;
+  b {
+    display: block;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+.poker-minutes {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 8px;
   .btn {
+    min-width: 64px;
     min-height: 40px;
+    border: 1px solid color-mix(in srgb, var(--oc-white) 35%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+    color: var(--oc-white);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+    transition:
+      background-color 0.15s ease,
+      transform 0.1s ease;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+      color: var(--oc-white);
+    }
+    &:active {
+      transform: scale(0.97);
+    }
   }
 }
 .poker-chip small {

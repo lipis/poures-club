@@ -1029,7 +1029,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       elif what == 'resume':
         db.clock = poker_tour.resume(db.clock, db.setup, now)
       elif what == 'minutes':
-        if by in (-5, -1, 1, 5):
+        if by in (-1, 1, 5):
           left = poker_tour.normalize(db.clock, db.setup, now)['left']
           # Never under a few seconds: the next level has its own button.
           db.clock = poker_tour.set_left(db.clock, db.setup, now, max(5, left + by * 60) / 60.0)

@@ -6,7 +6,7 @@
   <input type="hidden" name="do" value="guest">
   <div class="input-group">
     <input type="text" id="poker-add-name" name="name" class="form-control" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}" aria-label="{{_('Μέλος ή καλεσμένος') if members else _('Όνομα καλεσμένου')}}">
-    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Καλεσμένος') if members else _('Πρόσθεσε')}}</button></span>
+    <span class="input-group-btn"><button type="submit" class="btn btn-default" data-add-guest><span class="bi bi-person-plus"></span> {{_('Κάλεσε')}}</button></span>
   </div>
   # if members
     <div class="poker-add-members">
