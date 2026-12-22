@@ -33,19 +33,6 @@
 {{payload}}</div>
             {% endif %}
 
-            {% if rows %}
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border:1px solid #e9ecef;border-radius:10px;border-collapse:separate;font-family:{{mono}};font-size:13px;">
-                {% for row in rows %}
-                  {% set outer_first = loop.first %}
-                  <tr style="background:{{'#f8f9fa' if loop.first else '#ffffff'}};">
-                    {% for cell in row %}
-                      <td style="padding:8px 10px;{{'color:#868e96;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;' if outer_first else 'color:#212529;'}}{{'' if outer_first else 'border-top:1px solid #f1f3f5;'}}">{{cell}}</td>
-                    {% endfor %}
-                  </tr>
-                {% endfor %}
-              </table>
-            {% endif %}
-
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:10px;background:#f8f9fa;border:1px solid #f1f3f5;font-family:{{mono}};font-size:12px;line-height:1.5;">
               {% for key, value in fields %}
                 <tr>
@@ -61,10 +48,6 @@
                   <a href="{{url}}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:8px;background:#212529;color:#ffffff;text-decoration:none;">→ {{label}}</a>
                 {% endfor %}
               </div>
-            {% endif %}
-
-            {% if note %}
-              <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#868e96;">{{note}}</p>
             {% endif %}
           </td>
         </tr>

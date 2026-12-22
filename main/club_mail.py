@@ -217,8 +217,6 @@ def queue_weekly(today=None, force=False):
   the two weeks, one task per active player who didn't play in them."""
   ensure_config()
   today = today or date.today()
-  if not config.CONFIG_DB.feedback_email:
-    return 0
   if not force and not is_send_monday(today):
     return 0
   week = week_dates(today)
@@ -228,7 +226,7 @@ def queue_weekly(today=None, force=False):
     return 0
   count = 0
   for user_db in model.User.players():
-    if is_quiet(user_db, week[0]) and wants(user_db, 'weekly'):
+    if is_quiet(user_db, week[0]) and hears_weekly(user_db):
       deferred.defer(weekly, user_db.key, week[0], week[1])
       count += 1
   return count
@@ -238,6 +236,13 @@ def queue_weekly(today=None, force=False):
 # weeks from this one (App Engine cron can't say "every other Monday").
 FIRST_MONDAY = date(2026, 12, 21)
 WEEKS = 2
+
+
+def hears_weekly(user_db):
+  """Whoever turned the ranking off on /profile/ gets it neither way."""
+  return user_db.email_weekly is not False and (
+    push.has_devices(user_db) or wants(user_db, 'weekly')
+  )
 
 
 def is_send_monday(today):
@@ -265,10 +270,30 @@ def week_dates(today=None):
 def weekly(user_key, start, end):
   ensure_config()
   user_db = user_key.get()
-  if not is_quiet(user_db, start) or not wants(user_db, 'weekly'):
+  if not user_db or not is_quiet(user_db, start) or not hears_weekly(user_db):
+    return
+  # The phone first; the email only when no device took it.
+  count = model.Match.query(model.Match.date >= start, model.Match.date <= end).count()
+  with push.in_lang(user_db):
+    title = weekly_title(count)
+    body = i18n.gettext('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την ομάδα!')
+    url = flask.url_for('welcome')
+  if push.send(user_db, title, body, url, tag='weekly'):
+    logging.info('mail.skip kind=weekly user=%s reason=push', user_key.id())
+    return
+  if not wants(user_db, 'weekly'):
     return
   subject, html, text = weekly_email(user_db, start, end)
   send(user_db, subject, html, text)
+
+
+def weekly_title(count):
+  """In the current language."""
+  if count == 1:
+    return i18n.gettext('Δύο εβδομάδες στο {brand}: 1 αγώνας', brand=config.BRAND_NAME)
+  return i18n.gettext(
+    'Δύο εβδομάδες στο {brand}: {count} αγώνες', brand=config.BRAND_NAME, count=count
+  )
 
 
 def weekly_email(user_db, start, end):
@@ -289,25 +314,11 @@ def weekly_email(user_db, start, end):
   my_week = sum((m.elo1_diff if m.player1_key == user_key else m.elo2_diff) or 0 for m in my_dbs)
   me_ranked = user_db.rank and user_db.rank < config.MAX_PLAYERS
 
-  def subject():
-    return (
-      i18n.gettext(
-        'Δύο εβδομάδες στο {brand}: {count} αγώνες',
-        brand=config.BRAND_NAME,
-        count=len(match_dbs),
-      )
-      if len(match_dbs) != 1
-      else i18n.gettext(
-        'Δύο εβδομάδες στο {brand}: 1 αγώνας',
-        brand=config.BRAND_NAME,
-      )
-    )
-
   return render(
     user_db,
     'weekly',
     'weekly',
-    subject=subject,
+    subject=lambda: weekly_title(len(match_dbs)),
     start=start,
     end=end,
     top_dbs=ranked_dbs[:WEEK_TOP],
@@ -417,23 +428,21 @@ def birthdays_ahead(today=None):
 
 
 def queue_birthdays(today=None):
-  """Cron, every Monday: one private email to the admins (Config.feedback_email)
-  when a tennis member has a birthday next week. Returns how many."""
+  """Cron, every Monday: one notification to the admins when a tennis member
+  has a birthday next week. Never the year. Returns how many."""
   ensure_config()
   found = birthdays_ahead(today)
-  if found and config.CONFIG_DB.feedback_email:
-    deferred.defer(send_birthdays, [(day, user_db.key) for day, user_db in found])
+  if found:
+    push.queue_admins(
+      'Birthdays next week' if len(found) > 1 else 'Birthday next week',
+      ', '.join(
+        '%s %s' % (user_db.nickname or user_db.name, day.strftime('%a %-d %b'))
+        for day, user_db in found
+      ),
+      flask.url_for('admin'),
+      tag='birthdays',
+    )
   return len(found)
-
-
-def send_birthdays(found):
-  ensure_config()
-  import admin_mail
-
-  found = [(day, key.get()) for day, key in found]
-  rendered = admin_mail.birthdays([(day, db) for day, db in found if db])
-  if rendered:
-    admin_mail.send(rendered)
 
 
 ###############################################################################

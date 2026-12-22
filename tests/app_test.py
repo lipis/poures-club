@@ -3171,22 +3171,17 @@ class AppTest(unittest.TestCase):
       [(d, u.username) for d, u in club_mail.birthdays_ahead(monday)],
       [(date(2027, 1, 13), 'alice')],
     )
-    self.config.CONFIG_DB.feedback_email = ''
-    self.assertEqual(club_mail.queue_birthdays(monday), 1)
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    club_mail.queue_birthdays(monday)
+    sent = self.mock_webpush()
+    self.turn_on_push(self.admin, quiet=True)
+    with self.app.test_request_context('/'):
+      self.assertEqual(club_mail.queue_birthdays(monday), 1)
     self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertEqual(message.to, 'lipis@example.com')
-    self.assertIn('Alice', message.subject)
-    self.assertIn('birthdays', message.subject)
+    [(_, payload, _)] = sent
+    self.assertEqual(payload['title'], 'Birthday next week')
     # Never the year, nor how old they turn.
-    for body in (message.body.decode(), message.html.decode()):
-      self.assertIn('Alice', body)
-      self.assertNotIn('turns', body)
-      self.assertNotIn('1985', body)
+    self.assertEqual(payload['body'], 'Alice Wed 13 Jan')
+    self.assertEqual(self.sent_mail(), [])
 
   def birthday_card(self):
     """The homepage's birthday card as the signed-in member sees it, '' if none."""
@@ -4129,6 +4124,26 @@ class AppTest(unittest.TestCase):
     self.assertIn('user.email', message.body.decode())
     self.assertIn('line two', message.body.decode())
 
+  def test_new_member_goes_to_the_admins_phones(self):
+    import auth
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.turn_on_push(self.admin, quiet=True)
+    with self.app.test_request_context('/'):
+      user_db = auth.create_user_db('google_77', 'Zoe', 'zoe', 'zoe@example.com', verified=True)
+    self.run_tasks()
+    [(_, payload, _)] = sent
+    self.assertEqual(payload['title'], 'Zoe joined')
+    self.assertIn('/admin/user/%d/' % user_db.key.id(), payload['url'])
+    self.assertEqual(self.sent_mail(), [])
+    # Turned off in Admin > Config.
+    self.config.CONFIG_DB.notify_on_new_user = False
+    with self.app.test_request_context('/'):
+      auth.create_user_db('google_78', 'Yan', 'yan', 'yan@example.com', verified=True)
+    self.run_tasks()
+    self.assertEqual(len(sent), 1)
+
   def test_admin_sends_a_test_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.alice)
@@ -4182,6 +4197,30 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 0)
     self.assertEqual(len(self.sent_mail()), 1)
 
+  def test_the_ranking_tries_the_phone_first(self):
+    import club_mail
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    start, end = club_mail.week_dates()
+    dave = self.make_user('dave')
+    self.submit(dave, dave, self.carol, 2, 0, day=start - timedelta(days=3))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
+    mails = len(self.sent_mail())
+    sent = self.mock_webpush()
+    self.turn_on_push(dave, quiet=True)
+    # Dave's phone gets it, so only Carol gets the email.
+    self.assertEqual(club_mail.queue_weekly(force=True), 2)
+    self.run_tasks()
+    [(_, payload, _)] = sent
+    self.assertIn('1 αγώνας', payload['title'])
+    [message] = self.sent_mail()[mails:]
+    self.assertIn('carol@example.com', message.to)
+    # Turned off on the profile: neither.
+    dave = dave.key.get()
+    dave.email_weekly = False
+    dave.put()
+    self.assertEqual(club_mail.queue_weekly(force=True), 1)
+
   def test_weekly_email(self):
     import club_mail
 
@@ -4198,7 +4237,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertEqual(
       self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
-      'cron.weekly ranking_emails=0 birthdays=0',
+      'cron.weekly ranking=0 birthdays=0',
     )
     self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
@@ -4211,7 +4250,7 @@ class AppTest(unittest.TestCase):
     # Carol played, the admin never did (not on the ranking).
     self.assertEqual(
       self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
-      'cron.weekly ranking_emails=0 birthdays=0',
+      'cron.weekly ranking=0 birthdays=0',
     )
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
@@ -4220,7 +4259,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.assertEqual(
       self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
-      'cron.weekly ranking_emails=1 birthdays=0',
+      'cron.weekly ranking=1 birthdays=0',
     )
     self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
@@ -4749,8 +4788,6 @@ class AppTest(unittest.TestCase):
         'challenge-declined',
         'captain',
         'feedback',
-        'signup',
-        'birthdays',
         'test',
       ):
         self.assertIn('id="mail-%s"' % key, page)
@@ -4774,7 +4811,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
-    for key in ('match', 'weekly', 'challenge-open', 'captain', 'birthdays'):
+    for key in ('match', 'weekly', 'challenge-open', 'captain', 'feedback'):
       response = self.client.post(
         '/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'}
       )

@@ -4,6 +4,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
+import flask
 from google.appengine.api import mail
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
@@ -35,7 +36,7 @@ def mail_sender():
 
 
 def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
-  """Email someone, or the admins (Config.feedback_email) when to is None.
+  """Email someone, or the admin address (Config.feedback_email) when to is None.
 
   Nothing is sent while Config.feedback_email is empty: it is the on switch."""
   if not config.CONFIG_DB.feedback_email:
@@ -72,9 +73,14 @@ def send_mail(sender, to, subject, body, **kwargs):
 def new_user_notification(user_db):
   if not config.CONFIG_DB.notify_on_new_user:
     return
-  import admin_mail
+  import push
 
-  admin_mail.send(admin_mail.signup(user_db))
+  push.queue_admins(
+    '%s joined' % user_db.name,
+    'Open their page to see their clubs and add them to Tennis.',
+    flask.url_for('user_update', user_id=user_db.key.id()),
+    tag='signup-%s' % user_db.key.id(),
+  )
 
 
 ###############################################################################
