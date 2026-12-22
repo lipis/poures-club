@@ -8,10 +8,8 @@ from .feedback import *
 from .profile import *
 from .welcome import *
 from .match_my import *
-from .court_my import *
 from .player import *
 from .h2h import *
-from .court import *
 from .match import *
 from .day import *
 from .elo import *

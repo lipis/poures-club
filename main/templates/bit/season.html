@@ -1,0 +1,12 @@
+## The look the tennis pages wear for the season (seasons.py): one strip
+## under the bar that fades into the court at its right end, with the
+## season's name and last day. Winter when the tour is off. Decoration only.
+<div class="season season-{{season.key}}">
+  <div class="container">
+    <p class="season-tag">
+      <span class="season-mark {{'bi bi-snow2' if season.key == 'off'}}" aria-hidden="true"></span>
+      <b>{{season.name}}</b>
+      <span>{{_('έως {day}', day=season.until|date_text('weekday'))}}</span>
+    </p>
+  </div>
+</div>

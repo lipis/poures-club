@@ -6,7 +6,7 @@
       main.py             Flask app, blueprints, the /old/ dispatch
       app.yaml cron.yaml index.yaml
       config.py           constants; runtime settings live in model.Config
-      model/              datastore models (User, Match, Day, Elo, Court, Config, ...)
+      model/              datastore models (User, Match, Day, Elo, Config, ...)
       control/            views, one module per area (player, match, h2h, ...)
       api/v1/             JSON API (admin exports under /api/v1/admin/)
       templates/          Jinja templates; bit/ = shared partials, macro/ = macros
@@ -295,6 +295,15 @@ Step 3, the Poker page (`/clubs/poker/`):
 - All December every poker page wears Christmas trees and lights:
   `seasons.py` says when and where, `bit/christmas.html` and
   `christmas.css` draw them. A look only.
+- The tennis pages wear the tour's season (`seasons.tennis_season`): one
+  strip under the top bar that fades into the court at its right end, with
+  the season's name (in English in both languages) and its last day. Hard
+  until the Australian Open final, clay until Roland Garros, grass until
+  Wimbledon, hard again until the ATP Finals, then winter until the first
+  Sunday of the new year; every season ends on a Sunday. `bit/season.html`
+  and `seasons.css` draw it; `?season=clay` (or `hard`, `grass`, `off`)
+  shows any look on any day. A look only: the ranking, the Elo and the Race
+  never know about it.
 
 Step 4, the extras:
 
@@ -314,4 +323,6 @@ Step 4, the extras:
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the
-current data, read-only, using prebuilt CSS in `main/static/old/`.
+current data, read-only, using prebuilt CSS in `main/static/old/`. It has its
+own styles, so it answers htmx requests with `HX-Redirect`: links to it from
+the live site always do a full load.

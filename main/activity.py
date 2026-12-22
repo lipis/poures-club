@@ -1,5 +1,5 @@
 """Recent activity on the Admin home: what the members did, never what the
-admins changed (Lipis, 2026-12-22). So no config, court or profile edits, and
+admins changed (Lipis, 2026-12-22). So no config or profile edits, and
 nobody counts as joined until they have signed in themselves.
 
 Everything goes by when it happened, not by when it was last saved: the Elo

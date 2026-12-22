@@ -24,7 +24,6 @@ SURFACES = {'clay': 'Χώμα', 'hard': 'Σκληρό', 'grass': 'Γρασίδι
 PAGES = {
   'rules': ('Κανόνες', 'Τένις · Elo', 'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
   'progress-page': ('Εξέλιξη', 'Τένις · Elo', 'Το Elo κάθε παίκτη στον χρόνο, από την πρώτη μέρα.'),
-  'court': ('Γήπεδα', 'Τένις', 'Πού παίζουμε: οδηγίες, τηλέφωνα και επιφάνειες.'),
   'history-page': (
     'Ιστορία',
     'Από το {year}',
@@ -35,7 +34,7 @@ PAGES = {
     'Από το {year}',
     'Τένις με Elo και ό,τι άλλο παίζουμε μαζί από το {year}.',
   ),
-  'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, μαζεμένο ανά θέμα.'),
+  'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
   'challenges': ('Προκλήσεις', 'Τένις', 'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
   'app-page': ('Εφαρμογή', 'Στο κινητό', 'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
   'default': (None, 'Τένις · Elo', 'Βαθμολογία Elo, αγώνες και κανόνες. Κολλητοί από το {year}.'),
@@ -78,7 +77,7 @@ def og_page(name):
       kicker=kicker.format(year=year),
       subtitle=subtitle.format(year=year),
       brand=brand(),
-      icon='tennis' if name in ('rules', 'court', 'challenges') else None,
+      icon='tennis' if name in ('rules', 'challenges') else None,
     ),
     86400,
   )

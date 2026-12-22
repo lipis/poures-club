@@ -1,5 +1,5 @@
 /* What's new: the header chip (until the end of the year) and the page, a hero */
-/* and one card per feature, grouped by subject. Open Color only, rounded rectangles. */
+/* and one card per feature. Open Color only, rounded rectangles. */
 
 .whats-new-chip {
   display: flex;
@@ -128,6 +128,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+    margin-bottom: 32px;
     @media (--phone) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -135,30 +136,12 @@
     > .wn-card:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }
-  }
-
-  /* Wide screens: the groups side by side, under the hero. */
-  .wn-columns {
-    --page-column: 620px;
-    --page-column-gap: 32px;
+    /* Wide screens: as many cards across as fit. */
     @media (--laptop-up) {
-      .wn-hero {
-        column-span: all;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      > .wn-card:last-child:nth-child(odd) {
+        grid-column: auto;
       }
-      .wn-group {
-        margin-top: 0;
-      }
-    }
-  }
-
-  /* One group of cards per subject. */
-  .wn-group {
-    margin: 28px 0 32px;
-    > h2 {
-      margin: 0 0 12px;
-      text-align: left;
-      font-size: 24px;
-      letter-spacing: -0.02em;
     }
   }
 
@@ -177,6 +160,28 @@
     border-radius: var(--ui-radius);
     box-shadow: var(--ui-shadow);
   }
+  /* The link covers its whole card. */
+  .wn-linked {
+    position: relative;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    .wn-try::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--ui-radius);
+    }
+    .wn-try:focus-visible {
+      outline: none;
+      &::after {
+        outline: 2px solid var(--oc-teal-7);
+        outline-offset: 2px;
+      }
+    }
+    &:hover {
+      border-color: var(--oc-gray-5);
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+    }
+  }
   .wn-icon {
     display: flex;
     flex: none;
@@ -192,7 +197,7 @@
     flex-direction: column;
     min-width: 0;
     text-align: left;
-    h3 {
+    h2 {
       margin: 2px 0 6px;
       text-align: left;
       font-size: 18px;

@@ -1,4 +1,4 @@
-/* Admin lists and edit pages: one look for Members, Matches, Courts, Days, */
+/* Admin lists and edit pages: one look for Members, Matches, Days, */
 /* Elo and the rest (cards like the profile page, chips like the filters). */
 
 /* Lists --------------------------------------------------------------------- */
@@ -1032,7 +1032,7 @@
   }
 }
 
-/* Dashboard: recent changes across members, matches, courts, challenges, config. */
+/* Dashboard: recent changes across members, matches, challenges, config. */
 .admin-recent {
   padding-bottom: 0;
   > header {

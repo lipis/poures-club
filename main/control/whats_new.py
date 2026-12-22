@@ -53,7 +53,7 @@ def whats_new():
     html_class='whats-new',
     title='Τι νέο',
     description=i18n.gettext(
-      'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head, γήπεδα και άλλα.',
+      'Τι καινούριο έχει το {brand}: Slam, φωτογραφίες, σελίδες αγώνων, κάρτες για share, head-to-head και άλλα.',
       brand=config.CONFIG_DB.brand_name,
     ),
     latest_match=latest_match,

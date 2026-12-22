@@ -14,6 +14,7 @@ Less (Bootstrap 3.4.1 + Bootswatch Cosmo + Font Awesome 4.7) with lessc
 
 from datetime import date, datetime, timedelta
 import os
+from urllib.parse import quote
 
 import flask
 
@@ -26,7 +27,7 @@ FREEZE_DATE = date(2026, 12, 31)
 PREFIX = '/old'
 NEW_SITE_URL = '/'
 # Old pages that have the same page, at the same path, on the live site.
-MATCHING_PAGES = {'welcome', 'rules', 'courts', 'player_profile', 'h2h'}
+MATCHING_PAGES = {'welcome', 'rules', 'player_profile', 'h2h'}
 
 MONTHS = [
   u'Ιανουαρίου', u'Φεβρουαρίου', u'Μαρτίου', u'Απριλίου', u'Μαΐου', u'Ιουνίου',
@@ -217,17 +218,6 @@ def rules():
   )
 
 
-@app.route('/courts/')
-def courts():
-  court_dbs, _ = model.Court.get_dbs(limit=-1, order='name')
-  return flask.render_template(
-    'courts.html',
-    title=u'Γήπεδα',
-    html_class='court',
-    court_dbs=court_dbs,
-  )
-
-
 @app.route('/<username>/')
 def player_profile(username):
   d = data()
@@ -308,6 +298,14 @@ class PathDispatch(object):
       start_response('301 Moved Permanently', [('Location', PREFIX + '/')])
       return [b'']
     if path.startswith(PREFIX + '/'):
+      if environ.get('HTTP_HX_REQUEST'):
+        # htmx on the live site would swap only the <body> in and keep the new
+        # styles, so ask it for a full page load instead.
+        url = PREFIX + quote(path[len(PREFIX) :].encode('latin-1'))
+        if environ.get('QUERY_STRING'):
+          url += '?' + environ['QUERY_STRING']
+        start_response('204 No Content', [('HX-Redirect', url), ('Vary', 'HX-Request')])
+        return [b'']
       environ['SCRIPT_NAME'] = environ.get('SCRIPT_NAME', '') + PREFIX
       environ['PATH_INFO'] = path[len(PREFIX):]
       return app.wsgi_app(environ, start_response)

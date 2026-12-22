@@ -1,0 +1,110 @@
+/* The look the tennis pages wear for the season (seasons.py, bit/season.html): */
+/* one strip under the top bar that fades into the court at its right end, */
+/* with its baseline and the season's name. Winter when the tour is off. */
+
+.season {
+  flex: none;
+  position: relative;
+  background:
+    linear-gradient(90deg, var(--ui-bg) 42%, transparent),
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 100% / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--season-court) 0 22px, var(--season-mown) 22px 44px);
+  /* The baseline, coming in with the court. */
+  &::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 50%, var(--oc-white));
+  }
+  .container {
+    display: flex;
+    justify-content: flex-end;
+  }
+  @media (--phone) {
+    background:
+      linear-gradient(90deg, var(--ui-bg) 8%, transparent 70%),
+      linear-gradient(var(--season-apron), var(--season-apron)) 0 100% / 100% 3px no-repeat,
+      repeating-linear-gradient(90deg, var(--season-court) 0 22px, var(--season-mown) 22px 44px);
+  }
+}
+.season-clay {
+  --season-court: var(--oc-orange-8);
+  --season-mown: var(--oc-orange-8);
+  --season-apron: var(--oc-orange-9);
+  --season-ink: var(--oc-orange-9);
+}
+.season-hard {
+  --season-court: var(--oc-blue-7);
+  --season-mown: var(--oc-blue-7);
+  --season-apron: var(--oc-green-8);
+  --season-ink: var(--oc-blue-9);
+}
+.season-grass {
+  --season-court: var(--oc-green-7);
+  --season-mown: var(--oc-green-8);
+  --season-apron: var(--oc-green-9);
+  --season-ink: var(--oc-green-9);
+}
+/* Out of season: a winter sky with a little snow, and snow on the line. */
+.season-off {
+  --season-court: var(--oc-blue-4);
+  --season-mown: var(--oc-blue-4);
+  --season-apron: var(--oc-white);
+  --season-ink: var(--oc-blue-9);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/p/img/seasons/snow.svg') right center / auto 100% repeat-x;
+    mask-image: linear-gradient(90deg, transparent 45%, var(--oc-black));
+    pointer-events: none;
+  }
+}
+
+/* The season's name, like a little scoreboard at the court's end. */
+.season-tag {
+  display: inline-flex;
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  margin: 4px 0 9px;
+  padding: 1px 9px;
+  border-radius: 7px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  font-size: 12px;
+  line-height: 18px;
+  b {
+    color: var(--season-ink);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+.season-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: url('/p/img/seasons/ball.svg') no-repeat center / contain;
+  &.bi {
+    width: auto;
+    height: auto;
+    background: none;
+    color: var(--oc-blue-5);
+    font-size: 12px;
+  }
+}
+/* A page as wide as the screen has its tag at the screen's edge too. */
+.season:has(~ .container-fluid) .container {
+  width: auto;
+}
+
+@media print {
+  .season {
+    display: none;
+  }
+}
