@@ -2,7 +2,7 @@
 ## until they start the tour or say no (control/tour.py). Founders have their
 ## own tour.
 # if show_tour_card(viewer_db)
-<section class="tour-card-home{{' is-founder' if viewer_db.founder}}" data-tour-card="{{url_for('club_tour_seen')}}">
+<section class="tour-card-home{{' is-founder' if viewer_db.founder}}" data-tour-card="{{url_for('club_tour_answer', answer='no')}}">
   <span class="tour-card-icon" aria-hidden="true">
     # if viewer_db.founder
       <img src="/p/img/founder-mark.svg" alt="">

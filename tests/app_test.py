@@ -380,6 +380,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post('/tour/seen/').status_code, 200)
     self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
     self.assertEqual(self.alice.key.get().tour_seen, date.today())
+    # Saying no takes the card away too, and isn't seeing it.
+    self.login(self.bob)
+    self.assertIn('data-tour-card="/tour/no/"', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/tour/no/').status_code, 200)
+    self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
+    self.assertIsNone(self.bob.key.get().tour_seen)
+    # The admins see who took it, until the end of 2026.
+    self.login(self.admin)
+    for day, marks in ((date(2026, 12, 31), 1), (date(2027, 1, 1), 0)):
+      with self.on_day(day):
+        members = self.client.get('/admin/user/').get_data(as_text=True)
+        self.assertEqual(members.count('title="Saw the tour of the clubs"'), marks)
 
   def test_old_club_urls_redirect(self):
     for old, new in [

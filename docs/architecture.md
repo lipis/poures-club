@@ -215,7 +215,9 @@ started and what a founder has.
 - Names and numbers in the examples are made up and marked "Example". The
   players' photos and their credits are in `static/img/tour/players/`.
 - The slide a reader left on is kept in their browser. Starting the tour, or
-  saying no on the homepage card, sets `User.tour_seen` and the card goes; the
+  saying no on the homepage card (`User.tour_seen`, `User.tour_hidden`), takes
+  the card away. Until the end of 2026 (`tour.MARK_UNTIL`) Admin > Members has
+  a compass next to whoever started it. The
   Clubs page and the account menu always have the link.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.

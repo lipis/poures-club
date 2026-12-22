@@ -282,7 +282,7 @@
 # endmacro
 
 # block content
-  <main class="tour{{' tour-for-founder' if founder}}" data-tour data-signed-in="{{1 if me else 0}}" data-tour-place="tour-at" data-tour-seen="{{url_for('club_tour_seen')}}">
+  <main class="tour{{' tour-for-founder' if founder}}" data-tour data-signed-in="{{1 if me else 0}}" data-tour-place="tour-at" data-tour-seen="{{url_for('club_tour_answer', answer='seen')}}">
     <header class="tour-top">
       <div class="tour-bars" aria-hidden="true">
         # for slide in slides

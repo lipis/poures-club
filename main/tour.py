@@ -8,8 +8,12 @@ source text with English in i18n.EN.
 """
 
 import collections
+import datetime
 
 import clubs
+
+# Admin > Members marks who saw the tour until this day (Lipis, 2026-12-22).
+MARK_UNTIL = datetime.date(2026, 12, 31)
 
 # id: unique, kept in the browser to carry on from. club: a clubs.CLUBS key
 # or '' outside the clubs. art: which picture goes with it.

@@ -18,6 +18,7 @@ import my_year
 import races
 import slam_store
 import task
+import tour
 import util
 
 from main import app
@@ -53,6 +54,8 @@ def user_list():
     query=util.param('email') or '',
     # While it's on: a tree next to whoever looked at their year (my_year.py).
     tree_year=my_year.featured(slam_store.today()),
+    # And a compass next to whoever took the tour of the clubs (tour.py).
+    mark_tour=slam_store.today() <= tour.MARK_UNTIL,
   )
 
 

@@ -315,7 +315,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     user_dbs = model.User.with_email(email)
     if len(user_dbs) == 1:
       user_db = user_dbs[0]
-      if not user_db.auth_ids and not user_db.tour_seen:
+      if not user_db.auth_ids and not user_db.tour_seen and not user_db.tour_hidden:
         flask.session['first-sign-in'] = True
       user_db.auth_ids.append(auth_id)
       user_db.verified = True
