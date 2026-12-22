@@ -1232,7 +1232,6 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     page = self.client.get('/whats-new/').get_data(as_text=True)
     self.assertIn('/match/', page)
-    self.assertIn('/courts/', page)
     self.assertIn('href="/history/#founders"', page)
     self.assertLess(
       page.index('href="/old/"'), page.index('class="wn-review"')
@@ -1240,21 +1239,16 @@ class AppTest(unittest.TestCase):
     self.assertIn(
       'class="wn-review" href="/%d/"' % date.today().year, page
     )  # links the Year in review
-    cards = page[page.index('class="wn-group"') :]
-    # Grouped by subject: tournaments, tennis, general, then the crew and its clubs.
+    cards = page[page.index('<div class="wn-list">') :]
+    # One list, no titles, by subject: tournaments, tennis, general, then the crew and its clubs.
     order = [
       cards.index(mark)
       for mark in (
-        'id="tournaments"',
-        '<h3>Slam</h3>',
-        '<h3>Race</h3>',
-        '<h3>Poures Finals</h3>',
-        'id="tennis"',
+        '<h2>Slam</h2>',
+        '<h2>Race</h2>',
+        '<h2>Poures Finals</h2>',
         'href="/challenges/"',
-        'href="/courts/"',
-        'id="general"',
         'href="/profile/"',
-        'id="crew"',
         'Βάλε τα γενέθλιά σου',
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',
@@ -1263,6 +1257,7 @@ class AppTest(unittest.TestCase):
     ]
     self.assertEqual(order, sorted(order))
     self.assertIn('Δες ποιοι προκρίνονται', cards)
+    self.assertNotIn('href="/courts/"', cards)
     self.assertTrue(whats_new.show_whats_new(date(2026, 12, 31)))
     self.assertFalse(whats_new.show_whats_new(date(2027, 1, 1)))
     original = whats_new.show_whats_new
