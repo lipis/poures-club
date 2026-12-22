@@ -32,6 +32,35 @@
   </form>
 # endmacro
 
+## "You're in" and the way out, which opens the box below.
+# macro joined()
+  <div class="slam-join-in">
+    <p><span class="bi bi-check-square-fill"></span> {{_('Είσαι μέσα')}}</p>
+    <button type="button" class="btn btn-default slam-withdraw" data-ask="slam-why" aria-haspopup="dialog">
+      <span class="bi bi-box-arrow-right"></span> {{_('Αποσύρομαι')}}
+    </button>
+  </div>
+# endmacro
+
+## Why they withdraw: picking a reason is the confirmation.
+# macro why_box()
+  <dialog class="ask" id="slam-why" aria-labelledby="slam-why-title" aria-describedby="slam-why-note">
+    <form method="POST" action="{{url_for('slam_leave', ref=slam_db.ref)}}">
+      {{form.csrf_token}}
+      <p id="slam-why-title">{{_('Γιατί αποσύρεσαι;')}}</p>
+      <p class="ask-note" id="slam-why-note">{{_('Μόλις διαλέξεις, βγαίνεις. Τον λόγο τον βλέπει όλη η παρέα.')}} {{_('Η θέση σου πάει στον επόμενο του Race, και πίσω τη δίνει μόνο όποιος τρέχει το Slam.') if finals else _('Ξαναμπαίνεις όποτε θες ως την κλήρωση.')}}</p>
+      <div class="ask-choices">
+        # for key, emoji, text in reasons
+          <button type="submit" name="reason" value="{{key}}" class="btn btn-default"><span aria-hidden="true">{{emoji}}</span> {{_(text)}}</button>
+        # endfor
+      </div>
+      <div class="ask-actions">
+        <button type="button" class="btn btn-primary" data-ask-close autofocus>{{_('Μένω μέσα')}}</button>
+      </div>
+    </form>
+  </dialog>
+# endmacro
+
 # macro money()
   # if slam_db.fee
     {{_('Συμμετοχή {fee} €', fee=slam_db.fee)}} ·
@@ -303,8 +332,7 @@
                     {{action('slam_leave', _('Δεν θα παίξω'), '', 'default btn-lg', confirm=no_ask)}}
                   </div>
                 # elif my_state == 'in'
-                  <p class="slam-join-in"><span class="bi bi-check-circle-fill"></span> {{_('Είσαι μέσα')}}</p>
-                  {{action('slam_leave', _('Αποσύρομαι'), '', 'link', confirm=no_ask)}}
+                  {{joined()}}
                 # elif my_state == 'declined'
                   <p class="slam-join-hint">{{_('Είπες ότι δεν θα παίξεις, και η θέση σου πήγε στον επόμενο του Race.')}} {{_('Έγινε κατά λάθος; Όποιος τρέχει το Slam μπορεί να το αναιρέσει.')}}</p>
                 # else
@@ -328,8 +356,7 @@
                   {{action('slam_leave', _('Δεν θα παίξω'), '', 'default btn-lg')}}
                 </div>
               # elif my_state == 'in'
-                <p class="slam-join-in"><span class="bi bi-check-circle-fill"></span> {{_('Είσαι μέσα')}}</p>
-                {{action('slam_leave', _('Αποσύρομαι'), '', 'link')}}
+                {{joined()}}
               # elif my_state == 'out'
                 {{action('slam_join', _('Δηλώνω συμμετοχή'), 'plus-lg', 'primary btn-lg')}}
                 <p class="slam-join-hint">{{_('Αλλάζεις γνώμη ελεύθερα ως την κλήρωση.')}}</p>
@@ -361,6 +388,9 @@
               </div>
             # endif
           </section>
+          # if my_state == 'in'
+            {{why_box()}}
+          # endif
         # endif
 
         # if finals
@@ -415,7 +445,13 @@
               # for user_db in finals.declined_dbs
                 <li>
                   {{sl.who(user_db)}}
-                  <span class="slam-chip">{{_('Δεν θα παίξει')}}</span>
+                  # set why = (slam_db.left or {}).get(user_db.key.id()|string)
+                  # if why
+                    # set emoji, reason = slam_reason(why)
+                    <span class="slam-chip slam-chip-out">{{emoji}} {{_(reason)}}</span>
+                  # else
+                    <span class="slam-chip">{{_('Δεν θα παίξει')}}</span>
+                  # endif
                   # if manager and signups_open
                     {{action('slam_take_back', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'user_id': user_db.key.id()})}}
                   # endif
@@ -462,6 +498,18 @@
             </ul>
           # else
             <p class="slam-empty">{{_('Κανείς ακόμα. Γίνε ο πρώτος!')}}</p>
+          # endif
+          # if left_dbs
+            <h3 class="slam-field-title">{{_('Αποσύρθηκαν')}}</h3>
+            <ul class="slam-people">
+              # for user_db, why in left_dbs
+                # set emoji, reason = slam_reason(why)
+                <li>
+                  {{sl.who(user_db)}}
+                  <span class="slam-chip slam-chip-out">{{emoji}} {{_(reason)}}</span>
+                </li>
+              # endfor
+            </ul>
           # endif
           # if manager and signups_open and others
             <form class="slam-add" method="POST" action="{{url_for('slam_join', ref=slam_db.ref)}}">

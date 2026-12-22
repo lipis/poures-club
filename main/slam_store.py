@@ -331,6 +331,7 @@ def join(slam_key, user_id, now=None):
       return False
     if user_id not in slam_db.signed:
       slam_db.signed.append(user_id)
+      note_left(slam_db, user_id)
       slam_db.put()
     return True
 
@@ -339,7 +340,22 @@ def join(slam_key, user_id, now=None):
   return done
 
 
-def leave(slam_key, user_id, now=None):
+def note_left(slam_db, user_id, reason=None):
+  """Keeps why a player withdrew before the draw; no reason clears it."""
+  left = dict(slam_db.left or {})
+  left.pop(str(user_id), None)
+  if reason:
+    left[str(user_id)] = reason
+  slam_db.left = left
+
+
+def left_dbs(slam_db):
+  """[(user_db, reason)] of whoever withdrew before the draw and said why."""
+  left = dict((int(user_id), why) for user_id, why in (slam_db.left or {}).items())
+  return [(user_db, left[user_id]) for user_id, user_db in users(left).items()]
+
+
+def leave(slam_key, user_id, now=None, reason=None):
   """Pulls a player out before the draw. Giving up a place by right passes
   it to the next player down the ranking (down the Race, in the Finals),
   who is told."""
@@ -354,6 +370,7 @@ def leave(slam_key, user_id, now=None):
       slam_db.declined.append(user_id)
     if user_id in slam_db.signed:
       slam_db.signed.remove(user_id)
+    note_left(slam_db, user_id, reason)
     slam_db.put()
     return slam_db
 
@@ -374,6 +391,7 @@ def take_back(slam_key, user_id, now=None):
     if not slam_db or not is_open(slam_db, now) or user_id not in slam_db.declined:
       return False
     slam_db.declined.remove(user_id)
+    note_left(slam_db, user_id)
     slam_db.put()
     return True
 

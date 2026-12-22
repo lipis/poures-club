@@ -38,10 +38,11 @@ class Slam(model.Base):
   # Sign-ups: user ids. `signed` signed up or confirmed their default place;
   # `declined` said no to a default place, which passes it down the ranking
   # (down the Race, for the Finals); `invited` were told about their default
-  # place already.
+  # place already. `left`: {user id: reason} of whoever withdrew and said why.
   signed = ndb.IntegerProperty(repeated=True)
   declined = ndb.IntegerProperty(repeated=True)
   invited = ndb.IntegerProperty(repeated=True)
+  left = ndb.JsonProperty()
   # Draw night notifications that went out (each goes once).
   reminded = ndb.DateTimeProperty()
   called = ndb.DateTimeProperty()

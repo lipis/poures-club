@@ -4321,6 +4321,32 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'leave/')
     self.assertIn(alice.key.id(), slam_db.key.get(use_cache=False).signed)
 
+  def test_slam_withdraw_asks_why(self):
+    user_dbs = self.slam_players(4)
+    dave = user_dbs[3]
+    slam_db = self.make_slam([dave])
+    url = '/slam/%s/' % slam_db.ref
+    self.login(dave)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-ask="slam-why"', page)
+    self.assertIn('Γιατί αποσύρεσαι;', page)
+    self.assertNotIn('Αποσύρθηκαν', page)
+    # Picking a reason is the confirmation, and everyone sees it.
+    self.client.post(url + 'leave/', data={'reason': 'injured'})
+    fresh = slam_db.key.get(use_cache=False)
+    self.assertEqual((fresh.signed, fresh.left), ([], {str(dave.key.id()): 'injured'}))
+    self.client.get('/signout/')
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Αποσύρθηκαν', page)
+    self.assertIn('Τραυματίας', page)
+    # Back in: the reason is gone. A made-up one is never kept.
+    self.login(dave)
+    self.client.post(url + 'join/')
+    self.assertEqual(slam_db.key.get(use_cache=False).left, {})
+    self.client.post(url + 'leave/', data={'reason': 'nonsense'})
+    fresh = slam_db.key.get(use_cache=False)
+    self.assertEqual((fresh.signed, fresh.left), ([], {}))
+
   def test_slam_managers_do_what_players_could_do_themselves(self):
     alice, bob, carol = self.slam_players(3)
     slam_db = self.make_slam()
