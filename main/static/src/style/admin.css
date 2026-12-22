@@ -337,12 +337,6 @@
 
 /* Config -------------------------------------------------------------------- */
 
-.admin-config-form {
-  .admin-card .panel-group {
-    margin-bottom: 0;
-  }
-}
-
 .admin-save {
   display: flex;
   gap: 8px;

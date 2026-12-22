@@ -2,7 +2,7 @@
 # import 'macro/forms.html' as forms
 
 # block admin_content
-  <form method="POST" action="." novalidate class="admin-config-form">
+  <form method="POST" action="." novalidate>
     {{form.csrf_token}}
     <div class="row">
       <div class="col-md-6">
@@ -30,10 +30,11 @@
         </section>
 
         <section class="admin-card">
-          <header><h2><span class="bi bi-fw bi-bar-chart"></span> Analytics</h2></header>
-          <div class="panel-group">
-            # include 'admin/bit/google_analytics_tracking_id.html'
-          </div>
+          <header>
+            <h2><span class="bi bi-fw bi-bar-chart"></span> Analytics</h2>
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener"><span class="bi bi-box-arrow-up-right"></span> Google Analytics</a>
+          </header>
+          {{forms.text_field(form.analytics_id)}}
         </section>
       </div>
     </div>

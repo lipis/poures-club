@@ -770,9 +770,8 @@
   }
 }
 
-/* Collapsible groups (sign-in keys, config): soft cards, no Bootstrap panel. */
-.admin-edit,
-.admin-config-form {
+/* Collapsible groups (sign-in keys): soft cards, no Bootstrap panel. */
+.admin-edit {
   .panel-group {
     display: flex;
     flex-direction: column;
