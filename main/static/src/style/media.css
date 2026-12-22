@@ -2,3 +2,9 @@
 @custom-media --phone (max-width: 767px);
 @custom-media --tablet-up (min-width: 768px);
 @custom-media --tablet-down (max-width: 991px);
+/* Wider than Bootstrap went: the page runs edge to edge (base/grid.css), so
+   layouts add columns as the window grows. */
+@custom-media --laptop-up (min-width: 992px);
+@custom-media --desktop-up (min-width: 1200px);
+@custom-media --wide-up (min-width: 1500px);
+@custom-media --xwide-up (min-width: 2100px);

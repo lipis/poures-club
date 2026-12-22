@@ -31,7 +31,7 @@
         # if finals and not slam_db
           <p class="slam-form-intro">{{_('Το τουρνουά που κλείνει τη χρονιά. Παίζουν οι καλύτεροι του Race {year}, με τη σειρά του: όποιος προκρίνεται επιβεβαιώνει ότι παίζει, και ένα «όχι» δίνει τη θέση στον επόμενο.', year=finals.year)}} <a href="{{url_for('race', year=finals.year)}}">{{_('Δες το Race')}}</a></p>
         # endif
-        <form method="POST" action="." novalidate>
+        <form class="form-columns" method="POST" action="." novalidate>
           {{form.csrf_token}}
           # if finals and not slam_db
             ## The form posts to its own address, which drops the ?finals=1.
@@ -121,7 +121,7 @@
           # endif
 
           # if can_demo and form.demo
-            <div class="slam-form-demo {{'has-error' if form.demo.errors}}">
+            <div class="slam-form-demo form-columns-all {{'has-error' if form.demo.errors}}">
               <label class="slam-switch">
                 {{form.demo()}} <span><b>Demo</b>: {{_('δοκιμή πριν το κανονικό')}}</span>
               </label>
@@ -138,7 +138,7 @@
             </div>
           # endif
 
-          <div class="slam-form-actions">
+          <div class="slam-form-actions form-columns-all">
             <button type="submit" class="btn btn-primary btn-lg btn-loading" {{forms.data_loading_text()}}>
               # if slam_db
                 {{_('Αποθήκευση')}}

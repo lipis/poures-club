@@ -39,6 +39,13 @@
       # endif
     </div>
   </div>
+  ## Wide screens: who they are on the left, their tennis (chart, results) on
+  ## the right (player.css, .player-layout).
+  # set tennis_side
+    {{self.player_tennis()}}
+  # endset
+  <div class="player-layout{{' has-main' if tennis_side|trim}}">
+  <div class="player-side">
   <section class="player-hero">
     <div class="player-hero-photo">
       <img src="{{user_db.avatar_url_size(512)}}" alt="">
@@ -184,6 +191,14 @@
     </section>
   # endif
 
+  </div>
+  # if tennis_side|trim
+    <div class="player-main">{{tennis_side}}</div>
+  # endif
+  </div>
+# endblock
+
+# block player_tennis
   # if recent_players
     <section class="recent-chart" id="recent-chart">
       <div class="recent-head">

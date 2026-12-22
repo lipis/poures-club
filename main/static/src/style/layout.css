@@ -1,0 +1,68 @@
+/* Full-width pages. The page container runs edge to edge (base/grid.css), so
+   pages use these to fill the window instead of one long narrow column. */
+
+/* Cards dealt into as many columns as fit (--page-column is the narrowest a
+   column may get). They read top to bottom, column by column, and a card
+   never breaks in two. Phones and tablets keep one column. */
+@media (--laptop-up) {
+  .page-columns {
+    column-width: var(--page-column, 460px);
+    column-gap: var(--page-column-gap, 18px);
+    > * {
+      break-inside: avoid;
+    }
+    /* Never more columns than cards: one, two or three cards fill the row. */
+    &:has(> :last-child:nth-child(1)) {
+      column-count: 1;
+    }
+    &:has(> :last-child:nth-child(2)) {
+      column-count: 2;
+    }
+    &:has(> :last-child:nth-child(3)) {
+      column-count: 3;
+    }
+  }
+}
+
+/* A main part with the page's other cards in a column beside it, on desktops.
+   Give the main part .page-main; every other child goes to the side column, in
+   page order, wherever it sits around the main part. So on phones and tablets
+   the cards keep their place before and after it. */
+@media (--desktop-up) {
+  .page-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--page-side-min, 340px), var(--page-side, 0.45fr));
+    /* The side cards take the first rows; the last row soaks up whatever the
+       main part is taller by, so the cards stay packed at the top. */
+    grid-template-rows: repeat(10, auto) 1fr;
+    column-gap: var(--page-aside-gap, 28px);
+    align-items: start;
+    > * {
+      grid-column: 2;
+      min-width: 0;
+    }
+    > .page-main {
+      grid-column: 1;
+      grid-row: 1 / -1;
+    }
+  }
+}
+
+/* A form on a page as wide as the window: its fields sit side by side, as
+   many as fit. Notes, boxes and the buttons take the whole row (give anything
+   else that should .form-columns-all). Phones and tablets keep one column. */
+@media (--laptop-up) {
+  .form-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--form-column, 400px), 100%), 1fr));
+    gap: 0 36px;
+    align-items: start;
+    > * {
+      min-width: 0;
+    }
+    > p,
+    > .form-columns-all {
+      grid-column: 1 / -1;
+    }
+  }
+}

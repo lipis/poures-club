@@ -49,8 +49,10 @@
   }
 }
 
-/* Wide screens: a string down each edge and a tree in each bottom corner. */
-/* They stay put; the page and the footer pass over them. */
+/* Wide screens: a string down each edge, in the page's side gutter. They */
+/* stay put; the page and the footer pass over them. The page runs edge to */
+/* edge, so there is no room beside it for trees: they stand on the footer */
+/* on every screen (the big clock keeps its corner trees, below). */
 .xmas-side {
   display: none;
   position: fixed;
@@ -60,10 +62,10 @@
   width: 46px;
   pointer-events: none;
   .xmas-tree {
+    display: none;
     position: absolute;
     bottom: 6px;
     left: 26px;
-    width: clamp(150px, calc(50vw - 440px), 250px);
   }
   @media (min-width: 1200px) {
     display: block;
@@ -76,6 +78,11 @@
 }
 .xmas ~ .container {
   position: relative;
+  /* Clear of the strings down the edges. */
+  @media (min-width: 1200px) {
+    padding-right: max(var(--page-gutter), 52px);
+    padding-left: max(var(--page-gutter), 52px);
+  }
 }
 .xmas ~ .footer {
   position: relative;
@@ -96,9 +103,6 @@
     &:nth-child(even) {
       flex-basis: 66px;
     }
-  }
-  @media (min-width: 1200px) {
-    display: none;
   }
 }
 

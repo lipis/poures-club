@@ -17,6 +17,7 @@
 @import './icons.css';
 @import './variables.css';
 @import './mixins.css';
+@import './layout.css';
 @import './footer.css';
 @import './signin.css';
 @import './user.css';

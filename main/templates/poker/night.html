@@ -81,6 +81,8 @@
       # include 'poker/night_live.html'
     </div>
 
+    ## Beside the night on wide screens, under it on phones.
+    <aside class="poker-aside">
     # if chips_help
       <details class="poker-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
         <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}}</summary>
@@ -142,6 +144,7 @@
         </div>
       </section>
     # endif
+    </aside>
 
     <p class="poker-back-link"><a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a></p>
   </div>

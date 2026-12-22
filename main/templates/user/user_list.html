@@ -100,7 +100,7 @@
       # set noun = 'player' if player_view else 'member'
       <span id="ul-total" data-total="{{user_dbs|count}}" data-noun="{{noun}}">{{user_dbs|count}} {{noun if user_dbs|count == 1 else noun + 's'}}</span>
     </div>
-    <ul class="ul-list" id="ul-list">
+    <ul class="ul-list ul-columns" id="ul-list">
       # set last_group = namespace(label=None)
       # for user_db in user_dbs
         # if group_label and group_label(user_db) != last_group.label

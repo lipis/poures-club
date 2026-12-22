@@ -4,7 +4,7 @@
 # set brand = config.CONFIG_DB.brand_name
 # block content
   <div class="row rules-page poker-rules">
-    <div class="col-md-8 col-md-offset-2">
+    <div class="col-xs-12">
       <header class="rules-hero">
         <div class="hero-art" aria-hidden="true">🃏</div>
         <div class="rules-hero-kicker">{{brand}} · {{_('Πόκερ')}}</div>
@@ -19,6 +19,9 @@
           <a href="#elo">📈 Elo</a>
         </nav>
       </header>
+
+      ## Dealt into as many columns as fit the window (layout.css).
+      <div class="page-columns">
 
       <section class="rules-section" id="table">
         <div class="rules-head">
@@ -203,6 +206,7 @@
       </ol>
       <p class="rules-text"><a href="{{url_for('club_poker')}}">{{_('Η κατάταξη και οι βραδιές')}} &rarr;</a></p>
       </section>
+      </div>
     </div>
   </div>
 # endblock
