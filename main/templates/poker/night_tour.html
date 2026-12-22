@@ -3,6 +3,8 @@
 # set closed = night_db.status == 'closed'
 # set rebuy = setup.kind == 'rebuy'
 
+# from 'poker/seat.html' import seat_card
+
 # macro hidden(what, player=None)
   {{action_form.csrf_token}}
   <input type="hidden" name="do" value="{{what}}">
@@ -45,7 +47,7 @@
       # if p.can_bust
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
           {{hidden('bust', p)}}
-          <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
+          <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
           # if late and rebuy
             <p class="help-block">{{_('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>
           # endif
@@ -59,7 +61,7 @@
 # macro player_row(p)
   <li class="poker-row {{'is-out' if p.line.entries and not p.line.playing}} {{'is-me' if p.mine}}">
     # if p.seat
-      <span class="poker-seat" title="{{_('Θέση {n}', n=p.seat)}}">{{(p.table|string + '·') if p.table}}{{p.seat}}</span>
+      {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
     {{who(p)}}
     <span class="poker-row-name">{{p.name}}
@@ -180,48 +182,42 @@
 
 # if not closed and not done and clock.started and is_playing
   <div class="poker-clock-tools">
-    # if clock.break
-      <form method="POST" action="{{act_url}}" data-poker-form>
-        {{hidden('next')}}
-        <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Να ξεκινήσει το level {n}; Κλείνουν rebuys και add-on.', n=level_no + 1) if closes_field and rebuy else _('Να ξεκινήσει το level {n};', n=level_no + 1)}}"><span class="bi bi-play-fill"></span> Level {{level_no + 1}}</button>
-      </form>
-    # endif
-    # if clock_running
-      <form method="POST" action="{{act_url}}" data-poker-form>
-        {{hidden('pause')}}
-        <button type="submit" class="btn btn-default poker-pause"><span class="bi bi-pause-fill"></span> Pause</button>
-      </form>
-    # else
-      <form method="POST" action="{{act_url}}" data-poker-form>
-        {{hidden('resume')}}
-        <button type="submit" class="btn btn-primary"><span class="bi bi-play-fill"></span> {{_('Συνέχεια')}}</button>
-      </form>
-    # endif
-      <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes">
-        {{hidden('minutes')}}
-        <div class="input-group input-group-sm">
-          <input type="text" name="minutes" class="form-control" inputmode="decimal" autocomplete="off" placeholder="{{_('Λεπτά')}}" aria-label="{{_('Λεπτά που μένουν')}}">
-          <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-stopwatch"></span> {{_('Ορισμός')}}</button></span>
-        </div>
-      </form>
-    # if not clock.break
-      <div class="poker-level-step">
-        # if level_no > 1
-          <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
-            {{hidden('level')}}
-            <input type="hidden" name="level" value="{{level_no - 1}}">
-            <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Πίσω στο level {n};', n=level_no - 1)}}" title="{{_('Προηγούμενο level')}}"><span class="bi bi-skip-backward-fill"></span></button>
-          </form>
+    <div class="poker-clock-main">
+      # if level_no > 1 and not clock.break
+        <form method="POST" action="{{act_url}}" data-poker-form>
+          {{hidden('level')}}
+          <input type="hidden" name="level" value="{{level_no - 1}}">
+          <button type="submit" class="btn btn-default btn-confirm" data-message="{{_('Πίσω στο level {n};', n=level_no - 1)}}" data-yes="Level {{level_no - 1}}" title="{{_('Προηγούμενο level')}}" aria-label="{{_('Προηγούμενο level')}}"><span class="bi bi-skip-backward-fill"></span></button>
+        </form>
+      # endif
+      <form method="POST" action="{{act_url}}" data-poker-form class="poker-clock-go">
+        # if clock_running
+          {{hidden('pause')}}
+          <button type="submit" class="btn btn-default poker-pause"><span class="bi bi-pause-fill"></span> Pause</button>
+        # else
+          {{hidden('resume')}}
+          <button type="submit" class="btn btn-primary"><span class="bi bi-play-fill"></span> {{_('Συνέχεια')}}</button>
         # endif
-        # if blinds_next
-          <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
+      </form>
+      # if blinds_next
+        <form method="POST" action="{{act_url}}" data-poker-form>
+          # if clock.break
+            {{hidden('next')}}
+          # else
             {{hidden('level')}}
             <input type="hidden" name="level" value="{{level_no + 1}}">
-            <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Να πάει στο level {n};', n=level_no + 1)}}" title="{{_('Επόμενο level')}}"><span class="bi bi-skip-forward-fill"></span></button>
-          </form>
-        # endif
-      </div>
-    # endif
+          # endif
+          <button type="submit" class="btn btn-default btn-confirm" data-message="{{_('Να ξεκινήσει το level {n}; Κλείνουν rebuys και add-on.', n=level_no + 1) if clock.break and closes_field and rebuy else _('Να ξεκινήσει το level {n};', n=level_no + 1)}}" data-yes="Level {{level_no + 1}}" title="{{_('Επόμενο level')}}" aria-label="{{_('Επόμενο level')}}"><span class="bi bi-skip-forward-fill"></span></button>
+        </form>
+      # endif
+    </div>
+    ## The minutes left: a tap adds or takes away.
+    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes" aria-label="{{_('Λεπτά που μένουν')}}">
+      {{hidden('minutes')}}
+      # for by in [-5, -1, 1, 5]
+        <button type="submit" name="by" value="{{by}}" class="btn btn-default">{{'+' if by > 0 else '−'}}{{by|abs}}′</button>
+      # endfor
+    </form>
   </div>
 # endif
 
@@ -320,6 +316,9 @@
             # endif
           </span>
         </div>
+        # if me.seat
+          {{seat_card(me, _('Θέση {n}', n=me.seat), 'is-big')}}
+        # endif
         # if me_text
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-not-me">
             {{hidden('notme')}}
@@ -344,15 +343,25 @@
         <small>{{_('οι θέσεις είναι πρόταση')}}</small>
       # endif
     </h2>
-    <ol class="poker-rows">
-      # for p in players
-        # if not (p.line.entries and not p.line.playing)
-          {{player_row(p)}}
-        # endif
-      # else
-        <li class="poker-row poker-empty">{{_('Κανείς ακόμα.')}}</li>
+    <div class="poker-seat-tables {{'is-split' if seat_tables|length > 1}}">
+      # for table in seat_tables
+        <div>
+          # if table
+            # set suit = suits[(table - 1) % 4]
+            <h3 class="poker-seat-table {{'is-red' if suit in ('heart', 'diamond')}}"><span class="bi bi-suit-{{suit}}-fill"></span> {{_('Τραπέζι {n}', n=table)}}</h3>
+          # elif table == 0
+            <h3 class="poker-seat-table">{{_('Χωρίς θέση ακόμα')}}</h3>
+          # endif
+          <ol class="poker-rows">
+            # for p in players if p.table == table and not (p.line.entries and not p.line.playing)
+              {{player_row(p)}}
+            # else
+              <li class="poker-row poker-empty">{{_('Κανείς ακόμα.') if table is none else _('Κανείς.')}}</li>
+            # endfor
+          </ol>
+        </div>
       # endfor
-    </ol>
+    </div>
     ## Who is out waits folded underneath (Lipis, 2026-12-21).
     # set gone = players|rejectattr('line.playing')|selectattr('line.entries')|list
     # if gone

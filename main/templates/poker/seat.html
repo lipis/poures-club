@@ -1,0 +1,4 @@
+## A seat as a playing card: the number, and the table's suit.
+# macro seat_card(p, title, size='')
+  <span class="poker-seat {{size}} {{'is-red' if p.suit in ('heart', 'diamond')}}" title="{{title}}" aria-label="{{title}}" role="img"><b>{{p.seat}}</b><span class="bi bi-suit-{{p.suit}}-fill"></span></span>
+# endmacro

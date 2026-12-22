@@ -2,6 +2,8 @@
 ## seconds and every tap gets it back (control/poker.py, site/poker.ts).
 # set closed = night_db.status == 'closed'
 
+# from 'poker/seat.html' import seat_card
+
 # macro hidden(what, player=None)
   {{action_form.csrf_token}}
   <input type="hidden" name="do" value="{{what}}">
@@ -67,7 +69,7 @@
 # macro player_row(p)
   <li class="poker-row {{'is-out' if p.line.buys and not p.line.playing}} {{'is-me' if p.mine}}">
     # if p.seat
-      <span class="poker-seat" title="{{_('Θέση {n}', n=p.seat)}}">{{p.seat}}</span>
+      {{seat_card(p, _('Θέση {n}', n=p.seat))}}
     # endif
     {{who(p)}}
     <span class="poker-row-name">{{p.name}}
@@ -191,10 +193,13 @@
               {{_('Είσαι μέσα. Κάνε buy-in όταν κάτσεις.')}}
             # endif
             # if me.seat
-              · {{_('Θέση {n}', n=me.seat)}}{{(' · ' + _('Τραπέζι {n}', n=me.table)) if me.table and me.table > 1}}
+              · {{_('Θέση {n}', n=me.seat)}}{{(' · ' + _('Τραπέζι {n}', n=me.table)) if me.table}}
             # endif
           </span>
         </div>
+        # if me.seat
+          {{seat_card(me, _('Θέση {n}', n=me.seat), 'is-big')}}
+        # endif
         # if me_text
           <form method="POST" action="{{act_url}}" data-poker-form class="poker-not-me">
             {{hidden('notme')}}
@@ -214,20 +219,30 @@
 
   ## Everyone at the table.
   <section class="poker-panel poker-players">
-    <h2>{{_('Στο τραπέζι')}}
+    <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
       # if dealt
         <small>{{_('οι θέσεις είναι πρόταση')}}</small>
       # endif
     </h2>
-    <ol class="poker-rows">
-      # for p in players
-        # if not (p.line.buys and not p.line.playing)
-          {{player_row(p)}}
-        # endif
-      # else
-        <li class="poker-row poker-empty">{{_('Κανείς ακόμα.')}}</li>
+    <div class="poker-seat-tables {{'is-split' if seat_tables|length > 1}}">
+      # for table in seat_tables
+        <div>
+          # if table
+            # set suit = suits[(table - 1) % 4]
+            <h3 class="poker-seat-table {{'is-red' if suit in ('heart', 'diamond')}}"><span class="bi bi-suit-{{suit}}-fill"></span> {{_('Τραπέζι {n}', n=table)}}</h3>
+          # elif table == 0
+            <h3 class="poker-seat-table">{{_('Χωρίς θέση ακόμα')}}</h3>
+          # endif
+          <ol class="poker-rows">
+            # for p in players if p.table == table and not (p.line.buys and not p.line.playing)
+              {{player_row(p)}}
+            # else
+              <li class="poker-row poker-empty">{{_('Κανείς ακόμα.') if table is none else _('Κανείς.')}}</li>
+            # endfor
+          </ol>
+        </div>
       # endfor
-    </ol>
+    </div>
     ## Who is out waits folded underneath (Lipis, 2026-12-21).
     # set gone = players|rejectattr('line.playing')|selectattr('line.buys')|list
     # if gone

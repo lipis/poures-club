@@ -1,7 +1,7 @@
 // Admin > Members: select rows, delete or merge them.
 import {apiCall} from '../common/api';
 import {all} from '../common/dom';
-import {clearNotifications, showNotification} from '../common/util';
+import {askFirst, clearNotifications, showNotification} from '../common/util';
 
 const boxes = (filter = ''): HTMLInputElement[] =>
   all<HTMLInputElement>(`input[name=user_db]${filter}`);
@@ -53,13 +53,13 @@ const fadeOut = (el: HTMLElement): Promise<void> =>
 
 const initUserDeleteBtn = (): void => {
   const button = document.getElementById('user-delete');
-  button?.addEventListener('click', (event) => {
+  button?.addEventListener('click', async (event) => {
     clearNotifications();
     event.preventDefault();
     const checked = boxes(':checked');
     const count = String(checked.length);
     const message = (button.dataset.confirm || '').replace('{users}', count);
-    if (!window.confirm(message)) return;
+    if (!(await askFirst(message, '', true))) return;
     for (const input of checked) input.disabled = true;
     const userKeys = checked.map((input) => input.value);
     apiCall<string[]>(

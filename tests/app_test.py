@@ -6683,6 +6683,23 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
+  def test_poker_seats_over_two_tables(self):
+    self.poker_players()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    self.login(self.alice)
+    for name in ('Nikos', 'Maria', 'Kostas'):
+      self.act(url, do='guest', name=name)
+    page = self.act(url, do='seats', tables='2')
+    self.assertIn('Τραπέζι 1', page)
+    self.assertIn('Τραπέζι 2', page)
+    self.assertEqual(
+      page.count('aria-label="Θέση 2"'), 2 + (night_db.key.get().players[0]['seat'] == 2)
+    )
+    self.assertNotIn('Χωρίς θέση ακόμα', page)
+    self.assertIn('Χωρίς θέση ακόμα', self.act(url, do='guest', name='Late'))
+    self.assertNotIn('Τραπέζι 2', self.act(url, do='seats', tables='1'))
+
   def test_poker_rebuy_tournament(self):
     self.poker_players()
     self.carol.clubs = ['poker']
@@ -6710,6 +6727,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-running="0"', self.act(url, do='pause'))
     self.act(url, do='minutes', minutes='2')
     self.assertIn('data-left="120"', self.act(url))
+    self.assertIn('data-left="420"', self.act(url, do='minutes', by='5'))
+    self.assertIn('data-left="360"', self.act(url, do='minutes', by='-1'))
     self.act(url, do='resume')
     # A double rebuy for Bob after a bad beat; the guest goes out and back.
     self.act(url, do='buy', times='2')

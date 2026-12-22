@@ -1,0 +1,10 @@
+## "Are you sure?" in the site's own look (askFirst in common/util.ts).
+<dialog class="ask" id="ask" aria-labelledby="ask-text">
+  <form method="dialog" hx-boost="false">
+    <p id="ask-text"></p>
+    <div class="ask-actions">
+      <button type="submit" value="no" class="btn btn-default">{{_('Άκυρο')}}</button>
+      <button type="submit" value="yes" class="btn btn-primary" data-ask-yes data-label="{{_('Ναι')}}" autofocus></button>
+    </div>
+  </form>
+</dialog>
