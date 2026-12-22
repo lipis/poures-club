@@ -193,8 +193,16 @@ older thing.
   name or a photo, so copies can be kept. The Slam page opens it in a box
   with Share (the picture itself where the phone can share files, else the
   Slam's address) and Download.
+- The stages of a Slam and its types keep their English names in both
+  languages, wherever they are named (pages, the poster, emails and phone
+  notifications): Final, Semi-finals, Quarter-finals, Round of 16, Group,
+  Knockout stage, Main bracket, Second chance; Knockout, Double elimination,
+  Groups then knockout. The names live in `slams.py` (`ROUND_NAMES`,
+  `FORMAT_NAMES`, `round_label`); a Greek sentence that names one uses the
+  same word ("στα Semi-finals", "το Final").
 - Two groups carry the names of two greats, as the ATP Finals name theirs
-  (`slams.GROUP_GREATS`: Sampras and Agassi); one group is just "the group".
+  (`slams.GROUP_NAMES`: Sampras Group and Agassi Group); one group is just
+  "Group".
 - The draw is made in one go when it starts and revealed step by step
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred

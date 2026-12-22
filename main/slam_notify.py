@@ -207,7 +207,7 @@ def saved_text(found):
     text += ' ' + _('{player} προκρίνεται.', player=nick(names.get(winner)))
     if spec['part'] == 'main' and slams.format_of(slam_db.draw) == slams.DOUBLE:
       # Not out yet: the first defeat only sends you to the second bracket.
-      text += ' ' + _('{player} συνεχίζει στη δεύτερη ευκαιρία.', player=nick(names.get(loser)))
+      text += ' ' + _('{player} συνεχίζει στο Second chance.', player=nick(names.get(loser)))
     return text
   return text
 
@@ -394,7 +394,7 @@ def build(slam_db, kind, user_db, data):
       ]
       names = slam_store.people(others)
       return (
-        _('{name}: βγήκαν οι όμιλοι', name=name),
+        _('{name}: βγήκαν τα Groups', name=name),
         _(
           '{group}: παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
           group=round_text(slot),
@@ -484,7 +484,7 @@ def build(slam_db, kind, user_db, data):
       return (
         title,
         _(
-          '{emoji} {reason}. Το ματς σας στον όμιλο μετράει για νίκη σου.',
+          '{emoji} {reason}. Το ματς σας στο Group μετράει για νίκη σου.',
           emoji=emoji,
           reason=_(reason),
         ),
@@ -506,7 +506,7 @@ def build(slam_db, kind, user_db, data):
     if last['state'] == slams.DONE:
       sets = sorted([last['sets_a'], last['sets_b']], reverse=True)
       body = _(
-        'Τελικός: {champion} {a}-{b} {runner_up}.',
+        'Final: {champion} {a}-{b} {runner_up}.',
         champion=nick(names.get(champion_id)),
         a=sets[0],
         b=sets[1],

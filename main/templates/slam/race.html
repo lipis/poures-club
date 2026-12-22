@@ -3,7 +3,7 @@
 
 ## What a Slam bonus was for.
 # macro place_name(place)
-  {{- _('Πρωταθλητής') if place == 'champion' else _('Φιναλίστ') if place == 'runner_up' else _('Ημιτελικός') -}}
+  {{- _('Πρωταθλητής') if place == 'champion' else _('Φιναλίστ') if place == 'runner_up' else _('Semi-final') -}}
 # endmacro
 
 # block content
@@ -198,7 +198,7 @@
         <li><span class="bi bi-calendar-range"></span><p>{{_('Μετράει κάθε αγώνας από την 1η Ιανουαρίου ως τις 30 Νοεμβρίου, όχι μόνο των Slam.')}}</p></li>
         <li><span class="bi bi-plus-lg"></span><p>{{_('Κάθε σετ που κερδίζεις δίνει όσους πόντους Elo άξιζε: περίπου {n} με ισοδύναμο αντίπαλο και περισσότερους με δυνατότερο.', n=set_value|num)}}</p></li>
         <li><span class="bi bi-heart"></span><p>{{_('Τα σετ που χάνεις δεν κοστίζουν τίποτα. Όσο περισσότερο παίζεις, τόσο το καλύτερο.')}}</p></li>
-        <li><span class="bi bi-trophy"></span><p>{{_('Κάθε Slam που τελειώνει ως τις 30 Νοεμβρίου δίνει μπόνους: {a} πόντους στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε ημιτελικό.', a=bonus.champion, b=bonus.runner_up, c=bonus.semi)}} <a href="{{url_for('slam_list')}}">{{_('Δες τα Slam')}}</a></p></li>
+        <li><span class="bi bi-trophy"></span><p>{{_('Κάθε Slam που τελειώνει ως τις 30 Νοεμβρίου δίνει μπόνους: {a} πόντους στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε Semi-final.', a=bonus.champion, b=bonus.runner_up, c=bonus.semi)}} <a href="{{url_for('slam_list')}}">{{_('Δες τα Slam')}}</a></p></li>
         <li><span class="bi bi-flag"></span><p>
           # if places|length == 1
             {{_('Οι {n} πρώτοι παίζουν τα Poures Finals από την 1η Δεκεμβρίου.', n=places[0])}}

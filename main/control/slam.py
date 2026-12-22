@@ -76,7 +76,7 @@ def group_names(draw):
   """The names of a draw's groups in the current language ([] if none)."""
   sizes = (draw or {}).get('groups') or []
   if len(sizes) == 1:
-    return [_('Όμιλος')]
+    return [_('Group')]
   return [_(slams.GROUP_NAMES[index]) for index in range(len(sizes))]
 
 
@@ -89,22 +89,20 @@ def format_plan(choice, count):
     return dict(name=name, note=None)
   fmt = slams.resolve_format(choice, count)
   if fmt == slams.GROUPS and len(slams.group_sizes(count)) == 1:
-    note = _(
-      'Με {n} παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', n=count
-    )
+    note = _('Με {n} παίχτες: ένα Group, όλοι με όλους, και οι 2 πρώτοι παίζουν το Final.', n=count)
   elif fmt == slams.GROUPS:
     note = _(
-      'Με {n} παίχτες: δύο όμιλοι, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα ημιτελικά.',
+      'Με {n} παίχτες: δύο Groups, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα Semi-finals.',
       n=count,
     )
   elif fmt == slams.DOUBLE:
-    note = _('Με {n} παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
+    note = _('Με {n} παίχτες: Double elimination, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
   else:
-    note = _('Με {n} παίχτες: νοκ άουτ, όπου όποιος χάνει βγαίνει.', n=count)
+    note = _('Με {n} παίχτες: Knockout, όπου όποιος χάνει βγαίνει.', n=count)
   if choice not in slams.FORMAT_NAMES:
     note += ' ' + _('Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.')
   elif choice != fmt:
-    note += ' ' + _('Ο διπλός αποκλεισμός θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
+    note += ' ' + _('Το Double elimination θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
   return dict(name=_(slams.FORMAT_NAMES[fmt]), note=note)
 
 
@@ -805,16 +803,16 @@ def sections_of(slam_db, rounds, box, me=None):
       )
     return [
       dict(kind='groups', key='groups', title=None, note=None, groups=groups),
-      bracket('main', ('main', 'final'), _('Τελική φάση')),
+      bracket('main', ('main', 'final'), _('Knockout stage')),
     ]
   if game == slams.DOUBLE:
     return [
-      bracket('main', ('main', 'final'), _('Κύριο ταμπλό')),
+      bracket('main', ('main', 'final'), _('Main bracket')),
       bracket(
         'second',
         ('second',),
-        _('Δεύτερη ευκαιρία'),
-        _('Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.'),
+        _('Second chance'),
+        _('Όποιος χάνει στο Main bracket συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.'),
       ),
     ]
   return [bracket('main', ('main', 'final'))]
@@ -866,7 +864,7 @@ def my_place(slam_db, rounds, me, alive, people):
     group = slams.group_slots(rounds, me)
     return [], dict(
       round=round_text(rounds, group[0]['round']),
-      text=_('Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.'),
+      text=_('Τα έπαιξες όλα στο Group. Περιμένεις να τελειώσουν και οι άλλοι.'),
     )
   return [], None
 
@@ -1673,7 +1671,7 @@ def poster_parts(slam_db):
   def place(name):
     return dict(kind='blank', name=name)
 
-  final = _('Τελικός')
+  final = _('Final')
   fmt = slams.format_of(draw)
   if fmt == slams.GROUPS:
     sizes = draw.get('groups') or [len(lines)]
@@ -1685,27 +1683,27 @@ def poster_parts(slam_db):
       )
       start += size
     if len(sizes) == 1:
-      places = [place(_('1ος ομίλου')), place(_('2ος ομίλου'))]
+      places = [place(_('1ος του Group')), place(_('2ος του Group'))]
       return [('groups', groups), ('tree', dict(entries=places, end=final))]
     # Crossed semi-finals, as slams.group_plan() has them.
     one, two = slams.GROUP_GREATS[:2]
     places = [
-      place(_('1ος ομίλου {name}', name=one)),
-      place(_('2ος ομίλου {name}', name=two)),
-      place(_('1ος ομίλου {name}', name=two)),
-      place(_('2ος ομίλου {name}', name=one)),
+      place(_('1ος {name} Group', name=one)),
+      place(_('2ος {name} Group', name=two)),
+      place(_('1ος {name} Group', name=two)),
+      place(_('2ος {name} Group', name=one)),
     ]
-    return [('groups', groups), ('tree', dict(entries=places, first=_('Ημιτελικά'), end=final))]
+    return [('groups', groups), ('tree', dict(entries=places, first=_('Semi-finals'), end=final))]
   entries = [line(user_id) for user_id in lines]
   if fmt == slams.DOUBLE:
-    places = [place(_('Νικητής κύριου ταμπλό')), place(_('Νικητής δεύτερης ευκαιρίας'))]
+    places = [place(_('Νικητής Main bracket')), place(_('Νικητής Second chance'))]
     return [
       (
         'tree',
         dict(
           entries=entries,
-          first=_('Κύριο ταμπλό'),
-          end=_('Τελικός κύριου ταμπλό'),
+          first=_('Main bracket'),
+          end=_('Main bracket final'),
           trophy=False,
         ),
       ),

@@ -811,9 +811,9 @@ class LabelTest(unittest.TestCase):
 
   def test_a_knockout(self):
     rounds = slams.build(players(8))
-    self.assertEqual(self.labels(rounds), ['Προημιτελικός', 'Ημιτελικός', 'Τελικός'])
-    self.assertEqual(self.labels(rounds, True), ['Προημιτελικά', 'Ημιτελικά', 'Τελικός'])
-    self.assertEqual(self.labels(slams.build(players(16)))[0], 'Φάση των 16')
+    self.assertEqual(self.labels(rounds), ['Quarter-final', 'Semi-final', 'Final'])
+    self.assertEqual(self.labels(rounds, True), ['Quarter-finals', 'Semi-finals', 'Final'])
+    self.assertEqual(self.labels(slams.build(players(16)))[0], 'Round of 16')
     # The same names as before the other formats came.
     for size in (2, 4, 8, 16, 32):
       rounds = slams.build(players(size))
@@ -824,12 +824,12 @@ class LabelTest(unittest.TestCase):
         )
 
   def test_groups(self):
-    self.assertEqual(self.labels(groups([4])), ['Όμιλος', 'Τελικός'])
+    self.assertEqual(self.labels(groups([4])), ['Group', 'Final'])
     self.assertEqual(
-      self.labels(groups([4, 3])), ['Όμιλος Sampras', 'Όμιλος Agassi', 'Ημιτελικός', 'Τελικός']
+      self.labels(groups([4, 3])), ['Sampras Group', 'Agassi Group', 'Semi-final', 'Final']
     )
     self.assertEqual(
-      self.labels(groups([4, 3]), True), ['Όμιλος Sampras', 'Όμιλος Agassi', 'Ημιτελικά', 'Τελικός']
+      self.labels(groups([4, 3]), True), ['Sampras Group', 'Agassi Group', 'Semi-finals', 'Final']
     )
 
   def test_double_elimination(self):
@@ -837,19 +837,19 @@ class LabelTest(unittest.TestCase):
     self.assertEqual(
       self.labels(rounds),
       [
-        'Κύριο ταμπλό, γύρος 1',
-        'Κύριο ταμπλό, γύρος 2',
-        'Τελικός κύριου ταμπλό',
-        'Δεύτερη ευκαιρία, γύρος 1',
-        'Δεύτερη ευκαιρία, γύρος 2',
-        'Δεύτερη ευκαιρία, γύρος 3',
-        'Τελικός δεύτερης ευκαιρίας',
-        'Τελικός',
+        'Main bracket, round 1',
+        'Main bracket, round 2',
+        'Main bracket final',
+        'Second chance, round 1',
+        'Second chance, round 2',
+        'Second chance, round 3',
+        'Second chance final',
+        'Final',
       ],
     )
     self.assertEqual(
       self.labels(rounds, True),
-      ['Γύρος 1', 'Γύρος 2', 'Γύρος 3', 'Γύρος 1', 'Γύρος 2', 'Γύρος 3', 'Γύρος 4', 'Τελικός'],
+      ['Round 1', 'Round 2', 'Round 3', 'Round 1', 'Round 2', 'Round 3', 'Round 4', 'Final'],
     )
 
 

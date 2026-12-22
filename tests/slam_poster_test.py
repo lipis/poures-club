@@ -33,7 +33,7 @@ def poster(parts, title='Poures Open 2026'):
   return slam_poster.poster(
     title=title,
     kicker='Κλήρωση',
-    facts=['22 Δεκεμβρίου 2026', '8 παίχτες', 'Νοκ άουτ'],
+    facts=['22 Δεκεμβρίου 2026', '8 παίχτες', 'Knockout'],
     parts=parts,
     brand='Poures Club',
     link='poures.club/slam/12',
@@ -41,7 +41,7 @@ def poster(parts, title='Poures Open 2026'):
 
 
 def tree(entries, **more):
-  return ('tree', dict(entries=entries, first='Προημιτελικά', end='Τελικός', **more))
+  return ('tree', dict(entries=entries, first='Quarter-finals', end='Final', **more))
 
 
 class PosterTest(unittest.TestCase):
@@ -57,21 +57,21 @@ class PosterTest(unittest.TestCase):
       self.assertPoster(poster([tree(entries)]))
 
   def test_groups_and_what_comes_after_them(self):
-    one = [dict(name='Όμιλος', entries=[player(index) for index in range(5)])]
-    final = ('tree', dict(entries=[place('1ος ομίλου'), place('2ος ομίλου')], end='Τελικός'))
+    one = [dict(name='Group', entries=[player(index) for index in range(5)])]
+    final = ('tree', dict(entries=[place('1ος του Group'), place('2ος του Group')], end='Final'))
     self.assertPoster(poster([('groups', one), final]))
     two = [
-      dict(name='Όμιλος Sampras', entries=[player(index) for index in range(4)]),
-      dict(name='Όμιλος Agassi', entries=[player(index) for index in range(4, 7)]),
+      dict(name='Sampras Group', entries=[player(index) for index in range(4)]),
+      dict(name='Agassi Group', entries=[player(index) for index in range(4, 7)]),
     ]
-    semis = tree([place('1ος ομίλου Sampras'), place('2ος ομίλου Agassi')] * 2)
+    semis = tree([place('1ος Sampras Group'), place('2ος Agassi Group')] * 2)
     self.assertPoster(poster([('groups', two), semis]))
 
   def test_a_double_elimination_has_its_final_under_the_bracket(self):
     main = tree([player(index) for index in range(8)], trophy=False)
     final = (
       'tree',
-      dict(entries=[place('Νικητής κύριου ταμπλό'), place('Νικητής')], end='Τελικός'),
+      dict(entries=[place('Νικητής Main bracket'), place('Νικητής')], end='Final'),
     )
     self.assertPoster(poster([main, final]))
 
