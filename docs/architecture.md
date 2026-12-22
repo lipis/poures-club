@@ -214,6 +214,32 @@ started and what a founder has.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
 
+## The summits
+
+`/summits/` tells the trips of the crew. They are always called summits, in
+both languages.
+
+- `summits.py` (no App Engine imports, tests in `tests/summits_test.py`) says
+  when one was and works the map out: how `static/img/summits/europe.svg` is
+  cropped to the pins and which side of its pin each name goes to. A summit
+  that is off the drawing gets an arrow with its name. The drawing comes from
+  `bin/summits_map.mjs`; both hold the same edges.
+- `model.Summit` holds one. The first thirteen (`summits.SEEDS`) are added
+  once after a deploy (`migrate.first_summits`); after that they are changed
+  on the site.
+- Visitors see the name, the place, the year and the cover, the one photo that
+  was made public by hand. The month, who was there, the story and the other
+  photos are for signed-in members (`show` in `control/summit.py` leaves them
+  out for everyone else, and `summit_photo` checks every image).
+- Who does what: founders and admins write every summit and pick the covers.
+  Only admins say who was there. Whoever was there adds and removes the
+  photos of that summit (admins too), and whoever has been to any summit
+  adds new ones and writes those.
+- A photo is made smaller on the phone (`site/summits.ts`) and again on the
+  server (`photo.full_and_thumb`), which also leaves out what the camera wrote
+  in it, the place included. `SummitPhoto` lists the photos and `SummitImage`
+  holds the JPEGs, so a list never loads them.
+
 ## Slams
 
 A Slam is the club's real tournament: sign-ups, a live draw, matches

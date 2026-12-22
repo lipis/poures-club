@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/summits.html' as summit_cards with context
 
 # macro who(key, avatar=true)
   # set p = players.get(key)
@@ -30,6 +31,7 @@
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
           <a href="#clubs">{{_('Τα club μας')}}</a>
+          <a href="#summits">Summits</a>
           <a href="#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</a>
           <a href="{{url_for('records')}}">🏅 {{_('Ρεκόρ')}}</a>
         </nav>
@@ -87,6 +89,19 @@
         </div>
         <a class="clubs-more" href="{{url_for('clubs')}}">{{_('Όλα τα club')}} <span class="bi bi-chevron-right"></span></a>
       </section>
+
+      # if summit_rows
+        <section class="story-card" id="summits">
+          <h2>⛰️ Summits</h2>
+          <p>{{_('{n} summit στον χάρτη. Ανάμεσά τους και η Αράχωβα, εκεί που έγινε το Poures Club.', n=summit_rows|length)}}</p>
+          <div class="summit-chips">
+            # for row in summit_rows
+              <a href="{{url_for('summit_view', ref=row.id)}}">{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>
+            # endfor
+          </div>
+          <a class="clubs-more" href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}} <span class="bi bi-chevron-right"></span></a>
+        </section>
+      # endif
 
       <section class="tennis-intro" id="tennis">
         <h2><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</h2>

@@ -22,8 +22,8 @@ class PhotoError(ValueError):
   pass
 
 
-def square_jpeg(raw):
-  """Returns the image in raw bytes as a SIZE x SIZE JPEG, centre cropped."""
+def _open(raw):
+  """The image in raw bytes, upright and in RGB."""
   if not raw:
     raise PhotoError('empty')
   if len(raw) > MAX_UPLOAD:
@@ -47,12 +47,45 @@ def square_jpeg(raw):
     image = background
   else:
     image = image.convert('RGB')
+  return image
 
+
+def _jpeg(image, quality=QUALITY):
+  """As a JPEG with nothing but the picture in it: what the camera wrote
+  next to it, the place included, is left out."""
+  image.info = {}
+  out = io.BytesIO()
+  image.save(out, 'JPEG', quality=quality, optimize=True, progressive=True)
+  return out.getvalue()
+
+
+def square_jpeg(raw):
+  """Returns the image in raw bytes as a SIZE x SIZE JPEG, centre cropped."""
+  image = _open(raw)
   side = min(image.size)
   if side < 1:
     raise PhotoError('not an image')
   image = ImageOps.fit(image, (min(side, SIZE),) * 2, Image.LANCZOS, centering=(0.5, 0.4))
+  return _jpeg(image)
 
-  out = io.BytesIO()
-  image.save(out, 'JPEG', quality=QUALITY, optimize=True, progressive=True)
-  return out.getvalue()
+
+# The photos of a summit keep their shape: one size to look at, one for the
+# cards and the grid. An entity holds 1 MB, so a busy photo gets a lower quality.
+FULL = 1800
+THUMB = 720
+MOST = 950 * 1000
+
+
+def full_and_thumb(raw):
+  """(full JPEG, thumb JPEG, (width, height) of the full one)."""
+  image = _open(raw)
+  image.thumbnail((FULL, FULL), Image.LANCZOS)
+  for quality in (QUALITY, 75, 60, 40):
+    full = _jpeg(image, quality)
+    if len(full) <= MOST:
+      break
+  else:
+    raise PhotoError('too big')
+  thumb = image.copy()
+  thumb.thumbnail((THUMB, THUMB), Image.LANCZOS)
+  return full, _jpeg(thumb), image.size

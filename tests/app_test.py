@@ -8731,6 +8731,217 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="records"', page)
     self.assertNotIn('Το μεγαλύτερο pot', page)  # no money for everyone else
 
+  def jpeg(self, size=(2400, 1600), **more):
+    import io
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new('RGB', size, (20, 120, 90)).save(out, 'JPEG', **more)
+    return out.getvalue()
+
+  def test_summits_start_with_the_ones_lipis_listed(self):
+    import migrate
+
+    model = self.model
+    self.assertEqual(model.Summit.query().count(), 13)
+    # One that is deleted stays deleted.
+    model.Summit.get_by_id('berlin').key.delete()
+    migrate.first_summits(self.config.CONFIG_DB)
+    self.assertEqual(model.Summit.query().count(), 12)
+
+  def test_summits_show_visitors_the_place_and_the_year_only(self):
+    summit_db = self.model.Summit.get_by_id('support-greece-2012')
+    summit_db.user_keys = [self.bob.key]
+    summit_db.guests = ['Mitsos']
+    summit_db.story = 'What happens in Armenistis'
+    summit_db.put()
+    for path in ('/summits/', '/summits/support-greece-2012/', '/history/'):
+      page = self.client.get(path).get_data(as_text=True)
+      self.assertIn('Support Greece', page)
+      self.assertIn('2012', page)
+      for secret in ('Ιούλιος', 'Bob', 'Mitsos', 'What happens', '/edit/', '/summits/new/'):
+        self.assertNotIn(secret, page, (path, secret))
+    self.login(self.alice)
+    page = self.client.get('/summits/support-greece-2012/').get_data(as_text=True)
+    for text in ('Ιούλιος 2012', 'Bob', 'Mitsos', 'What happens in Armenistis'):
+      self.assertIn(text, page)
+    self.assertNotIn('/edit/', page)
+    self.assertIn('+1', self.client.get('/summits/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/summits/atlantis/').status_code, 404)
+
+  def test_summits_are_written_by_founders_and_admins(self):
+    model = self.model
+    data = {
+      'name': 'Λισαβόνα',
+      'country': 'pt',
+      'year': '2027',
+      'period': '5',
+      'lat': '38.72',
+      'lon': '-9.14',
+      'user_keys': [str(self.bob.key.id()), str(self.carol.key.id())],
+      'guests': 'Mitsos,  Big  Nick, Mitsos',
+      'story': 'One\nTwo',
+    }
+    self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)  # to sign in
+    self.login(self.alice)
+    for path in ('new/', 'paros/edit/', 'paros/delete/', 'paros/photos/', 'paros/photos/1/cover/'):
+      self.assertEqual(self.client.post('/summits/' + path, data=data).status_code, 403, path)
+    self.assertEqual(model.Summit.query().count(), 13)
+    self.alice.founder = True
+    self.alice.put()
+    self.assertEqual(self.client.get('/summits/new/').status_code, 200)
+    response = self.client.post('/summits/new/', data=data)
+    self.assertTrue(response.headers['Location'].endswith('/summits/lisabona-2027/'))
+    summit_db = model.Summit.get_by_id('lisabona-2027')
+    # A founder says nothing of who was there, not even about themselves.
+    self.assertEqual(summit_db.user_keys, [])
+    self.assertEqual(summit_db.guests, ['Mitsos', 'Big Nick'])
+    self.assertFalse(summit_db.founding)
+    # The same again gets an address of its own.
+    response = self.client.post('/summits/new/', data=data)
+    self.assertTrue(response.headers['Location'].endswith('/summits/lisabona-2027-2/'))
+    # The founding summit stays that through an edit.
+    page = self.client.get('/summits/arachova/edit/').get_data(as_text=True)
+    self.assertIn('value="38.481"', page)
+    response = self.client.post('/summits/arachova/edit/', data=dict(data, name='Αράχωβα'))
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(model.Summit.get_by_id('arachova').founding)
+    # An admin does; a member who doesn't exist is left out.
+    self.assertNotIn('name="user_keys"', self.client.get('/summits/new/').get_data(as_text=True))
+    self.login(self.admin)
+    self.assertIn('name="user_keys"', self.client.get('/summits/new/').get_data(as_text=True))
+    data['user_keys'].append('123456789')
+    self.client.post('/summits/mykonos/edit/', data=data)
+    there = [self.bob.key, self.carol.key]
+    self.assertEqual(model.Summit.get_by_id('mykonos').user_keys, there)
+    # A founder's later edit leaves them as they are.
+    self.login(self.alice)
+    self.client.post('/summits/mykonos/edit/', data=dict(data, user_keys=[]))
+    self.assertEqual(model.Summit.get_by_id('mykonos').user_keys, there)
+    page = self.client.get('/summits/mykonos/edit/').get_data(as_text=True)
+    self.assertIn('value="Mitsos, Big Nick"', page)
+    # Half a spot on the map, or an end before the start, is asked again.
+    for wrong in ({'lon': ''}, {'lat': ''}, {'year_end': '2020'}, {'name': ' '}, {'lat': '99'}):
+      response = self.client.post('/summits/paros/edit/', data=dict(data, **wrong))
+      self.assertEqual(response.status_code, 200, wrong)
+    self.assertEqual(model.Summit.get_by_id('paros').name, 'Πάρος')
+
+  def test_whoever_was_at_a_summit_adds_new_ones(self):
+    model = self.model
+    data = {'name': 'Oslo', 'year': '2027', 'user_keys': [str(self.carol.key.id())]}
+    self.login(self.bob)
+    self.assertNotIn('/summits/new/', self.client.get('/summits/').get_data(as_text=True))
+    self.assertEqual(self.client.get('/summits/new/').status_code, 403)
+    self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 403)
+    paros = model.Summit.get_by_id('paros')
+    paros.user_keys = [self.bob.key, self.alice.key]
+    paros.put()
+    self.assertIn('/summits/new/', self.client.get('/summits/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)
+    oslo = model.Summit.get_by_id('oslo-2027')
+    self.assertEqual((oslo.user_key, oslo.user_keys), (self.bob.key, [self.bob.key]))
+    # It is Bob's to change and delete. The others aren't, and his isn't Alice's.
+    self.assertEqual(self.client.get('/summits/oslo-2027/edit/').status_code, 200)
+    self.assertEqual(self.client.get('/summits/paros/edit/').status_code, 403)
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/summits/oslo-2027/edit/').status_code, 403)
+    self.assertEqual(self.client.post('/summits/oslo-2027/delete/').status_code, 403)
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/summits/oslo-2027/delete/').status_code, 302)
+    self.assertIsNone(model.Summit.get_by_id('oslo-2027'))
+
+  def test_summit_photos_are_added_by_whoever_was_there(self):
+    model = self.model
+    summit_db = model.Summit.get_by_id('berlin')
+    summit_db.user_keys = [self.bob.key]
+    summit_db.put()
+    self.carol.founder = True  # writes the summit, but wasn't there
+    self.carol.put()
+
+    def add():
+      return self.client.post(
+        '/summits/berlin/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')}
+      ).status_code
+
+    for user_db, status in ((self.alice, 403), (self.carol, 403), (self.bob, 302)):
+      self.login(user_db)
+      self.assertEqual(add(), status, user_db.username)
+      page = self.client.get('/summits/berlin/').get_data(as_text=True)
+      self.assertEqual('data-summit-upload' in page, status == 302)
+    photo_db = model.SummitPhoto.query().get()
+    path = '/summits/berlin/photos/%d/' % photo_db.key.id()
+    # Bob takes photos out as he likes; the cover is the founders' to pick.
+    self.assertEqual(self.client.post(path + 'cover/', data={'cover': '1'}).status_code, 403)
+    self.login(self.carol)
+    page = self.client.get('/summits/berlin/').get_data(as_text=True)
+    self.assertIn(path + 'cover/', page)
+    self.assertNotIn(path + 'delete/', page)
+    self.assertEqual(self.client.post(path + 'delete/').status_code, 403)
+    self.assertEqual(self.client.post(path + 'cover/', data={'cover': '1'}).status_code, 302)
+    self.login(self.bob)
+    self.assertEqual(self.client.post(path + 'delete/').status_code, 302)
+    self.assertEqual(model.SummitPhoto.query().count(), 0)
+
+  def test_summit_photos_are_for_members_and_the_cover_for_everyone(self):
+    import io
+    from PIL import Image
+
+    model = self.model
+    self.login(self.admin)
+    exif = Image.Exif()
+    exif[0x010F] = 'SecretCamera'
+    raw = self.jpeg(exif=exif, comment=b'SecretPlace')
+    answer = self.client.post(
+      '/summits/prague/photos/',
+      data={
+        'photos': [(io_bytes(raw), 'a.jpg'), (io_bytes(b'nope'), 'b.jpg'), (io_bytes(raw), 'c.jpg')]
+      },
+      headers={'X-Photo-Upload': '1'},
+    ).get_json()
+    self.assertEqual(answer, {'added': 2, 'failed': 1})
+    first, second = sorted(model.SummitPhoto.query().fetch(), key=lambda db: db.created)
+    self.assertEqual((first.summit, first.width, first.height), ('prague', 1800, 1200))
+    path = '/summits/prague/photos/%d/' % first.key.id()
+    for size, wide in (('full', 1800), ('thumb', 720)):
+      response = self.client.get(path + size + '.jpg')
+      self.assertEqual(Image.open(io.BytesIO(response.data)).width, wide)
+      self.assertNotIn(b'Secret', response.data)
+      self.assertIn('private', response.headers['Cache-Control'])
+    # Another summit's address doesn't open it.
+    self.assertEqual(
+      self.client.get(path.replace('prague', 'berlin') + 'full.jpg').status_code, 404
+    )
+
+    def sign_out():
+      with self.client.session_transaction() as session:
+        session.clear()
+
+    sign_out()
+    self.assertEqual(self.client.get(path + 'full.jpg').status_code, 404)
+    self.assertNotIn('/photos/', self.client.get('/summits/prague/').get_data(as_text=True))
+    self.login(self.admin)
+    self.client.post(path + 'cover/', data={'cover': '1'})
+    sign_out()
+    self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
+    self.assertIn(path + 'thumb.jpg', self.client.get('/summits/').get_data(as_text=True))
+    page = self.client.get('/summits/prague/').get_data(as_text=True)
+    self.assertIn(path + 'full.jpg', page)
+    self.assertNotIn('photos/%d/' % second.key.id(), page)
+    # Taken back, it is for members again; deleting takes the images too.
+    self.login(self.admin)
+    self.client.post(path + 'cover/')
+    sign_out()
+    self.assertEqual(self.client.get(path + 'full.jpg').status_code, 404)
+    self.login(self.admin)
+    self.client.post(path + 'cover/', data={'cover': '1'})
+    self.client.post(path + 'delete/')
+    self.assertIsNone(model.Summit.get_by_id('prague').cover)
+    self.assertEqual(model.SummitImage.query().count(), 2)
+    self.client.post('/summits/prague/delete/')
+    self.assertIsNone(model.Summit.get_by_id('prague'))
+    self.assertEqual(model.SummitImage.query().count(), 0)
+    self.assertEqual(model.SummitPhoto.query().count(), 0)
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""

@@ -1,0 +1,737 @@
+/* The summits (/summits/): the map beside the cards, one page for each, and
+   the form founders fill in. */
+
+.summits {
+  .summits-members {
+    margin: -10px 0 18px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    a {
+      font-weight: 700;
+    }
+  }
+  .summits-layout {
+    display: grid;
+    gap: 18px;
+    @media (--laptop-up) {
+      --map: clamp(360px, 38%, 620px);
+      grid-template-columns: var(--map) minmax(0, 1fr);
+      align-items: start;
+      &.summits-no-map {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+  .summits-side {
+    @media (--laptop-up) {
+      position: sticky;
+      top: 76px;
+    }
+  }
+
+  /* The drawing is wider than the frame and pushed so that the part with
+     the pins shows (summits.chart). */
+  .summits-map {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: var(--ratio);
+    border: 1px solid var(--oc-blue-2);
+    border-radius: 18px;
+    background: var(--oc-blue-1);
+    @media (--laptop-up) {
+      /* All of it stays in sight while the cards scroll. */
+      width: min(100%, calc((100vh - 100px) * var(--ratio)));
+      margin-left: auto;
+    }
+  }
+  .summits-land {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+  .summit-pin {
+    position: absolute;
+    width: 0;
+    height: 0;
+    color: var(--oc-gray-9);
+    i {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--oc-white);
+      border-radius: 4px;
+      background: var(--oc-teal-7);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+    }
+    /* A bigger spot to press than the pin itself. */
+    i::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+    span {
+      position: absolute;
+      padding: 0 3px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 18px;
+      white-space: nowrap;
+      text-shadow: 0 0 3px var(--oc-white), 0 0 3px var(--oc-white), 0 0 5px var(--oc-white);
+      @media (--phone) {
+        display: none;
+      }
+    }
+    &.summit-pin-right span {
+      top: -9px;
+      left: 7px;
+    }
+    &.summit-pin-left span {
+      top: -9px;
+      right: 7px;
+    }
+    &.summit-pin-top span {
+      bottom: 7px;
+      left: 0;
+      transform: translateX(-50%);
+    }
+    &.summit-pin-bottom span {
+      top: 7px;
+      left: 0;
+      transform: translateX(-50%);
+    }
+    &.summit-pin-founding i {
+      background: var(--oc-orange-6);
+    }
+    &:hover,
+    &:focus-visible {
+      z-index: 2;
+      text-decoration: none;
+      i {
+        background: var(--oc-blue-7);
+      }
+      span {
+        display: block;
+        border-radius: 6px;
+        background: var(--oc-white);
+      }
+    }
+  }
+  .summits-far {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    a {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--oc-white);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--oc-gray-9) 25%, transparent);
+      color: var(--oc-gray-9);
+      font-size: 13px;
+      font-weight: 700;
+      &:hover,
+      &:focus {
+        color: var(--oc-blue-8);
+        text-decoration: none;
+      }
+    }
+  }
+
+  .summit-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    gap: 14px;
+    @media (--phone) {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+  }
+  .summit-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 16px;
+    background: var(--oc-white);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
+    color: var(--oc-gray-9);
+    scroll-margin-top: 80px;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+    &.summit-founding {
+      border-color: var(--oc-orange-4);
+    }
+  }
+  .summit-picture {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+  }
+  .summit-cover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .summit-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px 14px;
+    @media (--phone) {
+      padding: 8px 10px 12px;
+    }
+  }
+  .summit-when {
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .summit-name {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    @media (--phone) {
+      font-size: 16px;
+    }
+  }
+  .summit-place {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+  .fi {
+    border-radius: 3px;
+    font-size: 0.8em;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+  }
+  .summit-mark {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  .summit-mark-founding {
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+  .summit-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 8px;
+    .avatar,
+    .summit-more {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    .summit-more {
+      display: grid;
+      width: auto;
+      min-width: 24px;
+      padding: 0 5px;
+      place-items: center;
+      background: var(--oc-gray-1);
+      color: var(--oc-gray-7);
+      font-size: 12px;
+      font-weight: 700;
+    }
+  }
+
+  /* No cover yet: three peaks under the sky of that year. */
+  .summit-drawn {
+    --sky: var(--oc-teal-2);
+    --far: var(--oc-teal-4);
+    --near: var(--oc-teal-7);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--sky), var(--oc-white));
+    i {
+      position: absolute;
+      bottom: 0;
+    }
+    i:nth-child(1) {
+      left: -8%;
+      width: 72%;
+      height: 58%;
+      background: var(--far);
+      clip-path: polygon(0 100%, 38% 14%, 52% 40%, 64% 26%, 100% 100%);
+    }
+    i:nth-child(2) {
+      left: 30%;
+      width: 80%;
+      height: 74%;
+      background: var(--near);
+      clip-path: polygon(0 100%, 46% 0, 62% 26%, 72% 18%, 100% 78%, 100% 100%);
+    }
+    /* The snow on the high one. */
+    i:nth-child(3) {
+      left: 30%;
+      width: 80%;
+      height: 74%;
+      background: var(--oc-white);
+      clip-path: polygon(33% 28%, 46% 0, 58.4% 20%, 52% 17%, 47% 26%, 41% 19%);
+    }
+  }
+  .summit-tone-1 {
+    --sky: var(--oc-blue-2);
+    --far: var(--oc-blue-4);
+    --near: var(--oc-blue-7);
+  }
+  .summit-tone-2 {
+    --sky: var(--oc-orange-2);
+    --far: var(--oc-indigo-3);
+    --near: var(--oc-indigo-7);
+  }
+  .summit-tone-3 {
+    --sky: var(--oc-yellow-2);
+    --far: var(--oc-cyan-4);
+    --near: var(--oc-cyan-7);
+  }
+  .summit-tone-4 {
+    --sky: var(--oc-cyan-1);
+    --far: var(--oc-green-4);
+    --near: var(--oc-green-8);
+  }
+
+  /* A summit's own page. */
+  .summit-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    min-height: clamp(240px, 38vh, 420px);
+    margin: 12px 0 18px;
+    border-radius: 22px;
+    background: var(--oc-gray-8);
+    .summit-cover {
+      position: absolute;
+      inset: 0;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--oc-gray-9) 82%, transparent));
+    }
+    .summit-mark {
+      position: static;
+      display: inline-block;
+      font-size: 13px;
+    }
+  }
+  .summit-hero-photo {
+    min-height: clamp(300px, 56vh, 620px);
+  }
+  .summit-hero-text {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 26px 32px 22px;
+    color: var(--oc-white);
+    h1 {
+      margin: 8px 0 6px;
+      color: var(--oc-white);
+      font-size: 52px;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+    p {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    @media (--phone) {
+      padding: 20px 18px 16px;
+      h1 {
+        font-size: 36px;
+      }
+      p {
+        font-size: 16px;
+      }
+    }
+  }
+  .summit-back {
+    display: table;
+    margin-bottom: 8px;
+    color: var(--oc-white);
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      color: var(--oc-lime-3);
+    }
+  }
+  .summit-tools {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 14px;
+  }
+  .summit-body {
+    @media (--laptop-up) {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+  }
+  .summit-story {
+    font-size: 17px;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    @media (--desktop-up) {
+      columns: 380px;
+      column-gap: 36px;
+    }
+  }
+  .summit-people,
+  .summit-pick-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .summit-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    .avatar,
+    .summit-initial {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+    .summit-initial {
+      display: grid;
+      place-items: center;
+      background: var(--oc-gray-2);
+      color: var(--oc-gray-7);
+    }
+    > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .summit-upload {
+    margin: 10px 0 14px;
+    &.is-busy .btn {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+  .summit-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
+    gap: 10px;
+    margin: 10px 0 8px;
+  }
+  .summit-photo {
+    min-width: 0;
+    margin: 0;
+    a {
+      display: block;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+    figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    form {
+      margin: 0;
+    }
+  }
+  .summit-photo-cover .bi-star-fill {
+    color: var(--oc-yellow-7);
+  }
+
+  .summit-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .summit-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 14px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    small {
+      display: block;
+      color: var(--oc-gray-6);
+    }
+    > span > span {
+      color: var(--oc-gray-6);
+    }
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+  }
+  .summit-step-right {
+    flex-direction: row-reverse;
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .summit-form {
+    margin-top: 12px;
+    h1 {
+      margin: 6px 0 18px;
+      font-size: 30px;
+    }
+    .help-block {
+      font-size: 14px;
+    }
+  }
+  .summit-form-back {
+    font-weight: 700;
+  }
+  .summit-pick {
+    margin: 18px 0 14px;
+    legend {
+      margin-bottom: 10px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .summit-person {
+      padding: 6px 8px;
+      border: 1px solid var(--oc-gray-2);
+      border-radius: 10px;
+      cursor: pointer;
+      &:has(:checked) {
+        border-color: var(--oc-teal-5);
+        background: var(--oc-teal-0);
+      }
+      input {
+        flex: none;
+        margin: 0;
+      }
+    }
+  }
+  .summit-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .summit-delete {
+    margin: 22px 0 6px;
+    padding-top: 16px;
+    border-top: 1px solid var(--oc-gray-2);
+  }
+}
+
+/* One photo over the whole screen. */
+.summit-viewer {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--oc-black) 92%, transparent);
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  button {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
+    color: var(--oc-white);
+    font-size: 20px;
+    transform: translateY(-50%);
+  }
+  [data-viewer='-1'] {
+    left: 12px;
+  }
+  [data-viewer='1'] {
+    right: 12px;
+  }
+  [data-viewer='close'] {
+    top: 12px;
+    right: 12px;
+    transform: none;
+  }
+  &.is-single [data-viewer]:not([data-viewer='close']) {
+    display: none;
+  }
+}
+
+/* History's part: every summit on one line each, the full ones are on
+   /summits/. */
+.summit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 14px;
+  a {
+    padding: 5px 11px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 9px;
+    background: var(--oc-gray-0);
+    color: var(--oc-gray-9);
+    font-size: 14px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-weight: 600;
+  }
+}
+
+/* The flags of summits.COUNTRIES that theme.css doesn't have. */
+.fi-al {
+  background-image: url('~/flag-icons/flags/4x3/al.svg');
+}
+.fi-at {
+  background-image: url('~/flag-icons/flags/4x3/at.svg');
+}
+.fi-be {
+  background-image: url('~/flag-icons/flags/4x3/be.svg');
+}
+.fi-ba {
+  background-image: url('~/flag-icons/flags/4x3/ba.svg');
+}
+.fi-bg {
+  background-image: url('~/flag-icons/flags/4x3/bg.svg');
+}
+.fi-ca {
+  background-image: url('~/flag-icons/flags/4x3/ca.svg');
+}
+.fi-cz {
+  background-image: url('~/flag-icons/flags/4x3/cz.svg');
+}
+.fi-ee {
+  background-image: url('~/flag-icons/flags/4x3/ee.svg');
+}
+.fi-es {
+  background-image: url('~/flag-icons/flags/4x3/es.svg');
+}
+.fi-fr {
+  background-image: url('~/flag-icons/flags/4x3/fr.svg');
+}
+.fi-hr {
+  background-image: url('~/flag-icons/flags/4x3/hr.svg');
+}
+.fi-ie {
+  background-image: url('~/flag-icons/flags/4x3/ie.svg');
+}
+.fi-is {
+  background-image: url('~/flag-icons/flags/4x3/is.svg');
+}
+.fi-it {
+  background-image: url('~/flag-icons/flags/4x3/it.svg');
+}
+.fi-lv {
+  background-image: url('~/flag-icons/flags/4x3/lv.svg');
+}
+.fi-lt {
+  background-image: url('~/flag-icons/flags/4x3/lt.svg');
+}
+.fi-hu {
+  background-image: url('~/flag-icons/flags/4x3/hu.svg');
+}
+.fi-mt {
+  background-image: url('~/flag-icons/flags/4x3/mt.svg');
+}
+.fi-me {
+  background-image: url('~/flag-icons/flags/4x3/me.svg');
+}
+.fi-nl {
+  background-image: url('~/flag-icons/flags/4x3/nl.svg');
+}
+.fi-jp {
+  background-image: url('~/flag-icons/flags/4x3/jp.svg');
+}
+.fi-no {
+  background-image: url('~/flag-icons/flags/4x3/no.svg');
+}
+.fi-pl {
+  background-image: url('~/flag-icons/flags/4x3/pl.svg');
+}
+.fi-pt {
+  background-image: url('~/flag-icons/flags/4x3/pt.svg');
+}
+.fi-ro {
+  background-image: url('~/flag-icons/flags/4x3/ro.svg');
+}
+.fi-mk {
+  background-image: url('~/flag-icons/flags/4x3/mk.svg');
+}
+.fi-si {
+  background-image: url('~/flag-icons/flags/4x3/si.svg');
+}
+.fi-sk {
+  background-image: url('~/flag-icons/flags/4x3/sk.svg');
+}
+.fi-rs {
+  background-image: url('~/flag-icons/flags/4x3/rs.svg');
+}
+.fi-fi {
+  background-image: url('~/flag-icons/flags/4x3/fi.svg');
+}
+.fi-se {
+  background-image: url('~/flag-icons/flags/4x3/se.svg');
+}
+.fi-tr {
+  background-image: url('~/flag-icons/flags/4x3/tr.svg');
+}
+.fi-us {
+  background-image: url('~/flag-icons/flags/4x3/us.svg');
+}

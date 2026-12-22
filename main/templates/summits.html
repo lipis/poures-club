@@ -1,0 +1,50 @@
+# extends 'base.html'
+# import 'macro/summits.html' as cards with context
+
+# block content
+  <div class="row history-page summits">
+    <div class="col-xs-12">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">⛰️</div>
+        <div class="history-kicker">The Boys</div>
+        <h1>Summits</h1>
+        <p>{{_('Όλα ξεκίνησαν στο Dec, το καλοκαίρι του {year}. Τον χειμώνα μετά, στο πρώτο summit στην Αράχωβα, έγινε το Poures Club. Και από τότε δεν σταματήσαμε.', year=founded)}}</p>
+        <nav class="history-toc">
+          <a href="{{url_for('history')}}">{{_('Η ιστορία μας')}}</a>
+          # if can_create
+            <a href="{{url_for('summit_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέο summit')}}</a>
+          # endif
+        </nav>
+      </header>
+
+      # if not member
+        <p class="summits-members"><span class="bi bi-lock-fill"></span> {{_('Οι ιστορίες, οι φωτογραφίες και ποιοι ήταν εκεί είναι για τα μέλη.')}} <a href="{{url_for('signin', next=request.path)}}" hx-boost="false">{{_('Είσοδος')}}</a></p>
+      # endif
+
+      <div class="summits-layout {{'summits-no-map' if not chart}}">
+        # if chart
+          <div class="summits-side">
+            <div class="summits-map" style="--ratio: {{chart.ratio}}">
+              <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{chart.width}}%; left: {{chart.left}}%; top: {{chart.top}}%">
+              # for pin in chart.pins
+                <a class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if pin.summit.founding}}" href="{{url_for('summit_view', ref=pin.summit.key.id())}}" style="left: {{pin.x}}%; top: {{pin.y}}%" title="{{pin.name}}"><i></i><span>{{pin.name}}</span></a>
+              # endfor
+              # if chart.far
+                <div class="summits-far">
+                  # for db in chart.far
+                    <a href="{{url_for('summit_view', ref=db.key.id())}}"><span class="bi bi-arrow-{{'left' if db.lon < 10 else 'right'}}"></span> {{_(db.name)}}</a>
+                  # endfor
+                </div>
+              # endif
+            </div>
+          </div>
+        # endif
+        <div class="summit-cards">
+          # for row in rows
+            {{cards.card(row)}}
+          # endfor
+        </div>
+      </div>
+    </div>
+  </div>
+# endblock

@@ -1,7 +1,7 @@
 {%- set page = html_class or '' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
-  ('history', page in ('history-page', 'records-page'), 'Ιστορία', 'book'),
+  ('history', page in ('history-page', 'records-page', 'summits-page'), 'Ιστορία', 'book'),
   ('clubs', page == 'clubs-page' or request.endpoint == 'club_manage', 'Club', 'dice-5'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
 ] -%}
