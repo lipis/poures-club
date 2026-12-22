@@ -249,6 +249,13 @@ def set_left(clock, setup, now, minutes):
   return clock
 
 
+def minute_choices(clock, setup):
+  """The three numbers the clock can be set to: one minute, the middle and
+  the whole level (or break)."""
+  full = BREAK if clock['break'] else setup['minutes']
+  return sorted({1, 5 if full > 5 else max(1, full // 2), full})
+
+
 def set_level(clock, setup, now, level):
   """A level by hand (the page asks first): its full time. Moving past the
   break ends it."""

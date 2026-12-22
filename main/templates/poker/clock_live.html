@@ -1,7 +1,7 @@
 ## The big clock's live part (poker/clock.html): asked again every few
 ## seconds like the night's page; the countdown runs in the browser.
 # set closed = night_db.status == 'closed'
-<div class="poker-big-clock poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
+<div class="poker-big-clock poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
   # if closed or done
     <span class="poker-big-level">{{_('Τέλος')}}</span>
     <span class="poker-big-blinds"><span class="bi bi-trophy-fill"></span></span>
@@ -13,13 +13,13 @@
     <span class="poker-big-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-big-time">{{setup.minutes}}:00</span>
   # elif clock.break
-    <span class="poker-big-level">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
+    <span class="poker-big-level">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{% if not clock_running %} <span class="poker-paused"><span class="bi bi-pause-fill"></span> Pause</span>{% endif %}</span>
     <span class="poker-big-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
     # if blinds_next
       <span class="poker-big-next">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
   # else
-    <span class="poker-big-level">Level {{level_no}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
+    <span class="poker-big-level">Level {{level_no}}{% if not clock_running %} <span class="poker-paused"><span class="bi bi-pause-fill"></span> Pause</span>{% endif %}</span>
     <span class="poker-big-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-big-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
     # if blinds_next

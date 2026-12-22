@@ -335,7 +335,7 @@
   gap: 2px;
 }
 .poker-pot-label {
-  color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 70%, transparent);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -348,7 +348,7 @@
   letter-spacing: -0.02em;
 }
 .poker-pot-meta {
-  color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 80%, transparent);
   font-size: 13px;
 }
 
@@ -711,6 +711,27 @@
   }
 
 }
+/* The money lines up in every row, with buttons, open or without: the
+   chevron has its own place at the end (Lipis, 2026-12-22). */
+.poker-players .poker-row {
+  position: relative;
+  padding-right: 28px;
+  > .poker-row-money {
+    order: 1;
+    min-width: 58px;
+  }
+  > .poker-row-act {
+    flex: 0 0 calc(100% + 28px);
+    margin-right: -28px;
+    &:not([open]) {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      margin: 0;
+      transform: translateY(-50%);
+    }
+  }
+}
 .poker-add {
   margin-top: 12px;
 }
@@ -940,9 +961,6 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  &.is-break {
-    background: var(--oc-teal-9);
-  }
 }
 .poker-blinds {
   font-size: 40px;
@@ -985,7 +1003,7 @@
     flex-direction: column;
   }
   small {
-    color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+    color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 70%, transparent);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -997,7 +1015,7 @@
 }
 .poker-clock-note {
   margin: 8px 0 0;
-  color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 80%, transparent);
   font-size: 13px;
 }
 .poker-clock-tools {
@@ -1032,12 +1050,48 @@
   border-color: var(--oc-yellow-6);
   background: var(--oc-yellow-4);
 }
-.poker-minutes {
+/* A buy-in, single or double: the euros big, what you get under them. */
+.poker-buys {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  max-width: 420px;
+}
+.poker-buy {
+  min-height: 62px;
+  padding: 8px 6px;
+  border: 2px solid var(--oc-green-6);
+  border-radius: 12px;
+  white-space: normal;
+  b {
+    display: block;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+.poker-minutes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  > span {
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  > div {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+  }
   .btn {
-    min-height: 40px;
+    padding-inline: 4px;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -1103,6 +1157,31 @@
     text-align: left;
   }
 }
+/* A break is yellow, with dark ink; someone's pause is only a small tag and
+   a dimmed time (Lipis, 2026-12-22). */
+.poker-clock.is-break {
+  --felt-ink: var(--oc-gray-9);
+  background: var(--oc-yellow-4);
+  box-shadow: inset 0 0 40px color-mix(in srgb, var(--oc-yellow-7) 55%, transparent);
+  color: var(--felt-ink);
+}
+.poker-clock.is-paused [data-clock-text] {
+  opacity: 0.55;
+}
+.poker-paused {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  letter-spacing: 0.04em;
+  .is-break & {
+    background: var(--oc-gray-9);
+    color: var(--oc-yellow-4);
+  }
+}
+
 /* The add-on break's reminder. */
 .poker-addon-note {
   display: grid;
@@ -1122,6 +1201,7 @@
   }
 }
 .poker-big-clock .poker-addon-note {
+  background: var(--oc-white);
   margin: 12px 0 0;
   font-size: 22px;
   b {
@@ -1398,15 +1478,12 @@
   background: var(--oc-green-9);
   box-shadow: inset 0 0 80px color-mix(in srgb, var(--oc-gray-9) 50%, transparent);
   text-align: center;
-  &.is-break {
-    background: var(--oc-teal-9);
-  }
   &.is-warning {
     border-color: var(--oc-yellow-5);
   }
 }
 .poker-big-level {
-  color: color-mix(in srgb, var(--oc-white) 75%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 75%, transparent);
   font-size: clamp(16px, min(3.4vw, 4vh), 34px);
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1425,7 +1502,7 @@
   font-variant-numeric: tabular-nums;
 }
 .poker-big-next {
-  color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 80%, transparent);
   font-size: clamp(18px, min(3.6vw, 4.5vh), 40px);
   font-weight: 700;
 }
@@ -1445,7 +1522,7 @@
     flex-direction: column;
   }
   small {
-    color: color-mix(in srgb, var(--oc-white) 65%, transparent);
+    color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 65%, transparent);
     font-size: clamp(12px, 1.6vw, 18px);
     font-weight: 700;
     text-transform: uppercase;
@@ -1457,7 +1534,7 @@
 }
 .poker-big-note {
   margin: 1vh 0 0;
-  color: color-mix(in srgb, var(--oc-white) 70%, transparent);
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 70%, transparent);
   font-size: clamp(13px, 1.8vw, 20px);
 }
 .poker-big-link {
@@ -1583,7 +1660,7 @@
   align-self: stretch;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed color-mix(in srgb, var(--oc-white) 25%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--felt-ink, var(--oc-white)) 25%, transparent);
   .poker-pile {
     justify-content: center;
   }

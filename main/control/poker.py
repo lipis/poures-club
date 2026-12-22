@@ -589,6 +589,7 @@ def tour_context(night_db, context, now):
     'clock_left': int(max(0, clock['left'])),
     'break_in': None if done or not open_night else poker_tour.break_in(clock, setup),
     'breaks': poker_tour.breaks(setup),
+    'minute_choices': poker_tour.minute_choices(clock, setup),
     'break_minutes': poker_tour.BREAK,
     'closes_field': clock['break'] and level + 1 == setup['late'],
     'clock_running': poker_tour.running(clock),
@@ -1018,7 +1019,6 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     if not (host or poker.find(night_db.players, me)):
       return 'not-yours'
     minutes = poker.parse_cents(form.get('minutes'))
-    by = form.get('by', type=int)
     level = form.get('level', type=int)
 
     def tick(db):
@@ -1029,11 +1029,6 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       elif what == 'resume':
         db.clock = poker_tour.resume(db.clock, db.setup, now)
       elif what == 'minutes':
-        if by in (-5, -1, 1, 5):
-          left = poker_tour.normalize(db.clock, db.setup, now)['left']
-          # Never under a few seconds: the next level has its own button.
-          db.clock = poker_tour.set_left(db.clock, db.setup, now, max(5, left + by * 60) / 60.0)
-          return None
         if minutes is None:
           return poker.NO_AMOUNT
         db.clock = poker_tour.set_left(db.clock, db.setup, now, minutes / 100.0)
