@@ -337,14 +337,14 @@ def meeting_text(meeting_db, asker_db=None):
     '{day} στις {time}', day=i18n.format_date(local, 'weekday'), time=local.strftime('%H:%M')
   )
   if asker_db:
-    title = _('{name} ζήτησε συνάντηση', name=asker_db.nickname or asker_db.name)
+    title = _('{name} ζήτησε Meeting', name=asker_db.nickname or asker_db.name)
     body = '%s · %s' % (club_name, when)
     if meeting_db.topic:
       body += ' · %s' % meeting_db.topic
     body += '. ' + _('Είσαι μέσα;')
   else:
     title = _('{club} στις {time}', club=club_name, time=local.strftime('%H:%M'))
-    body = meeting_db.topic or _('Η συνάντηση αρχίζει σε λίγο.')
+    body = meeting_db.topic or _('Το Meeting αρχίζει σε λίγο.')
   return title, body, flask.url_for('club_%s' % meeting_db.club) + '#meetings'
 
 

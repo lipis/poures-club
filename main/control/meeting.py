@@ -54,8 +54,11 @@ def club_page(club):
 
 def rows(meeting_dbs, user_db, now):
   """Meetings as the page shows them: Athens time, the link of the call when
-  it is one to press, the shaman, who is in, and what this member may do:
+  it is one to press and theirs to have, the shaman, who is in, and what
+  this member may do:
   change them, take the empty shaman's seat or leave their own, say "I'm in"."""
+  # The link of the call is for the club's members alone, admins included.
+  member = bool(meeting_dbs) and meetings.is_member(user_db, meeting_dbs[0].club)
   keys = {db.shaman_key for db in meeting_dbs if db.shaman_key}
   keys.update(key for db in meeting_dbs for key in db.going_keys)
   keys = list(keys)
@@ -65,7 +68,7 @@ def rows(meeting_dbs, user_db, now):
       'db': meeting_db,
       'day': meetings.day_of(meeting_db.starts_at),
       'local': meetings.to_local(meeting_db.starts_at),
-      'link': meeting_db.link if meetings.is_link(meeting_db.link) else '',
+      'link': meeting_db.link if member and meetings.is_link(meeting_db.link) else '',
       'shaman': user_dbs.get(meeting_db.shaman_key),
       'going': [user_dbs[key] for key in meeting_db.going_keys if user_dbs.get(key)],
       'is_in': bool(user_db) and user_db.key in meeting_db.going_keys,
@@ -118,6 +121,9 @@ def meeting_page(club, user_db, meeting_db=None):
   (no meeting yet), or changing the one that is there."""
   now = datetime.utcnow()
   form = MeetingForm()
+  # An admin from outside the club changes a meeting without ever seeing
+  # the link of its call, which stays as it is.
+  with_link = meetings.is_member(user_db, club)
   member_dbs = meetings.members(club)
   # Whoever is the shaman stays on the list even after leaving the club.
   shaman_db = meeting_db.shaman_key.get() if meeting_db and meeting_db.shaman_key else None
@@ -129,7 +135,7 @@ def meeting_page(club, user_db, meeting_db=None):
   if flask.request.method == 'GET':
     if meeting_db:
       form.topic.data = meeting_db.topic
-      form.link.data = meeting_db.link
+      form.link.data = meeting_db.link if with_link else ''
       form.shaman.data = str(meeting_db.shaman_key.id()) if meeting_db.shaman_key else ''
     else:
       form.link.data = meetings.last_link(meetings.of(club))
@@ -137,27 +143,29 @@ def meeting_page(club, user_db, meeting_db=None):
     shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
     if meeting_db:
       meeting_db.topic = form.topic.data or ''
-      meeting_db.link = form.link.data or ''
+      if with_link:
+        meeting_db.link = form.link.data or ''
       meeting_db.shaman_key = shaman_key
       meeting_db.put()
-      flask.flash(_('Η συνάντηση άλλαξε.'), category='success')
+      flask.flash(_('Το Meeting άλλαξε.'), category='success')
     else:
       meeting_db, new = meetings.ask(
         club, user_db, now, topic=form.topic.data, link=form.link.data, shaman_key=shaman_key
       )
       if new:
         push.queue_meeting_asked(meeting_db)
-        flask.flash(_('Η συνάντηση είναι on.'), category='success')
+        flask.flash(_('Το Meeting είναι on.'), category='success')
       else:
-        flask.flash(_('Κάποιος πρόλαβε: η συνάντηση είναι ήδη on.'), category='warning')
+        flask.flash(_('Κάποιος πρόλαβε: το Meeting είναι ήδη on.'), category='warning')
     return flask.redirect(club_page(club))
   start = meeting_db.starts_at if meeting_db else meetings.next_up(club, now)[0]
   return flask.render_template(
     'club_meeting.html',
     html_class='clubs-page',
-    title=_('Αλλαγές στη συνάντηση') if meeting_db else _('Ζήτα συνάντηση'),
+    title=_('Αλλαγές στο Meeting') if meeting_db else _('Ζήτα Meeting'),
     form=form,
     tap=MeetingTapForm(),
+    with_link=with_link,
     club=club,
     club_name=dict((key, name) for key, _icon, name in clubs.CLUBS)[club],
     second_name=clubs.SECOND_NAMES.get(club),
@@ -206,7 +214,7 @@ def meeting_shaman(club, day):
         meeting_db.shaman_key = user_db.key
         meetings.set_going(meeting_db, user_db, True)  # whoever leads it is in
         meeting_db.put()
-        flask.flash(_('Είσαι ο shaman της συνάντησης.'), category='success')
+        flask.flash(_('Είσαι ο shaman του Meeting.'), category='success')
       elif meeting_db.shaman_key != user_db.key:
         flask.flash(_('Η θέση του shaman δεν είναι πια ελεύθερη.'), category='warning')
     elif meetings.can_leave(user_db, meeting_db, now):
@@ -241,5 +249,5 @@ def meeting_delete(club, day):
     flask.abort(403)
   if MeetingTapForm().validate_on_submit():
     meeting_db.key.delete()
-    flask.flash(_('Η συνάντηση ματαιώθηκε.'), category='success')
+    flask.flash(_('Το Meeting ματαιώθηκε.'), category='success')
   return flask.redirect(club_page(club))

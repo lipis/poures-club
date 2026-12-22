@@ -162,9 +162,13 @@ every request made pages slow.
     and says "I'm in" or takes it back. Whoever asked for it, whoever runs
     the club and the admins call it off. One that is over stays, with who
     was in; only whoever runs the club and the admins change it.
-  - The link of the call is kept as an `https://` address only. The coming
-    meeting shows it as its Join button, an older one doesn't, and the next
-    meeting starts with the link that was saved last.
+  - The link of the call is kept as an `https://` address only, and only the
+    club's members ever get it: an admin from outside the club sees the
+    meetings without it. The coming meeting shows it as its Join button, an
+    older one doesn't, and the next meeting starts with the link that was
+    saved last.
+  - In Greek the pages say "Meeting", not «συνάντηση» (Lipis: "Ζήτα
+    Meeting").
   - Phone notifications (`push.py`): the other members hear when somebody
     asks for a meeting, and all of them half an hour before it begins
     (`/admin/cron/meetings/` in `cron.yaml`, quiet when no meeting is on).

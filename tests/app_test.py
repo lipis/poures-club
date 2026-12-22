@@ -2282,8 +2282,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual((local.weekday(), local.strftime('%H:%M')), (2, '22:00'))
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('id="meetings"', page)
-    self.assertIn('Καμία συνάντηση ακόμα', page)
-    self.assertIn('Ping για συνάντηση', page)
+    self.assertIn('Κανένα Meeting ακόμα', page)
+    self.assertIn('Ζήτα Meeting', page)
     self.assertIn('Κάθε Τετάρτη στις 22:00', page)
     # Asking with something concrete: a form where all of it can stay empty.
     form = self.client.get(ask).get_data(as_text=True)
@@ -2305,7 +2305,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(meeting_db.shaman_key)
     self.run_tasks()
     [ping] = self.pushes(sent, 'bob')
-    self.assertEqual(ping['title'], 'Alice ζήτησε συνάντηση')
+    self.assertEqual(ping['title'], 'Alice ζήτησε Meeting')
     self.assertIn('Dead Pixel Society · Τετάρτη', ping['body'])
     self.assertIn('στις 22:00. Είσαι μέσα;', ping['body'])
     self.assertTrue(ping['url'].endswith('/clubs/agents/#meetings'))
@@ -2325,12 +2325,12 @@ class AppTest(unittest.TestCase):
     edit = '/clubs/agents/meetings/%s/' % day
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('agents-on', page)
-    self.assertNotIn('Ping για συνάντηση', page)
+    self.assertNotIn('Ζήτα Meeting', page)
     self.assertIn('<span>22:00 ', page)
     self.assertIn('href="%s"' % edit, page)
     self.assertIn('χωρίς link ακόμα', page)
     self.assertIn('το παίρνω εγώ', page)
-    self.assertNotIn('Ματαίωση συνάντησης', self.client.get(edit).get_data(as_text=True))
+    self.assertNotIn('Ματαίωση Meeting', self.client.get(edit).get_data(as_text=True))
     self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
     self.assertEqual(self.client.get('/clubs/agents/meetings/2026-01-07/').status_code, 404)
 
@@ -2409,9 +2409,24 @@ class AppTest(unittest.TestCase):
     self.assertIn('Μπες στο Meet', page)
     self.assertIn('shaman:', page)
     self.assertIn('href="/alice/"', page)
-    # Whoever is not in the club never gets the link.
+    # Whoever is not in the club never gets the link. An admin from outside
+    # sees the meeting and can change it, without the link, which stays.
     self.login(self.carol)
     self.assertNotIn('meet.google.com', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.login(self.admin)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('Skills and hooks', page)
+    self.assertNotIn('meet.google.com', page)
+    self.assertNotIn('Μπες στο Meet', page)
+    form = self.client.get(edit).get_data(as_text=True)
+    self.assertIn('Skills and hooks', form)
+    self.assertNotIn('meet.google.com', form)
+    self.assertNotIn('name="link"', form)
+    self.assertEqual(self.client.post(edit, data=dict(data, link='')).status_code, 302)
+    self.assertEqual(
+      meeting_db.key.get(use_cache=False, use_memcache=False).link,
+      'https://meet.google.com/abc-defg-hij',
+    )
     self.login(self.bob)
     # A saved link that is not an https one is never one to press.
     meeting_db.link = 'javascript:alert(1)'
@@ -2451,8 +2466,8 @@ class AppTest(unittest.TestCase):
     meeting_db.key.delete()
     old = '/clubs/agents/meetings/%s/' % meetings.day_of(before)
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertIn('οι προηγούμενες', page)
-    self.assertIn('Καμία συνάντηση ακόμα', page)
+    self.assertIn('τα προηγούμενα', page)
+    self.assertIn('Κανένα Meeting ακόμα', page)
     self.assertIn('Skills and hooks', page)
     self.assertIn('ήταν (2):', page)  # who was in stays
     self.assertNotIn('meet.google.com', page)  # the call is over
@@ -2473,7 +2488,7 @@ class AppTest(unittest.TestCase):
     )
     # Whoever asked for it calls it off; so does whoever runs the club, who
     # also puts right the ones that are over.
-    self.assertIn('Ματαίωση συνάντησης', self.client.get(edit).get_data(as_text=True))
+    self.assertIn('Ματαίωση Meeting', self.client.get(edit).get_data(as_text=True))
     self.login(self.alice)
     self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
     self.alice.owns = ['agents']
@@ -2484,7 +2499,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       [db.key.id() for db in model.Meeting.query()], ['agents-' + meetings.day_of(before)]
     )
-    self.assertIn('Ping για συνάντηση', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertIn('Ζήτα Meeting', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def test_meetings_keep_one_slot_a_week(self):
     from datetime import datetime, timedelta

@@ -7,7 +7,8 @@ the next one: with one tap, a ping, or with something concrete, a topic and a
 shaman, the member who leads it. From then on it is on. There is only ever
 that one coming meeting: the next slot, on or none.
 
-Only the club's members see the meetings, the link of the call with them.
+Only the club's members see the meetings, and only they get the link of the
+call: an admin from outside the club sees the rest, never the link.
 While the coming meeting has no shaman, any member takes the seat with one
 tap, and whoever sits in it can leave it. A member says "I'm in" with one tap
 too, and takes it back the same way. Any member changes its topic, its link

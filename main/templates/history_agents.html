@@ -9,7 +9,7 @@
       <span>{{row.local.strftime('%H:%M')}}{{' ' if coming}}{% if coming %}<em class="agents-on">on</em>{% endif %}</span>
     </div>
     <div class="agents-meet-what">
-      <b>{{row.db.topic or _('Συνάντηση')}}</b>
+      <b>{{row.db.topic or 'Meeting'}}</b>
       # if row.going or row.can_answer
         <div class="agents-meet-going">
           # if row.going
@@ -57,7 +57,8 @@
         <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
       # endif
     </div>
-    # if coming
+    ## The way into the call is for the club's members alone.
+    # if coming and row.can_answer
       <div class="agents-meet-join">
         # if row.link
           <a class="agents-join" href="{{row.link}}" target="_blank" rel="noopener noreferrer"><span class="bi bi-camera-video-fill"></span> {{_('Μπες στο Meet')}}</a>
@@ -116,14 +117,14 @@
                   <span>{{meetings.start.strftime('%H:%M')}} <em class="agents-none">none</em></span>
                 </div>
                 <div class="agents-meet-what">
-                  <b>{{_('Καμία συνάντηση ακόμα')}}</b>
-                  <div class="agents-meet-going">{{_('Γίνεται μόνο αν τη ζητήσει κάποιος.')}}</div>
+                  <b>{{_('Κανένα Meeting ακόμα')}}</b>
+                  <div class="agents-meet-going">{{_('Γίνεται μόνο αν το ζητήσει κάποιος.')}}</div>
                 </div>
                 # if meetings.can_ask
                   <div class="agents-meet-ask">
                     <form method="POST" action="{{url_for('meeting_ask', club='agents')}}">
                       {{meetings.tap.csrf_token}}
-                      <button class="agents-join"><span class="bi bi-broadcast"></span> {{_('Ping για συνάντηση')}}</button>
+                      <button class="agents-join"><span class="bi bi-broadcast"></span> {{_('Ζήτα Meeting')}}</button>
                     </form>
                     <a class="agents-add" href="{{url_for('meeting_ask', club='agents')}}">{{_('Με shaman και θέμα')}}</a>
                   </div>
@@ -132,14 +133,14 @@
             # endif
           </ul>
           # if meetings.older
-            <div class="agents-prompt agents-older"># {{_('οι προηγούμενες')}}</div>
+            <div class="agents-prompt agents-older"># {{_('τα προηγούμενα')}}</div>
             <ul class="agents-meets agents-meets-old">
               # for row in meetings.older
                 {{meeting(row)}}
               # endfor
             </ul>
           # endif
-          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Κάθε {weekday} στις {time}, online σε Meet, αν τη ζητήσει κάποιος. Τις βλέπουν μόνο τα μέλη του club.', weekday=meetings.weekday, time=meetings.start.strftime('%H:%M'))}}</div>
+          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Κάθε {weekday} στις {time}, online σε Meet, αν το ζητήσει κάποιος. Τα βλέπουν μόνο τα μέλη του club.', weekday=meetings.weekday, time=meetings.start.strftime('%H:%M'))}}</div>
         </section>
       # endif
       <section class="story-card agents-terminal" id="members">

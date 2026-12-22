@@ -9,11 +9,12 @@
         <h1>{{title}}</h1>
         <div class="meeting-when"><span class="bi bi-calendar-event"></span> <b>{{local|date_text('weekday')}}</b> · {{local.strftime('%H:%M')}} · {{_('Ώρα Ελλάδας.')}}</div>
         # if not meeting_db
-          <div class="meeting-intro">{{_('Με το που τη ζητήσεις είναι on και το μαθαίνουν τα μέλη. Θέμα και shaman μπαίνουν και αργότερα.')}}</div>
+          <div class="meeting-intro">{{_('Με το που το ζητήσεις είναι on και το μαθαίνουν τα μέλη. Θέμα και shaman μπαίνουν και αργότερα.')}}</div>
         # endif
         <form method="POST" action="." novalidate>
           {{form.csrf_token}}
           {{forms.text_field(form.topic, maxlength=80, autocomplete='off', placeholder=_('π.χ. τι έφτιαξε ο καθένας'))}}
+          # if with_link
           <div class="form-group {{'has-error' if form.link.errors}}">
             {{form.link.label(class='control-label')}}
             {{forms.field_optional(form.link)}}
@@ -21,18 +22,19 @@
             {{forms.field_errors(form.link)}}
             <p class="help-block">{{_('Το link της κλήσης. Η φόρμα θυμάται το προηγούμενο.')}}</p>
           </div>
+          # endif
           <div class="form-group {{'has-error' if form.shaman.errors}}">
             {{form.shaman.label(class='control-label')}}
             {{forms.field_optional(form.shaman)}}
             {{form.shaman(class='form-control')}}
             {{forms.field_errors(form.shaman)}}
-            <p class="help-block">{{_('Ο shaman οδηγεί τη συνάντηση. Μπαίνει και αργότερα.')}}</p>
+            <p class="help-block">{{_('Ο shaman οδηγεί το Meeting. Μπαίνει και αργότερα.')}}</p>
           </div>
           <div class="meeting-buttons">
             # if meeting_db
               <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
             # else
-              <button class="btn btn-primary"><span class="bi bi-broadcast"></span> {{_('Ζήτα τη συνάντηση')}}</button>
+              <button class="btn btn-primary"><span class="bi bi-broadcast"></span> {{_('Ζήτα Meeting')}}</button>
             # endif
             <a class="btn btn-default" href="{{back}}">{{_('Άκυρο')}}</a>
           </div>
@@ -40,7 +42,7 @@
         # if can_call_off
           <form class="meeting-delete" method="POST" action="{{url_for('meeting_delete', club=club, day=day)}}">
             {{tap.csrf_token}}
-            <button class="btn btn-danger btn-sm btn-confirm" data-message="{{_('Να ματαιωθεί η συνάντηση;')}}" data-yes="{{_('Ματαίωση')}}"><span class="bi bi-x-lg"></span> {{_('Ματαίωση συνάντησης')}}</button>
+            <button class="btn btn-danger btn-sm btn-confirm" data-message="{{_('Να ματαιωθεί το Meeting;')}}" data-yes="{{_('Ματαίωση')}}"><span class="bi bi-x-lg"></span> {{_('Ματαίωση Meeting')}}</button>
           </form>
         # endif
       </section>
