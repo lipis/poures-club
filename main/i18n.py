@@ -736,8 +736,6 @@ EN = {
   'Head-to-head': 'Head-to-head',
   'Highlights, σερί, φόρμα, σύγκριση και ανά χρονιά για κάθε ζευγάρι παικτών.': 'Highlights, streaks, form, comparison and year by year for every pair of players.',
   'Δες ένα head-to-head': 'See a head-to-head',
-  'Διόρθωσε τον αγώνα σου': 'Fix your match',
-  'Έβαλες λάθος σκορ; Μπορείς να διορθώσεις ή να σβήσεις τον αγώνα σου για {n} μέρες από τον αγώνα. Μετά, μόνο ο admin.': 'Entered the wrong score? You can fix or delete your match for {n} days from the match. After that, only the admin can.',
   'Εφαρμογή στο κινητό': 'An app on your phone',
   'Βάλε το {brand} στην αρχική οθόνη του κινητού σου και άνοιξέ το σαν εφαρμογή.': 'Add {brand} to your home screen and open it like an app.',
   'Διάβασε την ιστορία': 'Read the story',
