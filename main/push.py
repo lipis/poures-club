@@ -1,4 +1,4 @@
-"""Phone notifications (Web Push) for challenges and matches.
+"""Phone notifications (Web Push) for challenges, matches and club meetings.
 
 A member turns them on with one tap on /profile/ (control/push.py); each
 phone or computer is a model.PushSubscription. Android and computers get them
@@ -315,6 +315,79 @@ def club_match(match_key):
         )
       url = flask.url_for('match_view', match_id=match_db.key.id())
     send(user_db, title, body, url, tag='club-match-%s' % match_db.key.id())
+
+
+###############################################################################
+# A club's meetings (meetings.py), to the club's members only
+###############################################################################
+SOON = timedelta(hours=2)  # a meeting this close to its start is "about to begin"
+
+
+def meeting_text(meeting_db, asker_db=None):
+  """(title, body, url) about a club's coming meeting, in the language of
+  the moment: somebody asked for it (asker_db), or it is about to begin."""
+  import meetings
+
+  _ = i18n.gettext
+  local = meetings.to_local(meeting_db.starts_at)
+  club_name = clubs.SECOND_NAMES.get(meeting_db.club) or dict(
+    (key, name) for key, _icon, name in clubs.CLUBS
+  ).get(meeting_db.club, '')
+  when = _(
+    '{day} στις {time}', day=i18n.format_date(local, 'weekday'), time=local.strftime('%H:%M')
+  )
+  if asker_db:
+    title = _('{name} ζήτησε Meeting', name=asker_db.nickname or asker_db.name)
+    body = '%s · %s' % (club_name, when)
+    if meeting_db.topic:
+      body += ' · %s' % meeting_db.topic
+    body += '. ' + _('Είσαι μέσα;')
+  else:
+    title = _('{club} στις {time}', club=club_name, time=local.strftime('%H:%M'))
+    body = meeting_db.topic or _('Το Meeting αρχίζει σε λίγο.')
+  return title, body, flask.url_for('club_%s' % meeting_db.club) + '#meetings'
+
+
+def queue_meeting_asked(meeting_db):
+  """A member asked for the club's next meeting, so it is on: the other
+  members hear about it."""
+  deferred.defer(meeting_asked, meeting_db.key)
+
+
+def meeting_asked(meeting_key):
+  import meetings
+
+  meeting_db = meeting_key.get()
+  asker_db = meeting_db.user_key.get() if meeting_db and meeting_db.user_key else None
+  if not asker_db:
+    return 0
+  sent = 0
+  for user_db in meetings.members(meeting_db.club):
+    if user_db.key == asker_db.key:
+      continue
+    with in_lang(user_db):
+      title, body, url = meeting_text(meeting_db, asker_db)
+    sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id()))
+  return sent
+
+
+def meetings_soon(now=None):
+  """Half an hour before a club's slot (cron.yaml): when its meeting is on,
+  the members hear that it is about to begin. A slot nobody asked for stays
+  quiet. Returns how many heard."""
+  import meetings
+
+  now = now or datetime.utcnow()
+  sent = 0
+  for club in meetings.CLUBS:
+    start, meeting_db = meetings.next_up(club, now)
+    if not meeting_db or not now <= start <= now + SOON:
+      continue
+    for user_db in meetings.members(club):
+      with in_lang(user_db):
+        title, body, url = meeting_text(meeting_db)
+      sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id()))
+  return sent
 
 
 def test(user_db):

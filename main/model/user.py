@@ -9,6 +9,7 @@ from api import fields
 import model
 import clubs
 import countries
+import mentors
 import races
 import util
 import config
@@ -154,6 +155,12 @@ class User(model.Base):
     """Out of Tennis, so off the ranking; their matches and Elo stay."""
     self.clubs = clubs.clean([c for c in self.clubs if c != clubs.TENNIS], owns=self.owns)
     self.rank = config.MAX_PLAYERS**2
+
+  @property
+  def mentor(self):
+    """The mentor of the Poures, for life: set in code (mentors.py), never
+    stored."""
+    return mentors.is_mentor(self)
 
   def club_tags_keys(self):
     return clubs.clean(self.clubs, owns=self.owns)

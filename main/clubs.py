@@ -4,6 +4,8 @@ Keys are stored on User.clubs, so never rename one. Names are Greek source
 text with English in i18n.EN, the same as the History page clubs.
 """
 
+import mentors
+
 TENNIS = 'tennis'
 CHESS = 'chess'
 AGENTS = 'agents'
@@ -98,10 +100,15 @@ def member_order(member_dbs, club, rank=None):
   return sorted(member_dbs, key=key)
 
 
+# A club's other name, for its own page only: every list keeps the first one
+# (Lipis, 2026-12-22, issue 233).
+SECOND_NAMES = {AGENTS: 'Dead Pixel Society'}
+
 # ls -l permissions on the Agents page (Lipis, 2026-12-22), by the member's
 # group there: who writes is who runs the club, see runs().
 LS_MODES = {
   'captain': '-rwxrwxrwx',
+  'mentor': '-rwxrwxr-x',
   'founders': '-rwxrwxr-x',
   'members': '-rwxr-xr-x',
   'prospects': '-r-xr--r--',
@@ -112,6 +119,8 @@ def ls_group(user_db, club):
   """A member's Unix-style group in a club, the same groups as member_order()."""
   if club in (user_db.owns or []):
     return 'captain'
+  if mentors.is_mentor(user_db):
+    return 'mentor'
   if user_db.prospect:
     return 'prospects'
   return 'founders' if user_db.founder else 'members'

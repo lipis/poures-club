@@ -2214,6 +2214,421 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('agents', alice.clubs)
     self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
+  def join_agents(self, *user_dbs):
+    for user_db in user_dbs:
+      user_db.clubs = ['agents']
+      user_db.put()
+
+  def test_agents_page_has_its_second_name_and_its_mentor(self):
+    import clubs
+
+    self.join_agents(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<div class="history-kicker">Dead Pixel Society</div>', page)
+    self.assertIn('<h1>Agents<', page)
+    # The mentor has no account yet: the username, linked to his GitHub.
+    self.assertIn(
+      '<b><a href="https://github.com/ksymeon" target="_blank" rel="noopener">ksymeon</a></b>',
+      page,
+    )
+    self.assertIn('<span>mentor</span>', page)
+    self.assertNotIn('href="/ksymeon/"', page)
+    # Every list keeps the first name.
+    for path in ('/clubs/', '/history/', '/alice/'):
+      listed = self.client.get(path).get_data(as_text=True)
+      self.assertIn('Agents', listed, path)
+      self.assertNotIn('Dead Pixel Society', listed, path)
+    self.assertEqual(self.client.get('/og/agents.png').status_code, 200)
+    # With an account the mentor's name links to their page, in the club or not.
+    mentor = self.make_user('ksymeon')
+    mentor.nickname = 'Oracle'
+    mentor.put()
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<b><a href="/ksymeon/">Oracle</a></b>', page)
+    self.assertNotIn('github.com/ksymeon', page)
+    self.assertNotIn('agents-group-mentor', page)
+    # The mentor of the Poures, for life: a tag on his page and his profile,
+    # set in code by his username. Nobody else has it, and nothing stores it.
+    self.assertTrue(mentor.mentor)
+    self.assertFalse(self.alice.mentor)
+    self.assertNotIn('mentor', mentor.to_dict())
+    self.assertIn('class="tag-mentor"', self.client.get('/ksymeon/').get_data(as_text=True))
+    self.assertNotIn('tag-mentor', self.client.get('/alice/').get_data(as_text=True))
+    self.login(mentor)
+    self.assertIn('class="tag-mentor"', self.client.get('/profile/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertNotIn('tag-mentor', self.client.get('/profile/').get_data(as_text=True))
+    self.client.get('/signout/')
+    # In the club, their group in the list says so: a captain stays a captain.
+    self.join_agents(mentor)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('<td class="agents-group agents-group-mentor">mentor</td>', page)
+    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'mentor')
+    self.assertEqual(clubs.ls_group(mentor, 'poker'), 'mentor')  # a mentor in general
+    mentor.owns = ['agents']
+    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'captain')
+
+  def test_agents_meetings_are_for_the_members_only(self):
+    from datetime import datetime, timedelta
+
+    import meetings
+    import model
+    import push
+
+    sent = self.mock_webpush()
+    self.join_agents(self.alice, self.bob)
+    self.subscribe(self.alice, self.bob, self.carol)
+    ask = '/clubs/agents/meetings/ask/'
+    # Nobody but the club: no list on the page, no asking.
+    self.assertNotIn('id="meetings"', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertEqual(self.client.get(ask).status_code, 302)
+    self.login(self.carol)
+    self.assertNotIn('id="meetings"', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertEqual(self.client.get(ask).status_code, 403)
+    self.assertEqual(self.client.post(ask).status_code, 403)
+    self.assertEqual(self.client.get('/clubs/poker/meetings/ask/').status_code, 404)
+    self.assertEqual(model.Meeting.query().count(), 0)
+
+    # A member sees the next slot with nothing in it: Wednesday at 22:00, Greek time.
+    self.login(self.alice)
+    start, nothing = meetings.next_up('agents', datetime.utcnow())
+    self.assertIsNone(nothing)
+    local = meetings.to_local(start)
+    day = local.strftime('%Y-%m-%d')
+    self.assertEqual((local.weekday(), local.strftime('%H:%M')), (2, '22:00'))
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('id="meetings"', page)
+    self.assertIn('Κανένα Meeting ακόμα', page)
+    self.assertIn('Ζήτα Meeting', page)
+    self.assertIn('Κάθε Τετάρτη στις 22:00', page)
+    # Asking with something concrete: a form where all of it can stay empty.
+    form = self.client.get(ask).get_data(as_text=True)
+    self.assertIn('<option value="%d">Bob</option>' % self.bob.key.id(), form)
+    self.assertNotIn('<option value="%d">' % self.carol.key.id(), form)
+    self.assertNotIn('datetime-local', form)
+
+    # She pings: the meeting is on, she is in, and the other member hears about it.
+    response = self.client.post(ask)
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/clubs/agents/#meetings'))
+    meeting_db = model.Meeting.query().get()
+    self.assertEqual(meeting_db.key.id(), 'agents-' + day)
+    self.assertEqual(
+      (meeting_db.club, meeting_db.user_key, meeting_db.starts_at),
+      ('agents', self.alice.key, start),
+    )
+    self.assertEqual(meeting_db.going_keys, [self.alice.key])
+    self.assertIsNone(meeting_db.shaman_key)
+    self.run_tasks()
+    [ping] = self.pushes(sent, 'bob')
+    self.assertEqual(ping['title'], 'Alice ζήτησε Meeting')
+    self.assertIn('Dead Pixel Society · Τετάρτη', ping['body'])
+    self.assertIn('στις 22:00. Είσαι μέσα;', ping['body'])
+    self.assertTrue(ping['url'].endswith('/clubs/agents/#meetings'))
+    self.assertEqual(self.pushes(sent, 'alice') + self.pushes(sent, 'carol'), [])
+    # One at a time: asking again changes nothing, and nobody is told twice.
+    self.client.post(ask, data={'topic': 'Another one'})
+    self.login(self.bob)
+    self.client.post(ask)
+    self.assertEqual(self.client.get(ask).status_code, 302)
+    self.run_tasks()
+    self.assertEqual(model.Meeting.query().count(), 1)
+    self.assertEqual(meeting_db.key.get(use_cache=False, use_memcache=False).topic, '')
+    self.assertEqual(len(sent), 1)
+
+    # The other member sees it on, with the pencil: its topic, its link and
+    # its shaman are any member's to set. Calling it off is not his.
+    edit = '/clubs/agents/meetings/%s/' % day
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('agents-on', page)
+    self.assertNotIn('Ζήτα Meeting', page)
+    self.assertIn('<span>22:00 ', page)
+    self.assertIn('href="%s"' % edit, page)
+    self.assertIn('χωρίς link ακόμα', page)
+    self.assertIn('το παίρνω εγώ', page)
+    self.assertNotIn('Ματαίωση Meeting', self.client.get(edit).get_data(as_text=True))
+    self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
+    self.assertEqual(self.client.get('/clubs/agents/meetings/2026-01-07/').status_code, 404)
+
+    # The shaman's seat is empty: any member takes it with one tap.
+    seat = edit + 'shaman/'
+
+    def shaman_key():
+      return meeting_db.key.get(use_cache=False, use_memcache=False).shaman_key
+
+    self.assertIn('action="%s"' % seat, page)
+    self.assertEqual(self.client.post(seat, data={'take': '1'}).status_code, 302)
+    self.assertEqual(shaman_key(), self.bob.key)
+    self.client.post(seat, data={'take': '1'})  # a second tap changes nothing
+    self.assertEqual(shaman_key(), self.bob.key)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('agents-seat-leave', page)
+    self.assertNotIn('το παίρνω εγώ', page)
+    # Once taken, nobody takes it over with a tap, or empties it for him.
+    self.login(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertNotIn('action="%s"' % seat, page)
+    self.client.post(seat, data={'take': '1'})
+    self.client.post(seat)
+    self.assertEqual(shaman_key(), self.bob.key)
+    self.login(self.carol)
+    self.assertEqual(self.client.post(seat, data={'take': '1'}).status_code, 403)
+    # He leaves it again.
+    self.login(self.bob)
+    self.assertEqual(self.client.post(seat).status_code, 302)
+    self.assertIsNone(shaman_key())
+
+    # Taking the seat said he is in. He takes that back with a tap, and says it again.
+    going = edit + 'going/'
+
+    def going_keys():
+      return meeting_db.key.get(use_cache=False, use_memcache=False).going_keys
+
+    self.assertEqual(going_keys(), [self.alice.key, self.bob.key])
+    self.assertEqual(self.client.post(going).status_code, 302)
+    self.assertEqual(going_keys(), [self.alice.key])
+    self.client.post(going, data={'going': '1'})
+    self.client.post(going, data={'going': '1'})  # twice is once
+    self.assertEqual(going_keys(), [self.alice.key, self.bob.key])
+    self.login(self.carol)
+    self.assertEqual(self.client.post(going, data={'going': '1'}).status_code, 403)
+    self.login(self.alice)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('action="%s"' % going, page)
+    self.assertIn('μέσα (2):', page)
+    self.assertIn('Alice,', page)
+
+    # Any member makes it concrete: a topic, the link of the call and a shaman.
+    self.login(self.bob)
+    data = {
+      'topic': 'Skills and hooks',
+      'link': 'meet.google.com/abc-defg-hij',
+      'shaman': str(self.alice.key.id()),
+    }
+    self.assertEqual(self.client.post(edit, data=dict(data, shaman='12345')).status_code, 200)
+    # Only an https address is a link: anything else comes back with a note.
+    for bad in (
+      'javascript:alert(1)',
+      'meet',
+      'https://meet google com',
+      'ftp://meet.google.com/x',
+    ):
+      self.assertEqual(self.client.post(edit, data=dict(data, link=bad)).status_code, 200, bad)
+    self.assertEqual(self.client.post(edit, data=data).status_code, 302)
+    meeting_db = meeting_db.key.get(use_cache=False, use_memcache=False)
+    self.assertEqual(meeting_db.shaman_key, self.alice.key)
+    # As the Meet app copies it, without the https:// in front.
+    self.assertEqual(meeting_db.link, 'https://meet.google.com/abc-defg-hij')
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('Skills and hooks', page)
+    self.assertIn('href="https://meet.google.com/abc-defg-hij"', page)
+    self.assertIn('Μπες στο Meet', page)
+    self.assertIn('shaman:', page)
+    self.assertIn('href="/alice/"', page)
+    # Whoever is not in the club never gets the link. An admin from outside
+    # sees the meeting and can change it, without the link, which stays.
+    self.login(self.carol)
+    self.assertNotIn('meet.google.com', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.login(self.admin)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('Skills and hooks', page)
+    self.assertNotIn('meet.google.com', page)
+    self.assertNotIn('Μπες στο Meet', page)
+    form = self.client.get(edit).get_data(as_text=True)
+    self.assertIn('Skills and hooks', form)
+    self.assertNotIn('meet.google.com', form)
+    self.assertNotIn('name="link"', form)
+    self.assertEqual(self.client.post(edit, data=dict(data, link='')).status_code, 302)
+    self.assertEqual(
+      meeting_db.key.get(use_cache=False, use_memcache=False).link,
+      'https://meet.google.com/abc-defg-hij',
+    )
+    self.login(self.bob)
+    # A saved link that is not an https one is never one to press.
+    meeting_db.link = 'javascript:alert(1)'
+    meeting_db.put()
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertNotIn('href="javascript', page)
+    self.assertIn('χωρίς link ακόμα', page)
+    meeting_db.link = 'https://meet.google.com/abc-defg-hij'
+    meeting_db.put()
+
+    # Half an hour before it the members hear that it is about to begin, and
+    # at any other hour the Wednesday job is quiet.
+    self.assertEqual(push.meetings_soon(start - timedelta(hours=5)), 0)
+    self.assertEqual(push.meetings_soon(start - timedelta(minutes=30)), 2)
+    soon = self.pushes(sent, 'bob')[-1]
+    self.assertEqual(soon['title'], 'Dead Pixel Society στις 22:00')
+    self.assertEqual(soon['body'], 'Skills and hooks')
+    self.assertEqual(len(self.pushes(sent, 'alice')), 1)
+    self.assertEqual(self.pushes(sent, 'carol'), [])
+    self.assertEqual(self.client.get('/admin/cron/meetings/').status_code, 403)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as cron:
+      self.assertIn('schedule: every wednesday 21:30\n    timezone: Europe/Athens', cron.read())
+
+    # Once it's over it moves under the earlier ones, and the next Wednesday
+    # is free for anyone to ask for.
+    before = start - timedelta(days=7)
+    model.Meeting(
+      id=meetings.key_name('agents', before),
+      club='agents',
+      user_key=meeting_db.user_key,
+      starts_at=before,
+      topic=meeting_db.topic,
+      link=meeting_db.link,
+      shaman_key=meeting_db.shaman_key,
+      going_keys=meeting_db.going_keys,
+    ).put()
+    meeting_db.key.delete()
+    old = '/clubs/agents/meetings/%s/' % meetings.day_of(before)
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('τα προηγούμενα', page)
+    self.assertIn('Κανένα Meeting ακόμα', page)
+    self.assertIn('Skills and hooks', page)
+    self.assertIn('ήταν (2):', page)  # who was in stays
+    self.assertNotIn('meet.google.com', page)  # the call is over
+    self.assertNotIn('action="%sshaman/"' % old, page)  # and so is the say on its shaman
+    self.assertNotIn('action="%sgoing/"' % old, page)
+    self.assertNotIn('href="%s"' % old, page)
+    self.assertEqual(self.client.get(old).status_code, 403)
+    self.assertEqual(push.meetings_soon(start - timedelta(minutes=30)), 0)  # nobody asked
+    # The next one starts with the same call, a ping too.
+    self.assertIn(
+      'value="https://meet.google.com/abc-defg-hij"', self.client.get(ask).get_data(as_text=True)
+    )
+    self.assertEqual(self.client.post(ask, data={'topic': 'Evals'}).status_code, 302)
+    meeting_db = meetings.get('agents', day)
+    self.assertEqual(
+      (meeting_db.user_key, meeting_db.topic, meeting_db.link),
+      (self.bob.key, 'Evals', 'https://meet.google.com/abc-defg-hij'),
+    )
+    # Whoever asked for it calls it off; so does whoever runs the club, who
+    # also puts right the ones that are over.
+    self.assertIn('Ματαίωση Meeting', self.client.get(edit).get_data(as_text=True))
+    self.login(self.alice)
+    self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
+    self.alice.owns = ['agents']
+    self.alice.put()
+    self.assertEqual(self.client.get(old).status_code, 200)
+    self.assertEqual(self.client.post(old + 'delete/').status_code, 403)  # it happened: it stays
+    self.assertEqual(self.client.post(edit + 'delete/').status_code, 302)
+    self.assertEqual(
+      [db.key.id() for db in model.Meeting.query()], ['agents-' + meetings.day_of(before)]
+    )
+    self.assertIn('Ζήτα Meeting', self.client.get('/clubs/agents/').get_data(as_text=True))
+
+  def test_meetings_keep_one_slot_a_week(self):
+    from datetime import datetime, timedelta
+
+    import meetings
+    import model
+
+    # Wednesday 13 January 2027 at 22:00 in Greece is 20:00 UTC.
+    slot = datetime(2027, 1, 13, 20, 0)
+    week = timedelta(days=7)
+    for now in (
+      datetime(2027, 1, 7, 0, 0),  # last week's is over since this minute
+      datetime(2027, 1, 10, 18, 0),
+      slot,
+      slot + timedelta(hours=3, minutes=59),
+    ):
+      self.assertEqual(meetings.slot_start('agents', now), slot, now)
+    self.assertEqual(meetings.slot_start('agents', slot + timedelta(hours=4)), slot + week)
+    # In the summer the same hour of Greece is an hour earlier in UTC.
+    self.assertEqual(
+      meetings.slot_start('agents', datetime(2027, 7, 5, 12, 0)), datetime(2027, 7, 7, 19, 0)
+    )
+    self.assertEqual(meetings.key_name('agents', slot), 'agents-2027-01-13')
+
+    # Nobody asked: the slot is free until it begins, then it is gone.
+    now = datetime(2027, 1, 10, 18, 0)
+    self.assertEqual(meetings.next_up('agents', now), (slot, None))
+    self.assertEqual(meetings.next_up('agents', slot + timedelta(minutes=1)), (slot + week, None))
+    # A member asks: it is on, they are in. One at a time: whoever asks next finds it on.
+    member, other = self.make_user('neo'), self.make_user('trinity')
+    for user_db in (member, other):
+      user_db.clubs = ['agents']
+      user_db.put()
+    meeting_db, new = meetings.ask('agents', member, now, topic='Hooks', shaman_key=other.key)
+    self.assertTrue(new)
+    self.assertEqual(
+      (meeting_db.key.id(), meeting_db.starts_at, meeting_db.user_key, meeting_db.shaman_key),
+      ('agents-2027-01-13', slot, member.key, other.key),
+    )
+    self.assertEqual(meeting_db.going_keys, [member.key])
+    again, new = meetings.ask('agents', other, now, topic='Mine')
+    self.assertFalse(new)
+    self.assertEqual((again.key, again.topic), (meeting_db.key, 'Hooks'))
+    # It stays the coming one until a few hours after its start; then it is
+    # one of the older ones and next week's slot is free.
+    late, over = slot + timedelta(hours=3), slot + timedelta(hours=5)
+    self.assertEqual(meetings.next_up('agents', late), (slot, meeting_db))
+    self.assertEqual(meetings.next_up('agents', over), (slot + week, None))
+    self.assertEqual(meetings.older([meeting_db], late), [])
+    self.assertEqual(meetings.older([meeting_db], over), [meeting_db])
+
+    # Admins see and change them without being in the club; a club that keeps none has none.
+    admin = model.User(name='Ann', nickname='Ann', username='ann', admin=True)
+    guest = model.User(name='Gus', nickname='Gus', username='gus')
+    self.assertTrue(meetings.can_see(admin, 'agents'))
+    self.assertFalse(meetings.can_see(guest, 'agents'))
+    self.assertFalse(meetings.can_see(None, 'agents'))
+    self.assertFalse(meetings.can_see(admin, 'poker'))
+    # The coming one is any member's to change; one that is over is for
+    # whoever runs the club and the admins.
+    for user_db, coming, past in ((member, True, False), (other, True, False), (admin, True, True)):
+      self.assertEqual(meetings.can_change(user_db, meeting_db, late), coming)
+      self.assertEqual(meetings.can_change(user_db, meeting_db, over), past)
+    self.assertFalse(meetings.can_change(guest, meeting_db, late))
+    # Whoever asked for it calls it off, while it is still to come.
+    self.assertTrue(meetings.can_call_off(member, meeting_db, late))
+    self.assertFalse(meetings.can_call_off(other, meeting_db, late))
+    self.assertTrue(meetings.can_call_off(admin, meeting_db, late))
+    self.assertFalse(meetings.can_call_off(member, meeting_db, over))
+    self.assertFalse(meetings.can_call_off(admin, meeting_db, over))
+    # The empty shaman's seat of the coming meeting is a member's to take, not an
+    # admin's from outside the club, and only whoever sits in it leaves it.
+    self.assertFalse(meetings.can_take(member, meeting_db, late))
+    self.assertTrue(meetings.can_leave(other, meeting_db, late))
+    self.assertFalse(meetings.can_leave(member, meeting_db, late))
+    self.assertFalse(meetings.can_leave(other, meeting_db, over))
+    meeting_db.shaman_key = None
+    self.assertTrue(meetings.can_take(member, meeting_db, late))
+    self.assertFalse(meetings.can_take(member, meeting_db, over))
+    self.assertFalse(meetings.can_take(admin, meeting_db, late))
+    self.assertFalse(meetings.can_leave(admin, meeting_db, late))
+    # "I'm in" is a member's to say, to the coming meeting only.
+    self.assertTrue(meetings.can_answer(other, meeting_db, late))
+    self.assertFalse(meetings.can_answer(other, meeting_db, over))
+    self.assertFalse(meetings.can_answer(admin, meeting_db, late))
+    self.assertTrue(meetings.set_going(meeting_db, other, True))
+    self.assertFalse(meetings.set_going(meeting_db, other, True))
+    self.assertEqual(meeting_db.going_keys, [member.key, other.key])
+    self.assertTrue(meetings.set_going(meeting_db, other, False))
+    self.assertFalse(meetings.set_going(meeting_db, other, False))
+    self.assertEqual(meeting_db.going_keys, [member.key])
+
+    # The link of the call: kept with https:// in front, and only such a one is a link.
+    self.assertEqual(
+      meetings.clean_link(' meet.google.com/abc-defg-hij '), 'https://meet.google.com/abc-defg-hij'
+    )
+    self.assertEqual(meetings.clean_link('http://meet.google.com/x'), 'https://meet.google.com/x')
+    self.assertEqual(meetings.clean_link(None), '')
+    self.assertTrue(meetings.is_link('https://meet.google.com/abc-defg-hij?authuser=0'))
+    for bad in (
+      '',
+      'https://meet',
+      'https://user@meet.google.com/x',
+      'https://javascript:alert(1)',
+    ):
+      self.assertFalse(meetings.is_link(bad), bad)
+    # The next meeting starts with the link that was saved last.
+    dbs = [model.Meeting(club='agents', starts_at=slot - week * n) for n in (1, 2, 3)]
+    self.assertEqual(meetings.last_link(dbs), '')
+    dbs[0].link, dbs[0].modified = 'https://meet.google.com/old', now - timedelta(days=9)
+    dbs[2].link, dbs[2].modified = 'https://meet.google.com/new', now - timedelta(days=1)
+    self.assertEqual(meetings.last_link(dbs), 'https://meet.google.com/new')
+
   def test_sign_in_returns_to_the_page(self):
     import util
 

@@ -379,6 +379,18 @@ def admin_cron_slam():
   return line
 
 
+@app.route('/admin/cron/meetings/')
+@auth.cron_required
+def admin_cron_meetings():
+  """Half an hour before the Agents' slot, Wednesdays at 22:00 Greek time
+  (meetings.SLOTS): when a meeting is on, its members get a notification."""
+  import push
+
+  line = 'cron.meetings sent=%d' % push.meetings_soon()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/rank/')
 @auth.cron_required
 def admin_cron_rank():

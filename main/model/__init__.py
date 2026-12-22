@@ -12,3 +12,4 @@ from .challenge import Challenge
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight
+from .meeting import Meeting

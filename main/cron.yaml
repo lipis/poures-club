@@ -10,3 +10,9 @@ cron:
     url: /admin/cron/slam/
     schedule: every day 10:00
     timezone: Europe/Athens
+  # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
+  # meeting is on.
+  - description: meetings-soon
+    url: /admin/cron/meetings/
+    schedule: every wednesday 21:30
+    timezone: Europe/Athens

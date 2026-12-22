@@ -1,16 +1,101 @@
 # extends 'base.html'
 
+## One meeting of the club, as its members see it. The coming one is on, with
+## the way into its call; an older one keeps no link, the call is over.
+# macro meeting(row, coming=false)
+  <li class="agents-meet">
+    <div class="agents-meet-when">
+      <b>{{row.local|date_text('weekday' if coming else 'long')}}</b>
+      <span>{{row.local.strftime('%H:%M')}}{{' ' if coming}}{% if coming %}<em class="agents-on">on</em>{% endif %}</span>
+    </div>
+    <div class="agents-meet-what">
+      <b>{{row.db.topic or 'Meeting'}}</b>
+      # if row.going or row.can_answer
+        <div class="agents-meet-going">
+          # if row.going
+            <span class="agents-going-names">
+              <span class="agents-meet-label">{{_('μέσα') if coming else _('ήταν')}} ({{row.going|length}}):</span>
+              # for user_db in row.going
+                {{user_db.nickname or user_db.name}}{{',' if not loop.last}}
+              # endfor
+            </span>
+          # endif
+          # if row.can_answer
+            <form method="POST" action="{{url_for('meeting_going', club='agents', day=row.day)}}">
+              {{meetings.tap.csrf_token}}
+              # if row.is_in
+                <button class="agents-tap agents-tap-on" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg"></span> {{_('είμαι μέσα')}}</button>
+              # else
+                <input type="hidden" name="going" value="1">
+                <button class="agents-tap"><span class="bi bi-plus-lg"></span> {{_('είμαι μέσα')}}</button>
+              # endif
+            </form>
+          # endif
+        </div>
+      # endif
+    </div>
+    <div class="agents-meet-shaman">
+      <span class="agents-meet-label">shaman:</span>
+      # if row.shaman
+        <a href="{{url_for('player_profile', username=row.shaman.username)}}">
+          <img class="agents-avatar" src="{{row.shaman.avatar_url_size(64)}}" alt="">
+          <span class="agents-who">{{row.shaman.nickname or row.shaman.name}}</span>
+        </a>
+        # if row.can_leave
+          <form method="POST" action="{{url_for('meeting_shaman', club='agents', day=row.day)}}">
+            {{meetings.tap.csrf_token}}
+            <button class="agents-seat-leave" title="{{_('Άφησε τη θέση')}}" aria-label="{{_('Άφησε τη θέση')}}"><span class="bi bi-x-lg"></span></button>
+          </form>
+        # endif
+      # elif row.can_take
+        <form method="POST" action="{{url_for('meeting_shaman', club='agents', day=row.day)}}">
+          {{meetings.tap.csrf_token}}
+          <input type="hidden" name="take" value="1">
+          <button class="agents-tap"><span class="bi bi-plus-lg"></span> {{_('το παίρνω εγώ')}}</button>
+        </form>
+      # else
+        <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
+      # endif
+    </div>
+    ## The way into the call is for the club's members alone.
+    # if coming and row.can_answer
+      <div class="agents-meet-join">
+        # if row.link
+          <a class="agents-join" href="{{row.link}}" target="_blank" rel="noopener noreferrer"><span class="bi bi-camera-video-fill"></span> {{_('Μπες στο Meet')}}</a>
+        # else
+          <span class="agents-meet-none">{{_('χωρίς link ακόμα')}}</span>
+        # endif
+      </div>
+    # endif
+    # if row.can_change
+      <a class="agents-meet-edit" href="{{url_for('meeting_edit', club='agents', day=row.day)}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil"></span></a>
+    # endif
+  </li>
+# endmacro
+
 # block content
   <div class="row history-page agents-page">
     <div class="col-xs-12">
       <header class="history-hero agents-hero">
         <canvas class="agents-rain" aria-hidden="true"></canvas>
         <div class="hero-art" aria-hidden="true"><img src="/p/img/clubs/agents.svg" alt=""></div>
-        <div class="history-kicker">{{_('Νέο club')}}</div>
+        <div class="history-kicker">{{second_name}}</div>
         <h1>Agents<span class="agents-cursor" aria-hidden="true">_</span></h1>
         <p>{{_('Αν πληρώνεις για AI agent, είσαι μέσα.')}}</p>
         <div class="history-totals">
           <div><b>{{members|length}}</b><span>{{_('μέλη')}}</span></div>
+          # if mentor
+            <div class="agents-mentor">
+              # if mentor_db
+                <b><a href="{{url_for('player_profile', username=mentor_db.username)}}">{{mentor_db.nickname or mentor_db.name}}</a></b>
+              # elif mentor_link
+                <b><a href="{{mentor_link}}" target="_blank" rel="noopener">{{mentor}}</a></b>
+              # else
+                <b>{{mentor}}</b>
+              # endif
+              <span>mentor</span>
+            </div>
+          # endif
         </div>
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
@@ -19,6 +104,47 @@
 
       # set me = current_user.user_db
       # set joined = me and 'agents' in me.club_tags_keys()
+      ## The meetings: only the club's members get them (meetings is None for the rest).
+      # if meetings is not none
+        <section class="story-card agents-terminal agents-meetings" id="meetings">
+          <div class="agents-prompt">poures@club:~$ ls meetings/</div>
+          <ul class="agents-meets">
+            # if meetings.row
+              {{meeting(meetings.row, coming=true)}}
+            # else
+              ## The next slot with nothing in it: any member asks for its meeting.
+              <li class="agents-meet agents-meet-off">
+                <div class="agents-meet-when">
+                  <b>{{meetings.start|date_text('weekday')}}</b>
+                  <span>{{meetings.start.strftime('%H:%M')}} <em class="agents-none">none</em></span>
+                </div>
+                <div class="agents-meet-what">
+                  <b>{{_('Κανένα Meeting ακόμα')}}</b>
+                  <div class="agents-meet-going">{{_('Γίνεται μόνο αν το ζητήσει κάποιος.')}}</div>
+                </div>
+                # if meetings.can_ask
+                  <div class="agents-meet-ask">
+                    <form method="POST" action="{{url_for('meeting_ask', club='agents')}}">
+                      {{meetings.tap.csrf_token}}
+                      <button class="agents-join"><span class="bi bi-broadcast"></span> {{_('Ζήτα Meeting')}}</button>
+                    </form>
+                    <a class="agents-add" href="{{url_for('meeting_ask', club='agents')}}">{{_('Με shaman και θέμα')}}</a>
+                  </div>
+                # endif
+              </li>
+            # endif
+          </ul>
+          # if meetings.older
+            <div class="agents-prompt agents-older"># {{_('τα προηγούμενα')}}</div>
+            <ul class="agents-meets agents-meets-old">
+              # for row in meetings.older
+                {{meeting(row)}}
+              # endfor
+            </ul>
+          # endif
+          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Κάθε {weekday} στις {time}, online σε Meet, αν το ζητήσει κάποιος. Τα βλέπουν μόνο τα μέλη του club.', weekday=meetings.weekday, time=meetings.start.strftime('%H:%M'))}}</div>
+        </section>
+      # endif
       <section class="story-card agents-terminal" id="members">
         <div class="agents-prompt">poures@club:~$ ls -l agents/</div>
         # if members

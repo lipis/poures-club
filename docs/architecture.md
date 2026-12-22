@@ -24,6 +24,8 @@
       old/                the 2023 site, read-only, served at /old/
       chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
+      meetings.py         a club's meetings, for its members only (the Agents)
+      mentors.py          the mentor of the Poures, for life, set in code
     tests/                unittest files, *_test.py
     vite.config.js        asset build (main/static/src -> main/static/dist)
     run.py devserver.py   local tools and server
@@ -140,6 +142,41 @@ every request made pages slow.
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
   captain and the admins.
+- A club can have a second name (`clubs.SECOND_NAMES`): the Agents are also
+  the Dead Pixel Society. It shows on the club's own page and share image
+  only; every list keeps the first.
+- The mentor of the Poures (`mentors.py`) is one member, for life, set in
+  code by username and never stored: `User.mentor` reads it. They wear a
+  Mentor tag on their profile and their player page, a tennis player's too,
+  the Agents page names them as its mentor, and in that club their group in
+  the list says `mentor`. While no account has the username, the Agents page
+  shows it linked to their GitHub profile.
+- Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
+  `meetings.SLOTS` (the Agents) keeps them on its page, for its members
+  only; visitors and other members get no hint of them. The club meets in
+  one slot a week, set in code: the Agents on Wednesdays at 22:00, Greek
+  time, online in a Meet. A slot holds no meeting by itself: any member asks
+  for the next one, with one tap (a ping) or with a topic and a shaman, the
+  member who leads it, and from then on it is on. There is only ever that
+  one coming meeting, the next slot, on or none; the slot's day names it
+  (`agents-2026-12-23`), so two members asking at once get the same one. A
+  slot nobody asked for is gone the moment it begins.
+  - The coming meeting: any member changes its topic, its link and its
+    shaman, takes the empty shaman's seat with one tap or leaves their own,
+    and says "I'm in" or takes it back. Whoever asked for it, whoever runs
+    the club and the admins call it off. One that is over stays, with who
+    was in; only whoever runs the club and the admins change it.
+  - The link of the call is kept as an `https://` address only, and only the
+    club's members ever get it: an admin from outside the club sees the
+    meetings without it. The coming meeting shows it as its Join button, an
+    older one doesn't, and the next meeting starts with the link that was
+    saved last.
+  - In Greek the pages say "Meeting", not «συνάντηση» (Lipis: "Ζήτα
+    Meeting").
+  - Phone notifications (`push.py`): the other members hear when somebody
+    asks for a meeting, and all of them half an hour before it begins
+    (`/admin/cron/meetings/` in `cron.yaml`, quiet when no meeting is on).
+    Move the cron line together with `meetings.SLOTS`.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage, day and month only. The year and the age never leave the
   member's own profile and the admin's edit page; visitors see nothing.

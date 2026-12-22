@@ -108,6 +108,9 @@
     .agents-group-captain {
       color: var(--oc-violet-3);
     }
+    .agents-group-mentor {
+      color: var(--oc-cyan-3);
+    }
     .agents-group-founders {
       color: var(--oc-yellow-4);
     }
@@ -189,6 +192,278 @@
     line-height: 1.7;
   }
 
+  /* The mentor in the hero: a name where the others have a number. */
+  .agents-mentor a {
+    color: inherit;
+  }
+
+  /* The meetings, for the club's members only. */
+  .agents-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid var(--oc-green-7);
+    border-radius: 10px;
+    color: var(--oc-green-3);
+    font-size: 13px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      border-color: var(--oc-green-4);
+      color: var(--oc-green-2);
+      text-decoration: none;
+    }
+  }
+
+  .agents-meets {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .agents-meet {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) minmax(0, 210px) 150px 30px;
+    align-items: center;
+    gap: 4px 18px;
+    padding: 10px 0;
+    border-top: 1px solid color-mix(in srgb, var(--oc-green-6) 22%, transparent);
+    color: var(--oc-green-2);
+    font-size: 14px;
+    &:first-child {
+      border-top: 0;
+    }
+    @media (--tablet-down) {
+      grid-template-columns: minmax(0, 1fr) 30px;
+      > div {
+        grid-column: 1;
+      }
+    }
+  }
+
+  .agents-meet-when {
+    display: flex;
+    flex-direction: column;
+    b {
+      color: var(--oc-white);
+    }
+    span {
+      color: var(--oc-green-5);
+      font-size: 13px;
+    }
+    @media (--tablet-down) {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+    }
+  }
+
+  /* The state of the slot, as a tag by its hour: on, or none. */
+  .agents-on,
+  .agents-none {
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .agents-on {
+    background: var(--oc-green-6);
+    color: var(--oc-gray-9);
+  }
+
+  .agents-none {
+    border: 1px solid var(--oc-gray-6);
+    color: var(--oc-gray-5);
+  }
+
+  /* The slot with nothing in it, and the two ways to ask for its meeting. */
+  .agents-meet-off .agents-meet-what b {
+    color: var(--oc-gray-5);
+  }
+
+  .agents-meet-ask {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 3 / -1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    @media (--tablet-down) {
+      justify-content: flex-start;
+      margin-top: 6px;
+    }
+  }
+
+  .agents-meet-what {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    b {
+      color: var(--oc-green-3);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .agents-meet-shaman {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--oc-green-2);
+    }
+  }
+
+  /* Who is in, with the member's own "I'm in" at the end of the line. */
+  .agents-meet-going {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 4px;
+    color: var(--oc-green-4);
+    font-size: 13px;
+  }
+
+  .agents-going-names {
+    overflow-wrap: anywhere;
+  }
+
+  /* One tap: the shaman's seat while it is empty, and "I'm in". */
+  .agents-meet form {
+    display: flex;
+    margin: 0;
+  }
+
+  .agents-tap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px dashed var(--oc-green-7);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--oc-green-3);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      border-color: var(--oc-green-4);
+      color: var(--oc-green-2);
+    }
+  }
+
+  .agents-tap-on {
+    border-style: solid;
+    border-color: var(--oc-green-6);
+    color: var(--oc-green-4);
+  }
+
+  .agents-seat-leave {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+      color: var(--oc-green-2);
+    }
+  }
+
+  .agents-meet-label {
+    color: var(--oc-green-6);
+    font-size: 12px;
+  }
+
+  .agents-meet-none {
+    color: var(--oc-gray-5);
+  }
+
+  /* The way into the call: the one thing to press on a coming meeting. */
+  .agents-meet-join {
+    grid-column: 4;
+    @media (--tablet-down) {
+      margin-top: 4px;
+    }
+  }
+
+  .agents-join {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--oc-green-6);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    &:hover,
+    &:focus {
+      background: var(--oc-green-3);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+  }
+
+  .agents-meet-edit {
+    display: inline-flex;
+    grid-column: 5;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--oc-green-5);
+    &:hover,
+    &:focus {
+      background: color-mix(in srgb, var(--oc-green-6) 18%, transparent);
+      color: var(--oc-green-2);
+      text-decoration: none;
+    }
+    @media (--tablet-down) {
+      grid-row: 1 / span 4;
+      grid-column: 2;
+      align-self: start;
+    }
+  }
+
+  .agents-older {
+    margin-top: 4px;
+  }
+
+  .agents-meets-old .agents-meet {
+    opacity: 0.6;
+  }
+
+  .agents-note {
+    margin: 0;
+    color: var(--oc-green-6);
+    font-size: 12px;
+  }
+
   .agents-pill {
     display: inline-flex;
     align-items: center;
@@ -204,6 +479,43 @@
       color: var(--oc-white);
       text-decoration: none;
     }
+  }
+}
+
+/* A meeting's form (club_meeting.html): a plain card, like the site's other forms. */
+.meeting-form {
+  max-width: 560px;
+  margin-top: 12px;
+  margin-right: auto;
+  margin-left: auto;
+  padding-bottom: 20px;
+  h1 {
+    margin: 8px 0 6px;
+    font-size: 26px;
+  }
+  .meeting-back {
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .meeting-when {
+    margin: 0 0 10px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  .meeting-intro {
+    margin: 0 0 18px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+  .meeting-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .meeting-delete {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--oc-gray-2);
   }
 }
 
