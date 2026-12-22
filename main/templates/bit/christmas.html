@@ -1,0 +1,12 @@
+## Christmas on the Poker pages, all December (seasons.py): a string of
+## lights under the bar, one down each side and a tree in each corner; on
+## smaller screens the trees stand on the footer. Decoration only.
+# macro tree()
+  <span class="xmas-tree"></span>
+# endmacro
+<div class="xmas" aria-hidden="true">
+  <div class="xmas-lights"></div>
+  <div class="xmas-side xmas-left"><div class="xmas-strand"></div>{{tree()}}</div>
+  <div class="xmas-side xmas-right"><div class="xmas-strand"></div>{{tree()}}</div>
+  <div class="xmas-grove">{{tree()}}{{tree()}}{{tree()}}{{tree()}}{{tree()}}</div>
+</div>

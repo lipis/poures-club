@@ -23,6 +23,9 @@
 
   <body hx-boost="true">
     # include 'bit/header.html'
+    # if poker_christmas()
+      # include 'bit/christmas.html'
+    # endif
     # include 'bit/announcement.html'
     # include 'bit/verify_nudge.html'
     # if current_user.admin and request.path.startswith('/admin/')
