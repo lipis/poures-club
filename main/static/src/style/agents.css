@@ -97,7 +97,7 @@
     .me a {
       color: var(--oc-white);
     }
-    /* The terminal is as wide as the window: `ls` lists in columns. */
+    /* The terminal is as wide as the page: `ls` lists in columns. */
     @media (--tablet-up) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

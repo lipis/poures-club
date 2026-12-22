@@ -115,7 +115,7 @@
   padding: 10px 0;
   &.ch-incoming {
     margin: 4px -10px;
-    padding: 12px 10px;
+    padding: 10px;
     border: 0;
     border-radius: var(--ui-radius-sm);
     background: color-mix(in srgb, var(--ch-color) 7%, transparent);
@@ -216,6 +216,7 @@
 
 /* Admin only: the quiet delete, at the end of the row. */
 .ch-delete {
+  order: 2;
   margin: 0 0 0 auto;
   .btn {
     padding: 2px 6px;
@@ -227,27 +228,54 @@
   }
 }
 
+/* The answer to a challenge, small: yes in one tap, and a "no" that opens */
+/* the reasons on a line of their own. */
 .ch-answer {
   display: flex;
-  flex-wrap: wrap;
+  order: 1;
   align-items: center;
-  gap: 8px 12px;
-  width: 100%;
+  gap: 6px;
   form {
     margin: 0;
   }
 }
-
-.ch-reasons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.ch-no {
+  summary {
+    border-radius: 10px;
+    color: var(--ui-muted);
+    font-weight: 600;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    /* It stays on the page after a click: a ring only for the keyboard. */
+    &:focus:not(:focus-visible) {
+      outline: 0;
+    }
+    .bi {
+      font-size: 10px;
+    }
+  }
+  &[open] summary {
+    background: var(--oc-gray-1);
+    .bi {
+      transform: rotate(180deg);
+    }
+  }
 }
 
-.ch-reasons-label {
-  color: var(--ui-muted);
-  font-size: 13px;
+.ch-reasons {
+  display: none;
+  flex-wrap: wrap;
+  order: 3;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+.ch-row:has(.ch-no[open]) .ch-reasons {
+  display: flex;
 }
 
 .ch-reason {
@@ -509,27 +537,33 @@
   }
 }
 
-/* In a narrow card on a big screen (the homepage's side column) a challenge */
-/* stacks: the pair with the delete on top, its state underneath. */
+/* In a narrow card (a phone, the homepage's side column) a challenge */
+/* stacks: the pair with the delete on top, then its state with the answer */
+/* buttons at the end of the same line while they fit. */
 .ch-card {
   container: ch-card / inline-size;
 }
 @container ch-card (max-width: 700px) {
   .ch-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 10px;
   }
-  .ch-state {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin-left: 0;
+  .ch-pair {
+    /* The line to itself, bar the delete. */
+    flex: 1 1 calc(100% - 46px);
   }
   .ch-delete {
-    grid-column: 2;
-    grid-row: 1;
+    order: 1;
+  }
+  .ch-state {
+    flex: 1 1 auto;
+    order: 2;
+    margin-left: 0;
   }
   .ch-answer {
-    grid-column: 1 / -1;
+    order: 3;
+  }
+  .ch-reasons {
+    order: 4;
+    justify-content: flex-start;
   }
 }

@@ -1,8 +1,16 @@
 /* The 12-column grid: .container, .row, .col-xs/sm/md/lg-*. */
 
-/* The page runs edge to edge on every screen: no fixed widths, only a side
-   gutter (--page-gutter) that grows a little with the window. */
+/* Two page sizes, and only two.
+   Comfortable: .container, centred, about four fifths of a big screen
+   (--page-width: never under 1170px while the screen has it, never over
+   1800px). Every page uses it unless it needs more. Phones, tablets and
+   small laptops have no room to give away: there it is the whole screen.
+   The edge: .container-fluid, from one side of the screen to the other, for
+   the few pages whose content needs the room (a page asks for it with the
+   container_class block). The header, the bars under it and the footer
+   follow the page they are on. */
 :root {
+  --page-width: clamp(1170px, 80vw, 1800px);
   --page-gutter: 15px;
 }
 @media (min-width: 768px) {
@@ -17,6 +25,12 @@
   padding-left: var(--page-gutter);
   margin-right: auto;
   margin-left: auto;
+}
+.container {
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+}
+body:has(> .container-fluid) .container {
+  max-width: none;
 }
 .row {
   margin-right: -15px;

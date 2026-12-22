@@ -15,23 +15,7 @@
     padding: 44px 32px 28px;
     border-radius: 22px;
     color: var(--oc-white);
-    background: /* court lines */
-      linear-gradient(
-          90deg,
-          transparent 49.6%,
-          color-mix(in srgb, var(--oc-white) 22%, transparent) 49.6%,
-          color-mix(in srgb, var(--oc-white) 22%, transparent) 50.4%,
-          transparent 50.4%
-        ),
-      linear-gradient(
-        0deg,
-        transparent 0,
-        transparent 18%,
-        color-mix(in srgb, var(--oc-white) 14%, transparent) 18%,
-        color-mix(in srgb, var(--oc-white) 14%, transparent) 18.8%,
-        transparent 18.8%
-      ),
-      linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
     box-shadow: 0 20px 40px -18px color-mix(in srgb, var(--court-dark) 70%, transparent);
 
     h1 {
@@ -194,8 +178,8 @@
       }
     }
   }
-  /* A short list alone on a page as wide as the window (privacy): its */
-  /* points sit side by side. */
+  /* A short list alone on its page (privacy): its points sit side by */
+  /* side. */
   @media (--laptop-up) {
     .rule-list-columns {
       columns: 420px;
