@@ -52,17 +52,17 @@
         <header>
           <h2>Recent activity</h2>
           <nav class="ul-chips" aria-label="Show">
-            # for kind, label in [('all', 'All'), ('matches', 'Matches'), ('users', 'Members'), ('courts', 'Courts'), ('challenges', 'Challenges'), ('configs', 'Config')]
+            # for kind, label in [('all', 'All'), ('matches', 'Matches'), ('slams', 'Tournaments'), ('challenges', 'Challenges'), ('poker', 'Poker'), ('users', 'Members')]
               <button type="button" class="ul-chip {{'is-on' if kind == 'all'}}" data-activity="{{kind}}">{{label}}</button>
             # endfor
           </nav>
         </header>
         # if activity
           <ul class="ul-list admin-activity-list" id="activity">
-            # for kind, db in activity
-              # set edited = db.created and (db.modified - db.created).total_seconds() > 60
-              <li class="ul-row {{'is-updated' if edited else 'is-created'}}" data-kind="{{kind}}">
-                # if kind == 'matches'
+            # for row in activity
+              # set db = row.db
+              <li class="ul-row" data-kind="{{row.kind}}">
+                # if row.kind == 'matches'
                   # set p1 = users.get(db.player1_key)
                   # set p2 = users.get(db.player2_key)
                   # set by = users.get(db.user_key)
@@ -74,42 +74,52 @@
                         <span class="ul-score">{{db.player1_sets}}–{{db.player2_sets}}</span>
                         <span>{{p2.nickname or p2.name if p2 else '?'}}</span>
                       </span>
-                      <span class="ul-sub">Match {{'edited' if edited else 'logged'}}{{' by %s' % (by.nickname or by.name) if by}}</span>
+                      <span class="ul-sub">Match logged{{' by %s' % (by.nickname or by.name) if by}}</span>
                     </span>
-                # elif kind == 'users'
+                # elif row.kind == 'users'
                   <a class="ul-link" href="{{url_for('user_update', user_id=db.key.id())}}">
                     <img class="ul-avatar" src="{{db.avatar_url_size(80)}}" alt="" loading="lazy">
                     <span class="ul-text">
                       <span class="ul-title"><b>{{db.nickname or db.name}}</b></span>
-                      <span class="ul-sub">Member {{'updated' if edited else 'joined'}} · @{{db.username}}</span>
+                      <span class="ul-sub">Joined · @{{db.username}}</span>
                     </span>
-                # elif kind == 'courts'
-                  <a class="ul-link" href="{{url_for('admin_court_update', court_id=db.key.id())}}">
-                    <span class="ul-lead"><span class="bi bi-geo-alt"></span></span>
+                # elif row.kind == 'slams'
+                  # set champion = users.get(db.champion_key) if row.what == 'finished'
+                  <a class="ul-link" href="{{url_for('slam_view', ref=db.ref)}}">
+                    <span class="ul-lead"><span class="bi bi-{{'trophy' if row.what == 'finished' else 'diagram-3'}}"></span></span>
                     <span class="ul-text">
                       <span class="ul-title"><b>{{db.name}}</b></span>
-                      <span class="ul-sub">Court {{'updated' if edited else 'added'}}{{' · %s' % db.address if db.address}}</span>
+                      # if row.what == 'new'
+                        # set by = users.get(db.user_key)
+                        <span class="ul-sub">New tournament{{' by %s' % (by.nickname or by.name) if by}}{{' · %d signed up' % db.signed|length if db.signed}}</span>
+                      # elif row.what == 'drawn'
+                        <span class="ul-sub">Draw made · {{db.entrants|length}} players</span>
+                      # else
+                        <span class="ul-sub">{{'Won by %s' % (champion.nickname or champion.name) if champion else 'Tournament finished'}}</span>
+                      # endif
                     </span>
-                # elif kind == 'challenges'
+                # elif row.kind == 'poker'
+                  # set host = users.get(db.user_key)
+                  # set name = 'Poker tournament' if db.tournament else 'Poker night'
+                  <a class="ul-link" href="{{url_for('poker_night', ref=db.ref)}}">
+                    <span class="ul-lead"><span class="bi bi-suit-spade"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>{{name}}</b>{{' · %s' % db.place if db.place}}</span>
+                      <span class="ul-sub">{{'Finished' if row.what == 'finished' else 'New, for %s' % db.starts_at.strftime('%-d %b')}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
+                    </span>
+                # else
                   # set a = users.get(db.challenger_key)
                   # set b = users.get(db.challenged_key)
+                  # set one, two = (a, b) if row.what == 'new' else (b, a)
                   <a class="ul-link" href="{{url_for('challenge_list')}}">
                     <span class="ul-lead"><span class="bi bi-lightning-charge"></span></span>
                     <span class="ul-text">
-                      <span class="ul-title"><b>{{a.nickname or a.name if a else '?'}}</b> <span class="text-muted">challenged</span> <b>{{b.nickname or b.name if b else '?'}}</b></span>
-                      <span class="ul-sub">Challenge {{db.status}}{{' · %s' % db.reason if db.reason}}</span>
-                    </span>
-                # else
-                  <a class="ul-link" href="{{url_for('admin_config')}}">
-                    <span class="ul-lead"><span class="bi bi-sliders"></span></span>
-                    <span class="ul-text">
-                      <span class="ul-title"><b>Config</b></span>
-                      <span class="ul-sub">Settings, announcement or sign-in keys changed</span>
+                      <span class="ul-title"><b>{{one.nickname or one.name if one else '?'}}</b> <span class="text-muted">{{'challenged' if row.what == 'new' else row.what}}</span> <b>{{two.nickname or two.name if two else '?'}}</b></span>
+                      <span class="ul-sub">{{'New challenge' if row.what == 'new' else 'Challenge %s' % row.what}}{{' · %s' % db.reason if row.what == 'declined' and db.reason}}</span>
                     </span>
                 # endif
                     <span class="ul-meta">
-                      <span class="ul-badge {{'updated' if edited else 'created'}}">{{'Updated' if edited else 'New'}}</span>
-                      <span class="ul-seen" title="{{db.modified.strftime('%Y-%m-%d %H:%M')}} UTC">{{db.modified.strftime('%-d %b %H:%M')}}</span>
+                      <span class="ul-seen" title="{{row.when.strftime('%Y-%m-%d %H:%M')}} UTC">{{row.when.strftime('%-d %b %H:%M')}}</span>
                     </span>
                   </a>
               </li>

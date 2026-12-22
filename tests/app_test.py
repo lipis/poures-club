@@ -1023,6 +1023,43 @@ class AppTest(unittest.TestCase):
     self.assertIsNotNone(self.model.Config.get_master_db().rank_calculated)
     self.assertIn(b'Recent activity', self.client.get('/admin/').data)
 
+  def test_recent_activity_is_what_members_did(self):
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+    self.alice.auth_ids = ['google_1']
+    self.alice.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.model.Court(name='Hidden court', google_maps_link='https://maps.example').put()
+    slam = dict(user_key=self.alice.key, draw_at=now)
+    self.model.Slam(name='Winter Slam', signed=[self.bob.key.id()], **slam).put()
+    self.model.Slam(
+      name='Autumn Slam', finished=now, champion_key=self.bob.key, status='finished', **slam
+    ).put()
+    self.model.Slam(name='Pretend Slam', demo=True, **slam).put()
+    night = dict(user_key=self.alice.key, starts_at=now + timedelta(days=3))
+    self.model.PokerNight(place='Kitchen', **night).put()
+    self.model.PokerNight(place='Nowhere', demo=True, **night).put()
+    self.model.Challenge(
+      challenger_key=self.alice.key, challenged_key=self.bob.key, status='accepted', answered=now
+    ).put()
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    rows = page[page.index('id="activity"') : page.index('id="activity-none"')]
+    for text in (
+      'Match logged by Alice',
+      'Joined · @alice',
+      'New tournament by Alice · 1 signed up',
+      'Won by Bob',
+      'Kitchen',
+      'New challenge',
+      'Challenge accepted',
+    ):
+      self.assertIn(text, rows)
+    # No admin changes, no demos, and nobody who never signed in.
+    for text in ('Config', 'Hidden court', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
+      self.assertNotIn(text, rows)
+
   # Sharing, SEO and the app -------------------------------------------------
   def test_share_images_and_meta(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
