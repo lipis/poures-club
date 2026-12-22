@@ -2241,18 +2241,30 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/og/agents.png').status_code, 200)
     # With an account the mentor's name links to their page, in the club or not.
     mentor = self.make_user('ksymeon')
-    mentor.nickname = 'Kostas'
+    mentor.nickname = 'Oracle'
     mentor.put()
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertIn('<b><a href="/ksymeon/">Kostas</a></b>', page)
+    self.assertIn('<b><a href="/ksymeon/">Oracle</a></b>', page)
     self.assertNotIn('github.com/ksymeon', page)
     self.assertNotIn('agents-group-mentor', page)
+    # The mentor of the Poures, for life: a tag on his page and his profile,
+    # set in code by his username. Nobody else has it, and nothing stores it.
+    self.assertTrue(mentor.mentor)
+    self.assertFalse(self.alice.mentor)
+    self.assertNotIn('mentor', mentor.to_dict())
+    self.assertIn('class="tag-mentor"', self.client.get('/ksymeon/').get_data(as_text=True))
+    self.assertNotIn('tag-mentor', self.client.get('/alice/').get_data(as_text=True))
+    self.login(mentor)
+    self.assertIn('class="tag-mentor"', self.client.get('/profile/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertNotIn('tag-mentor', self.client.get('/profile/').get_data(as_text=True))
+    self.client.get('/signout/')
     # In the club, their group in the list says so: a captain stays a captain.
     self.join_agents(mentor)
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('<td class="agents-group agents-group-mentor">mentor</td>', page)
     self.assertEqual(clubs.ls_group(mentor, 'agents'), 'mentor')
-    self.assertEqual(clubs.ls_group(mentor, 'poker'), 'members')
+    self.assertEqual(clubs.ls_group(mentor, 'poker'), 'mentor')  # a mentor in general
     mentor.owns = ['agents']
     self.assertEqual(clubs.ls_group(mentor, 'agents'), 'captain')
 

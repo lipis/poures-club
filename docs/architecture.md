@@ -25,6 +25,7 @@
       chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
       meetings.py         a club's meetings, for its members only (the Agents)
+      mentors.py          the mentor of the Poures, for life, set in code
     tests/                unittest files, *_test.py
     vite.config.js        asset build (main/static/src -> main/static/dist)
     run.py devserver.py   local tools and server
@@ -141,13 +142,15 @@ every request made pages slow.
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
   captain and the admins.
-- A club can have a second name and a mentor (`clubs.SECOND_NAMES`,
-  `clubs.MENTORS`): the Agents are also the Dead Pixel Society. The second
-  name shows on the club's own page and share image only; every list keeps
-  the first. The mentor is a username in code: with no account behind it
-  the page shows the username linked to their page elsewhere
-  (`clubs.MENTOR_LINKS`, a GitHub profile), with one it links to their page
-  here, and in the club their group in the list says `mentor`.
+- A club can have a second name (`clubs.SECOND_NAMES`): the Agents are also
+  the Dead Pixel Society. It shows on the club's own page and share image
+  only; every list keeps the first.
+- The mentor of the Poures (`mentors.py`) is one member, for life, set in
+  code by username and never stored: `User.mentor` reads it. They wear a
+  Mentor tag on their profile and their player page, a tennis player's too,
+  the Agents page names them as its mentor, and in that club their group in
+  the list says `mentor`. While no account has the username, the Agents page
+  shows it linked to their GitHub profile.
 - Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
   `meetings.SLOTS` (the Agents) keeps them on its page, for its members
   only; visitors and other members get no hint of them. The club meets in

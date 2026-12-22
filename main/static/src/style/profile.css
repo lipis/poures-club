@@ -294,6 +294,18 @@
       color: var(--oc-orange-9);
     }
   }
+  /* The mentor of the Poures, for life (mentors.py). */
+  .tag-mentor {
+    background: var(--oc-cyan-0);
+    &:hover {
+      background: var(--oc-cyan-1);
+    }
+    a {
+      padding-left: 8px;
+      color: var(--oc-cyan-9);
+      font-weight: 700;
+    }
+  }
   .tag-owner {
     background: var(--oc-violet-0);
     &:hover {
@@ -334,6 +346,10 @@
   .tag-named {
     border-color: var(--oc-orange-2);
     background: var(--oc-orange-0);
+  }
+  .tag-mentor {
+    border-color: var(--oc-cyan-2);
+    background: var(--oc-cyan-0);
   }
   .tag-owner {
     border-color: var(--oc-violet-2);

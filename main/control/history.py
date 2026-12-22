@@ -14,6 +14,7 @@ import garmin_club
 import i18n
 import history as club_history
 import match_cache
+import mentors
 import model
 import poker_club
 import poker_stats
@@ -321,17 +322,10 @@ def club_warcraft():
   )
 
 
-def mentor_member(username):
-  """The member behind a mentor's username, if they have an account."""
-  user_db = model.User.get_by('username', username) if username else None
-  return user_db if user_db and user_db.active else None
-
-
 @app.route('/clubs/agents/')
 def club_agents():
   """The Agents club: if you pay for an AI agent, you're in."""
   member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
-  mentor = club_keys.MENTORS.get(club_keys.AGENTS)
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
@@ -345,11 +339,11 @@ def club_agents():
     members=member_dbs,
     rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
     second_name=club_keys.SECOND_NAMES.get(club_keys.AGENTS),
-    # The mentor may have no account yet: then the username shows, with
-    # their link elsewhere.
-    mentor=mentor,
-    mentor_db=mentor_member(mentor),
-    mentor_link=club_keys.MENTOR_LINKS.get(club_keys.AGENTS),
+    # The mentor of the Poures (mentors.py). While no account is theirs, a
+    # name shows with their link elsewhere.
+    mentor=mentors.USERNAME,
+    mentor_db=mentors.find(),
+    mentor_link=mentors.LINK,
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
   )

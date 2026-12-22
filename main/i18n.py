@@ -969,6 +969,7 @@ EN = {
   'Δες τα club': 'See the clubs',
   # Agents club (/clubs/agents/)
   'Αν πληρώνεις για AI agent, είσαι μέσα.': "If you pay for an AI agent, you're in.",
+  'Mentor των Πουρέδων, για πάντα.': 'Mentor of the Poures, for life.',
   'Το club των agents στους Poures, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.': "The Poures agents club, the Dead Pixel Society: if you pay, you're in.",
   'Claude, Codex, Cursor, Gemini, ό,τι θέλεις.': 'Claude, Codex, Cursor, Gemini, whatever you like.',
   # The club's meetings, for its members only (meetings.py)
