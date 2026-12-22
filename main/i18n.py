@@ -704,9 +704,6 @@ EN = {
   'Άλλες χρονιές': 'Other years',
   # What's new
   'Τι νέο': "What's new",
-  'Τα τουρνουά μας': 'Our tournaments',
-  'Γενικά': 'General',
-  'Η παρέα και τα club': 'The crew and the clubs',
   'Προκάλεσε όποιον δεν παίζεις συχνά σε ένα κανονικό ματς για Elo. Δέχεται ή λέει γιατί όχι, και τα υπόλοιπα τα κανονίζετε μόνοι σας.': 'Challenge someone you rarely play to a regular match for Elo. They accept or say why not, and you sort out the rest yourselves.',
   'Δες τις προκλήσεις': 'See the challenges',
   'Οι βραδιές μας ζωντανά από το κινητό του καθενός: cash game, freezeout και rebuy, με θέσεις, ρολόι και Elo.': "Our nights, live from everyone's phone: cash game, freezeout and rebuy, with seats, a clock and Elo.",
