@@ -18,6 +18,7 @@ from .og import *
 from .logo import *
 from .pwa import *
 from .history import *
+from .tour import *
 from .records import *
 from .lang import *
 from .photo import *

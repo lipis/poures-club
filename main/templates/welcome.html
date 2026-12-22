@@ -97,6 +97,7 @@
         <a class="ch-more" href="{{url_for('challenge_list')}}#pick">{{_('Δες όλους')}} <span class="bi bi-chevron-right"></span></a>
       </section>
     # endif
+    # include 'bit/tour_card.html'
     # if nudge_missing
       # include 'bit/profile_nudge.html'
     # endif
@@ -143,6 +144,7 @@
       # include 'bit/birthdays.html'
     # endif
     # include 'bit/install_card.html'
+    # include 'bit/tour_card.html'
     # if nudge_missing
       # include 'bit/profile_nudge.html'
     # endif

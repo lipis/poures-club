@@ -315,6 +315,8 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     user_dbs = model.User.with_email(email)
     if len(user_dbs) == 1:
       user_db = user_dbs[0]
+      if not user_db.auth_ids and not user_db.tour_seen:
+        flask.session['first-sign-in'] = True
       user_db.auth_ids.append(auth_id)
       user_db.verified = True
       user_db.put()
@@ -351,7 +353,7 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
   )
   user_db.put()
   task.new_user_notification(user_db)
-  # signin_user_db sends a brand-new member to their own page first.
+  # signin_user_db shows a brand-new member the tour, then their own page.
   flask.session['new-user'] = True
   return user_db
 
@@ -371,11 +373,17 @@ def signin_user_db(user_db):
   )
   flask.session.pop('auth-params', None)
   is_new = flask.session.pop('new-user', False)
+  is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     user_db.put_async()
     if is_new:
-      # Their page shows a short tour of the club until they have matches.
-      return flask.redirect(flask.url_for('player_profile', username=user_db.username))
-    return flask.redirect(util.get_next_url(auth_params['next']))
+      next_url = flask.url_for('player_profile', username=user_db.username)
+    else:
+      next_url = util.get_next_url(auth_params['next'])
+    # The first time in opens the tour of the clubs; closing it goes on.
+    # Members the admin added have an account before their first time.
+    if is_new or is_first:
+      return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
+    return flask.redirect(next_url)
   flask.flash('Sorry, but you could not sign in.', category='danger')
   return flask.redirect(flask.url_for('signin'))

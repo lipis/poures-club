@@ -11,6 +11,7 @@ import {initPoker} from './poker';
 import {initProfile} from './profile';
 import {initPush} from './push';
 import {initSlam, initSlamForm} from './slam';
+import {initTour} from './tour';
 import {initUserList, initUserMerge} from './user';
 
 // Homepage "+" button on phones: it steps aside while the big "Log a match"
@@ -79,6 +80,7 @@ export const initPage = (): void => {
   initPoker();
   initSlam();
   initSlamForm();
+  initTour();
 };
 
 export const initApp = (): void => {
