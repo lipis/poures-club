@@ -2157,7 +2157,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).named_poures)
     page = self.client.get('/bob/').get_data(as_text=True)
     self.assertIn('tag-named', page)
-    self.assertIn('Σκέφτηκε το «Πούρες»', page)
+    self.assertIn('Σκέφτηκε το «Πουρές»', page)
     self.assertIn('Godfather', page)
     self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn(

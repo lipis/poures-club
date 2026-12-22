@@ -451,7 +451,7 @@ EN = {
   'Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.': 'Tennis is the ranking. The Tennis owner or the admin adds you.',
   'Οι ιδρυτές έχουν τη δική τους κάρτα με τα χρόνια τους στην παρέα, μια χρυσή πινελιά στο όνομα και σήμα στη φωτογραφία τους. Και μόνο ένας έχει το σήμα «Godfather».': 'Founders get their own card with their years in the crew, a gold touch on their name and a badge on their photo. And only one member has the "Godfather" badge.',
   'Γνώρισε τους ιδρυτές': 'Meet the founders',
-  'Σκέφτηκε το «Πούρες»': 'Came up with "Poures"',
+  'Σκέφτηκε το «Πουρές»': 'Came up with "Poures"',
   '{n} χρόνια': '{n} years',
   'Ένας από την παρέα που τα ξεκίνησε όλα στο Dec, στη Ναυαρίνου, όταν μόλις είχε βγει το Warcraft III.': 'One of the crew that started it all at Dec on Navarinou, when Warcraft III had just come out.',
   'Αποσυρμένος': 'Retired',
