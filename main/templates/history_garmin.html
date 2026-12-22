@@ -16,6 +16,30 @@
         </nav>
       </header>
 
+      # set me = current_user.user_db
+      # set joined = me and club in me.club_tags_keys()
+      # if not joined or not me.garmin
+        <section class="story-card garmin-invite">
+          <span class="garmin-invite-icon bi bi-smartwatch" aria-hidden="true"></span>
+          <div class="garmin-invite-text">
+            # if joined
+              <h2>{{_('Έχεις Garmin; Βάλ’ το στο προφίλ σου!')}}</h2>
+              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+            # else
+              <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
+              <p>{{_('Διάλεξε το club και βάλε το Garmin σου στο προφίλ σου. Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+            # endif
+          </div>
+          # if joined
+            <a class="btn btn-primary" href="{{url_for('profile')}}#garmin-box">{{_('Βάλε το Garmin σου')}}</a>
+          # elif me
+            <a class="btn btn-primary" href="{{url_for('profile')}}#clubs">{{_('Μπες στο club')}}</a>
+          # else
+            <a class="btn btn-primary" href="{{url_for('signin', next=url_for('profile', _external=True, _anchor='clubs'))}}">{{_('Μπες στο club')}}</a>
+          # endif
+        </section>
+      # endif
+
       # if ranked
         <div class="garmin-boards">
           # for board in boards if board.rows
@@ -101,10 +125,6 @@
         </section>
       # endif
 
-      # set me = current_user.user_db
-      # if me and club in me.club_tags_keys() and not me.garmin
-        <a class="btn btn-primary garmin-cta" href="{{url_for('profile')}}#garmin-box"><span class="bi bi-smartwatch"></span> {{_('Βάλε το Garmin σου στο προφίλ σου')}}</a>
-      # endif
       <p class="garmin-note">{{_('Μόνο ό,τι είναι δημόσιο στο Garmin. Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
     </div>
   </div>
