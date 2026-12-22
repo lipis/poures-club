@@ -606,12 +606,16 @@ a.slam-kicker:focus {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* A wide card deals its rules into columns. */
+  /* A wide card deals its rules into columns. Every rule has its line on
+     top, the first one too, so the columns start level. */
   @media (--laptop-up) {
     columns: 460px;
     column-gap: 36px;
     li {
       break-inside: avoid;
+    }
+    li:first-child {
+      border-top: 1px solid var(--ui-border);
     }
   }
   li {
@@ -2250,6 +2254,27 @@ a.gt-player:focus {
   .btn {
     border-radius: 9px;
     font-weight: 700;
+  }
+}
+
+/* As wide as the page (a Slam's own page): the words on the left, the */
+/* buttons on the right. */
+@media (--laptop-up) {
+  .slam-manage-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 28px;
+    align-items: center;
+    > * {
+      grid-column: 1;
+    }
+    > p:last-of-type {
+      margin-bottom: 0;
+    }
+    > .slam-manage-actions {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
   }
 }
 
