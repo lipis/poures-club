@@ -344,7 +344,9 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('data-tour-slide="agents-cover"', page)  # nobody in it yet
     self.assertNotIn('data-tour-slide="dec"', page)
     self.assertIn('href="/tour/"', self.client.get('/clubs/').get_data(as_text=True))
-    self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('data-tour-card', home)
+    self.assertIn('href="/tour/"', home.split('<footer')[1])
     self.assertNotEqual(self.client.post('/tour/seen/').status_code, 200)
 
     self.alice.clubs = ['tennis', 'agents']
@@ -1054,6 +1056,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(res.status_code, 200)
     self.assertIn('Απόρρητο', res.get_data(as_text=True))
     self.assertEqual(self.client.get('/privacy').status_code, 308)
+    # Lipis wants no link to it in the footer.
+    self.assertNotIn('href="/privacy/"', self.client.get('/').get_data(as_text=True))
 
   def test_google_openid_claims_join_the_member_with_that_email(self):
     import auth

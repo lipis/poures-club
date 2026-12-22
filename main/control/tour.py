@@ -26,8 +26,6 @@ from .welcome import poker_elo
 
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
-# How Morphy's Opera Game ended: 17.Rd8#.
-OPERA = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17'
 
 
 def show_tour_card(user_db):
@@ -86,7 +84,6 @@ def club_tour():
     start_elo=config.START_ELO,
     rival_elo=RIVAL_ELO,
     gain=int(round(gain)),
-    board=chess_club.board(OPERA),
     ls_mode=club_keys.LS_MODES[club_keys.ls_group(me, club_keys.AGENTS) if me else 'members'],
     ls_group=club_keys.ls_group(me, club_keys.AGENTS) if me else 'members',
     races=races.RACES,

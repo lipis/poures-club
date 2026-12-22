@@ -432,6 +432,9 @@
 }
 
 .footer-challenges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   margin-top: 14px !important;
   font-size: 13px;
 }
