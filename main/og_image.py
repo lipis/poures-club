@@ -2,15 +2,19 @@
 
 Every card is 1200x630, in Open Color: teal court background, the logo, a yellow kicker
 pill, a big title and up to four stat chips. Nothing is pre-rendered, so new
-players, matches and Elo changes show up without a deploy.
+players, matches and Elo changes show up without a deploy. A club with a
+scene of its own (og_scenes.py) gets that in place of the court.
 """
 
+import collections
 import functools
 import io
 import os
 import unicodedata
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+import og_scenes
 
 WIDTH, HEIGHT = 1200, 630
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'og')
@@ -164,6 +168,32 @@ def _matrix_background():
   return img
 
 
+# The colours of the words on a card: the kicker pill and its text, the title
+# and the quieter lines.
+Palette = collections.namedtuple('Palette', 'accent accent_text title muted')
+COURT = Palette(BALL, COURT_DARK, WHITE, MUTED)
+MATRIX = Palette(MATRIX_GREEN, MATRIX_DARK, MATRIX_GREEN, MATRIX_MUTED)
+MATRIX_THEMES = ('matrix', 'agents')
+SCENE_TEXT = 540  # how wide the words may run next to a club's scene
+
+
+def has_look(theme):
+  """Does this club have a look of its own, or the tennis court like the rest?"""
+  return theme in MATRIX_THEMES or theme in og_scenes.LOOKS
+
+
+def _look(theme, quiet=False):
+  """(a background to draw on, its Palette): the Agents' Matrix screen, a
+  club's own scene (quiet keeps only a hint of its art), or the tennis court."""
+  if theme in MATRIX_THEMES:
+    return _matrix_background().copy(), MATRIX
+  if theme in og_scenes.LOOKS:
+    look = og_scenes.LOOKS[theme]
+    palette = Palette(look.accent, look.accent_text, look.title, look.muted)
+    return og_scenes.background(theme, quiet), palette
+  return _background().copy(), COURT
+
+
 def render(
   title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=None, icons=None, theme=None
 ):
@@ -171,17 +201,18 @@ def render(
 
   icon: a club icon name (main/og/clubs/<icon>.png) drawn big on the right
   instead of the logo; icons: several, drawn as a grid there (first one is
-  the main one). theme='matrix' is the Agents club look: dark with green code.
+  the main one). theme: 'matrix' is the Agents club look, dark with green
+  code, and a club key with a scene (og_scenes.LOOKS) puts that scene on the
+  right in place of any icon.
   """
-  matrix = theme == 'matrix'
-  img = _matrix_background().copy() if matrix else _background().copy()
-  accent, accent_text, muted = (
-    (MATRIX_GREEN, MATRIX_DARK, MATRIX_MUTED) if matrix else (BALL, COURT_DARK, MUTED)
-  )
+  scene = theme in og_scenes.LOOKS
+  img, (accent, accent_text, title_color, muted) = _look(theme)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
 
-  if icons:
+  if scene:
+    pass
+  elif icons:
     _icon_grid(img, icons)
   elif icon:
     _framed_icon(img, icon, 300, WIDTH - PAD - 300, 160)
@@ -191,7 +222,9 @@ def render(
   img.alpha_composite(_logo(56), (PAD, 52))
   draw.text((PAD + 72, 80), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
 
-  if icons:
+  if scene:
+    text_width = SCENE_TEXT
+  elif icons:
     cols, size, gap = ICON_GRID
     text_width = WIDTH - PAD * 2 - (cols * (size + gap) - gap) - 40
   else:
@@ -206,7 +239,7 @@ def render(
     y += 72
 
   text, font = _fit(draw, title, 'bold', 88, text_width)
-  draw.text((PAD, y), text, font=font, fill=accent if matrix else WHITE, anchor='lt')
+  draw.text((PAD, y), text, font=font, fill=title_color, anchor='lt')
   y += font.size + 22
 
   if subtitle:
@@ -221,7 +254,7 @@ def render(
       value_font = _font('bold', 40)
       label_font = _font('medium', 22)
       w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 48
-      if x + w > WIDTH - 40:
+      if x + w > (og_scenes.LOOKS[theme].room if scene else WIDTH - 40):
         break
       draw.rounded_rectangle([x, top, x + w, top + 104], radius=16, fill=CHIP)
       draw.text((x + 24, top + 22), label, font=label_font, fill=muted, anchor='lt')
@@ -323,12 +356,33 @@ def _pill(draw, x, y, text, font, fill, color, anchor='l', height=None, pad=18):
   return w
 
 
-def _header(img, draw, brand, kicker='', center=False):
+def _header(img, draw, brand, kicker='', palette=COURT, icons=None):
+  """The logo and the name on the left, the kicker pill on the right, and
+  before it the small icons of a player's other clubs."""
   img.alpha_composite(_logo(56), (PAD, 44))
   draw.text((PAD + 72, 72), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
+  right = WIDTH - PAD
   if kicker:
     font = _font('bold', 22)
-    _pill(draw, WIDTH - PAD, 50, _caps(kicker), font, BALL, COURT_DARK, anchor='r', height=44)
+    right -= _pill(
+      draw,
+      right,
+      50,
+      _caps(kicker),
+      font,
+      palette.accent,
+      palette.accent_text,
+      anchor='r',
+      height=44,
+    )
+    right -= 16
+  size, gap = 44, 8
+  for icon in reversed((icons or [])[:6]):
+    picture = club_icon(icon, size)
+    if picture is not None:
+      right -= size
+      img.alpha_composite(picture, (int(right), 50))
+      right -= gap
 
 
 def _png(img):
@@ -350,16 +404,21 @@ def player_card(
   brand='Poures Club',
   icons=None,
   founder=False,
+  theme=None,
 ):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
 
   form: newest first list of (won, score text), e.g. [(True, '2-1'), ...].
+  icons: the member's other clubs. A card with tennis form shows them small,
+  next to the kicker; without it they go bigger under the numbers.
+  theme: the club whose look the card takes instead of the tennis court, for
+  a member whose first club is another one.
   """
-  img = _background().copy()
+  img, palette = _look(theme, quiet=True)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
-  _header(img, draw, brand, kicker)
+  _header(img, draw, brand, kicker, palette, icons if form else None)
 
   size = 380
   px, py = PAD, 150
@@ -389,12 +448,12 @@ def player_card(
   text_width = WIDTH - x - PAD
   y = 160
   text, font = _fit(draw, name, 'bold', 76, text_width, min_size=40)
-  draw.text((x, y), text, font=font, fill=WHITE, anchor='lt')
+  draw.text((x, y), text, font=font, fill=palette.title, anchor='lt')
   y += font.size + 16
   line = ' · '.join(t for t in (nickname if nickname and nickname != name else '', subtitle) if t)
   if line:
     text, font = _fit(draw, line, 'medium', 30, text_width, min_size=22)
-    draw.text((x, y), text, font=font, fill=MUTED, anchor='lt')
+    draw.text((x, y), text, font=font, fill=palette.muted, anchor='lt')
     y += font.size + 30
   else:
     y += 14
@@ -409,7 +468,7 @@ def player_card(
       if cx + w > WIDTH - PAD + 10:
         break
       draw.rounded_rectangle([cx, y, cx + w, y + 96], radius=16, fill=CHIP)
-      draw.text((cx + 20, y + 20), label, font=label_font, fill=MUTED, anchor='lt')
+      draw.text((cx + 20, y + 20), label, font=label_font, fill=palette.muted, anchor='lt')
       draw.text((cx + 20, y + 46), value, font=value_font, fill=WHITE, anchor='lt')
       cx += w + 12
     y += 96 + 30
@@ -423,7 +482,7 @@ def player_card(
 
   if form:
     if form_label:
-      draw.text((x, y), _caps(form_label), font=_font('bold', 18), fill=MUTED, anchor='lt')
+      draw.text((x, y), _caps(form_label), font=_font('bold', 18), fill=palette.muted, anchor='lt')
       y += 32
     tile, gap = 60, 10
     count = min(len(form), (text_width + gap) // (tile + gap))
@@ -548,20 +607,23 @@ def year_card(year, podium, stats=None, subtitle='', kicker='', brand='Poures Cl
   return podium_card(str(year), podium, stats=stats, subtitle=subtitle, kicker=kicker, brand=brand)
 
 
-def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures Club'):
+def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures Club', theme=None):
   """A big lime word or number on the left (a year, 'No. 1', 'Σκάκι'), a top
   three on a podium on the right and up to three number chips.
 
   podium: up to three dicts with name, photo and line (e.g. 'Elo 1.612'),
-  first place first.
+  first place first. theme: a club's own look (the chess board) instead of
+  the tennis court.
   """
-  img = _background().copy()
+  img, palette = _look(theme, quiet=True)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
-  _header(img, draw, brand, kicker)
+  _header(img, draw, brand, kicker, palette)
 
   text, font = _fit(draw, big, 'bold', 190, 520, min_size=96)
-  draw.text((PAD - 6, 118 + (190 - font.size) // 2), text, font=font, fill=BALL, anchor='lt')
+  draw.text(
+    (PAD - 6, 118 + (190 - font.size) // 2), text, font=font, fill=palette.accent, anchor='lt'
+  )
   y = 330
   if subtitle:
     for line in _wrap(draw, subtitle, _font('medium', 30), 520)[:2]:
@@ -575,7 +637,7 @@ def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures C
       label_font = _font('medium', 20)
       w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 40
       draw.rounded_rectangle([x, top, x + w, top + 100], radius=16, fill=CHIP)
-      draw.text((x + 20, top + 20), label, font=label_font, fill=MUTED, anchor='lt')
+      draw.text((x + 20, top + 20), label, font=label_font, fill=palette.muted, anchor='lt')
       draw.text((x + 20, top + 48), value, font=value_font, fill=WHITE, anchor='lt')
       x += w + 12
 
@@ -594,8 +656,8 @@ def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures C
       top + size - 28,
       '#%d' % (index + 1),
       _font('bold', 26),
-      BALL,
-      COURT_DARK,
+      palette.accent,
+      palette.accent_text,
       height=42,
       pad=12,
     )
@@ -603,7 +665,7 @@ def podium_card(big, podium, stats=None, subtitle='', kicker='', brand='Poures C
     draw.text((cx, top + size + 22), text, font=font, fill=WHITE, anchor='mt')
     if player.get('line'):
       text, font = _fit(draw, player['line'], 'medium', 22, 165, min_size=16)
-      draw.text((cx, top + size + 60), text, font=font, fill=MUTED, anchor='mt')
+      draw.text((cx, top + size + 60), text, font=font, fill=palette.muted, anchor='mt')
 
   img.alpha_composite(overlay)
   return _png(img)
