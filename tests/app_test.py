@@ -2549,6 +2549,79 @@ class AppTest(unittest.TestCase):
     act('poker', self.bob, 'remove')
     self.assertIn('poker', fresh(self.bob).club_tags_keys())
 
+  def test_captain_hands_over_the_club(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.turn_on_push(self.carol)
+    self.bob.owns = ['tennis', 'poker']
+    self.bob.clubs = ['tennis']  # an owner is in the club without the tag too
+    self.bob.put()
+    for user_db in (self.alice, self.carol):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.put()
+    dave = self.make_user('dave')
+    dave.clubs = ['chess']
+    dave.put()
+    del sent[:]
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    def give(key, user_db):
+      return self.client.post(
+        '/clubs/%s/manage/' % key, data={'user_id': user_db.key.id(), 'action': 'captain'}
+      )
+
+    # A founder runs the members but can't give the club away.
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+    self.assertNotIn(
+      'value="captain"', self.client.get('/clubs/poker/manage/').get_data(as_text=True)
+    )
+    self.assertEqual(give('poker', self.alice).status_code, 403)
+    self.assertEqual(give('tennis', self.alice).status_code, 403)
+
+    self.login(self.bob)
+    page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
+    self.assertIn('value="captain"', page)
+    self.assertIn('btn-confirm', page)
+    # Only to someone in the club, and not to themselves.
+    give('poker', dave)
+    give('poker', self.bob)
+    self.assertEqual(fresh(dave).owns, [])
+    self.assertEqual(fresh(self.bob).owns, ['tennis', 'poker'])
+    self.run_tasks()
+    self.assertEqual(sent, [])
+
+    # Carol takes over: Bob stays a member and is off the manage page.
+    response = give('poker', self.carol)
+    self.assertTrue(response.location.endswith('/clubs/'))
+    self.assertEqual(fresh(self.carol).owns, ['poker'])
+    self.assertEqual(fresh(self.bob).owns, ['tennis'])
+    self.assertIn('poker', fresh(self.bob).clubs)
+    self.assertEqual(self.client.get('/clubs/poker/manage/').status_code, 403)
+    self.assertEqual(give('poker', self.alice).status_code, 403)
+    self.run_tasks()
+    [(_, payload, _)] = sent
+    self.assertIn('Πόκερ', payload['title'])
+    self.assertIn('Bob', payload['body'])
+    self.assertEqual(payload['url'], '/clubs/poker/manage/')
+    self.assertEqual(self.sent_mail(), [])
+
+    # No phone on: the new captain gets an email.
+    give('tennis', self.alice)
+    self.run_tasks()
+    [message] = self.sent_mail()
+    self.assertIn('alice@example.com', message.to)
+    self.assertEqual(fresh(self.alice).owns, ['tennis'])
+
+    # The admin moves it from whoever has it.
+    self.login(self.admin)
+    give('tennis', self.bob)
+    self.assertEqual(fresh(self.alice).owns, [])
+    self.assertEqual(fresh(self.bob).owns, ['tennis'])
+
   def test_tennis_is_the_ranking(self):
     self.login(self.admin)
 
@@ -3636,6 +3709,7 @@ class AppTest(unittest.TestCase):
         'challenge-accepted',
         'challenge-declined',
         'verify',
+        'captain',
         'feedback',
         'signup',
         'birthdays',

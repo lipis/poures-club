@@ -167,6 +167,18 @@ def _previews(viewer_db):
   finally:
     me.token = token
 
+  # Made a club's captain by the last one.
+  out.append(
+    _club(
+      'captain',
+      'New club captain',
+      'When a captain hands their club over, if no phone took the notification',
+      me,
+      club_mail.new_captain_email(me, clubs.main(), other),
+      group='Members',
+    )
+  )
+
   # A new member's welcome, one per club, to someone who is in it.
   member_dbs = [db for db in model.User.query().fetch() if db.active]
   for club_key, _, name in clubs.all_clubs():
