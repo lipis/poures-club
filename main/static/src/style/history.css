@@ -138,7 +138,7 @@
       }
     }
   }
-  /* Laptops and up: how it all started next to the founders, as tall as */
+  /* Desktops and up: how it all started next to the founders, as tall as */
   /* each other. */
   .history-top {
     @media (--desktop-up) {
@@ -983,7 +983,7 @@
   .chess-games .club-group:first-child {
     margin-top: 0;
   }
-  /* Laptops and up: the ranking and the boards side by side, as tall as */
+  /* Desktops and up: the ranking and the boards side by side, as tall as */
   /* each other (one card alone takes the whole row). */
   .chess-top {
     @media (--desktop-up) {
