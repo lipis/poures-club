@@ -407,7 +407,7 @@ EN = {
   'Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα λάβει ειδοποίηση.': 'Pick who in the club takes over from you. They get a notification.',
   'Διάλεξε τον νέο αρχηγό από τα μέλη. Θα λάβει ειδοποίηση.': 'Pick the new captain from the members. They get a notification.',
   'Όρισε αρχηγό': 'Make captain',
-  'Ο νέος αρχηγός στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο ο νέος αρχηγός ή ο admin το γυρίζει πίσω. Σίγουρα;': "Make {name} the {club} captain? You stay a member, and only the new captain or the admin can give it back.",
+  'Ο νέος αρχηγός στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο ο νέος αρχηγός ή ο admin το γυρίζει πίσω. Σίγουρα;': 'Make {name} the {club} captain? You stay a member, and only the new captain or the admin can give it back.',
   'Ο νέος αρχηγός στο club {club} θα είναι: {name}. Σίγουρα;': 'Make {name} the {club} captain?',
   'Νέος αρχηγός στο club {club}: {name}.': '{name} is the new {club} captain.',
   'Δεν έγινε. Δοκίμασε ξανά.': "That didn't work. Try again.",
