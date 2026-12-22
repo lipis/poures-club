@@ -1,0 +1,22 @@
+## The blind levels, a box for each stretch between breaks. Wants `levels`,
+## `breaks` and `break_minutes`; the night's page also gives `now` (the level
+## being played, 0 before the start), `on_break`, `late` and `late_label`.
+<div class="poker-levels">
+  # for small, big in levels
+    # if loop.first or loop.index0 in breaks
+      <div class="poker-level-group">
+        <ol start="{{loop.index}}">
+    # endif
+          <li class="{{'is-now' if loop.index == now and not on_break else 'is-past' if loop.index <= now|default(0)}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
+    # if loop.index == late and not loop.last
+          <li class="poker-level-mark">{{late_label}}</li>
+    # endif
+    # if loop.last or loop.index in breaks
+        </ol>
+      # if loop.index in breaks
+        <span class="poker-level-break {{'is-now' if on_break and loop.index == now else 'is-past' if loop.index < now|default(0)}}"><span class="bi bi-cup-hot"></span> {{_('Διάλειμμα')}} {{break_minutes}}′</span>
+      # endif
+      </div>
+    # endif
+  # endfor
+</div>
