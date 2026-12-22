@@ -49,10 +49,10 @@
   }
 }
 
-/* Wide screens: a string down each edge, in the page's side gutter. They */
-/* stay put; the page and the footer pass over them. The page runs edge to */
-/* edge, so there is no room beside it for trees: they stand on the footer */
-/* on every screen (the big clock keeps its corner trees, below). */
+/* Wide screens: a string down each edge, beside the page. They stay put; */
+/* the page and the footer pass over them. From 1500px the page leaves room */
+/* beside it (--page-width) for a tree in each bottom corner; until then */
+/* the trees stand on the footer. */
 .xmas-side {
   display: none;
   position: fixed;
@@ -66,6 +66,10 @@
     position: absolute;
     bottom: 6px;
     left: 26px;
+    width: clamp(110px, calc((100vw - var(--page-width)) / 2 - 40px), 250px);
+    @media (min-width: 1500px) {
+      display: block;
+    }
   }
   @media (min-width: 1200px) {
     display: block;
@@ -78,10 +82,12 @@
 }
 .xmas ~ .container {
   position: relative;
-  /* Clear of the strings down the edges. */
+  /* Clear of the strings down the edges, where the page would reach them. */
   @media (min-width: 1200px) {
-    padding-right: max(var(--page-gutter), 52px);
-    padding-left: max(var(--page-gutter), 52px);
+    max-width: min(
+      calc(var(--page-width) + 2 * var(--page-gutter)),
+      calc(100vw - 120px + 2 * var(--page-gutter))
+    );
   }
 }
 .xmas ~ .footer {
@@ -103,6 +109,9 @@
     &:nth-child(even) {
       flex-basis: 66px;
     }
+  }
+  @media (min-width: 1500px) {
+    display: none;
   }
 }
 
@@ -155,8 +164,8 @@
   }
 }
 
-/* The big clock is dark and fills the screen: the string hangs over it, */
-/* and the trees wait for a screen with room next to the clock. */
+/* The big clock is dark: the string hangs over it, and the trees wait for */
+/* a screen with room next to the clock. */
 .poker-big-page {
   .xmas-lights {
     position: absolute;
@@ -169,11 +178,7 @@
     top: 0;
     z-index: 1;
     .xmas-tree {
-      display: none;
-      width: min(calc(50vw - 625px), 280px);
-      @media (min-width: 1550px) {
-        display: block;
-      }
+      width: min(calc((100vw - var(--page-width)) / 2 - 40px), 280px);
     }
   }
   .xmas-grove {

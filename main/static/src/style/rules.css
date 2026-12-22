@@ -194,8 +194,8 @@
       }
     }
   }
-  /* A short list alone on a page as wide as the window (privacy): its */
-  /* points sit side by side. */
+  /* A short list alone on its page (privacy): its points sit side by */
+  /* side. */
   @media (--laptop-up) {
     .rule-list-columns {
       columns: 420px;

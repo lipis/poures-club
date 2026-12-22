@@ -1805,9 +1805,9 @@ textarea.form-control {
   }
 }
 
-/* The homepage runs edge to edge. Phones and tablets: your own cards, then the
-   ranking, then the matches. Laptops: ranking and matches side by side under
-   the cards. Wide screens: three columns, your cards on the right. */
+/* The homepage. Phones and tablets: your own cards, then the ranking, then
+   the matches. Laptops: ranking and matches side by side under the cards.
+   Wide screens: three columns, your cards on the right. */
 .home-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1832,11 +1832,6 @@ textarea.form-control {
     }
     &:not(.has-side) {
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-  }
-  @media (--xwide-up) {
-    &.has-side {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(420px, 1.3fr);
     }
   }
 }

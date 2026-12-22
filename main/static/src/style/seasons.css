@@ -98,11 +98,6 @@
     font-size: 12px;
   }
 }
-/* A page as wide as the screen has its tag at the screen's edge too. */
-.season:has(~ .container-fluid) .container {
-  width: auto;
-}
-
 @media print {
   .season {
     display: none;
