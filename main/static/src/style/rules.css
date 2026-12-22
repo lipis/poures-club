@@ -15,14 +15,7 @@
     padding: 44px 32px 28px;
     border-radius: 22px;
     color: var(--oc-white);
-    background: /* court lines */
-      linear-gradient(
-          90deg,
-          transparent 49.6%,
-          color-mix(in srgb, var(--oc-white) 22%, transparent) 49.6%,
-          color-mix(in srgb, var(--oc-white) 22%, transparent) 50.4%,
-          transparent 50.4%
-        ),
+    background: /* a court line */
       linear-gradient(
         0deg,
         transparent 0,
