@@ -227,12 +227,21 @@ started and what a founder has.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
 
-## The tribute to Rafa Nadal
+## The hidden tributes
 
-`/nadal/` tells his career in plain data (`nadal.py`, `templates/nadal.html`,
-`style/nadal.css`). It is his own story only: his rivals are never named or
-shown, and nothing is a comparison or a "most ever". A test guards that. The
-photos' credits are on the page and in `static/img/nadal/`.
+`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`
+tell the careers of the legends in plain data (`legends.py`,
+`templates/legend.html`, `style/legends.css`).
+
+- They are hidden: no page links to them, they're not in the sitemap and they
+  ask search engines to stay out. Tests guard that.
+- A player's page is his own story: his rivals are never named and nothing is
+  a comparison or a "most ever". Fedal is the one page about two of them.
+- Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
+  both together.
+- A photo needs its credit in `legends.py` (the page shows it) and in
+  `static/img/legends/README.md`. The first one is the hero's; a copy in
+  `og/legends/<key>.jpg` goes on the share image.
 
 ## A member's own year
 

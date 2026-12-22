@@ -695,29 +695,41 @@ TEXT = (33, 37, 41)  # oc-gray-9
 TEXT_MUTED = (134, 142, 150)  # oc-gray-6
 
 
-CLAY = (163, 67, 28)  # oc-orange-9 with some oc-gray-8, as in nadal.css
-VAMOS = (255, 224, 102)  # oc-yellow-3
+# The heroes of legends.css: the surface's colour with some oc-gray-8.
+LEGEND_LOOKS = {
+  'clay': (173, 68, 28),
+  'grass': (46, 117, 64),
+  'hard': (36, 97, 156),
+  'fedal': (173, 68, 28),
+}
+SHOUT = (255, 224, 102)  # oc-yellow-3
 
 
 @functools.cache
-def _nadal_photo():
-  """Rafa on the clay of Paris (og/README.md has the credit), its left side
-  fading into the card."""
-  photo = Image.open(os.path.join(ASSETS, 'nadal.jpg')).convert('RGB')
-  photo = ImageOps.fit(photo, (HEIGHT, HEIGHT), Image.LANCZOS)
+def _legend_photo(key):
+  """His photo (static/img/legends/README.md has the credits), its left side
+  fading into the card; None while there isn't one."""
+  path = os.path.join(ASSETS, 'legends', key + '.jpg')
+  if not os.path.exists(path):
+    return None
+  photo = ImageOps.fit(Image.open(path).convert('RGB'), (HEIGHT, HEIGHT), Image.LANCZOS)
   fade = Image.linear_gradient('L').rotate(90).resize((HEIGHT, HEIGHT))
   photo.putalpha(fade.point(lambda v: min(255, v * 2)))
   return photo
 
 
-def nadal_card(brand='Poures Club'):
-  """The share image of the tribute to Rafa Nadal."""
-  img = Image.new('RGBA', (WIDTH, HEIGHT), CLAY + (255,))
-  img.alpha_composite(_nadal_photo(), (WIDTH - HEIGHT, 0))
+def legend_card(key, name, shout, look, brand='Poures Club'):
+  """The share image of a hidden tribute (legends.py)."""
+  img = Image.new('RGBA', (WIDTH, HEIGHT), LEGEND_LOOKS[look] + (255,))
+  photo = _legend_photo(key)
+  if photo:
+    img.alpha_composite(photo, (WIDTH - HEIGHT, 0))
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand)
-  draw.text((PAD, 250), 'Rafa Nadal', font=_font('bold', 84), fill=WHITE, anchor='lm')
-  draw.text((PAD, 420), '¡Vamos!', font=_font('bold', 150), fill=VAMOS, anchor='lm')
+  text, font = _fit(draw, name, 'bold', 84, WIDTH - HEIGHT + 60)
+  draw.text((PAD, 250), text, font=font, fill=WHITE, anchor='lm')
+  text, font = _fit(draw, shout, 'bold', 150, WIDTH - HEIGHT + 60)
+  draw.text((PAD, 420), text, font=font, fill=SHOUT, anchor='lm')
   return _png(img)
 
 
