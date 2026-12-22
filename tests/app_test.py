@@ -1240,21 +1240,17 @@ class AppTest(unittest.TestCase):
     self.assertIn(
       'class="wn-review" href="/%d/"' % date.today().year, page
     )  # links the Year in review
-    cards = page[page.index('class="wn-group"') :]
-    # Grouped by subject: tournaments, tennis, general, then the crew and its clubs.
+    cards = page[page.index('<div class="wn-list">') :]
+    # One list, no titles, by subject: tournaments, tennis, general, then the crew and its clubs.
     order = [
       cards.index(mark)
       for mark in (
-        'id="tournaments"',
-        '<h3>Slam</h3>',
-        '<h3>Race</h3>',
-        '<h3>Poures Finals</h3>',
-        'id="tennis"',
+        '<h2>Slam</h2>',
+        '<h2>Race</h2>',
+        '<h2>Poures Finals</h2>',
         'href="/challenges/"',
         'href="/courts/"',
-        'id="general"',
         'href="/profile/"',
-        'id="crew"',
         'Βάλε τα γενέθλιά σου',
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',

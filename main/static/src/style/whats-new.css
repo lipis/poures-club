@@ -1,5 +1,5 @@
 /* What's new: the header chip (until the end of the year) and the page, a hero */
-/* and one card per feature, grouped by subject. Open Color only, rounded rectangles. */
+/* and one card per feature. Open Color only, rounded rectangles. */
 
 .whats-new-chip {
   display: flex;
@@ -128,23 +128,13 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+    margin-bottom: 32px;
     @media (--phone) {
       grid-template-columns: minmax(0, 1fr);
     }
     /* An odd last card fills its row. */
     > .wn-card:last-child:nth-child(odd) {
       grid-column: 1 / -1;
-    }
-  }
-
-  /* One group of cards per subject. */
-  .wn-group {
-    margin: 28px 0 32px;
-    > h2 {
-      margin: 0 0 12px;
-      text-align: left;
-      font-size: 24px;
-      letter-spacing: -0.02em;
     }
   }
 
@@ -178,7 +168,7 @@
     flex-direction: column;
     min-width: 0;
     text-align: left;
-    h3 {
+    h2 {
       margin: 2px 0 6px;
       text-align: left;
       font-size: 18px;
