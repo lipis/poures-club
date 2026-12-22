@@ -345,9 +345,11 @@ def club_agents():
     members=member_dbs,
     rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
     second_name=club_keys.SECOND_NAMES.get(club_keys.AGENTS),
-    # The mentor may have no account yet: then only the username shows.
+    # The mentor may have no account yet: then the username shows, with
+    # their link elsewhere.
     mentor=mentor,
     mentor_db=mentor_member(mentor),
+    mentor_link=club_keys.MENTOR_LINKS.get(club_keys.AGENTS),
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
   )

@@ -103,8 +103,10 @@ def member_order(member_dbs, club, rank=None):
 SECOND_NAMES = {AGENTS: 'Dead Pixel Society'}
 
 # A club's mentor, by username (Lipis, 2026-12-22, issue 233). They need not
-# be in the club, or even have an account yet: then only the username shows.
+# be in the club, or even have an account yet: until they do ("he will
+# eventually be a user"), the username links to their page elsewhere.
 MENTORS = {AGENTS: 'ksymeon'}
+MENTOR_LINKS = {AGENTS: 'https://github.com/ksymeon'}
 
 
 def is_mentor(user_db, club):

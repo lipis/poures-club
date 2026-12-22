@@ -145,8 +145,9 @@ every request made pages slow.
   `clubs.MENTORS`): the Agents are also the Dead Pixel Society. The second
   name shows on the club's own page and share image only; every list keeps
   the first. The mentor is a username in code: with no account behind it
-  the page shows the plain username, with one it links to their page, and
-  in the club their group in the list says `mentor`.
+  the page shows the username linked to their page elsewhere
+  (`clubs.MENTOR_LINKS`, a GitHub profile), with one it links to their page
+  here, and in the club their group in the list says `mentor`.
 - Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
   `meetings.SLOTS` (the Agents) keeps them on its page, for its members
   only; visitors and other members get no hint of them. The club meets in

@@ -88,6 +88,8 @@
             <div class="agents-mentor">
               # if mentor_db
                 <b><a href="{{url_for('player_profile', username=mentor_db.username)}}">{{mentor_db.nickname or mentor_db.name}}</a></b>
+              # elif mentor_link
+                <b><a href="{{mentor_link}}" target="_blank" rel="noopener">{{mentor}}</a></b>
               # else
                 <b>{{mentor}}</b>
               # endif

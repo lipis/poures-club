@@ -2226,8 +2226,11 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('<div class="history-kicker">Dead Pixel Society</div>', page)
     self.assertIn('<h1>Agents<', page)
-    # The mentor has no account yet: the username, with no link.
-    self.assertIn('<b>ksymeon</b>', page)
+    # The mentor has no account yet: the username, linked to his GitHub.
+    self.assertIn(
+      '<b><a href="https://github.com/ksymeon" target="_blank" rel="noopener">ksymeon</a></b>',
+      page,
+    )
     self.assertIn('<span>mentor</span>', page)
     self.assertNotIn('href="/ksymeon/"', page)
     # Every list keeps the first name.
@@ -2242,6 +2245,7 @@ class AppTest(unittest.TestCase):
     mentor.put()
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('<b><a href="/ksymeon/">Kostas</a></b>', page)
+    self.assertNotIn('github.com/ksymeon', page)
     self.assertNotIn('agents-group-mentor', page)
     # In the club, their group in the list says so: a captain stays a captain.
     self.join_agents(mentor)
