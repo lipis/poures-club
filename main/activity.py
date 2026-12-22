@@ -20,7 +20,10 @@ def events(matches=(), users=(), challenges=(), slams=(), nights=(), size=SIZE):
   for db in matches:
     add('matches', 'logged', db.created, db)
   for db in users:
-    if db.auth_ids:
+    if db.connected:
+      # The admin made the account; this is when they came in themselves.
+      add('users', 'connected', db.connected, db)
+    elif db.auth_ids:
       add('users', 'joined', db.created, db)
   for db in challenges:
     add('challenges', 'new', db.created, db)

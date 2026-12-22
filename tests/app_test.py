@@ -4192,6 +4192,31 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(len(sent), 1)
 
+  def test_first_sign_in_to_an_account_the_admin_made(self):
+    import auth
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    sent = self.mock_webpush()
+    self.turn_on_push(self.admin, quiet=True)
+    gina = self.model.User(
+      name='Gina', nickname='Gina', username='gina', email='gina@example.com'
+    ).put()
+    self.login(self.admin)
+    self.assertNotIn('@gina', self.client.get('/admin/').get_data(as_text=True))
+    with self.app.test_request_context('/'):
+      auth.create_user_db('google_g1', 'Gina', 'gina', 'gina@example.com', verified=True)
+    self.run_tasks()
+    self.assertEqual(sent[0][1]['title'], 'Gina signed in for the first time')
+    first = gina.get().connected
+    self.assertIsNotNone(first)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Signed in for the first time · @gina', page)
+    self.assertNotIn('Joined · @gina', page)
+    # Another Google account later isn't a first time.
+    with self.app.test_request_context('/'):
+      auth.create_user_db('google_g2', 'Gina', 'gina', 'gina@example.com', verified=True)
+    self.assertEqual(gina.get().connected, first)
+
   def test_admin_sends_a_test_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.alice)

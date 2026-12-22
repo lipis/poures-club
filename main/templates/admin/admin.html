@@ -70,7 +70,7 @@
                     <img class="ul-avatar" src="{{db.avatar_url_size(80)}}" alt="" loading="lazy">
                     <span class="ul-text">
                       <span class="ul-title"><b>{{db.nickname or db.name}}</b></span>
-                      <span class="ul-sub">Joined · @{{db.username}}</span>
+                      <span class="ul-sub">{{'Signed in for the first time' if row.what == 'connected' else 'Joined'}} · @{{db.username}}</span>
                     </span>
                 # elif row.kind == 'slams'
                   # set champion = users.get(db.champion_key) if row.what == 'finished'
