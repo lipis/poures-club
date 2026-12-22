@@ -27,8 +27,8 @@ handlers:
     mime_type: font/woff2
     expiration: "365d"
 
-  # Images are often linked without ?<version> (logos inside emails, court
-  # pictures inside CSS), so keep them short-lived or phones show an old logo
+  # Images are often linked without ?<version> (logos inside emails, match
+  # drawings inside CSS), so keep them short-lived or phones show an old logo
   # for a year.
   - url: /p/img/
     static_dir: static/img/
