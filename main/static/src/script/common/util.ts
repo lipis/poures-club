@@ -60,6 +60,26 @@ const initConfirmButton = (): void =>
     });
   });
 
+// A question with its own choices, already in the page as a <dialog>: the
+// button with data-ask="<its id>" opens it. A choice sends its form;
+// data-ask-close or a tap outside the box leaves things as they are.
+const initAskBox = (): void => {
+  on('click', '[data-ask]', (_event, button) => {
+    const box = document.getElementById(button.dataset.ask || '');
+    if (box instanceof HTMLDialogElement && !box.open) box.showModal();
+  });
+  on('click', '[data-ask-close]', (_event, button) =>
+    button.closest('dialog')?.close(),
+  );
+  on('click', 'dialog.ask:not(#ask)', (event, box) => {
+    if (event.target === box) (box as HTMLDialogElement).close();
+  });
+  // Closed as it's sent, so the copy kept for "back" isn't left open.
+  on('submit', 'dialog.ask:not(#ask) form', (_event, form) =>
+    form.closest('dialog')?.close(),
+  );
+};
+
 // <time datetime="..."> shows "3 days ago", or the date once it's older.
 const DAY = 24 * 60 * 60 * 1000;
 const relative = new Intl.RelativeTimeFormat('en', {numeric: 'always'});
@@ -149,6 +169,7 @@ const initRowLink = (): void => {
 export const initCommon = (): void => {
   initLoadingButton();
   initConfirmButton();
+  initAskBox();
   initRowLink();
 };
 

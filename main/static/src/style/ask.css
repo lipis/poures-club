@@ -52,6 +52,28 @@
     opacity: 0;
   }
 }
+/* A box with choices: picking one is the answer (data-ask in util.ts). */
+.ask .ask-note {
+  margin: -12px 0 16px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ask-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: normal;
+  }
+}
 .ask-actions {
   display: flex;
   gap: 10px;
