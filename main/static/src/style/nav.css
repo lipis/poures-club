@@ -11,6 +11,12 @@
   animation-timing-function: ease-out;
 }
 
+/* The group lasts 250ms by default, and the page takes no taps until it is
+   over: keep it as short as the fade. */
+::view-transition-group(root) {
+  animation-duration: 120ms;
+}
+
 /* A slow page: a thin line at the top after a moment, so a tap never looks
    lost. Fast pages never show it. */
 body.htmx-request::before,

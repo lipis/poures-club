@@ -1,0 +1,1153 @@
+/* The tour of the clubs (/tour/): story slides over the whole screen, each */
+/* club in its own colours. Phones: words on top, picture under them. */
+/* Laptops and up: words on the left, picture on the right. */
+
+.tour-page {
+  overflow: hidden;
+  /* Nothing pops up over the tour. */
+  .install-sheet {
+    display: none;
+  }
+}
+
+.tour {
+  --tour-accent: var(--oc-lime-4);
+  --tour-side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --tour-soft: color-mix(in srgb, var(--oc-white) 84%, transparent);
+  --tour-line: color-mix(in srgb, var(--oc-white) 22%, transparent);
+  position: fixed;
+  z-index: 1035;
+  inset: 0;
+  overflow: hidden;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  @media (--laptop-up) {
+    --tour-side: max(40px, calc((100vw - var(--page-width)) / 2));
+  }
+
+  button {
+    font: inherit;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--oc-white);
+    outline-offset: 2px;
+  }
+}
+.tour-for-founder {
+  --tour-accent: var(--oc-yellow-4);
+}
+
+/* The bars, one per slide with a gap between clubs, and the buttons. ------- */
+.tour-top {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: calc(12px + env(safe-area-inset-top)) var(--tour-side) 0;
+  cursor: default;
+}
+.tour-bars {
+  display: flex;
+  gap: 3px;
+  span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--oc-white) 32%, transparent);
+    overflow: hidden;
+    /* Fills up while its slide is on (tour.ts). */
+    &::before {
+      display: block;
+      height: 100%;
+      background: var(--oc-white);
+      content: '';
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    &.first:not(:first-child) {
+      margin-left: 5px;
+    }
+    &.done {
+      background: var(--oc-white);
+    }
+  }
+}
+.tour-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tour-count {
+  margin-right: auto;
+  color: var(--tour-soft);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tour-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  color: var(--oc-white);
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  @media (--phone) {
+    padding: 0 10px;
+  }
+  &[hidden] {
+    display: none;
+  }
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--oc-gray-9) 70%, transparent);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+.tour-close,
+.tour-pause {
+  padding: 0;
+}
+.tour-pause {
+  font-size: 20px !important;
+}
+
+/* Slides ------------------------------------------------------------------- */
+.tour-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(150deg, var(--from), var(--to));
+  --from: var(--oc-teal-8);
+  --to: var(--oc-gray-9);
+  &[hidden] {
+    display: none;
+  }
+}
+.tour-for-founder .tour-start {
+  --from: var(--oc-orange-9);
+}
+.tour-tennis {
+  --from: var(--oc-blue-8);
+  --to: var(--oc-indigo-9);
+}
+.tour-poker {
+  --from: var(--oc-green-9);
+  --to: var(--oc-gray-9);
+}
+.tour-chess {
+  --from: var(--oc-gray-7);
+  --to: var(--oc-gray-9);
+}
+.tour-agents {
+  --from: var(--oc-gray-9);
+  --to: var(--oc-gray-9);
+}
+.tour-marathon {
+  --from: var(--oc-orange-9);
+  --to: var(--oc-red-9);
+}
+.tour-cycling {
+  --from: var(--oc-indigo-9);
+  --to: var(--oc-blue-8);
+}
+.tour-warcraft3 {
+  --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
+  --to: var(--oc-gray-9);
+}
+
+.tour-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  gap: 20px;
+  padding: calc(88px + env(safe-area-inset-top)) var(--tour-side) calc(96px + env(safe-area-inset-bottom));
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+    padding-top: 96px;
+  }
+}
+.tour-text {
+  h1 {
+    margin: 0 0 12px;
+    color: var(--oc-white);
+    font-size: clamp(32px, 4.6vw, 72px);
+    line-height: 1.04;
+    text-align: left;
+    outline: none;
+  }
+  p {
+    max-width: 34em;
+    margin: 0;
+    color: var(--tour-soft);
+    font-size: clamp(17px, 1.5vw, 23px);
+    line-height: 1.45;
+  }
+  .tour-hint {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+}
+.tour-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--tour-accent);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  img {
+    width: 26px;
+    height: 26px;
+  }
+}
+.tour-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--tour-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-white) 14%, transparent);
+  color: var(--oc-white);
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  text-align: left;
+  &[hidden] {
+    display: none;
+  }
+  &:hover,
+  &:focus {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+}
+.tour-actions {
+  @media (--phone) {
+    .tour-open {
+      padding: 9px 11px;
+      font-size: 14px !important;
+    }
+  }
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.tour-art {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  > * {
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+/* Covers: the club's scene, and your member card on it. -------------------- */
+.tour-scene {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 62%;
+  object-fit: cover;
+  object-position: right center;
+  mask-image: linear-gradient(transparent, var(--oc-black) 34%);
+  @media (--laptop-up) {
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent 8%, var(--oc-black) 52%);
+  }
+}
+canvas.tour-scene {
+  height: 100%;
+  opacity: 0.4;
+  mask-image: none;
+}
+.tour-art-cover .tour-art {
+  justify-content: flex-end;
+  @media (--laptop-up) {
+    align-self: end;
+    align-items: flex-end;
+  }
+}
+.tour-member {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 400px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--oc-white);
+  box-shadow: 0 24px 48px -16px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  color: var(--oc-gray-9);
+  .tour-face,
+  .founder-avatar {
+    width: 64px;
+    height: 64px;
+  }
+}
+.tour-member-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+  small {
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  b {
+    overflow: hidden;
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  span {
+    color: var(--oc-gray-7);
+    font-size: 15px;
+  }
+}
+.tour-member-club {
+  width: 48px;
+  height: 48px;
+}
+
+.tour-art-cover .tour-text p {
+  @media (--laptop-up) {
+    max-width: 19em;
+  }
+}
+
+/* Shared pieces ------------------------------------------------------------ */
+.tour-face,
+.tour .founder-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.tour-face {
+  border-radius: 22%;
+  object-fit: cover;
+}
+.tour .founder-avatar .tour-face {
+  width: 100%;
+  height: 100%;
+}
+.tour-face-none {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-7);
+  font-weight: 800;
+}
+.tour-card {
+  position: relative;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--oc-white);
+  box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--oc-black) 70%, transparent);
+  color: var(--oc-gray-9);
+}
+/* The names and numbers on it are made up. */
+.tour-example {
+  position: absolute;
+  top: -11px;
+  right: 16px;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: var(--oc-yellow-3);
+  color: var(--oc-gray-9);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tour-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tour-under {
+  margin: 0;
+  color: var(--tour-soft);
+  font-size: 15px;
+  text-align: center;
+}
+.tour-ranking,
+.tour-records,
+.tour-perks {
+  margin: 0;
+  list-style: none;
+}
+.tour-ranking,
+.tour-records {
+  padding: 0;
+}
+.tour-ranking li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  font-size: 17px;
+  @media (max-width: 359px) {
+    gap: 7px;
+    padding: 8px 4px;
+    font-size: 14px;
+    .tour-change {
+      padding: 1px 5px;
+    }
+  }
+  &.me {
+    background: var(--oc-blue-0);
+    box-shadow: inset 0 0 0 2px var(--oc-blue-3);
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-size: 22px;
+    font-weight: 800;
+  }
+}
+.tour-place {
+  width: 1.2em;
+  color: var(--oc-gray-6);
+  font-weight: 800;
+  text-align: center;
+}
+.tour-change {
+  padding: 1px 8px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  &.up {
+    background: var(--oc-green-1);
+    color: var(--oc-green-9);
+  }
+  &.down {
+    background: var(--oc-red-1);
+    color: var(--oc-red-9);
+  }
+}
+
+/* The clubs, at the start and at the end. ---------------------------------- */
+.tour-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  @media (max-width: 359px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (--tablet-up) {
+    gap: 14px;
+  }
+}
+.tour-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--oc-white) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--tour-line);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  @media (--tablet-up) {
+    font-size: 14px;
+  }
+  img {
+    width: 44px;
+    height: 44px;
+    @media (--laptop-up) {
+      width: 72px;
+      height: 72px;
+    }
+  }
+  small {
+    color: var(--oc-lime-3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tour-in {
+    @media (--phone) {
+      display: none;
+    }
+  }
+  &.soon {
+    opacity: 0.6;
+    small {
+      color: var(--oc-white);
+    }
+  }
+}
+
+/* Founders: polaroids from the café, and what a founder has. --------------- */
+.tour-polaroids {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 8px;
+}
+.tour-polaroid {
+  display: flex;
+  flex-direction: column;
+  width: 92px;
+  padding: 6px 6px 4px;
+  border-radius: 3px;
+  background: var(--oc-white);
+  box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--oc-black) 60%, transparent);
+  color: var(--oc-gray-8);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  transform: rotate(-3deg);
+  &:nth-child(2n) {
+    transform: rotate(2.5deg);
+  }
+  &:nth-child(3n) {
+    transform: rotate(-1deg);
+  }
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    filter: sepia(0.55) saturate(0.9);
+    object-fit: cover;
+  }
+  span {
+    overflow: hidden;
+    padding: 4px 0 2px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (--laptop-up) {
+    width: 124px;
+    font-size: 14px;
+  }
+}
+.tour-perks {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--oc-gray-7);
+    font-size: 15px;
+    line-height: 1.4;
+    > img,
+    > .bi {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      padding: 8px;
+      border-radius: 14px;
+      background: var(--oc-yellow-1);
+      color: var(--oc-orange-8);
+      font-size: 22px;
+    }
+    b {
+      display: block;
+      color: var(--oc-gray-9);
+      font-size: 18px;
+    }
+  }
+}
+
+/* Tennis ------------------------------------------------------------------- */
+.tour-push-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  .tour-face,
+  .founder-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  > span:last-child {
+    min-width: 0;
+  }
+  b {
+    display: block;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  small {
+    color: var(--oc-gray-6);
+    font-size: 14px;
+  }
+}
+.tour-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  span:not(.bi) {
+    padding: 8px 14px;
+    border-radius: 11px;
+    background: var(--oc-gray-1);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .yes {
+    background: var(--oc-blue-7) !important;
+    color: var(--oc-white);
+  }
+}
+.tour-bracket {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 18px;
+}
+.tour-round {
+  display: grid;
+  flex: 1;
+  gap: 22px;
+  min-width: 0;
+}
+.tour-match {
+  overflow: hidden;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 12px;
+  span {
+    display: block;
+    overflow: hidden;
+    padding: 8px 10px;
+    color: var(--oc-gray-6);
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    & + span {
+      border-top: 1px solid var(--oc-gray-2);
+    }
+    &.won {
+      color: var(--oc-gray-9);
+      font-weight: 800;
+    }
+    &.me {
+      background: var(--oc-blue-0);
+      color: var(--oc-blue-9);
+    }
+  }
+}
+.tour-champion {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--oc-yellow-6);
+  font-size: 30px;
+  line-height: 1;
+  .tour-face,
+  .founder-avatar {
+    width: 52px;
+    height: 52px;
+  }
+  .tour-face-none {
+    font-size: 24px;
+  }
+}
+.tour-chart {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+  .area {
+    fill: var(--oc-blue-1);
+  }
+  .line {
+    fill: none;
+    stroke: var(--oc-blue-6);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+}
+.tour-form {
+  display: flex;
+  gap: 6px;
+  span {
+    flex: 1;
+    height: 14px;
+    border-radius: 5px;
+    background: var(--oc-red-4);
+    &.won {
+      background: var(--oc-green-6);
+    }
+  }
+}
+
+/* Poker -------------------------------------------------------------------- */
+.tour-felt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 18px 20px;
+  border: 8px solid var(--oc-gray-9);
+  border-radius: 34px;
+  background: radial-gradient(var(--oc-green-8), var(--oc-green-9));
+  box-shadow: 0 30px 60px -24px var(--oc-black);
+}
+.tour-felt-label {
+  color: var(--oc-green-2);
+  font-size: 13px;
+  font-weight: 800;
+}
+.tour-pot {
+  font-family: var(--font-family-display);
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.tour-felt-meta {
+  color: var(--oc-green-1);
+  font-size: 15px;
+}
+.tour-seats {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  gap: 8px;
+  margin: 18px 0;
+  .me {
+    display: flex;
+    border-radius: 11px;
+    box-shadow: 0 0 0 3px var(--oc-yellow-4);
+  }
+}
+.tour-back {
+  display: grid;
+  flex: 0 1 40px;
+  place-items: center;
+  min-width: 0;
+  height: 40px;
+  border: 3px solid var(--oc-white);
+  border-radius: 11px;
+  background: repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px);
+  font-size: 14px;
+}
+.tour-felt-buttons {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  span {
+    flex: 1;
+    padding: 10px 6px;
+    border-radius: 12px;
+    background: var(--oc-white);
+    color: var(--oc-green-9);
+    font-weight: 800;
+    text-align: center;
+  }
+}
+.tour-hand {
+  display: flex;
+  justify-content: center;
+}
+.tour-playing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(124px, 14vw, 200px);
+  aspect-ratio: 5 / 7;
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: 0 24px 44px -16px var(--oc-black);
+  color: var(--oc-gray-9);
+  font-size: clamp(56px, 6.4vw, 92px);
+  line-height: 1;
+  transform: rotate(-8deg) translateX(12px);
+  & + .tour-playing {
+    transform: rotate(8deg) translateX(-12px);
+  }
+  &.red {
+    color: var(--oc-red-7);
+  }
+  b {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+  }
+  .bi {
+    font-size: 0.7em;
+  }
+}
+
+/* Chess: chess.com's green board, like the one on the club's page. --------- */
+.tour-board {
+  max-width: min(420px, 46vh);
+  @media (--phone) {
+    max-width: min(300px, 34vh);
+  }
+}
+.tour-squares {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  box-shadow: 0 30px 60px -24px var(--oc-black);
+  span {
+    min-width: 0;
+    min-height: 0;
+  }
+  .light {
+    background: #eeeed2;
+  }
+  .dark {
+    background: #769656;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.tour-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: var(--oc-white);
+  color: var(--oc-gray-9);
+  b {
+    color: var(--oc-green-8);
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+  }
+}
+
+/* Agents: a terminal ------------------------------------------------------- */
+.tour-agents {
+  --tour-accent: var(--oc-green-5);
+  .tour-text h1,
+  .tour-text p,
+  .tour-kicker {
+    font-family: var(--agents-mono);
+  }
+  .tour-text h1 {
+    color: var(--oc-green-3);
+    letter-spacing: -0.03em;
+    text-shadow: 0 0 16px color-mix(in srgb, var(--oc-green-6) 60%, transparent);
+  }
+}
+.tour-terminal {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--oc-black);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-green-6) 45%, transparent);
+  color: var(--oc-green-2);
+  font-family: var(--agents-mono);
+  font-size: clamp(13px, 1.1vw, 17px);
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  i {
+    color: var(--oc-green-6);
+    font-style: normal;
+  }
+}
+.tour-ls b {
+  color: var(--oc-white);
+}
+.tour-ls-captain {
+  color: var(--oc-violet-3);
+}
+.tour-ls-founders {
+  color: var(--oc-yellow-4);
+}
+.tour-cursor {
+  animation: agents-blink 1s steps(1) infinite;
+}
+
+/* Marathon and Cycling ----------------------------------------------------- */
+.tour-marathon {
+  --tour-accent: var(--oc-yellow-3);
+}
+.tour-records li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 4px;
+  @media (--phone) {
+    padding: 5px 4px;
+  }
+  & + li {
+    border-top: 1px solid var(--oc-gray-2);
+  }
+  > b {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    small {
+      margin-left: 3px;
+      color: var(--oc-gray-6);
+      font-size: 14px;
+    }
+  }
+}
+.tour-record-name {
+  color: var(--oc-gray-7);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tour-record-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  .tour-place {
+    color: var(--oc-orange-8);
+  }
+  .tour-face,
+  .founder-avatar {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Warcraft III: your card, in the land of the race you try on. ------------- */
+.tour-warcraft3 {
+  --tour-accent: var(--oc-yellow-4);
+  .tour-text h1 {
+    font-family: var(--wc-serif);
+    letter-spacing: 0;
+  }
+}
+.tour-gamer {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: clamp(150px, 34vh, 320px);
+  @media (--phone) {
+    min-height: 150px;
+  }
+  padding: 18px;
+  border: 3px solid var(--oc-yellow-6);
+  border-radius: 10px;
+  background:
+    linear-gradient(transparent 20%, color-mix(in srgb, var(--oc-gray-9) 88%, transparent)),
+    var(--scene) right bottom / cover no-repeat,
+    var(--oc-gray-9);
+  box-shadow: 0 30px 60px -24px var(--oc-black);
+  .tour-face,
+  .founder-avatar {
+    width: 76px;
+    height: 76px;
+  }
+  > span:last-child {
+    min-width: 0;
+  }
+  b {
+    display: block;
+    overflow: hidden;
+    color: var(--oc-yellow-2);
+    font-family: var(--wc-serif);
+    font-size: 28px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+.tour-races {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  button {
+    padding: 9px 13px;
+    border: 1px solid var(--tour-line);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-white) 10%, transparent);
+    color: var(--oc-white);
+    font-size: 15px;
+    font-weight: 700;
+    &[aria-pressed='true'] {
+      border-color: var(--oc-yellow-5);
+      background: var(--oc-yellow-5);
+      color: var(--oc-gray-9);
+    }
+  }
+}
+
+/* Back and next ------------------------------------------------------------ */
+.tour-nav {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 var(--tour-side) calc(18px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  /* Phones: a long slide scrolls under the buttons. */
+  @media (--phone) {
+    padding-top: 34px;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--oc-gray-9) 72%, transparent));
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: 16px;
+    font-size: 17px;
+    font-weight: 800;
+    pointer-events: auto;
+    transition: opacity 0.2s;
+  }
+  [hidden] {
+    display: none;
+  }
+}
+.tour-prev {
+  background: color-mix(in srgb, var(--oc-gray-9) 55%, transparent);
+  color: var(--oc-white);
+  &:disabled {
+    opacity: 0;
+  }
+}
+.tour-next {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  padding: 0 22px;
+  background: var(--tour-accent);
+  color: var(--oc-gray-9);
+  /* The countdown to the next slide (tour.ts). */
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: color-mix(in srgb, var(--oc-white) 60%, transparent);
+    content: '';
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+
+/* Holding a slide stops it, with no picture menu coming up. */
+.tour-slide {
+  -webkit-touch-callout: none;
+  img {
+    pointer-events: none;
+  }
+}
+
+/* A slide comes in: the words first, then the picture. --------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tour-text > * {
+    animation: tour-in 0.35s ease-out backwards;
+  }
+  .tour-art > * {
+    animation: tour-in 0.45s 0.12s ease-out backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-cursor {
+    animation: none;
+  }
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* The homepage card that offers the tour (bit/tour_card.html). ------------- */
+.tour-card-home {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--oc-blue-2);
+  border-radius: 18px;
+  background: var(--oc-blue-0);
+  &.is-founder {
+    border-color: var(--oc-yellow-4);
+    background: var(--oc-yellow-0);
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    text-align: left;
+  }
+  p {
+    margin: 0 0 10px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+}
+.tour-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--oc-white);
+  color: var(--oc-blue-7);
+  font-size: 22px;
+  img {
+    width: 30px;
+    height: 30px;
+  }
+}

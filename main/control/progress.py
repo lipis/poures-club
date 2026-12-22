@@ -70,9 +70,10 @@ def chart_players():
 
 def nearest_players(players, user_db, count=2):
   """The player plus up to `count` active players ranked right above and
-  right below them (by current Elo)."""
+  right below them (by current Elo). Nothing for an inactive player: they have
+  no recent form to show."""
   me = next((p for p in players if p['username'] == user_db.username), None)
-  if not me:
+  if not me or not me['active']:
     return []
   others = sorted([p for p in players if p['active'] and p is not me], key=lambda p: -p['elo'])
   above = [p for p in others if p['elo'] >= me['elo']][-count:]

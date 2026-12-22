@@ -25,6 +25,7 @@ class FormerMember:
   clubs = ()
   elo = 0
   rank = 10**9  # never ranked: no "#N" next to them
+  place = None
   sets_won = 0
   sets_lost = 0
   sets_total = 0

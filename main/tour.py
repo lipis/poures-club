@@ -1,0 +1,165 @@
+"""The tour of the clubs (/tour/, issue 238): story slides, a few for every
+club that is open, as if whoever is looking were its member. Founders get
+their own version, with where it all started and what a founder has.
+
+Plain module: no App Engine imports. The words are here and the pictures in
+templates/tour.html: a slide's `art` names the block that draws it. Greek
+source text with English in i18n.EN.
+"""
+
+import collections
+
+import clubs
+
+# id: unique, kept in the browser to carry on from. club: a clubs.CLUBS key
+# or '' outside the clubs. art: which picture goes with it.
+Slide = collections.namedtuple('Slide', 'id club art title text')
+
+SECONDS = 10  # about how long one slide takes to read
+
+
+def _slide(club, art, title, text):
+  return Slide('%s-%s' % (club, art) if club else art, club, art, title, text)
+
+
+HELLO = _slide(
+  '',
+  'hello',
+  'Μια βόλτα στα club μας',
+  'Σε κάθε στάση κάνουμε πως είσαι μέλος, για να δεις τι παίζεται εκεί. Κρατάει περίπου {minutes} λεπτά.',
+)
+HELLO_FOUNDER = HELLO._replace(
+  title='{name}, αυτή είναι δική σου',
+  text='Ήσουν εκεί από την αρχή. Πάμε να δεις τι έγινε αυτό που ξεκινήσαμε το {founded}. Κρατάει περίπου {minutes} λεπτά.',
+)
+HELLO_NEW = HELLO._replace(title='Καλώς ήρθες, {name}')
+DEC = _slide(
+  '',
+  'dec',
+  'Dec, Ναυαρίνου, {founded}',
+  'Το Warcraft III μόλις είχε βγει και κανείς δεν σηκώθηκε για μέρες. Από εκείνο το internet café βγήκαν όλα τα club που θα δεις τώρα.',
+)
+PERKS = _slide(
+  '',
+  'perks',
+  'Τι έχεις σαν ιδρυτής',
+  'Λίγα πράγματα, για όσους ήταν εκεί από την αρχή.',
+)
+END = _slide(
+  '',
+  'end',
+  'Αυτά είναι τα club μας',
+  'Διάλεξε σε ποια θέλεις να είσαι. Την ξενάγηση τη βρίσκεις πάντα στη σελίδα με τα club.',
+)
+END_FOUNDER = END._replace(
+  title='{years} χρόνια μετά, ακόμα εδώ',
+  text='Χωρίς εσάς δεν θα υπήρχε τίποτα από αυτά. Την ξενάγηση τη βρίσκεις πάντα στη σελίδα με τα club.',
+)
+
+# Every club opens with its cover. Tennis is the main event: more slides.
+STOPS = {
+  clubs.TENNIS: [
+    (
+      'cover',
+      'Τένις',
+      'Το κύριο club μας. Όλοι οι αγώνες από το {tennis_year}, με Elo για τον καθένα.',
+    ),
+    (
+      'elo',
+      'Κάθε σετ μετράει',
+      'Γράφεις τον αγώνα και το Elo σας αλλάζει. Όσο πιο ψηλά είναι ο άλλος, τόσο περισσότερα κερδίζεις.',
+    ),
+    (
+      'challenge',
+      'Προκάλεσέ τους',
+      'Διαλέγεις αντίπαλο και το μαθαίνει στο κινητό του. Ή δέχεται, ή λέει γιατί όχι.',
+    ),
+    (
+      'slam',
+      'Slam με ζωντανή κλήρωση',
+      'Τα κανονικά μας τουρνουά. Κάθε σετ που κερδίζεις μέσα στη χρονιά δίνει και πόντους στο Race, και οι πρώτοι παίζουν στα Poures Finals.',
+    ),
+    (
+      'page',
+      'Μια σελίδα όλη δική σου',
+      'Το Elo σου στον χρόνο, τα σερί σου, head-to-head με τον καθένα και μια κάρτα για να τη στέλνεις όπου θέλεις.',
+    ),
+  ],
+  clubs.POKER: [
+    (
+      'cover',
+      'Πόκερ',
+      'Home games με την παρέα, πάντα Texas Hold’em: cash game, freezeout ή rebuy.',
+    ),
+    (
+      'night',
+      'Όλη η βραδιά στο κινητό σου',
+      'Buy-in, rebuy και «έξω» με ένα πάτημα. Το pot μετριέται μόνο του και το ρολόι είναι ένα για όλους.',
+    ),
+    (
+      'elo',
+      'Elo και στο πόκερ',
+      'Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games δεν μετράνε.',
+    ),
+  ],
+  clubs.CHESS: [
+    ('cover', 'Σκάκι', '{chess_games} παρτίδες μεταξύ μας στο chess.com, από το {chess_year}.'),
+    (
+      'board',
+      'Όλες οι παρτίδες εδώ',
+      'Βάζεις στο προφίλ σου το όνομά σου στο chess.com και οι παρτίδες σου με την παρέα έρχονται μόνες τους κάθε εβδομάδα.',
+    ),
+    (
+      'elo',
+      'Elo μόνο μεταξύ μας',
+      'Μετράνε μόνο οι daily παρτίδες μεταξύ μας. Ό,τι κι αν λέει το chess.com, εδώ όλοι ξεκινάνε από το {chess_start}.',
+    ),
+  ],
+  clubs.AGENTS: [
+    ('cover', 'Agents', 'Αν πληρώνεις για AI agent, είσαι μέσα.'),
+    (
+      'terminal',
+      'Εσύ δίνεις τις εντολές',
+      'Ο agent γράφει τον κώδικα. Claude, Codex, Cursor, Gemini, ό,τι θέλεις, αρκεί να το πληρώνεις.',
+    ),
+  ],
+  clubs.MARATHON: [
+    ('cover', 'Μαραθώνιος', 'Για όσους τρέχουν, από το πρώτο χιλιόμετρο μέχρι τα 42.'),
+    (
+      'records',
+      'Τα ρεκόρ σου, μόνα τους',
+      'Βάζεις το Garmin σου στο προφίλ σου και τα δημόσια ρεκόρ σου μπαίνουν σε μια κατάταξη για κάθε απόσταση.',
+    ),
+  ],
+  clubs.CYCLING: [
+    ('cover', 'Ποδήλατο', 'Για όσους ανεβαίνουν βουνά και το λένε ξεκούραση.'),
+    (
+      'records',
+      'Ποιος ανέβηκε πιο ψηλά',
+      'Τα 40 χιλιόμετρα, η πιο μεγάλη ανάβαση και η πιο μεγάλη διαδρομή, κατευθείαν από το Garmin σου.',
+    ),
+  ],
+  clubs.WARCRAFT: [
+    ('cover', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}.'),
+    (
+      'race',
+      'Διάλεξε τη φυλή σου',
+      'Μπαίνει στο προφίλ σου και γίνεται η κάρτα σου στο club. Δοκίμασε μία, εδώ δεν αλλάζει τίποτα στ’ αλήθεια.',
+    ),
+  ],
+}
+
+
+def slides(open_keys, founder=False, new=False):
+  """The slides in club order, for the clubs in open_keys that have a stop.
+  new: they just signed in for the first time."""
+  found = [HELLO_FOUNDER, DEC] if founder else [HELLO_NEW if new else HELLO]
+  for key in clubs.KEYS:
+    if key in open_keys:
+      found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
+  return found + ([PERKS, END_FOUNDER] if founder else [END])
+
+
+def minutes(count):
+  """About how many minutes that many slides take, never under one."""
+  return max(1, int(count * SECONDS / 60.0 + 0.5))

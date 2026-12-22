@@ -239,7 +239,7 @@ def club_chess():
       n=stats['games'],
       year=first_year,
     ),
-    og_image=flask.url_for('og_chess', v='%s-%s' % (stats['games'], len(players))),
+    og_image=flask.url_for('og_chess', v='faces-%s-%s' % (stats['games'], len(players))),
     og_image_alt=i18n.gettext(
       'Οι τρεις πρώτοι στο Elo του club στο σκάκι και οι παρτίδες μας στο chess.com.'
     ),

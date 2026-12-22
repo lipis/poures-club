@@ -46,6 +46,9 @@ class User(model.Base):
   # first seen installed (control/pwa.py).
   app_hidden = ndb.DateProperty()
   app_installed = ndb.DateProperty()
+  # When they started the tour of the clubs, or closed its homepage card
+  # (control/tour.py).
+  tour_seen = ndb.DateProperty()
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)
@@ -135,6 +138,12 @@ class User(model.Base):
     """All players by rank (unranked ones last)."""
     dbs = sorted(cls.players(), key=lambda u: u.rank)
     return dbs[:limit] if limit else dbs
+
+  @property
+  def place(self):
+    """Their number on the ranking, or None when they have none. Off it, rank
+    only sorts them (task.calculate_rank), so it's never one to show."""
+    return self.rank if self.elo > 0 and 0 < (self.rank or 0) < config.MAX_PLAYERS else None
 
   def put_on_ranking(self):
     """Into Tennis, so on the ranking; they're no longer a Prospect."""

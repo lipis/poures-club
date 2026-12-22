@@ -59,7 +59,14 @@ One Vite entry, `main/static/src/main.ts`, built to hashed files in
     at the scroll position the page was left at. A link uses a copy up to
     10 seconds old;
   - scroll positions are kept per address (also across a full reload, in
-    `sessionStorage`); `history.scrollRestoration` is `manual`.
+    `sessionStorage`); `history.scrollRestoration` is `manual`;
+  - the first photos of a fetched page are asked for with it, so they don't
+    pop in after the page shows.
+
+  The page's `<html>` classes (`html_class`) change in the same step as the
+  `<body>`, never before: the fade starts with a picture of the old page,
+  and the old page is styled by its own classes. The old page is taken out
+  in one go before htmx swaps (htmx would send an event per element).
 
   Any save drops the kept pages: a form that isn't a GET, or a script's own
   `fetch()` with another method. That only works because a GET never
@@ -174,6 +181,29 @@ every request made pages slow.
   Config, so there's nothing to set up. Challenges and match-logged messages
   try the phone first, and the email only goes when no device took it.
   iPhones get them only from the Home Screen app (iOS 16.4+).
+
+## The tour of the clubs
+
+`/tour/` is a set of full-screen story slides: a few for every open club, as
+if the reader were its member. Founders get their own version, with where it
+started and what a founder has.
+
+- `tour.py` has the slides (order and words, no App Engine imports; tests in
+  `tests/tour_test.py`), `templates/tour.html` draws each one's picture,
+  `script/site/tour.ts` does the tapping. A club with a page of its own needs
+  its stop in `tour.STOPS`, opening with a `cover`.
+- Someone's first sign-in opens the tour (`auth.signin_user_db`); closing it
+  goes on to where they were headed, a new member's own page.
+- A slide moves on by itself after 8 to 14 seconds, by how many words it has;
+  its bar and the Next button fill up until then. Holding the slide, the pause
+  button or the space bar stop it. The last slide stays, and with reduced
+  motion the tour starts paused.
+- Names and numbers in the examples are made up and marked "Example".
+- The slide a reader left on is kept in their browser. Starting the tour, or
+  saying no on the homepage card, sets `User.tour_seen` and the card goes; the
+  Clubs page and the account menu always have the link.
+- The covers in `static/img/tour/` are the share images' scenes with no words:
+  run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
 
 ## Slams
 
@@ -442,6 +472,10 @@ chat apps fetch the new one.
 
 - The tennis court is the look of the site: the home page, players,
   head-to-heads, matches, the year and the records.
+- Members show with the picture the site has for them (`avatars.py`): the
+  uploaded photo, else Google's, else Gravatar or its robot. The last two are
+  fetched from there and kept in memcache for a day; if that fails, the image
+  draws the member's initials.
 - A club with a page has a scene of its own (`og_scenes.py`), drawn by code
   and not from a file: Poker is a felt table with a hand that spells POURES,
   Warcraft III a night sky with the banners of the four races, the Marathon
