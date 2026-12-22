@@ -10,6 +10,11 @@ cron:
     url: /admin/cron/slam/
     schedule: every day 10:00
     timezone: Europe/Athens
+  # Everyone's own year in review is ready (my_year.READY).
+  - description: my-year-ready
+    url: /admin/cron/year/
+    schedule: 25 of december 12:00
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

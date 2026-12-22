@@ -1,0 +1,27 @@
+# extends 'base.html'
+## The archive of a member's own years in review (control/my_year.py).
+
+# block content
+  <div class="page-header">
+    <h1>{{_('Οι χρονιές σου')}}</h1>
+  </div>
+  # if years
+    <ul class="my-years-list">
+      # for year, st in years
+        <li>
+          <a href="{{url_for('my_year', year=year)}}">
+            <b class="my-years-year">{{year}}</b>
+            <span class="my-years-facts">
+              <span><b>{{st.matches|num}}</b> {{plural(st.matches, 'αγώνας', 'αγώνες')}}</span>
+              <span><b>{{st.wins|num}}</b> {{plural(st.wins, 'νίκη', 'νίκες')}}</span>
+              <span><b>{{st.peak_elo|num}}</b> {{_('Ψηλότερο Elo')}}</span>
+            </span>
+            <span class="bi bi-play-fill my-years-go"></span>
+          </a>
+        </li>
+      # endfor
+    </ul>
+  # else
+    <p>{{_('Εδώ μαζεύονται οι χρονιές σου στο τένις. Η πρώτη έρχεται τα Χριστούγεννα μετά τον πρώτο σου αγώνα.')}}</p>
+  # endif
+# endblock

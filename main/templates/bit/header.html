@@ -63,6 +63,9 @@
             </a>
             <a class="account-item" href="{{url_for('player_profile', username=me.username)}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
             <a class="account-item {{'active' if 'profile' in page}}" href="{{url_for('profile')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Ρυθμίσεις προφίλ')}}</a>
+            # if has_years(me)
+              <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
+            # endif
             <a class="account-item" href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
             # if install_state().show
               <a class="account-item install-menu-item" href="{{url_for('pwa_install_page')}}" data-install-open><span class="bi bi-fw bi-download"></span> {{_('Εγκατάσταση εφαρμογής')}}</a>

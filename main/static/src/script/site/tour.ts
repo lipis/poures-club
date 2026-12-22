@@ -6,11 +6,15 @@
 // The slide you leave on is kept in this browser, so the tour carries on
 // from there; that it was started is saved on the member's account, and the
 // homepage stops offering it.
+// A member's own year (/2026/mine/, templates/my_year.html) is the same kind
+// of slides. data-tour-place is the name its place is kept under (none: it
+// always starts from the beginning) and data-tour-seen where to say that it
+// was started.
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
+import {readyPicture} from '../common/share';
 
-const PLACE_KEY = 'tour-at';
 // How much of the screen, from the left, goes back instead of on.
 const BACK_SHARE = 0.3;
 const SWIPE = 45;
@@ -29,24 +33,26 @@ let fromHome = false;
 // Left through a link in the tour: coming back opens the same slide.
 let leftThroughLink = false;
 
-const seen = (): void => {
+const tell = (url = ''): void => {
+  if (!url) return;
   window
-    .fetch('/tour/seen/', {method: 'POST', credentials: 'same-origin'})
+    .fetch(url, {method: 'POST', credentials: 'same-origin'})
     .catch(() => {});
 };
 
-const savedPlace = (): string => {
+const savedPlace = (key = ''): string => {
   try {
-    return localStorage.getItem(PLACE_KEY) || '';
+    return (key && localStorage.getItem(key)) || '';
   } catch {
     return '';
   }
 };
 
-const savePlace = (id: string): void => {
+const savePlace = (key = '', id = ''): void => {
+  if (!key) return;
   try {
-    if (id) localStorage.setItem(PLACE_KEY, id);
-    else localStorage.removeItem(PLACE_KEY);
+    if (id) localStorage.setItem(key, id);
+    else localStorage.removeItem(key);
   } catch {
     // Private mode: the tour starts from the beginning next time.
   }
@@ -119,11 +125,12 @@ const initRaces = (tour: HTMLElement): void => {
 };
 
 const initCard = (): void => {
-  const card = document.querySelector<HTMLElement>('[data-tour-card]');
-  card?.querySelector('[data-tour-no]')?.addEventListener('click', () => {
-    card.remove();
-    seen();
-  });
+  for (const card of all('[data-tour-card]')) {
+    card.querySelector('[data-tour-no]')?.addEventListener('click', () => {
+      card.remove();
+      tell(card.dataset.tourCard);
+    });
+  }
 };
 
 export const initTour = (): void => {
@@ -223,14 +230,18 @@ export const initTour = (): void => {
       slides[at].scrollTop = 0;
       slides[at].querySelector<HTMLElement>('h1')?.focus({preventScroll: true});
     }
-    // Get the next picture ready.
+    // Get the next picture ready, and one to share.
+    readyPicture(slides[at + 1]);
     const scene = slides[at + 1]?.querySelector<HTMLImageElement>('img');
     if (scene?.src) new Image().src = scene.src;
     if (at > 0) {
-      savePlace(last ? '' : slides[at].dataset.tourSlide || '');
+      savePlace(
+        tour.dataset.tourPlace,
+        last ? '' : slides[at].dataset.tourSlide,
+      );
       if (!told) {
         told = true;
-        seen();
+        tell(tour.dataset.tourSeen);
       }
     }
     startCountdown();
@@ -316,7 +327,7 @@ export const initTour = (): void => {
 
   setPaused(paused);
 
-  const place = savedPlace();
+  const place = savedPlace(tour.dataset.tourPlace);
   const saved = slides.findIndex((slide) => slide.dataset.tourSlide === place);
   if (saved > 0 && leftThroughLink) {
     show(saved, false);

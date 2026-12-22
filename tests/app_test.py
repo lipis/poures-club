@@ -1712,6 +1712,108 @@ class AppTest(unittest.TestCase):
       page,
     )
 
+  def test_my_year_before_christmas(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
+    self.submit(self.admin, self.admin, self.bob, 0, 2, day=date(2025, 7, 4))
+    with self.on_day(date(2025, 12, 24)):
+      # Only the admins open it, and the homepage is quiet.
+      page = self.client.get('/2025/mine/').get_data(as_text=True)
+      self.assertIn('bi-eye', page)
+      self.login(self.alice)
+      self.assertEqual(self.client.get('/2025/mine/').status_code, 404)
+      self.assertEqual(self.client.get('/2025/mine/story.png').status_code, 404)
+      home = self.client.get('/').get_data(as_text=True)
+      self.assertNotIn('/2025/mine/', home)
+      self.assertNotIn('href="/years/"', home)
+
+  def test_my_year_slides_card_and_tree(self):
+    import io
+    from PIL import Image
+
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4), surface='clay')
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2025, 6, 4), surface='clay')
+    with self.on_day(date(2025, 12, 25)):
+      home = self.client.get('/').get_data(as_text=True)
+      self.assertIn('data-tour-card="/2025/mine/no/"', home)
+      self.assertIn('href="/years/"', home)
+      page = self.client.get('/2025/mine/').get_data(as_text=True)
+      for part in (
+        '2 αγώνες',
+        '2 νίκες στη σειρά',
+        'Εσύ και Bob',
+        'Καλή χρονιά, Alice',
+        'τώρα είσαι στο',
+        'data-tour-seen="/2025/mine/seen/"',
+        'data-page="http://localhost/2025/#p-alice"',
+      ):
+        self.assertIn(part, page)
+      self.assertNotIn('bi-eye', page)
+      self.assertIn('href="/2025/mine/"', self.client.get('/2025/').get_data(as_text=True))
+      address = page.split('data-url="')[1].split('"')[0].replace('&amp;', '&')
+      picture = self.client.get(address)
+      self.assertEqual(Image.open(io.BytesIO(picture.data)).size, (1080, 1920))
+      self.assertIn('private', picture.headers['Cache-Control'])
+      self.client.get('/lang/en/')
+      self.assertIn('You and Bob', self.client.get('/2025/mine/').get_data(as_text=True))
+      self.client.get('/lang/el/')
+
+      # Opening the page isn't seeing it: the slides say so once they start.
+      self.assertFalse(self.alice.key.get().year_seen)
+      self.assertEqual(self.client.post('/2025/mine/seen/').status_code, 200)
+      self.assertEqual(self.alice.key.get().year_seen, 2025)
+      self.assertNotIn('/2025/mine/no/', self.client.get('/').get_data(as_text=True))
+      # Saying no closes the card and is not seeing it.
+      self.login(self.bob)
+      self.assertIn('/2025/mine/no/', self.client.get('/').get_data(as_text=True))
+      self.assertEqual(self.client.post('/2025/mine/no/').status_code, 200)
+      self.assertNotIn('/2025/mine/no/', self.client.get('/').get_data(as_text=True))
+      # Someone who didn't play has nothing to open.
+      self.login(self.carol)
+      self.assertEqual(self.client.get('/2025/mine/').status_code, 404)
+      self.assertNotIn('/2025/mine/', self.client.get('/').get_data(as_text=True))
+      self.assertEqual(self.client.get('/years/').status_code, 200)
+      # The admins see a tree next to whoever saw it.
+      self.login(self.admin)
+      members = self.client.get('/admin/user/').get_data(as_text=True)
+      self.assertEqual(members.count('class="ul-tree"'), 1)
+
+    # After January 6 the card and the tree are gone, and it's in the archive.
+    with self.on_day(date(2026, 1, 7)):
+      self.assertNotIn('ul-tree', self.client.get('/admin/user/').get_data(as_text=True))
+      self.login(self.bob)
+      self.assertIn('href="/2025/mine/"', self.client.get('/years/').get_data(as_text=True))
+      page = self.client.get('/2025/mine/').get_data(as_text=True)
+      self.assertIn('Αυτό ήταν το 2025 σου', page)
+      self.assertNotIn('τώρα είσαι στο', page)
+      # A deleted opponent doesn't break it.
+      self.alice.key.delete()
+      self.assertIn('Πρώην μέλος', self.client.get('/2025/mine/').get_data(as_text=True))
+      self.assertEqual(self.client.get('/2025/mine/story.png').status_code, 200)
+      with self.client.session_transaction() as session:
+        session.clear()
+      self.assertEqual(self.client.get('/2025/mine/').status_code, 302)
+      self.assertEqual(self.client.get('/years/').status_code, 302)
+
+  def test_my_year_is_told_once_on_christmas_day(self):
+    import push
+
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.carol)
+    self.assertEqual(push.year_ready(date(2025, 12, 24)), 0)
+    self.assertEqual(push.year_ready(date(2025, 12, 25)), 1)
+    [alice] = self.pushes(sent, 'alice')
+    self.assertEqual(alice['title'], 'Το 2025 σου είναι έτοιμο')
+    self.assertEqual(alice['body'], '1 αγώνας, 1 νίκη και μια εικόνα για το Instagram.')
+    self.assertTrue(alice['url'].endswith('/2025/mine/'))
+    self.assertEqual(self.pushes(sent, 'carol'), [])  # she didn't play
+    self.assertEqual(push.year_ready(date(2025, 12, 25)), 0)  # once
+    self.assertEqual(push.year_ready(date(2025, 12, 31)), 0)
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/admin/cron/year/').status_code, 403)
+    with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as cron:
+      self.assertIn('schedule: 25 of december 12:00\n    timezone: Europe/Athens', cron.read())
+
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
     self.submit(self.carol, self.alice, self.bob, 1, 2)

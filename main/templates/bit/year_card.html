@@ -1,0 +1,14 @@
+## Homepage card for a member's own year in review, from Christmas Day to
+## January 6 (my_year.py), until they look at it or say no.
+# set own_year = year_card()
+# if own_year
+<section class="tour-card-home is-year" data-tour-card="{{url_for('my_year_answer', year=own_year, answer='no')}}">
+  <span class="tour-card-icon" aria-hidden="true">🎄</span>
+  <div class="tour-card-text">
+    <h2>{{_('Το {year} σου με τους Πουρέδες', year=own_year)}}</h2>
+    <p>{{_('Οι αγώνες σου, το σερί σου, ο αντίπαλος της χρονιάς και μια εικόνα για το Instagram.')}}</p>
+    <a class="btn btn-primary btn-sm" href="{{url_for('my_year', year=own_year)}}">{{_('Δες το')}}</a>
+    <button type="button" class="btn btn-link btn-sm" data-tour-no>{{_('Όχι, ευχαριστώ')}}</button>
+  </div>
+</section>
+# endif

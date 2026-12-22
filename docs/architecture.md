@@ -215,6 +215,28 @@ started and what a founder has.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
 
+## A member's own year
+
+`/2026/mine/` is a member's own year in review: the slides of the tour with
+their real tennis numbers, and a tall picture to share at the end. The club's
+year stays at `/2026/`, open to everyone; this one only its member opens.
+
+- `my_year.py` has the dates, the order and the words (no App Engine imports;
+  tests in `tests/my_year_test.py`), `review.py` the numbers,
+  `templates/my_year.html` the pictures and `year_story.py` the picture to
+  share, on the court of a match's story. A slide with nothing to say (no
+  streak, no win, no award) is left out; who didn't play that year has none.
+- It opens on Christmas Day (`my_year.READY`; admins can look before that) and
+  the numbers follow every match until December 31. At noon that day everyone
+  who played and has notifications on hears once (`push.year_ready`,
+  `/admin/cron/year/` in `cron.yaml`: move it together with `READY`,
+  `User.year_told`). No email.
+- Until January 6 (`my_year.LAST_DAY`) the homepage has a card for it, gone
+  once they look (`User.year_seen`) or say no (`User.year_hidden`), and Admin >
+  Members has a tree next to whoever looked. Looking means getting past the
+  first slide: pages are fetched ahead, so opening one proves nothing.
+- After that it stays in the archive, `/years/`, with their other years.
+
 ## The summits
 
 `/summits/` tells the trips of the crew. They are always called summits, in
