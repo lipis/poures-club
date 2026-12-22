@@ -109,12 +109,22 @@ def poker_christmas():
   return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
 
 
+def tennis_season():
+  """The look the tennis pages wear today (bit/season.html), or None."""
+  import slam_store
+
+  return seasons.tennis_look(
+    flask.request.endpoint, slam_store.today(), flask.request.args.get('season')
+  )
+
+
 app.jinja_env.globals['asset'] = assets.asset
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = former.member
 app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter
+app.jinja_env.globals['tennis_season'] = tennis_season
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title
 app.jinja_env.filters['date_text'] = i18n.format_date

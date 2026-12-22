@@ -194,6 +194,8 @@ EN = {
   'Νικητής ημέρας': 'Winner of the day',
   # Matches
   'Επεξεργασία': 'Edit',
+  # The tennis pages' look for the season (seasons.py, bit/season.html)
+  'έως {day}': 'until {day}',
   'Χώμα': 'Clay',
   'Σκληρό': 'Hard',
   'Γρασίδι': 'Grass',
