@@ -169,7 +169,9 @@ def og_player(username):
     subtitle = matches_text(matches) if matches else 'Δεν έχει παίξει ακόμα'
   else:
     subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
-  if user_db.founder:
+  # Like the page: a tennis player's picture says nothing about founders.
+  founder = user_db.founder and not tennis
+  if founder:
     kicker = 'Ιδρυτής · από το %s' % config.CONFIG_DB.founded_year
   else:
     kicker = 'Παίκτης' if tennis else 'Μέλος'
@@ -186,7 +188,7 @@ def og_player(username):
       kicker=kicker,
       brand=brand(),
       icons=club_icons(user_db),
-      founder=user_db.founder,
+      founder=founder,
     ),
     3600,
   )
