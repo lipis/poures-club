@@ -307,12 +307,12 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/').get_data(as_text=True)
     self.assertIn('clubs-home', page)
     # Tennis first, and its card goes to the ranking.
-    # Lipis's order (issue 244): the four first, then the rest by kind, and
-    # the clubs still to come at the end.
+    # Lipis's order (issue 244): the four first, Warcraft III last of
+    # the open ones, and the clubs still to come at the end.
     grid = page[page.index('id="clubs"') :]
     self.assertEqual(
       re.findall(r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', grid),
-      ['tennis', 'poker', 'chess', 'agents', 'warcraft', 'marathon', 'cycling']
+      ['tennis', 'poker', 'chess', 'agents', 'marathon', 'cycling', 'warcraft']
       + ['padel', 'beach-volley', '3on3', 'everything'],
     )
     self.assertIn('class="club active" href="/"', page)
@@ -2158,7 +2158,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/bob/').get_data(as_text=True)
     self.assertIn('tag-named', page)
     self.assertIn('Σκέφτηκε το «Πούρες»', page)
-    self.assertIn('Νονός', page)
+    self.assertIn('Godfather', page)
     self.assertNotIn('tag-named', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn(
       'Bob has it now',

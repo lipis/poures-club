@@ -13,7 +13,7 @@
       <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('club_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
     # endif
     # if user_db.named_poures
-      <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> {{_('Νονός')}}</a></li>
+      <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> Godfather</a></li>
     # endif
     # if user_db.prospect
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>
