@@ -14,6 +14,8 @@ from datetime import date
 
 import requests
 
+import clubs
+
 PGN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'games.pgn')
 
 UPDATED_PATH = os.path.join(os.path.dirname(PGN_PATH), 'updated.txt')
@@ -227,7 +229,8 @@ def elo_table(players=None, everyone=False):
       for h, n, m in players
       if h.lower() not in ratings
     ]
-    rows += sorted(waiting, key=lambda r: (getattr(r['member'], 'nickname', '') or '').lower())
+    row_of = {id(row['member']): row for row in waiting}
+    rows += [row_of[id(m)] for m in clubs.member_order([row['member'] for row in waiting])]
   return rows
 
 

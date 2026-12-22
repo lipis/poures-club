@@ -9,6 +9,7 @@ import wtforms
 
 import auth
 import clubs
+import config
 import i18n
 import model
 import task
@@ -83,13 +84,14 @@ def club_manage(key):
       task.task_calculate_rank()
     return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
 
-  member_dbs = sorted(
-    (db for db in model.User.query(model.User.active == True)),
-    key=lambda db: (db.nickname or db.name or '').lower(),
+  tennis = key == clubs.TENNIS
+  # Founders first, Prospects last; Tennis goes by the ranking.
+  member_dbs = clubs.member_order(
+    model.User.query(model.User.active == True),  # noqa: E712
+    rank=(lambda db: (not db.is_player, db.rank or config.MAX_PLAYERS)) if tennis else None,
   )
   inside = [db for db in member_dbs if key in db.club_tags_keys()]
   outside = [db for db in member_dbs if key not in db.club_tags_keys()]
-  tennis = key == clubs.TENNIS
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
   return flask.render_template(

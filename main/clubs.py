@@ -89,6 +89,23 @@ def owners(user_dbs):
   return found
 
 
+def member_order(member_dbs, rank=None):
+  """A club's plain member list (not a ranking): founders on top, then the
+  rest, Prospects last (Lipis, 2026-12-22). Inside each group by rank(member)
+  where the club has something to sort by, then by name."""
+
+  def key(user_db):
+    prospect = bool(getattr(user_db, 'prospect', False))
+    founder = bool(getattr(user_db, 'founder', False))
+    return (
+      2 if prospect else 0 if founder else 1,
+      rank(user_db) if rank else 0,
+      (user_db.nickname or user_db.name or '').lower(),
+    )
+
+  return sorted(member_dbs, key=key)
+
+
 def emails_for(club_keys):
   """The User.email_* switches a member of these clubs gets to pick."""
   return [field for field, club in EMAILS if club in club_keys]
