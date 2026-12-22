@@ -53,6 +53,8 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   switch lives in the account menu (members) and the footer (visitors), not
   in the header bar.
 - Lipis is "Λύπης" in Greek (with ύ).
+- Poures is "Πουρές" in Greek (stress on the last syllable, never "Πούρες");
+  the genitive plural is "Πουρέδων".
 - Admin pages stay in English.
 
 ## Pages and styles

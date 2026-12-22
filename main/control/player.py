@@ -111,7 +111,7 @@ ACHIEVEMENT_TEXT = {
   'loss_streak': ('Το μεγαλύτερο σερί ηττών', '{n} ήττες στη σειρά'),
   'matches': ('{n}+ αγώνες', 'Ορόσημο'),
   'wins': ('{n}+ νίκες', 'Ορόσημο'),
-  'named_poures': ('Godfather', 'Σκέφτηκε το «Πούρες»'),
+  'named_poures': ('Godfather', 'Σκέφτηκε το «Πουρές»'),
 }
 KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
