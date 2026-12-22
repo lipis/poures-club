@@ -26,7 +26,6 @@ def _seed(id, name, country, lat, lon, year, period='', **more):
 
 
 SEEDS = [
-  _seed('paros', 'Πάρος', 'gr', 37.085, 25.150, 2001),
   _seed('arachova', 'Αράχωβα', 'gr', 38.481, 22.585, 2002, 'winter', founding=True),
   _seed('mykonos', 'Μύκονος', 'gr', 37.446, 25.329, 2003, 'summer'),
   _seed('sofia', 'Σόφια', 'bg', 42.698, 23.322, 2005),

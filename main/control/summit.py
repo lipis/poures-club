@@ -81,7 +81,6 @@ def show(summit_db, member, user_dbs=None):
     'name': _(summit_db.name),
     'place': _(summit_db.place) if summit_db.place else '',
     'when': summits.when(summit_db, _) if member else summits.years(summit_db, _),
-    'before': summit_db.year < config.FOUNDED_YEAR,
     'people': [],
     'story': '',
   }

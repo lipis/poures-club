@@ -224,7 +224,7 @@ both languages, and lists show the latest first.
   cropped to the pins and which side of its pin each name goes to. A summit
   that is off the drawing gets an arrow with its name. The drawing comes from
   `bin/summits_map.mjs`; both hold the same edges.
-- `model.Summit` holds one. The first thirteen (`summits.SEEDS`) are added
+- `model.Summit` holds one. The first twelve (`summits.SEEDS`) are added
   once after a deploy (`migrate.first_summits`); after that they are changed
   on the site.
 - Visitors see the name, the place, the year and the cover, the one photo that

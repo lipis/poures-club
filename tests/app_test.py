@@ -8743,7 +8743,7 @@ class AppTest(unittest.TestCase):
     import migrate
 
     model = self.model
-    self.assertEqual(model.Summit.query().count(), 13)
+    self.assertEqual(model.Summit.query().count(), 12)
     # The latest comes first, on the page and on History.
     for path, part in (
       ('/summits/', 'class="summit-cards"'),
@@ -8752,13 +8752,13 @@ class AppTest(unittest.TestCase):
       page = self.client.get(path).get_data(as_text=True)
       page = page[page.index(part) :]
       places = [
-        page.index('/summits/%s/' % ref) for ref in ('berlin', 'prague', 'arachova', 'paros')
+        page.index('/summits/%s/' % ref) for ref in ('berlin', 'prague', 'mykonos', 'arachova')
       ]
       self.assertEqual(places, sorted(places))
     # One that is deleted stays deleted.
     model.Summit.get_by_id('berlin').key.delete()
     migrate.first_summits(self.config.CONFIG_DB)
-    self.assertEqual(model.Summit.query().count(), 12)
+    self.assertEqual(model.Summit.query().count(), 11)
 
   def test_summits_show_visitors_the_place_and_the_year_only(self):
     summit_db = self.model.Summit.get_by_id('support-greece-2012')
@@ -8793,9 +8793,9 @@ class AppTest(unittest.TestCase):
     }
     self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)  # to sign in
     self.login(self.alice)
-    for path in ('new/', 'paros/edit/', 'paros/delete/', 'paros/photos/', 'paros/photos/1/cover/'):
+    for path in ('new/', 'sofia/edit/', 'sofia/delete/', 'sofia/photos/', 'sofia/photos/1/cover/'):
       self.assertEqual(self.client.post('/summits/' + path, data=data).status_code, 403, path)
-    self.assertEqual(model.Summit.query().count(), 13)
+    self.assertEqual(model.Summit.query().count(), 12)
     self.alice.founder = True
     self.alice.put()
     self.assertEqual(self.client.get('/summits/new/').status_code, 200)
@@ -8830,9 +8830,9 @@ class AppTest(unittest.TestCase):
     self.assertIn('value="Λισαβόνα"', page)
     # Half a spot on the map, or an end before the start, is asked again.
     for wrong in ({'lon': ''}, {'lat': ''}, {'year_end': '2020'}, {'name': ' '}, {'lat': '99'}):
-      response = self.client.post('/summits/paros/edit/', data=dict(data, **wrong))
+      response = self.client.post('/summits/sofia/edit/', data=dict(data, **wrong))
       self.assertEqual(response.status_code, 200, wrong)
-    self.assertEqual(model.Summit.get_by_id('paros').name, 'Πάρος')
+    self.assertEqual(model.Summit.get_by_id('sofia').name, 'Σόφια')
 
   def test_whoever_was_at_a_summit_adds_new_ones(self):
     model = self.model
@@ -8841,16 +8841,16 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/summits/new/', self.client.get('/summits/').get_data(as_text=True))
     self.assertEqual(self.client.get('/summits/new/').status_code, 403)
     self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 403)
-    paros = model.Summit.get_by_id('paros')
-    paros.user_keys = [self.bob.key, self.alice.key]
-    paros.put()
+    sofia = model.Summit.get_by_id('sofia')
+    sofia.user_keys = [self.bob.key, self.alice.key]
+    sofia.put()
     self.assertIn('/summits/new/', self.client.get('/summits/').get_data(as_text=True))
     self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)
     oslo = model.Summit.get_by_id('oslo-2027')
     self.assertEqual((oslo.user_key, oslo.user_keys), (self.bob.key, [self.bob.key]))
     # It is Bob's to change and delete. The others aren't, and his isn't Alice's.
     self.assertEqual(self.client.get('/summits/oslo-2027/edit/').status_code, 200)
-    self.assertEqual(self.client.get('/summits/paros/edit/').status_code, 403)
+    self.assertEqual(self.client.get('/summits/sofia/edit/').status_code, 403)
     self.login(self.alice)
     self.assertEqual(self.client.get('/summits/oslo-2027/edit/').status_code, 403)
     self.assertEqual(self.client.post('/summits/oslo-2027/delete/').status_code, 403)

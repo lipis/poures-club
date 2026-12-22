@@ -20,7 +20,6 @@ def seed(ref):
 class SummitsTest(unittest.TestCase):
   def test_when(self):
     for ref, everyone, members in [
-      ('paros', '2001', '2001'),
       ('arachova', '2002–03', 'Χειμώνας 2002–03'),
       ('mykonos', '2003', 'Καλοκαίρι 2003'),
       ('copenhagen', 'Από το 2006', 'Από το 2006'),
@@ -33,7 +32,7 @@ class SummitsTest(unittest.TestCase):
 
   def test_seeds_are_in_order_and_whole(self):
     self.assertEqual(sorted(summits.SEEDS, key=summits.sort_key), summits.SEEDS)
-    self.assertEqual(len({s.id for s in summits.SEEDS}), 13)
+    self.assertEqual(len({s.id for s in summits.SEEDS}), 12)
     countries = dict(summits.COUNTRIES)
     for s in summits.SEEDS:
       self.assertIn(s.country, countries)
@@ -43,11 +42,11 @@ class SummitsTest(unittest.TestCase):
     chart = summits.chart(summits.SEEDS, [s.name for s in summits.SEEDS])
     self.assertEqual([s.id for s in chart['far']], ['google-io'])
     pins = {pin['summit'].id: pin for pin in chart['pins']}
-    self.assertEqual(len(pins), 12)
+    self.assertEqual(len(pins), 11)
     for pin in pins.values():
       self.assertTrue(0 < pin['x'] < 100 and 0 < pin['y'] < 100, pin)
     self.assertLess(pins['amsterdam']['x'], pins['berlin']['x'])
-    self.assertLess(pins['copenhagen']['y'], pins['paros']['y'])
+    self.assertLess(pins['copenhagen']['y'], pins['mykonos']['y'])
     self.assertTrue(summits.NARROWEST - 0.01 <= chart['ratio'] <= summits.WIDEST + 0.01)
     # The drawing covers the frame on every side.
     self.assertLessEqual(chart['left'], 0)
@@ -56,10 +55,10 @@ class SummitsTest(unittest.TestCase):
 
   def test_chart_at_the_edges(self):
     self.assertIsNone(summits.chart([], []))
-    nowhere = seed('paros')._replace(lat=None, lon=None)
+    nowhere = seed('mykonos')._replace(lat=None, lon=None)
     self.assertIsNone(summits.chart([nowhere], ['x']))
     for lat, lon in [(34, 44), (70, -24), (38.72, -9.14)]:
-      one = seed('paros')._replace(lat=lat, lon=lon)
+      one = seed('mykonos')._replace(lat=lat, lon=lon)
       chart = summits.chart([one], ['Λισαβόνα'])
       self.assertTrue(0 <= chart['pins'][0]['x'] <= 100 and 0 <= chart['pins'][0]['y'] <= 100)
       self.assertLessEqual(chart['left'], 0)
