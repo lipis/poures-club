@@ -21,7 +21,9 @@
     # include 'bit/analytics.html'
   </head>
 
-  <body hx-boost="true">
+  ## hx-history="false": we keep the pages for the back button (nav.ts), so
+  ## htmx doesn't copy the whole page on every move.
+  <body hx-boost="true" hx-history="false">
     # include 'bit/header.html'
     # if poker_christmas()
       # include 'bit/christmas.html'

@@ -20,6 +20,7 @@ import logging
 import threading
 import time
 
+import flask
 from google.appengine.api import memcache
 
 GENERATION_KEY = 'matches:generation'
@@ -30,11 +31,18 @@ _local = {}  # name -> (generation, extra, value)
 
 
 def generation():
+  """The current generation. A page asks many times (once per cached
+  value), so memcache is asked once per request."""
+  in_request = flask.has_request_context()
+  if in_request and 'match_generation' in flask.g:
+    return flask.g.match_generation
   gen = memcache.get(GENERATION_KEY)
   if gen is None:
     # Evicted or never set: start a new number that can't repeat an old one.
     memcache.add(GENERATION_KEY, int(time.time() * 1000))
     gen = memcache.get(GENERATION_KEY) or 0
+  if in_request:
+    flask.g.match_generation = gen
   return gen
 
 
@@ -42,6 +50,8 @@ def invalidate():
   """Call after any change to matches."""
   if memcache.incr(GENERATION_KEY) is None:
     memcache.set(GENERATION_KEY, int(time.time() * 1000))
+  if flask.has_request_context():
+    flask.g.pop('match_generation', None)
   with _lock:
     _local.clear()
 
@@ -108,5 +118,9 @@ def rows():
 
 
 def player_matches(player_key):
-  """A player's matches, newest first."""
-  return [m for m in reversed(matches()) if player_key in (m.player1_key, m.player2_key)]
+  """A player's matches, newest first. Shared like matches(): read the
+  list, never change it."""
+  return cached(
+    'player_matches:%s' % player_key.id(),
+    lambda: [m for m in reversed(matches()) if player_key in (m.player1_key, m.player2_key)],
+  )

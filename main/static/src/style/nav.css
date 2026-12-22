@@ -1,18 +1,20 @@
-/* Page changes (htmx, script/common/nav.ts): a short crossfade between pages,
-   also for the few full loads left (cross-document View Transitions). */
+/* Page changes (script/common/nav.ts): a short crossfade to the next page,
+   also for the few full loads left (cross-document View Transitions). Back
+   and forward have no fade: the page is just there, where it was left. */
 @view-transition {
   navigation: auto;
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation-duration: 120ms;
   animation-timing-function: ease-out;
 }
 
 /* A slow page: a thin line at the top after a moment, so a tap never looks
    lost. Fast pages never show it. */
-body.htmx-request::before {
+body.htmx-request::before,
+body.nav-loading::before {
   content: '';
   position: fixed;
   z-index: 2000;
@@ -41,7 +43,8 @@ body.htmx-request::before {
   ::view-transition-new(*) {
     animation: none;
   }
-  body.htmx-request::before {
+  body.htmx-request::before,
+  body.nav-loading::before {
     animation: none;
     transform: scaleX(0.9);
     opacity: 0;

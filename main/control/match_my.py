@@ -12,6 +12,7 @@ import club_mail
 import config
 import former
 from i18n import gettext as _
+import match_cache
 import model
 import push
 import slam_notify
@@ -74,12 +75,15 @@ def my_recent_matches(user_db):
   if not user_db or not user_db.key or edit_days() <= 0:
     return []
   me = user_db.key
-  match_dbs = [
-    match_db
-    for match_db in model.Match.query(model.Match.date >= edit_since())
-    if is_mine(match_db, me)
-  ]
-  match_dbs.sort(key=lambda m: (m.date, m.created or datetime.min), reverse=True)
+  since = edit_since()
+  match_dbs = []
+  # From the shared copy of every match (oldest first): no datastore query,
+  # and only the last few days are looked at.
+  for match_db in reversed(match_cache.matches()):
+    if not match_db.date or match_db.date < since:
+      break
+    if is_mine(match_db, me):
+      match_dbs.append(match_db)
   return match_dbs
 
 

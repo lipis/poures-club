@@ -770,6 +770,45 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('home-mine', page)
     self.assertNotIn('/%d/update/' % match_db.key.id(), page)
 
+  def test_player_results_table(self):
+    today = date.today()
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(days=30))
+    self.submit(self.admin, self.alice, self.bob, 0, 2, day=today)
+    old_db, new_db = sorted(self.model.Match.query().fetch(), key=lambda m: m.date)
+    self.client.get('/signout/')
+    # A row per match, newest first, linked to the head to head and the match.
+    page = self.client.get('/alice/').get_data(as_text=True)
+    self.assertEqual(page.count('class="row-link'), 2)
+    self.assertEqual(page.count('data-href="/alice/bob/"'), 2)
+    self.assertLess(
+      page.index('href="/match/%d/"' % new_db.key.id()),
+      page.index('href="/match/%d/"' % old_db.key.id()),
+    )
+    # Her own sets come first: a 2-1 win and a 0-2 loss.
+    rows = ' '.join(page.split())
+    self.assertIn('2 &ndash; 1', rows)
+    self.assertIn('0 &ndash; 2', rows)
+    self.assertIn('href="/bob/"', page)
+    self.assertNotIn('result-edit', page)
+    # Bob's page shows the same matches from his side.
+    rows = ' '.join(self.client.get('/bob/').get_data(as_text=True).split())
+    self.assertIn('1 &ndash; 2', rows)
+    self.assertIn('2 &ndash; 0', rows)
+    # Alice can fix today's match, not last month's; Carol neither; an admin both.
+    self.login(self.alice)
+    page = self.client.get('/alice/').get_data(as_text=True)
+    self.assertEqual(page.count('result-edit'), 1)
+    self.assertIn('href="/%d/update/"' % new_db.key.id(), page)
+    self.login(self.carol)
+    self.assertNotIn('result-edit', self.client.get('/alice/').get_data(as_text=True))
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/alice/').get_data(as_text=True).count('result-edit'), 2)
+    # A new match shows up at once: nothing stale is kept between requests.
+    self.submit(self.admin, self.alice, self.carol, 2, 0, day=today)
+    page = self.client.get('/alice/').get_data(as_text=True)
+    self.assertEqual(page.count('class="row-link'), 3)
+    self.assertIn('data-href="/alice/carol/"', page)
+
   def test_matches_older_than_two_days_are_admin_only(self):
     today = date.today()
     old_day = today - timedelta(days=3)
