@@ -5,8 +5,9 @@ The Poker pages wear Christmas trees and lights for the whole of December
 (Lipis, 2026-12-22, issue 236).
 
 The Tennis pages follow the tour (Lipis, 2026-12-22, issue 235): clay, grass
-and hard courts, and a locker room when the season is over. Each Grand Slam
-ends the season of its surface, on the Sunday of its final.
+and hard courts, and winter when the tour is off. Each Grand Slam ends the
+season of its surface on the Sunday of its final; the hard courts go on to
+the ATP Finals.
 """
 
 import collections
@@ -36,25 +37,28 @@ GRASS = 'grass'
 HARD = 'hard'
 OFF = 'off'
 
-# (month, day, the season that ends, the Grand Slam whose final ends it), in
-# the order of the year. The days are the usual ones: each season ends on the
-# Sunday nearest to its day, which is the Sunday of the final (true for every
-# year from 2023 to 2027). After the US Open the players are in the locker
-# room until the first Sunday of the new year.
+# (month, day, the season that ends), in the order of the year. The days are
+# the usual ones of each final: a season ends on the Sunday nearest to its
+# day, which is the Sunday the final is played (true for every year from 2023
+# to 2027). Lipis, 2026-12-22: "have the general grand slams end dates and
+# adjust them to our sunday as the end date", then, on a card, the hard
+# courts carry on after the US Open until the ATP Finals, and the off season
+# is winter.
 TENNIS_ENDS = (
-  (1, 1, OFF, None),
-  (1, 29, HARD, 'Australian Open'),
-  (6, 8, CLAY, 'Roland Garros'),
-  (7, 13, GRASS, 'Wimbledon'),
-  (9, 10, HARD, 'US Open'),
+  (1, 1, OFF),  # the tour starts again with the new year
+  (1, 29, HARD),  # Australian Open
+  (6, 8, CLAY),  # Roland Garros
+  (7, 13, GRASS),  # Wimbledon
+  (11, 19, HARD),  # ATP Finals; the US Open is played on the way
 )
 
-# The names, in Greek: i18n.py has the English.
+# In English in both languages, as the tour says them (Lipis: "keep the
+# english terms").
 TENNIS_NAMES = {
-  CLAY: 'Σεζόν χώματος',
-  GRASS: 'Σεζόν γρασιδιού',
-  HARD: 'Σεζόν σκληρού',
-  OFF: 'Εκτός σεζόν',
+  CLAY: 'Clay season',
+  GRASS: 'Grass season',
+  HARD: 'Hard court season',
+  OFF: 'Off season',
 }
 
 # The tennis pages: the ranking, the matches, the players, the Slams and the
@@ -75,9 +79,9 @@ TENNIS_PAGES = (
 )
 TENNIS_GROUPS = ('slam_', 'challenge_')
 
-# key: clay, grass, hard or off; name: Greek, for _(); until: its last day,
-# a Sunday; slam: the Grand Slam that ends it, None for the off season.
-TennisSeason = collections.namedtuple('TennisSeason', 'key name until slam')
+# key: clay, grass, hard or off; name: as the pages show it; until: its last
+# day, a Sunday.
+TennisSeason = collections.namedtuple('TennisSeason', 'key name until')
 
 
 def is_tennis(endpoint):
@@ -95,10 +99,10 @@ def tennis_season(today, only=None):
   """The season the tour is in today; today is the day in Greece. With
   only, the next time that season comes (or the one it is in)."""
   for year in (today.year, today.year + 1, today.year + 2):
-    for month, day, key, slam in TENNIS_ENDS:
+    for month, day, key in TENNIS_ENDS:
       until = nearest_sunday(date(year, month, day))
       if today <= until and only in (None, key):
-        return TennisSeason(key, TENNIS_NAMES[key], until, slam)
+        return TennisSeason(key, TENNIS_NAMES[key], until)
 
 
 def tennis_look(endpoint, today, preview=None):

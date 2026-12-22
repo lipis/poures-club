@@ -7252,25 +7252,32 @@ class AppTest(unittest.TestCase):
       for url in other_pages:
         self.assertIsNone(look(url)[0], url)
       page = look('/')[1]
-      self.assertIn('Σεζόν χώματος', page)
+      # The season's name stays in English (Lipis: "keep the english terms").
+      self.assertIn('<b>Clay season</b>', page)
       self.assertIn('έως Κυριακή 6 Ιουνίου', page)
-      self.assertIn('τελικός Roland Garros', page)
       # Any look can be seen on any day.
       self.assertEqual(look('/?season=hard')[0], 'hard')
       self.assertEqual(look('/clubs/?season=hard')[0], None)
     with mock.patch.object(slam_store, 'today', return_value=date(2027, 6, 7)):
       self.assertEqual(look('/')[0], 'grass')
-    # After the US Open it is the locker room, into the new year.
+    # The hard courts go on after the US Open, to the Sunday of the ATP Finals.
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 11, 22)):
+      kind, page = look('/')
+      self.assertEqual(kind, 'hard')
+      self.assertIn('<b>Hard court season</b>', page)
+    # Then it is winter, into the new year.
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 11, 23)):
+      self.assertEqual(look('/')[0], 'off')
     with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 22)):
       kind, page = look('/alice/')
       self.assertEqual(kind, 'off')
-      self.assertIn('Εκτός σεζόν', page)
+      self.assertIn('<b>Off season</b>', page)
+      self.assertIn('bi-snow2', page)
       self.assertIn('έως Κυριακή 3 Ιανουαρίου', page)
-      self.assertNotIn('season-slam', page)
       # In English too.
       self.client.get('/lang/en/')
       page = look('/')[1]
-      self.assertIn('Off season', page)
+      self.assertIn('<b>Off season</b>', page)
       self.assertIn('until Sunday 3 January', page)
 
   def test_poker_extras(self):
