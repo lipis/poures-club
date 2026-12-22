@@ -1668,6 +1668,7 @@ EN = {
   'Διάλειμμα σε': 'Break in',
   'Κάλεσε': 'Invite',
   'Βάλε το ρολόι στα': 'Set the clock to',
+  'Βάλε το ρολόι στο': 'Set the clock to',
   'Διπλό': 'Double',
   'Μονό': 'Single',
   'Τελευταία ευκαιρία για add-on': 'Last chance for the add-on',
