@@ -75,7 +75,6 @@ def club_tour():
     mine=me.club_tags_keys() if me else [],
     words={
       'name': (me.nickname or me.name) if me else '',
-      'minutes': tour.minutes(len(slides)),
       'founded': config.FOUNDED_YEAR,
       'year': config.FOUNDED_YEAR,
       'years': config.founded_years(date.today()),
