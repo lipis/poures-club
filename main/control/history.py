@@ -101,6 +101,7 @@ def clubs():
     founded=config.CONFIG_DB.founded_year,
     clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
     owners=club_owners(),
+    manage=manageable(viewer()),
   )
 
 
@@ -156,6 +157,15 @@ def open_clubs(user_db=None, tennis=None):
   return [
     (icon, name, detail, None if icon in closed else url) for icon, name, detail, url in cards
   ]
+
+
+def manageable(user_db):
+  """[(key, icon, name)] of every club this member can run the members of:
+  all of them for an admin, all but Tennis for a founder, their own for an
+  owner. The account menu only lists the ones they are in."""
+  if not user_db:
+    return []
+  return [c for c in club_keys.all_clubs() if user_db.admin or club_keys.runs(user_db, c[0])]
 
 
 def club_owners():

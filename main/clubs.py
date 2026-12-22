@@ -79,6 +79,18 @@ def clean(keys, owns=()):
   return [key for key in KEYS if key in keys]
 
 
+def runs(user_db, key):
+  """Does this member run the club like its captain? Its owner does, and so
+  does every founder, for every club but Tennis (Lipis, 2026-12-22, issue
+  246). Tennis is the ranking and stays with its own captain. Admins can do
+  anything anyway: that's for the caller to add."""
+  if not user_db or not user_db.active or key not in KEYS:
+    return False
+  if key in (user_db.owns or []):
+    return True
+  return bool(user_db.founder) and key != TENNIS
+
+
 def owners(user_dbs):
   """{club key: member} from the members' User.owns; one owner per club, the
   first one wins if the data ever disagrees."""

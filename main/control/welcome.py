@@ -6,6 +6,7 @@ import flask
 from google.appengine.ext import ndb
 
 import auth
+import birthdays
 import challenges
 import chess_club
 import config
@@ -110,9 +111,21 @@ def welcome():
         :CHALLENGE_PICKS
       ]
 
+  # Birthdays coming up: for anyone signed in, never for visitors.
+  birthday_rows = []
+  if user_db:
+    import slam_store
+
+    birthday_rows = birthdays.upcoming(
+      model.User.query(model.User.active == True),  # noqa: E712
+      slam_store.today(),
+    )
+
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
+    birthday_rows=birthday_rows,
+    viewer_db=user_db,
     share_title=i18n.gettext(
       '{brand}: τένις με Elo, κολλητοί από το {year}',
       brand=config.CONFIG_DB.brand_name,

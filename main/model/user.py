@@ -179,11 +179,12 @@ class User(model.Base):
   def managed_clubs(self):
     """[(key, icon, name, owner)] of the clubs this member can manage.
 
-    Owners manage the clubs they own; the admin manages every club, so the
-    admin's menu lists the clubs they are in too and walks the same flow.
+    Owners manage the clubs they own. The admin manages every club and the
+    founders every club but Tennis, so their menus list the clubs they are in
+    too and walk the same flow; the Clubs page links to the rest.
     """
     owned = set(clubs.clean(self.owns))
-    keys = owned | (set(self.club_tags_keys()) if self.admin else set())
+    keys = owned | set(k for k in self.club_tags_keys() if self.admin or clubs.runs(self, k))
     return [club + (club[0] in owned,) for club in clubs.CLUBS if club[0] in keys]
 
   @property

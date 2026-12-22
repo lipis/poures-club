@@ -177,7 +177,6 @@ def birthdays(found):
       day.strftime('%a %d %b'),
       user_db.nickname,
       user_db.name,
-      str(day.year - user_db.birthday.year),
     ]
     for day, user_db in found
   ]
@@ -191,9 +190,9 @@ def birthdays(found):
     'birthdays',
     'next week: %s' % ', '.join(r[1] for r in rows),
     fields,
-    rows=[['day', 'nick', 'name', 'turns']] + rows,
+    rows=[['day', 'nick', 'name']] + rows,
     links=[('admin', link('admin'))],
-    note='Private: only admins get this. Time to arrange a few birthday sets.',
+    note='Only admins get this. Never the year. Time to arrange a few birthday sets.',
   )
 
 

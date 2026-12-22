@@ -46,6 +46,7 @@ def user_list():
     order=order,
     main_chips=main_chips,
     attention_chips=attention_chips,
+    attention_keys=[key for key, _, _, _ in member_views.ATTENTION],
     sorts=member_views.SORTS,
     group_label=member_views.group_label if order == 'smart' else None,
     query=util.param('email') or '',
@@ -91,7 +92,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   birthday = wtforms.DateField(
     'Birthday',
     [wtforms.validators.Optional()],
-    description='Private: only the member and admins see it.',
+    description='Signed-in members see the day and month. The year stays with them and the admins.',
   )
   country = wtforms.SelectField(
     'Country of residence',

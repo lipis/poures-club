@@ -61,7 +61,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   birthday = wtforms.DateField(
     model.User.birthday._verbose_name,
     [wtforms.validators.Optional()],
-    description='Κρυφό. Μόνο για τη λέσχη, δεν φαίνεται πουθενά.',
+    description='Τα μέλη βλέπουν μόνο τη μέρα και τον μήνα. Η χρονιά μένει κρυφή.',
   )
   country = wtforms.RadioField(
     model.User.country._verbose_name,

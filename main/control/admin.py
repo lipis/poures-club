@@ -10,6 +10,7 @@ import wtforms
 
 import announce
 import auth
+import birthdays
 import clubs
 import config
 import i18n
@@ -100,12 +101,15 @@ def admin():
   )
 
   # Private birthdays in the next two weeks (admins only, never public).
-  birthday_dbs = []
-  for db in model.User.query(model.User.active == True):
-    day = db.next_birthday(today)
-    if day and (day - today).days <= 14:
-      birthday_dbs.append((day, db))
-  birthday_dbs.sort(key=lambda pair: (pair[0], pair[1].name))
+  birthday_dbs = [
+    (day, db)
+    for day, _, db in birthdays.upcoming(
+      model.User.query(model.User.active == True),  # noqa: E712
+      today,
+      days=14,
+      most=None,
+    )
+  ]
 
   # A lone admin is a single point of failure: once the club has more than
   # a couple of active members, nudge to make someone else admin too.

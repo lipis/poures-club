@@ -1837,19 +1837,21 @@ class AppTest(unittest.TestCase):
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertEqual(alice.birthday, born)
     self.assertIn(born.isoformat(), self.client.get('/profile/').get_data(as_text=True))
-    # Never on the public page, nor for other members.
+    # Never on a player or head-to-head page, and never the date itself.
     for url in ('/alice/', '/', '/alice/bob/'):
       page = self.client.get(url).get_data(as_text=True)
       self.assertNotIn(born.isoformat(), page)
       self.assertNotIn(born.strftime('%d %b'), page)
+      self.assertEqual('bday-card' in page, url == '/')
     self.login(self.bob)
     self.assertNotIn(born.isoformat(), self.client.get('/alice/').get_data(as_text=True))
     self.assertNotIn('birthday', str(self.client.get('/api/v1/auth/').get_data(as_text=True)))
-    # Admins see it on the dashboard.
+    # Admins see it on the dashboard, without the age.
     self.login(self.admin)
     page = self.client.get('/admin/').get_data(as_text=True)
     self.assertIn('admin-birthdays', page)
     self.assertIn('Alice', page)
+    self.assertNotIn('turns', page)
     # Clearing it works.
     self.login(self.alice)
     self.client.post('/profile/', data=dict(data, birthday=''))
@@ -2027,9 +2029,100 @@ class AppTest(unittest.TestCase):
     [message] = self.sent_mail()
     self.assertEqual(message.to, 'lipis@example.com')
     self.assertIn('Alice', message.subject)
-    self.assertRegex(message.body.decode(), r'Alice +Alice +42')
     self.assertIn('birthdays', message.subject)
-    self.assertIn('42', message.html.decode())
+    # Never the year, nor how old they turn.
+    for body in (message.body.decode(), message.html.decode()):
+      self.assertIn('Alice', body)
+      self.assertNotIn('turns', body)
+      self.assertNotIn('1985', body)
+
+  def birthday_card(self):
+    """The homepage's birthday card as the signed-in member sees it, '' if none."""
+    page = self.client.get('/').get_data(as_text=True)
+    if 'bday-card' not in page:
+      return ''
+    start = page.index('<section class="bday-card')
+    return page[start : page.index('</section>', start)]
+
+  def test_birthdays_coming_up_for_signed_in_members(self):
+    from datetime import timedelta
+
+    import slam_store
+
+    today = slam_store.today()
+
+    def born(days, age):
+      day = today + timedelta(days=days)
+      try:
+        return day.replace(year=day.year - age)
+      except ValueError:
+        return date(day.year - age, 2, 28)
+
+    # Alice today, Bob tomorrow, Carol in 12 days; Dave too far, Erin inactive.
+    # Alice is a founder: her name carries the title, like everywhere else.
+    self.alice.birthday, self.alice.phone, self.alice.founder = born(0, 41), '6911111111', True
+    self.bob.birthday = born(1, 38)
+    self.carol.birthday = born(12, 45)
+    dave = self.make_user('dave')
+    dave.birthday = born(15, 30)
+    erin = self.make_user('erin')
+    erin.birthday, erin.active = born(2, 33), False
+    ndb.put_multi([self.alice, self.bob, self.carol, dave, erin])
+
+    # Visitors never see it.
+    self.assertEqual(self.birthday_card(), '')
+
+    # Any signed-in member does, soonest first, even with no club at all.
+    self.carol.clubs = []
+    self.carol.put()
+    self.login(self.carol)
+    card = self.birthday_card()
+    self.assertIn('Έρχονται γενέθλια', card)
+    names = re.findall(r'<b>(?:<span[^>]*>)?(\w+)', card)
+    self.assertEqual(names, ['Alice', 'Bob', 'Carol'])
+    self.assertIn('Σήμερα · Χρόνια πολλά!', card)
+    self.assertIn('Αύριο', card)
+    # Day and month only: never a year, a date of birth or an age.
+    for member in (self.alice, self.bob, self.carol):
+      self.assertNotIn(str(member.birthday.year), card)
+      self.assertNotIn(member.birthday.isoformat(), card)
+    self.assertNotRegex(card, r'\b(41|38|45)\b')
+    # Phones are for the club's members: no WhatsApp button for Carol.
+    self.assertNotIn('wa.me', card)
+
+    # Bob is on the ranking, so he can send Alice his wishes.
+    self.login(self.bob)
+    card = self.birthday_card()
+    self.assertIn('wa.me/306911111111', card)
+    self.assertEqual(card.count('bday-wish'), 1)
+
+    # On your own day the card wishes you, with no button to yourself.
+    self.login(self.alice)
+    card = self.birthday_card()
+    self.assertIn('Σήμερα · Χρόνια πολλά!', card)
+    self.assertNotIn('bday-wish', card)
+
+    # Without a birthday near, no card.
+    for member in (self.alice, self.bob, self.carol):
+      member.birthday = None
+    ndb.put_multi([self.alice, self.bob, self.carol])
+    self.assertEqual(self.birthday_card(), '')
+
+  def test_admin_filters_members_with_no_birthday_or_phone(self):
+    self.alice.birthday, self.alice.phone = date(1985, 5, 20), '6911111111'
+    self.alice.put()
+    self.bob.birthday, self.bob.phone = date(1986, 6, 21), ''
+    self.bob.put()
+    self.login(self.admin)
+    page = self.client.get('/admin/user/?view=no-birthday').get_data(as_text=True)
+    self.assertIn('No birthday', page)
+    self.assertIn('No phone', page)
+    self.assertIn('@carol', page)
+    self.assertNotIn('@alice', page)
+    self.assertNotIn('@bob', page)
+    page = self.client.get('/admin/user/?view=no-phone').get_data(as_text=True)
+    self.assertIn('@bob', page)
+    self.assertNotIn('@alice', page)
 
   def test_players_cannot_make_themselves_founders(self):
     self.login(self.alice)
@@ -2262,7 +2355,68 @@ class AppTest(unittest.TestCase):
 
     # Plain members get none.
     self.login(self.alice)
-    self.assertNotIn('href="/club/', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn('/manage/', self.client.get('/').get_data(as_text=True))
+    self.assertNotIn('clubs-manage', self.client.get('/clubs/').get_data(as_text=True))
+
+  def test_founders_run_every_club_but_tennis(self):
+    import clubs
+    import poker_store
+    import types
+
+    self.carol.founder, self.carol.clubs = True, ['tennis', 'chess']
+    self.carol.put()
+    dave = self.make_user('dave')
+
+    def fresh(user_db):
+      return user_db.key.get(use_cache=False, use_memcache=False)
+
+    def act(key, user_db, action):
+      return self.client.post(
+        '/clubs/%s/manage/' % key, data={'user_id': user_db.key.id(), 'action': action}
+      )
+
+    self.login(self.carol)
+    # Every club but Tennis, even the ones she isn't in.
+    for key in clubs.KEYS:
+      status = self.client.get('/clubs/%s/manage/' % key).status_code
+      self.assertEqual(status, 403 if key == 'tennis' else 200, key)
+    act('poker', dave, 'add')
+    self.assertIn('poker', fresh(dave).clubs)
+    act('poker', dave, 'remove')
+    self.assertNotIn('poker', fresh(dave).clubs)
+    # Tennis stays with its captain and the admins.
+    on_ranking = fresh(dave).is_player
+    for action in ('add', 'remove'):
+      self.assertEqual(act('tennis', dave, action).status_code, 403)
+      self.assertEqual(fresh(dave).is_player, on_ranking)
+
+    # Her menu lists the clubs she is in; the Clubs page links to them all.
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertIn('href="/clubs/chess/manage/"', page)
+    self.assertNotIn('href="/clubs/tennis/manage/"', page)
+    self.assertNotIn('href="/clubs/poker/manage/"', page)
+    page = self.client.get('/clubs/').get_data(as_text=True)
+    self.assertIn('clubs-manage', page)
+    for key in clubs.KEYS:
+      self.assertEqual('href="/clubs/%s/manage/"' % key in page, key != 'tennis', key)
+
+    # Like the Poker captain, a founder can act as the host of any night.
+    night = types.SimpleNamespace(demo=False, user_key=None)
+    self.assertTrue(poker_store.is_host(fresh(self.carol), night))
+    self.assertFalse(poker_store.is_host(fresh(dave), night))
+
+    # The Tennis captain who is a founder keeps Tennis, as its owner.
+    self.carol.owns = ['tennis']
+    self.carol.put()
+    self.assertEqual(self.client.get('/clubs/tennis/manage/').status_code, 200)
+
+    # Not a founder, not an owner: nothing. The admin: everything.
+    self.login(dave)
+    self.assertEqual(self.client.get('/clubs/chess/manage/').status_code, 403)
+    self.login(self.admin)
+    page = self.client.get('/clubs/').get_data(as_text=True)
+    self.assertIn('href="/clubs/tennis/manage/"', page)
+    self.assertIn('href="/clubs/3on3/manage/"', page)
 
   def test_owner_runs_their_club(self):
     self.bob.owns = ['tennis', 'poker']

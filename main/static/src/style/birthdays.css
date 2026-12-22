@@ -1,0 +1,97 @@
+/* Birthdays coming up, on the homepage for signed-in members (bit/birthdays.html). */
+.bday-card {
+  margin: 8px 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--oc-yellow-3);
+  border-radius: var(--ui-radius);
+  background: linear-gradient(120deg, var(--oc-yellow-0), var(--oc-pink-0));
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: var(--oc-gray-9);
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .bday-cake {
+    font-size: 20px;
+    line-height: 1;
+  }
+}
+.bday-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bday {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--oc-yellow-6) 25%, transparent);
+  border-radius: var(--ui-radius-sm);
+  background: color-mix(in srgb, var(--oc-white) 75%, transparent);
+  &.is-today {
+    border-color: var(--oc-pink-4);
+    background: var(--oc-white);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--oc-pink-6) 18%, transparent);
+    small {
+      color: var(--oc-pink-8);
+      font-weight: 700;
+    }
+  }
+}
+.bday-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--ui-hover);
+    object-fit: cover;
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  b,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+}
+.bday-wish {
+  flex: none;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--oc-green-6) 14%, transparent);
+  color: var(--oc-green-9);
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--oc-green-6) 24%, transparent);
+    color: var(--oc-green-9);
+  }
+}
