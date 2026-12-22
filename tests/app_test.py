@@ -1709,9 +1709,10 @@ class AppTest(unittest.TestCase):
       ).put()
     members = self.model.User.query(self.model.User.clubs == 'poker').fetch()
     zed = next(db for db in members if db.username == 'zed')
-    # By name, with the club's owner first.
+    # By name, or by Poker Elo once there is one.
     self.assertEqual([db.nickname for db in poker_club.seats(members)], ['Abe', 'Zed'])
-    self.assertEqual([db.nickname for db in poker_club.seats(members, zed)], ['Zed', 'Abe'])
+    ranked = [zed.key.id()]
+    self.assertEqual([db.nickname for db in poker_club.seats(members, ranked)], ['Zed', 'Abe'])
     # Signed out or not in the club: nothing. A Prospect in the club does see it.
     self.assertFalse(poker_club.can_see(None))
     self.assertFalse(poker_club.can_see(self.bob))
@@ -1723,6 +1724,39 @@ class AppTest(unittest.TestCase):
     # The club's owner is in it without ticking it.
     self.bob.owns = ['poker']
     self.assertTrue(poker_club.can_see(self.bob))
+
+  def test_club_members_founders_first_prospects_last(self):
+    keys = ['agents', 'poker', 'warcraft3', 'marathon', 'chess']
+    # By name alone it would be Alice, Bob, Carol.
+    for user_db, founder, prospect in (
+      (self.alice, False, True),
+      (self.bob, False, False),
+      (self.carol, True, False),
+    ):
+      user_db.founder, user_db.prospect = founder, prospect
+      user_db.clubs = keys
+      user_db.chess = user_db.username + 'plays'
+      user_db.put()
+
+    def order(url, start):
+      page = self.client.get(url).get_data(as_text=True)
+      page = page[page.index(start) :]
+      return sorted(('Alice', 'Bob', 'Carol'), key=lambda name: page.index(name))
+
+    wanted = ['Carol', 'Bob', 'Alice']
+    self.assertEqual(order('/clubs/agents/', 'agents-list'), wanted)
+    self.assertEqual(order('/clubs/warcraft3/', 'wc-cards'), wanted)
+    self.assertEqual(order('/clubs/marathon/', 'garmin-waiting'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'chess-elo-list'), wanted)
+    self.assertEqual(order('/clubs/chess/', 'chess-profiles'), wanted)
+    self.login(self.admin)
+    self.assertEqual(order('/clubs/poker/', 'id="members"'), wanted)
+    self.assertEqual(order('/clubs/poker/manage/', 'cm-list'), wanted)
+    # Tennis: invited (no match yet) under the ranking.
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis']
+      user_db.put()
+    self.assertEqual(order('/', 'invited'), wanted)
 
   def test_agents_club(self):
     page = self.client.get('/clubs/agents/').get_data(as_text=True)

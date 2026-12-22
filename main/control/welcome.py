@@ -8,6 +8,7 @@ from google.appengine.ext import ndb
 import auth
 import challenges
 import chess_club
+import clubs
 import config
 import i18n
 import match_cache
@@ -82,7 +83,7 @@ def welcome():
       ranked_player_dbs.append(player_db)
     elif player_db.active:
       invited_dbs.append(player_db)
-  invited_dbs.sort(key=lambda db: (db.nickname or db.name or '').lower())
+  invited_dbs = clubs.member_order(invited_dbs)
 
   # control.progress is shadowed by its view function in the package.
   history = importlib.import_module('control.progress').elo_history()

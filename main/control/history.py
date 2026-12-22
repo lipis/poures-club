@@ -205,6 +205,12 @@ def club_chess():
   # Only the top of the club Elo get the head-to-head table; everyone is in
   # the Elo ranking, so the page stays small as more players join.
   top = {row['username'] for row in elo_rows[: chess_club.TOP] if row['games']}
+  # The profiles under the table: founders first, by club Elo.
+  place = {row['member'].key: i for i, row in enumerate(elo_rows) if row['games']}
+  handle_of = {member.key: handle for handle, _, member in players}
+  profiles = club_keys.member_order(
+    [member for _, _, member in players], rank=lambda db: place.get(db.key, len(place))
+  )
   return flask.render_template(
     'history_chess.html',
     html_class='clubs-page',
@@ -229,7 +235,7 @@ def club_chess():
     chess_board=chess_club.board,
     moved_ago=moved_ago,
     by_handle={handle.lower(): (handle, name, member) for handle, name, member in players},
-    players=players,
+    profiles=[(handle_of[db.key], db) for db in profiles],
     games=stats['games'],
     first_year=first_year,
     last_game=stats['last'],
@@ -255,17 +261,14 @@ def warcraft_members():
 
 
 def warcraft_cards(member_dbs):
-  """[(member, race or None)]: one gamer card per member, by race in game
-  order and then by name; members with no race yet (the tavern) last."""
+  """[(member, race or None)]: one gamer card per member, founders first and
+  Prospects last, in each group by race in game order and then by name;
+  members with no race yet (the tavern) after the others."""
   order = {key: i for i, key in enumerate(races.KEYS)}
-  cards = [(db, db.wc3_race) for db in member_dbs]
-  return sorted(
-    cards,
-    key=lambda card: (
-      order.get(card[1][0], 0) if card[1] else len(order),
-      (card[0].nickname or card[0].name or '').lower(),
-    ),
+  member_dbs = club_keys.member_order(
+    member_dbs, rank=lambda db: order[db.wc3_race[0]] if db.wc3_race else len(order)
   )
+  return [(db, db.wc3_race) for db in member_dbs]
 
 
 @app.route('/clubs/warcraft3/')
@@ -294,10 +297,7 @@ def club_warcraft():
 @app.route('/clubs/agents/')
 def club_agents():
   """The Agents club: Claude or your own weapon. If you pay, you're in."""
-  member_dbs = sorted(
-    agents_members(),
-    key=lambda db: (not db.weapon, (db.nickname or db.name or '').lower()),
-  )
+  member_dbs = club_keys.member_order(agents_members(), rank=lambda db: not db.weapon)
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
@@ -407,7 +407,7 @@ def club_poker():
     ),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,
-    members=poker_club.seats(poker_members(), owner),
+    members=poker_club.seats(poker_members(), [row['user'] for row in elo_rows]),
     owner=owner,
     show_members=poker_club.can_see(me),
     signed_in=bool(me),
@@ -468,12 +468,9 @@ def club_garmin(club):
     description=i18n.gettext(page['intro']),
     boards=boards,
     ranked=any(board['rows'] for board in boards),
-    hidden=garmin_club.hidden(club, linked),
-    pending=garmin_club.pending(linked),
-    unlinked=sorted(
-      [db for db in member_dbs if not db.garmin],
-      key=lambda db: (db.nickname or db.name or '').lower(),
-    ),
+    hidden=club_keys.member_order(garmin_club.hidden(club, linked)),
+    pending=club_keys.member_order(garmin_club.pending(linked)),
+    unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin]),
     updated=garmin_club.updated(),
     owner=club_owners().get(page['icon']),
     profile_url=garmin_club.profile_url,
