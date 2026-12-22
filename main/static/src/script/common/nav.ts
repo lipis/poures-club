@@ -38,6 +38,9 @@ const HOVER_MS = 65;
 const AHEAD_AT_ONCE = 2;
 // After a move, how long before the page we left is fetched for the way back.
 const LEFT_PAGE_MS = 400;
+// Photos asked for along with a page that is fetched: its first few.
+const PHOTOS_AHEAD = 6;
+const PHOTOS_KEPT = 40;
 // Never fetched ahead: they do something (language, sign-in and out, email
 // links, cron) or are not ours to swap in (the old site, the API).
 const NOT_AHEAD =
@@ -61,6 +64,9 @@ let turn = 0;
 // not kept.
 let changes = 0;
 let htmxBusy: Element | null = null;
+// The page htmx is about to swap in for a form, until its <html> classes
+// are on.
+let arriving: string | null = null;
 // The page a click is waiting for.
 let waiting: string | null = null;
 // The visitor asked the browser to save data: nothing is fetched ahead.
@@ -175,6 +181,35 @@ const watchSaves = (): void => {
   };
 };
 
+// The first photos of a page that is on its way are asked for with it, so
+// they are there when it shows and don't pop in a moment later. (A photo's
+// address differs by size, so the big one on the next page is often not the
+// small one already on screen.)
+const warm = new Map<string, HTMLImageElement>();
+const warmPhotos = (html: string): void => {
+  if (frugal) return;
+  const onScreen = new Set(Array.from(document.images, (img) => img.src));
+  let found = 0;
+  for (const [, src] of html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)) {
+    if (found >= PHOTOS_AHEAD) break;
+    const url = new URL(src.replaceAll('&amp;', '&'), location.href);
+    // Ours under /p/ are icons and logos, on every page already.
+    if (url.origin === location.origin && url.pathname.startsWith('/p/')) {
+      continue;
+    }
+    found += 1;
+    if (onScreen.has(url.href) || warm.has(url.href)) continue;
+    const img = new Image();
+    img.src = url.href;
+    warm.set(url.href, img);
+  }
+  // Held for a while so the browser keeps them at hand, not for ever.
+  for (const key of warm.keys()) {
+    if (warm.size <= PHOTOS_KEPT) break;
+    warm.delete(key);
+  }
+};
+
 const fetchPage = (path: string): Promise<Page | null> => {
   const pending = loading.get(path);
   if (pending) return pending;
@@ -206,6 +241,7 @@ const fetchPage = (path: string): Promise<Page | null> => {
         at: Date.now(),
         ok: response.ok,
       };
+      warmPhotos(page.html);
       // Error pages (404, 500) are shown, never kept.
       if (page.ok && asOf === changes) {
         keep(path, page);
@@ -240,9 +276,23 @@ const takeTurn = (): number => {
   return turn;
 };
 
+// htmx says goodbye to every element it takes out, one event each: thousands
+// on a long page, a pause you can feel on a phone. Nothing listens (we only
+// use hx-boost), so the old page is taken out here in one go. What is marked
+// hx-preserve stays, for htmx to carry over to the next page.
+const dropOldPage = (): void => {
+  for (const child of Array.from(document.body.children)) {
+    if (
+      !child.matches('[hx-preserve]') &&
+      !child.querySelector('[hx-preserve]')
+    ) {
+      child.remove();
+    }
+  }
+};
+
 const show = (page: Page, fade: boolean, scroll: () => void): void => {
   leavePage();
-  htmlAttributes(page.html);
   arrived();
   htmx.swap(
     document.body,
@@ -250,6 +300,12 @@ const show = (page: Page, fade: boolean, scroll: () => void): void => {
     {swapStyle: 'innerHTML', swapDelay: 0, settleDelay: 0, transition: fade},
     {
       contextElement: document.body,
+      // With the <body>, not before: a fade first takes a picture of the old
+      // page, which is styled by the old page's classes.
+      beforeSwapCallback: () => {
+        htmlAttributes(page.html);
+        dropOldPage();
+      },
       afterSettleCallback: () => {
         scroll();
         onPage();
@@ -465,7 +521,7 @@ export const initNav = (pageReady: () => void): void => {
       htmxBusy = null;
       rememberScroll();
       leavePage();
-      htmlAttributes(detail.xhr.responseText);
+      arriving = detail.xhr.responseText;
       // A page a form asked for (a filter, a search) is kept like any other.
       if (detail.requestConfig?.verb === 'get' && detail.xhr.status === 200) {
         const path = pathOf(new URL(detail.xhr.responseURL));
@@ -478,6 +534,17 @@ export const initNav = (pageReady: () => void): void => {
       }
     }
   });
+
+  // The new page's <html> classes go on with its <body>, not before: a fade
+  // first takes a picture of the old page, which is styled by its own
+  // classes. htmx tells us twice inside the swap: just before it (when the
+  // address changes, as it does for every form) and right after.
+  const dressHtml = (): void => {
+    if (arriving !== null) htmlAttributes(arriving);
+    arriving = null;
+  };
+  document.body.addEventListener('htmx:beforeHistoryUpdate', dressHtml);
+  document.body.addEventListener('htmx:afterSwap', dressHtml);
 
   document.body.addEventListener('htmx:afterSettle', (event) => {
     const {detail} = event as HtmxEvent;
