@@ -190,6 +190,11 @@ every request made pages slow.
   Config, so there's nothing to set up. Challenges and match-logged messages
   try the phone first, and the email only goes when no device took it.
   iPhones get them only from the Home Screen app (iOS 16.4+).
+- The two-week ranking (`club_mail.weekly`) goes the same way: phone first,
+  email for whoever has no device on.
+- The admins hear by notification only when someone joins and about next
+  week's birthdays (`push.queue_admins`). Without a device on, both are on the
+  Admin home. Feedback and the test email stay emails (`admin_mail.py`).
 
 ## The tour of the clubs
 

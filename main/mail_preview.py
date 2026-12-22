@@ -1,7 +1,6 @@
 """Admin > Emails: every email the site sends, rendered with real club data
 in the chosen language, without sending anything or saving anything."""
 
-from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -191,37 +190,6 @@ def _previews(viewer_db):
         other.email or 'someone@example.com',
         other,
       ),
-    )
-  )
-  out.append(
-    _admin(
-      'signup',
-      'New member',
-      'When someone signs up (if enabled in Config)',
-      admin_mail.signup(viewer_db),
-    )
-  )
-  import types
-
-  today = date.today()
-  found = [
-    (
-      today + timedelta(9 + i),
-      types.SimpleNamespace(
-        nickname=p.nickname,
-        name=p.name,
-        birthday=p.birthday
-        or date(1984 - i, (today + timedelta(9 + i)).month, (today + timedelta(9 + i)).day),
-      ),
-    )
-    for i, p in enumerate(players[:2] or [viewer_db])
-  ]
-  out.append(
-    _admin(
-      'birthdays',
-      'Birthdays next week',
-      'Mondays, when a tennis member has a birthday the week after',
-      admin_mail.birthdays(found),
     )
   )
   out.append(

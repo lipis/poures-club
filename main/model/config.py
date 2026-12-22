@@ -12,7 +12,7 @@ class Config(model.Base, model.ConfigAuth):
   # the Config page; changing it signs everyone out.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
   notify_on_new_user = ndb.BooleanProperty(
-    default=True, verbose_name='Email the admins when someone joins'
+    default=True, verbose_name='Notify the admins when someone joins'
   )
   # Signs the "turn these emails off" links (club_mail.py): a new one breaks
   # the links in emails already sent.

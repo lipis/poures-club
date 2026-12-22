@@ -1,7 +1,8 @@
-"""Emails only the admins get (Config.feedback_email): feedback, new member,
-birthdays and the test email. Nerdy but modern: a clean card
-with key/value facts in monospace, the payload in a dark code block and
-deep links into Admin. Always in English, like the admin pages."""
+"""Emails only the admins get (Config.feedback_email): feedback and the test
+email. Someone joining and birthdays are phone notifications (push.py).
+Nerdy but modern: a clean card with key/value facts in monospace, the payload
+in a dark code block and deep links into Admin. Always in English, like the
+admin pages."""
 
 import platform
 import uuid
@@ -83,8 +84,8 @@ def user_fields(user_db, prefix='user'):
   ]
 
 
-def render(kind, subject, fields, payload=None, rows=None, links=(), note=''):
-  """(subject, html, text). kind is a short tag: feedback, signup, ..."""
+def render(kind, subject, fields, payload=None, links=()):
+  """(subject, html, text). kind is a short tag: feedback, test"""
   from main import app
 
   fields = [(k, v) for k, v in fields if v not in (None, '')]
@@ -95,12 +96,9 @@ def render(kind, subject, fields, payload=None, rows=None, links=(), note=''):
     subject=subject,
     fields=fields,
     payload=payload,
-    rows=rows,
-    note=note,
     brand=config.BRAND_NAME,
     root=config.CANONICAL_ROOT,
     key_width=max([len(k) for k, _ in fields] + [4]),
-    col_widths=[max(len(r[i]) for r in rows) for i in range(len(rows[0]))] if rows else [],
   )
   with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
     flask.g.lang = 'en'
@@ -148,52 +146,6 @@ def feedback(message, reply_to, user_db, extra_fields=None):
       ('admin/user/%d' % user_db.key.id(), link('user_update', user_id=user_db.key.id()))
     )
   return render('feedback', first, fields, payload=message, links=links)
-
-
-def signup(user_db, extra_fields=None):
-  fields = [('event', 'signup#%s' % event_id())] + now_fields() + user_fields(user_db)
-  fields += [
-    ('created', user_db.created.replace(microsecond=0).isoformat() + 'Z' if user_db.created else '')
-  ]
-  fields += (extra_fields if extra_fields is not None else request_fields()) + app_fields()
-  links = [
-    ('admin/user/%d' % user_db.key.id(), link('user_update', user_id=user_db.key.id())),
-    ('admin/users?order=-created', link('user_list', order='-created')),
-  ]
-  return render(
-    'signup',
-    '%s joined' % user_db.name,
-    fields,
-    links=links,
-    note='Not on the ranking yet: tick "player" (or Make player on the dashboard) when they want to play.',
-  )
-
-
-def birthdays(found):
-  if not found:
-    return None
-  rows = [
-    [
-      day.strftime('%a %d %b'),
-      user_db.nickname,
-      user_db.name,
-    ]
-    for day, user_db in found
-  ]
-  fields = (
-    [('event', 'cron.birthdays#%s' % event_id())]
-    + now_fields()
-    + [('count', str(len(rows)))]
-    + app_fields()
-  )
-  return render(
-    'birthdays',
-    'next week: %s' % ', '.join(r[1] for r in rows),
-    fields,
-    rows=[['day', 'nick', 'name']] + rows,
-    links=[('admin', link('admin'))],
-    note='Only admins get this. Never the year. Time to arrange a few birthday sets.',
-  )
 
 
 def test(user_db=None):
