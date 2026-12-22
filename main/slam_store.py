@@ -370,6 +370,8 @@ def leave(slam_key, user_id, now=None, reason=None):
       slam_db.declined.append(user_id)
     if user_id in slam_db.signed:
       slam_db.signed.remove(user_id)
+    if user_id in slam_db.wildcards:
+      slam_db.wildcards.remove(user_id)
     note_left(slam_db, user_id, reason)
     slam_db.put()
     return slam_db
@@ -791,7 +793,7 @@ def bracket(slam_db, by_id=None):
   """slams.build_draw() for a drawn Slam (its rounds, whatever the format);
   each slot also gets match_ids, the matches that made its score."""
   rows, ids = played(slam_db, by_id)
-  rounds = slams.build_draw(slam_db.draw, rows, slam_db.dropped)
+  rounds = slams.build_draw(slam_db.field, rows, slam_db.dropped)
   for slot in slams.all_slots(rounds):
     slot['match_ids'] = (
       [ids[slot['key']][index] for index in slot['counted']] if slot['key'] in ids else []
@@ -827,11 +829,20 @@ def story(slam_db):
         ('out', int(user_id), bool((entry or {}).get('group'))),
       )
     )
+  for index, change in enumerate(slam_db.changes or []):
+    at = _moment(change.get('at'))
+    move = (
+      ('swap', change['out'], change['player'])
+      if change['kind'] == slams.SWAP
+      else ('in', change['player'])
+    )
+    # Two at the same moment stay in the order they were made.
+    moves.append(((at.date(), at, index), _day(at), move))
   # A match sorts by the day it was played and then by when it was logged;
   # the day of the match form is the server's (UTC), so the rest sort by
   # theirs too and only show the day in Greece.
   moves.sort(key=lambda move: move[0])
-  frames = slams.timeline(slam_db.draw, [move for _, _, move in moves])
+  frames = slams.timeline(slam_db.field, [move for _, _, move in moves])
   for frame in frames:
     frame['day'] = moves[frame['move']][1] if frame['move'] is not None else None
   return frames
@@ -850,11 +861,14 @@ def _day(moment):
   return local_date(moment) if moment.year > 1 else None
 
 
-def update(slam_key, change=None, match_ids=(), now=None, delay=0):
-  """Applies change(slam_db, rounds) to a drawn Slam, if given, and brings
-  its status, champion and payments in step with the bracket. Returns
-  (slam_db, events); the events are sent as notifications from here, after
-  `delay` seconds (a match just logged may still be fixed)."""
+def update(slam_key, change=None, match_ids=(), now=None, delay=0, quiet=()):
+  """Applies change(slam_db, rounds, matches) to a drawn Slam, if given, and
+  brings its status, champion and payments in step with the bracket
+  (matches: its own, {id: match}, read before the transaction, for a change
+  that works the bracket out again). Returns (slam_db, events); the
+  events are sent as notifications from here, after `delay` seconds (a
+  match just logged may still be fixed). quiet: players who hear what
+  happened some other way, and get no "you play ..." from here."""
   now = now or datetime.utcnow()
   for _ in range(5):
     slam_db = slam_key.get(use_cache=False)
@@ -872,7 +886,7 @@ def update(slam_key, change=None, match_ids=(), now=None, delay=0):
       if events and not slam_db.demo:
         import slam_notify
 
-        slam_notify.queue_events(slam_db, events, delay)
+        slam_notify.queue_events(slam_db, events, delay, quiet)
       return slam_db, events
   raise RuntimeError('slam.update slam=%s: it kept changing' % slam_key.id())
 
@@ -881,7 +895,7 @@ def _update(slam_key, change, by_id, known, now):
   slam_db = slam_key.get()
   if not linked_ids(slam_db) <= known:
     return None  # another match was linked meanwhile: read again
-  if change is not None and change(slam_db, bracket(slam_db, by_id)) is False:
+  if change is not None and change(slam_db, bracket(slam_db, by_id), by_id) is False:
     return slam_db, []
   # Matches that were deleted leave the bracket.
   links = {}
@@ -893,7 +907,7 @@ def _update(slam_key, change, by_id, known, now):
   rounds = bracket(slam_db, by_id)
   before = slam_db.snapshot or {}
   after = slams.snapshot(rounds, before, now)
-  events = slams.events(before, after, slam_db.dropped)
+  events = slams.events(before, after, slam_db.dropped, slam_db.field['stands'])
   slam_db.snapshot = after
   if slams.is_over(rounds):
     champion_id, runner_up_id = slams.champion(rounds), slams.runner_up(rounds)
@@ -952,7 +966,7 @@ def match_saved(match_db, count=True, delay=0, prefer=None):
   ]
   for cached_db in home + rest:
 
-    def change(slam_db, rounds):
+    def change(slam_db, rounds, matches):
       links = dict((key, list(match_ids)) for key, match_ids in (slam_db.links or {}).items())
       key = linked_slot(slam_db, match_id)
       counts = (key is not None) if count is None else count
@@ -960,7 +974,10 @@ def match_saved(match_db, count=True, delay=0, prefer=None):
       counts = bool(counts and match_db.date and match_db.date >= first_day(slam_db))
       if key is not None:
         slot = next(slot for slot in slams.all_slots(rounds) if slot['key'] == key)
-        if counts and {slot['a'], slot['b']} == pair:
+        # A match of a player whose place an alternate took over since
+        # counts for the place, so it is still "theirs".
+        stands = slam_db.field['stands']
+        if counts and {slot['a'], slot['b']} == set(stands.get(p, p) for p in pair):
           return True  # still theirs: the score is read again
         links[key].remove(match_id)
       if counts:
@@ -1025,7 +1042,7 @@ def in_step(slam_db, rounds):
 def link(slam_key, slot_key, match_id):
   """A manager marks a match as the Slam match of a place in the bracket."""
 
-  def change(slam_db, rounds):
+  def change(slam_db, rounds, matches):
     links = dict(
       (key, [m for m in match_ids if m != match_id])
       for key, match_ids in (slam_db.links or {}).items()
@@ -1037,7 +1054,7 @@ def link(slam_key, slot_key, match_id):
 
 
 def unlink(slam_key, match_id):
-  def change(slam_db, rounds):
+  def change(slam_db, rounds, matches):
     slam_db.links = dict(
       (key, [m for m in match_ids if m != match_id])
       for key, match_ids in (slam_db.links or {}).items()
@@ -1074,7 +1091,7 @@ def drop_out(slam_key, user_id, reason, by_id, now=None):
   now = now or datetime.utcnow()
   done = []
 
-  def change(slam_db, rounds):
+  def change(slam_db, rounds, matches):
     if slam_db.status != 'playing' or user_id not in slams.alive(rounds, slam_db.dropped):
       return False
     dropouts = dict(slam_db.dropouts or {})
@@ -1094,7 +1111,7 @@ def undo_drop_out(slam_key, user_id):
   """A manager brings a player back (a mistake, usually)."""
   done = []
 
-  def change(slam_db, rounds):
+  def change(slam_db, rounds, matches):
     dropouts = dict(slam_db.dropouts or {})
     if str(user_id) not in dropouts:
       return False
@@ -1124,7 +1141,7 @@ def member_gone(user_id, now=None):
         slam_db = slam_key.get()
         if not slam_db or slam_db.status != 'open':
           return False
-        lists = (slam_db.signed, slam_db.declined, slam_db.invited)
+        lists = (slam_db.signed, slam_db.declined, slam_db.invited, slam_db.wildcards)
         if not any(user_id in ids for ids in lists):
           return False
         for ids in lists:
@@ -1159,6 +1176,226 @@ def catch_up(slam_db):
 
 
 ###############################################################################
+# Wildcards and alternates
+###############################################################################
+def spare(slam_db):
+  """Players of the ranking with no place in the Slam, best first: who can
+  get a wildcard or stand by as an alternate."""
+  taken = set(slam_db.everyone if slam_db.draw else slam_db.signed)
+  return sorted(
+    (u for u in model.User.players() if u.active and u.key.id() not in taken), key=seed_key
+  )
+
+
+def wildcard(slam_key, user_id, by_id, now=None):
+  """Whoever runs the Slam gives a player a wildcard. Before the draw the
+  player is signed up with it. After it they take a free place
+  (slams.late_place): an empty line of the bracket, or a place in a group.
+  The Finals have none: their places come from the Race.
+
+  Returns 'in', or why not: 'taken' (they have a place already), 'full'
+  (the draw has no free place), 'closed' (the draw is on, or it is over)."""
+  now = now or datetime.utcnow()
+  cached_db = slam_key.get()
+  if not cached_db or cached_db.finals_year or cached_db.status not in ('open', 'playing'):
+    return 'closed'
+  if cached_db.status == 'open':
+
+    def txn():
+      slam_db = slam_key.get()
+      if not slam_db or not is_open(slam_db, now):
+        return 'closed'
+      if user_id in slam_db.signed:
+        return 'taken'
+      slam_db.signed.append(user_id)
+      if user_id not in slam_db.wildcards:
+        slam_db.wildcards.append(user_id)
+      note_left(slam_db, user_id)
+      slam_db.put()
+      return 'in'
+
+    done = ndb.transaction(txn)
+    forget()
+    if done == 'in' and not cached_db.demo:
+      import slam_notify
+
+      slam_notify.queue(cached_db, 'wildcard', [user_id])
+    return done
+
+  done = []
+
+  def change(slam_db, rounds, matches):
+    del done[:]
+    if slam_db.status != 'playing':
+      done.append('closed')
+      return False
+    if user_id in slam_db.everyone:
+      done.append('taken')
+      return False
+    rows, _ = played(slam_db, matches)
+    found = slams.late_place(slam_db.draw, slam_db.changes, user_id, rows, slam_db.dropped)
+    if not found:
+      done.append('full')
+      return False
+    slam_db.changes = list(slam_db.changes or []) + [dict(found, at=now.isoformat(), by=by_id)]
+    if user_id not in slam_db.wildcards:
+      slam_db.wildcards.append(user_id)
+    if user_id in slam_db.alternates:
+      slam_db.alternates.remove(user_id)
+    done.append('in')
+
+  slam_db, _ = update(slam_key, change, now=now, quiet=[user_id])
+  if done == ['in'] and not slam_db.demo:
+    import slam_notify
+
+    slam_notify.queue(slam_db, 'wildcard', [user_id])
+  return done[0] if done else 'closed'
+
+
+def has_room(slam_db):
+  """True when a wildcard given now would find a free place."""
+  if slam_db.status != 'playing' or slam_db.finals_year:
+    return False
+  rows, _ = played(slam_db)
+  return bool(slams.late_place(slam_db.draw, slam_db.changes, 0, rows, slam_db.dropped))
+
+
+def stand_by(slam_key, user_id, on=True):
+  """Puts a player on the list of alternates (at its end), or takes them
+  off it. The list is there while the Slam is played, for whoever has no
+  place in its draw. True if something changed."""
+
+  def txn():
+    slam_db = slam_key.get()
+    if not slam_db or slam_db.status != 'playing':
+      return False
+    if on and (user_id in slam_db.alternates or user_id in slam_db.everyone):
+      return False
+    if not on and user_id not in slam_db.alternates:
+      return False
+    if on:
+      slam_db.alternates.append(user_id)
+    else:
+      slam_db.alternates.remove(user_id)
+    slam_db.put()
+    return True
+
+  done = ndb.transaction(txn)
+  forget()
+  return done
+
+
+def can_give(slam_db, rounds):
+  """Ids of whoever has a place an alternate could take over: the players
+  still in, and the ones who dropped out."""
+  dropped = slam_db.dropped
+  alive = slams.alive(rounds, dropped)
+  return [user_id for user_id in slam_db.entrants if user_id in alive or user_id in dropped]
+
+
+def _dropped(dropouts):
+  return dict(
+    (int(user_id), bool((entry or {}).get('group'))) for user_id, entry in dropouts.items()
+  )
+
+
+def take_over(slam_key, out_id, user_id, reason, by_id, now=None):
+  """An alternate takes a player's place over for the rest of the Slam, at
+  any point of it. What the player played stands and counts for the place;
+  what is left the alternate plays. The entry fee is the alternate's from
+  then on: they are the entrant, so the player owes nothing and the pot is
+  what it was. A player who had dropped out is no drop-out any more: who
+  went through without a match plays the alternate instead.
+
+  Returns 'in', or why not: 'taken' (the alternate has a place already),
+  'gone' (the player has no place to give: they went out on court), 'late'
+  (whoever went through has played on since), 'closed'."""
+  now = now or datetime.utcnow()
+  done = []
+
+  def change(slam_db, rounds, matches):
+    del done[:]
+    if slam_db.status != 'playing':
+      done.append('closed')
+      return False
+    if user_id in slam_db.everyone:
+      done.append('taken')
+      return False
+    if out_id not in can_give(slam_db, rounds):
+      done.append('gone')
+      return False
+    dropouts = dict(slam_db.dropouts or {})
+    entry = dropouts.pop(str(out_id), None)
+    changes = list(slam_db.changes or []) + [
+      dict(
+        kind=slams.SWAP,
+        out=out_id,
+        player=user_id,
+        # Why the place was free: the player's own word comes first.
+        reason=(entry or {}).get('reason') or reason,
+        dropout=entry,  # as it was, for undo_change()
+        at=now.isoformat(),
+        by=by_id,
+      )
+    ]
+    rows, _ = played(slam_db, matches)
+    after = slams.build_draw(slams.field(slam_db.draw, changes), rows, _dropped(dropouts))
+    if not slams.keeps_play(rounds, after):
+      done.append('late')
+      return False
+    slam_db.populate(changes=changes, dropouts=dropouts)
+    if user_id in slam_db.alternates:
+      slam_db.alternates.remove(user_id)
+    done.append('in')
+
+  slam_db, _ = update(slam_key, change, now=now, quiet=[user_id])
+  if done == ['in'] and not slam_db.demo:
+    import slam_notify
+
+    slam_notify.queue(slam_db, 'alternate', [user_id], out=out_id)
+    slam_notify.queue(slam_db, 'replaced', [out_id], player=user_id)
+  return done[0] if done else 'closed'
+
+
+def undo_change(slam_key):
+  """Whoever runs the Slam takes the last change to its field back (a
+  mistake, usually): the late wildcard leaves their place, or the player
+  has the place again and the alternate is first on the list. Not once the
+  newcomer has played. True if it was taken back."""
+  done = []
+
+  def change(slam_db, rounds, matches):
+    del done[:]
+    changes = list(slam_db.changes or [])
+    if slam_db.status != 'playing' or not changes:
+      return False
+    last = changes.pop()
+    player = last['player']
+    # The newcomer leaves the drop-outs, if they are there; a player who
+    # had dropped out before the alternate came is a drop-out again.
+    dropouts = dict(
+      (user_id, entry)
+      for user_id, entry in (slam_db.dropouts or {}).items()
+      if user_id != str(player)
+    )
+    if last.get('dropout'):
+      dropouts[str(last['out'])] = last['dropout']
+    rows, _ = played(slam_db, matches)
+    after = slams.build_draw(slams.field(slam_db.draw, changes), rows, _dropped(dropouts))
+    if not slams.keeps_play(rounds, after):
+      return False
+    slam_db.populate(changes=changes, dropouts=dropouts)
+    if last['kind'] == slams.SWAP:
+      slam_db.alternates = [player] + [other for other in slam_db.alternates if other != player]
+    elif player in slam_db.wildcards:
+      slam_db.wildcards.remove(player)
+    done.append(True)
+
+  update(slam_key, change)
+  return bool(done)
+
+
+###############################################################################
 # A demo's pretend results
 ###############################################################################
 def pretend(slam_key, slot_key, player1, player2, sets1, sets2, now=None):
@@ -1167,7 +1404,7 @@ def pretend(slam_key, slot_key, player1, player2, sets1, sets2, now=None):
   now = now or datetime.utcnow()
   done = []
 
-  def change(slam_db, rounds):
+  def change(slam_db, rounds, matches):
     slot = slams.find_slot(rounds, player1, player2)
     if not slam_db.demo or not slot or slot['key'] != slot_key or not (sets1 or sets2):
       return False

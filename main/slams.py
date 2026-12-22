@@ -519,7 +519,7 @@ def _side(source, lines, slots, places):
   return True, slot['loser'], slot['state'] == BYE
 
 
-def play(plan, lines, played=None, dropped=None, order=None):
+def play(plan, lines, played=None, dropped=None, order=None, stands=None):
   """A plan filled in with the draw and what happened since.
 
   lines: the draw, a player or None (a bye) per line.
@@ -529,14 +529,28 @@ def play(plan, lines, played=None, dropped=None, order=None):
     for whoever left while their group was still being played, who can't
     go through from it (see group_table).
   order: the players in seed order (the last word on a tie in a group).
+  stands: {a player who gave their place to an alternate: who holds it
+    now} (field()). What the player played counts for the place, and the
+    rounds only ever name who holds it now.
 
   Returns the rounds; each is a list of slots: dict(key, part, group, round,
   index, a, b, sets_a, sets_b, state, winner, loser, counted, src_a, src_b,
-  void_a, void_b). a and b are None while not known (or for a bye); counted
-  says which of the slot's `played` matches made the score; part is 'main',
-  'second', 'group' or 'final'; void_a and void_b say that nobody will
-  ever stand on that side (a bye, also one carried into a second bracket)."""
-  played = played or {}
+  void_a, void_b, was_a, was_b). a and b are None while not known (or for a
+  bye); counted says which of the slot's `played` matches made the score;
+  part is 'main', 'second', 'group' or 'final'; void_a and void_b say that
+  nobody will ever stand on that side (a bye, also one carried into a
+  second bracket); was_a and was_b name who really played a match that is
+  over, when that was the player the place was taken over from."""
+  stands = stands or {}
+  raw = played or {}
+  played = raw
+  if stands:
+    lines = [stands.get(player, player) for player in lines]
+    order = [stands.get(player, player) for player in order or []]
+    played = dict(
+      (key, [(stands.get(p1, p1), stands.get(p2, p2), s1, s2) for p1, p2, s1, s2 in rows])
+      for key, rows in raw.items()
+    )
   gone = dropped or []
   dropped = set(gone)
   slots_by_key = {}
@@ -566,6 +580,8 @@ def play(plan, lines, played=None, dropped=None, order=None):
         src_b=spec['src_b'],
         void_a=void_a,
         void_b=void_b,
+        was_a=None,
+        was_b=None,
       )
       if known_a and known_b:
         if a is None or b is None:
@@ -583,6 +599,11 @@ def play(plan, lines, played=None, dropped=None, order=None):
           if is_won(sets_a, sets_b):
             slot['state'] = DONE
             slot['winner'], slot['loser'] = (a, b) if sets_a > sets_b else (b, a)
+            if stands:
+              # Whoever played its last match is who the match shows.
+              faces = dict((stands.get(p, p), p) for p in raw[key][counted[-1]][:2])
+              slot['was_a'] = faces[a] if faces.get(a, a) != a else None
+              slot['was_b'] = faces[b] if faces.get(b, b) != b else None
           elif a in dropped and b in dropped:
             slot['state'] = EMPTY
           elif a in dropped or b in dropped:
@@ -609,10 +630,129 @@ def build(lines, played=None, dropped=None):
 
 
 def build_draw(draw, played=None, dropped=None):
-  """The rounds of a drawn Slam, whatever its format."""
+  """The rounds of a drawn Slam, whatever its format. draw: as it was
+  drawn, or as it stands now (field())."""
   return play(
-    plan_of(draw), draw['lines'], played, dropped, draw.get('entrants') or draw.get('seeds')
+    plan_of(draw),
+    draw['lines'],
+    played,
+    dropped,
+    draw.get('entrants') or draw.get('seeds'),
+    draw.get('stands'),
   )
+
+
+###############################################################################
+# After the draw: late wildcards and alternates
+###############################################################################
+IN = 'in'  # a wildcard given after the draw takes a free place
+SWAP = 'swap'  # an alternate takes a player's place over
+
+
+def field(draw, changes=None):
+  """The draw as it stands now: what was drawn, with every late wildcard
+  on the free place it got and every alternate in the place they took over.
+
+  changes, in the order they happened: dict(kind='in', player, line) for a
+  wildcard on an empty line of a bracket, dict(kind='in', player, group)
+  for one who joined a group (as its last place), dict(kind='swap', out,
+  player) for an alternate who took the place of `out` over.
+
+  Returns a draw like draw_for() makes, with its entrants (the show's steps
+  stay as they were drawn), plus: stands {whoever gave a place up: who
+  holds it now}, roots {whoever took a place over: who was drawn into it}
+  and added (the lines that got their player after the draw). A seed who
+  gave the place up leaves a None in seeds, so the rest keep their
+  numbers."""
+  now = dict(draw or {})
+  lines = list(now.get('lines') or [])
+  seeds = list(now.get('seeds') or [])
+  groups = list(now.get('groups') or [])
+  entrants = list(
+    now.get('entrants')
+    or seeds + [player for player in lines if player is not None and player not in seeds]
+  )
+  stands, roots, added = {}, {}, []
+  for change in changes or []:
+    player = change['player']
+    if change['kind'] == SWAP:
+      out = change['out']
+      lines = [player if other == out else other for other in lines]
+      entrants = [player if other == out else other for other in entrants]
+      seeds = [None if other == out else other for other in seeds]
+      for gone, holder in list(stands.items()):
+        if holder == out:
+          stands[gone] = player
+      stands[out] = player
+      roots[player] = roots.pop(out, out)
+      continue
+    if change.get('group') is not None:
+      line = sum(groups[: change['group'] + 1])
+      lines.insert(line, player)
+      groups[change['group']] += 1
+      added = [other + 1 if other >= line else other for other in added]
+    else:
+      line = change['line']
+      lines[line] = player
+    added.append(line)
+    entrants.append(player)
+  now.update(
+    lines=lines, seeds=seeds, entrants=entrants, size=len(lines), stands=stands, roots=roots
+  )
+  now['added'] = added
+  if groups:
+    now['groups'] = groups
+  return now
+
+
+def keeps_play(before, after):
+  """True when every set that counted in `before` still counts in `after`:
+  what a change to the field has to pass, so that nothing played is lost."""
+  now = dict((slot['key'], slot) for slot in all_slots(after))
+  for slot in all_slots(before):
+    if slot['sets_a'] or slot['sets_b']:
+      other = now.get(slot['key'])
+      if not other or (other['sets_a'], other['sets_b']) != (slot['sets_a'], slot['sets_b']):
+        return False
+  return True
+
+
+def late_place(draw, changes, player, played=None, dropped=None, rng=None):
+  """Where a wildcard given after the draw goes: the change that puts
+  `player` there (for field()), or None when there is no room.
+
+  In a bracket that is an empty line, as long as whoever had the bye there
+  hasn't played on; the lowest seed gives their bye up first. With groups
+  it is a place in the smallest group that takes one (drawn, when they are
+  level): one that is still being played, or whose players haven't played
+  on in the next round."""
+  rng = rng or random.SystemRandom()
+  changes = list(changes or [])
+  now = field(draw, changes)
+  before = build_draw(now, played, dropped)
+  if format_of(draw) == GROUPS:
+    sizes = now['groups']
+    order = list(range(len(sizes)))
+    rng.shuffle(order)
+    tries = [
+      dict(kind=IN, player=player, group=group) for group in sorted(order, key=sizes.__getitem__)
+    ]
+  else:
+    seeding = now['entrants']
+
+    def across(line):
+      other = now['lines'][line ^ 1]
+      return seeding.index(other) if other in seeding else len(seeding)
+
+    tries = [
+      dict(kind=IN, player=player, line=line)
+      for line in sorted(bye_lines(now), key=across, reverse=True)
+    ]
+  for change in tries:
+    after = build_draw(field(draw, changes + [change]), played, dropped)
+    if keeps_play(before, after):
+      return change
+  return None
 
 
 def group_table(slots, dropped=None, order=None):
@@ -913,34 +1053,68 @@ def round_label(rounds, round_index, heading=False):
 # The Slam as it went: for the replay
 ###############################################################################
 def _look(slot):
-  return slot['a'], slot['b'], slot['sets_a'], slot['sets_b'], slot['state'], slot['winner']
+  """What a match box shows of a slot: who really played it, the score and
+  which side won."""
+  a = slot['a'] if slot.get('was_a') is None else slot['was_a']
+  b = slot['b'] if slot.get('was_b') is None else slot['was_b']
+  side = None if slot['winner'] is None else slot['winner'] == slot['a']
+  return a, b, slot['sets_a'], slot['sets_b'], slot['state'], side
 
 
 def timeline(draw, moves):
   """The Slam move by move, for the replay that carries on after the draw.
 
+  draw: as it stands now (field()): the places are the ones of today, and
+  whoever came after the draw isn't on theirs until their move.
+
   moves, in the order they happened: ('match', slot key, (player1, player2,
-  sets1, sets2)) for a match that counts for that place, or ('out', player,
-  in_group) for a drop-out (in_group as in play()'s dropped).
+  sets1, sets2)) for a match that counts for that place, ('out', player,
+  in_group) for a drop-out (in_group as in play()'s dropped), ('in',
+  player) for a wildcard who came after the draw, ('swap', out, player) for
+  an alternate who took the place of `out` over.
 
   Returns the frames: the first is the bracket right after the draw, then
-  one for every move that changed something. Each is dict(move, rounds,
-  dropped, changed, lit): the index of its move (None for the first), the
-  rounds as they stood and who had dropped out by then, the keys of the
-  places that look different from the frame before, and of those the ones
-  where something was played or decided (the rest only got a player)."""
-  order = draw.get('entrants') or draw.get('seeds')
+  one for every move that changed something. Each is dict(move, what,
+  rounds, dropped, changed, lit): the index of its move and the move itself
+  (None for the first), the rounds as they stood and who had dropped out by
+  then, the keys of the places that look different from the frame before,
+  and of those the ones where something was played or decided (the rest
+  only got a player)."""
   plan = plan_of(draw)
-  played, dropped = {}, {}
-  rounds = play(plan, draw['lines'], played, dropped, order)
-  frames = [dict(move=None, rounds=rounds, dropped={}, changed=[], lit=[])]
+  roots = draw.get('roots') or {}
+  added = set(draw.get('added') or [])
+  home = {}  # whoever came late -> their line
+  lines = []
+  for line, player in enumerate(draw['lines']):
+    first = roots.get(player, player)
+    if line in added:
+      home[first] = line
+      first = None
+    lines.append(first)
+  order = [roots.get(player, player) for player in draw.get('entrants') or draw.get('seeds') or []]
+  played, dropped, stands = {}, {}, {}
+  rounds = play(plan, lines, played, dropped, order, stands)
+  frames = [dict(move=None, what=None, rounds=rounds, dropped={}, changed=[], lit=[])]
   for index, move in enumerate(moves):
     if move[0] == 'match':
       played.setdefault(move[1], []).append(tuple(move[2]))
+    elif move[0] == 'in':
+      if move[1] not in home:
+        continue
+      lines[home[move[1]]] = move[1]
+    elif move[0] == 'swap':
+      out, player = move[1], move[2]
+      for gone, holder in list(stands.items()):
+        if holder == out:
+          stands[gone] = player
+      stands[out] = player
+      if out in home:
+        home[player] = home.pop(out)
+      dropped.pop(out, None)
     else:
       dropped[move[1]] = bool(move[2]) if len(move) > 2 else False
     before = dict((slot['key'], slot) for slot in all_slots(rounds))
-    rounds = play(plan, draw['lines'], played, dropped, order)
+    rounds = play(plan, lines, played, dropped, order, dict(stands))
     changed, lit = [], []
     for slot in all_slots(rounds):
       old = before[slot['key']]
@@ -956,7 +1130,7 @@ def timeline(draw, moves):
         lit.append(slot['key'])
     if changed:
       frames.append(
-        dict(move=index, rounds=rounds, dropped=dict(dropped), changed=changed, lit=lit)
+        dict(move=index, what=move, rounds=rounds, dropped=dict(dropped), changed=changed, lit=lit)
       )
   return frames
 
@@ -980,14 +1154,17 @@ def snapshot(rounds, before=None, now=None):
   return picture
 
 
-def events(before, after, dropped=None):
-  """What happened between two snapshots:
+def events(before, after, dropped=None, stands=None):
+  """What happened between two snapshots (stands: field()'s, so that a
+  walkover somebody won before giving the place to an alternate isn't news
+  again):
   dict(kind='pair', slot, a, b): two players now know they meet,
   dict(kind='walkover', slot, winner, out): winner goes through, out dropped,
   dict(kind='champion', champion, runner_up): it's over,
   dict(kind='reopened'): the final isn't decided any more."""
   before = before or {}
   dropped = set(dropped or [])
+  stands = stands or {}
   found = []
   keys = list(after)  # in the order of the rounds: the final is the last one
   for key in keys:
@@ -995,7 +1172,7 @@ def events(before, after, dropped=None):
     old = before.get(key) or [None, None, WAITING, None, None]
     if state in OPEN_STATES and {old[0], old[1]} != {a, b}:
       found.append(dict(kind='pair', slot=key, a=a, b=b))
-    if state == WALKOVER and (old[2] != WALKOVER or old[3] != winner):
+    if state == WALKOVER and (old[2] != WALKOVER or stands.get(old[3], old[3]) != winner):
       out = b if winner == a else a
       if out is not None and out in dropped:
         found.append(dict(kind='walkover', slot=key, winner=winner, out=out))

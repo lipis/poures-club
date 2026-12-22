@@ -327,6 +327,29 @@ a.slam-kicker:focus {
   line-height: 1;
 }
 
+/* Wildcard and alternate, the way a draw sheet writes them: WC, ALT. */
+.slam-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--oc-violet-3);
+  border-radius: 5px;
+  background: var(--oc-violet-0);
+  color: var(--oc-violet-9);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.slam-mark-alt {
+  border-color: var(--oc-cyan-3);
+  background: var(--oc-cyan-0);
+  color: var(--oc-cyan-9);
+}
+
 .slam-action {
   display: inline-block;
   margin: 0;
@@ -1956,6 +1979,76 @@ a.gt-player:focus {
   .btn {
     border-radius: 9px;
     font-weight: 600;
+  }
+}
+
+/* Alternates: who stands by, who came in after the draw, and the tools of
+   whoever runs the Slam. */
+.slam-bench-note,
+.slam-bench-hint {
+  margin: 0 0 6px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+
+.slam-bench-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+/* A finished Slam keeps only who came in after the draw. */
+.slam-bench > .slam-field-title:first-child {
+  margin-top: 0;
+}
+
+.slam-bench-pos {
+  flex: none;
+  min-width: 18px;
+  color: var(--ui-subtle);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.slam-bench-run {
+  margin-top: 14px;
+  padding: 2px 12px 12px;
+  border: 1px dashed var(--oc-violet-3);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--oc-violet-6) 4%, transparent);
+  .slam-field-title .bi {
+    color: var(--oc-violet-7);
+  }
+  .slam-add {
+    flex-wrap: wrap;
+    select {
+      flex: 1 1 160px;
+    }
+  }
+}
+
+.slam-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 8px 0 0;
+  label {
+    display: flex;
+    flex: 1 1 150px;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .btn {
+    flex: none;
+    border-radius: 9px;
+    font-weight: 700;
   }
 }
 

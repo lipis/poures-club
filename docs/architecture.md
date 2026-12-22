@@ -180,6 +180,29 @@ older thing.
   moment. Nobody draws the last name: the button locks and it comes by
   itself (`slams.is_finale`, `slams.FINALE`). Every step the site takes is
   stamped with the time it was due, so a late beat never moves the end.
+- Wildcards and alternates. The draw is kept as it was drawn (the replay
+  of the draw night shows it); what happens to the field afterwards is a
+  list, `Slam.changes`, and `slams.field(draw, changes)` gives the draw as
+  it stands now. Everything that works the bracket out reads `Slam.field`,
+  and `Slam.entrants` (who holds a place, and so who pays) comes from it.
+  - A wildcard is a place given by whoever runs the Slam
+    (`slam_store.wildcard`). Before the draw the player is simply signed up
+    with it. After it they take a free place (`slams.late_place`): an empty
+    line of a bracket, the bye of the lowest seed first, or the last place
+    of the smallest group. A late wildcard is one more entrant, so one more
+    fee in the pot.
+  - Alternates are a list of players with no place (`Slam.alternates`).
+    One of them can take a player's place over at any point
+    (`slam_store.take_over`): what the player played counts for the place
+    (`play(..., stands)` reads their matches as the alternate's, and a
+    finished match still shows who really played it, `was_a`/`was_b`), a
+    walkover they gave is a match again, and the alternate is the entrant
+    from then on: they pay the fee, the player owes nothing, the pot is the
+    same. With no alternate a drop-out stays a walkover.
+  - One rule guards every such change, and taking the last one back:
+    nothing that was played may be lost (`slams.keeps_play` compares the
+    bracket before and after). So a wildcard can't take a bye whose holder
+    played on, and an alternate can't undo a walkover whose winner did.
 - Whoever runs the Slam can start the draw before its time
   (`slam_store.start_now`): the draw time becomes that moment, so the rest
   goes as on any draw night. The sign-up page asks for news now and then

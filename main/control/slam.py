@@ -757,7 +757,10 @@ def box_view(slot, me=None):
     can_score=False,
     can_log=False,
     mine=me is not None and me in (slot['a'], slot['b']),
-    void=slot['state'] == slams.BYE and slot['a'] is None and slot['b'] is None,
+    # Also a place in a group whose player came after the draw, while the
+    # replay is still before that.
+    void=slot['state'] == slams.BYE
+    and (slot['part'] == 'group' or (slot['a'] is None and slot['b'] is None)),
   )
 
 
@@ -864,12 +867,19 @@ def bracket_context(slam_db, user_db, manager, now):
   """What the page shows once the draw is done."""
   me = user_db.key.id() if user_db else None
   rounds = slam_store.bracket(slam_db)
-  people = slam_store.people(slam_db.entrants)
+  playing = slam_db.status == 'playing'
+  # Who can still get a place: for the tools of whoever runs it.
+  spare_dbs = slam_store.spare(slam_db) if manager and playing else []
+  people = slam_store.people(slam_db.everyone + list(slam_db.alternates))
+  people.update((spare_db.key.id(), spare_db) for spare_db in spare_dbs)
   seeds = list((slam_db.draw or {}).get('seeds') or [])
   snapshot = slam_db.snapshot or {}
   dropouts = slam_db.dropouts or {}
   alive = slams.alive(rounds, slam_db.dropped)
   by_id = slam_store.matches_by_id() if not slam_db.demo else {}
+  # A member who was deleted since is no alternate any more.
+  standing_by = slam_store.users(slam_db.alternates)
+  alternates = [user_id for user_id in slam_db.alternates if user_id in standing_by]
 
   def days(slot):
     since = (snapshot.get(slot['key']) or [None] * 5)[4]
@@ -934,11 +944,23 @@ def bracket_context(slam_db, user_db, manager, now):
       # The matches and drop-outs since the draw, when there are any: the
       # replay asks for them and carries on through the tournament.
       story=flask.url_for('slam_story', ref=slam_db.ref)
-      if (slam_db.links or slam_db.results or slam_db.dropouts)
+      if (slam_db.links or slam_db.results or slam_db.dropouts or slam_db.changes)
       else None,
     ),
     played_count=len([s for s in slams.all_slots(rounds) if s['state'] == slams.DONE]),
     open_count=len(slams.open_slots(rounds)),
+    # Wildcards and alternates.
+    marks=slam_db.marks,
+    alternates=alternates,
+    changes=list(slam_db.changes or []),
+    can_stand_by=playing
+    and me is not None
+    and slam_store.can_play(user_db)
+    and me not in slam_db.everyone
+    and me not in alternates,
+    spare_dbs=spare_dbs,
+    can_give=slam_store.can_give(slam_db, rounds) if manager and playing else [],
+    has_room=bool(manager and spare_dbs and slam_store.has_room(slam_db)),
   )
 
 
@@ -961,9 +983,10 @@ def slam_story(ref):
     flask.abort(404)
   user_db = me_db()
   me = user_db.key.id() if user_db else None
-  people = slam_store.people(slam_db.entrants)
+  people = slam_store.people(slam_db.everyone)
   seeds = list(slam_db.draw.get('seeds') or [])
   dropouts = slam_db.dropouts or {}
+  marks = slam_db.marks
   render_box = flask.get_template_attribute('macro/slam.html', 'box')
   render_table = flask.get_template_attribute('macro/slam.html', 'table')
 
@@ -990,10 +1013,10 @@ def slam_story(ref):
           places=slams.GROUP_PLACES,
           done=all(slot['state'] in slams.FINAL_STATES for slot in slots),
         )
-        tables[str(index)] = squeeze(render_table(group, people, seeds, gone, me))
+        tables[str(index)] = squeeze(render_table(group, people, seeds, gone, me, marks))
     shown = dict(
       boxes=dict(
-        (key, squeeze(render_box(box_view(by_key[key], me), people, seeds, gone)))
+        (key, squeeze(render_box(box_view(by_key[key], me), people, seeds, gone, marks)))
         for key in changed
       ),
       tables=tables,
@@ -1001,7 +1024,18 @@ def slam_story(ref):
       day=i18n.format_date(frame['day'], 'short') if frame.get('day') else '',
     )
     lit = [by_key[key] for key in frame['lit']]
-    if lit:
+    what = frame.get('what') or ()
+    if what and what[0] in ('in', 'swap'):
+      # Somebody new in the draw: the caption is about them.
+      player = what[-1]
+      shown['kicker'] = 'Wildcard' if what[0] == 'in' else _('Αναπληρωματικός')
+      shown['title'] = (
+        _('{player} μπήκε με wildcard', player=name(player))
+        if what[0] == 'in'
+        else _('{player} στη θέση του {other}', player=name(player), other=name(what[1]))
+      )
+      shown['avatar'] = people[player].avatar_url_size(128) if player in people else ''
+    elif lit:
       # The caption is about the first thing that happened in the frame.
       slot = lit[0]
       shown['kicker'] = round_text(rounds, slot['round'])
@@ -1044,6 +1078,9 @@ def slam_join(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
+  if flask.request.form.get('wildcard'):
+    # The other button of the "add a player" box of whoever runs it.
+    return give_wildcard(slam_db, user_db)
   who_db = target_db(slam_db, user_db)
   if not slam_store.can_play(who_db):
     flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
@@ -1160,7 +1197,7 @@ def show_players(slam_db):
   found = memcache.get(key)
   if found is None:
     found = player_json(
-      slam_store.people(slam_db.entrants), (slam_db.draw or {}).get('seeds') or []
+      slam_store.people(slam_db.everyone), (slam_db.draw or {}).get('seeds') or []
     )
     memcache.set(key, found, time=60)
   return found
@@ -1348,6 +1385,138 @@ def slam_dropout_undo(ref):
   if slam_store.undo_drop_out(slam_db.key, who_db.key.id()):
     flask.flash(_('{player} είναι ξανά μέσα.', player=nick(who_db)), category='success')
   return flask.redirect(slam_url(slam_db))
+
+
+###############################################################################
+# Wildcards and alternates
+###############################################################################
+@app.route('/slam/<ref>/wildcard/', methods=['POST'])
+@auth.login_required
+def slam_wildcard(ref):
+  """Whoever runs the Slam gives a player a wildcard: a place before the
+  draw, or a free place in it afterwards."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  return give_wildcard(slam_db, user_db)
+
+
+def give_wildcard(slam_db, user_db):
+  if not slam_store.can_manage(user_db, slam_db):
+    flask.abort(403)
+  who_db = target_db(slam_db, user_db)
+  if not slam_store.can_play(who_db):
+    flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
+    return flask.redirect(slam_url(slam_db))
+  done = slam_store.wildcard(slam_db.key, who_db.key.id(), user_db.key.id())
+  if done == 'in':
+    flask.flash(
+      _('{player} μπήκε στο {name} με wildcard.', player=nick(who_db), name=slam_db.name),
+      category='success',
+    )
+  elif done == 'taken':
+    flask.flash(_('{player} έχει ήδη θέση στο Slam.', player=nick(who_db)), category='warning')
+  elif done == 'full':
+    flask.flash(
+      _(
+        'Δεν υπάρχει ελεύθερη θέση στο ταμπλό. Βάλε τον στους αναπληρωματικούς, για να μπει αν αποσυρθεί κάποιος.'
+      ),
+      category='warning',
+    )
+  else:
+    flask.flash(_('Τώρα δεν δίνονται wildcard σε αυτό το Slam.'), category='warning')
+  return flask.redirect(slam_url(slam_db, 'bracket' if done == 'in' and slam_db.draw else ''))
+
+
+@app.route('/slam/<ref>/alternate/', methods=['POST'])
+@auth.login_required
+def slam_alternate(ref):
+  """On the list of alternates or off it: a player for themselves, whoever
+  runs the Slam for anyone."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  who_db = target_db(slam_db, user_db)
+  mine = who_db.key == user_db.key
+  if flask.request.form.get('off'):
+    if slam_store.stand_by(slam_db.key, who_db.key.id(), on=False):
+      flask.flash(
+        _('Βγήκες από τους αναπληρωματικούς.')
+        if mine
+        else _('{player} βγήκε από τους αναπληρωματικούς.', player=nick(who_db)),
+        category='success',
+      )
+  elif not slam_store.can_play(who_db):
+    flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
+  elif slam_store.stand_by(slam_db.key, who_db.key.id()):
+    flask.flash(
+      _('Είσαι στους αναπληρωματικούς. Αν ανοίξει θέση, θα το μάθεις.')
+      if mine
+      else _('{player} μπήκε στους αναπληρωματικούς.', player=nick(who_db)),
+      category='success',
+    )
+  elif who_db.key.id() in (slam_db.key.get().alternates or []):
+    flask.flash(_('{player} είναι ήδη στη λίστα.', player=nick(who_db)), category='warning')
+  else:
+    flask.flash(
+      _('Δεν γίνεται: η λίστα είναι για όσους δεν έχουν θέση στο Slam.'), category='warning'
+    )
+  return flask.redirect(slam_url(slam_db, 'bench'))
+
+
+@app.route('/slam/<ref>/takeover/', methods=['POST'])
+@auth.login_required
+def slam_take_over(ref):
+  """Whoever runs the Slam lets an alternate take a player's place over."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  if not slam_store.can_manage(user_db, slam_db):
+    flask.abort(403)
+  who_db = target_db(slam_db, user_db)
+  out_db = model.User.get_by_id(flask.request.form.get('out', type=int) or 0)
+  reason = flask.request.form.get('reason')
+  if reason not in challenges.REASON_KEYS:
+    reason = None
+  if not out_db or not slam_store.can_play(who_db):
+    flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
+    return flask.redirect(slam_url(slam_db, 'bench'))
+  done = slam_store.take_over(
+    slam_db.key, out_db.key.id(), who_db.key.id(), reason, user_db.key.id()
+  )
+  if done == 'in':
+    text = _('{player} παίζει πια στη θέση του {other}.', player=nick(who_db), other=nick(out_db))
+    if slam_db.fee:
+      text += ' ' + _('Μαζί πήρε και τη συμμετοχή.')
+    flask.flash(text, category='success')
+  elif done == 'taken':
+    flask.flash(_('{player} έχει ήδη θέση στο Slam.', player=nick(who_db)), category='warning')
+  elif done == 'late':
+    flask.flash(
+      _('Δεν γίνεται πια: όποιος πέρασε χωρίς αγώνα έχει ήδη παίξει τον επόμενο.'),
+      category='warning',
+    )
+  else:
+    flask.flash(
+      _('Δεν γίνεται: {player} δεν έχει θέση να δώσει.', player=nick(out_db)), category='warning'
+    )
+  return flask.redirect(slam_url(slam_db, 'bracket' if done == 'in' else 'bench'))
+
+
+@app.route('/slam/<ref>/change/undo/', methods=['POST'])
+@auth.login_required
+def slam_change_undo(ref):
+  """Whoever runs the Slam takes the last wildcard or alternate back."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  if not slam_store.can_manage(user_db, slam_db):
+    flask.abort(403)
+  if slam_store.undo_change(slam_db.key):
+    flask.flash(_('Η τελευταία αλλαγή στο ταμπλό αναιρέθηκε.'), category='success')
+  else:
+    flask.flash(_('Δεν αναιρείται πια: έχει παίξει ήδη αγώνα.'), category='warning')
+  return flask.redirect(slam_url(slam_db, 'bench'))
 
 
 @app.route('/slam/<ref>/link/', methods=['POST'])

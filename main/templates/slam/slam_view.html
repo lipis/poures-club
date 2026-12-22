@@ -477,7 +477,7 @@
             <ul class="slam-people">
               # for user_db in signed_dbs
                 <li>
-                  {{sl.who(user_db)}}
+                  {{sl.who(user_db, kind=slam_db.marks.get(user_db.key.id(), ''))}}
                   # if user_db.rank and user_db.rank < config.MAX_PLAYERS
                     <span class="slam-people-meta">#{{user_db.rank}}</span>
                   # endif
@@ -520,6 +520,7 @@
                 # endfor
               </select>
               <button type="submit" class="btn btn-default"><span class="bi bi-person-plus"></span> {{_('Βάλε παίχτη')}}</button>
+              <button type="submit" name="wildcard" value="1" class="btn btn-default" title="{{_('Δίνεις θέση εσύ, και φαίνεται δίπλα στο όνομα')}}"><span class="bi bi-ticket-perforated"></span> Wildcard</button>
             </form>
           # endif
         </section>
@@ -625,10 +626,10 @@
                     # if section.groups|length > 1
                       <h3 class="group-name">{{group.name}}</h3>
                     # endif
-                    {{sl.table(group, people, seeds, dropouts, me)}}
+                    {{sl.table(group, people, seeds, dropouts, me, marks)}}
                     <div class="group-matches">
                       # for box in group.boxes
-                        # call sl.box(box, people, seeds, dropouts)
+                        # call sl.box(box, people, seeds, dropouts, marks)
                           {{tools(box)}}
                         # endcall
                       # endfor
@@ -644,7 +645,7 @@
                     <h3>{{column.title}}</h3>
                     <div class="bracket-matches">
                       # for box in column.boxes
-                        # call sl.box(box, people, seeds, dropouts)
+                        # call sl.box(box, people, seeds, dropouts, marks)
                           {{tools(box)}}
                         # endcall
                       # endfor
@@ -657,6 +658,114 @@
           # endfor
         </div>
       </section>
+
+      ## Wildcards and alternates: who stands by, who came in after the draw,
+      ## and the tools of whoever runs it. Nothing to show: no card.
+      # set playing = slam_db.status == 'playing'
+      # if changes or (playing and (alternates or can_stand_by or manager))
+        <section class="slam-card slam-bench" id="bench">
+          # if playing
+            <div class="slam-card-head">
+              <h2>{{_('Αναπληρωματικοί')}} <span class="slam-count">{{alternates|length}}</span></h2>
+              # if can_stand_by
+                {{action('slam_alternate', _('Γράψε με'), 'person-plus', 'default btn-sm')}}
+              # endif
+            </div>
+            <p class="slam-bench-note">{{_('Αν κάποιος δεν μπορεί να συνεχίσει, ένας αναπληρωματικός παίρνει τη θέση του, σε όποιον γύρο κι αν είναι.')}}{{' ' + _('Μαζί παίρνει και τη συμμετοχή: όποιος βγήκε δεν χρωστάει τίποτα.') if slam_db.fee}}</p>
+            # if alternates
+              <ol class="slam-people slam-bench-list">
+                # for user_id in alternates
+                  # set user_db = people.get(user_id)
+                  <li>
+                    <span class="slam-bench-pos">{{loop.index}}</span>
+                    {{sl.who(user_db)}}
+                    # if user_db.rank and user_db.rank < config.MAX_PLAYERS
+                      <span class="slam-people-meta">#{{user_db.rank}}</span>
+                    # endif
+                    # if manager or me == user_id
+                      {{action('slam_alternate', '', 'x-lg', 'link btn-sm slam-remove', {'user_id': user_id, 'off': 1}, title=_('Βγάλε από τη λίστα'))}}
+                    # endif
+                  </li>
+                # endfor
+              </ol>
+            # endif
+          # endif
+          # if changes
+            <h3 class="slam-field-title">{{_('Μπήκαν μετά την κλήρωση')}}</h3>
+            <ul class="slam-people">
+              # for change in changes
+                <li>
+                  # if change.kind == 'swap'
+                    {{sl.who(people.get(change.player), kind='alt')}}
+                    <span class="slam-chip">{{_('στη θέση του {player}', player=(people.get(change.out).nickname or people.get(change.out).name) if people.get(change.out) else '?')}}{% if change.reason %} · {% set emoji, reason = slam_reason(change.reason) %}{{emoji}} {{_(reason)}}{% endif %}</span>
+                  # else
+                    {{sl.who(people.get(change.player), kind='wc')}}
+                    <span class="slam-chip">{{_('wildcard μετά την κλήρωση')}}</span>
+                  # endif
+                  # if manager and playing and loop.last
+                    {{action('slam_change_undo', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm')}}
+                  # endif
+                </li>
+              # endfor
+            </ul>
+          # endif
+          # if manager and playing
+            <div class="slam-bench-run">
+              <h3 class="slam-field-title"><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση')}}</h3>
+              # if spare_dbs
+                # macro spare_options()
+                  # for user_db in spare_dbs if user_db.key.id() in alternates
+                    <option value="{{user_db.key.id()}}">{{user_db.nickname or user_db.name}} · {{_('αναπληρωματικός')}}</option>
+                  # endfor
+                  # for user_db in spare_dbs if user_db.key.id() not in alternates
+                    <option value="{{user_db.key.id()}}">{{user_db.nickname or user_db.name}}{{' (#%d)' % user_db.rank if user_db.rank and user_db.rank < config.MAX_PLAYERS}}</option>
+                  # endfor
+                # endmacro
+                # if can_give
+                  <form class="slam-swap" method="POST" action="{{url_for('slam_take_over', ref=slam_db.ref)}}">
+                    {{form.csrf_token}}
+                    <label>
+                      <span>{{_('Μπαίνει')}}</span>
+                      <select class="form-control" name="user_id">{{spare_options()}}</select>
+                    </label>
+                    <label>
+                      <span>{{_('στη θέση του')}}</span>
+                      <select class="form-control" name="out">
+                        # for user_id in can_give
+                          # set user_db = people.get(user_id)
+                          <option value="{{user_id}}" {{'selected' if (user_id|string) in dropouts}}>{{user_db.nickname or user_db.name}}{{' · ' + _('αποσύρθηκε') if (user_id|string) in dropouts}}</option>
+                        # endfor
+                      </select>
+                    </label>
+                    <label>
+                      <span>{{_('Γιατί')}}</span>
+                      <select class="form-control" name="reason">
+                        # for key, emoji, text in reasons
+                          <option value="{{key}}" {{'selected' if key == 'injured'}}>{{emoji}} {{_(text)}}</option>
+                        # endfor
+                      </select>
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Ο αναπληρωματικός παίρνει τη θέση για το υπόλοιπο Slam. Σίγουρα;')}}"><span class="bi bi-arrow-left-right"></span> {{_('Αλλαγή')}}</button>
+                  </form>
+                # endif
+                <form class="slam-add slam-bench-add" method="POST" action="{{url_for('slam_alternate', ref=slam_db.ref)}}">
+                  {{form.csrf_token}}
+                  <select class="form-control" name="user_id" aria-label="{{_('Παίχτης')}}">{{spare_options()}}</select>
+                  <button type="submit" class="btn btn-default"><span class="bi bi-person-plus"></span> {{_('Στους αναπληρωματικούς')}}</button>
+                  # if not slam_db.finals_year
+                    <button type="submit" class="btn btn-default" formaction="{{url_for('slam_wildcard', ref=slam_db.ref)}}" {{'disabled' if not has_room}} title="{{_('Παίρνει μια ελεύθερη θέση στο ταμπλό')}}"><span class="bi bi-ticket-perforated"></span> Wildcard</button>
+                  # endif
+                </form>
+                # if not has_room and not slam_db.finals_year
+                  <p class="slam-bench-hint">{{_('Wildcard χωράει μόνο όσο υπάρχει ελεύθερη θέση: κενή γραμμή στο ταμπλό ή όμιλος που παίζεται ακόμα. Τώρα δεν υπάρχει.')}}</p>
+                # endif
+              # else
+                <p class="slam-bench-hint">{{_('Όλοι οι παίχτες της κατάταξης έχουν ήδη θέση στο Slam.')}}</p>
+              # endif
+            </div>
+          # endif
+        </section>
+      # endif
 
       # if dropouts
         <section class="slam-card slam-out">
@@ -727,9 +836,9 @@
         <details class="slam-card slam-drop">
           <summary><span class="bi bi-box-arrow-right"></span> {{_('Δεν μπορείς να συνεχίσεις;')}}</summary>
           # if drop_in_group
-            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στον όμιλο μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά.') if slam_db.fee}}</p>
+            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στον όμιλο μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
           # else
-            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά.') if slam_db.fee}}</p>
+            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
           # endif
           <form class="slam-reasons" method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
             {{form.csrf_token}}
@@ -769,8 +878,12 @@
         <li><span class="bi bi-pause-circle"></span><p>{{_('Έμεινε στη μέση, 1-0 ή 1-1; Το επόμενο ματς σας τον συνεχίζει και τα σετ προστίθενται.')}}</p></li>
         <li><span class="bi bi-lightbulb"></span><p>{{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</p></li>
         <li><span class="bi bi-box-arrow-right"></span><p>{{_('Αν δεν μπορείς να συνεχίσεις, αποσύρεσαι με έναν λόγο και ο αντίπαλός σου περνάει. Το Elo δεν αλλάζει.')}}{{' ' + _('Σε όμιλο, όσα έπαιξες μένουν και τα υπόλοιπα μετράνε νίκες για τους αντιπάλους.') if game == 'groups'}}</p></li>
+        <li><span class="bi bi-arrow-left-right"></span><p>{{_('Αναπληρωματικοί: όποιος δεν είναι στο ταμπλό γράφεται στη λίστα μετά την κλήρωση. Αν κάποιος δεν μπορεί να συνεχίσει, ένας αναπληρωματικός παίρνει τη θέση του σε όποιον γύρο κι αν είναι. Αν δεν μπει κανείς, ο αντίπαλος περνάει χωρίς αγώνα.')}}</p></li>
+        # if not slam_db.finals_year
+          <li><span class="bi bi-ticket-perforated"></span><p>{{_('Wildcard: όποιος τρέχει το Slam μπορεί να δώσει θέση σε παίχτη, και μετά την κλήρωση όσο υπάρχει ελεύθερη θέση στο ταμπλό.')}}</p></li>
+        # endif
         # if slam_db.fee
-          <li><span class="bi bi-cash-coin"></span><p>{{_('Κανείς δεν πληρώνει μπροστά. Στο τέλος το site λέει ποιος δίνει σε ποιον, με τις λιγότερες πληρωμές. Όποιος είναι μέσα την ώρα της κλήρωσης πληρώνει, ακόμα κι αν αποσυρθεί.')}}</p></li>
+          <li><span class="bi bi-cash-coin"></span><p>{{_('Κανείς δεν πληρώνει μπροστά. Στο τέλος το site λέει ποιος δίνει σε ποιον, με τις λιγότερες πληρωμές. Όποιος είναι μέσα την ώρα της κλήρωσης πληρώνει, ακόμα κι αν αποσυρθεί.')}} {{_('Αν τη θέση του την πάρει αναπληρωματικός, πληρώνει εκείνος.')}}</p></li>
         # endif
         ## What it is worth in the Race, while it is still to be won. A demo
         ## gives no Race points; a final straight after one group has no

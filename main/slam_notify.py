@@ -31,14 +31,16 @@ def queue(slam_db, kind, user_ids=None, delay=0, **data):
   deferred.defer(send_all, slam_db.key, kind, user_ids, data, _countdown=delay)
 
 
-def queue_events(slam_db, events, delay=0):
-  """slams.events() -> notifications."""
+def queue_events(slam_db, events, delay=0, quiet=()):
+  """slams.events() -> notifications. quiet: players who are told what
+  happened some other way (a wildcard, an alternate): no "you play ..." for
+  them from here."""
   for event in events:
     if event['kind'] == 'pair':
       queue(
         slam_db,
         'pair',
-        [event['a'], event['b']],
+        [user_id for user_id in (event['a'], event['b']) if user_id not in quiet],
         delay,
         slot=event['slot'],
         a=event['a'],
@@ -188,7 +190,7 @@ def saved_text(found):
   _ = i18n.gettext
   slam_db, key, spot = found
   # The plan is enough to name the round: no need to work the bracket out.
-  plan = slams.plan_of(slam_db.draw)
+  plan = slams.plan_of(slam_db.field)
   round_index, spec = next(
     (index, spec) for index, specs in enumerate(plan) for spec in specs if spec['key'] == key
   )
@@ -309,6 +311,15 @@ def build(slam_db, kind, user_db, data):
       url,
     )
 
+  if kind == 'wildcard' and slam_db.status == 'open':
+    if me not in slam_db.signed or me not in slam_db.wildcards:
+      return None  # out again since
+    return (
+      _('{name}: πήρες wildcard', name=name),
+      _('Είσαι μέσα. Κλήρωση {date} στις {time}.', date=date_text, time=time_text),
+      url,
+    )
+
   if not slam_db.draw_done:
     return None
   rounds = slam_store.bracket(slam_db)
@@ -316,6 +327,57 @@ def build(slam_db, kind, user_db, data):
   def round_text(slot):
     label, blanks = slams.round_label(rounds, slot['round'])
     return _(label, **blanks)
+
+  def next_up():
+    """What is in front of a player who just got a place."""
+    mine = [slot for slot in slams.open_slots(rounds) if me in (slot['a'], slot['b'])]
+    others = [slot['b'] if slot['a'] == me else slot['a'] for slot in mine]
+    if not others:
+      return _('Περιμένεις αντίπαλο.')
+    names = slam_store.people(others)
+    return _(
+      'Παίζεις με {names}. Κανονίστε τα ματς μόνοι σας και καταγράψτε τα όπως πάντα.',
+      names=listed([nick(names.get(other)) for other in others]),
+    )
+
+  if kind == 'wildcard':
+    if slam_db.status != 'playing' or me not in slam_db.entrants:
+      return None
+    return _('{name}: πήρες wildcard', name=name), _('Είσαι μέσα.') + ' ' + next_up(), url
+
+  if kind == 'alternate':
+    out = data.get('out')
+    if slam_db.status != 'playing' or me not in slam_db.entrants:
+      return None
+    body = next_up()
+    if slam_db.fee:
+      body += ' ' + _('Η συμμετοχή των {fee} € είναι πια δική σου.', fee=slam_db.fee)
+    return (
+      _(
+        '{name}: μπαίνεις στη θέση του {player}',
+        name=name,
+        player=nick(slam_store.people([out]).get(out)),
+      ),
+      body,
+      url,
+    )
+
+  if kind == 'replaced':
+    player = data.get('player')
+    if me in slam_db.entrants or player not in slam_db.entrants:
+      return None
+    body = _('Όσα έπαιξες μένουν και μετράνε για τη θέση.')
+    if slam_db.fee:
+      body += ' ' + _('Τη συμμετοχή την αναλαμβάνει εκείνος: δεν χρωστάς τίποτα.')
+    return (
+      _(
+        '{name}: {player} παίζει στη θέση σου',
+        name=name,
+        player=nick(slam_store.people([player]).get(player)),
+      ),
+      body,
+      url,
+    )
 
   if kind == 'drawn':
     slot = slams.first_stop(rounds, me)

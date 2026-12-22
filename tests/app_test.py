@@ -5409,6 +5409,289 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/slam/new/').status_code, 200)
     self.assertNotIn('Ένα Slam τη φορά', self.client.get('/slam/new/').get_data(as_text=True))
 
+  # Slam: wildcards and alternates ---------------------------------------------
+  def slam_mail(self, since):
+    """{who it went to: the subject} of the mail sent after the first `since`."""
+    return dict((message.to, message.subject) for message in self.sent_mail()[since:])
+
+  def test_slam_wildcard_before_the_draw(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave, eve = self.slam_players(5)
+    slam_db = self.make_slam([alice, bob, carol])
+    url = '/slam/%s/' % slam_db.ref
+    wildcards = lambda: slam_db.key.get(use_cache=False).wildcards  # noqa: E731
+    # Only whoever runs the Slam gives one.
+    self.login(carol)
+    self.assertNotIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
+    for path, data in (('wildcard/', {}), ('join/', {'wildcard': '1'})):
+      response = self.client.post(url + path, data=dict(data, user_id=dave.key.id()))
+      self.assertEqual(response.status_code, 403)
+    self.assertEqual(wildcards(), [])
+    # The admin gives one from the box that adds a player.
+    self.login(self.admin)
+    self.assertIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
+    self.run_tasks()  # the "new Slam" mail is out of the way
+    before = len(self.sent_mail())
+    self.client.post(url + 'join/', data={'user_id': dave.key.id(), 'wildcard': '1'})
+    self.run_tasks()
+    self.assertIn(dave.key.id(), slam_db.key.get(use_cache=False).signed)
+    self.assertEqual(wildcards(), [dave.key.id()])
+    [(to, subject)] = self.slam_mail(before).items()
+    self.assertIn('dave@example.com', to)
+    self.assertIn('πήρες wildcard', subject)
+    # The Tennis captain as well.
+    bob.owns = ['tennis']
+    bob.put()
+    self.login(bob)
+    self.client.post(url + 'wildcard/', data={'user_id': eve.key.id()})
+    self.assertEqual(wildcards(), [dave.key.id(), eve.key.id()])
+    # Whoever signed up themselves needs none.
+    self.client.post(url + 'wildcard/', data={'user_id': alice.key.id()})
+    self.assertIn('έχει ήδη θέση', ' '.join(self.flashes()))
+    self.assertEqual(wildcards(), [dave.key.id(), eve.key.id()])
+    # It shows next to the name; giving the place back gives the wildcard back.
+    self.assertEqual(self.client.get(url).get_data(as_text=True).count('class="slam-mark"'), 2)
+    self.login(eve)
+    self.client.post(url + 'leave/')
+    self.assertEqual(wildcards(), [dave.key.id()])
+    # And it is on the draw afterwards.
+    slam_db = self.draw_slam(slam_db)
+    self.run_tasks()
+    self.assertEqual(slam_db.marks, {dave.key.id(): 'wc'})
+    self.assertIn('title="Wildcard">WC</span>', self.client.get(url).get_data(as_text=True))
+
+  def test_slam_wildcard_after_the_draw_takes_a_free_place(self):
+    import slam_store
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    alice, bob, carol, dave, eve = self.slam_players(5)
+    slam_db = self.draw_slam(self.make_slam([alice, bob, carol], fee=10))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    ids = [user_db.key.id() for user_db in (alice, bob, carol, dave)]
+    slam_db, slots = self.slam_slots(slam_db)
+    [bye] = [slot for slot in slots.values() if slot['state'] == 'bye']
+    self.assertEqual(bye['winner'], alice.key.id())  # the top seed had it
+    self.login(carol)
+    self.assertNotIn('slam-bench-run', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(
+      self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()}).status_code, 403
+    )
+    # A late entry: the admin gives Dave the free line, so Alice has a match.
+    self.login(self.admin)
+    self.assertIn('slam-bench-run', self.client.get(url).get_data(as_text=True))
+    before = len(self.sent_mail())
+    self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.entrants, ids)
+    slot = slots[bye['key']]
+    self.assertEqual(
+      (slot['state'], {slot['a'], slot['b']}), ('pending', {alice.key.id(), dave.key.id()})
+    )
+    mail = self.slam_mail(before)
+    self.assertEqual(len(mail), 2)
+    self.assertIn('πήρες wildcard', [s for to, s in mail.items() if 'dave@' in to][0])
+    self.assertIn('επόμενος αντίπαλος Dave', [s for to, s in mail.items() if 'alice@' in to][0])
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('title="Wildcard">WC</span>', page)
+    self.assertIn('wildcard μετά την κλήρωση', page)
+    # The draw is full now: the next one is told so, and nothing changes.
+    self.client.post(url + 'wildcard/', data={'user_id': eve.key.id()})
+    self.assertIn('Δεν υπάρχει ελεύθερη θέση', ' '.join(self.flashes()))
+    self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
+    self.assertIn('έχει ήδη θέση', ' '.join(self.flashes()))
+    self.assertEqual(slam_db.key.get(use_cache=False).entrants, ids)
+    # A slip is taken back while nothing was played, and given again.
+    self.client.post(url + 'change/undo/')
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slam_db.entrants, slam_db.wildcards), (ids[:3], []))
+    self.assertEqual(slots[bye['key']]['state'], 'bye')
+    self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
+    # The wildcard plays like anyone, and pays like anyone: four fees in the pot.
+    slam_db = self.play_slam_out(slam_db)
+    self.assertEqual((slam_db.status, slam_db.champion_key), ('finished', alice.key))
+    rows = slam_store.payments(slam_db)
+    self.assertEqual(sorted(row['payer'] for row in rows), sorted(ids[1:]))
+    self.assertEqual(sum(row['amount'] for row in rows), 30)
+    # Once it has been played, it can't be taken back.
+    self.client.post(url + 'change/undo/')
+    self.assertEqual(slam_db.key.get(use_cache=False).entrants, ids)
+
+  def test_slam_wildcard_joins_a_group(self):
+    alice, bob, carol, dave, eve = self.slam_players(5)
+    slam_db = self.draw_slam(self.make_slam([alice, bob, carol, dave], game='groups'))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    self.submit(carol, carol, dave, 2, 1)
+    self.login(self.admin)
+    self.client.post(url + 'wildcard/', data={'user_id': eve.key.id()})
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slam_db.field['groups'], [5])
+    self.assertEqual(slam_db.draw['groups'], [4])  # the draw itself is as it was drawn
+    self.assertIn(eve.key.id(), self.slam_table(slam_db))
+    # What was played stands, and she has everyone of the group to play.
+    done = [slot for slot in slots.values() if slot['state'] == 'done']
+    self.assertEqual(
+      [(slot['winner'], slot['loser']) for slot in done], [(carol.key.id(), dave.key.id())]
+    )
+    hers = [slot for slot in slots.values() if eve.key.id() in (slot['a'], slot['b'])]
+    self.assertEqual(len(hers), 4)
+    self.assertEqual(set(slot['state'] for slot in hers), {'pending'})
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('data-group-table'), 1)
+    self.assertIn('title="Wildcard">WC</span>', page)
+    # Her matches count like the others'.
+    self.submit(eve, eve, alice, 2, 0)
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(len([slot for slot in slots.values() if slot['state'] == 'done']), 2)
+    # The replay has the group as it was drawn, then her arrival.
+    frames = self.client.get(url + 'story/').get_json()['frames']
+    self.assertIn('Eve μπήκε με wildcard', [frame.get('title') for frame in frames])
+
+  def test_slam_alternate_takes_over_and_pays(self):
+    import slam_store
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    players = self.slam_players(6)
+    eve, frank = players[4:]
+    slam_db = self.draw_slam(self.make_slam(players[:4], fee=20))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    fresh = lambda: slam_db.key.get(use_cache=False)  # noqa: E731
+    a, b = self.slam_pair(slam_db, '0-0')
+    drawn = list(slam_db.entrants)
+    # The list is for whoever has no place: Eve puts her name down, a player can't.
+    self.login(eve)
+    self.assertIn('Γράψε με', self.client.get(url).get_data(as_text=True))
+    self.client.post(url + 'alternate/')
+    self.login(a)
+    self.assertNotIn('Γράψε με', self.client.get(url).get_data(as_text=True))
+    self.client.post(url + 'alternate/')
+    self.assertEqual(fresh().alternates, [eve.key.id()])
+    # Nobody but whoever runs the Slam puts others on it or lets them in.
+    self.login(eve)
+    for path, data in (('alternate/', {}), ('takeover/', {'out': a.key.id()})):
+      response = self.client.post(url + path, data=dict(data, user_id=frank.key.id()))
+      self.assertEqual(response.status_code, 403)
+    self.login(self.admin)
+    self.client.post(url + 'alternate/', data={'user_id': frank.key.id()})
+    # Eve takes her name off and puts it back: she is behind Frank now.
+    self.login(eve)
+    self.client.post(url + 'alternate/', data={'off': '1'})
+    self.assertEqual(fresh().alternates, [frank.key.id()])
+    self.client.post(url + 'alternate/')
+    self.assertEqual(fresh().alternates, [frank.key.id(), eve.key.id()])
+    # Nobody steps in: a drop-out is a walkover, as ever.
+    self.login(a)
+    self.client.post(url + 'dropout/', data={'reason': 'injured'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('walkover', b.key.id()))
+    # The admin lets Eve take the place over: the walkover is a match again.
+    self.login(self.admin)
+    before = len(self.sent_mail())
+    self.client.post(url + 'takeover/', data={'user_id': eve.key.id(), 'out': a.key.id()})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(
+      (slots['0-0']['state'], {slots['0-0']['a'], slots['0-0']['b']}),
+      ('pending', {eve.key.id(), b.key.id()}),
+    )
+    self.assertEqual((slam_db.dropouts, slam_db.alternates), ({}, [frank.key.id()]))
+    self.assertEqual(
+      slam_db.entrants, [eve.key.id() if user_id == a.key.id() else user_id for user_id in drawn]
+    )
+    self.assertEqual(slam_db.changes[0]['reason'], 'injured')  # why the place was free
+    self.assertEqual(slam_db.marks, {eve.key.id(): 'alt'})
+    mail = self.slam_mail(before)
+    self.assertEqual(len(mail), 3)
+    subject = lambda user_db: [s for to, s in mail.items() if user_db.email in to][0]  # noqa: E731
+    self.assertIn('μπαίνεις στη θέση του %s' % a.nickname, subject(eve))
+    self.assertIn('Eve παίζει στη θέση σου', subject(a))
+    self.assertIn('επόμενος αντίπαλος Eve', subject(b))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('>ALT</span>', page)
+    self.assertIn('στη θέση του %s' % a.nickname, page)
+    self.assertNotIn('Αποσύρθηκαν', page)
+    # A place can't be given twice, and nobody holds two.
+    self.client.post(url + 'takeover/', data={'user_id': frank.key.id(), 'out': a.key.id()})
+    self.assertIn('δεν έχει θέση να δώσει', ' '.join(self.flashes()))
+    self.client.post(url + 'takeover/', data={'user_id': eve.key.id(), 'out': b.key.id()})
+    self.assertIn('έχει ήδη θέση', ' '.join(self.flashes()))
+    self.assertEqual(len(fresh().changes), 1)
+    # A slip is taken back: the player is a drop-out again, Eve first in line.
+    self.client.post(url + 'change/undo/')
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('walkover', b.key.id()))
+    self.assertEqual(slam_db.dropouts[str(a.key.id())]['reason'], 'injured')
+    self.assertEqual(
+      (slam_db.entrants, slam_db.alternates), (drawn, [eve.key.id(), frank.key.id()])
+    )
+    self.client.post(url + 'takeover/', data={'user_id': eve.key.id(), 'out': a.key.id()})
+    # Played out. Who pays: Eve has the fee, the player who left owes nothing,
+    # and the pot is the four fees it always was.
+    slam_db = self.play_slam_out(slam_db)
+    self.assertEqual(slam_db.status, 'finished')
+    rows = slam_store.payments(slam_db)
+    part = set(row['payer'] for row in rows) | set(row['receiver'] for row in rows)
+    self.assertNotIn(a.key.id(), part)
+    self.assertIn(eve.key.id(), part)
+    self.assertEqual(len(rows), 3)
+    self.assertEqual(sum(row['amount'] for row in rows), 3 * 20)
+    self.login(b)
+    self.assertIn('Ταμείο 80 €', self.client.get(url).get_data(as_text=True))
+
+  def test_slam_alternate_steps_in_at_a_later_round(self):
+    players = self.slam_players(6)
+    eve, frank = players[4:]
+    slam_db = self.draw_slam(self.make_slam(players[:4]))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    elos = None
+    self.submit(a, a, b, 2, 0)  # a is in the final
+    # d drops out, c goes through without a match and starts the final: 1-0 to a.
+    self.login(d)
+    self.client.post(url + 'dropout/', data={'reason': 'work'})
+    self.submit(a, a, c, 1, 0)
+    elos = self.elos()
+    # Too late for d's place: whoever went through has played on.
+    self.login(self.admin)
+    self.client.post(url + 'takeover/', data={'user_id': eve.key.id(), 'out': d.key.id()})
+    self.assertIn('Δεν γίνεται πια', ' '.join(self.flashes()))
+    self.assertEqual(slam_db.key.get(use_cache=False).changes, None)
+    # a can't finish the final: Frank takes the place over, in the last round.
+    self.client.post(
+      url + 'takeover/', data={'user_id': frank.key.id(), 'out': a.key.id(), 'reason': 'injured'}
+    )
+    slam_db, slots = self.slam_slots(slam_db)
+    first, last = slots['0-0'], slots['1-0']
+    self.assertEqual((first['state'], first['winner']), ('done', frank.key.id()))
+    self.assertIn(a.key.id(), (first['was_a'], first['was_b']))  # the match a won shows a
+    self.assertEqual(
+      (last['state'], {last['a'], last['b']}), ('suspended', {frank.key.id(), c.key.id()})
+    )
+    self.assertEqual(sorted([last['sets_a'], last['sets_b']]), [0, 1])  # a's set is the place's
+    self.assertEqual(self.elos(), elos)  # nobody's Elo moved
+    # An edit of a's match keeps it in the bracket.
+    match_db = self.model.Match.query().order(-self.model.Match.created).get()
+    self.submit(a, a, c, 1, 0, match_id=match_db.key.id())
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual(slots['1-0']['state'], 'suspended')
+    # Frank finishes it: the Slam and its trophy are his.
+    self.submit(frank, frank, c, 1, 0)
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual((slam_db.status, slam_db.champion_key), ('finished', frank.key))
+    self.assertIn('player-trophy', self.client.get('/frank/').get_data(as_text=True))
+    self.assertNotIn('player-trophy', self.client.get('/%s/' % a.username).get_data(as_text=True))
+    # The page shows who really played what, and the replay tells the story.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('>ALT</span>', page)
+    frames = self.client.get(url + 'story/').get_json()['frames']
+    self.assertIn('Frank στη θέση του %s' % a.nickname, [frame.get('title') for frame in frames])
+
   def test_slam_header_link(self):
     # No Slam: its place in the top bar and the phone tab bar is the Race's
     # (which the footer links to as well).
