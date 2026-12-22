@@ -413,6 +413,10 @@ chat apps fetch the new one.
 
 - The tennis court is the look of the site: the home page, players,
   head-to-heads, matches, the year and the records.
+- Members show with the picture the site has for them (`avatars.py`): the
+  uploaded photo, else Google's, else Gravatar or its robot. The last two are
+  fetched from there and kept in memcache for a day; if that fails, the image
+  draws the member's initials.
 - A club with a page has a scene of its own (`og_scenes.py`), drawn by code
   and not from a file: Poker is a felt table with a hand that spells POURES,
   Warcraft III a night sky with the banners of the four races, the Marathon

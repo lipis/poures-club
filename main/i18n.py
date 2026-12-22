@@ -637,6 +637,7 @@ EN = {
   # Link previews (titles, descriptions, share images)
   '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.': '{name} at {brand}, the tennis club with an Elo ranking.',
   '{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.': '{name} at {brand}: #{rank} in the ranking, Elo {elo}, sets {won}-{lost}.',
+  '{name} στο {brand}: Elo {elo}, σετ {won}-{lost}.': '{name} at {brand}: Elo {elo}, sets {won}-{lost}.',
   'Σερί {n} νικών.': '{n} wins in a row.',
   'Τελευταίος αγώνας: {date}.': 'Last match: {date}.',
   '{name} · #{rank} στο {brand}': '{name} · #{rank} at {brand}',

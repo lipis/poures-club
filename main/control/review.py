@@ -56,7 +56,7 @@ def year_review(year):
     title=i18n.gettext('Ανασκόπηση {year}', year=year),
     share_title=i18n.gettext('Ανασκόπηση {year}', year=year) + ' | ' + brand,
     description=share_text(story, players),
-    og_image=flask.url_for('og_review', year=year, v=match_cache.generation()),
+    og_image=flask.url_for('og_review', year=year, v='faces-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext('Ανασκόπηση {year}', year=year),
     story=story,
     players=players,

@@ -7,6 +7,7 @@ import importlib
 import flask
 from google.appengine.ext import ndb
 
+import avatars
 import chess_club
 import club_elo
 import clubs as club_keys
@@ -90,7 +91,7 @@ def og_page(name):
 
 @app.route('/og/home.png')
 def og_home():
-  player_dbs = model.User.by_rank(10)
+  player_dbs = model.User.ranked(10)
   top = [p for p in player_dbs if p.elo > 0 and p.active][:3]
   stats = [('#%d · %s' % (p.rank, number(p.elo)), p.nickname) for p in top]
   return png(
@@ -111,18 +112,16 @@ def tennis_year():
   return rows[0][0].year if rows else config.FOUNDED_YEAR
 
 
-def photo_of(user_db):
-  """The uploaded photo's JPEG bytes, or None (the card then draws initials)."""
-  if not user_db or not user_db.photo:
-    return None
-  photo_db = model.UserPhoto.get_by_id(user_db.key.id())
-  return photo_db.data if photo_db else None
+def face(photos, user_db):
+  """The member's picture out of avatars.many(), or None (draws initials)."""
+  return photos.get(user_db.key.id()) if user_db and user_db.key else None
 
 
 def player_line(user_db):
   if not user_db or user_db.elo <= 0:
     return ''
-  return '#%d · Elo %s' % (user_db.rank, number(user_db.elo))
+  elo = 'Elo %s' % number(user_db.elo)
+  return '#%d · %s' % (user_db.place, elo) if user_db.place else elo
 
 
 def form_of(user_db, count=8):
@@ -191,8 +190,8 @@ def og_player(username):
     og_image.player_card(
       user_db.name,
       nickname=user_db.nickname,
-      photo=photo_of(user_db),
-      rank=user_db.rank if user_db.elo > 0 else None,
+      photo=avatars.one(user_db),
+      rank=user_db.place,
       stats=stats,
       form=form_of(user_db),
       form_label='Τελευταίοι αγώνες',
@@ -226,10 +225,19 @@ def og_h2h(username1, username2):
   if player1_db.elo > 0 and player2_db.elo > 0:
     player2_probability = util.elo_probability(player1_db.elo, player2_db.elo) * 100
     odds = (100 - player2_probability, player2_probability)
+  photos = avatars.many([player1_db, player2_db])
   return png(
     og_image.faceoff(
-      dict(name=player1_db.nickname, photo=photo_of(player1_db), line=player_line(player1_db)),
-      dict(name=player2_db.nickname, photo=photo_of(player2_db), line=player_line(player2_db)),
+      dict(
+        name=player1_db.nickname,
+        photo=face(photos, player1_db),
+        line=player_line(player1_db),
+      ),
+      dict(
+        name=player2_db.nickname,
+        photo=face(photos, player2_db),
+        line=player_line(player2_db),
+      ),
       middle,
       below=below,
       tag='VS' if match_dbs else '',
@@ -249,17 +257,18 @@ def og_match(match_id):
     flask.abort(404)
   player1_db, player2_db = former.members([match_db.player1_key, match_db.player2_key])
   sets1, sets2 = match_db.player1_sets, match_db.player2_sets
+  photos = avatars.many([player1_db, player2_db])
   return png(
     og_image.faceoff(
       dict(
         name=player1_db.nickname if player1_db else '?',
-        photo=photo_of(player1_db),
+        photo=face(photos, player1_db),
         line='Elo %s' % signed(match_db.elo1_diff),
         won=sets1 > sets2,
       ),
       dict(
         name=player2_db.nickname if player2_db else '?',
-        photo=photo_of(player2_db),
+        photo=face(photos, player2_db),
         line='Elo %s' % signed(match_db.elo2_diff),
         won=sets2 > sets1,
       ),
@@ -280,13 +289,14 @@ def og_review(year):
     flask.abort(404)
   top = [st['player'] for st in story['players'][:3]]
   player_dbs = dict(zip(top, ndb.get_multi(top)))
+  photos = avatars.many(player_dbs.values())
   podium = []
   for st in story['players'][:3]:
     user_db = player_dbs.get(st['player'])
     podium.append(
       dict(
         name=user_db.nickname if user_db else '?',
-        photo=photo_of(user_db),
+        photo=face(photos, user_db),
         line='Elo %s' % number(st['end_elo']),
       )
     )
@@ -340,13 +350,14 @@ def og_chess():
   players = chess_club.handles(history.chess_members())
   stats = chess_club.load([handle.lower() for handle, _, _ in players])
   rows = chess_club.elo_table(players)
+  photos = avatars.many([row['member'] for row in rows[:3]])
   podium = []
   for row in rows[:3]:
     member = row['member']
     podium.append(
       dict(
         name=(member.nickname if member else row['name']) or row['handle'],
-        photo=photo_of(member),
+        photo=face(photos, member),
         line='Elo %s' % number(row['elo']),
       )
     )
@@ -495,13 +506,14 @@ def og_records():
   no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
   top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]
   player_dbs = dict(zip(top, ndb.get_multi(top)))
+  photos = avatars.many(player_dbs.values())
   podium = []
   for entry in no1['top'] if no1 else []:
     user_db = player_dbs.get(entry['players'][0])
     podium.append(
       dict(
         name=user_db.nickname if user_db else '?',
-        photo=photo_of(user_db),
+        photo=face(photos, user_db),
         line='%s μέρες' % number(entry['value']),
       )
     )
