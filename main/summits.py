@@ -9,54 +9,7 @@ Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
 """
 
-import collections
 import math
-
-# What we knew when the page opened, as Lipis told it. They become
-# model.Summit once (migrate.py); from then on founders and admins change
-# them on the site, and nothing here is read again.
-Seed = collections.namedtuple(
-  'Seed', 'id name country lat lon year period place year_end ongoing founding'
-)
-
-
-def _seed(id, name, country, lat, lon, year, period='', **more):
-  rest = {'place': '', 'year_end': None, 'ongoing': False, 'founding': False, **more}
-  return Seed(id, name, country, lat, lon, year, period, **rest)
-
-
-SEEDS = [
-  _seed('arachova', 'Arachova', 'gr', 38.481, 22.585, 2002, 'winter', founding=True),
-  _seed('mykonos', 'Mykonos', 'gr', 37.446, 25.329, 2003, 'summer'),
-  _seed('sofia', 'Sofia', 'bg', 42.698, 23.322, 2005),
-  _seed('copenhagen', 'Copenhagen', 'dk', 55.676, 12.568, 2006, ongoing=True),
-  _seed(
-    'support-greece-2012',
-    'Support Greece',
-    'gr',
-    40.152,
-    23.913,
-    2012,
-    '7',
-    place='Armenistis camping, Chalkidiki',
-  ),
-  _seed('amsterdam', 'Amsterdam', 'nl', 52.373, 4.892, 2013),
-  _seed(
-    'google-io',
-    'Google I/O',
-    'us',
-    37.427,
-    -122.081,
-    2014,
-    place='San Francisco and Mountain View',
-    year_end=2017,
-  ),
-  _seed('budapest', 'Budapest', 'hu', 47.498, 19.040, 2017),
-  _seed('belgrade', 'Belgrade', 'rs', 44.787, 20.457, 2018),
-  _seed('bratislava', 'Bratislava', 'sk', 48.149, 17.107, 2024),
-  _seed('prague', 'Prague', 'cz', 50.076, 14.438, 2025),
-  _seed('berlin', 'Berlin', 'de', 52.520, 13.405, 2026),
-]
 
 ###############################################################################
 # When: a year, and maybe its month or its season

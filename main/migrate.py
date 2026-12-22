@@ -7,7 +7,6 @@ from google.appengine.ext import ndb
 
 import clubs
 import model
-import summits
 
 
 def tennis_from_player(config_db):
@@ -34,16 +33,3 @@ def tennis_from_player(config_db):
   config_db.tennis_from_player_done = True
   config_db.put()
   logging.info('Tennis club from player: %d members updated', len(changed))
-
-
-def first_summits(config_db):
-  """The summits Lipis listed (summits.SEEDS) become entities the founders
-  can change. Once: a summit they delete stays deleted."""
-  if config_db.summits_added:
-    return
-  keys = [ndb.Key(model.Summit, seed.id) for seed in summits.SEEDS]
-  missing = [seed for seed, found in zip(summits.SEEDS, ndb.get_multi(keys)) if not found]
-  ndb.put_multi([model.Summit(**seed._asdict()) for seed in missing])
-  config_db.summits_added = True
-  config_db.put()
-  logging.info('Summits: %d added', len(missing))
