@@ -329,7 +329,7 @@ EN = {
   'Ιστορία': 'History',
   'Από το {year}': 'Since {year}',
   'Η ιστορία μας': 'Our story',
-  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.': 'Poures is a group of friends from Thessaloniki who have played together since {year}. Tennis is our newest club.',
+  'Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει ακόμα μαζί. Το τένις είναι το πιο καινούριο μας club.': 'Poures is a group of friends from Thessaloniki who still play together. Tennis is our newest club.',
   'Πώς ξεκίνησαν όλα': 'How it all started',
   'Θεσσαλονίκη, καλοκαίρι {year}. Όλα ξεκίνησαν στο Dec, ένα internet café στη Ναυαρίνου, μέσα στον πυρετό της κυκλοφορίας του Warcraft III. Ήταν όλη η παρέα εκεί, για ένα-δυο μέρες χωρίς διακοπή.': 'Thessaloniki, summer {year}. It all started at Dec, an internet café on Navarinou, in the middle of the Warcraft III launch hype. The whole crew was there, for a couple of days straight.',
   'Από τότε παίζουμε μαζί ό,τι παίζεται. Για τα πρώτα χρόνια δεν κρατούσαμε σκορ, οπότε αυτά ζουν στις ιστορίες μας.': 'Since then we play together whatever there is to play. We kept no score in the early years, so those live on in our stories.',

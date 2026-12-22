@@ -307,8 +307,8 @@ def og_history():
   return png(
     og_image.render(
       '%d χρόνια' % config.CONFIG_DB.founded_years(today),
-      kicker='Ιστορία · από το %s' % config.CONFIG_DB.founded_year,
-      subtitle='Από το Dec στη Ναυαρίνου μέχρι σήμερα. Τένις πρώτα, και ό,τι άλλο παίζεται.',
+      kicker='Ιστορία · est. %s' % config.CONFIG_DB.founded_year,
+      subtitle='Από το Dec στη Ναυαρίνου μέχρι σήμερα, με το τένις πρώτο.',
       stats=[
         ('Club', number(len(club_keys.CLUBS))),
         ('Αγώνες τένις', number(len(rows))),

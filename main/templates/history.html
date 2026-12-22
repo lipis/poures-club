@@ -23,9 +23,9 @@
     <div class="col-xs-12">
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true">📜</div>
-        <div class="history-kicker">{{_('Από το {year}', year=founded)}}</div>
-        <h1>{{_('Η ιστορία μας')}}</h1>
-        <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει μαζί από το {year}. Το τένις είναι το πιο καινούριο μας club.', year=founded)}}</p>
+        <div class="history-kicker">{{_('Η ιστορία μας')}}</div>
+        <h1>Poures, est.&nbsp;{{founded}}</h1>
+        <p>{{_('Οι Poures είναι μια παρέα από τη Θεσσαλονίκη που παίζει ακόμα μαζί. Το τένις είναι το πιο καινούριο μας club.')}}</p>
         <nav class="history-toc">
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
@@ -46,7 +46,7 @@
       <section class="story-card{{' founders-card' if founders else ' pending'}}" id="founders">
         <h2>⭐ {{_('Οι ιδρυτές')}}</h2>
         # if founders
-          <p class="founders-kicker">Dec · {{_('Ναυαρίνου')}} · {{founded}}</p>
+          <p class="founders-kicker">Dec · {{_('Ναυαρίνου')}} · est. {{founded}}</p>
           <div class="founders">
             # for p in founders
               <a class="founder"{{player_href(p)}} title="{{p.name}}">
