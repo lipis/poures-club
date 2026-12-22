@@ -372,9 +372,11 @@
     # endif
 
     # if slam_db.status == 'open'
-      ## Desktops: who's playing on the left, the countdown and the draw night
-      ## in a column on the right (layout.css, .page-aside).
-      <div class="page-aside" data-before-draw>
+      ## All of it goes when the draw starts (site/slam.ts). Desktops: who's
+      ## playing on the left, the countdown in a column on the right
+      ## (layout.css, .page-aside).
+      <div data-before-draw>
+      <div class="page-aside">
         # if not signups_open
           <section class="slam-card slam-closed">
             <h2>{{_('Οι επιβεβαιώσεις έκλεισαν') if finals else _('Οι συμμετοχές έκλεισαν')}}</h2>
@@ -388,10 +390,15 @@
           <section class="slam-card slam-countdown">
             <div class="slam-countdown-text">
               <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
-              ## Days, hours, minutes, seconds: one letter each.
-              # set units = _('μ ώ λ δ').split()
-              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}"
-                data-d="{{units[0]}}" data-h="{{units[1]}}" data-m="{{units[2]}}" data-s="{{units[3]}}">{{draw_local.date()|date_text}}</div>
+              ## An LED clock (slam.ts): only the days, then hours, minutes and
+              ## seconds on the last day. [one, many] of each, in words.
+              # set units = [
+                [_('μέρα'), _('μέρες')],
+                [_('ώρα'), _('ώρες')],
+                [_('λεπτό'), _('λεπτά')],
+                [_('δεύτερο'), _('δεύτερα')],
+              ]
+              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
               <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
             </div>
             <div class="slam-join">
@@ -607,7 +614,11 @@
           # endif
         </section>
         # endif
+      </div>
 
+        ## Under both, as wide as the page: its steps sit side by side
+        ## (slam.css, .slam-steps). In the side column it ran far below a
+        ## short list of players and left a hole.
         <section class="slam-card slam-how">
           <h2>{{_('Η βραδιά της κλήρωσης')}}</h2>
           <ol class="slam-steps">
@@ -941,8 +952,9 @@
       # endif
     # endif
 
-    ## Side by side where they fit (layout.css).
-    <div class="page-columns">
+    ## As wide as the page: the rules in columns (slam.css, .slam-rules), the
+    ## manager's tools in one bar under them. Side by side, the short tools
+    ## card left a hole next to the long rules.
     <section class="slam-card slam-how">
       <h2>{{_('Πώς παίζεται')}}</h2>
       <ul class="slam-rules">
@@ -996,7 +1008,7 @@
     </section>
 
     # if manager
-      <section class="slam-card slam-manage">
+      <section class="slam-card slam-manage slam-manage-bar">
         <div class="slam-card-head">
           <h2><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση')}}</h2>
           <span class="slam-hint">{{_('Μόνο οι admin και ο αρχηγός του Τένις το βλέπουν')}}</span>
@@ -1013,7 +1025,6 @@
         </div>
       </section>
     # endif
-    </div>
   </div>
 
   # if slam_db.status in ('open', 'draw') or drawn

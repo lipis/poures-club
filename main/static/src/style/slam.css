@@ -484,16 +484,100 @@ a.slam-kicker:focus {
 .slam-countdown-clock {
   margin: 2px 0 4px;
   color: var(--ui-text);
-  font-size: 34px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font-size: 28px;
   line-height: 1.1;
-  b {
-    font-weight: 900;
-  }
+}
+
+/* The LED clock (slam.ts): lit segments on a dark panel, the unlit ones faint. */
+.led-clock {
+  --led-height: 46px;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 0 10px;
+  padding: 14px 16px 10px;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
   @media (--phone) {
-    font-size: 28px;
+    --led-height: 40px;
+    gap: 8px;
+  }
+  small {
+    color: var(--oc-gray-5);
+    font-family: var(--font-family-base);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+  }
+}
+
+.led-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.led-digits {
+  display: flex;
+  gap: 6px;
+}
+
+.led-digit {
+  display: block;
+  width: auto;
+  height: var(--led-height);
+  path {
+    fill: var(--oc-teal-4);
+    opacity: 0.1;
+    transition: opacity 0.25s;
+  }
+  .led-on {
+    opacity: 1;
+  }
+}
+
+.led-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  height: var(--led-height);
+  animation: led-blink 1s steps(1) infinite;
+  i {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--oc-teal-4);
+  }
+}
+
+@keyframes led-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Only days: the word stands next to the number, big enough to read with it. */
+.led-days {
+  padding-bottom: 14px;
+  .led-part {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  small {
+    color: var(--oc-teal-4);
+    font-size: 20px;
+    font-weight: 700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led-colon {
+    animation: none;
+  }
+  .led-digit path {
+    transition: none;
   }
 }
 
@@ -612,12 +696,16 @@ a.slam-kicker:focus {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* A wide card deals its rules into columns. */
+  /* A wide card deals its rules into columns. Every rule has its line on
+     top, the first one too, so the columns start level. */
   @media (--laptop-up) {
     columns: 460px;
     column-gap: 36px;
     li {
       break-inside: avoid;
+    }
+    li:first-child {
+      border-top: 1px solid var(--ui-border);
     }
   }
   li {
@@ -2289,6 +2377,27 @@ a.gt-player:focus {
   .btn {
     border-radius: 9px;
     font-weight: 700;
+  }
+}
+
+/* As wide as the page (a Slam's own page): the words on the left, the */
+/* buttons on the right. */
+@media (--laptop-up) {
+  .slam-manage-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 28px;
+    align-items: center;
+    > * {
+      grid-column: 1;
+    }
+    > p:last-of-type {
+      margin-bottom: 0;
+    }
+    > .slam-manage-actions {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
   }
 }
 

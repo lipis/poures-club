@@ -4535,6 +4535,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
 
+  def test_slam_countdown_is_in_words(self):
+    slam_db = self.make_slam()
+    for lang, words in (('el', ['μέρες', 'ώρες', 'λεπτά']), ('en', ['days', 'hours', 'minutes'])):
+      self.client.set_cookie('lang', lang)
+      page = self.client.get('/slam/%s/' % slam_db.ref).get_data(as_text=True)
+      units = json.loads(re.search(r"data-units='([^']+)'", page).group(1))
+      self.assertEqual([many for _, many in units][:3], words)
+
   def test_slam_signups_and_default_places(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave = self.slam_players(4)
