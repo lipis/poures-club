@@ -33,8 +33,14 @@
   # endif
 # endmacro
 
-# macro card(row)
-  <a class="summit-card {{'summit-founding' if row.db.founding}}" id="{{row.id}}" href="{{url_for('summit_view', ref=row.id)}}">
+# macro href(id, member)
+  # if member
+    href="{{url_for('summit_view', ref=id)}}"
+  # endif
+# endmacro
+
+# macro card(row, member)
+  <a class="summit-card {{'summit-founding' if row.db.founding}}" id="{{row.id}}" {{href(row.id, member)}}>
     <span class="summit-picture">{{picture(row)}}{{mark(row)}}</span>
     <span class="summit-text">
       <span class="summit-when">{{row.when}}</span>

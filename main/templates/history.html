@@ -96,7 +96,7 @@
           <p>{{_('{n} summit στον χάρτη. Ανάμεσά τους και η Αράχωβα, εκεί που έγινε το Poures Club.', n=summit_rows|length)}}</p>
           <div class="summit-chips">
             # for row in summit_rows
-              <a href="{{url_for('summit_view', ref=row.id)}}">{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>
+              <a {{summit_cards.href(row.id, summit_links)}}>{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>
             # endfor
           </div>
           <a class="clubs-more" href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}} <span class="bi bi-chevron-right"></span></a>

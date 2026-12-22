@@ -8884,6 +8884,7 @@ class AppTest(unittest.TestCase):
     self.add_summits()
     # Each has one name, the English one, in Greek pages too.
     self.assertIn('Madrid<', self.client.get('/summits/').get_data(as_text=True))
+    self.login(self.bob)
     # The latest comes first, on the page and on History.
     for path, part in (
       ('/summits/', 'class="summit-cards"'),
@@ -8904,7 +8905,14 @@ class AppTest(unittest.TestCase):
       page = self.client.get(path).get_data(as_text=True)
       self.assertIn('Tennis Camp', page)
       self.assertIn('2014', page)
-      for secret in ('Ιούλιος', 'Bob', 'What happens', '/edit/', '/summits/new/'):
+      for secret in (
+        'Ιούλιος',
+        'Bob',
+        'What happens',
+        '/edit/',
+        '/summits/new/',
+        'href="/summits/porto',
+      ):
         self.assertNotIn(secret, page, (path, secret))
     self.login(self.alice)
     page = self.client.get('/summits/camp-2014/').get_data(as_text=True)
@@ -8913,6 +8921,9 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/edit/', page)
     self.assertIn('title="Bob"', self.client.get('/summits/').get_data(as_text=True))
     self.assertEqual(self.client.get('/summits/atlantis/').status_code, 404)
+    self.assertIn(
+      'href="/summits/porto/"', page + self.client.get('/history/').get_data(as_text=True)
+    )
 
   def test_summits_are_written_by_founders_and_admins(self):
     self.add_summits()

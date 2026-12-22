@@ -84,6 +84,7 @@ def history():
     founders=founder_members(),
     clubs=open_clubs(viewer()),
     summit_rows=summit_rows(),
+    summit_links=viewer_reads_summits(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
@@ -94,6 +95,13 @@ def summit_rows():
   from . import summit as summit_pages
 
   return [summit_pages.show(db, None) for db in reversed(summit_pages.all_summits())]
+
+
+def viewer_reads_summits():
+  """A summit's page is mostly for members: for anyone else its name is no link."""
+  from . import summit as summit_pages
+
+  return summit_pages.can_read(viewer())
 
 
 @app.route('/clubs/')
