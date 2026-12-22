@@ -1605,7 +1605,6 @@ EN = {
   'Με το επόμενο level κλείνει το late registration.': 'The next level closes late registration.',
   'Να ξεκινήσει το level {n};': 'Start level {n}?',
   'Με το επόμενο level κλείνουν late registration, rebuys και add-on.': 'The next level closes late registration, rebuys and add-ons.',
-  'σταματημένο': 'paused',
   'Μετά': 'Next',
   'Τελευταίο λεπτό. Πάτα Pause αν παίζεται χέρι.': 'Last minute. Tap Pause if a hand is on.',
   'Μέσα': 'In',
