@@ -3,8 +3,9 @@ every phone at the table (/poker/<id>/), and what the players and the host
 tap there. The rules are in poker.py, the datastore side in poker_store.py.
 
 The table's link (/poker/<id>/?k=<token>, also as a QR code) lets anyone at
-the table in, account or not. A demo night (admins only) lives at
-/poker/demo-<token>/: nothing links to it and it tells nobody anything.
+the table in, account or not. A demo night (the Poker captain and
+the admins) lives at /poker/demo-<token>/: nobody else sees a link to it and
+it tells nobody anything.
 
 The live part of the page is its own small page (/poker/<id>/live/): the
 phones ask for it every few seconds and swap it in, and every tap posts to
@@ -280,9 +281,10 @@ def poker_new():
     flask.abort(403)
   kind = kind_of(flask.request.values.get('kind'))
   form = night_form(kind)
-  if not user_db.admin:
+  can_demo = poker_store.can_demo(user_db)
+  if not can_demo:
     del form.demo
-  demo_db = poker_store.demo() if user_db.admin else None
+  demo_db = poker_store.demo() if can_demo else None
   if flask.request.method == 'GET':
     # A new night starts from the settings of the last night of its kind.
     last_db = poker_store.last_of_kind(kind)
@@ -298,9 +300,9 @@ def poker_new():
       form.demo.data = bool(flask.request.args.get('demo'))
   if form.validate_on_submit():
     is_demo = bool(form.demo is not None and form.demo.data)
-    if is_demo and demo_db:
+    if is_demo:
       # Always one demo (Lipis, 2026-12-20): a new one takes the old one's place.
-      demo_db.key.delete()
+      poker_store.clear_demo()
     night_db = poker_store.create(
       user_db,
       poker_store.to_utc(form.starts_at.data),

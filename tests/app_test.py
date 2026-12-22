@@ -6662,7 +6662,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/poker/new/').get_data(as_text=True)
     self.assertIn('Νέα βραδιά πόκερ', page)
     self.assertIn('value="30"', page)
-    self.assertNotIn('name="demo"', page)  # admins only
+    self.assertNotIn('name="demo"', page)  # the captain and the admins only
     pushes = len(sent)
     night_db = self.new_night(place='Kalamaria', max_buy_in='40', blinds='0.25/0.25')
     self.assertEqual(night_db.user_key, self.alice.key)
@@ -6873,7 +6873,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('demo-', self.client.get('/clubs/poker/').get_data(as_text=True))
     self.login(self.admin)
     self.assertIn(url, self.client.get('/clubs/poker/').get_data(as_text=True))
-    # Only admins run it, even its host can't be anyone else.
+    # Only the captain and the admins run it, not any member at the table.
     self.login(self.bob)
     self.act(url, do='in')
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='seats'))
@@ -6883,6 +6883,51 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(demo_db.key.get(use_cache=False))
     # No demo left: the Demo button makes one.
     self.assertIn('/poker/new/?demo=1', self.client.get('/clubs/poker/').get_data(as_text=True))
+
+  def test_poker_captain_runs_the_one_demo(self):
+    import poker_store
+
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    self.login(self.alice)
+    self.assertIn('/poker/new/?demo=1', self.client.get('/clubs/poker/').get_data(as_text=True))
+    self.assertIn('name="demo"', self.client.get('/poker/new/?demo=1').get_data(as_text=True))
+    setup = {
+      'kind': 'freezeout',
+      'buy_in': '20',
+      'stack': '3000',
+      'late': '4',
+      'minutes': '20',
+      'tables': '1',
+      'levels': '25/50, 50/100, 75/150',
+      'demo': 'y',
+    }
+    first_db = self.new_night(self.admin, **setup)
+    # The captain finds the admin's demo and runs it, and a new one replaces it.
+    self.login(self.alice)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
+    self.assertIn('/poker/%s/' % first_db.ref, page)
+    self.assertEqual(self.client.get('/poker/%s/edit/' % first_db.ref).status_code, 200)
+    second_db = self.new_night(self.alice, **setup)
+    demos = self.model.PokerNight.query(self.model.PokerNight.demo == True).fetch()  # noqa: E712
+    self.assertEqual([db.key for db in demos], [second_db.key])
+    self.assertTrue(second_db.tournament)
+    self.assertIn('Νέο demo', self.client.get('/poker/%s/' % second_db.ref).get_data(as_text=True))
+    # The admin shares it.
+    self.login(self.admin)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
+    self.assertIn('/poker/%s/' % second_db.ref, page)
+    # A plain member, another club's captain or a founder gets no demo, not
+    # even by posting it: that's a real night and the demo stays.
+    self.bob.owns = ['chess']
+    self.bob.founder = True
+    self.bob.put()
+    self.login(self.bob)
+    self.assertNotIn('demo', self.client.get('/clubs/poker/').get_data(as_text=True).lower())
+    self.assertEqual(self.client.get('/poker/%s/edit/' % second_db.ref).status_code, 403)
+    self.assertFalse(self.new_night(self.bob, **setup).demo)
+    self.assertEqual(poker_store.demo().key, second_db.key)
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)

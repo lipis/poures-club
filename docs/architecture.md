@@ -257,8 +257,9 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   adds them by name, or they add themselves from the link. A closed night
   shows to everyone; its money only to its players, the link holders, admins
   and Poker members who are not Prospects.
-- A demo night (admins only) lives at `/poker/demo-<token>/`, tells nobody
-  and stays off every list but the admins'.
+- A demo night (the Poker captain and the admins, `can_demo()`) lives at
+  `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
+  There is one in the whole app: a new one replaces the old one.
 
 Step 2, tournaments (freezeout and rebuy), is in too:
 

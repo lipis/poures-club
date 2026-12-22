@@ -14,7 +14,7 @@ class PokerNight(model.Base):
   goes through poker_store.change(), in a transaction, and bumps `step`, so
   the phones at the table know when to look again.
 
-  A demo night (admins only) tells nobody, has no address but its secret
+  A demo night (Poker captain and admins) tells nobody, has no address but its secret
   link, and never counts for anything."""
 
   kind = ndb.StringProperty(default='cash', choices=poker.KINDS)
