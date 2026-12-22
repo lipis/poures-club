@@ -19,9 +19,6 @@ class Config(model.Base, model.ConfigAuth):
     default='info', choices=['info', 'warning', 'success', 'danger']
   )
   brand_name = ndb.StringProperty(default=config.APPLICATION_ID)
-  check_unique_email = ndb.BooleanProperty(
-    default=True, verbose_name='One account per confirmed email'
-  )
   feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Random on the first run, so every install has its own and none is in git.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
@@ -30,9 +27,6 @@ class Config(model.Base, model.ConfigAuth):
   )
   salt = ndb.StringProperty(default=util.uuid())
   trusted_hosts = ndb.StringProperty(repeated=True, verbose_name='Trusted Hosts')
-  verify_email = ndb.BooleanProperty(
-    default=True, verbose_name='Ask members to confirm their email'
-  )
   # Tennis K factor: 32, the classic value of chess Elo, the same as our chess
   # and poker (it was 30 until issue 237; migrate.official_k moved the site).
   k = ndb.IntegerProperty(default=32, verbose_name='K factor')
@@ -92,13 +86,11 @@ class Config(model.Base, model.ConfigAuth):
     'announcement_html': fields.String,
     'announcement_type': fields.String,
     'brand_name': fields.String,
-    'check_unique_email': fields.Boolean,
     'feedback_email': fields.String,
     'flask_secret_key': fields.String,
     'notify_on_new_user': fields.Boolean,
     'salt': fields.String,
     'trusted_hosts': fields.List(fields.String),
-    'verify_email': fields.Boolean,
   }
 
   FIELDS.update(model.Base.FIELDS)

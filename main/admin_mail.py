@@ -72,7 +72,7 @@ def user_fields(user_db, prefix='user'):
     ('%s.id' % prefix, str(user_db.key.id())),
     (
       '%s.email' % prefix,
-      '%s%s' % (user_db.email or 'none', ' ✓' if user_db.verified else ' (unverified)'),
+      user_db.email or 'none',
     ),
     ('%s.auth' % prefix, ', '.join(a.split('_')[0] for a in user_db.auth_ids) or 'none'),
     (

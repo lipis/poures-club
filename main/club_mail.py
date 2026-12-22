@@ -50,7 +50,7 @@ def off_signature(user_id, kind):
 
 
 def wants(user_db, kind):
-  # Only verified addresses get club emails (the app works the same without).
+  # Never to an address the member typed themselves (User.verified).
   if not user_db or not user_db.email or not user_db.verified or not user_db.active:
     return False
   if kind == 'match':
@@ -473,30 +473,6 @@ def new_captain_email(user_db, club_key, by_db):
 
 
 ###############################################################################
-# Confirm your email (sent on request, so not gated by wants())
-###############################################################################
-def verify_email(user_db):
-  return render(
-    user_db,
-    None,
-    'verify',
-    subject=lambda: i18n.gettext('Επιβεβαίωσε το email σου'),
-  )
-
-
-def send_verify(user_db):
-  """The link that confirms the member's email, in their language."""
-  subject, html, text = verify_email(user_db)
-  task.send_mail_notification(
-    subject,
-    text,
-    email.utils.formataddr((user_db.nickname or user_db.name, user_db.email)),
-    brand_prefix=False,
-    html=html,
-  )
-
-
-###############################################################################
 # Welcome a new member to their clubs (Admin > Members > edit)
 ###############################################################################
 # What the welcome says about each club: (emoji, page, what goes on there, the
@@ -563,7 +539,7 @@ WELCOME_BLOCKERS = {
   'sent': 'they already got it',
   'inactive': "they're not active",
   'no_email': 'they have no email',
-  'unverified': "their email isn't confirmed",
+  'unverified': "their email isn't the one from Google yet, it will be when they next sign in",
   'prospect': "they're still a Prospect",
   'no_clubs': "they're not in a club yet",
 }
