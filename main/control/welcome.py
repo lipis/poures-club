@@ -26,6 +26,19 @@ CHALLENGE_PICKS = 3
 MOVES_DAYS = 30
 
 
+def match_batches(match_dbs, size=RECENT_MATCHES):
+  """The matches, newest first, in lists of at least `size` that never cut a
+  day in two. The homepage shows the first one and adds the rest under it
+  (site/matches.ts), so what is on screen stays where it is."""
+  batches = []
+  for match_db in match_dbs:
+    last = batches[-1] if batches else None
+    if last is None or (len(last) >= size and last[-1].date != match_db.date):
+      batches.append([])
+    batches[-1].append(match_db)
+  return batches
+
+
 def rank_moves(player_dbs, history, since=None):
   """How many places each active player moved in the last MOVES_DAYS days:
   {username: +2 (up) / -1 (down) / 0}, or 'new' if they had no rating then.
@@ -49,9 +62,10 @@ def rank_moves(player_dbs, history, since=None):
 def welcome():
   show_all = bool(flask.request.args.get('all'))
   # Newest first, from the shared copy of every match.
-  match_dbs = list(reversed(match_cache.matches()))
-  has_more = not show_all and len(match_dbs) > RECENT_MATCHES
-  match_dbs = match_dbs[:RECENT_MATCHES] if has_more else match_dbs
+  batches = match_batches(reversed(match_cache.matches()))
+  has_more = not show_all and len(batches) > 1
+  batches = batches[:1] if has_more else batches
+  match_dbs = [m for batch in batches for m in batch]
   # Warm the context cache so the template's key.get() calls are cheap.
   ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
 
@@ -142,6 +156,7 @@ def welcome():
     ),
     og_image=flask.url_for('og_home', v='est-%d' % len(match_dbs)),
     match_dbs=match_dbs,
+    match_batches=batches,
     has_more=has_more,
     day_info=day_info,
     player_dbs=player_dbs,

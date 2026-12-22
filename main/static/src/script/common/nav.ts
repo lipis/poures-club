@@ -363,6 +363,22 @@ export const visit = async (href: string): Promise<void> => {
   }
 };
 
+/** The page at `href` as a document, for a script that takes a part of it.
+ * Null when it can't be had (offline, an error page). */
+export const fetchDocument = async (href: string): Promise<Document | null> => {
+  const page = await fetchPage(pathOf(new URL(href, location.href)));
+  return page?.ok
+    ? new DOMParser().parseFromString(page.html, 'text/html')
+    : null;
+};
+
+/** The page on screen has become the one at `href` (more of it was loaded in
+ * place): back and reload bring that one, at the same scroll position. */
+export const becomePage = (href: string): void => {
+  history.replaceState({htmx: true}, '', href);
+  arrived();
+};
+
 // Back and forward. The address has changed already; the page has not.
 const traverse = async (): Promise<void> => {
   const path = pathOf(location);
@@ -406,6 +422,8 @@ const aheadPath = (target: EventTarget | null): string | null => {
   if (link) {
     if (link.target && link.target !== '_self') return null;
     if (link.hasAttribute('download')) return null;
+    // Loads in place (site/matches.ts).
+    if (link.hasAttribute('data-matches-more')) return null;
     if (link.closest('[hx-boost="false"], [data-hx-boost="false"]')) {
       return null;
     }

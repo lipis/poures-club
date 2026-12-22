@@ -171,6 +171,7 @@ EN = {
   'Καταγραφή αγώνα': 'Log a match',
   'Όλοι': 'All',
   'Δες όλους τους αγώνες': 'See all matches',
+  'Αυτοί ήταν όλοι': "That's all of them",
   'Καλώς ήρθες στο': 'Welcome to',
   'Δεν υπάρχουν ακόμα αγώνες για βαθμολογία.': 'There are no matches yet to rank anyone.',
   # Ranking

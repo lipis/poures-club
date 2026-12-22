@@ -1926,6 +1926,9 @@ textarea.form-control {
   }
   .match-list {
     margin-top: 0;
+    + .match-list {
+      margin-top: 28px;
+    }
     > .match-date:first-child {
       margin-top: 0;
     }
@@ -1945,6 +1948,37 @@ textarea.form-control {
 
 .home-more {
   margin: 6px 0 24px;
+  .bi-spin {
+    display: none;
+  }
+  &.loading .bi-spin {
+    display: inline-block;
+  }
+}
+/* The end of the matches: a line on both sides of the words. */
+.home-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 24px 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  text-align: center;
+  b {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    color: var(--oc-gray-8);
+    font-size: 15px;
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--ui-border);
+    }
+  }
 }
 
 .home-fab {

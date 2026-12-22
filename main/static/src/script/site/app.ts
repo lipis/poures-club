@@ -7,6 +7,7 @@ import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
+import {initMatches} from './matches';
 import {initPoker} from './poker';
 import {initProfile} from './profile';
 import {initPush} from './push';
@@ -74,6 +75,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initH2hPick();
   initHomeFab();
+  initMatches();
   initImageUpload();
   initPhotoNudge();
   initProfile();
