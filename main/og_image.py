@@ -217,8 +217,8 @@ def render(
   elif icon:
     _framed_icon(img, icon, 300, WIDTH - PAD - 300, 160)
   else:
-    # Big logo bleeding off the bottom right corner.
-    img.alpha_composite(_logo(460), (WIDTH - 380, HEIGHT - 400))
+    # Big logo, its tile running off the bottom right corner and the potato whole.
+    img.alpha_composite(_logo(420), (WIDTH - 380, HEIGHT - 380))
   img.alpha_composite(_logo(56), (PAD, 52))
   draw.text((PAD + 72, 80), brand, font=_font('bold', 30), fill=WHITE, anchor='lm')
 
