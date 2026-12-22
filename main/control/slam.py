@@ -14,6 +14,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import re
+import zlib
 
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
@@ -75,7 +76,7 @@ def group_names(draw):
   """The names of a draw's groups in the current language ([] if none)."""
   sizes = (draw or {}).get('groups') or []
   if len(sizes) == 1:
-    return [_('Όμιλος')]
+    return [_('Group')]
   return [_(slams.GROUP_NAMES[index]) for index in range(len(sizes))]
 
 
@@ -88,22 +89,20 @@ def format_plan(choice, count):
     return dict(name=name, note=None)
   fmt = slams.resolve_format(choice, count)
   if fmt == slams.GROUPS and len(slams.group_sizes(count)) == 1:
-    note = _(
-      'Με {n} παίχτες: ένας όμιλος, όλοι με όλους, και οι 2 πρώτοι παίζουν τον τελικό.', n=count
-    )
+    note = _('Με {n} παίχτες: ένα Group, όλοι με όλους, και οι 2 πρώτοι παίζουν το Final.', n=count)
   elif fmt == slams.GROUPS:
     note = _(
-      'Με {n} παίχτες: δύο όμιλοι, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα ημιτελικά.',
+      'Με {n} παίχτες: δύο Groups, όλοι με όλους, και οι 2 πρώτοι του καθενός πάνε στα Semi-finals.',
       n=count,
     )
   elif fmt == slams.DOUBLE:
-    note = _('Με {n} παίχτες: διπλός αποκλεισμός, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
+    note = _('Με {n} παίχτες: Double elimination, όπου βγαίνεις στη δεύτερη ήττα.', n=count)
   else:
-    note = _('Με {n} παίχτες: νοκ άουτ, όπου όποιος χάνει βγαίνει.', n=count)
+    note = _('Με {n} παίχτες: Knockout, όπου όποιος χάνει βγαίνει.', n=count)
   if choice not in slams.FORMAT_NAMES:
     note += ' ' + _('Αν αλλάξει ο αριθμός ως την κλήρωση, μπορεί να αλλάξει κι αυτό.')
   elif choice != fmt:
-    note += ' ' + _('Ο διπλός αποκλεισμός θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
+    note += ' ' + _('Το Double elimination θέλει τουλάχιστον {n}.', n=slams.DOUBLE_MIN)
   return dict(name=_(slams.FORMAT_NAMES[fmt]), note=note)
 
 
@@ -718,6 +717,13 @@ def slam_view(ref):
     )
   elif slam_db.status in ('playing', 'finished'):
     context.update(bracket_context(slam_db, user_db, manager, now))
+    if slam_db.draw_done and slam_db.draw:
+      context.update(
+        poster_url=poster_url(slam_db),
+        poster_download=poster_url(slam_db, download=1),
+        poster_file=poster_file(slam_db),
+        poster_page=flask.url_for('slam_view', ref=slam_db.ref, _external=True),
+      )
   if slam_db.draw:
     context.update(
       game=slam_db.game, format_plan=dict(name=_(slams.FORMAT_NAMES[slam_db.game]), note=None)
@@ -797,16 +803,16 @@ def sections_of(slam_db, rounds, box, me=None):
       )
     return [
       dict(kind='groups', key='groups', title=None, note=None, groups=groups),
-      bracket('main', ('main', 'final'), _('Τελική φάση')),
+      bracket('main', ('main', 'final'), _('Knockout stage')),
     ]
   if game == slams.DOUBLE:
     return [
-      bracket('main', ('main', 'final'), _('Κύριο ταμπλό')),
+      bracket('main', ('main', 'final'), _('Main bracket')),
       bracket(
         'second',
         ('second',),
-        _('Δεύτερη ευκαιρία'),
-        _('Όποιος χάνει στο κύριο ταμπλό συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.'),
+        _('Second chance'),
+        _('Όποιος χάνει στο Main bracket συνεχίζει εδώ. Με δεύτερη ήττα βγαίνει.'),
       ),
     ]
   return [bracket('main', ('main', 'final'))]
@@ -858,7 +864,7 @@ def my_place(slam_db, rounds, me, alive, people):
     group = slams.group_slots(rounds, me)
     return [], dict(
       round=round_text(rounds, group[0]['round']),
-      text=_('Τα έπαιξες όλα στον όμιλο. Περιμένεις να τελειώσουν και οι άλλοι.'),
+      text=_('Τα έπαιξες όλα στο Group. Περιμένεις να τελειώσουν και οι άλλοι.'),
     )
   return [], None
 
@@ -1629,6 +1635,147 @@ def slam_log(ref):
     flask.flash(slam_notify.saved_text(found), category='info')
   # From a box of the bracket, back to the bracket: the next one is there.
   return flask.redirect(slam_url(slam_db, 'bracket' if form.get('sides') == 'slot' else None))
+
+
+###############################################################################
+# The poster of the draw
+###############################################################################
+def poster_parts(slam_db):
+  """The draw as it came out on draw night, as the parts of
+  slam_poster.poster(): no results, and nobody who came after it. The
+  stored draw is never rewritten, so this is always that night's."""
+  draw = slam_db.draw
+  lines = list(draw['lines'])
+  people = slam_store.people([user_id for user_id in lines if user_id is not None])
+  photo_dbs = ndb.get_multi(
+    [
+      ndb.Key(model.UserPhoto, user_id)
+      for user_id, user_db in people.items()
+      if getattr(user_db, 'photo', 0)
+    ]
+  )
+  photos = dict((photo_db.key.id(), photo_db.data) for photo_db in photo_dbs if photo_db)
+  seeds = list(draw.get('seeds') or [])
+  wildcards = set(slam_db.wildcards or [])
+
+  def line(user_id):
+    if user_id is None:
+      return dict(kind='bye', name=_('Κενή θέση'))
+    return dict(
+      name=nick(people[user_id]),
+      photo=photos.get(user_id),
+      seed=seeds.index(user_id) + 1 if user_id in seeds else None,
+      mark='WC' if user_id in wildcards else '',
+    )
+
+  def place(name):
+    return dict(kind='blank', name=name)
+
+  final = _('Final')
+  fmt = slams.format_of(draw)
+  if fmt == slams.GROUPS:
+    sizes = draw.get('groups') or [len(lines)]
+    names = group_names(draw)
+    groups, start = [], 0
+    for name, size in zip(names, sizes):
+      groups.append(
+        dict(name=name, entries=[line(user_id) for user_id in lines[start : start + size]])
+      )
+      start += size
+    if len(sizes) == 1:
+      places = [place(_('1ος του Group')), place(_('2ος του Group'))]
+      return [('groups', groups), ('tree', dict(entries=places, end=final))]
+    # Crossed semi-finals, as slams.group_plan() has them.
+    one, two = slams.GROUP_GREATS[:2]
+    places = [
+      place(_('1ος {name} Group', name=one)),
+      place(_('2ος {name} Group', name=two)),
+      place(_('1ος {name} Group', name=two)),
+      place(_('2ος {name} Group', name=one)),
+    ]
+    return [('groups', groups), ('tree', dict(entries=places, first=_('Semi-finals'), end=final))]
+  entries = [line(user_id) for user_id in lines]
+  if fmt == slams.DOUBLE:
+    places = [place(_('Νικητής Main bracket')), place(_('Νικητής Second chance'))]
+    return [
+      (
+        'tree',
+        dict(
+          entries=entries,
+          first=_('Main bracket'),
+          end=_('Main bracket final'),
+          trophy=False,
+        ),
+      ),
+      ('tree', dict(entries=places, end=final)),
+    ]
+  first = round_text(slams.build_draw(draw), 0, heading=True)
+  return [('tree', dict(entries=entries, first=first, end=final))]
+
+
+def poster_version(slam_db):
+  """Changes whenever the poster would look different: a new name or a new
+  photo of somebody in the draw. For the address of the picture, so that a
+  browser or a chat keeps its copy until then."""
+  lines = [user_id for user_id in (slam_db.draw or {}).get('lines') or [] if user_id is not None]
+  people = slam_store.people(lines)
+  seen = [slam_db.name] + [
+    '%s.%d' % (nick(people[user_id]), getattr(people[user_id], 'photo', 0) or 0)
+    for user_id in lines
+  ]
+  return '%08x' % (zlib.crc32('|'.join(seen).encode('utf-8')) & 0xFFFFFFFF)
+
+
+def poster_url(slam_db, **kwargs):
+  return flask.url_for(
+    'slam_poster', ref=slam_db.ref, lang=i18n.get_lang(), v=poster_version(slam_db), **kwargs
+  )
+
+
+def poster_file(slam_db):
+  """The name the poster is saved under."""
+  return '%s.png' % (util.slugify(slam_db.name) or 'slam')
+
+
+@app.route('/slam/<ref>/poster.png')
+def slam_poster(ref):
+  """The poster of the draw (slam_poster.py), for whoever can see the Slam.
+  lang: the language it is written in (else the reader's); download: sent
+  as a file to keep."""
+  import slam_poster as poster
+
+  slam_db = get_slam(ref)
+  if not slam_db.draw_done or not slam_db.draw:
+    flask.abort(404)
+  if flask.request.args.get('lang') in i18n.LANGUAGES:
+    flask.g.lang = flask.request.args.get('lang')
+  lines = [user_id for user_id in slam_db.draw['lines'] if user_id is not None]
+  when = slam_store.to_local(slam_db.draw_done)
+  host = re.sub(r'^www\.', '', flask.request.host)
+  data = poster.poster(
+    title=slam_db.name,
+    kicker=_('Κλήρωση'),
+    facts=[
+      i18n.format_date(when),
+      _('{n} παίχτες', n=len(lines)),
+      _(slams.FORMAT_NAMES[slams.format_of(slam_db.draw)]),
+    ],
+    parts=poster_parts(slam_db),
+    brand=config.CONFIG_DB.brand_name,
+    # A demo's address is its key: it stays off the poster.
+    link=host if slam_db.demo else '%s/slam/%s' % (host, slam_db.ref),
+  )
+  response = flask.make_response(data)
+  response.headers['Content-Type'] = 'image/png'
+  # The address changes with the picture (v), so a copy can be kept long.
+  keep = 86400 if flask.request.args.get('v') else 300
+  response.headers['Cache-Control'] = '%s, max-age=%d' % (
+    'private' if slam_db.demo else 'public',
+    keep,
+  )
+  if flask.request.args.get('download'):
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % poster_file(slam_db)
+  return response
 
 
 ###############################################################################

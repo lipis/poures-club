@@ -161,6 +161,25 @@
   </dialog>
 # endmacro
 
+## The poster of the draw (control/slam.py slam_poster): the draw as it came
+## out on draw night, a picture to pass around. Share sends the picture
+## itself where the phone can (site/slam.ts), else the Slam's address.
+# macro poster_box()
+  <dialog class="ask poster-box" id="slam-poster" aria-labelledby="slam-poster-title">
+    <p id="slam-poster-title">{{_('Η αφίσα της κλήρωσης')}}</p>
+    <a class="poster-view" href="{{poster_url}}" target="_blank" rel="noopener" hx-boost="false" title="{{_('Άνοιγμα σε πλήρες μέγεθος')}}">
+      <img src="{{poster_url}}" alt="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" width="1080" height="1350" loading="lazy">
+    </a>
+    <div class="ask-actions">
+      <button type="button" class="btn btn-primary" autofocus data-poster-share data-url="{{poster_url}}" data-file="{{poster_file}}" data-title="{{_('Η κλήρωση: {name}', name=slam_db.name)}}" data-page="{{poster_page}}" data-copied="{{_('Ο σύνδεσμος αντιγράφηκε')}}">
+        <span class="bi bi-share"></span> <span data-poster-share-label>{{_('Κοινοποίηση')}}</span>
+      </button>
+      <a class="btn btn-default" href="{{poster_download}}" download="{{poster_file}}" hx-boost="false"><span class="bi bi-download"></span> {{_('Λήψη')}}</a>
+    </div>
+    <button type="button" class="btn btn-link poster-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+  </dialog>
+# endmacro
+
 ## The boxes of every match that whoever looks may give a result to.
 # macro result_boxes()
   # for section in sections
@@ -266,9 +285,9 @@
             <small>{{_('Πρωταθλητής')}}</small>
             <b>{{champion_db.nickname or champion_db.name}}</b>
             # if runner_up_db and final.state == 'done'
-              <em>{{_('Τελικός: {a}–{b} με {name}', a=[final.sets_a, final.sets_b]|max, b=[final.sets_a, final.sets_b]|min, name=runner_up_db.nickname or runner_up_db.name)}}</em>
+              <em>{{_('Final: {a}–{b} με {name}', a=[final.sets_a, final.sets_b]|max, b=[final.sets_a, final.sets_b]|min, name=runner_up_db.nickname or runner_up_db.name)}}</em>
             # elif runner_up_db
-              <em>{{_('Τελικός χωρίς αγώνα: {name} αποσύρθηκε', name=runner_up_db.nickname or runner_up_db.name)}}</em>
+              <em>{{_('Final χωρίς αγώνα: {name} αποσύρθηκε', name=runner_up_db.nickname or runner_up_db.name)}}</em>
             # endif
           </span>
         </{{champion_tag}}>
@@ -474,7 +493,7 @@
             <p class="slam-format-note"><span class="bi bi-hourglass-split"></span> {{_('Το Race κλείνει στις 30 Νοεμβρίου. Ως τότε οι θέσεις αλλάζουν χέρια: προκρίνεται όποιος είναι μέσα στους {n} εκείνο το βράδυ.', n=finals.places)}}</p>
           # endif
           # if format_plan.note
-            <p class="slam-format-note"><span class="bi bi-diagram-3"></span> {{format_plan.note}}{{' ' + _('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό όμιλο και οι υπόλοιποι με κλήρωση.') if finals.rows|length > 5}}</p>
+            <p class="slam-format-note"><span class="bi bi-diagram-3"></span> {{format_plan.note}}{{' ' + _('Οι 2 πρώτοι του Race μπαίνουν σε διαφορετικό Group και οι υπόλοιποι με κλήρωση.') if finals.rows|length > 5}}</p>
           # endif
           # if finals.rows
             ## A row: who holds the place, then their answer. Whoever runs it
@@ -669,8 +688,13 @@
 
       <section class="slam-card slam-bracket" id="bracket">
         <div class="slam-card-head">
-          <h2>{{_('Ταμπλό') if game != 'groups' else _('Όμιλοι') if slam_db.draw.groups|length > 1 else _('Όμιλος')}}</h2>
-          <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Επανάληψη') if replay.story else _('Δες την κλήρωση')}}</button>
+          <h2>{{_('Ταμπλό') if game != 'groups' else _('Groups') if slam_db.draw.groups|length > 1 else _('Group')}}</h2>
+          <div class="slam-card-tools">
+            # if poster_url
+              <button type="button" class="btn btn-default btn-sm" data-ask="slam-poster" data-poster-open aria-haspopup="dialog"><span class="bi bi-image"></span> {{_('Αφίσα')}}</button>
+            # endif
+            <button type="button" class="btn btn-default btn-sm" data-replay-open><span class="bi bi-play-fill"></span> {{_('Επανάληψη') if replay.story else _('Δες την κλήρωση')}}</button>
+          </div>
         </div>
         ## The replay: the draw again, name by name, on the stage; then the
         ## boxes below go back to the day of the draw and the matches come
@@ -711,7 +735,7 @@
                   </div>
                 # endfor
               </div>
-              <p class="group-legend"><span class="group-key"></span> {{_('Οι 2 πρώτοι κάθε ομίλου περνούν') if section.groups|length > 1 else _('Οι 2 πρώτοι παίζουν τον τελικό')}}</p>
+              <p class="group-legend"><span class="group-key"></span> {{_('Οι 2 πρώτοι κάθε Group περνούν') if section.groups|length > 1 else _('Οι 2 πρώτοι παίζουν το Final')}}</p>
             # else
               <div class="bracket bracket-{{section.columns|length}}" data-bracket>
                 # for column in section.columns
@@ -733,6 +757,9 @@
         </div>
       </section>
       {{result_boxes()}}
+      # if poster_url
+        {{poster_box()}}
+      # endif
 
       ## Wildcards and alternates: who stands by, who came in after the draw,
       ## and the tools of whoever runs it. Nothing to show: no card.
@@ -832,7 +859,7 @@
                   # endif
                 </form>
                 # if not has_room and not slam_db.finals_year
-                  <p class="slam-bench-hint">{{_('Wildcard χωράει μόνο όσο υπάρχει ελεύθερη θέση: κενή γραμμή στο ταμπλό ή όμιλος που παίζεται ακόμα. Τώρα δεν υπάρχει.')}}</p>
+                  <p class="slam-bench-hint">{{_('Wildcard χωράει μόνο όσο υπάρχει ελεύθερη θέση: κενή γραμμή στο ταμπλό ή Group που παίζεται ακόμα. Τώρα δεν υπάρχει.')}}</p>
                 # endif
               # else
                 <p class="slam-bench-hint">{{_('Όλοι οι παίχτες της κατάταξης έχουν ήδη θέση στο Slam.')}}</p>
@@ -911,7 +938,7 @@
         <details class="slam-card slam-drop">
           <summary><span class="bi bi-box-arrow-right"></span> {{_('Δεν μπορείς να συνεχίσεις;')}}</summary>
           # if drop_in_group
-            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στον όμιλο μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
+            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στο Group μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
           # else
             <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
           # endif
@@ -941,21 +968,21 @@
             <a class="slam-rules-link" href="{{url_for('race', year=slam_db.finals_year)}}">{{_('Δες το Race')}}</a></p></li>
         # endif
         # if slam_db.status == 'open' and slam_db.format == 'auto'
-          <li><span class="bi bi-magic"></span><p>{{_('Ο τρόπος κρίνεται στην κλήρωση, από το πόσοι είναι μέσα: ως 5 παίχτες ένας όμιλος και τελικός, με 6 ή 7 δύο όμιλοι και ημιτελικά, από 8 και πάνω νοκ άουτ.')}}</p></li>
+          <li><span class="bi bi-magic"></span><p>{{_('Ο τρόπος κρίνεται στην κλήρωση, από το πόσοι είναι μέσα: ως 5 παίχτες ένα Group και Final, με 6 ή 7 δύο Groups και Semi-finals, από 8 και πάνω Knockout.')}}</p></li>
         # endif
         # if game == 'groups'
-          <li><span class="bi bi-grid-3x2-gap"></span><p>{{_('Όμιλοι: όλοι παίζουν με όλους στον όμιλό τους. Οι 2 πρώτοι κάθε ομίλου περνούν στα ημιτελικά, ή κατευθείαν στον τελικό όταν ο όμιλος είναι ένας. Τα φαβορί μοιράζονται στους ομίλους και οι υπόλοιποι μπαίνουν με κλήρωση.')}}</p></li>
-          <li><span class="bi bi-list-ol"></span><p>{{_('Η σειρά στον όμιλο: πρώτα οι νίκες, μετά το μεταξύ τους ματς, μετά το ποσοστό των σετ που κέρδισε ο καθένας. Έτσι όποιος παίζει στα 5 σετ δεν έχει πλεονέκτημα.')}}</p></li>
+          <li><span class="bi bi-grid-3x2-gap"></span><p>{{_('Groups: όλοι παίζουν με όλους στο Group τους. Οι 2 πρώτοι κάθε Group περνούν στα Semi-finals, ή κατευθείαν στο Final όταν το Group είναι ένα. Τα φαβορί μοιράζονται στα Groups και οι υπόλοιποι μπαίνουν με κλήρωση.')}}</p></li>
+          <li><span class="bi bi-list-ol"></span><p>{{_('Η σειρά στο Group: πρώτα οι νίκες, μετά το μεταξύ τους ματς, μετά το ποσοστό των σετ που κέρδισε ο καθένας. Έτσι όποιος παίζει στα 5 σετ δεν έχει πλεονέκτημα.')}}</p></li>
         # elif game == 'double'
-          <li><span class="bi bi-diagram-3"></span><p>{{_('Διπλός αποκλεισμός: όποιος χάνει μία φορά συνεχίζει στο δεύτερο ταμπλό, και στη δεύτερη ήττα βγαίνει. Οι νικητές των δύο ταμπλό παίζουν έναν τελικό. Τα φαβορί μπαίνουν από την κατάταξη και οι υπόλοιποι με κλήρωση.')}}</p></li>
+          <li><span class="bi bi-diagram-3"></span><p>{{_('Double elimination: όποιος χάνει μία φορά συνεχίζει στο Second chance, και στη δεύτερη ήττα βγαίνει. Οι νικητές των δύο ταμπλό παίζουν ένα Final. Τα φαβορί μπαίνουν από την κατάταξη και οι υπόλοιποι με κλήρωση.')}}</p></li>
         # elif game == 'knockout'
-          <li><span class="bi bi-diagram-3"></span><p>{{_('Νοκ άουτ: όποιος χάνει βγαίνει. Τα φαβορί μπαίνουν από την κατάταξη, με το Νο 1 πάνω και το Νο 2 κάτω, και οι υπόλοιποι με κλήρωση.')}}</p></li>
+          <li><span class="bi bi-diagram-3"></span><p>{{_('Knockout: όποιος χάνει βγαίνει. Τα φαβορί μπαίνουν από την κατάταξη, με το Νο 1 πάνω και το Νο 2 κάτω, και οι υπόλοιποι με κλήρωση.')}}</p></li>
         # endif
         <li><span class="bi bi-calendar-heart"></span><p>{{_('Χωρίς προθεσμίες. Κανονίζετε μόνοι σας πότε και πού θα παίξετε.')}}</p></li>
         <li><span class="bi bi-pencil-square"></span><p>{{_('Καταγράφετε τον αγώνα όπως κάθε αγώνα και μετράει μόνος του για το Slam. Νικητής όποιος έχει 2 σετ τουλάχιστον και περισσότερα από τον άλλον· αν συνεχίσετε, μετράει ό,τι γράψετε.')}}</p></li>
         <li><span class="bi bi-pause-circle"></span><p>{{_('Έμεινε στη μέση, 1-0 ή 1-1; Το επόμενο ματς σας τον συνεχίζει και τα σετ προστίθενται.')}}</p></li>
         <li><span class="bi bi-lightbulb"></span><p>{{_('Στο 1-1, αν συμφωνείτε και οι δύο, παίξτε ένα super tie-break και γράψτε το σαν τρίτο σετ.')}}</p></li>
-        <li><span class="bi bi-box-arrow-right"></span><p>{{_('Αν δεν μπορείς να συνεχίσεις, αποσύρεσαι με έναν λόγο και ο αντίπαλός σου περνάει. Το Elo δεν αλλάζει.')}}{{' ' + _('Σε όμιλο, όσα έπαιξες μένουν και τα υπόλοιπα μετράνε νίκες για τους αντιπάλους.') if game == 'groups'}}</p></li>
+        <li><span class="bi bi-box-arrow-right"></span><p>{{_('Αν δεν μπορείς να συνεχίσεις, αποσύρεσαι με έναν λόγο και ο αντίπαλός σου περνάει. Το Elo δεν αλλάζει.')}}{{' ' + _('Σε Group, όσα έπαιξες μένουν και τα υπόλοιπα μετράνε νίκες για τους αντιπάλους.') if game == 'groups'}}</p></li>
         <li><span class="bi bi-arrow-left-right"></span><p>{{_('Αναπληρωματικοί: όποιος δεν είναι στο ταμπλό γράφεται στη λίστα μετά την κλήρωση. Αν κάποιος δεν μπορεί να συνεχίσει, ένας αναπληρωματικός παίρνει τη θέση του σε όποιον γύρο κι αν είναι. Αν δεν μπει κανείς, ο αντίπαλος περνάει χωρίς αγώνα.')}}</p></li>
         # if not slam_db.finals_year
           <li><span class="bi bi-ticket-perforated"></span><p>{{_('Wildcard: όποιος τρέχει το Slam μπορεί να δώσει θέση σε παίχτη, και μετά την κλήρωση όσο υπάρχει ελεύθερη θέση στο ταμπλό.')}}</p></li>
@@ -972,7 +999,7 @@
             # if slam_db.draw and game == 'groups' and slam_db.draw.groups|length == 1
               {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή και {b} στον φιναλίστ.', a=race_bonus.champion, b=race_bonus.runner_up)}}
             # else
-              {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε ημιτελικό.', a=race_bonus.champion, b=race_bonus.runner_up, c=race_bonus.semi)}}
+              {{_('Αν τελειώσει ως τις 30 Νοεμβρίου, μετράει και για το Race: {a} πόντοι στον πρωταθλητή, {b} στον φιναλίστ και {c} σε όποιον χάσει σε Semi-final.', a=race_bonus.champion, b=race_bonus.runner_up, c=race_bonus.semi)}}
             # endif
             <a class="slam-rules-link" href="{{url_for('race')}}">{{_('Δες το Race')}}</a>
           </p></li>

@@ -999,13 +999,19 @@ def exit_round(rounds, player):
   return last
 
 
-# Greek source text, like everywhere on the site (English is in i18n.EN):
-# a match of a round, and the round as a heading.
-ROUND_NAMES = {1: 'Τελικός', 2: 'Ημιτελικός', 4: 'Προημιτελικός'}
-ROUND_TITLES = {1: 'Τελικός', 2: 'Ημιτελικά', 4: 'Προημιτελικά'}
-ROUND_OF = {8: 'Φάση των 16', 16: 'Φάση των 32', 32: 'Φάση των 64', 64: 'Φάση των 128'}
-GROUP_NAMES = ['Όμιλος Α', 'Όμιλος Β']
-FORMAT_NAMES = {KNOCKOUT: 'Νοκ άουτ', DOUBLE: 'Διπλός αποκλεισμός', GROUPS: 'Όμιλοι και νοκ άουτ'}
+# The stages of a Slam and its types keep their English names in both
+# languages, on every page, picture and message (Lipis, 2026-12-22: "use
+# english terms for stages everywhere", "also for the slam type"). A round is
+# named for one of its matches, and as a heading.
+ROUND_NAMES = {1: 'Final', 2: 'Semi-final', 4: 'Quarter-final'}
+ROUND_TITLES = {1: 'Final', 2: 'Semi-finals', 4: 'Quarter-finals'}
+ROUND_OF = {8: 'Round of 16', 16: 'Round of 32', 32: 'Round of 64', 64: 'Round of 128'}
+# Two groups carry the names of two greats, the way the ATP Finals name
+# theirs (Lipis, 2026-12-22): Sampras, whose family is from Sparta, and
+# Agassi, his great rival.
+GROUP_GREATS = ['Sampras', 'Agassi']
+GROUP_NAMES = ['Sampras Group', 'Agassi Group']
+FORMAT_NAMES = {KNOCKOUT: 'Knockout', DOUBLE: 'Double elimination', GROUPS: 'Groups then knockout'}
 
 
 def round_matches(round_index, rounds_count):
@@ -1014,36 +1020,36 @@ def round_matches(round_index, rounds_count):
 
 
 def round_name(round_index, rounds_count, heading=False):
-  """Greek name of a round of a knockout: 'Ημιτελικός' for one of its
-  matches, or 'Ημιτελικά' as a heading."""
+  """Name of a round of a knockout: 'Semi-final' for one of its matches,
+  or 'Semi-finals' as a heading."""
   matches = round_matches(round_index, rounds_count)
   names = ROUND_TITLES if heading else ROUND_NAMES
   return names.get(matches) or ROUND_OF.get(matches) or 'R%d' % (round_index + 1)
 
 
 def round_label(rounds, round_index, heading=False):
-  """(Greek text, {what goes in its braces}) naming a round of any format:
+  """(text, {what goes in its braces}) naming a round of any format:
   for one of its matches, or as the heading of its column."""
   slots = rounds[round_index]
   parts = [(others[0].get('part') or 'main') if others else 'main' for others in rounds]
   part = parts[round_index]
   if part == 'group':
-    return (GROUP_NAMES[slots[0]['group']] if parts.count('group') > 1 else 'Όμιλος'), {}
+    return (GROUP_NAMES[slots[0]['group']] if parts.count('group') > 1 else 'Group'), {}
   if part == 'final':
-    return 'Τελικός', {}
+    return 'Final', {}
   number = parts[:round_index].count(part) + 1
   if part == 'second':
     if heading:
-      return 'Γύρος {n}', dict(n=number)
+      return 'Round {n}', dict(n=number)
     if number == parts.count('second'):
-      return 'Τελικός δεύτερης ευκαιρίας', {}
-    return 'Δεύτερη ευκαιρία, γύρος {n}', dict(n=number)
+      return 'Second chance final', {}
+    return 'Second chance, round {n}', dict(n=number)
   if 'second' in parts:
     if heading:
-      return 'Γύρος {n}', dict(n=number)
+      return 'Round {n}', dict(n=number)
     if number == parts.count('main'):
-      return 'Τελικός κύριου ταμπλό', {}
-    return 'Κύριο ταμπλό, γύρος {n}', dict(n=number)
+      return 'Main bracket final', {}
+    return 'Main bracket, round {n}', dict(n=number)
   # A plain knockout (or the one after the groups): named by what is left.
   names = ROUND_TITLES if heading else ROUND_NAMES
   return (names.get(len(slots)) or ROUND_OF.get(len(slots)) or 'R%d' % (round_index + 1)), {}
