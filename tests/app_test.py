@@ -1233,11 +1233,25 @@ class AppTest(unittest.TestCase):
     self.assertIn(
       'class="wn-review" href="/%d/"' % date.today().year, page
     )  # links the Year in review
-    cards = page[page.index('<div class="wn-list">') :]
-    # The newest come first: the Finals, the Slams and their Race.
+    cards = page[page.index('class="wn-group"') :]
+    # Grouped by subject: tournaments, tennis, general, then the crew and its clubs.
     order = [
       cards.index(mark)
-      for mark in ('<h2>Poures Finals</h2>', '<h2>Slam</h2>', '<h2>Race</h2>', 'href="/profile/"')
+      for mark in (
+        'id="tournaments"',
+        '<h3>Slam</h3>',
+        '<h3>Race</h3>',
+        '<h3>Poures Finals</h3>',
+        'id="tennis"',
+        'href="/challenges/"',
+        'href="/courts/"',
+        'id="general"',
+        'href="/profile/"',
+        'id="crew"',
+        'href="/clubs/poker/"',
+        'href="/clubs/chess/"',
+        'href="/clubs/marathon/"',
+      )
     ]
     self.assertEqual(order, sorted(order))
     self.assertIn('Δες ποιοι προκρίνονται', cards)
