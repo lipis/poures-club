@@ -1,0 +1,72 @@
+// A picture to pass around: a Slam's poster, a match's story. It sits in a
+// box (a <dialog class="ask">) that a button with data-picture-open opens,
+// and its Share button has data-picture-share with data-url (the picture),
+// data-file (the name it goes under), data-title and data-page (the
+// address of its page).
+//
+// Share sends the picture itself where the phone can share files, else the
+// page's address (or copies it). The picture is fetched when the box opens,
+// so it is at hand when Share is pressed: a share must start right with
+// the tap.
+//
+// data-copy: the page's address is copied at the tap as well, and the
+// picture goes alone. For Instagram, which takes a story's link only by its
+// own Link sticker: the address is then ready to paste there.
+import {on} from './dom';
+
+// The last picture asked for: one is enough, a page has one box.
+let kept: {url: string; picture: Promise<File | null>} | null = null;
+
+const fetchPicture = (button: HTMLElement): Promise<File | null> => {
+  const {url = '', file = 'picture.png'} = button.dataset;
+  if (kept?.url === url) return kept.picture;
+  const picture = fetch(url)
+    .then((answer) => (answer.ok ? answer.blob() : null))
+    .then((blob) => (blob ? new File([blob], file, {type: 'image/png'}) : null))
+    .catch(() => null);
+  kept = {url, picture};
+  // One that didn't come is asked for again at the next tap.
+  void picture.then((found) => {
+    if (!found && kept?.picture === picture) kept = null;
+  });
+  return picture;
+};
+
+export const initPictureShare = (): void => {
+  on('click', '[data-picture-open]', (_event, opener) => {
+    const button = document
+      .getElementById(opener.dataset.ask || '')
+      ?.querySelector<HTMLElement>('[data-picture-share]');
+    if (button) void fetchPicture(button);
+  });
+
+  on('click', '[data-picture-share]', (_event, button) => {
+    const {title = '', page = '', copied = ''} = button.dataset;
+    const alone = 'copy' in button.dataset;
+    const say = (): void => {
+      const label = button.querySelector('[data-picture-share-label]');
+      if (label) label.textContent = copied;
+    };
+    const copy = (): Promise<void> =>
+      navigator.clipboard
+        ? navigator.clipboard.writeText(page).then(say)
+        : Promise.resolve();
+    // Copied first, while the tap still counts: sharing uses it up.
+    const ready = alone ? copy().catch(() => undefined) : null;
+    void fetchPicture(button)
+      .then((found) => {
+        if (found && navigator.canShare?.({files: [found]})) {
+          return navigator.share(
+            alone
+              ? {files: [found]}
+              : {files: [found], title, text: `${title} ${page}`},
+          );
+        }
+        if (ready) return ready;
+        if (navigator.share) return navigator.share({title, url: page});
+        return copy();
+      })
+      // Closing the share sheet is no error.
+      .catch(() => undefined);
+  });
+};

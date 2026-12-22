@@ -84,3 +84,34 @@
     font-weight: 700;
   }
 }
+
+/* A picture to pass around, in a box: the picture, then Share and Download */
+/* (common/share.ts). A Slam's poster, a match's story. */
+.picture-box {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 16px 10px;
+  overflow-y: auto;
+  p {
+    margin-bottom: 12px;
+  }
+}
+.picture-view {
+  display: block;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--oc-gray-9);
+  overflow: hidden;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+.picture-close {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--ui-muted);
+  font-weight: 700;
+}

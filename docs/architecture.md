@@ -21,6 +21,7 @@
       match_cache.py      all matches cached in memory + memcache
       records.py achievements.py h2h_stats.py history.py review.py
       og_image.py og_scenes.py og/   share images drawn with Pillow at request time
+      match_story.py      the tall picture of a match for an Instagram story
       old/                the 2023 site, read-only, served at /old/
       chess/ chess_club.py  chess.com games snapshot for /clubs/chess/
       poker_club.py       the Poker coming soon page and who may see it
@@ -259,7 +260,8 @@ older thing.
   carries the language and a version (`poster_version`) that changes with a
   name or a photo, so copies can be kept. The Slam page opens it in a box
   with Share (the picture itself where the phone can share files, else the
-  Slam's address) and Download.
+  Slam's address) and Download: a picture box (`.picture-box` in `ask.css`,
+  `common/share.ts`), the same one as a match's story.
 - The stages of a Slam and its types keep their English names in both
   languages, wherever they are named (pages, the poster, emails and phone
   notifications): Final, Semi-finals, Quarter-finals, Round of 16, Group,
@@ -500,6 +502,31 @@ chat apps fetch the new one.
   with icons for the rest; a club without a scene stays on the court.
 - To give a club a scene: add a `Look` to `og_scenes.LOOKS` under the club's
   key, a route in `control/og.py` and `og_image=` on its page.
+
+## The story picture of a match
+
+- Every match has a tall picture for an Instagram story
+  (`/match/<id>/story.png`, `match_story.py`): 1080x1920, drawn on request
+  with Pillow like the share images. The court from above in the colour of
+  its surface, the winner on the far side of the net, the score hung on the
+  net with a ball between the numbers. Instagram covers the top and the
+  bottom of a story with its own buttons, so nothing that matters is drawn
+  there (`SAFE_TOP`, `SAFE_BOTTOM`).
+- A match that counts for a Slam is a night session: the dark blue of the
+  Slam page around a lit court, the Slam's name with the trophy over it, the
+  round on the near baseline and the winner in the gold of the seeds. The
+  winner of the final who took the trophy is the Champion.
+- `control/match.py` (`story_parts`) hands it the words in the reader's
+  language; the address carries the language and a version
+  (`story_version`) that changes with a word or a photo.
+- The match page has a Story button that opens the picture in a box with
+  Share and Download. A website can't send a picture straight to Instagram's
+  stories and can't put a link on one: only Instagram's own Link sticker
+  does. So Share hands the picture to the phone's share menu and copies the
+  match's address at the same tap (`data-copy` in `common/share.ts`), ready
+  to paste in the sticker, and a line in the box says so.
+- Story pictures stay tennis themed wherever it fits: court, net, ball and
+  trophy. Players and Slams can get theirs the same way.
 
 ## The logo
 

@@ -1741,6 +1741,139 @@ class AppTest(unittest.TestCase):
     )
     self.assertEqual(self.client.get('/match/999999/').status_code, 404)
 
+  def match_story(self, match_id, **args):
+    """(response, PIL image) of a match's story picture."""
+    import io
+    from PIL import Image
+
+    response = self.client.get('/match/%d/story.png' % match_id, query_string=args)
+    image = Image.open(io.BytesIO(response.data)) if response.status_code == 200 else None
+    return response, image
+
+  def story_court(self, image, layout):
+    """The colour of the court on a story picture: in the far doubles alley."""
+    import match_story
+
+    scale = (layout.near - layout.far) / match_story.LENGTH
+    left = (match_story.WIDTH - match_story.BREADTH * scale) / 2
+    return image.getpixel((int(left + match_story.ALLEY * scale / 2), layout.far + 14))
+
+  def story_address(self, match_id):
+    """The address of the story picture in the box on the match's page."""
+    page = self.client.get('/match/%d/' % match_id).get_data(as_text=True)
+    return page.split('id="match-story"')[1].split('<img src="')[1].split('"')[0]
+
+  def test_match_story_picture_for_instagram(self):
+    import importlib
+    import match_story
+
+    self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')
+    match_id = self.model.Match.query().get().key.id()
+    url = '/match/%d/' % match_id
+    # Anybody who can see the match gets its picture, signed in or not.
+    with self.client.session_transaction() as session:
+      session.clear()
+    response, image = self.match_story(match_id)
+    self.assertEqual((response.status_code, response.mimetype), (200, 'image/png'))
+    self.assertEqual(image.size, (1080, 1920))
+    self.assertIn('max-age=300', response.headers['Cache-Control'])
+    # The court and the ground around it are in the colour of the surface.
+    court, ground = match_story.SURFACES['clay']
+    image = image.convert('RGB')
+    self.assertEqual(image.getpixel((4, 0)), ground)
+    self.assertEqual(self.story_court(image, match_story.PLAIN), court)
+    # The page: the Story button, and a box with the picture, Share (which
+    # copies the match's own link for the Link sticker) and Download.
+    page = self.client.get(url).get_data(as_text=True)
+    for part in (
+      'data-ask="match-story" data-picture-open',
+      'id="match-story"',
+      'data-picture-share data-copy',
+      'data-page="http://localhost%s"' % url,
+      'αυτοκόλλητο Link',
+      'download=1',
+      'download="alice-bob.png"',
+    ):
+      self.assertIn(part, page)
+    # The address on the page says the language and changes with the picture.
+    address = self.story_address(match_id)
+    self.assertIn('lang=el', address)
+    kept = self.client.get(address.replace('&amp;', '&'))
+    self.assertEqual(kept.data, response.data)
+    self.assertIn('max-age=86400', kept.headers['Cache-Control'])
+    english, _image = self.match_story(match_id, lang='en')
+    self.assertNotEqual(english.data, response.data)
+    saved, _image = self.match_story(match_id, download=1)
+    self.assertIn('alice-bob.png', saved.headers['Content-Disposition'])
+    self.assertEqual(self.client.get('/match/999999/story.png').status_code, 404)
+    # What it says, the winner on the far side of the net.
+    match_control = importlib.import_module('control.match')
+    with self.app.test_request_context('/'):
+      match_db = self.model.Match.get_by_id(match_id)
+      alice, bob = match_db.player1_key.get(), match_db.player2_key.get()
+      parts = match_control.story_parts(match_db, alice, bob, 2, 1, 1)
+    self.assertEqual(
+      (parts['far']['name'], parts['far']['won'], parts['near']['won'], parts['score']),
+      ('Alice', True, False, (2, 1)),
+    )
+    gain = round(match_db.elo1_diff)
+    self.assertGreater(gain, 0)
+    self.assertEqual(
+      (parts['far']['line'], parts['near']['line']),
+      ('#1 · Elo +%d' % gain, '#2 · Elo -%d' % gain),
+    )
+    self.assertEqual(
+      (parts['rivalry'], parts['win'], parts['slam']), ('Ο πρώτος τους αγώνας', 'Νίκη', None)
+    )
+    self.assertIn('Χώμα · ', parts['facts'])
+    # Another match between them: the picture says so, at a new address.
+    self.submit(self.bob, self.alice, self.bob, 0, 2)
+    self.assertNotEqual(self.story_address(match_id), address)
+    with self.app.test_request_context('/', headers={'Cookie': 'lang=en'}):
+      match_db = self.model.Match.get_by_id(match_id)
+      parts = match_control.story_parts(match_db, alice, bob, 2, 3, 2)
+    self.assertEqual((parts['rivalry'], parts['win']), ('Between them 2–3 sets', 'Win'))
+
+  def test_match_story_of_a_slam_is_a_night_session(self):
+    import importlib
+    import match_story
+    import slam_poster
+
+    slam_db, players = self.playing_slam(4)
+    slam_db = self.play_slam_out(slam_db)
+    self.assertEqual(slam_db.status, 'finished')
+    semi_id, final_id = slam_db.links['0-0'][0], slam_db.links['1-0'][0]
+    match_control = importlib.import_module('control.match')
+
+    def parts_of(match_id):
+      with self.app.test_request_context('/'):
+        match_db = self.model.Match.get_by_id(match_id)
+        return match_control.story_parts(
+          match_db, match_db.player1_key.get(), match_db.player2_key.get(), 2, 0, 1
+        )
+
+    # The Slam's name and the round; the winner of the final is the champion.
+    semi, final = parts_of(semi_id), parts_of(final_id)
+    self.assertEqual(semi['slam'], dict(name='Poures Open', round='Semi-final'))
+    self.assertEqual(semi['win'], 'Νίκη')
+    self.assertEqual(final['slam'], dict(name='Poures Open', round='Final'))
+    self.assertEqual(final['win'], 'Πρωταθλητής')
+    self.assertEqual(final['far']['name'], slam_db.champion_key.get().nickname)
+    # The picture: the ground is the night of the Slam page, the court still
+    # the colour of its surface.
+    response, image = self.match_story(final_id)
+    self.assertEqual((response.status_code, image.size), (200, (1080, 1920)))
+    image = image.convert('RGB')
+    self.assertEqual(image.getpixel((4, 0)), slam_poster.TOP)
+    self.assertEqual(self.story_court(image, match_story.SLAM), match_story.SURFACES['hard'][0])
+    # A match outside the Slam keeps the day look.
+    self.submit(players[0], players[0], players[1], 1, 0, surface='grass')
+    friendly_id = max(
+      (m for m in self.model.Match.query() if m.surface == 'grass'), key=lambda m: m.created
+    ).key.id()
+    _response, image = self.match_story(friendly_id)
+    self.assertEqual(image.convert('RGB').getpixel((4, 0)), match_story.SURFACES['grass'][1])
+
   def test_install_as_app(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     manifest = self.client.get('/manifest.json')
@@ -5982,7 +6115,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(image.size, (slam_poster.WIDTH, slam_poster.HEIGHT))
     self.assertIn('max-age=300', response.headers['Cache-Control'])
     page = self.client.get(url).get_data(as_text=True)
-    for part in ('data-ask="slam-poster"', 'id="slam-poster"', 'data-poster-share', 'download=1'):
+    for part in ('data-ask="slam-poster"', 'id="slam-poster"', 'data-picture-share', 'download=1'):
       self.assertIn(part, page)
     self.assertIn('download="poures-open.png"', page)
     # The address on the page says the language and changes with the picture.
