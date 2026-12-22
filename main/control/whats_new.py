@@ -10,6 +10,7 @@ import config
 import i18n
 import match_cache
 import model
+import poker_store
 
 from main import app
 
@@ -58,5 +59,7 @@ def whats_new():
     latest_match=latest_match,
     share_player=me or (ranked[0] if ranked else None),
     pair=pair,
+    # The Poker page opens for real with the first closed night.
+    poker_launched=bool(poker_store.played()),
     review_year=REVIEW_YEAR if 'year_review' in app.view_functions else None,
   )
