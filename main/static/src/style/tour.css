@@ -823,7 +823,8 @@ canvas.tour-scene {
 }
 .tour-squares {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  /* Eight equal rows too: an empty one has nothing to hold it open. */
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
   overflow: hidden;
   aspect-ratio: 1;
   border-radius: 8px;
