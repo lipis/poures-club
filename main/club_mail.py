@@ -437,6 +437,42 @@ def send_birthdays(found):
 
 
 ###############################################################################
+# You're a club's captain now (sent once, about the club itself, so no switch)
+###############################################################################
+def queue_new_captain(user_db, club_key, by_db):
+  """A phone notification first; the email only when none got through."""
+  deferred.defer(new_captain, user_db.key, club_key, by_db.key)
+
+
+def new_captain(user_key, club_key, by_key):
+  ensure_config()
+  user_db, by_db = ndb.get_multi([user_key, by_key])
+  if not user_db or not by_db or club_key not in user_db.owns:
+    return  # it changed hands again in the meantime
+  if push.new_captain(user_db, club_key, by_db):
+    logging.info('mail.skip kind=captain user=%s reason=push', user_key.id())
+    return
+  if not user_db.email or not user_db.verified or not user_db.active:
+    logging.info(
+      'mail.skip kind=captain user=%s reason=%s', user_key.id(), skip_reason(user_db, 'captain')
+    )
+    return
+  subject, html, text = new_captain_email(user_db, club_key, by_db)
+  send(user_db, subject, html, text)
+
+
+def new_captain_email(user_db, club_key, by_db):
+  """(subject, html, text): the notification as a card."""
+  return render(
+    user_db,
+    None,
+    'captain',
+    subject=lambda: push.new_captain_text(club_key, by_db)[0],
+    note=lambda: push.new_captain_text(club_key, by_db),
+  )
+
+
+###############################################################################
 # Confirm your email (sent on request, so not gated by wants())
 ###############################################################################
 def verify_email(user_db):

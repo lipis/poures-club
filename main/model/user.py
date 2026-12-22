@@ -74,9 +74,9 @@ class User(model.Base):
   # When the admin sent them the new members' welcome, about their clubs
   # (club_mail.py).
   club_welcomed = ndb.DateTimeProperty()
-  # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
+  # Club owners: keys from clubs.CLUBS. The admin picks them, and each club has one
   # owner at most; giving a club to a member takes it off the last one
-  # (control/user.py). Owners are always in the clubs they own.
+  # (control/user.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
   owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
   # Private: only the member and the admin see it (profile form, admin user
   # edit, admin dashboard). Never on a public page or in the API.
