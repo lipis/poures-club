@@ -1839,6 +1839,19 @@ class AppTest(unittest.TestCase):
     self.assertEqual(alice.weapon, '')
     self.assertNotIn('Claude Code', self.client.get('/clubs/agents/').get_data(as_text=True))
 
+  def test_sign_in_returns_to_the_page(self):
+    import util
+
+    with self.app.test_request_context('/signin/'):
+      for path in ('/clubs/agents/', '/clubs/poker/?a=1', '/profile/#clubs'):
+        self.assertEqual(util.get_next_url(path), 'http://localhost' + path)
+      self.assertEqual(util.get_next_url('http://localhost/rules/'), 'http://localhost/rules/')
+      # Never off the site, however the link is dressed up.
+      for url in ('https://example.com/x', '//example.com/x', '/\\example.com/x', 'rules/'):
+        self.assertEqual(util.get_next_url(url), '/')
+    page = self.client.get('/signin/?next=/clubs/agents/').get_data(as_text=True)
+    self.assertIn('next=http://localhost/clubs/agents/', page)
+
   def test_garmin_records(self):
     import garmin_club
 
@@ -1857,7 +1870,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
     # Visitors with a Garmin are asked to join, then land on the club picks.
     self.assertIn('Έχεις Garmin; Μπες στο club!', page)
-    self.assertIn('/signin/?next=http://localhost/profile/%23clubs', page)
+    self.assertIn('/signin/?next=/profile/%23clubs', page)
     self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
