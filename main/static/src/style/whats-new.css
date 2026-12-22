@@ -153,6 +153,28 @@
     border-radius: var(--ui-radius);
     box-shadow: var(--ui-shadow);
   }
+  /* The link covers its whole card. */
+  .wn-linked {
+    position: relative;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    .wn-try::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--ui-radius);
+    }
+    .wn-try:focus-visible {
+      outline: none;
+      &::after {
+        outline: 2px solid var(--oc-teal-7);
+        outline-offset: 2px;
+      }
+    }
+    &:hover {
+      border-color: var(--oc-gray-5);
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+    }
+  }
   .wn-icon {
     display: flex;
     flex: none;
