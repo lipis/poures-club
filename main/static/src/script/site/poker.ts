@@ -138,11 +138,29 @@ export const initPoker = (): void => {
     tick();
   };
 
+  // How long the night has been on, counted up from its start: hours and
+  // minutes, and the seconds too on a cash night.
+  const tickTimer = (): void => {
+    const timer = live.querySelector<HTMLElement>('[data-poker-timer]');
+    const text = timer?.querySelector('[data-timer-text]');
+    if (!timer || !text) return;
+    const gone = Math.max(
+      0,
+      Math.floor(Date.now() / 1000) - Number(timer.dataset.pokerTimer),
+    );
+    const two = (n: number): string => String(n).padStart(2, '0');
+    const minutes = `${Math.floor(gone / 3600)}:${two(Math.floor(gone / 60) % 60)}`;
+    text.textContent = timer.hasAttribute('data-short')
+      ? minutes
+      : `${minutes}:${two(gone % 60)}`;
+  };
+
   // A tournament's clock counts down here between answers; the server
   // keeps the real one. Past the end of a level, ask at once.
   let shownAt = Date.now();
   let asked = false;
   const tick = (): void => {
+    tickTimer();
     const clock = live.querySelector<HTMLElement>('[data-poker-clock]');
     if (clock?.dataset.running !== '1') return;
     const left = Math.max(
@@ -171,7 +189,7 @@ export const initPoker = (): void => {
       }, 1200);
     }
   };
-  setInterval(tick, 1000);
+  every(tick, 1000);
   tick();
 
   const poll = async (): Promise<void> => {

@@ -26,6 +26,9 @@ class PokerNight(model.Base):
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
   closed = ndb.DateTimeProperty()
+  # How long it was played, saved when it first closes. Reopening it to fix a
+  # mistake doesn't touch it. Older nights: poker_stats.seconds() works it out.
+  seconds = ndb.IntegerProperty()
   demo = ndb.BooleanProperty(default=False)
   # The table's link (/poker/<id>/?k=<token>, the QR code): whoever has it
   # sees the night and can sit down without being in the club. A demo's

@@ -13,6 +13,7 @@ phones ask for it every few seconds and swap it in, and every tap posts to
 
 from datetime import datetime
 from datetime import timedelta
+from datetime import UTC
 import io
 import random
 
@@ -25,6 +26,7 @@ import i18n
 from i18n import gettext as _
 import model
 import poker
+import poker_stats
 import poker_store
 import poker_tour
 import util
@@ -143,6 +145,7 @@ def form_length(form, kind):
 
 
 app.jinja_env.filters['poker_euros'] = poker.euros
+app.jinja_env.filters['poker_time'] = poker.time_text
 app.jinja_env.filters['poker_levels'] = poker_tour.parse_levels
 
 
@@ -431,6 +434,22 @@ def step_of(night_db, now):
   return '%s-%d%s' % (step, clock['level'], 'b' if clock['break'] else '')
 
 
+def night_timer(night_db, now):
+  """The timer of a night (poker.timer() or poker_tour.timer()), with its
+  start in epoch seconds for the phones to count from. A night reopened to
+  fix a mistake keeps the time it closed with."""
+  if night_db.tournament:
+    timer = poker_tour.timer(night_db.actions, night_db.clock, night_db.deal, now)
+  else:
+    timer = poker.timer(night_db.actions, now)
+  if not timer:
+    return None
+  timer['since'] = int(timer['start'].replace(tzinfo=UTC).timestamp())
+  if night_db.seconds is not None:
+    timer.update(seconds=night_db.seconds, running=False)
+  return timer
+
+
 def live_context(night_db, user_db, error=None):
   """Everything the live part of the page shows, as this visitor sees it."""
   now = datetime.utcnow()
@@ -516,6 +535,8 @@ def live_context(night_db, user_db, error=None):
     'add_guest': open_night and (host or poker_store.at_table(user_db, night_db)),
     'add_self': open_night and not user_db and not my_player,
     'can_close': host and open_night and poker.can_close(night_db.actions),
+    'timer': night_timer(night_db, now),
+    'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
     'choices': poker.buy_in_choices(night_db.max_buy_in),
     'results': poker.results(night_db.players, night_db.actions),
@@ -595,6 +616,7 @@ def tour_context(night_db, context, now):
     'break_minutes': poker_tour.BREAK,
     'closes_field': clock['break'] and level + 1 == setup['late'],
     'clock_running': poker_tour.running(clock),
+    'shows_timer': done or not open_night or poker_tour.shows_timer(clock, setup),
     'late': late,
     'addon': addon,
     # The add-on break: who is still in and hasn't taken theirs.
@@ -958,6 +980,7 @@ def tap(night_db, user_db, what, form, host, now):
         return 'not-closing'
       db.status = 'closed'
       db.closed = now
+      db.seconds = poker_stats.seconds(db)
 
     return poker_store.change(night_db, close)[1]
 
@@ -1103,6 +1126,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       if poker_tour.check_deal(the_pot, db.actions, deal, db.payouts):
         return poker_tour.BAD_DEAL
       db.deal = deal
+      db.clock = dict(db.clock or poker_tour.new_clock(), dealt=poker.stamp(now))
 
     return poker_store.change(night_db, make_deal)[1]
 
@@ -1120,6 +1144,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
         return 'not-done'
       db.status = 'closed'
       db.closed = now
+      db.seconds = poker_stats.seconds(db)
       if db.clock:
         db.clock = poker_tour.pause(db.clock, db.setup, now)
 

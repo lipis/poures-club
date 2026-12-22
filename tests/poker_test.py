@@ -231,6 +231,35 @@ class LedgerTest(unittest.TestCase):
     self.assertEqual(self.buy('u1', 10)[0]['n'], 2)
 
 
+class TimerTest(unittest.TestCase):
+  def test_timer_runs_from_the_first_buy_in_to_the_last_out(self):
+    players, actions = table('Alice', 'Bob'), []
+
+    def at(minutes):
+      return NOW + timedelta(minutes=minutes)
+
+    self.assertIsNone(poker.timer(actions, NOW))
+    poker.add_money(players, actions, 'u1', 2000, 50, 'u1', at(0))
+    poker.undo(actions, 1, 'u1', at(0))
+    self.assertIsNone(poker.timer(actions, at(1)))  # taken back: not started
+    poker.add_money(players, actions, 'u1', 2000, 50, 'u1', at(10))
+    poker.add_money(players, actions, 'u2', 2000, 50, 'u2', at(20))
+    timer = poker.timer(actions, at(70))
+    self.assertEqual(timer, {'start': at(10), 'seconds': 3600, 'running': True})
+    poker.cash_out(players, actions, 'u1', 0, 'u1', at(100))
+    self.assertTrue(poker.timer(actions, at(130))['running'])
+    poker.cash_out(players, actions, 'u2', 4000, 'u2', at(215))
+    # Everyone is out: it stops there, however late the night is closed.
+    timer = poker.timer(actions, at(900))
+    self.assertEqual((timer['seconds'], timer['running']), (205 * 60, False))
+
+  def test_time_text(self):
+    self.assertEqual(poker.time_text(12300), '3:25')
+    self.assertEqual(poker.time_text(12309, exact=True), '3:25:09')
+    self.assertEqual(poker.time_text(None), '0:00')
+    self.assertEqual(poker.time_text(100 * 3600 + 60), '100:01')
+
+
 class LinkTest(unittest.TestCase):
   def test_link_guest(self):
     players = table('Alice')

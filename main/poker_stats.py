@@ -8,6 +8,7 @@ Plain module: no App Engine imports. Nights come in as PokerNight entities
 - The Elo ranking (everyone): the ratings of poker_tour.run_elo, with how
   many tournaments each member played and won.
 - The past nights: who played, the pot and who won.
+- How long each night was played, and all of them together (everyone).
 """
 
 import poker
@@ -25,6 +26,18 @@ def money_of(night_db):
     )
   lines = poker.ledger(night_db.players, night_db.actions)
   return dict((pid, (line['in'], line['out'])) for pid, line in lines.items() if line['buys'])
+
+
+def seconds(night_db):
+  """How long a finished night was played: what was saved when it closed, or
+  worked out from its taps for nights closed before that was kept."""
+  if night_db.seconds is not None:
+    return night_db.seconds
+  if night_db.tournament:
+    timer = poker_tour.timer(night_db.actions, night_db.clock, night_db.deal)
+  else:
+    timer = poker.timer(night_db.actions)
+  return timer['seconds'] if timer else 0
 
 
 def winners(night_db):

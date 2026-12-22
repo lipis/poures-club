@@ -275,5 +275,47 @@ class ExtrasTest(unittest.TestCase):
     self.assertEqual(tour.chips_for(1510), tour.chips_for(1500))  # no chip under 25
 
 
+class TimerTest(unittest.TestCase):
+  def test_from_the_start_of_the_clock_to_the_last_out_or_the_deal(self):
+    actions = [
+      {'n': 1, 'kind': 'in', 'player': 'u1', 'cents': 2000, 'at': '2026-12-26T20:30:00'},
+      {'n': 2, 'kind': 'in', 'player': 'u2', 'cents': 2000, 'at': '2026-12-26T20:40:00'},
+    ]
+    now = datetime(2026, 12, 26, 22, 0)
+    self.assertIsNone(tour.timer(actions, tour.new_clock(), None, now))
+    setup = tour.default_setup('freezeout')
+    nine = datetime(2026, 12, 26, 21, 0)
+    # The clock pauses, the evening doesn't.
+    clock = tour.pause(tour.start(None, setup, nine), setup, datetime(2026, 12, 26, 21, 30))
+    self.assertEqual(
+      tour.timer(actions, clock, None, now), {'start': nine, 'seconds': 3600, 'running': True}
+    )
+    # A deal ends it, unless it is taken back.
+    clock['dealt'] = '2026-12-26T21:45:00'
+    dealt = tour.timer(actions, clock, {'u1': 2000, 'u2': 2000}, now)
+    self.assertEqual((dealt['seconds'], dealt['running']), (45 * 60, False))
+    self.assertTrue(tour.timer(actions, clock, None, now)['running'])
+    # The last one out ends it.
+    actions.append(
+      {'n': 3, 'kind': 'bust', 'player': 'u2', 'cents': 0, 'at': '2026-12-26T23:00:00'}
+    )
+    late = datetime(2026, 12, 27, 9, 0)
+    timer = tour.timer(actions, clock, None, late)
+    self.assertEqual((timer['seconds'], timer['running']), (2 * 3600, False))
+    # Nights from before the start was kept count from the first buy-in.
+    del clock['began']
+    self.assertEqual(tour.timer(actions, clock)['seconds'], 9000)
+
+  def test_shows_after_the_add_on_break(self):
+    setup = dict(tour.default_setup('rebuy'), kind='rebuy', late=6)
+    clock = dict(tour.new_clock(), started=True)
+    self.assertFalse(tour.shows_timer(dict(clock, level=4), setup))  # after a plain break
+    self.assertFalse(tour.shows_timer(dict(clock, level=5, **{'break': True}), setup))
+    self.assertTrue(tour.shows_timer(dict(clock, level=6), setup))
+    setup = dict(tour.default_setup('freezeout'), kind='freezeout')
+    self.assertFalse(tour.shows_timer(dict(clock, level=3), setup))
+    self.assertTrue(tour.shows_timer(dict(clock, level=4), setup))
+
+
 if __name__ == '__main__':
   unittest.main()

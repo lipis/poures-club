@@ -13,6 +13,9 @@
             <div><b>{{totals.nights|num}}</b><span>{{_('βραδιές')}}</span></div>
             <div><b>{{totals.tournaments|num}}</b><span>{{_('τουρνουά')}}</span></div>
             <div><b>{{totals.players|num}}</b><span>{{_('παίχτες')}}</span></div>
+            # if totals.seconds >= 60
+              <div><b>{{totals.seconds|poker_time}}</b><span>{{_('ώρες στο τραπέζι')}}</span></div>
+            # endif
           </div>
         # else
           <div class="history-kicker">{{_('Έρχεται σύντομα')}}</div>
@@ -184,6 +187,9 @@
                         <span class="bi bi-trophy"></span> {{sum.first|join(', ')}} ·
                       # endif
                       {{_('{n} παίχτες', n=sum.players|length)}}
+                      # if sum.seconds >= 60
+                        · {{sum.seconds|poker_time}} {{_('ώρες')}}
+                      # endif
                       # if money
                         · Pot {{sum.pot|poker_money}}
                       # endif

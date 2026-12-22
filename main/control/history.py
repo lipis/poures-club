@@ -420,6 +420,7 @@ def club_poker():
   past = []
   for night_db in reversed(played[-PAST:]):
     summary = poker_stats.summary(night_db)
+    summary['seconds'] = poker_stats.seconds(night_db)
     summary['first'] = [
       player_name(player, users)
       for player in summary['players']
@@ -443,6 +444,7 @@ def club_poker():
       'nights': len(played),
       'tournaments': len([1 for night_db in played if night_db.tournament]),
       'players': len(users),
+      'seconds': sum(poker_stats.seconds(night_db) for night_db in played),
     },
     first_year=poker_store.to_local(played[0].starts_at).year if played else None,
     poker_when=poker_store.when_text,

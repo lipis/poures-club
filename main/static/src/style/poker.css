@@ -350,6 +350,27 @@
   color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 80%, transparent);
   font-size: 13px;
 }
+/* How long the cash game has been on. */
+.poker-timer {
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: var(--ui-radius-sm);
+  background: color-mix(in srgb, var(--oc-gray-9) 35%, transparent);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  &.is-stopped {
+    opacity: 0.7;
+  }
+}
+/* A tournament's total time: small and faint, under the clock. */
+.poker-tour-timer {
+  display: block;
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 55%, transparent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 
 .poker-error {
   border-radius: var(--ui-radius-sm);

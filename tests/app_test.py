@@ -8421,6 +8421,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url + 'qr.svg').status_code, 404)
 
   def test_poker_cash_night(self):
+    from datetime import datetime
+    from datetime import timedelta
+
     self.poker_players()
     night_db = self.new_night()
     url = '/poker/%d/' % night_db.key.id()
@@ -8434,8 +8437,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual([p['id'] for p in night_db.players], [alice, bob, 'g1'])
     self.assertEqual(night_db.status, 'open')
     # Buy-ins: a quick amount, a typed one, and the host for the guest.
+    self.assertNotIn('data-poker-timer', self.act(url))
     page = self.act(url, do='buy', amount='20')
     self.assertIn('20\u00a0€', page)
+    self.assertIn('data-poker-timer', page)  # the first buy-in starts the timer
     self.login(self.bob)
     # Tens only, up to the max: no other amount (Lipis, 2026-12-20).
     page = self.act(url)
@@ -8471,8 +8476,17 @@ class AppTest(unittest.TestCase):
     self.act(url, do='out', custom='30')
     page = self.act(url)
     self.assertIn('Κλείσε τη βραδιά', page)
-    self.assertIn('Αποτελέσματα', self.act(url, do='close'))
+    self.assertNotIn('data-poker-timer', page)  # everyone is out: it stopped
+    # As if the first buy-in was three hours and 25 minutes ago.
     night_db = night_db.key.get(use_cache=False)
+    last = datetime.strptime(night_db.actions[-1]['at'], '%Y-%m-%dT%H:%M:%S')
+    night_db.actions[0]['at'] = (last - timedelta(minutes=205)).strftime('%Y-%m-%dT%H:%M:%S')
+    night_db.put()
+    self.assertIn('3:25 ώρες', self.act(url, do='close'))
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual(night_db.seconds, 205 * 60)
+    page = self.client.get('/clubs/poker/').get_data(as_text=True)
+    self.assertIn('<b>3:25</b><span>ώρες στο τραπέζι', page)
     self.assertEqual((night_db.status, night_db.pot), ('closed', 0))
     # Closed: everyone sees who played, only the club (and the table) the money.
     self.login(self.carol)
@@ -8487,7 +8501,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.act(url, do='reopen').count('Αποτελέσματα'), 1)
     self.login(self.alice)
     self.act(url, do='reopen')
-    self.assertEqual(night_db.key.get(use_cache=False).status, 'live')
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual((night_db.status, night_db.seconds), ('live', 205 * 60))  # the time stays
     # A night with money in it stays.
     self.assertEqual(self.client.post(url + 'delete/').status_code, 302)
     self.assertIsNotNone(night_db.key.get(use_cache=False))

@@ -253,6 +253,33 @@ def next_number(actions):
 
 
 ###############################################################################
+# The timer
+###############################################################################
+def timer(actions, now=None):
+  """How long a cash night has been on: {'start': datetime, 'seconds', 'running'},
+  or None before the first buy-in. It runs by itself, from the first buy-in
+  until the last player is out."""
+  counted = live(actions)
+  if not counted:
+    return None
+  start = parse_time(counted[0]['at'])
+  running = bool(playing(actions))
+  end = now if running and now else parse_time(counted[-1]['at'])
+  return {
+    'start': start,
+    'seconds': max(0, int((end - start).total_seconds())),
+    'running': running,
+  }
+
+
+def time_text(seconds, exact=False):
+  """12300 -> '3:25' (hours and minutes); exact=True adds the seconds."""
+  seconds = int(seconds or 0)
+  text = '%d:%02d' % (seconds // 3600, seconds // 60 % 60)
+  return text + ':%02d' % (seconds % 60) if exact else text
+
+
+###############################################################################
 # Taps
 ###############################################################################
 # What can go wrong with a tap (the page says it in words).

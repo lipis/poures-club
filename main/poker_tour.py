@@ -224,7 +224,43 @@ def start(clock, setup, now):
   """The tournament starts: level 1, the full time."""
   clock = new_clock()
   clock.update({'started': True, 'left': setup['minutes'] * 60, 'since': poker.stamp(now)})
+  clock['began'] = poker.stamp(now)
   return clock
+
+
+def timer(actions, clock, deal=None, now=None):
+  """How long a tournament has been on, breaks and pauses included, like
+  poker.timer(): from the start of the clock to the last one out, or to the
+  deal that ended it. None before the start. Nights from before 'began' was
+  kept count from their first buy-in."""
+  clock = clock or {}
+  counted = poker.live(actions)
+  began = clock.get('began') or (counted[0]['at'] if counted else None)
+  if not clock.get('started') or not began:
+    return None
+  start = poker.parse_time(began)
+  running = not finished(actions, deal)
+  if running and now:
+    end = now
+  else:
+    end = poker.parse_time(
+      (deal and clock.get('dealt')) or (counted[-1]['at'] if counted else began)
+    )
+  return {
+    'start': start,
+    'seconds': max(0, int((end - start).total_seconds())),
+    'running': running,
+  }
+
+
+def shows_timer(clock, setup):
+  """The total time shows once the add-on break is over (Lipis, 2026-12-22);
+  a freezeout has no add-ons, so after its first break."""
+  stops = breaks(setup)
+  if not stops:
+    return False
+  after = setup['late'] if setup.get('kind') == 'rebuy' and setup['late'] in stops else stops[0]
+  return clock['level'] >= after
 
 
 def pause(clock, setup, now):
