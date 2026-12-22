@@ -22,6 +22,7 @@ import flask
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import clubs
 import config
 import i18n
 import model
@@ -163,6 +164,27 @@ def challenge(challenge_db, user_db, other_db):
       body = _('Την επόμενη φορά.')
       url = flask.url_for('challenge_list')
   return send(user_db, title, body, url, tag='challenge-%s' % challenge_db.key.id())
+
+
+def new_captain_text(club_key, by_db):
+  """(title, body, url) for the member who was just made a club's captain, in
+  the current language."""
+  _ = i18n.gettext
+  name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
+  return (
+    _('Είσαι ο νέος αρχηγός: {club}', club=_(name)),
+    _(
+      'Η αρχηγία ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
+      name=by_db.nickname or by_db.name,
+    ),
+    flask.url_for('club_manage', key=club_key),
+  )
+
+
+def new_captain(user_db, club_key, by_db):
+  with in_lang(user_db):
+    title, body, url = new_captain_text(club_key, by_db)
+  return send(user_db, title, body, url, tag='captain-%s' % club_key)
 
 
 def match_logged(match_db, logger_db, user_db, opponent_db):
