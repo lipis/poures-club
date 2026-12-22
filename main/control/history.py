@@ -90,10 +90,10 @@ def history():
 
 
 def summit_rows():
-  """The summits as History lists them, the same for everyone."""
+  """The summits as History lists them, latest first, the same for everyone."""
   from . import summit as summit_pages
 
-  return [summit_pages.show(db, None) for db in summit_pages.all_summits()]
+  return [summit_pages.show(db, None) for db in reversed(summit_pages.all_summits())]
 
 
 @app.route('/clubs/')

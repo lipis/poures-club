@@ -2,8 +2,6 @@
 what shows to whom). Founders and admins write them, whoever has been to one
 adds new ones, and the photos belong to whoever was there."""
 
-import re
-
 import flask
 import flask_wtf
 from google.appengine.ext import ndb
@@ -85,13 +83,11 @@ def show(summit_db, member, user_dbs=None):
     'when': summits.when(summit_db, _) if member else summits.years(summit_db, _),
     'before': summit_db.year < config.FOUNDED_YEAR,
     'people': [],
-    'guests': [],
     'story': '',
   }
   if member:
     by_key = user_dbs or {}
     row['people'] = people([by_key.get(key) for key in summit_db.user_keys])
-    row['guests'] = summit_db.guests
     row['story'] = summit_db.story or ''
   return row
 
@@ -134,10 +130,8 @@ def summit_list():
     html_class='summits-page',
     title='Summits',
     share_title=i18n.gettext('Τα summit των Πουρέδων | {brand}', brand=config.BRAND_NAME),
-    description=i18n.gettext(
-      'Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα, ένα ένα από την αρχή.'
-    ),
-    rows=rows,
+    description=i18n.gettext('Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα.'),
+    rows=rows[::-1],  # the latest first
     chart=summits.chart(summit_dbs, [row['name'] for row in rows]),
     founded=config.FOUNDED_YEAR,
     member=member,
@@ -168,7 +162,9 @@ def summit_view(ref):
     photos=photos_of(summit_db) if member else [],
     # Support Greece is held again and again: the others under the same name.
     others=[
-      show(db, member) for db in summit_dbs if db.name == summit_db.name and db.key != summit_db.key
+      show(db, member)
+      for db in reversed(summit_dbs)
+      if db.name == summit_db.name and db.key != summit_db.key
     ],
     before=show(summit_dbs[at - 1], member) if at > 0 else None,
     after=show(summit_dbs[at + 1], member) if at + 1 < len(summit_dbs) else None,
@@ -212,11 +208,6 @@ class SummitForm(flask_wtf.FlaskForm):
   user_keys = wtforms.SelectMultipleField(
     'Ποιοι ήταν εκεί', choices=[], coerce=int, validate_choice=False
   )
-  guests = wtforms.StringField(
-    'Και όσοι δεν έχουν λογαριασμό',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=400)],
-    filters=[util.strip_filter],
-  )
   story = wtforms.TextAreaField(
     'Η ιστορία',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=20000)],
@@ -256,19 +247,12 @@ def new_id(name, year):
   return found
 
 
-def names(text):
-  """'Νίκος, Mike' as a list, each name once."""
-  found = [re.sub(r'\s+', ' ', name).strip() for name in re.split(r'[,\n]', text or '')]
-  return list(dict.fromkeys(name for name in found if name))
-
-
 TEXTS = ('name', 'place', 'country', 'lat', 'lon', 'year', 'period', 'year_end', 'ongoing', 'story')
 
 
 def form_data(summit_db):
   data = {field: getattr(summit_db, field) for field in TEXTS}
   data['user_keys'] = [key.id() for key in summit_db.user_keys]
-  data['guests'] = ', '.join(summit_db.guests)
   return data
 
 
@@ -293,7 +277,6 @@ def summit_form(me, summit_db=None):
       summit_db.user_keys = [key for key in picked if key in known]
     elif new and has_been(me):
       summit_db.user_keys = [me.key]
-    summit_db.guests = names(form.guests.data)
     summit_db.put()
     flask.flash(_('Το summit μπήκε.') if new else _('Το summit άλλαξε.'), category='success')
     return flask.redirect(flask.url_for('summit_view', ref=summit_db.key.id()))

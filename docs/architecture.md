@@ -217,7 +217,7 @@ started and what a founder has.
 ## The summits
 
 `/summits/` tells the trips of the crew. They are always called summits, in
-both languages.
+both languages, and lists show the latest first.
 
 - `summits.py` (no App Engine imports, tests in `tests/summits_test.py`) says
   when one was and works the map out: how `static/img/summits/europe.svg` is

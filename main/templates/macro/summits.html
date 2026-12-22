@@ -22,8 +22,8 @@
 # endmacro
 
 # macro faces(row, most=6)
-  # set more = row.people|length + row.guests|length - row.people[:most]|length
-  # if row.people or row.guests
+  # set more = row.people|length - row.people[:most]|length
+  # if row.people
     <span class="summit-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">
       # for db in row.people[:most]
         <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}" loading="lazy">

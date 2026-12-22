@@ -38,7 +38,7 @@ PAGES = {
   'summits-page': (
     'Summits',
     'The Boys',
-    'Τα summit των Πουρέδων στον χάρτη, ένα ένα από την αρχή.',
+    'Τα summit των Πουρέδων στον χάρτη.',
   ),
   'clubs-page': (
     'Club',

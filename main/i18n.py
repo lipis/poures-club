@@ -1924,7 +1924,6 @@ EN = {
   'Να διαγραφεί το summit με όλες τις φωτογραφίες του;': 'Delete the summit with all its photos?',
   'Οι άλλες φορές': 'The other times',
   'Οι ιστορίες, οι φωτογραφίες και ποιοι ήταν εκεί είναι για τα μέλη.': 'The stories, the photos and who was there are for members.',
-  'Ονόματα με κόμμα ανάμεσα': 'Names with a comma between them',
   'Ποιοι ήταν εκεί': 'Who was there',
   'Ποιοι ήταν εκεί, τι έγινε και οι φωτογραφίες φαίνονται μόνο στα μέλη των Πουρέδων.': 'Who was there, what happened and the photos only show to Poures members.',
   'Πριν το Poures Club': 'Before the Poures Club',
@@ -1948,7 +1947,6 @@ EN = {
   'Μήνας ή εποχή': 'Month or season',
   'Μέχρι': 'Until',
   'Συνεχίζεται ακόμα': 'Still going on',
-  'Και όσοι δεν έχουν λογαριασμό': 'And anyone without an account',
   'Ιανουάριος': 'January',
   'Φεβρουάριος': 'February',
   'Μάρτιος': 'March',
@@ -1979,7 +1977,7 @@ EN = {
   'Κάμπινγκ Αρμενιστής, Χαλκιδική': 'Armenistis camping, Chalkidiki',
   'San Francisco και Mountain View': 'San Francisco and Mountain View',
   'Τα summit των Πουρέδων | {brand}': 'The Poures summits | {brand}',
-  'Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα, ένα ένα από την αρχή.': 'The Poures summits on the map: where the crew has been, one by one from the start.',
+  'Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα.': 'The Poures summits on the map: where the crew has been.',
   'Το summit των Πουρέδων: {name}, {when}.': 'The Poures summit: {name}, {when}.',
 }
 

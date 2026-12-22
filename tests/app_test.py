@@ -8744,6 +8744,17 @@ class AppTest(unittest.TestCase):
 
     model = self.model
     self.assertEqual(model.Summit.query().count(), 13)
+    # The latest comes first, on the page and on History.
+    for path, part in (
+      ('/summits/', 'class="summit-cards"'),
+      ('/history/', 'class="summit-chips"'),
+    ):
+      page = self.client.get(path).get_data(as_text=True)
+      page = page[page.index(part) :]
+      places = [
+        page.index('/summits/%s/' % ref) for ref in ('berlin', 'prague', 'arachova', 'paros')
+      ]
+      self.assertEqual(places, sorted(places))
     # One that is deleted stays deleted.
     model.Summit.get_by_id('berlin').key.delete()
     migrate.first_summits(self.config.CONFIG_DB)
@@ -8752,21 +8763,20 @@ class AppTest(unittest.TestCase):
   def test_summits_show_visitors_the_place_and_the_year_only(self):
     summit_db = self.model.Summit.get_by_id('support-greece-2012')
     summit_db.user_keys = [self.bob.key]
-    summit_db.guests = ['Mitsos']
     summit_db.story = 'What happens in Armenistis'
     summit_db.put()
     for path in ('/summits/', '/summits/support-greece-2012/', '/history/'):
       page = self.client.get(path).get_data(as_text=True)
       self.assertIn('Support Greece', page)
       self.assertIn('2012', page)
-      for secret in ('Ιούλιος', 'Bob', 'Mitsos', 'What happens', '/edit/', '/summits/new/'):
+      for secret in ('Ιούλιος', 'Bob', 'What happens', '/edit/', '/summits/new/'):
         self.assertNotIn(secret, page, (path, secret))
     self.login(self.alice)
     page = self.client.get('/summits/support-greece-2012/').get_data(as_text=True)
-    for text in ('Ιούλιος 2012', 'Bob', 'Mitsos', 'What happens in Armenistis'):
+    for text in ('Ιούλιος 2012', 'Bob', 'What happens in Armenistis'):
       self.assertIn(text, page)
     self.assertNotIn('/edit/', page)
-    self.assertIn('+1', self.client.get('/summits/').get_data(as_text=True))
+    self.assertIn('title="Bob"', self.client.get('/summits/').get_data(as_text=True))
     self.assertEqual(self.client.get('/summits/atlantis/').status_code, 404)
 
   def test_summits_are_written_by_founders_and_admins(self):
@@ -8779,7 +8789,6 @@ class AppTest(unittest.TestCase):
       'lat': '38.72',
       'lon': '-9.14',
       'user_keys': [str(self.bob.key.id()), str(self.carol.key.id())],
-      'guests': 'Mitsos,  Big  Nick, Mitsos',
       'story': 'One\nTwo',
     }
     self.assertEqual(self.client.post('/summits/new/', data=data).status_code, 302)  # to sign in
@@ -8795,7 +8804,6 @@ class AppTest(unittest.TestCase):
     summit_db = model.Summit.get_by_id('lisabona-2027')
     # A founder says nothing of who was there, not even about themselves.
     self.assertEqual(summit_db.user_keys, [])
-    self.assertEqual(summit_db.guests, ['Mitsos', 'Big Nick'])
     self.assertFalse(summit_db.founding)
     # The same again gets an address of its own.
     response = self.client.post('/summits/new/', data=data)
@@ -8819,7 +8827,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/summits/mykonos/edit/', data=dict(data, user_keys=[]))
     self.assertEqual(model.Summit.get_by_id('mykonos').user_keys, there)
     page = self.client.get('/summits/mykonos/edit/').get_data(as_text=True)
-    self.assertIn('value="Mitsos, Big Nick"', page)
+    self.assertIn('value="Λισαβόνα"', page)
     # Half a spot on the map, or an end before the start, is asked again.
     for wrong in ({'lon': ''}, {'lat': ''}, {'year_end': '2020'}, {'name': ' '}, {'lat': '99'}):
       response = self.client.post('/summits/paros/edit/', data=dict(data, **wrong))

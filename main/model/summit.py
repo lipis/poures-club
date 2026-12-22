@@ -20,7 +20,6 @@ class Summit(model.Base):
   founding = ndb.BooleanProperty(default=False)  # where the Poures Club was established
   user_key = ndb.KeyProperty(kind=model.User)  # who added it; none for the first ones
   user_keys = ndb.KeyProperty(kind=model.User, repeated=True)  # who was there
-  guests = ndb.StringProperty(repeated=True)  # and who has no account
   story = ndb.TextProperty(default='')
   # The one photo everyone sees (a SummitPhoto id); only ever set by hand.
   cover = ndb.IntegerProperty()

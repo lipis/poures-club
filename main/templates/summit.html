@@ -49,16 +49,13 @@
           </section>
           <section class="story-card">
             <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
-            # if row.people or row.guests
+            # if row.people
               <div class="summit-people">
                 # for person in row.people
                   <a class="summit-person"{{player_href(person)}}>
                     <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
                     <span>{{person.nickname or person.name}}</span>
                   </a>
-                # endfor
-                # for name in row.guests
-                  <span class="summit-person"><span class="summit-initial" aria-hidden="true">{{name[:1]|upper}}</span><span>{{name}}</span></span>
                 # endfor
               </div>
             # else
