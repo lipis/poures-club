@@ -35,7 +35,7 @@
           # elif me
             <a class="btn btn-primary" href="{{url_for('profile')}}#clubs">{{_('Μπες στο club')}}</a>
           # else
-            <a class="btn btn-primary" href="{{url_for('signin', next=url_for('profile', _external=True, _anchor='clubs'))}}">{{_('Μπες στο club')}}</a>
+            <a class="btn btn-primary" href="{{url_for('signin', next=url_for('profile', _anchor='clubs'))}}">{{_('Μπες στο club')}}</a>
           # endif
         </section>
       # endif

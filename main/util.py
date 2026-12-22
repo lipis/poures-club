@@ -64,6 +64,9 @@ def param(name, cast=None):
 def is_trusted_url(next_url):
   if not next_url:
     return ''
+  if next_url.startswith('/') and not next_url.startswith(('//', '/\\')):
+    # A path on this site (next=request.path): make it a full URL.
+    next_url = flask.request.host_url.rstrip('/') + next_url
   next_url_host = urlparse(next_url).hostname
   if config.TRUSTED_HOSTS and next_url_host not in config.TRUSTED_HOSTS:
     return flask.url_for('welcome')
