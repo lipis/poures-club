@@ -96,3 +96,51 @@ status is stored in the app Config and shown on the Admin pages.
 
 Exports contain players' emails and phone numbers. Save them under `data/`,
 which is git-ignored, and never commit them.
+
+## Backups
+
+Google backs up the whole datastore every day and keeps each copy for 14
+weeks (Firestore scheduled backups, on since 22 December 2026). Nothing in
+this repo runs them. Whoever owns `poures-tour` checks them from **Backups**
+under Google Cloud on the Admin home (then **View backups** in the row of
+`(default)`), or in
+[Cloud Shell](https://shell.cloud.google.com/?project=poures-tour):
+
+    gcloud firestore backups schedules list --database='(default)' --project=poures-tour
+    gcloud firestore backups list --project=poures-tour
+
+### Getting data back
+
+Nobody has had to do this yet, so take it one step at a time. A backup goes
+into a new database next to the live one, never over it. From there, only
+what was lost is copied back.
+
+1. Restore the backup from before the mistake. `backups list` prints its full
+   name (`projects/poures-tour/locations/LOCATION/backups/BACKUP_ID`):
+
+       gcloud firestore databases restore --project=poures-tour \
+         --source-backup=FULL_BACKUP_NAME --destination-database=restored
+
+2. Make a private bucket in the same `LOCATION` and export the kinds you need
+   (`Match`, `User`, `Slam`, `PokerNight`...; the names are the classes in
+   `main/model/`):
+
+       gcloud storage buckets create gs://poures-tour-restore --project=poures-tour \
+         --location=LOCATION --uniform-bucket-level-access --public-access-prevention
+       gcloud firestore export gs://poures-tour-restore/export --project=poures-tour \
+         --database=restored --collection-ids=Match
+
+3. Import them into the live database. Entities with the same key are
+   **overwritten** with the older copy, so anything edited since the backup
+   goes back too. Entities added since then stay:
+
+       gcloud firestore import gs://poures-tour-restore/export --project=poures-tour \
+         --database='(default)' --collection-ids=Match
+
+4. After importing matches, run the Elo recalibration from the Admin
+   home, then look at `/admin/check/`.
+5. Delete the bucket and the `restored` database. Both hold players' emails
+   and phone numbers. Read the database name twice before you press Enter:
+
+       gcloud storage rm --recursive gs://poures-tour-restore
+       gcloud firestore databases delete --database=restored --project=poures-tour
