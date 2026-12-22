@@ -1733,7 +1733,8 @@ EN = {
   'Τα club των Poures | {brand}': 'The Poures clubs | {brand}',
   'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.': 'Tennis with Elo, chess, poker, Warcraft III, running and whatever else we have played since {year}.',
   'Ό,τι παίζουμε μαζί από το {year}. Το τένις είναι το κύριο club μας, τα υπόλοιπα έχουν τη δική τους γωνιά.': 'Everything we have played together since {year}. Tennis is our main club; the others each have their own corner.',
-  'Διάλεξε τα club σου στο προφίλ σου': 'Pick your clubs on your profile',
+  'Διάλεξε τα club σου': 'Pick your clubs',
+  'Στο προφίλ σου': 'On your profile',
   'Ξεκινήσαμε με το Warcraft III και από τότε παίζουμε ό,τι παίζεται. Κάθε club έχει πλέον τη δική του σελίδα.': 'We started with Warcraft III and have played whatever there is to play ever since. Every club now has its own page.',
   'Όλα τα club': 'All clubs',
   # Issue 226
