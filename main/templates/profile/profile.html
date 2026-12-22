@@ -5,22 +5,21 @@
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair account-pair-names">
-      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
+      {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
     </div>
     <div class="account-pair">
-      <div class="form-group {{'has-error' if form.email.errors}}">
+      ## The email is the one of their Google account: shown, never changed.
+      <div class="form-group">
         <label class="control-label" for="email">Email</label>
-        # if config.CONFIG_DB.verify_email and request.method == 'GET' and user_db.email
-          # if user_db.verified
-            <span class="account-pill ok">{{_('Επιβεβαιωμένο')}}</span>
+        <input class="form-control" id="email" type="email" value="{{user_db.email}}" disabled>
+        <p class="help-block"><span class="bi bi-lock"></span>
+          # if user_db.email and user_db.verified
+            {{_('Κρυφό και κλειδωμένο, δεμένο με την είσοδό σου με Google.')}}
           # else
-            <span class="account-pill warn">{{_('Χωρίς επιβεβαίωση')}}</span>
+            {{_('Κρυφό. Θα γίνει αυτό του Google στην επόμενη είσοδό σου.')}}
           # endif
-        # endif
-        {{form.email(class='form-control', type='email', autocomplete='email', inputmode='email')}}
-        {{forms.field_errors(form.email)}}
-        <p class="help-block">{{_('Κρυφό. Αν το αλλάξεις, θα σου έρθει email επιβεβαίωσης.')}}</p>
+        </p>
       </div>
       {{forms.input_field(form.phone, type='tel', autocomplete='tel', inputmode='tel')}}
     </div>
@@ -93,12 +92,6 @@
               <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
             </details>
           </div>
-          # elif key == agents
-          # set agents_on = agents in picked
-          <div class="account-agents club-box" id="agents-box" {{'hidden' if not agents_on}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/agents.svg" alt=""> {{_('Agents')}}</b>
-            {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
-          </div>
           # elif key == warcraft
           <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>
             <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
@@ -167,15 +160,6 @@
 <script>
 (function () {
   // The chess.com username only shows once Chess is picked.
-  // The same for the agent of an Agents club member.
-  var agentsPick = document.querySelector('.club-pick input[value="{{agents}}"]');
-  var agentsBox = document.getElementById("agents-box");
-  if (agentsPick && agentsBox) {
-    agentsPick.addEventListener('change', function () {
-      agentsBox.hidden = !agentsPick.checked;
-      if (agentsPick.checked) agentsBox.querySelector('input').focus();
-    });
-  }
   var chessPick = document.querySelector('.club-pick input[value="{{chess}}"]');
   var chessBox = document.getElementById("chess-box");
   if (chessPick && chessBox) {

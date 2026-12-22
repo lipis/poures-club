@@ -29,9 +29,11 @@ class User(model.Base):
   # gae-init's permission strings. There's no 'player' one any more: the
   # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)
+  # The email came from their Google account or the admin, so it's safe to send
+  # to and to join a Google sign-in with. Never shown or asked for: it's only
+  # False for an address a member once typed themselves, until their next
+  # Google sign-in puts Google's in its place (take_google_email).
   verified = ndb.BooleanProperty(default=False)
-  # Fresh uuid for each confirm-email link (task.py), so old links die.
-  token = ndb.StringProperty(default='')
   elo = ndb.FloatProperty(default=0)
   rank = ndb.IntegerProperty(default=1000)
   seen = ndb.DateProperty()
@@ -53,9 +55,6 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
-  # When the member closed the "confirm your email" bar (bit/verify_nudge.html);
-  # it stays away for photo.NUDGE_DAYS, like the profile card.
-  verify_hidden = ndb.DateProperty()
   # Tags (not shown publicly yet): Founder is set by the admin or matched on
   # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
   # members pick themselves (tennis is implied for players on the ranking).
@@ -91,9 +90,6 @@ class User(model.Base):
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
-  # Agents club: the AI agent they pay for (Claude, or their own weapon), as
-  # they typed it. Shown on /clubs/agents/; cleared when they leave the club.
-  weapon = ndb.StringProperty(default='', verbose_name='Το όπλο σου')
   # Emails (club_mail.py): the language they last picked, and the club
   # emails they can turn off.
   lang = ndb.StringProperty(default='el')
@@ -201,16 +197,29 @@ class User(model.Base):
         return day
 
   def is_founder_email(self, emails):
-    # Only a verified email counts: anyone can type any email on their profile.
+    # Members could once type any email on their profile: those don't count.
     return bool(self.email and self.verified) and self.email.lower() in (emails or [])
+
+  @property
+  def email_locked(self):
+    """They have signed in with Google: nobody changes the email any more, not
+    even the admin (Lipis, 2026-12-22)."""
+    return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
 
   @property
   def lost_sign_in(self):
     """Only ever signed in with Facebook or GitHub, which are gone: they need
-    a Google account on their confirmed email to get back in."""
-    return bool(self.auth_ids) and not any(
-      auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids
-    )
+    a Google account on their email to get back in."""
+    return bool(self.auth_ids) and not self.email_locked
+
+  def take_google_email(self, email):
+    """The address Google vouched for on a sign-in. It only replaces a missing
+    one or one the member typed themselves; the rest are locked. The caller
+    saves."""
+    email = (email or '').lower()
+    if email and not (self.email and self.verified) and self.is_email_available(email, self.key):
+      self.email = email
+      self.verified = True
 
   def avatar_url_size(self, size=None):
     if self.photo and self.key:
@@ -305,16 +314,18 @@ class User(model.Base):
     )
 
   @classmethod
+  def with_email(cls, email):
+    """The members a Google account with this email belongs to: one at most,
+    unless old data has doubles. An address someone typed themselves doesn't
+    count once they have a sign-in; one waiting for its first sign-in does."""
+    user_dbs = cls.query(cls.email == email.lower()).fetch()
+    return [u for u in user_dbs if u.verified] or [
+      u for u in user_dbs if u.active and not u.auth_ids
+    ]
+
+  @classmethod
   def is_email_available(cls, email, self_key=None):
-    if not config.CONFIG_DB.check_unique_email:
-      return True
-    user_keys, _ = util.get_keys(
-      cls.query(),
-      email=email,
-      verified=True,
-      limit=2,
-    )
-    return not user_keys or self_key in user_keys and not user_keys[1:]
+    return all(u.key == self_key for u in cls.with_email(email))
 
   FIELDS = {
     'active': fields.Boolean,
@@ -326,7 +337,6 @@ class User(model.Base):
     'name': fields.String,
     'permissions': fields.List(fields.String),
     'username': fields.String,
-    'verified': fields.Boolean,
   }
 
   FIELDS.update(model.Base.FIELDS)

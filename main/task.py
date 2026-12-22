@@ -4,7 +4,6 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
-import flask
 from google.appengine.api import mail
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
@@ -12,7 +11,6 @@ from google.appengine.ext import ndb
 import config
 import model
 import rating
-import util
 
 
 # Slow work (emails, Elo days, ranking) runs later via deferred, App Engine's
@@ -77,28 +75,6 @@ def new_user_notification(user_db):
   import admin_mail
 
   admin_mail.send(admin_mail.signup(user_db))
-
-
-###############################################################################
-# User Related
-###############################################################################
-def verify_email_notification(user_db):
-  if not (config.CONFIG_DB.verify_email and user_db.email) or user_db.verified:
-    return
-  user_db.token = util.uuid()
-  user_db.put()
-
-  import club_mail
-  import i18n
-
-  flask.flash(
-    i18n.gettext(
-      'Σου στείλαμε ένα link στο {email}. Πάτησέ το για να επιβεβαιώσεις το email σου.',
-      email=user_db.email,
-    ),
-    category='success',
-  )
-  club_mail.send_verify(user_db)
 
 
 ###############################################################################

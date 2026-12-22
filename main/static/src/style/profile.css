@@ -1012,55 +1012,6 @@
   }
 }
 
-/* Confirm-your-email strip under the header (bit/verify_nudge.html). */
-.verify-nudge {
-  background: var(--oc-yellow-0);
-  border-bottom: 1px solid var(--oc-yellow-2);
-  color: var(--oc-yellow-9);
-  font-size: 14px;
-  .container {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .bi {
-    font-size: 16px;
-  }
-  .verify-nudge-text {
-    flex: 1 1 220px;
-    color: var(--oc-gray-8);
-  }
-  .verify-nudge-btn {
-    border-radius: var(--ui-radius-sm);
-    background: var(--oc-yellow-9);
-    border-color: var(--oc-yellow-9);
-    color: var(--oc-white);
-    font-weight: 600;
-    &:hover,
-    &:focus {
-      background: var(--oc-yellow-9);
-      color: var(--oc-white);
-    }
-  }
-  .verify-nudge-later {
-    margin: 0;
-    .btn-link {
-      padding-left: 4px;
-      padding-right: 4px;
-      color: var(--oc-gray-7);
-      font-weight: 600;
-      &:hover,
-      &:focus {
-        color: var(--oc-gray-9);
-        text-decoration: none;
-      }
-    }
-  }
-}
-
 /* What a club asks for, on its own row right under the club. */
 .account-clubs .club-picks .club-box {
   flex: 1 1 100%;

@@ -102,21 +102,22 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
 
   def test_admin_members_views(self):
-    self.carol.verified = False
+    self.carol.active = False
     self.carol.put()
     self.bob.founder = True
     self.bob.put()
     self.login(self.admin)
     page = self.client.get('/admin/user/').get_data(as_text=True)
     self.assertIn('Founders', page)
-    self.assertIn('Not verified', page)
-    self.assertNotIn('Inactive', page)  # nobody is, so the chip stays away
+    self.assertIn('view=inactive', page)
+    self.assertNotIn('view=no-google', page)  # nobody is, so the chip stays away
+    self.assertNotIn('erified', page)
     page = self.client.get('/admin/user/?view=founders').get_data(as_text=True)
     self.assertIn('1 member', page)
     self.assertIn('@bob', page)
     self.assertNotIn('@alice', page)
     # Old links still land on the right view.
-    page = self.client.get('/admin/user/?verified=False').get_data(as_text=True)
+    page = self.client.get('/admin/user/?active=False').get_data(as_text=True)
     self.assertIn('@carol', page)
     self.assertNotIn('@alice', page)
 
@@ -2000,21 +2001,32 @@ class AppTest(unittest.TestCase):
       'phone': '',
       'username': 'alice',
     }
-    self.client.post('/profile/', data=dict(data, clubs=['agents'], weapon='  Claude Code '))
+    self.client.post('/profile/', data=dict(data, clubs=['agents']))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertIn('agents', alice.clubs)
-    self.assertEqual(alice.weapon, 'Claude Code')
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertIn('Claude Code', page)
     self.assertIn('href="/alice/"', page)
     self.assertIn('href="/clubs/agents/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('href="/clubs/agents/"', self.client.get('/history/').get_data(as_text=True))
-    # Leaving the club drops the weapon too.
-    self.client.post('/profile/', data=dict(data, clubs=['poker'], weapon='Claude Code'))
+    # Listed like `ls -l`: permissions by group, clubs, days and joined date.
+    self.assertIn('ls -l agents/', page)
+    self.assertIn('-rwxr-xr-x', page)
+    for change, mode in (
+      ({'founder': True}, '-rwxrwxr-x'),
+      ({'prospect': True}, '-r-xr--r--'),
+      ({'owns': ['agents']}, '-rwxrwxrwx'),
+    ):
+      for field, value in change.items():
+        setattr(alice, field, value)
+      alice.put()
+      self.assertIn(mode, self.client.get('/clubs/agents/').get_data(as_text=True))
+    alice.owns, alice.founder, alice.prospect = [], False, False
+    alice.put()
+    # Leaving the club takes them off the page.
+    self.client.post('/profile/', data=dict(data, clubs=['poker']))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertNotIn('agents', alice.clubs)
-    self.assertEqual(alice.weapon, '')
-    self.assertNotIn('Claude Code', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.assertNotIn('agents-list', self.client.get('/clubs/agents/').get_data(as_text=True))
 
   def test_sign_in_returns_to_the_page(self):
     import util
@@ -2437,7 +2449,6 @@ class AppTest(unittest.TestCase):
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
-        'verified': 'y',
         'founder': 'y',
         'clubs': ['tennis', 'poker'],
       },
@@ -2463,7 +2474,6 @@ class AppTest(unittest.TestCase):
       'email': 'bob@example.com',
       'phone': '',
       'active': 'y',
-      'verified': 'y',
       'clubs': ['tennis'],
       'back': 'player',
     }
@@ -2483,7 +2493,6 @@ class AppTest(unittest.TestCase):
       'email': 'bob@example.com',
       'phone': '',
       'active': 'y',
-      'verified': 'y',
       'founder': 'y',
       'clubs': ['tennis', 'warcraft3'],
       'race': 'orc',
@@ -2550,7 +2559,6 @@ class AppTest(unittest.TestCase):
           'email': '%s@example.com' % name.lower(),
           'phone': '',
           'active': 'y',
-          'verified': 'y',
           'named_poures': 'y',
           'clubs': ['tennis'],
         },
@@ -2595,7 +2603,6 @@ class AppTest(unittest.TestCase):
           'email': '%s@example.com' % name.lower(),
           'phone': '',
           'active': 'y',
-          'verified': 'y',
           'clubs': ['tennis'],
           'owns': owns,
         },
@@ -2845,7 +2852,6 @@ class AppTest(unittest.TestCase):
           'email': 'bob@example.com',
           'phone': '',
           'active': 'y',
-          'verified': 'y',
           'clubs': clubs,
         },
       )
@@ -2935,7 +2941,6 @@ class AppTest(unittest.TestCase):
         'email': self.carol.email or '',
         'phone': '',
         'active': 'y',
-        'verified': 'y',
         'prospect': 'y',
         'clubs': ['tennis'],
       },
@@ -2955,7 +2960,6 @@ class AppTest(unittest.TestCase):
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
-        'verified': 'y',
         'clubs': ['tennis'],
       },
     )
@@ -3077,7 +3081,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
 
   def test_unverified_founder_email_is_not_enough(self):
-    # Bob types a founder's email on his profile: it isn't verified, so no tag.
+    # Bob once typed a founder's email on his profile: no tag for that.
     self.bob.email = 'carol.founder@example.com'
     self.bob.verified = False
     self.bob.put()
@@ -3195,7 +3199,6 @@ class AppTest(unittest.TestCase):
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
-        'verified': 'y',
         'clubs': ['tennis'],
       },
     )
@@ -3316,7 +3319,6 @@ class AppTest(unittest.TestCase):
         'email': 'bob@example.com',
         'phone': '',
         'active': 'y',
-        'verified': 'y',
         'clubs': ['chess'],
       },
     )
@@ -3863,12 +3865,12 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
 
-  def test_no_emails_for_admin_work_or_unverified_addresses(self):
+  def test_no_emails_for_admin_work_or_self_typed_addresses(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     # An admin logs a match for two others: nobody is emailed.
     self.submit(self.admin, self.alice, self.bob, 2, 1)
     self.assertEqual(self.sent_mail(), [])
-    # Bob hasn't confirmed his email: no club emails for him.
+    # Bob typed his email himself, back when members could: no club emails.
     self.bob.verified = False
     self.bob.put()
     self.submit(self.alice, self.alice, self.bob, 2, 0)
@@ -3878,68 +3880,102 @@ class AppTest(unittest.TestCase):
     self.assertFalse(club_mail.wants(self.bob, 'challenge'))
     self.assertTrue(club_mail.wants(self.carol, 'challenge'))
 
-  def test_verify_reminder_and_link(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+  def stored(self, user_db):
+    return user_db.key.get(use_cache=False, use_memcache=False)
+
+  def save_member(self, user_db, **data):
+    """The admin's edit form, saved."""
+    form = {'name': user_db.name, 'nickname': user_db.nickname, 'username': user_db.username}
+    form.update({'active': 'y', 'clubs': ['tennis']}, **data)
+    return self.client.post('/admin/user/%d/update/' % user_db.key.id(), data=form)
+
+  def test_members_never_change_their_email(self):
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    self.assertIn('alice@example.com', page)
+    self.assertNotIn('name="email"', page)
+    self.client.post(
+      '/profile/',
+      data={'nickname': 'Ali', 'name': 'Alice', 'email': 'new@example.com', 'username': 'alice'},
+    )
+    alice = self.stored(self.alice)
+    self.assertEqual((alice.nickname, alice.email), ('Ali', 'alice@example.com'))
+    self.assertTrue(alice.verified)
+    for path in ('/verify/', '/user/verify/x/'):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
+
+  def test_admin_sets_the_email_until_google_locks_it(self):
+    self.login(self.admin)
+    url = '/admin/user/%d/update/' % self.bob.key.id()
+    self.assertIn('name="email"', self.client.get(url).get_data(as_text=True))
+    # Taken by Alice; free ones are fine, and good for emails at once.
+    page = self.save_member(self.bob, email='alice@example.com').get_data(as_text=True)
+    self.assertIn('Another member already has this email.', page)
     self.bob.verified = False
     self.bob.put()
-    self.login(self.bob)
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('verify-nudge', page)
-    self.login(self.alice)
-    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
-    # "Later" closes the bar for a week, then it's back.
-    self.login(self.bob)
-    self.client.post('/verify/later/', data={'next': '/rules/'})
-    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
-    import importlib
-
-    photo_control = importlib.import_module('control.photo')
-    bob = self.bob.key.get(use_cache=False, use_memcache=False)
-    self.assertFalse(photo_control.verify_nudge(bob, date.today() + timedelta(days=6)))
-    self.assertTrue(photo_control.verify_nudge(bob, date.today() + timedelta(days=7)))
-    bob.verify_hidden = None
+    self.save_member(self.bob, email='Bob.Two@example.com')
+    bob = self.stored(self.bob)
+    self.assertEqual((bob.email, bob.verified), ('bob.two@example.com', True))
+    # Bob signs in with Google: locked, for the admin too.
+    bob.auth_ids = ['google_7']
     bob.put()
-    self.login(self.admin)
-    admin_page = self.client.get('/admin/').get_data(as_text=True)
-    self.assertIn('Email not confirmed', admin_page)
-    self.assertIn('bob@example.com', admin_page)
-    self.login(self.bob)
-    self.assertEqual(self.client.get('/verify/').status_code, 302)
-    self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertIn('bob@example.com', message.to)
-    link = re.search(r'https://poures\.club(/user/verify/[^/"]+/)', message.html.decode()).group(1)
-    self.assertNotIn('/email/off/', message.html.decode())
-    self.client.get(link)
-    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).verified)
-    self.assertNotIn('verify-nudge', self.client.get('/').get_data(as_text=True))
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotRegex(page, r'<input[^>]*name="email"')
+    self.assertIn('Locked: they have signed in with Google.', page)
+    self.assertEqual(self.save_member(bob, email='x@example.com', nickname='B').status_code, 302)
+    bob = self.stored(bob)
+    self.assertEqual((bob.nickname, bob.email, bob.verified), ('B', 'bob.two@example.com', True))
 
-  def test_saving_the_profile_keeps_the_email_confirmed(self):
-    self.alice.token = ''
+  def test_google_sign_in_and_emails_members_typed_themselves(self):
+    import auth
+
+    def sign_in(sub, email):
+      with self.app.test_request_context('/'):
+        user_db = auth.retrieve_user_from_google({'sub': sub, 'email': email, 'name': 'Zed'})
+        auth.signin_user_db(user_db)
+        return user_db
+
+    # Added by the admin before, never signed in: the sign-in finds them.
+    self.bob.verified = False
+    self.bob.put()
+    self.assertEqual(sign_in('1', 'Bob@example.com').key, self.bob.key)
+    self.assertTrue(self.stored(self.bob).verified)
+    self.assertTrue(self.stored(self.bob).email_locked)
+    # A locked email stays, whatever Google says later.
+    sign_in('1', 'other@example.com')
+    self.assertEqual(self.stored(self.bob).email, 'bob@example.com')
+    # Carol typed someone else's address: its owner doesn't land on her account...
+    self.carol.email = 'dora@example.com'
+    self.carol.verified = False
+    self.carol.auth_ids = ['google_2']
+    self.carol.put()
+    self.assertNotEqual(sign_in('3', 'dora@example.com').key, self.carol.key)
+    # ...and hers becomes the one from Google.
+    sign_in('2', 'carol@example.com')
+    carol = self.stored(self.carol)
+    self.assertEqual((carol.email, carol.verified), ('carol@example.com', True))
+    # Turned off by the admin before ever signing in: stays off.
+    self.alice.active = False
     self.alice.put()
-    self.login(self.alice)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Alice',
-        'name': 'Alice',
-        'email': 'alice@example.com',
-        'phone': '',
-        'username': 'alice',
-      },
-    )
-    self.assertTrue(self.alice.key.get(use_cache=False, use_memcache=False).verified)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Alice',
-        'name': 'Alice',
-        'email': 'alice2@example.com',
-        'phone': '',
-        'username': 'alice',
-      },
-    )
-    self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).verified)
+    self.assertEqual(sign_in('4', 'alice@example.com').key, self.alice.key)
+    self.assertFalse(self.stored(self.alice).active)
+
+  def test_merge_keeps_the_google_email(self):
+    # The admin added Bob with one address, he signed in with another.
+    self.carol.auth_ids = ['google_9']
+    self.carol.put()
+    self.login(self.admin)
+    keys = [u.key.urlsafe().decode() for u in (self.bob, self.carol)]
+    data = {'user_keys': ','.join(keys), 'user_key': keys[0]}
+    page = self.client.get('/admin/user/merge/', query_string=data).get_data(as_text=True)
+    self.assertIn('From their Google sign-in.', page)
+    data.update(name='Bob', username='bob', email='x@example.com')
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    bob = self.stored(self.bob)
+    self.assertEqual((bob.email, bob.auth_ids), ('carol@example.com', ['google_9']))
+    self.assertTrue(bob.verified)
+    # The one turned off no longer takes part in sign-ins.
+    self.assertEqual([u.key for u in self.model.User.with_email('carol@example.com')], [bob.key])
 
   def test_admin_email_previews(self):
     self.config.CONFIG_DB.feedback_email = ''
@@ -3955,7 +3991,6 @@ class AppTest(unittest.TestCase):
         'challenge-open',
         'challenge-accepted',
         'challenge-declined',
-        'verify',
         'captain',
         'feedback',
         'signup',
@@ -3968,7 +4003,6 @@ class AppTest(unittest.TestCase):
     # Nothing sent, nothing saved.
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
-    self.assertNotEqual(self.admin.key.get(use_cache=False, use_memcache=False).token, 'preview')
     self.assertEqual(self.model.Challenge.query().count(), 0)
 
   def test_admin_sends_a_preview_to_themselves(self):
@@ -3984,7 +4018,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.sent_mail(), [])
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
-    for key in ('match', 'weekly', 'challenge-open', 'verify', 'birthdays'):
+    for key in ('match', 'weekly', 'challenge-open', 'captain', 'birthdays'):
       response = self.client.post(
         '/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'}
       )
@@ -4140,9 +4174,8 @@ class AppTest(unittest.TestCase):
       'name': 'Eve Long',
       'nickname': 'Eve',
       'username': 'eve',
-      'email': 'eve@example.com',
+      'email': '%s@example.com' % data.get('username', 'eve'),
       'active': 'y',
-      'verified': 'y',
       'clubs': ['poker', 'chess', 'padel'],
       'send_welcome': 'y',
     }
@@ -4187,7 +4220,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Welcomed on', page)
     self.assertNotIn('name="send_welcome"', page)
     data = {'name': 'Eve Long', 'nickname': 'Eve', 'username': 'eve', 'email': 'eve@example.com'}
-    data.update({'active': 'y', 'verified': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
+    data.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
     page = self.client.post(url, data=data, follow_redirects=True).get_data(as_text=True)
     self.assertIn('they already got it', page)
     self.run_tasks()
@@ -4198,7 +4231,6 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     for i, data in enumerate(
       (
-        {'verified': None},
         {'prospect': 'y'},
         {'clubs': None},
         {'email': ''},
@@ -4246,8 +4278,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="mail-match" data-mail="match">', page)
     self.assertIn('id="mail-weekly" data-mail="weekly" hidden>', page)
     # ?mail= opens another one; an unknown key falls back to the first.
-    page = self.client.get('/admin/emails/?mail=verify').get_data(as_text=True)
-    self.assertIn('id="mail-verify" data-mail="verify">', page)
+    page = self.client.get('/admin/emails/?mail=captain').get_data(as_text=True)
+    self.assertIn('id="mail-captain" data-mail="captain">', page)
     self.assertIn('id="mail-match" data-mail="match" hidden>', page)
     page = self.client.get('/admin/emails/?mail=nope').get_data(as_text=True)
     self.assertIn('id="mail-match" data-mail="match">', page)

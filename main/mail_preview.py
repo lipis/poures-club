@@ -150,23 +150,6 @@ def _previews(viewer_db):
     )
   )
 
-  # Confirm your email (the token is never saved).
-  token = me.token
-  me.token = 'preview'
-  try:
-    out.append(
-      _club(
-        'verify',
-        'Confirm your email',
-        'When a member taps "Send me the link" or changes their email',
-        me,
-        club_mail.verify_email(me),
-        group='Members',
-      )
-    )
-  finally:
-    me.token = token
-
   # Made a club's captain by the last one.
   out.append(
     _club(

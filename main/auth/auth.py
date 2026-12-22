@@ -309,12 +309,14 @@ def signin_oauth(oauth_app, scheme=None):
 ###############################################################################
 def create_user_db(auth_id, name, username, email='', verified=False, **props):
   email = email.lower() if email else ''
-  # Same verified email as a member: add this provider to them, no duplicate.
+  # A member already has this email (the admin added them): the sign-in joins
+  # them, no duplicate, and from now on their email is locked.
   if verified and email:
-    user_dbs, cursors = model.User.get_dbs(email=email, verified=True, limit=2)
+    user_dbs = model.User.with_email(email)
     if len(user_dbs) == 1:
       user_db = user_dbs[0]
       user_db.auth_ids.append(auth_id)
+      user_db.verified = True
       user_db.put()
       task.new_user_notification(user_db)
       return user_db
@@ -345,7 +347,6 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
     username=new_username,
     auth_ids=[auth_id] if auth_id else [],
     verified=verified,
-    token=util.uuid(),
     **props,
   )
   user_db.put()
