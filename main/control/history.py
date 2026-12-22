@@ -429,7 +429,7 @@ def club_poker():
     else i18n.gettext(
       'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
     ),
-    og_image=flask.url_for('og_poker', v=len(played)),
+    og_image=flask.url_for('og_poker', v='holdem-%d' % len(played)),
     og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, χαρτιά που γράφουν POURES και μάρκες.'),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,

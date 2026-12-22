@@ -1,7 +1,7 @@
 """The look of each club's share images: a scene drawn with Pillow and the
 colours that go with it (og_image.py puts the words and the photos on top).
 
-Poker is a felt table with a hand that spells the club, Warcraft III a night
+Poker is a felt table with a hand of Texas Hold'em, Warcraft III a night
 sky with the banners of its four races, the Marathon a bend of the track,
 Cycling a mountain stage and Chess a board with a few pieces. Every scene is
 drawn once per instance, at twice the size and scaled down so its edges come
@@ -108,7 +108,7 @@ def _shadow(layer, shape, offset=(6, 10), blur=10, alpha=90):
 
 
 ###############################################################################
-# Poker: a felt table, a hand that spells POURES and a few stacks of chips
+# Poker: a felt table, a hand of Texas Hold'em and a few stacks of chips
 ###############################################################################
 def _suit(draw, suit, cx, cy, size, fill):
   """A card suit ('s', 'h', 'd' or 'c') about size wide, centred."""
@@ -152,7 +152,7 @@ def _suit(draw, suit, cx, cy, size, fill):
     draw.polygon(stem + [(cx, cy + size * 0.1)], fill=fill)
 
 
-def _card(letter, suit, width, height):
+def _card(rank, suit, width, height):
   card = Image.new('RGBA', (width, height), (0, 0, 0, 0))
   draw = ImageDraw.Draw(card)
   draw.rounded_rectangle(
@@ -163,9 +163,8 @@ def _card(letter, suit, width, height):
     width=S,
   )
   colour = RED_7 if suit in 'hd' else GRAY_9
-  draw.text(
-    (width * 0.18, height * 0.13), letter, font=_font(int(width * 0.25)), fill=colour, anchor='mm'
-  )
+  font = _font(int(width * (0.25 if len(rank) == 1 else 0.22)))
+  draw.text((width * 0.18, height * 0.13), rank, font=font, fill=colour, anchor='mm')
   _suit(draw, suit, width * 0.18, height * 0.29, width * 0.16, colour)
   _suit(draw, suit, width * 0.5, height * 0.58, width * 0.44, colour)
   return card
@@ -241,24 +240,30 @@ def _poker_base(size):
   return _radial(size, mix(GREEN_9, GREEN_7, 0.25), mix(GREEN_9, GRAY_9, 0.7), center=(0.72, 0.6))
 
 
+# Texas Hold'em: five cards on the table and two in hand, a royal flush with
+# the 7 and the 2 of the club's bounty in between.
+BOARD = [('Q', 's'), ('7', 'd'), ('J', 's'), ('2', 'h'), ('10', 's')]
+HAND = [('A', 's', 742, 452, -9), ('K', 's', 836, 458, 8)]  # its centre and its tilt
+
+
 def _poker_art(layer, draw):
-  pivot_x, pivot_y, reach = 956, 800, 410
-  width, height = 136 * S, 194 * S
-  hand = list(zip('POURES', 'shcdsh'))
-  for index, (letter, suit) in enumerate(hand):
-    angle = -33 + 66.0 * index / (len(hand) - 1)
-    card = _card(letter, suit, width, height).rotate(-angle, resample=Image.BICUBIC, expand=True)
-    x = pivot_x + reach * math.sin(math.radians(angle))
-    y = pivot_y - reach * math.cos(math.radians(angle))
+  def deal(rank, suit, x, y, width, tilt=0):
+    card = _card(rank, suit, width * S, int(width * 1.42) * S)
+    card = card.rotate(-tilt, resample=Image.BICUBIC, expand=True)
     left, top = int(x * S - card.width / 2), int(y * S - card.height / 2)
     shade = Image.new('RGBA', layer.size, (0, 0, 0, 0))
     shade.paste((0, 0, 0, 110), (left - 4 * S, top + 8 * S), card)
     layer.alpha_composite(_soft(shade, 7))
     layer.alpha_composite(card, (left, top))
+
+  for index, (rank, suit) in enumerate(BOARD):
+    deal(rank, suit, 672 + 112 * index, 190, 102)
+  for rank, suit, x, y, tilt in HAND:
+    deal(rank, suit, x, y, 156, tilt)
   stacks = [
-    (1016, 556, 5, GRAY_0, INDIGO_7, 1),
-    (1114, 582, 3, GRAY_9, GRAY_0, 2),
-    (928, 590, 2, RED_7, GRAY_0, 3),
+    (1046, 510, 5, GRAY_0, INDIGO_7, 1),
+    (1118, 556, 3, GRAY_9, GRAY_0, 2),
+    (996, 566, 2, RED_7, GRAY_0, 3),
   ]
   for x, y, count, colour, stripe, seed in stacks:
     _shadow(
