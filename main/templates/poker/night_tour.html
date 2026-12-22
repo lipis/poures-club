@@ -228,17 +228,9 @@
 # if not closed and not done
   <details class="poker-panel poker-levels-panel" id="poker-levels">
     <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-    <ol class="poker-levels">
-      # for small, big in levels
-        <li class="{{'is-now' if clock.started and loop.index == level_no and not clock.break else 'is-past' if clock.started and loop.index <= level_no}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
-        # if loop.index == setup.late and not loop.last
-          <li class="poker-level-mark">{{_('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')}}</li>
-        # endif
-        # if loop.index in breaks
-          <li class="poker-level-mark {{'is-now' if clock.break and loop.index == level_no}}"><span class="bi bi-cup-hot"></span>&nbsp;{{_('Διάλειμμα')}} {{break_minutes}}′</li>
-        # endif
-      # endfor
-    </ol>
+    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
+      # include 'poker/levels.html'
+    # endwith
   </details>
 # endif
 

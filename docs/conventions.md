@@ -92,9 +92,16 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   behaviour lives in `common/bootstrap.ts` and keeps Bootstrap's markup
   (`data-toggle`, `.open`, `.in`). Inline `<script>`s in templates may only
   use the globals set in `main.ts` (`EloChart`, `initSeg`, `page`).
-- Pages change without a full reload: `<body hx-boost="true">` (htmx), so
-  links and forms load the next page in the background and swap the body in
-  place, with a short crossfade. The script bundle loads once, in `<head>`.
+- Pages change without a full reload (`common/nav.ts`): links and forms load
+  the next page in the background and swap the body in place, with a short
+  crossfade. The script bundle loads once, in `<head>`.
+  - A link's page is fetched as soon as the link is pointed at or touched,
+    and back and forward show the copy kept in memory. So a GET must never
+    change anything: saving, deleting, dismissing and the like are POSTs.
+    A link that does something anyway (language, sign-out) goes in
+    `NOT_AHEAD` in `nav.ts`.
+  - Open a page from a script with `visit(url)` from `common/nav.ts`, not
+    `location.href`, so it stays in place.
   - A page script runs again on every page: add it to `initPage()` in
     `site/app.ts`. Things for the whole visit (document-level listeners) go
     in `initApp()`.

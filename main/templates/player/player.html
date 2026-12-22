@@ -276,8 +276,11 @@
         </tr>
       </thead>
       <tbody>
-        # for match_db in match_dbs
-          # set run = streaks.get(loop.index0)
+        ## One row per match: see result_rows() in control/player.py.
+        # set match_title = _('Αγώνας')
+        # set edit_title = _('Διόρθωση')
+        # for row in rows
+          # set run = row.run
           # if run
             <tr class="streak-head streak-{{run.result}}">
               <td colspan="6">
@@ -290,39 +293,21 @@
               </td>
             </tr>
           # endif
-          # set player_db = member(match_db.player1_key) if user_db.key == match_db.player2_key else member(match_db.player2_key)
-          # set elo_diff = match_db.elo2_diff if user_db.key == match_db.player2_key else match_db.elo1_diff
-          # set result = match_db.player2_result if user_db.key == match_db.player2_key else match_db.player1_result
-          # set result_gr = _('Νίκη') if result == 'win' else _('Ήττα') if result == 'loss' else _('Ισοπαλία')
-          # set surface_label = surface_name(match_db.surface)
-          <tr class="row-link surface-row-{{match_db.surface}}" data-href="{{url_for('h2h', username1=user_db.username, username2=player_db.username) if player_db.username else url_for('match_view', match_id=match_db.key.id())}}">
-            <td class="{{result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{match_db.surface}}">{{surface_label}}</span><a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}">{{result_gr}}</a></td>
-            <td class="score not-link {{result}}-bg has-corner-xs"><span class="surface-corner {{match_db.surface}} visible-xs-block">{{surface_label}}</span>
-              <a class="score-link" href="{{url_for('match_view', match_id=match_db.key.id())}}" title="{{_('Αγώνας')}}">
-                # if result == 'win'
-                  {{match_db.player1_sets}} &ndash; {{match_db.player2_sets}}
-                # else
-                  {{match_db.player2_sets}} &ndash; {{match_db.player1_sets}}
-                # endif
+          <tr class="row-link surface-row-{{row.surface}}" data-href="{{row.href}}">
+            <td class="{{row.result}}-bg text-center hidden-xs has-corner not-link"><span class="surface-corner {{row.surface}}">{{row.surface_label}}</span><a class="score-link" href="{{row.match_url}}">{{row.result_text}}</a></td>
+            <td class="score not-link {{row.result}}-bg has-corner-xs"><span class="surface-corner {{row.surface}} visible-xs-block">{{row.surface_label}}</span>
+              <a class="score-link" href="{{row.match_url}}" title="{{match_title}}">
+                  {{row.won}} &ndash; {{row.lost}}
               </a>
             </td>
-            # if elo_diff > 0
-              <td class="elo win">+{{elo_diff|num(1)}}</td>
-            # elif elo_diff < 0
-              <td class="elo loss">{{elo_diff|num(1)}}</td>
-            # else
-              <td class="elo draw">0.0</td>
-            # endif
+              <td class="elo {{row.elo_class}}">{{row.elo_text}}</td>
             <td class="name not-link">
-              <a{{player_href(player_db)}}>
-                {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
-                {{founder_name(player_db, player_db.nickname)}}
-              </a>
+              {{row.opponent}}
             </td>
             <td class="text-center text-nowrap result-date">
-              {{match_db.date|date_text('short')}}
-              # if current_user.user_db and can_edit_match(match_db)
-                <a class="not-link result-edit" href="{{url_for('match_submit', match_id=match_db.key.id())}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
+              {{row.date_text}}
+              # if row.edit_url
+                <a class="not-link result-edit" href="{{row.edit_url}}" title="{{edit_title}}"><span class="bi bi-pencil"></span></a>
               # endif
             </td>
             <td class="text-center hidden-xs"><span class="h2h-go">H2H <span class="bi bi-chevron-right"></span></span></td>

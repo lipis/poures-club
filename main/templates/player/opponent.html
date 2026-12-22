@@ -1,0 +1,8 @@
+## The opponent in a row of a player's results: photo and nickname, linked to
+## their page. Rendered once per opponent (result_rows() in control/player.py).
+# macro opponent(player_db)
+<a{{player_href(player_db)}}>
+                {% call founder_avatar(player_db) %}<img src="{{player_db.avatar_url_size(80)}}">{% endcall %}
+                {{founder_name(player_db, player_db.nickname)}}
+              </a>
+# endmacro

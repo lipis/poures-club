@@ -41,14 +41,28 @@ One Vite entry, `main/static/src/main.ts`, built to hashed files in
   DOM helpers (`dom.ts`), the dropdown/collapse/alert behaviour
   (`bootstrap.ts`), page lifetime (`page.ts`) and htmx (`nav.ts`); `site/`
   has one module per feature, started from `site/app.ts`.
-- **Pages** load once: the bundle runs in `<head>`, and `<body hx-boost>`
-  (htmx) turns every link and form into a background request that swaps
-  the body, with a short View Transition crossfade. `initApp()` runs once
-  per visit, `initPage()` for every page; timers and window/document
-  listeners started by a page go through `every()`, `later()` and
-  `pageSignal()` so they stop when it is left. Links and forms that need a
-  real load (sign-in, downloads, photo uploads, the poker table) carry
-  `hx-boost="false"`.
+- **Pages** load once: the bundle runs in `<head>`, and every link and form
+  becomes a background request that swaps the body, with a short View
+  Transition crossfade. `initApp()` runs once per visit, `initPage()` for
+  every page; timers and window/document listeners started by a page go
+  through `every()`, `later()` and `pageSignal()` so they stop when it is
+  left. Links and forms that need a real load (sign-in, downloads, photo
+  uploads, the poker table) carry `hx-boost="false"`.
+- **Moving between pages** is `common/nav.ts`. Forms go through htmx
+  (`<body hx-boost>`). Links are ours: `visit()` fetches the page and hands
+  it to `htmx.swap()`. Three things make it quick:
+  - a page is fetched ahead, when a link is pointed at (65 ms) or touched,
+    so it's usually there when the click lands;
+  - the last dozen pages are kept in memory as the server sent them. Back
+    and forward show that copy at once (up to 5 minutes old), with no fade,
+    at the scroll position the page was left at. A link uses a copy up to
+    10 seconds old;
+  - scroll positions are kept per address (also across a full reload, in
+    `sessionStorage`); `history.scrollRestoration` is `manual`.
+
+  Any save drops the kept pages: a form that isn't a GET, or a script's own
+  `fetch()` with another method. That only works because a GET never
+  changes anything (see [conventions.md](conventions.md)).
 - **Live pages** (the Slam draw room, poker nights) poll the server every
   few seconds and swap their own part.
 - The service worker (`templates/sw.js`, served at `/sw.js`) caches

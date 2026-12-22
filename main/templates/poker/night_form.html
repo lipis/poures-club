@@ -75,14 +75,9 @@
             ## The club's levels: shown, not edited (Lipis, 2026-12-21).
             <span class="control-label">{{form.levels.label.text}}</span>
             <input type="hidden" name="levels" value="{{form.levels.data or ''}}">
-            <ol class="poker-levels">
-              # for small, big in (form.levels.data|poker_levels or [])
-                <li><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
-                # if loop.index in breaks
-                  <li class="poker-level-mark"><span class="bi bi-cup-hot"></span>&nbsp;{{_('Διάλειμμα')}} {{break_minutes}}′</li>
-                # endif
-              # endfor
-            </ol>
+            # with levels = form.levels.data|poker_levels or [], now = 0, late = 0
+              # include 'poker/levels.html'
+            # endwith
             {{forms.field_errors(form.levels)}}
             # if length
               <p class="help-block poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=field, length=length)}}</p>

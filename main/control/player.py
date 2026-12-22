@@ -1,3 +1,4 @@
+import collections
 from datetime import date
 import importlib
 
@@ -8,6 +9,7 @@ import auth
 import challenges
 import clubs
 import config
+import former
 import i18n
 import match_cache
 import model
@@ -182,6 +184,7 @@ def player_profile(username):
   tennis = bool(match_dbs) or user_db.plays_tennis
   days_seen = 0
   recent_players = []
+  rows = []
   badges, my_stats = [], None
   ranked_count = 0
   streaks = {}
@@ -198,7 +201,10 @@ def player_profile(username):
 
     badges, my_stats = player_achievements(user_db)
     ranked_count = len([u for u in model.User.ranked() if u.rank > 0])
-    streaks = streak_headers(user_db, match_dbs)
+    streaks = match_cache.cached(
+      'streak_headers:%s' % user_db.key.id(), lambda: streak_headers(user_db, match_dbs)
+    )
+    rows = result_rows(user_db, streaks, viewer_db)
     if (
       challenges.can_take_part(viewer_db)
       and challenges.can_take_part(user_db)
@@ -230,6 +236,7 @@ def player_profile(username):
     else _('Η κάρτα του {name} και τα club του.', name=user_db.nickname),
     user_db=user_db,
     match_dbs=match_dbs,
+    rows=rows,
     days_seen=days_seen,
     ranked_count=ranked_count,
     recent_players=recent_players,
@@ -269,6 +276,135 @@ def streak_headers(user_db, match_dbs):
       )
     start = end + 1
   return runs
+
+
+###############################################################################
+# The results table
+###############################################################################
+# A match seen from one player's side. Plain values, worked out once per
+# change of the matches: reading a Match property hundreds of times a page
+# is slow.
+Played = collections.namedtuple(
+  'Played', 'match_db match_id date surface opponent_key result won lost elo_diff'
+)
+ResultRow = collections.namedtuple(
+  'ResultRow',
+  'run surface surface_label href match_url result result_text won lost '
+  'elo_class elo_text opponent date_text edit_url',
+)
+RESULT_TEXT = {'win': 'Νίκη', 'loss': 'Ήττα', 'draw': 'Ισοπαλία'}
+
+
+def played_matches(user_db):
+  """The player's matches from their side, newest first (see Played)."""
+  me = user_db.key
+
+  def compute():
+    played = []
+    for match_db in match_cache.player_matches(me):
+      second = match_db.player2_key == me
+      result = match_db.player2_result if second else match_db.player1_result
+      sets = (match_db.player1_sets, match_db.player2_sets)
+      played.append(
+        Played(
+          match_db=match_db,
+          match_id=match_db.key.id(),
+          date=match_db.date,
+          surface=match_db.surface,
+          opponent_key=match_db.player1_key if second else match_db.player2_key,
+          result=result,
+          won=sets[0] if result == 'win' else sets[1],
+          lost=sets[1] if result == 'win' else sets[0],
+          elo_diff=(match_db.elo2_diff if second else match_db.elo1_diff) or 0,
+        )
+      )
+    return played
+
+  return match_cache.cached('played_matches:%s' % me.id(), compute)
+
+
+def url_pattern(endpoint, **values):
+  """url_for() once, for many links that differ in one number: the value
+  given as None is the number, filled in with `pattern % number`."""
+  marker = 987654321987
+  (name,) = [key for key, value in values.items() if value is None]
+  url = flask.url_for(endpoint, **dict(values, **{name: marker}))
+  return url.replace('%', '%%').replace(str(marker), '%d')
+
+
+def can_edit_check(viewer_db):
+  """can_edit(played) for the visitor, the same answer as
+  match_my.can_change_match but cheap for a long list: admins can fix any
+  match, players only recent ones, so the old ones aren't looked at."""
+  from control import match_my
+
+  if not viewer_db:
+    return lambda played: False
+  if viewer_db.admin:
+    return lambda played: True
+  if match_my.edit_days() <= 0:
+    return lambda played: False
+  since = match_my.edit_since()
+  return lambda played: bool(
+    played.date
+    and played.date >= since
+    and match_my.can_change_match(played.match_db, viewer_db)[0]
+  )
+
+
+def result_rows(user_db, streaks, viewer_db):
+  """A row of the results table for every match, newest first. A long
+  career is hundreds of rows, so whatever repeats (the opponent's name and
+  photo, the links, the words) is worked out once and not once per row."""
+  played_list = played_matches(user_db)
+  opponent_keys = list({played.opponent_key for played in played_list})
+  opponent_cell = flask.get_template_attribute('player/opponent.html', 'opponent')
+  opponents = {}
+  for key, opponent_db in zip(opponent_keys, former.members(opponent_keys)):
+    opponents[key.id()] = (
+      flask.url_for('h2h', username1=user_db.username, username2=opponent_db.username)
+      if opponent_db.username
+      else None,
+      opponent_cell(opponent_db),
+    )
+  match_url = url_pattern('match_view', match_id=None)
+  edit_url = url_pattern('match_submit', match_id=None)
+  result_text = {result: _(text) for result, text in RESULT_TEXT.items()}
+  surface_label = {}
+  dates = {}
+  can_edit = can_edit_check(viewer_db)
+
+  rows = []
+  for index, played in enumerate(played_list):
+    h2h_url, cell = opponents[played.opponent_key.id()]
+    surface = played.surface
+    if surface not in surface_label:
+      surface_label[surface] = i18n.surface_name(surface)
+    if played.date not in dates:
+      dates[played.date] = i18n.format_date(played.date, 'short')
+    link = match_url % played.match_id
+    elo_diff = played.elo_diff
+    rows.append(
+      ResultRow(
+        run=streaks.get(index),
+        surface=surface,
+        surface_label=surface_label[surface],
+        href=h2h_url or link,
+        match_url=link,
+        result=played.result,
+        result_text=result_text[played.result],
+        won=played.won,
+        lost=played.lost,
+        elo_class='win' if elo_diff > 0 else 'loss' if elo_diff < 0 else 'draw',
+        elo_text=('+' if elo_diff > 0 else '') + i18n.format_number(elo_diff, 1)
+        if elo_diff
+        else '0.0',
+        opponent=cell,
+        date_text=dates[played.date],
+        edit_url=edit_url % played.match_id if can_edit(played) else None,
+      )
+    )
+  return rows
 
 
 def player_result(user_db, match_db):

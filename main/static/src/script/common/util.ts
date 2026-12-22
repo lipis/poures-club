@@ -1,5 +1,6 @@
 import {setLoading} from './bootstrap';
 import {all, on} from './dom';
+import {visit} from './nav';
 import {every} from './page';
 
 const initLoadingButton = (): void =>
@@ -140,7 +141,7 @@ const initRowLink = (): void => {
     const target = event.target as Element | null;
     if (target?.closest('.not-link')) return;
     const href = row.dataset.href;
-    if (href) window.location.href = href;
+    if (href) void visit(href);
   });
 };
 
