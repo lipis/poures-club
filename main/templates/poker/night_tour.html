@@ -13,6 +13,30 @@
   # endif
 # endmacro
 
+## The time left. Whoever plays taps it to change it: one minute, five more
+## or from the start. Hidden until the tap (Lipis, 2026-12-22).
+# macro clock_time()
+  # set left = '%d:%02d' % (clock_left // 60, clock_left % 60)
+  # if is_playing
+    <details class="poker-time-pick" id="poker-time-pick">
+      <summary title="{{_('Άλλαξε την ώρα')}}"><span class="poker-time" data-clock-text>{{left}}</span> <span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
+      <form method="POST" action="{{act_url}}" data-poker-form>
+        {{hidden('minutes')}}
+        # for minutes in minute_choices
+          # set title = _('Μένει 1 λεπτό') if minutes == 1 else _('5 λεπτά ακόμα') if minutes == '+5' else _('Από την αρχή')
+          <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default" title="{{title}}" aria-label="{{title}}">
+            # if loop.last and minutes != 1
+              <span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span>
+            # endif
+            {{minutes}}′</button>
+        # endfor
+      </form>
+    </details>
+  # else
+    <span class="poker-time" data-clock-text>{{left}}</span>
+  # endif
+# endmacro
+
 # macro who(p, size=40)
   # if p.user_db
     <img class="poker-avatar" src="{{p.user_db.avatar_url_size(96)}}" alt="" width="{{size}}" height="{{size}}" loading="lazy">
@@ -124,7 +148,7 @@
     # endif
   # elif clock.break
     <span class="poker-pot-label">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{% if not clock_running %} <span class="poker-paused"><span class="bi bi-pause-fill"></span> Pause</span>{% endif %}</span>
-    <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    {{clock_time()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: Level {{level_no + 1}} · {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -134,7 +158,7 @@
   # else
     <span class="poker-pot-label">Level {{level_no}}{% if not clock_running %} <span class="poker-paused"><span class="bi bi-pause-fill"></span> Pause</span>{% endif %}</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
-    <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
+    {{clock_time()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -216,16 +240,6 @@
         </form>
       # endif
     </div>
-    ## Set the clock to a number of minutes (Lipis, 2026-12-22).
-    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes">
-      {{hidden('minutes')}}
-      <span id="poker-minutes-label">{{_('Βάλε το ρολόι στα') if minute_choices|length > 1 else _('Βάλε το ρολόι στο')}}</span>
-      <div role="group" aria-labelledby="poker-minutes-label">
-        # for minutes in minute_choices
-          <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default">{{minutes}}′</button>
-        # endfor
-      </div>
-    </form>
   </div>
 # endif
 

@@ -77,10 +77,15 @@ class ClockTest(unittest.TestCase):
     # Anyone sets the minutes left, or a level by hand.
     self.assertEqual(tour.left_now(tour.set_left(clock, setup, NOW, 3), setup, NOW), 180)
     self.assertEqual(tour.set_level(clock, setup, NOW, 5)['level'], 5)
-    self.assertEqual(tour.minute_choices(clock, setup), [1, 5])
-    self.assertEqual(tour.minute_choices(dict(clock, **{'break': True}), setup), [1, 5])
-    self.assertEqual(tour.minute_choices(clock, dict(setup, minutes=10)), [1, 5])
-    self.assertEqual(tour.minute_choices(clock, dict(setup, minutes=9)), [1])
+    self.assertEqual(tour.minute_choices(clock, setup), [1, '+5', 20])
+    self.assertEqual(tour.minute_choices(dict(clock, **{'break': True}), setup), [1, '+5', 10])
+    self.assertEqual(tour.minute_choices(clock, dict(setup, minutes=9)), [1, 9])
+    self.assertEqual(tour.minute_choices(clock, dict(setup, minutes=1)), [1])
+    # Five more: from where the clock is, never past the whole level.
+    late = NOW + timedelta(minutes=12)
+    self.assertEqual(tour.left_now(tour.add_minutes(clock, setup, late, 5), setup, late), 13 * 60)
+    late = NOW + timedelta(minutes=2)
+    self.assertEqual(tour.left_now(tour.add_minutes(clock, setup, late, 5), setup, late), 20 * 60)
     # The last level just goes on.
     end = tour.normalize(clock, setup, NOW + timedelta(hours=10))
     self.assertEqual(end['level'], 13)
