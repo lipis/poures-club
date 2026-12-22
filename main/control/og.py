@@ -1,5 +1,6 @@
 """Share images for every page, drawn on request from live data (og_image.py)."""
 
+import collections
 from datetime import date
 import importlib
 
@@ -11,10 +12,13 @@ import club_elo
 import clubs as club_keys
 import config
 import former
+import garmin_club
 import i18n
 import match_cache
 import model
 import og_image
+import poker_store
+import races
 import util
 
 from main import app
@@ -132,10 +136,10 @@ def form_of(user_db, count=8):
   return form
 
 
-def club_icons(user_db):
-  """The History card icons of the member's clubs, tennis first."""
+def club_icons(user_db, skip=None):
+  """The icons of the member's clubs in club order, without the skipped one."""
   icons = {key: icon for key, icon, _ in club_keys.CLUBS}
-  return [icons[key] for key in club_keys.clean(user_db.clubs, user_db.owns)]
+  return [icons[key] for key in club_keys.clean(user_db.clubs, user_db.owns) if key != skip]
 
 
 def club_names(user_db):
@@ -164,14 +168,23 @@ def og_player(username):
       stats.append(('Σερί', signed(user_db.streak)))
   matches = len(match_cache.player_matches(user_db.key))
   tennis = bool(matches) or user_db.plays_tennis
+  # A tennis player gets the tennis card, with small icons for their other
+  # clubs. Anyone else gets the look of their first club, with icons for the
+  # rest (issue 242).
+  keys = club_keys.clean(user_db.clubs, user_db.owns)
+  theme = keys[0] if keys and not tennis and og_image.has_look(keys[0]) else None
   if tennis:
     subtitle = matches_text(matches) if matches else 'Δεν έχει παίξει ακόμα'
   else:
     subtitle = club_names(user_db) or 'Μέλος των Πουρέδων'
+    if user_db.wc3_race:
+      stats.append(('Φυλή', user_db.wc3_race[2]))
   # Like the page: a tennis player's picture says nothing about founders.
   founder = user_db.founder and not tennis
   if founder:
     kicker = 'Ιδρυτής · από το %s' % config.FOUNDED_YEAR
+  elif theme:
+    kicker = dict((key, name) for key, _, name in club_keys.CLUBS)[theme]
   else:
     kicker = 'Παίκτης' if tennis else 'Μέλος'
   return png(
@@ -186,8 +199,9 @@ def og_player(username):
       subtitle=subtitle,
       kicker=kicker,
       brand=brand(),
-      icons=club_icons(user_db),
+      icons=club_icons(user_db, skip=club_keys.TENNIS if tennis else theme),
       founder=founder,
+      theme=theme,
     ),
     3600,
   )
@@ -347,6 +361,7 @@ def og_chess():
       subtitle='Οι Poures στο chess.com, όλες οι παρτίδες μεταξύ μας.',
       kicker='Club · chess.com',
       brand=brand(),
+      theme=club_keys.CHESS,
     ),
     3600,
   )
@@ -367,6 +382,106 @@ def og_agents():
     ),
     3600,
   )
+
+
+@app.route('/og/poker.png')
+def og_poker():
+  """The felt table. Until the first night is played it only says that poker
+  is coming, like the page: who is in stays with the club."""
+  played = poker_store.played()
+  stats = None
+  if played:
+    ids = sorted(set(p['user'] for night_db in played for p in night_db.players or [] if p['user']))
+    players = [db for db in ndb.get_multi([ndb.Key(model.User, uid) for uid in ids]) if db]
+    stats = [('Βραδιές', number(len(played))), ('Παίκτες', number(len(players)))]
+    tournaments = len([1 for night_db in played if night_db.tournament])
+    if tournaments:
+      stats.append(('Τουρνουά', number(tournaments)))
+  return png(
+    og_image.render(
+      'Πόκερ',
+      kicker='Club · Home games',
+      subtitle='Οι βραδιές μας, οι θέσεις και το Elo του πόκερ.'
+      if played
+      else 'Έρχεται σύντομα: home games με Elo.',
+      stats=stats,
+      theme=club_keys.POKER,
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
+@app.route('/og/warcraft3.png')
+def og_warcraft():
+  """The banners of the four races, and how many of us play each."""
+  member_dbs = importlib.import_module('control.history').warcraft_members()
+  counts = collections.Counter(db.wc3_race[0] for db in member_dbs if db.wc3_race)
+  stats = [(name, number(counts[key])) for key, _, name, _ in races.RACES if counts[key]]
+  if not stats and member_dbs:
+    stats = [('Μέλη', number(len(member_dbs)))]
+  return png(
+    og_image.render(
+      'Warcraft III',
+      kicker='Club · από το %s' % config.FOUNDED_YEAR,
+      subtitle='Εκεί που ξεκίνησαν όλα, στο Dec της Ναυαρίνου.',
+      stats=stats or None,
+      theme=club_keys.WARCRAFT,
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
+# Marathon and Cycling: (title, subtitle, the records to show as the club's
+# best, first three that somebody has: (record key, short label)).
+GARMIN_CARDS = {
+  club_keys.MARATHON: (
+    'Μαραθώνιος',
+    'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin.',
+    [('10k', '10 χλμ.'), ('half', 'Ημιμαραθώνιος'), ('marathon', 'Μαραθώνιος'), ('5k', '5 χλμ.')],
+  ),
+  club_keys.CYCLING: (
+    'Ποδήλατο',
+    'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin.',
+    [('40k', '40 χλμ.'), ('climb', 'Ανάβαση'), ('farthest', 'Διαδρομή')],
+  ),
+}
+
+
+def og_garmin(club):
+  """The club's best in each record, from what its members share on Garmin
+  (a record nobody shares is not there to show)."""
+  title, subtitle, wanted = GARMIN_CARDS[club]
+  member_dbs = importlib.import_module('control.history').garmin_members(club)
+  linked = [(db.garmin, db) for db in member_dbs if db.garmin]
+  boards = dict((board['key'], board['rows']) for board in garmin_club.rankings(club, linked))
+  stats = []
+  for key, label in wanted:
+    if boards.get(key):
+      best = boards[key][0]
+      stats.append((label, ('%s %s' % (best['shown'], best['unit'])).strip()))
+  return png(
+    og_image.render(
+      title,
+      kicker='Club · Garmin',
+      subtitle=subtitle,
+      stats=stats[:3] or None,
+      theme=club,
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
+@app.route('/og/marathon.png')
+def og_marathon():
+  return og_garmin(club_keys.MARATHON)
+
+
+@app.route('/og/cycling.png')
+def og_cycling():
+  return og_garmin(club_keys.CYCLING)
 
 
 @app.route('/og/records.png')

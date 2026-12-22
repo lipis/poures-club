@@ -1,6 +1,7 @@
 import collections
 from datetime import date
 import importlib
+import zlib
 
 import flask
 
@@ -95,6 +96,13 @@ def share_version(*user_dbs):
     for u in user_dbs
     if u
   )
+
+
+def clubs_version(user_db):
+  """Changes when the member's card would change its look or its icons: the
+  clubs they are in, or their Warcraft III race."""
+  text = '%s:%s' % (','.join(clubs.clean(user_db.clubs, user_db.owns)), user_db.race or '')
+  return '%x' % (zlib.crc32(text.encode('utf-8')) & 0xFFFF)
 
 
 ###############################################################################
@@ -231,7 +239,9 @@ def player_profile(username):
     og_image=flask.url_for(
       'og_player',
       username=username,
-      v='-'.join(v for v in (share_version(user_db), club_elo.version(user_db)) if v),
+      v='-'.join(
+        v for v in (share_version(user_db), clubs_version(user_db), club_elo.version(user_db)) if v
+      ),
     ),
     og_image_alt=_(
       'Η κάρτα του {name}: θέση, Elo, σετ και τελευταίοι αγώνες.', name=user_db.nickname

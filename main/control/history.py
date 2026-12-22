@@ -305,6 +305,13 @@ def club_warcraft():
       'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.',
       year=config.FOUNDED_YEAR,
     ),
+    og_image=flask.url_for(
+      'og_warcraft',
+      v='%d-%s' % (len(member_dbs), ''.join(race[0][0] if race else '-' for _, race in cards)),
+    ),
+    og_image_alt=i18n.gettext(
+      'Το Warcraft III των Poures: τα λάβαρα των τεσσάρων φυλών σε νυχτερινό ουρανό.'
+    ),
     members=member_dbs,
     cards=cards,
     founded=config.FOUNDED_YEAR,
@@ -422,6 +429,8 @@ def club_poker():
     else i18n.gettext(
       'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
     ),
+    og_image=flask.url_for('og_poker', v=len(played)),
+    og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, χαρτιά που γράφουν POURES και μάρκες.'),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_members(), [row['user'] for row in elo_rows]),
@@ -454,6 +463,7 @@ GARMIN_PAGES = {
     'kicker': 'Τρέξιμο',
     'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
     'share': 'Μαραθώνιος: τα ρεκόρ μας στο τρέξιμο | {brand}',
+    'picture': 'Ο Μαραθώνιος των Poures: η στροφή ενός στίβου και τα ρεκόρ του club.',
   },
   club_keys.CYCLING: {
     'icon': 'cycling',
@@ -461,6 +471,7 @@ GARMIN_PAGES = {
     'kicker': 'Ποδήλατο',
     'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
     'share': 'Ποδήλατο: τα ρεκόρ μας | {brand}',
+    'picture': 'Το Ποδήλατο των Poures: ορεινή ανάβαση με φουρκέτες και τα ρεκόρ του club.',
   },
 }
 
@@ -483,6 +494,10 @@ def club_garmin(club):
     title=page['title'],
     share_title=i18n.gettext(page['share'], brand=config.BRAND_NAME),
     description=i18n.gettext(page['intro']),
+    og_image=flask.url_for(
+      'og_%s' % club, v='%s-%d' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards))
+    ),
+    og_image_alt=i18n.gettext(page['picture']),
     boards=boards,
     ranked=any(board['rows'] for board in boards),
     hidden=club_keys.member_order(garmin_club.hidden(club, linked), club),
