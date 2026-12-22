@@ -14,6 +14,7 @@ Less (Bootstrap 3.4.1 + Bootswatch Cosmo + Font Awesome 4.7) with lessc
 
 from datetime import date, datetime, timedelta
 import os
+from urllib.parse import quote
 
 import flask
 
@@ -308,6 +309,14 @@ class PathDispatch(object):
       start_response('301 Moved Permanently', [('Location', PREFIX + '/')])
       return [b'']
     if path.startswith(PREFIX + '/'):
+      if environ.get('HTTP_HX_REQUEST'):
+        # htmx on the live site would swap only the <body> in and keep the new
+        # styles, so ask it for a full page load instead.
+        url = PREFIX + quote(path[len(PREFIX) :].encode('latin-1'))
+        if environ.get('QUERY_STRING'):
+          url += '?' + environ['QUERY_STRING']
+        start_response('204 No Content', [('HX-Redirect', url), ('Vary', 'HX-Request')])
+        return [b'']
       environ['SCRIPT_NAME'] = environ.get('SCRIPT_NAME', '') + PREFIX
       environ['PATH_INFO'] = path[len(PREFIX):]
       return app.wsgi_app(environ, start_response)

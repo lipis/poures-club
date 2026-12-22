@@ -314,4 +314,6 @@ Step 4, the extras:
 ## The old site
 
 `/old/` serves the 2023 version of the site from `main/old/` with the
-current data, read-only, using prebuilt CSS in `main/static/old/`.
+current data, read-only, using prebuilt CSS in `main/static/old/`. It has its
+own styles, so it answers htmx requests with `HX-Redirect`: links to it from
+the live site always do a full load.

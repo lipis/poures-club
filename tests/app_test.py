@@ -190,6 +190,13 @@ class AppTest(unittest.TestCase):
   def old_get(self, url):
     return self.client.get('/old' + url)
 
+  def test_old_site_asks_htmx_for_a_full_load(self):
+    # Swapped in place it would show with the live site's styles.
+    response = self.client.get('/old/%CE%B1/?a=1', headers={'HX-Request': 'true'})
+    self.assertEqual(response.status_code, 204)
+    self.assertEqual(response.headers['HX-Redirect'], '/old/%CE%B1/?a=1')
+    self.assertNotIn('HX-Redirect', self.old_get('/').headers)
+
   def test_old_site_is_read_only_with_current_data(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
     self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
