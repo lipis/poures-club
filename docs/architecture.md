@@ -141,17 +141,27 @@ every request made pages slow.
   the page shows the plain username, with one it links to their page, and
   in the club their group in the list says `mentor`.
 - Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
-  `meetings.CLUBS` (the Agents) keeps them on its page, for its members
-  only; visitors and other members get no hint of them. They happen online,
-  in a Meet: a meeting is a time (kept in UTC, typed and shown in Athens
-  time) and maybe a topic, the link of the call and a shaman, the member who
-  leads it. The link is kept as an `https://` address only, a coming meeting
-  shows it as its Join button, an older one doesn't, and a new meeting
-  starts with the link that was saved last. Any member adds one at
-  `/clubs/<key>/meetings/new/`; whoever added it, whoever runs the club and
-  the admins change or delete it. While a coming meeting has no shaman, any
-  member takes the seat with one tap (`meeting_shaman`), and whoever sits in
-  it can leave it. Nobody is notified.
+  `meetings.SLOTS` (the Agents) keeps them on its page, for its members
+  only; visitors and other members get no hint of them. The club meets in
+  one slot a week, set in code: the Agents on Wednesdays at 22:00, Greek
+  time, online in a Meet. A slot holds no meeting by itself: any member asks
+  for the next one, with one tap (a ping) or with a topic and a shaman, the
+  member who leads it, and from then on it is on. There is only ever that
+  one coming meeting, the next slot, on or none; the slot's day names it
+  (`agents-2026-12-23`), so two members asking at once get the same one. A
+  slot nobody asked for is gone the moment it begins.
+  - The coming meeting: any member changes its topic, its link and its
+    shaman, takes the empty shaman's seat with one tap or leaves their own,
+    and says "I'm in" or takes it back. Whoever asked for it, whoever runs
+    the club and the admins call it off. One that is over stays, with who
+    was in; only whoever runs the club and the admins change it.
+  - The link of the call is kept as an `https://` address only. The coming
+    meeting shows it as its Join button, an older one doesn't, and the next
+    meeting starts with the link that was saved last.
+  - Phone notifications (`push.py`): the other members hear when somebody
+    asks for a meeting, and all of them half an hour before it begins
+    (`/admin/cron/meetings/` in `cron.yaml`, quiet when no meeting is on).
+    Move the cron line together with `meetings.SLOTS`.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage, day and month only. The year and the age never leave the
   member's own profile and the admin's edit page; visitors see nothing.

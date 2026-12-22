@@ -1,15 +1,38 @@
 # extends 'base.html'
 
-## One meeting of the club, as its members see it. A coming one has the way
-## into its call; an older one keeps no link, the call is over.
+## One meeting of the club, as its members see it. The coming one is on, with
+## the way into its call; an older one keeps no link, the call is over.
 # macro meeting(row, coming=false)
   <li class="agents-meet">
     <div class="agents-meet-when">
       <b>{{row.local|date_text('weekday' if coming else 'long')}}</b>
-      <span>{{row.local.strftime('%H:%M')}}</span>
+      <span>{{row.local.strftime('%H:%M')}}{{' ' if coming}}{% if coming %}<em class="agents-on">on</em>{% endif %}</span>
     </div>
     <div class="agents-meet-what">
       <b>{{row.db.topic or _('Συνάντηση')}}</b>
+      # if row.going or row.can_answer
+        <div class="agents-meet-going">
+          # if row.going
+            <span class="agents-going-names">
+              <span class="agents-meet-label">{{_('μέσα') if coming else _('ήταν')}} ({{row.going|length}}):</span>
+              # for user_db in row.going
+                {{user_db.nickname or user_db.name}}{{',' if not loop.last}}
+              # endfor
+            </span>
+          # endif
+          # if row.can_answer
+            <form method="POST" action="{{url_for('meeting_going', club='agents', day=row.day)}}">
+              {{meetings.tap.csrf_token}}
+              # if row.is_in
+                <button class="agents-tap agents-tap-on" title="{{_('Πάτα για να το πάρεις πίσω')}}"><span class="bi bi-check-lg"></span> {{_('είμαι μέσα')}}</button>
+              # else
+                <input type="hidden" name="going" value="1">
+                <button class="agents-tap"><span class="bi bi-plus-lg"></span> {{_('είμαι μέσα')}}</button>
+              # endif
+            </form>
+          # endif
+        </div>
+      # endif
     </div>
     <div class="agents-meet-shaman">
       <span class="agents-meet-label">shaman:</span>
@@ -19,16 +42,16 @@
           <span class="agents-who">{{row.shaman.nickname or row.shaman.name}}</span>
         </a>
         # if row.can_leave
-          <form method="POST" action="{{url_for('meeting_shaman', club='agents', meeting_id=row.db.key.id())}}">
+          <form method="POST" action="{{url_for('meeting_shaman', club='agents', day=row.day)}}">
             {{meetings.tap.csrf_token}}
             <button class="agents-seat-leave" title="{{_('Άφησε τη θέση')}}" aria-label="{{_('Άφησε τη θέση')}}"><span class="bi bi-x-lg"></span></button>
           </form>
         # endif
       # elif row.can_take
-        <form method="POST" action="{{url_for('meeting_shaman', club='agents', meeting_id=row.db.key.id())}}">
+        <form method="POST" action="{{url_for('meeting_shaman', club='agents', day=row.day)}}">
           {{meetings.tap.csrf_token}}
           <input type="hidden" name="take" value="1">
-          <button class="agents-seat-take"><span class="bi bi-plus-lg"></span> {{_('το παίρνω εγώ')}}</button>
+          <button class="agents-tap"><span class="bi bi-plus-lg"></span> {{_('το παίρνω εγώ')}}</button>
         </form>
       # else
         <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
@@ -44,7 +67,7 @@
       </div>
     # endif
     # if row.can_change
-      <a class="agents-meet-edit" href="{{url_for('meeting_edit', club='agents', meeting_id=row.db.key.id())}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil"></span></a>
+      <a class="agents-meet-edit" href="{{url_for('meeting_edit', club='agents', day=row.day)}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil"></span></a>
     # endif
   </li>
 # endmacro
@@ -81,19 +104,33 @@
       ## The meetings: only the club's members get them (meetings is None for the rest).
       # if meetings is not none
         <section class="story-card agents-terminal agents-meetings" id="meetings">
-          <div class="agents-meet-head">
-            <div class="agents-prompt">poures@club:~$ ls meetings/</div>
-            <a class="agents-add" href="{{url_for('meeting_new', club='agents')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα συνάντηση')}}</a>
-          </div>
-          # if meetings.coming
-            <ul class="agents-meets">
-              # for row in meetings.coming
-                {{meeting(row, coming=true)}}
-              # endfor
-            </ul>
-          # else
-            <p class="agents-empty">{{_('Καμία συνάντηση μπροστά μας. Βάλε την επόμενη.')}}</p>
-          # endif
+          <div class="agents-prompt">poures@club:~$ ls meetings/</div>
+          <ul class="agents-meets">
+            # if meetings.row
+              {{meeting(meetings.row, coming=true)}}
+            # else
+              ## The next slot with nothing in it: any member asks for its meeting.
+              <li class="agents-meet agents-meet-off">
+                <div class="agents-meet-when">
+                  <b>{{meetings.start|date_text('weekday')}}</b>
+                  <span>{{meetings.start.strftime('%H:%M')}} <em class="agents-none">none</em></span>
+                </div>
+                <div class="agents-meet-what">
+                  <b>{{_('Καμία συνάντηση ακόμα')}}</b>
+                  <div class="agents-meet-going">{{_('Γίνεται μόνο αν τη ζητήσει κάποιος.')}}</div>
+                </div>
+                # if meetings.can_ask
+                  <div class="agents-meet-ask">
+                    <form method="POST" action="{{url_for('meeting_ask', club='agents')}}">
+                      {{meetings.tap.csrf_token}}
+                      <button class="agents-join"><span class="bi bi-broadcast"></span> {{_('Ping για συνάντηση')}}</button>
+                    </form>
+                    <a class="agents-add" href="{{url_for('meeting_ask', club='agents')}}">{{_('Με shaman και θέμα')}}</a>
+                  </div>
+                # endif
+              </li>
+            # endif
+          </ul>
           # if meetings.older
             <div class="agents-prompt agents-older"># {{_('οι προηγούμενες')}}</div>
             <ul class="agents-meets agents-meets-old">
@@ -102,7 +139,7 @@
               # endfor
             </ul>
           # endif
-          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Οι συναντήσεις γίνονται online, σε Meet. Τις βλέπουν μόνο τα μέλη του club.')}}</div>
+          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Κάθε {weekday} στις {time}, online σε Meet, αν τη ζητήσει κάποιος. Τις βλέπουν μόνο τα μέλη του club.', weekday=meetings.weekday, time=meetings.start.strftime('%H:%M'))}}</div>
         </section>
       # endif
       <section class="story-card agents-terminal" id="members">

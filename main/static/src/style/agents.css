@@ -198,18 +198,6 @@
   }
 
   /* The meetings, for the club's members only. */
-  .agents-meet-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 12px;
-    margin-bottom: 6px;
-    .agents-prompt {
-      margin: 0;
-    }
-  }
-
   .agents-add {
     display: inline-flex;
     align-items: center;
@@ -271,6 +259,45 @@
     }
   }
 
+  /* The state of the slot, as a tag by its hour: on, or none. */
+  .agents-on,
+  .agents-none {
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .agents-on {
+    background: var(--oc-green-6);
+    color: var(--oc-gray-9);
+  }
+
+  .agents-none {
+    border: 1px solid var(--oc-gray-6);
+    color: var(--oc-gray-5);
+  }
+
+  /* The slot with nothing in it, and the two ways to ask for its meeting. */
+  .agents-meet-off .agents-meet-what b {
+    color: var(--oc-gray-5);
+  }
+
+  .agents-meet-ask {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 3 / -1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    @media (--tablet-down) {
+      justify-content: flex-start;
+      margin-top: 6px;
+    }
+  }
+
   .agents-meet-what {
     display: flex;
     flex-direction: column;
@@ -295,13 +322,28 @@
     }
   }
 
-  /* The shaman's seat: one tap takes it while it is empty, one leaves it. */
-  .agents-meet-shaman form {
+  /* Who is in, with the member's own "I'm in" at the end of the line. */
+  .agents-meet-going {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 4px;
+    color: var(--oc-green-4);
+    font-size: 13px;
+  }
+
+  .agents-going-names {
+    overflow-wrap: anywhere;
+  }
+
+  /* One tap: the shaman's seat while it is empty, and "I'm in". */
+  .agents-meet form {
     display: flex;
     margin: 0;
   }
 
-  .agents-seat-take {
+  .agents-tap {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -319,6 +361,12 @@
       border-color: var(--oc-green-4);
       color: var(--oc-green-2);
     }
+  }
+
+  .agents-tap-on {
+    border-style: solid;
+    border-color: var(--oc-green-6);
+    color: var(--oc-green-4);
   }
 
   .agents-seat-leave {
@@ -363,7 +411,10 @@
     align-items: center;
     gap: 7px;
     padding: 6px 12px;
+    border: 0;
     border-radius: 10px;
+    font-family: inherit;
+    cursor: pointer;
     background: var(--oc-green-6);
     color: var(--oc-gray-9);
     font-size: 13px;
@@ -446,6 +497,11 @@
     color: var(--oc-gray-6);
     font-size: 13px;
     font-weight: 700;
+  }
+  .meeting-when {
+    margin: 0 0 10px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
   }
   .meeting-intro {
     margin: 0 0 18px;

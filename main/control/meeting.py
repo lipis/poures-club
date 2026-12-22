@@ -1,6 +1,6 @@
 """The meetings of a club (meetings.py), kept on the club's own page for its
-members only: adding one, changing it and deleting it. The Agents keep them
-first."""
+members only: asking for the next one, changing it, the shaman's seat, "I'm
+in", and calling it off. The Agents keep them first."""
 
 from datetime import datetime
 
@@ -11,20 +11,19 @@ import wtforms
 
 import auth
 import clubs
+import i18n
 from i18n import gettext as _
 import meetings
 import model
+import push
 import util
 
 from main import app
 
 
 class MeetingForm(flask_wtf.FlaskForm):
-  starts_at = wtforms.DateTimeLocalField(
-    'Πότε',
-    [wtforms.validators.DataRequired()],
-    format='%Y-%m-%dT%H:%M',
-  )
+  """Nothing is a must: asking with an empty form is a ping."""
+
   topic = wtforms.StringField(
     'Θέμα',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
@@ -37,12 +36,6 @@ class MeetingForm(flask_wtf.FlaskForm):
   )
   shaman = wtforms.SelectField('Shaman', [wtforms.validators.Optional()], choices=[])
 
-  def validate_starts_at(self, field):
-    now = datetime.utcnow()
-    starts_at = meetings.to_utc(field.data)
-    if starts_at.year < 2002 or starts_at > now + meetings.AHEAD:
-      raise wtforms.validators.ValidationError(_('Διάλεξε μια μέρα πιο κοντά στο σήμερα.'))
-
   def validate_link(self, field):
     if not meetings.is_link(field.data):
       raise wtforms.validators.ValidationError(
@@ -51,7 +44,8 @@ class MeetingForm(flask_wtf.FlaskForm):
 
 
 class MeetingTapForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token of a button: delete, or the shaman's seat."""
+  """Only for the CSRF token of a button: the ping, the shaman's seat, "I'm
+  in", calling it off."""
 
 
 def club_page(club):
@@ -60,19 +54,25 @@ def club_page(club):
 
 def rows(meeting_dbs, user_db, now):
   """Meetings as the page shows them: Athens time, the link of the call when
-  it is one to press, the shaman, and what this member may do: change them,
-  take the empty shaman's seat, leave their own."""
-  shaman_keys = list({db.shaman_key for db in meeting_dbs if db.shaman_key})
-  shamans = dict(zip(shaman_keys, ndb.get_multi(shaman_keys)))
+  it is one to press, the shaman, who is in, and what this member may do:
+  change them, take the empty shaman's seat or leave their own, say "I'm in"."""
+  keys = {db.shaman_key for db in meeting_dbs if db.shaman_key}
+  keys.update(key for db in meeting_dbs for key in db.going_keys)
+  keys = list(keys)
+  user_dbs = dict(zip(keys, ndb.get_multi(keys)))
   return [
     {
       'db': meeting_db,
+      'day': meetings.day_of(meeting_db.starts_at),
       'local': meetings.to_local(meeting_db.starts_at),
       'link': meeting_db.link if meetings.is_link(meeting_db.link) else '',
-      'shaman': shamans.get(meeting_db.shaman_key),
-      'can_change': meetings.can_change(user_db, meeting_db),
+      'shaman': user_dbs.get(meeting_db.shaman_key),
+      'going': [user_dbs[key] for key in meeting_db.going_keys if user_dbs.get(key)],
+      'is_in': bool(user_db) and user_db.key in meeting_db.going_keys,
+      'can_change': meetings.can_change(user_db, meeting_db, now),
       'can_take': meetings.can_take(user_db, meeting_db, now),
       'can_leave': meetings.can_leave(user_db, meeting_db, now),
+      'can_answer': meetings.can_answer(user_db, meeting_db, now),
     }
     for meeting_db in meeting_dbs
   ]
@@ -80,15 +80,19 @@ def rows(meeting_dbs, user_db, now):
 
 def for_page(club, user_db):
   """What the club's page shows of its meetings to this member: None when
-  they are not theirs to see, else the coming ones and the last few."""
+  they are not theirs to see, else the next slot, its meeting when it is on,
+  and the last few that are over."""
   if not meetings.can_see(user_db, club):
     return None
   now = datetime.utcnow()
-  coming, older = meetings.split(meetings.of(club), now)
+  start, meeting_db = meetings.next_up(club, now)
+  older = meetings.older(meetings.of(club), now)
   return {
-    'coming': rows(coming, user_db, now),
+    'start': meetings.to_local(start),
+    'weekday': i18n.WEEKDAYS[i18n.get_lang()][meetings.SLOTS[club][0]],
+    'row': rows([meeting_db], user_db, now)[0] if meeting_db else None,
+    'can_ask': meetings.is_member(user_db, club),
     'older': rows(older[: meetings.OLDER], user_db, now),
-    'more': max(len(older) - meetings.OLDER, 0),
     'tap': MeetingTapForm(),
   }
 
@@ -102,14 +106,17 @@ def member_or_403(club):
   return user_db
 
 
-def get_meeting(club, meeting_id):
-  meeting_db = model.Meeting.get_by_id(meeting_id)
-  if not meeting_db or meeting_db.club != club:
+def get_meeting(club, day):
+  meeting_db = meetings.get(club, day)
+  if not meeting_db:
     flask.abort(404)
   return meeting_db
 
 
 def meeting_page(club, user_db, meeting_db=None):
+  """The form of a meeting: asking for the next one with something concrete
+  (no meeting yet), or changing the one that is there."""
+  now = datetime.utcnow()
   form = MeetingForm()
   member_dbs = meetings.members(club)
   # Whoever is the shaman stays on the list even after leaving the club.
@@ -121,65 +128,83 @@ def meeting_page(club, user_db, meeting_db=None):
   ]
   if flask.request.method == 'GET':
     if meeting_db:
-      form.starts_at.data = meetings.to_local(meeting_db.starts_at).replace(tzinfo=None)
       form.topic.data = meeting_db.topic
       form.link.data = meeting_db.link
       form.shaman.data = str(meeting_db.shaman_key.id()) if meeting_db.shaman_key else ''
     else:
-      form.starts_at.data = meetings.suggested_start(datetime.utcnow())
       form.link.data = meetings.last_link(meetings.of(club))
   if form.validate_on_submit():
-    new = meeting_db is None
-    meeting_db = meeting_db or model.Meeting(club=club, user_key=user_db.key)
-    meeting_db.starts_at = meetings.to_utc(form.starts_at.data)
-    meeting_db.topic = form.topic.data or ''
-    meeting_db.link = form.link.data or ''
-    meeting_db.shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
-    meeting_db.put()
-    flask.flash(_('Η συνάντηση μπήκε.') if new else _('Η συνάντηση άλλαξε.'), category='success')
+    shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
+    if meeting_db:
+      meeting_db.topic = form.topic.data or ''
+      meeting_db.link = form.link.data or ''
+      meeting_db.shaman_key = shaman_key
+      meeting_db.put()
+      flask.flash(_('Η συνάντηση άλλαξε.'), category='success')
+    else:
+      meeting_db, new = meetings.ask(
+        club, user_db, now, topic=form.topic.data, link=form.link.data, shaman_key=shaman_key
+      )
+      if new:
+        push.queue_meeting_asked(meeting_db)
+        flask.flash(_('Η συνάντηση είναι on.'), category='success')
+      else:
+        flask.flash(_('Κάποιος πρόλαβε: η συνάντηση είναι ήδη on.'), category='warning')
     return flask.redirect(club_page(club))
+  start = meeting_db.starts_at if meeting_db else meetings.next_up(club, now)[0]
   return flask.render_template(
     'club_meeting.html',
     html_class='clubs-page',
-    title=_('Αλλαγές στη συνάντηση') if meeting_db else _('Νέα συνάντηση'),
+    title=_('Αλλαγές στη συνάντηση') if meeting_db else _('Ζήτα συνάντηση'),
     form=form,
-    delete_form=MeetingTapForm() if meeting_db else None,
+    tap=MeetingTapForm(),
     club=club,
     club_name=dict((key, name) for key, _icon, name in clubs.CLUBS)[club],
     second_name=clubs.SECOND_NAMES.get(club),
     meeting_db=meeting_db,
+    day=meetings.day_of(start),
+    local=meetings.to_local(start),
+    can_call_off=bool(meeting_db) and meetings.can_call_off(user_db, meeting_db, now),
     back=club_page(club),
   )
 
 
-@app.route('/clubs/<club>/meetings/new/', methods=['GET', 'POST'])
+@app.route('/clubs/<club>/meetings/ask/', methods=['GET', 'POST'])
 @auth.login_required
-def meeting_new(club):
-  return meeting_page(club, member_or_403(club))
-
-
-@app.route('/clubs/<club>/meetings/<int:meeting_id>/', methods=['GET', 'POST'])
-@auth.login_required
-def meeting_edit(club, meeting_id):
+def meeting_ask(club):
+  """A member asks for the next meeting. A POST with nothing in it is the
+  ping of the club's page; the form makes it concrete."""
   user_db = member_or_403(club)
-  meeting_db = get_meeting(club, meeting_id)
-  if not meetings.can_change(user_db, meeting_db):
+  if not meetings.is_member(user_db, club):
+    flask.abort(403)
+  if flask.request.method == 'GET' and meetings.next_up(club, datetime.utcnow())[1]:
+    return flask.redirect(club_page(club))
+  return meeting_page(club, user_db)
+
+
+@app.route('/clubs/<club>/meetings/<day>/', methods=['GET', 'POST'])
+@auth.login_required
+def meeting_edit(club, day):
+  user_db = member_or_403(club)
+  meeting_db = get_meeting(club, day)
+  if not meetings.can_change(user_db, meeting_db, datetime.utcnow()):
     flask.abort(403)
   return meeting_page(club, user_db, meeting_db)
 
 
-@app.route('/clubs/<club>/meetings/<int:meeting_id>/shaman/', methods=['POST'])
+@app.route('/clubs/<club>/meetings/<day>/shaman/', methods=['POST'])
 @auth.login_required
-def meeting_shaman(club, meeting_id):
-  """One tap on the shaman's seat of a coming meeting: a member takes it
+def meeting_shaman(club, day):
+  """One tap on the shaman's seat of the coming meeting: a member takes it
   while it is empty, or leaves the one they sit in."""
   user_db = member_or_403(club)
-  meeting_db = get_meeting(club, meeting_id)
+  meeting_db = get_meeting(club, day)
   now = datetime.utcnow()
   if MeetingTapForm().validate_on_submit():
     if flask.request.form.get('take'):
       if meetings.can_take(user_db, meeting_db, now):
         meeting_db.shaman_key = user_db.key
+        meetings.set_going(meeting_db, user_db, True)  # whoever leads it is in
         meeting_db.put()
         flask.flash(_('Είσαι ο shaman της συνάντησης.'), category='success')
       elif meeting_db.shaman_key != user_db.key:
@@ -191,14 +216,30 @@ def meeting_shaman(club, meeting_id):
   return flask.redirect(club_page(club))
 
 
-@app.route('/clubs/<club>/meetings/<int:meeting_id>/delete/', methods=['POST'])
+@app.route('/clubs/<club>/meetings/<day>/going/', methods=['POST'])
 @auth.login_required
-def meeting_delete(club, meeting_id):
+def meeting_going(club, day):
+  """One tap on "I'm in" of the coming meeting, and one to take it back."""
   user_db = member_or_403(club)
-  meeting_db = get_meeting(club, meeting_id)
-  if not meetings.can_change(user_db, meeting_db):
+  meeting_db = get_meeting(club, day)
+  if MeetingTapForm().validate_on_submit() and meetings.can_answer(
+    user_db, meeting_db, datetime.utcnow()
+  ):
+    if meetings.set_going(meeting_db, user_db, bool(flask.request.form.get('going'))):
+      meeting_db.put()
+  return flask.redirect(club_page(club))
+
+
+@app.route('/clubs/<club>/meetings/<day>/delete/', methods=['POST'])
+@auth.login_required
+def meeting_delete(club, day):
+  """Calling the coming meeting off: the slot is free again, for anyone to
+  ask for."""
+  user_db = member_or_403(club)
+  meeting_db = get_meeting(club, day)
+  if not meetings.can_call_off(user_db, meeting_db, datetime.utcnow()):
     flask.abort(403)
   if MeetingTapForm().validate_on_submit():
     meeting_db.key.delete()
-    flask.flash(_('Η συνάντηση σβήστηκε.'), category='success')
+    flask.flash(_('Η συνάντηση ματαιώθηκε.'), category='success')
   return flask.redirect(club_page(club))
