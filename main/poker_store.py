@@ -111,14 +111,13 @@ def can_host(user_db):
 
 
 def is_host(user_db, night_db):
-  """The night's host, the club's owner and the admins."""
+  """The night's host, whoever runs the club (its owner, the founders) and
+  the admins."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
     return bool(user_db.admin)
-  return bool(
-    user_db.admin or night_db.user_key == user_db.key or clubs.POKER in (user_db.owns or [])
-  )
+  return bool(user_db.admin or night_db.user_key == user_db.key or clubs.runs(user_db, clubs.POKER))
 
 
 def remember(night_db):

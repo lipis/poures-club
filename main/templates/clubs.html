@@ -54,6 +54,14 @@
             <span class="bi bi-chevron-right"></span>
           </a>
         </nav>
+        # if manage
+          <nav class="clubs-manage" aria-label="{{_('Διαχείριση μελών')}}">
+            <span class="clubs-manage-title"><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση μελών')}}</span>
+            # for key, icon, name in manage
+              <a href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a>
+            # endfor
+          </nav>
+        # endif
       </section>
     </div>
   </div>

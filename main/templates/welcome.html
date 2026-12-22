@@ -42,6 +42,9 @@
         </a>
       # endif
     </section>
+    # if birthday_rows
+      # include 'bit/birthdays.html'
+    # endif
     # include 'bit/install_card.html'
     # if my_challenge_dbs
       <section class="ch-card ch-home">
@@ -130,6 +133,9 @@
       </section>
     # endif
   # else
+    # if birthday_rows
+      # include 'bit/birthdays.html'
+    # endif
     # include 'bit/install_card.html'
     # if nudge_missing
       # include 'bit/profile_nudge.html'

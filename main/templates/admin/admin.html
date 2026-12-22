@@ -178,7 +178,7 @@
         <section class="admin-card admin-birthdays">
           <header>
             <h2><span class="bi bi-cake2"></span> Birthdays <span class="badge">{{birthday_dbs|length}}</span></h2>
-            <small class="text-muted">next 2 weeks &middot; private</small>
+            <small class="text-muted">next 2 weeks &middot; never the year</small>
           </header>
           # for day, user_db in birthday_dbs
             # set days = (day - today).days
@@ -186,7 +186,7 @@
               <img class="admin-wants-avatar" src="{{user_db.avatar_url_size(64)}}" alt="">
               <div class="what">
                 <a href="{{url_for('user_update', user_id=user_db.key.id())}}"><strong>{{user_db.name}}</strong></a>
-                <small class="text-muted">{{day.strftime('%a %d %b')}} &middot; turns {{day.year - user_db.birthday.year}}</small>
+                <small class="text-muted">{{day.strftime('%a %d %b')}}</small>
               </div>
               # if days == 0
                 <span class="label label-success">Today</span>

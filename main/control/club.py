@@ -1,5 +1,6 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
-members"): add or remove members. Tennis is the ranking, so the Tennis owner
+members"): add or remove members. Founders do the same for every club but
+Tennis (clubs.runs). Tennis is the ranking, so the Tennis owner
 puts members on it (which lifts Prospect) or takes them off. Matches and Elo
 stay with the admin."""
 
@@ -26,7 +27,7 @@ ACTIONS = ('add', 'remove')
 
 
 def can_manage(user_db, key):
-  return bool(user_db) and (user_db.admin or key in (user_db.owns or []))
+  return bool(user_db) and bool(user_db.admin or clubs.runs(user_db, key))
 
 
 def club_for(key):

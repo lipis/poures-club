@@ -96,6 +96,13 @@ every request made pages slow.
   its keys are set in Admin > Sign-in). A Google account joins the member with
   the same confirmed email. Members who only used Facebook or GitHub, before
   those went, show under "No Google sign-in" in Admin > Members.
+- Each club can have one owner (`User.owns`), its captain, who runs its
+  members on `/clubs/<key>/manage/`. Every founder does the same for every
+  club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
+  captain and the admins.
+- Birthdays (`birthdays.py`): signed-in members see who has one coming up on
+  the homepage, day and month only. The year and the age never leave the
+  member's own profile and the admin's edit page; visitors see nothing.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.
@@ -243,8 +250,8 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   `edit`, `delete`, `qr.svg`, `live/` (the live part of the page, or 204
   when `?step=` hasn't changed) and `act/` (every tap). `site/poker.ts`
   polls `live/` and posts taps with fetch, so the page never reloads.
-- Who: any Poker member hosts; the host, the club's owner and admins act as
-  host. Nights that are coming or on show only to Poker members and to
+- Who: any Poker member hosts; the host, whoever runs the club (its owner
+  and the founders) and admins act as host. Nights that are coming or on show only to Poker members and to
   whoever has the table's link (`?k=<token>`, also as a QR code), kept in
   the session. Guests have no account: the host or a member at the table
   adds them by name, or they add themselves from the link. A closed night
