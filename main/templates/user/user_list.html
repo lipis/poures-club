@@ -122,9 +122,6 @@
                 # if mark_tour and user_db.tour_seen
                   <span class="ul-tree" role="img" title="Saw the tour of the clubs" aria-label="Saw the tour of the clubs">🧭</span>
                 # endif
-                # if tree_year and user_db.year_seen == tree_year
-                  <span class="ul-tree" role="img" title="Saw their {{tree_year}}" aria-label="Saw their {{tree_year}}">🎄</span>
-                # endif
                 # if user_db.founder
                   <span class="ul-badge founder" title="Founder"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder</span>
                 # endif
@@ -172,6 +169,11 @@
             </span>
             <span class="bi bi-chevron-right ul-go"></span>
           </a>
+          # if user_db.key in tree_keys
+            # set seen = user_db.year_seen == tree_year
+            # set tree_label = '%s: %s their %s' % (user_db.nickname or user_db.name, 'saw' if seen else "hasn't seen", tree_year)
+            <a class="ul-year" href="{{url_for('member_year', year=tree_year, username=user_db.username, from='admin')}}" title="{{tree_label}}" aria-label="{{tree_label}}">{{'🎄' if seen else '🌲'}}</a>
+          # endif
         </li>
       # endfor
     </ul>

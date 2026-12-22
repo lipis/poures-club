@@ -247,7 +247,13 @@ tell the careers of the legends in plain data (`legends.py`,
 
 `/2026/mine/` is a member's own year in review: the slides of the tour with
 their real tennis numbers, and a tall picture to share at the end. The club's
-year stays at `/2026/`, open to everyone; this one only its member opens.
+year stays at `/2026/`, open to everyone.
+
+`/2026/<username>/` is the same for any member, worded as they see it. It is
+hidden: nothing links to it and search engines are told to leave it out, but
+whoever has the address opens it, signed in or not, on the same days as the
+member (admins before Christmas too). Looking at someone else's doesn't count
+as them having seen it.
 
 - `my_year.py` has the dates, the order and the words (no App Engine imports;
   tests in `tests/my_year_test.py`), `review.py` the numbers,
@@ -260,8 +266,9 @@ year stays at `/2026/`, open to everyone; this one only its member opens.
   `User.year_told`; `/admin/cron/year/` runs every day and does nothing on the
   others). No email.
 - Until January 6 (`my_year.LAST_DAY`) the homepage has a card for it, gone
-  once they look (`User.year_seen`) or say no (`User.year_hidden`), and Admin >
-  Members has a tree next to whoever looked. Looking means getting past the
+  once they look (`User.year_seen`) or say no (`User.year_hidden`). From
+  December 1 to then (`my_year.TREES`) Admin > Members has a tree next to
+  everyone with a year, which opens it: 🎄 once they looked, 🌲 before. Looking means getting past the
   first slide: pages are fetched ahead, so opening one proves nothing.
 - After that it stays in the archive, `/years/`, with their other years.
 

@@ -319,3 +319,26 @@
   font-size: 16px;
   line-height: 1;
 }
+/* The tree that opens a member's year: a row's second link. */
+.ul-year {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 8px;
+  border-radius: 10px;
+  font-size: 22px;
+  line-height: 1;
+  &:hover,
+  &:focus-visible {
+    background: var(--oc-gray-2);
+    text-decoration: none;
+  }
+}
+@media (--phone) {
+  .ul-year {
+    width: 38px;
+    margin: 0 4px 0 -10px;
+  }
+}
