@@ -295,6 +295,12 @@ Step 3, the Poker page (`/clubs/poker/`):
 - All December every poker page wears Christmas trees and lights:
   `seasons.py` says when and where, `bit/christmas.html` and
   `christmas.css` draw them. A look only.
+- The tennis pages wear the tour's season (`seasons.tennis_season`): each
+  Grand Slam ends the season of its surface on the Sunday of its final
+  (hard, clay, grass, hard), then a locker room until the first Sunday of
+  the new year. `bit/season.html` and `seasons.css` draw it; `?season=clay`
+  (or `hard`, `grass`, `off`) shows any look on any day. A look only: the
+  ranking, the Elo and the Race never know about it.
 
 Step 4, the extras:
 

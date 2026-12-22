@@ -7290,6 +7290,62 @@ class AppTest(unittest.TestCase):
       for url in poker_pages:
         self.assertNotIn('xmas', self.client.get(url).get_data(as_text=True), url)
 
+  def test_tennis_pages_wear_the_season(self):
+    from unittest import mock
+
+    import slam_store
+
+    self.submit(self.alice, self.alice, self.bob, 2, 0)
+    match_id = self.model.Match.query().get().key.id()
+    self.login(self.alice)
+    tennis_pages = [
+      '/',
+      '/match/',
+      '/match/%d/' % match_id,
+      '/alice/',
+      '/alice/bob/',
+      '/progress/',
+      '/records/',
+      '/race/',
+      '/slams/',
+      '/challenges/',
+      '/rules/',
+    ]
+    other_pages = ['/clubs/', '/clubs/chess/', '/clubs/poker/', '/history/', '/profile/']
+
+    def look(url):
+      page = self.client.get(url).get_data(as_text=True)
+      found = re.search(r'class="season season-(\w+)"', page)
+      return (found.group(1) if found else None), page
+
+    # Clay until the Sunday of the Roland Garros final, then grass.
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 6, 6)):
+      for url in tennis_pages:
+        self.assertEqual(look(url)[0], 'clay', url)
+      for url in other_pages:
+        self.assertIsNone(look(url)[0], url)
+      page = look('/')[1]
+      self.assertIn('Σεζόν χώματος', page)
+      self.assertIn('έως Κυριακή 6 Ιουνίου', page)
+      self.assertIn('τελικός Roland Garros', page)
+      # Any look can be seen on any day.
+      self.assertEqual(look('/?season=hard')[0], 'hard')
+      self.assertEqual(look('/clubs/?season=hard')[0], None)
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 6, 7)):
+      self.assertEqual(look('/')[0], 'grass')
+    # After the US Open it is the locker room, into the new year.
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 22)):
+      kind, page = look('/alice/')
+      self.assertEqual(kind, 'off')
+      self.assertIn('Εκτός σεζόν', page)
+      self.assertIn('έως Κυριακή 3 Ιανουαρίου', page)
+      self.assertNotIn('season-slam', page)
+      # In English too.
+      self.client.get('/lang/en/')
+      page = look('/')[1]
+      self.assertIn('Off season', page)
+      self.assertIn('until Sunday 3 January', page)
+
   def test_poker_extras(self):
     from datetime import datetime
 

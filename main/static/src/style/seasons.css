@@ -1,0 +1,253 @@
+/* The look the tennis pages wear for the season (seasons.py, bit/season.html): */
+/* clay, hard and grass courts drawn from above, and a locker room out of */
+/* season. The pictures are in main/static/img/seasons/. */
+
+:root {
+  --season-footer-gap: 48px; /* the footer's margin-top */
+  @media (--phone) {
+    --season-footer-gap: 32px;
+  }
+}
+.season {
+  display: contents;
+  --season-line: var(--oc-white);
+}
+.season-clay {
+  --season-court: var(--oc-orange-8);
+  --season-mown: var(--oc-orange-8);
+  --season-apron: var(--oc-orange-9);
+  --season-ink: var(--oc-orange-9);
+}
+.season-hard {
+  --season-court: var(--oc-blue-7);
+  --season-mown: var(--oc-blue-7);
+  --season-apron: var(--oc-green-8);
+  --season-ink: var(--oc-blue-9);
+}
+.season-grass {
+  --season-court: var(--oc-green-7);
+  --season-mown: var(--oc-green-8);
+  --season-apron: var(--oc-green-9);
+  --season-ink: var(--oc-green-9);
+}
+.season-off {
+  --season-ink: var(--oc-gray-8);
+}
+
+/* A soft glow of the court at the top of the page. */
+body:has(> .season) {
+  background: linear-gradient(color-mix(in srgb, var(--season-glow) 45%, var(--ui-bg)), var(--ui-bg) 320px) no-repeat var(--ui-bg);
+}
+body:has(> .season-clay) {
+  --season-glow: var(--oc-orange-2);
+}
+body:has(> .season-hard) {
+  --season-glow: var(--oc-blue-2);
+}
+body:has(> .season-grass) {
+  --season-glow: var(--oc-green-2);
+}
+body:has(> .season-off) {
+  --season-glow: var(--oc-gray-3);
+}
+.season ~ .container,
+.season ~ .footer {
+  position: relative;
+}
+.season ~ .footer {
+  order: 2;
+}
+
+/* Under the top bar: the far end of the court, its baseline and the name */
+/* of the season on a little scoreboard. */
+.season-top {
+  flex: none;
+  position: relative;
+  padding: 7px 0 14px;
+  background:
+    linear-gradient(var(--season-line), var(--season-line)) 0 calc(100% - 6px) / 100% 3px no-repeat,
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 100% / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, var(--season-court) 0 44px, var(--season-mown) 44px 88px);
+}
+.season-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 7px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  font-size: 12px;
+  line-height: 18px;
+  b {
+    color: var(--season-ink);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+.season-slam {
+  &::before {
+    content: '· ';
+  }
+  @media (--phone) {
+    display: none;
+  }
+}
+/* A ball left by the baseline. */
+.season-top::after {
+  content: '';
+  position: absolute;
+  right: max(18px, calc(50vw - 560px));
+  bottom: 11px;
+  width: 16px;
+  height: 16px;
+  background: url('/p/img/seasons/ball.svg') no-repeat center / contain;
+}
+
+/* Wide screens: the court runs down both edges, from the doubles line to */
+/* the baseline; the page lies along its middle. They stay put: the page and */
+/* the footer pass over them. */
+.season-side {
+  display: none;
+  position: fixed;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  bottom: 0;
+  left: 0;
+  width: calc(50vw - 611px);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 100% / 100% 96px no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 100% calc(100% - 96px) / 72% 3px no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 28% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 72% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 0 / 28% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--season-court) 0 44px, var(--season-mown) 44px 88px);
+  @media (min-width: 1280px) {
+    display: block;
+  }
+}
+.season-right {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+.season-prop {
+  position: absolute;
+  background: url('/p/img/seasons/ball.svg') no-repeat center / contain;
+}
+.season-side .season-prop {
+  right: 40%;
+  bottom: 112px;
+  width: 20px;
+  height: 20px;
+}
+.season-right .season-prop {
+  display: none;
+}
+/* A page as wide as the screen leaves the edges no room. */
+.season:has(~ .container-fluid) {
+  .season-side {
+    display: none;
+  }
+  .season-top .container {
+    width: auto;
+  }
+}
+
+/* Smaller screens: the near end of the court lies on top of the footer. */
+.season-scene {
+  flex: none;
+  order: 1;
+  position: relative;
+  height: 76px;
+  margin-bottom: calc(-1 * var(--season-footer-gap));
+  background:
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 100% / 100% 22px no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 50% calc(100% - 22px) / 86% 3px no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 50% calc(100% - 25px) / 3px 12px no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 7% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 93% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 18% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-line), var(--season-line)) 82% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--season-apron), var(--season-apron)) 0 0 / 7% 100% no-repeat,
+    linear-gradient(var(--season-apron), var(--season-apron)) 100% 0 / 7% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--season-court) 0 44px, var(--season-mown) 44px 88px);
+  .season-prop {
+    right: 30%;
+    bottom: 34px;
+    width: 18px;
+    height: 18px;
+  }
+  @media (min-width: 1280px) {
+    display: none;
+  }
+}
+.season:has(~ .container-fluid) .season-scene {
+  display: block;
+}
+
+/* Out of season: the locker room. A wall of lockers instead of the court, */
+/* and the bench with somebody's bag, towel and racket in front of it. */
+.season-off {
+  .season-top {
+    padding-bottom: 11px;
+    background:
+      linear-gradient(var(--oc-gray-8), var(--oc-gray-8)) 0 100% / 100% 4px no-repeat,
+      url('/p/img/seasons/locker-tops.svg') center 0 / 112px 48px repeat-x;
+    &::after {
+      content: none;
+    }
+  }
+  .season-tag {
+    box-shadow: 0 0 0 1px var(--oc-gray-6);
+  }
+  .season-side {
+    background:
+      linear-gradient(var(--oc-orange-3), var(--oc-orange-3)) 0 100% / 100% 14px no-repeat,
+      linear-gradient(var(--oc-gray-8), var(--oc-gray-8)) 0 calc(100% - 14px) / 100% 3px no-repeat,
+      url('/p/img/seasons/lockers.svg') right calc(100% - 17px) / 224px 112px repeat;
+  }
+  .season-right {
+    transform: none;
+    background-position: 0 100%, 0 calc(100% - 14px), left calc(100% - 17px);
+  }
+  .season-scene {
+    height: 110px;
+    background:
+      linear-gradient(var(--oc-orange-3), var(--oc-orange-3)) 0 100% / 100% 14px no-repeat,
+      linear-gradient(var(--oc-gray-8), var(--oc-gray-8)) 0 calc(100% - 14px) / 100% 3px no-repeat,
+      url('/p/img/seasons/lockers.svg') center 0 / 192px 96px repeat-x;
+  }
+  .season-prop {
+    background-image: url('/p/img/seasons/bench.svg');
+  }
+  .season-scene .season-prop {
+    right: auto;
+    bottom: 3px;
+    left: 50%;
+    width: 190px;
+    height: 60px;
+    transform: translateX(-50%);
+  }
+  .season-side .season-prop {
+    display: none;
+    right: auto;
+    bottom: 4px;
+    left: 50%;
+    width: min(220px, calc(100% - 24px));
+    height: 70px;
+    transform: translateX(-50%);
+    background-position: center bottom;
+    @media (min-width: 1500px) {
+      display: block;
+    }
+  }
+}
+
+@media print {
+  .season {
+    display: none;
+  }
+}

@@ -1,0 +1,20 @@
+## The look the tennis pages wear for the season (seasons.py): a strip of the
+## court under the bar with the season's name, the court's lines down both
+## edges of wide screens, and its baseline on top of the footer on smaller
+## ones. Out of season it is a locker room. Decoration only.
+<div class="season season-{{season.key}}">
+  <div class="season-top">
+    <div class="container">
+      <p class="season-tag">
+        <b>{{_(season.name)}}</b>
+        <span>{{_('έως {day}', day=season.until|date_text('weekday'))}}</span>
+        # if season.slam
+          <span class="season-slam">{{_('τελικός {slam}', slam=season.slam)}}</span>
+        # endif
+      </p>
+    </div>
+  </div>
+  <div class="season-side season-left" aria-hidden="true"><span class="season-prop"></span></div>
+  <div class="season-side season-right" aria-hidden="true"><span class="season-prop"></span></div>
+  <div class="season-scene" aria-hidden="true"><span class="season-prop"></span></div>
+</div>
