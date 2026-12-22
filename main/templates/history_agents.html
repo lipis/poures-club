@@ -20,21 +20,41 @@
       # set me = current_user.user_db
       # set joined = me and 'agents' in me.club_tags_keys()
       <section class="story-card agents-terminal" id="members">
-        <div class="agents-prompt">poures@club:~$ ls agents/</div>
+        <div class="agents-prompt">poures@club:~$ ls -l agents/</div>
         # if members
-          <ol class="agents-list">
-            # for member in members
-              <li class="{{'me' if me and member.key == me.key}}">
-                <a href="{{url_for('player_profile', username=member.username)}}">
-                  {% call founder_avatar(member) %}<img class="agents-avatar" src="{{member.avatar_url_size(64)}}" alt="">{% endcall %}
-                  <span class="agents-who">{{founder_name(member, member.nickname or member.name)}}</span>
-                  # if owner and owner.key == member.key
-                    <span class="agents-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
-                  # endif
-                </a>
-              </li>
-            # endfor
-          </ol>
+          <div class="agents-total">total {{rows|length}}</div>
+          <table class="agents-list">
+            <thead>
+              <tr>
+                <th scope="col">{{_('δικαιώματα')}}</th>
+                <th scope="col" class="agents-num agents-extra">{{_('clubs')}}</th>
+                <th scope="col" class="agents-user">{{_('χρήστης')}}</th>
+                <th scope="col" class="agents-group">{{_('ομάδα')}}</th>
+                <th scope="col" class="agents-num agents-extra">{{_('μέρες')}}</th>
+                <th scope="col">{{_('μέλος από')}}</th>
+                <th scope="col">{{_('όνομα')}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              # for row in rows
+                # set member = row.member
+                <tr class="{{'me' if me and member.key == me.key}}">
+                  <td class="agents-mode">{{row.mode}}</td>
+                  <td class="agents-num agents-extra">{{row.clubs}}</td>
+                  <td class="agents-user">{{member.username}}</td>
+                  <td class="agents-group agents-group-{{row.group}}">{{row.group}}</td>
+                  <td class="agents-num agents-extra">{{row.days|num}}</td>
+                  <td class="agents-date">{{row.joined|date_text('short')}}</td>
+                  <td class="agents-name">
+                    <a href="{{url_for('player_profile', username=member.username)}}">
+                      {% call founder_avatar(member) %}<img class="agents-avatar" src="{{member.avatar_url_size(64)}}" alt="">{% endcall %}
+                      <span class="agents-who">{{founder_name(member, member.nickname or member.name)}}</span>
+                    </a>
+                  </td>
+                </tr>
+              # endfor
+            </tbody>
+          </table>
         # else
           <p class="agents-empty">{{_('Κανείς ακόμα. Ξύπνα, Neo…')}}</p>
         # endif

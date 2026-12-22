@@ -75,57 +75,105 @@
     font-size: 13px;
   }
 
+  .agents-total {
+    color: var(--oc-green-6);
+    font-size: 13px;
+  }
+
+  /* `ls -l`: columns as wide as what's in them, packed to the left. */
   .agents-list {
     margin: 0 0 22px;
-    padding: 0;
-    list-style: none;
-    li + li {
-      border-top: 1px dashed color-mix(in srgb, var(--oc-green-6) 25%, transparent);
+    font-size: 14px;
+    white-space: nowrap;
+    th,
+    td {
+      padding: 5px 22px 5px 0;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--oc-green-6);
+      font-size: 12px;
+      font-weight: 400;
+    }
+    td {
+      color: var(--oc-green-2);
+    }
+    .agents-num {
+      text-align: right;
+    }
+    .agents-mode {
+      color: var(--oc-green-5);
+    }
+    .agents-group-captain {
+      color: var(--oc-violet-3);
+    }
+    .agents-group-founders {
+      color: var(--oc-yellow-4);
+    }
+    .agents-group-prospects {
+      color: var(--oc-gray-5);
     }
     a {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 9px 4px;
       color: var(--oc-green-2);
-      &:hover,
-      &:focus {
-        background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
-        text-decoration: none;
-      }
     }
+    tbody tr:hover {
+      background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
+    }
+    .me td,
     .me a {
       color: var(--oc-white);
     }
-    /* The terminal is as wide as the page: `ls` lists in columns. */
-    @media (--tablet-up) {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      column-gap: 28px;
-      li,
-      li + li {
-        border-top: 0;
-        border-bottom: 1px dashed color-mix(in srgb, var(--oc-green-6) 25%, transparent);
+    @media (--tablet-down) {
+      .agents-user {
+        display: none;
+      }
+    }
+    /* Phones keep permissions, group, date and name. */
+    @media (--phone) {
+      width: 100%;
+      table-layout: auto;
+      font-size: 11px;
+      .agents-extra {
+        display: none;
+      }
+      th {
+        font-size: 10px;
+      }
+      th,
+      td {
+        padding: 9px 9px 9px 0;
+      }
+      .agents-name {
+        width: 100%;
+        max-width: 0;
+        padding-right: 0;
+      }
+      a > :not(.agents-who) {
+        display: none;
+      }
+    }
+    @media (max-width: 359px) {
+      .agents-group {
+        display: none;
       }
     }
   }
 
   .agents-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
     filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.5);
   }
 
   .agents-who {
     overflow: hidden;
     font-weight: 700;
-    white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  .agents-owner {
-    color: var(--oc-violet-3);
   }
 
   .agents-empty {

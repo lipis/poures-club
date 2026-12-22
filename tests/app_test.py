@@ -2007,6 +2007,20 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/alice/"', page)
     self.assertIn('href="/clubs/agents/"', self.client.get('/alice/').get_data(as_text=True))
     self.assertIn('href="/clubs/agents/"', self.client.get('/history/').get_data(as_text=True))
+    # Listed like `ls -l`: permissions by group, clubs, days and joined date.
+    self.assertIn('ls -l agents/', page)
+    self.assertIn('-rwxr-xr-x', page)
+    for change, mode in (
+      ({'founder': True}, '-rwxrwxr-x'),
+      ({'prospect': True}, '-r-xr--r--'),
+      ({'owns': ['agents']}, '-rwxrwxrwx'),
+    ):
+      for field, value in change.items():
+        setattr(alice, field, value)
+      alice.put()
+      self.assertIn(mode, self.client.get('/clubs/agents/').get_data(as_text=True))
+    alice.owns, alice.founder, alice.prospect = [], False, False
+    alice.put()
     # Leaving the club takes them off the page.
     self.client.post('/profile/', data=dict(data, clubs=['poker']))
     alice = self.alice.key.get(use_cache=False, use_memcache=False)

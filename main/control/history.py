@@ -326,7 +326,7 @@ def club_agents():
     og_image=flask.url_for('og_agents', v=len(member_dbs)),
     og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
     members=member_dbs,
-    owner=club_owners().get('agents'),
+    rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
   )
 
 
