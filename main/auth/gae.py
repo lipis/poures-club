@@ -32,7 +32,8 @@ def retrieve_user_from_gae(gae_user):
   if user_db:
     if not user_db.admin and users.is_current_user_admin():
       user_db.admin = True
-      user_db.put()
+    # signin_user_db saves it.
+    user_db.take_google_email(gae_user.email())
     return user_db
 
   return auth.create_user_db(

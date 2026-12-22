@@ -624,7 +624,7 @@
   }
 }
 
-/* Wide screens: long lists run in two or three columns of rows. */
+/* Wide screens: long lists run in two columns of rows. */
 @media (--wide-up) {
   .ul-columns {
     display: grid;
@@ -640,11 +640,6 @@
     .ul-none {
       grid-column: 1 / -1;
     }
-  }
-}
-@media (--xwide-up) {
-  .ul-columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

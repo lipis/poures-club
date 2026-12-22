@@ -62,31 +62,6 @@ def profile_nudge(user_db, today=None):
 app.jinja_env.globals['profile_nudge'] = profile_nudge
 
 
-def verify_nudge(user_db, today=None):
-  """The "confirm your email" bar: the email is missing or not confirmed,
-  and the member didn't close the bar in the last NUDGE_DAYS."""
-  if not user_db or not user_db.active or (user_db.email and user_db.verified):
-    return False
-  hidden = user_db.verify_hidden
-  return not (hidden and ((today or date.today()) - hidden).days < NUDGE_DAYS)
-
-
-app.jinja_env.globals['verify_nudge'] = verify_nudge
-
-
-@app.route('/verify/later/', methods=['POST'])
-@auth.login_required
-def verify_later():
-  """The member closed the "confirm your email" bar: back in NUDGE_DAYS."""
-  form = PhotoForm()
-  if not form.validate_on_submit():
-    flask.abort(400)
-  user_db = auth.current_user_db()
-  user_db.verify_hidden = date.today()
-  user_db.put()
-  return flask.redirect(_phone_back())
-
-
 @app.route('/profile/photo/later/', methods=['POST'])
 @auth.login_required
 def photo_later():

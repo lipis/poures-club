@@ -576,14 +576,25 @@
 
 .account-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 16px;
   padding: 4px 0 16px;
+  .help-block {
+    margin: 0;
+  }
   .btn {
+    flex-shrink: 0;
     min-width: 140px;
     height: 44px;
     font-weight: 600;
   }
   @media (--phone) {
+    flex-wrap: wrap;
+    gap: 12px;
+    .help-block {
+      flex-basis: 100%;
+    }
     .btn {
       flex: 1;
     }
@@ -623,11 +634,6 @@
     }
     > .account-actions {
       grid-column: 1 / -1;
-      align-items: center;
-      gap: 16px;
-      .help-block {
-        margin: 0;
-      }
     }
   }
 }
@@ -1003,55 +1009,6 @@
     margin: 0 0 8px;
     color: var(--oc-gray-6);
     font-size: 12px;
-  }
-}
-
-/* Confirm-your-email strip under the header (bit/verify_nudge.html). */
-.verify-nudge {
-  background: var(--oc-yellow-0);
-  border-bottom: 1px solid var(--oc-yellow-2);
-  color: var(--oc-yellow-9);
-  font-size: 14px;
-  .container {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .bi {
-    font-size: 16px;
-  }
-  .verify-nudge-text {
-    flex: 1 1 220px;
-    color: var(--oc-gray-8);
-  }
-  .verify-nudge-btn {
-    border-radius: var(--ui-radius-sm);
-    background: var(--oc-yellow-9);
-    border-color: var(--oc-yellow-9);
-    color: var(--oc-white);
-    font-weight: 600;
-    &:hover,
-    &:focus {
-      background: var(--oc-yellow-9);
-      color: var(--oc-white);
-    }
-  }
-  .verify-nudge-later {
-    margin: 0;
-    .btn-link {
-      padding-left: 4px;
-      padding-right: 4px;
-      color: var(--oc-gray-7);
-      font-weight: 600;
-      &:hover,
-      &:focus {
-        color: var(--oc-gray-9);
-        text-decoration: none;
-      }
-    }
   }
 }
 

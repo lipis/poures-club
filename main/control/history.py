@@ -26,21 +26,20 @@ from main import app
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
 # source text with English in i18n.EN. Clubs without an anchor have no story
 # on the page yet, so they are shown faded. The same order as clubs.CLUBS
-# (open_clubs() sorts by it), with no headings, and "Everything" stays last.
+# (open_clubs() sorts by it), with no headings.
 # Icons are main/static/img/clubs/<icon>.svg. Poker's page is its coming soon
 # page until the first real poker night closes.
 CLUBS = [
   ('tennis', 'Τένις', 'Από το 2021, με βαθμολογία Elo', '#tennis'),
   ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
-  ('agents', 'Agents', 'Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.', '/clubs/agents/'),
+  ('agents', 'Agents', 'Αν πληρώνεις για AI agent, είσαι μέσα.', '/clubs/agents/'),
   ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/clubs/marathon/'),
   ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/clubs/cycling/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
   ('3on3', '3 on 3', '', None),
-  ('everything', 'Τα πάντα', 'Ό,τι παίζεται, από το {year}', None),
 ]
 
 
@@ -151,7 +150,7 @@ def viewer():
 
 
 def open_clubs(user_db=None, tennis=None):
-  """CLUBS as user_db sees it, the main activity first and "Everything" last.
+  """CLUBS as user_db sees it, the main activity first.
   Agents stays faded with no link until someone joins (Lipis asked). tennis
   replaces tennis's link (History's own #tennis part)."""
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
@@ -315,22 +314,18 @@ def club_warcraft():
 
 @app.route('/clubs/agents/')
 def club_agents():
-  """The Agents club: Claude or your own weapon. If you pay, you're in."""
-  member_dbs = club_keys.member_order(
-    agents_members(), club_keys.AGENTS, rank=lambda db: not db.weapon
-  )
+  """The Agents club: if you pay for an AI agent, you're in."""
+  member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.CONFIG_DB.brand_name),
-    description=i18n.gettext(
-      'Το club των agents στους Poures: Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.'
-    ),
+    description=i18n.gettext('Το club των agents στους Poures: αν πληρώνεις, είσαι μέσα.'),
     og_image=flask.url_for('og_agents', v=len(member_dbs)),
     og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
     members=member_dbs,
-    owner=club_owners().get('agents'),
+    rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
   )
 
 

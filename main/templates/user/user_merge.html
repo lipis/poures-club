@@ -58,7 +58,15 @@
       {{forms.text_field(form.username, label='Username', disabled=True)}}
       <div class="account-pair">
         {{forms.text_field(form.name, label='Name')}}
-        {{forms.email_field(form.email, label='Email')}}
+        # if email_locked
+          <div class="form-group">
+            <label class="control-label" for="email">Email</label>
+            <input class="form-control" id="email" type="email" value="{{merged_user_db.email}}" disabled>
+            <p class="help-block"><span class="bi bi-lock"></span> From their Google sign-in.</p>
+          </div>
+        # else
+          {{forms.email_field(form.email, label='Email')}}
+        # endif
       </div>
       <fieldset class="form-group">
         <legend>Sign-in accounts after the merge</legend>

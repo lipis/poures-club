@@ -13,7 +13,6 @@ class U:
     self.nickname = nickname
     self.name = nickname
     self.email = kw.get('email', nickname + '@x.com')
-    self.verified = kw.get('verified', True)
     self.active = kw.get('active', True)
     self.admin = kw.get('admin', False)
     self.founder = kw.get('founder', False)
@@ -33,8 +32,8 @@ class MemberViewsTest(unittest.TestCase):
     self.users = [
       U('Bob', player=True, elo=1500, founder=True, modified=datetime.datetime(2026, 1, 3)),
       U('alice', player=True, elo=1600, admin=True, modified=datetime.datetime(2026, 1, 1)),
-      U('Carol', verified=False, modified=datetime.datetime(2026, 1, 2)),
-      U('Dan', email='', verified=False),
+      U('Carol', modified=datetime.datetime(2026, 1, 2)),
+      U('Dan', email=''),
     ]
 
   def counts(self, chips):
@@ -43,8 +42,7 @@ class MemberViewsTest(unittest.TestCase):
   def test_chips_hide_empty_rare_views(self):
     main, attention = member_views.chips(self.users)
     self.assertEqual(self.counts(main), {'all': 4, 'tennis': 2, 'founders': 1, 'admins': 1})
-    # Dan has no email, so only Carol is waiting on a check; nobody inactive.
-    self.assertEqual(self.counts(attention), {'unverified': 1})
+    self.assertEqual(self.counts(attention), {})
 
   def test_missing_birthday_and_phone_views(self):
     users = self.users + [
@@ -65,7 +63,6 @@ class MemberViewsTest(unittest.TestCase):
   def test_pick_view_reads_old_links(self):
     self.assertEqual(member_views.pick_view({'view': 'founders'}), 'founders')
     self.assertEqual(member_views.pick_view({'clubs': 'tennis', 'limit': '-1'}), 'tennis')
-    self.assertEqual(member_views.pick_view({'verified': 'False'}), 'unverified')
     self.assertEqual(member_views.pick_view({'active': 'False'}), 'inactive')
     self.assertEqual(member_views.pick_view({'view': 'nope'}), 'all')
 

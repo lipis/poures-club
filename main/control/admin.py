@@ -88,12 +88,6 @@ def admin():
     reverse=True,
   )
 
-  # Players club emails can't reach: no email, or not confirmed yet.
-  unverified_dbs = sorted(
-    [db for db in player_dbs if db.active and (not db.email or not db.verified)],
-    key=lambda db: (bool(db.email), db.rank or config.MAX_PLAYERS**2, db.name),
-  )
-
   # Private birthdays in the next two weeks (admins only, never public).
   birthday_dbs = [
     (day, db)
@@ -139,7 +133,6 @@ def admin():
     activity=activity_dbs,
     users=users,
     wants_dbs=wants_dbs,
-    unverified_dbs=unverified_dbs,
     birthday_dbs=birthday_dbs,
     lone_admin=lone_admin,
     announcement_dbs=announcement_control.running(),
@@ -188,7 +181,6 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     filters=[util.strip_filter],
   )
-  check_unique_email = wtforms.BooleanField(model.Config.check_unique_email._verbose_name)
   founder_emails = wtforms.TextAreaField(
     model.Config.founder_emails._verbose_name,
     description='One per line. Members with these emails get the Founder tag when they sign in. Private.',
@@ -224,7 +216,6 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     description='Comma separated: 127.0.0.1, example.com, etc',
   )
-  verify_email = wtforms.BooleanField(model.Config.verify_email._verbose_name)
   k = wtforms.IntegerField(model.Config.k._verbose_name, [wtforms.validators.DataRequired()])
   elo = wtforms.IntegerField(model.Config.elo._verbose_name, [wtforms.validators.DataRequired()])
   days = wtforms.IntegerField(model.Config.days._verbose_name, [wtforms.validators.DataRequired()])

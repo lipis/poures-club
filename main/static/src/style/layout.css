@@ -1,5 +1,5 @@
-/* Full-width pages. The page container runs edge to edge (base/grid.css), so
-   pages use these to fill the window instead of one long narrow column. */
+/* Page layouts. A page fills its container (base/grid.css) instead of one
+   long narrow column: these deal its parts across the room it has. */
 
 /* Cards dealt into as many columns as fit (--page-column is the narrowest a
    column may get). They read top to bottom, column by column, and a card
@@ -48,7 +48,7 @@
   }
 }
 
-/* A form on a page as wide as the window: its fields sit side by side, as
+/* A form that has the whole page to itself: its fields sit side by side, as
    many as fit. Notes, boxes and the buttons take the whole row (give anything
    else that should .form-columns-all). Phones and tablets keep one column. */
 @media (--laptop-up) {

@@ -88,19 +88,23 @@
       </form>
     # endif
     # if incoming and challenge_db.status == 'open'
+      ## Yes is one tap. No opens the reasons underneath (challenge.css: the
+      ## open <details> shows the form that follows it).
       <div class="ch-answer">
         <form method="POST" action="{{url_for('challenge_accept', challenge_id=challenge_db.key.id())}}">
           {{csrf()}}
-          <button type="submit" class="btn btn-primary ch-accept"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</button>
+          <button type="submit" class="btn btn-primary btn-sm ch-accept"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</button>
         </form>
-        <form class="ch-reasons" method="POST" action="{{url_for('challenge_decline', challenge_id=challenge_db.key.id())}}">
-          {{csrf()}}
-          <span class="ch-reasons-label">{{_('ή όχι, γιατί:')}}</span>
-          # for key, emoji, text in challenge_reasons
-            <button type="submit" name="reason" value="{{key}}" class="btn btn-default btn-sm ch-reason">{{emoji}} {{_(text)}}</button>
-          # endfor
-        </form>
+        <details class="ch-no">
+          <summary class="btn btn-default btn-sm">{{_('Όχι, γιατί…')}} <span class="bi bi-chevron-down"></span></summary>
+        </details>
       </div>
+      <form class="ch-reasons" method="POST" action="{{url_for('challenge_decline', challenge_id=challenge_db.key.id())}}">
+        {{csrf()}}
+        # for key, emoji, text in challenge_reasons
+          <button type="submit" name="reason" value="{{key}}" class="btn btn-default btn-sm ch-reason">{{emoji}} {{_(text)}}</button>
+        # endfor
+      </form>
     # endif
   </li>
 # endmacro

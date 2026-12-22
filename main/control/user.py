@@ -12,7 +12,6 @@ import club_mail
 import clubs
 import countries
 import config
-import i18n
 import member_views
 import model
 import races
@@ -102,7 +101,6 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   )
   admin = wtforms.BooleanField(model.User.admin._verbose_name)
   active = wtforms.BooleanField(model.User.active._verbose_name)
-  verified = wtforms.BooleanField(model.User.verified._verbose_name)
   founder = wtforms.BooleanField(model.User.founder._verbose_name)
   named_poures = wtforms.BooleanField(model.User.named_poures._verbose_name)
   race = wtforms.SelectField(
@@ -127,12 +125,6 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[util.chess_filter],
     description='Matched with the games on /clubs/chess/ (Chess club only).',
-  )
-  weapon = wtforms.StringField(
-    'Agent',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=40)],
-    filters=[util.strip_filter],
-    description='The AI agent they pay for, on /clubs/agents/ (Agents club only).',
   )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
@@ -226,6 +218,10 @@ def user_update(user_id=0):
   )
 
   form = UserUpdateForm(obj=user_db)
+  email_locked = user_db.email_locked
+  if email_locked:
+    # Off the form, so nothing posted can change it.
+    del form.email
   for permission in user_db.permissions:
     form.permissions.choices.append((permission, permission))
   form.permissions.choices = sorted(set(form.permissions.choices))
@@ -246,9 +242,20 @@ def user_update(user_id=0):
       form.username.errors.append('This is the address of a site page.')
     elif not model.User.is_username_available(form.username.data, user_db.key):
       form.username.errors.append('This username is already taken.')
+    elif (
+      not email_locked
+      and form.email.data
+      and form.email.data != user_db.email
+      and not model.User.is_email_available(form.email.data, user_db.key)
+    ):
+      form.email.errors.append('Another member already has this email.')
     else:
       was_player = user_db.is_player
+      old_email = user_db.email
       form.populate_obj(user_db)
+      if not email_locked and (user_db.active or user_db.email != old_email):
+        # The admin's word is enough until they sign in with Google.
+        user_db.verified = bool(user_db.email)
       user_db.owns = clubs.clean(user_db.owns)
       user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
       # Tennis is the ranking: ticking it puts them on, unticking takes them
@@ -297,6 +304,7 @@ def user_update(user_id=0):
     html_class='user-update',
     form=form,
     user_db=user_db,
+    email_locked=email_locked,
     from_player=from_player,
     send_welcome=send_welcome,
     mail_on=bool(config.CONFIG_DB.feedback_email),
@@ -304,7 +312,6 @@ def user_update(user_id=0):
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
     chess=clubs.CHESS,
-    agents=clubs.AGENTS,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
@@ -313,42 +320,6 @@ def user_update(user_id=0):
     if user_db.key
     else '',
   )
-
-
-###############################################################################
-# User Verify
-###############################################################################
-@app.route('/user/verify/<token>/')
-@auth.login_required
-def user_verify(token):
-  user_db = auth.current_user_db()
-  if user_db.token != token:
-    if user_db.verified:
-      flask.flash(i18n.gettext('Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
-      return flask.redirect(flask.url_for('welcome'))
-    flask.flash(i18n.gettext('Αυτό το link έληξε. Ζήτησε καινούριο.'), category='danger')
-    return flask.redirect(flask.url_for('welcome'))
-  user_db.verified = True
-  user_db.token = util.uuid()
-  user_db.put()
-  flask.flash(i18n.gettext('Τέλεια! Το email σου επιβεβαιώθηκε.'), category='success')
-  return flask.redirect(flask.url_for('welcome'))
-
-
-@app.route('/verify/', methods=['GET', 'POST'])
-@auth.login_required
-def email_verify_send():
-  """One tap from the reminder bar, or a link shared in the group chat:
-  sends the signed-in member a link that confirms their email."""
-  user_db = auth.current_user_db()
-  if not user_db.email:
-    flask.flash(i18n.gettext('Πρόσθεσε πρώτα το email σου.'), category='warning')
-    return flask.redirect(flask.url_for('profile'))
-  if user_db.verified:
-    flask.flash(i18n.gettext('Το email σου είναι ήδη επιβεβαιωμένο.'), category='success')
-  else:
-    task.verify_email_notification(user_db)
-  return flask.redirect(flask.url_for('welcome'))
 
 
 ###############################################################################
@@ -400,15 +371,26 @@ def user_merge():
   merged_user_db.permissions = permissions
   merged_user_db.admin = is_admin
   merged_user_db.active = is_active
-  merged_user_db.verified = False
+  # Once one of them has signed in with Google the email is locked: the kept
+  # member's own, or else the one that came with the sign-in.
+  google_dbs = [u for u in user_dbs if u.email_locked]
+  email_locked = bool(google_dbs)
+  if email_locked:
+    google_dbs.sort(key=lambda u: (not u.verified, u.key != merged_user_db.key))
+    merged_user_db.email = google_dbs[0].email
+    merged_user_db.verified = google_dbs[0].verified
 
   form_obj = copy.deepcopy(merged_user_db)
   form_obj.user_key = merged_user_db.key.urlsafe().decode()
   form_obj.user_keys = ','.join(user_keys)
 
   form = UserMergeForm(obj=form_obj)
+  if email_locked:
+    del form.email
   if form.validate_on_submit():
     form.populate_obj(merged_user_db)
+    if not email_locked:
+      merged_user_db.verified = bool(merged_user_db.email)
     merged_user_db.auth_ids = auth_ids
     merged_user_db.put()
 
@@ -424,6 +406,7 @@ def user_merge():
     html_class='user-merge',
     user_dbs=user_dbs,
     merged_user_db=merged_user_db,
+    email_locked=email_locked,
     form=form,
     auth_ids=auth_ids,
     api_url=flask.url_for('api.admin.user.list'),

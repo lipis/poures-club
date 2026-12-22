@@ -360,7 +360,7 @@ def og_agents():
     og_image.render(
       'Agents',
       kicker='Club',
-      subtitle='Claude ή το δικό σου όπλο. Αν πληρώνεις, είσαι μέσα.',
+      subtitle='Αν πληρώνεις για AI agent, είσαι μέσα.',
       stats=[('Μέλη', number(len(members)))] if members else None,
       icon='agents',
       theme='matrix',

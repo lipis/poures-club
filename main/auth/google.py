@@ -53,8 +53,13 @@ def google_picture(response):
 def retrieve_user_from_google(response):
   # OpenID 'sub' is the same Google account id the old v1 'id' was.
   auth_id = 'google_%s' % (response.get('sub') or response['id'])
+  email = response.get('email', '')
+  # Only an address Google verified can join an existing member's account.
+  verified = bool(email) and response.get('email_verified', response.get('verified_email', True))
   user_db = model.User.get_by('auth_ids', auth_id)
   if user_db:
+    if verified:
+      user_db.take_google_email(email)  # signin_user_db saves it
     return user_db
 
   name = response.get('name', '')
@@ -64,9 +69,6 @@ def retrieve_user_from_google(response):
     name = ' '.join([given_name, family_name]).strip()
   if not name:
     name = 'google_user_%s' % auth_id
-  email = response.get('email', '')
-  # Only an address Google verified can join an existing member's account.
-  verified = bool(email) and response.get('email_verified', response.get('verified_email', True))
   return auth.create_user_db(
     auth_id=auth_id,
     name=name,

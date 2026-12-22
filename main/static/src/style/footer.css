@@ -5,8 +5,8 @@ body {
   min-height: 100vh;
 }
 
-/* The page container takes the room above the footer. It is as wide as the */
-/* screen already (base/grid.css). */
+/* The page container takes the room above the footer. Its width is set in */
+/* base/grid.css. */
 body > .container,
 body > .container-fluid {
   flex: 1 0 auto;

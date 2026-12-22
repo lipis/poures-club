@@ -49,12 +49,6 @@ def addable(user_dbs, view):
 # Things that want a look. They are rare, so they only show when someone
 # is in them, on the side and quieter than the main views.
 ATTENTION = [
-  (
-    'unverified',
-    'Not verified',
-    'envelope-exclamation',
-    lambda u: bool(u.email) and not u.verified,
-  ),
   ('no-google', 'No Google sign-in', 'google', lambda u: u.active and u.lost_sign_in),
   # Worth asking for: the birthday card and WhatsApp need them (issue 245).
   ('no-birthday', 'No birthday', 'cake2', lambda u: u.active and not u.birthday),
@@ -89,7 +83,6 @@ _TESTS = dict((key, test) for key, _, _, test in MAIN + ATTENTION)
 _LEGACY = [
   ('clubs', 'tennis', 'tennis'),
   ('admin', 'true', 'admins'),
-  ('verified', 'false', 'unverified'),
   ('active', 'false', 'inactive'),
   ('founder', 'true', 'founders'),
   ('prospect', 'true', 'prospects'),
