@@ -1,19 +1,15 @@
 # extends 'base.html'
 
-## One meeting of the club, as its members see it.
-# macro meeting(row, style='weekday')
+## One meeting of the club, as its members see it. A coming one has the way
+## into its call; an older one keeps no link, the call is over.
+# macro meeting(row, coming=false)
   <li class="agents-meet">
     <div class="agents-meet-when">
-      <b>{{row.local|date_text(style)}}</b>
+      <b>{{row.local|date_text('weekday' if coming else 'long')}}</b>
       <span>{{row.local.strftime('%H:%M')}}</span>
     </div>
     <div class="agents-meet-what">
       <b>{{row.db.topic or _('Συνάντηση')}}</b>
-      # if row.db.place.startswith('https://')
-        <a href="{{row.db.place}}" target="_blank" rel="noopener nofollow"><span class="bi bi-link-45deg"></span> {{row.db.place[8:]}}</a>
-      # elif row.db.place
-        <span><span class="bi bi-geo-alt"></span> {{row.db.place}}</span>
-      # endif
     </div>
     <div class="agents-meet-shaman">
       <span class="agents-meet-label">shaman:</span>
@@ -26,6 +22,15 @@
         <span class="agents-meet-none">{{_('κανείς ακόμα')}}</span>
       # endif
     </div>
+    # if coming
+      <div class="agents-meet-join">
+        # if row.link
+          <a class="agents-join" href="{{row.link}}" target="_blank" rel="noopener noreferrer"><span class="bi bi-camera-video-fill"></span> {{_('Μπες στο Meet')}}</a>
+        # else
+          <span class="agents-meet-none">{{_('χωρίς link ακόμα')}}</span>
+        # endif
+      </div>
+    # endif
     # if row.can_change
       <a class="agents-meet-edit" href="{{url_for('meeting_edit', club='agents', meeting_id=row.db.key.id())}}" title="{{_('Αλλαγή')}}" aria-label="{{_('Αλλαγή')}}"><span class="bi bi-pencil"></span></a>
     # endif
@@ -71,7 +76,7 @@
           # if meetings.coming
             <ul class="agents-meets">
               # for row in meetings.coming
-                {{meeting(row)}}
+                {{meeting(row, coming=true)}}
               # endfor
             </ul>
           # else
@@ -81,11 +86,11 @@
             <div class="agents-prompt agents-older"># {{_('οι προηγούμενες')}}</div>
             <ul class="agents-meets agents-meets-old">
               # for row in meetings.older
-                {{meeting(row, 'long')}}
+                {{meeting(row)}}
               # endfor
             </ul>
           # endif
-          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Τις συναντήσεις τις βλέπουν μόνο τα μέλη του club.')}}</div>
+          <div class="agents-note"><span class="bi bi-lock-fill"></span> {{_('Οι συναντήσεις γίνονται online, σε Meet. Τις βλέπουν μόνο τα μέλη του club.')}}</div>
         </section>
       # endif
       <section class="story-card agents-terminal" id="members">

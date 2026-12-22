@@ -30,10 +30,10 @@ class MeetingForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
     filters=[util.strip_filter],
   )
-  place = wtforms.StringField(
-    'Πού',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
-    filters=[util.strip_filter],
+  link = wtforms.StringField(
+    'Meet link',
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=200)],
+    filters=[meetings.clean_link],
   )
   shaman = wtforms.SelectField('Shaman', [wtforms.validators.Optional()], choices=[])
 
@@ -42,6 +42,12 @@ class MeetingForm(flask_wtf.FlaskForm):
     starts_at = meetings.to_utc(field.data)
     if starts_at.year < 2002 or starts_at > now + meetings.AHEAD:
       raise wtforms.validators.ValidationError(_('Διάλεξε μια μέρα πιο κοντά στο σήμερα.'))
+
+  def validate_link(self, field):
+    if not meetings.is_link(field.data):
+      raise wtforms.validators.ValidationError(
+        _('Βάλε το link της κλήσης, π.χ. meet.google.com/abc-defg-hij.')
+      )
 
 
 class MeetingDeleteForm(flask_wtf.FlaskForm):
@@ -53,14 +59,15 @@ def club_page(club):
 
 
 def rows(meeting_dbs, user_db):
-  """Meetings as the page shows them: Athens time, the shaman, and whether
-  this member may change them."""
+  """Meetings as the page shows them: Athens time, the link of the call when
+  it is one to press, the shaman, and whether this member may change them."""
   shaman_keys = list({db.shaman_key for db in meeting_dbs if db.shaman_key})
   shamans = dict(zip(shaman_keys, ndb.get_multi(shaman_keys)))
   return [
     {
       'db': meeting_db,
       'local': meetings.to_local(meeting_db.starts_at),
+      'link': meeting_db.link if meetings.is_link(meeting_db.link) else '',
       'shaman': shamans.get(meeting_db.shaman_key),
       'can_change': meetings.can_change(user_db, meeting_db),
     }
@@ -111,16 +118,17 @@ def meeting_page(club, user_db, meeting_db=None):
     if meeting_db:
       form.starts_at.data = meetings.to_local(meeting_db.starts_at).replace(tzinfo=None)
       form.topic.data = meeting_db.topic
-      form.place.data = meeting_db.place
+      form.link.data = meeting_db.link
       form.shaman.data = str(meeting_db.shaman_key.id()) if meeting_db.shaman_key else ''
     else:
       form.starts_at.data = meetings.suggested_start(datetime.utcnow())
+      form.link.data = meetings.last_link(meetings.of(club))
   if form.validate_on_submit():
     new = meeting_db is None
     meeting_db = meeting_db or model.Meeting(club=club, user_key=user_db.key)
     meeting_db.starts_at = meetings.to_utc(form.starts_at.data)
     meeting_db.topic = form.topic.data or ''
-    meeting_db.place = form.place.data or ''
+    meeting_db.link = form.link.data or ''
     meeting_db.shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
     meeting_db.put()
     flask.flash(_('Η συνάντηση μπήκε.') if new else _('Η συνάντηση άλλαξε.'), category='success')

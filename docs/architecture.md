@@ -142,9 +142,12 @@ every request made pages slow.
   in the club their group in the list says `mentor`.
 - Meetings (`meetings.py`, `model.Meeting`, `control/meeting.py`): a club in
   `meetings.CLUBS` (the Agents) keeps them on its page, for its members
-  only; visitors and other members get no hint of them. A meeting is a time
-  (kept in UTC, typed and shown in Athens time) and maybe a topic, a place
-  and a shaman, the member who leads it. Any member adds one at
+  only; visitors and other members get no hint of them. They happen online,
+  in a Meet: a meeting is a time (kept in UTC, typed and shown in Athens
+  time) and maybe a topic, the link of the call and a shaman, the member who
+  leads it. The link is kept as an `https://` address only, a coming meeting
+  shows it as its Join button, an older one doesn't, and a new meeting
+  starts with the link that was saved last. Any member adds one at
   `/clubs/<key>/meetings/new/`; whoever added it, whoever runs the club and
   the admins change or delete it. Nobody is notified.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on

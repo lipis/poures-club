@@ -7,7 +7,7 @@
       <section class="story-card meeting-form">
         <a class="meeting-back" href="{{back}}">&larr; {{club_name}}{{(' · ' + second_name) if second_name}}</a>
         <h1>{{title}}</h1>
-        <div class="meeting-intro"><span class="bi bi-lock-fill"></span> {{_('Τις συναντήσεις τις βλέπουν μόνο τα μέλη του club.')}}</div>
+        <div class="meeting-intro"><span class="bi bi-lock-fill"></span> {{_('Οι συναντήσεις γίνονται online, σε Meet. Τις βλέπουν μόνο τα μέλη του club.')}}</div>
         <form method="POST" action="." novalidate>
           {{form.csrf_token}}
           <div class="form-group {{'has-error' if form.starts_at.errors}}">
@@ -17,7 +17,13 @@
             <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
           </div>
           {{forms.text_field(form.topic, maxlength=80, autocomplete='off', placeholder=_('π.χ. τι έφτιαξε ο καθένας'))}}
-          {{forms.text_field(form.place, maxlength=80, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά, ή ένα link'))}}
+          <div class="form-group {{'has-error' if form.link.errors}}">
+            {{form.link.label(class='control-label')}}
+            {{forms.field_optional(form.link)}}
+            {{form.link(class='form-control', type='url', inputmode='url', maxlength=200, autocomplete='off', autocapitalize='off', spellcheck='false', placeholder='meet.google.com/abc-defg-hij')}}
+            {{forms.field_errors(form.link)}}
+            <p class="help-block">{{_('Το link της κλήσης. Η φόρμα θυμάται το προηγούμενο.')}}</p>
+          </div>
           <div class="form-group {{'has-error' if form.shaman.errors}}">
             {{form.shaman.label(class='control-label')}}
             {{forms.field_optional(form.shaman)}}

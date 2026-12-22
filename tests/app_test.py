@@ -2150,28 +2150,53 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(edit + 'delete/').status_code, 403)
     self.assertEqual(self.client.get('/clubs/agents/meetings/999999/').status_code, 404)
 
-    # Whoever added it gives it a topic, a place and a shaman.
+    # Whoever added it gives it a topic, the link of the call and a shaman.
     self.login(self.alice)
-    self.assertIn('href="%s"' % edit, self.client.get('/clubs/agents/').get_data(as_text=True))
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertIn('href="%s"' % edit, page)
+    self.assertIn('χωρίς link ακόμα', page)
     data = {
       'starts_at': soon.strftime('%Y-%m-%dT%H:%M'),
       'topic': 'Skills and hooks',
-      'place': 'https://meet.example.com/dps',
+      'link': 'meet.google.com/abc-defg-hij',
       'shaman': str(self.bob.key.id()),
     }
     self.assertEqual(self.client.post(edit, data=dict(data, shaman='12345')).status_code, 200)
+    # Only an https address is a link: anything else comes back with a note.
+    for bad in (
+      'javascript:alert(1)',
+      'meet',
+      'https://meet google com',
+      'ftp://meet.google.com/x',
+    ):
+      self.assertEqual(self.client.post(edit, data=dict(data, link=bad)).status_code, 200, bad)
     self.assertEqual(self.client.post(edit, data=data).status_code, 302)
     meeting_db = meeting_db.key.get(use_cache=False, use_memcache=False)
     self.assertEqual(meeting_db.shaman_key, self.bob.key)
+    # As the Meet app copies it, without the https:// in front.
+    self.assertEqual(meeting_db.link, 'https://meet.google.com/abc-defg-hij')
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('Skills and hooks', page)
-    self.assertIn('href="https://meet.example.com/dps"', page)
+    self.assertIn('href="https://meet.google.com/abc-defg-hij"', page)
+    self.assertIn('Μπες στο Meet', page)
     self.assertIn('shaman:', page)
     self.assertIn('href="/bob/"', page)
-    # A place that only looks like a link stays text.
-    meeting_db.place = 'javascript:alert(1)'
+    # The next meeting starts with the same call.
+    self.assertIn(
+      'value="https://meet.google.com/abc-defg-hij"', self.client.get(new).get_data(as_text=True)
+    )
+    # Whoever is not in the club never gets the link.
+    self.login(self.carol)
+    self.assertNotIn('meet.google.com', self.client.get('/clubs/agents/').get_data(as_text=True))
+    self.login(self.alice)
+    # A saved link that is not an https one is never one to press.
+    meeting_db.link = 'javascript:alert(1)'
     meeting_db.put()
-    self.assertNotIn('href="javascript', self.client.get('/clubs/agents/').get_data(as_text=True))
+    page = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertNotIn('href="javascript', page)
+    self.assertIn('χωρίς link ακόμα', page)
+    meeting_db.link = 'https://meet.google.com/abc-defg-hij'
+    meeting_db.put()
 
     # Once it's over it moves under the earlier ones; the captain can delete it.
     meeting_db.starts_at = datetime.utcnow() - timedelta(days=2)
@@ -2179,6 +2204,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('οι προηγούμενες', page)
     self.assertIn('Καμία συνάντηση μπροστά μας', page)
+    self.assertNotIn('meet.google.com', page)  # the call is over
     self.bob.owns = ['agents']
     self.bob.put()
     self.login(self.bob)
@@ -2215,6 +2241,25 @@ class AppTest(unittest.TestCase):
     self.assertFalse(meetings.can_see(admin, 'poker'))
     self.assertTrue(meetings.can_change(admin, dbs[0]))
     self.assertFalse(meetings.can_change(guest, dbs[0]))
+    # The link of the call: kept with https:// in front, and only such a one is a link.
+    self.assertEqual(
+      meetings.clean_link(' meet.google.com/abc-defg-hij '), 'https://meet.google.com/abc-defg-hij'
+    )
+    self.assertEqual(meetings.clean_link('http://meet.google.com/x'), 'https://meet.google.com/x')
+    self.assertEqual(meetings.clean_link(None), '')
+    self.assertTrue(meetings.is_link('https://meet.google.com/abc-defg-hij?authuser=0'))
+    for bad in (
+      '',
+      'https://meet',
+      'https://user@meet.google.com/x',
+      'https://javascript:alert(1)',
+    ):
+      self.assertFalse(meetings.is_link(bad), bad)
+    # A new meeting starts with the link that was saved last.
+    self.assertEqual(meetings.last_link(dbs), '')
+    dbs[0].link, dbs[0].modified = 'https://meet.google.com/old', now - timedelta(days=9)
+    dbs[2].link, dbs[2].modified = 'https://meet.google.com/new', now - timedelta(days=1)
+    self.assertEqual(meetings.last_link(dbs), 'https://meet.google.com/new')
 
   def test_sign_in_returns_to_the_page(self):
     import util

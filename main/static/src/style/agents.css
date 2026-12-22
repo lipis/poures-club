@@ -214,16 +214,16 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 5px 12px;
+    border: 1px solid var(--oc-green-7);
     border-radius: 10px;
-    background: var(--oc-green-6);
-    color: var(--oc-gray-9);
+    color: var(--oc-green-3);
     font-size: 13px;
     font-weight: 700;
     &:hover,
     &:focus {
-      background: var(--oc-green-3);
-      color: var(--oc-gray-9);
+      border-color: var(--oc-green-4);
+      color: var(--oc-green-2);
       text-decoration: none;
     }
   }
@@ -236,7 +236,7 @@
 
   .agents-meet {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr) minmax(0, 230px) 30px;
+    grid-template-columns: 190px minmax(0, 1fr) minmax(0, 210px) 150px 30px;
     align-items: center;
     gap: 4px 18px;
     padding: 10px 0;
@@ -246,7 +246,7 @@
     &:first-child {
       border-top: 0;
     }
-    @media (--phone) {
+    @media (--tablet-down) {
       grid-template-columns: minmax(0, 1fr) 30px;
       > div {
         grid-column: 1;
@@ -264,7 +264,7 @@
       color: var(--oc-green-5);
       font-size: 13px;
     }
-    @media (--phone) {
+    @media (--tablet-down) {
       flex-direction: row;
       align-items: baseline;
       gap: 8px;
@@ -278,14 +278,6 @@
     b {
       color: var(--oc-green-3);
       overflow-wrap: anywhere;
-    }
-    > span,
-    > a {
-      overflow: hidden;
-      color: var(--oc-green-5);
-      font-size: 13px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
   }
 
@@ -312,9 +304,36 @@
     color: var(--oc-gray-5);
   }
 
+  /* The way into the call: the one thing to press on a coming meeting. */
+  .agents-meet-join {
+    grid-column: 4;
+    @media (--tablet-down) {
+      margin-top: 4px;
+    }
+  }
+
+  .agents-join {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--oc-green-6);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    &:hover,
+    &:focus {
+      background: var(--oc-green-3);
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+  }
+
   .agents-meet-edit {
     display: inline-flex;
-    grid-column: 4;
+    grid-column: 5;
     align-items: center;
     justify-content: center;
     width: 30px;
@@ -327,8 +346,8 @@
       color: var(--oc-green-2);
       text-decoration: none;
     }
-    @media (--phone) {
-      grid-row: 1 / span 3;
+    @media (--tablet-down) {
+      grid-row: 1 / span 4;
       grid-column: 2;
       align-self: start;
     }
