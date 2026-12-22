@@ -41,7 +41,8 @@ def founder_line(user_db):
 
 def player_description(user_db, match_dbs=None, tennis=True):
   text = _player_description(user_db, match_dbs, tennis)
-  founder = founder_line(user_db)
+  # A tennis player's page is about their tennis, not the club's story.
+  founder = '' if tennis else founder_line(user_db)
   return '%s %s' % (founder, text) if founder else text
 
 
@@ -114,9 +115,8 @@ ACHIEVEMENT_TEXT = {
   'loss_streak': ('Το μεγαλύτερο σερί ηττών', '{n} ήττες στη σειρά'),
   'matches': ('{n}+ αγώνες', 'Ορόσημο'),
   'wins': ('{n}+ νίκες', 'Ορόσημο'),
-  'named_poures': ('Godfather', 'Σκέφτηκε το «Πουρές»'),
 }
-KIND_ORDER = {'named_poures': -1, 'no1_now': 0, 'former_no1': 1}
+KIND_ORDER = {'no1_now': 0, 'former_no1': 1}
 TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 'fun': 5}
 
 
@@ -132,11 +132,7 @@ def player_achievements(user_db):
     extra=(today, active_days, no1),
   )
   badges = []
-  mine = list(all_badges.get(user_db.key, []))
-  if user_db.named_poures:
-    # One of a kind, given by the admin: not worked out from the matches.
-    mine.append({'kind': 'named_poures', 'icon': '🥔', 'tier': 'gold'})
-  for badge in mine:
+  for badge in all_badges.get(user_db.key, []):
     title, detail = ACHIEVEMENT_TEXT[badge['kind']]
     value = badge.get('value')
     n = i18n.format_number(value) if isinstance(value, (int, float)) else value
@@ -182,6 +178,9 @@ def player_profile(username):
 
   # Members who don't play tennis (no Tennis club, not on the ranking, no
   # matches) get a page with their tags and clubs only, no tennis stats.
+  # Everyone who does, on the ranking, inactive or retired, gets a tennis
+  # profile: nothing about the Poures themselves, like Founder or Godfather
+  # (Lipis, 2026-12-22).
   tennis = bool(match_dbs) or user_db.plays_tennis
   days_seen = 0
   recent_players = []
