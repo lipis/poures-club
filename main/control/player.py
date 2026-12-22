@@ -7,6 +7,7 @@ import flask
 
 import achievements
 import auth
+import avatars
 import challenges
 import club_elo
 import clubs
@@ -66,10 +67,12 @@ def _player_description(user_db, match_dbs, tennis):
       brand=brand,
     )
   text = _(
-    '{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.',
+    '{name} στο {brand}: #{rank} στην κατάταξη, Elo {elo}, σετ {won}-{lost}.'
+    if user_db.place
+    else '{name} στο {brand}: Elo {elo}, σετ {won}-{lost}.',
     name=display_name(user_db),
     brand=brand,
-    rank=user_db.rank,
+    rank=user_db.place,
     elo=i18n.format_number(user_db.elo),
     won=user_db.sets_won,
     lost=user_db.sets_lost,
@@ -83,16 +86,17 @@ def _player_description(user_db, match_dbs, tennis):
 
 def player_share_title(user_db):
   brand = config.BRAND_NAME
-  if user_db.elo <= 0:
+  if not user_db.place:
     return '%s | %s' % (user_db.name, brand)
-  return _('{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.rank, brand=brand)
+  return _('{name} · #{rank} στο {brand}', name=user_db.name, rank=user_db.place, brand=brand)
 
 
 def share_version(*user_dbs):
   """Changes whenever a share image of these players would look different,
   so chat apps fetch the new picture instead of their cached one."""
   return '-'.join(
-    '%d.%d.%d.%d' % (round(u.elo), u.sets_won + u.sets_lost, u.streak, u.photo % 100000)
+    '%d.%d.%d.%d.%d'
+    % (round(u.elo), u.place or 0, u.sets_won + u.sets_lost, u.streak, avatars.version(u))
     for u in user_dbs
     if u
   )

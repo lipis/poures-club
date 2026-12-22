@@ -44,7 +44,7 @@ def records():
       'Όλα τα ρεκόρ του {brand}: No. 1, σερί, εκπλήξεις, κόντρες και οι πιο γεμάτες μέρες, με βάθρο για το καθένα.',
       brand=config.BRAND_NAME,
     ),
-    og_image=flask.url_for('og_records', v=match_cache.generation()),
+    og_image=flask.url_for('og_records', v='faces-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext(
       'Οι τρεις με τις περισσότερες μέρες στο No. 1 και οι αριθμοί του club.'
     ),

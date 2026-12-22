@@ -303,7 +303,7 @@ def _rounded_mask(size, radius):
 
 
 def avatar(size, photo=None, name='', radius=None):
-  """A rounded-square player picture: the uploaded photo, else initials on a colour tile."""
+  """A rounded-square player picture: the photo given (avatars.py), else initials on a colour tile."""
   radius = radius if radius is not None else size // 6
   tile = None
   if photo:

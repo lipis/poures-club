@@ -65,6 +65,13 @@ class AppTest(unittest.TestCase):
     running = mock.patch.object(chess_club, 'running', return_value=[])
     running.start()
     self.addCleanup(running.stop)
+    # Nor Google or Gravatar for a picture: nobody has one unless a test says so.
+    import avatars
+
+    self.real_fetch = avatars.fetch
+    fetching = mock.patch.object(avatars, 'fetch', return_value=b'')
+    self.fetch = fetching.start()
+    self.addCleanup(fetching.stop)
 
     self.admin = self.make_user('admin', admin=True)
     self.alice = self.make_user('alice')
@@ -955,6 +962,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('class="row-link'), 3)
     self.assertIn('data-href="/alice/carol/"', page)
 
+  def test_recent_elo_chart_only_for_active_players(self):
+    today = date.today()
+    long_ago = today - timedelta(days=self.config.ACTIVE_DAYS + 1)
+    self.submit(self.admin, self.alice, self.carol, 2, 0, day=long_ago)
+    self.submit(self.admin, self.alice, self.bob, 2, 1, day=today)
+    for username in ('alice', 'bob'):
+      self.assertIn('recent-chart', self.client.get('/%s/' % username).get_data(as_text=True))
+    # Carol hasn't played for too long: her results stay, the chart goes.
+    page = self.client.get('/carol/').get_data(as_text=True)
+    self.assertNotIn('recent-chart', page)
+    self.assertIn('data-href="/carol/alice/"', page)
+
   def test_matches_older_than_two_days_are_admin_only(self):
     today = date.today()
     old_day = today - timedelta(days=3)
@@ -1553,6 +1572,85 @@ class AppTest(unittest.TestCase):
       response = self.client.get(url)
       self.assertEqual(response.status_code, 200, url)
       self.assertTrue(response.data.startswith(b'\x89PNG'), url)
+
+  def test_share_images_show_the_avatar_of_the_site(self):
+    import io
+    from PIL import Image
+
+    def corner(url):
+      image = Image.open(io.BytesIO(self.client.get(url).data)).convert('RGB')
+      return image.getpixel((130, 250))  # inside the photo, clear of initials
+
+    def address():
+      page = self.client.get('/alice/').get_data(as_text=True)
+      return re.search(r'/og/player/alice.png\?v=[^"]+', page).group(0)
+
+    red = io.BytesIO()
+    Image.new('RGB', (60, 60), (250, 0, 0)).save(red, 'JPEG')
+    card = '/og/player/alice.png'
+
+    # Unreachable: initials, and not asked for again on the next request.
+    plain = corner(card)
+    self.assertEqual(corner(card), plain)
+    self.assertEqual(self.fetch.call_count, 1)
+    self.assertIn('gravatar.com', self.fetch.call_args.args[0])
+
+    # Google's picture: a new address for the card, and the picture on it.
+    before = address()
+    self.fetch.return_value = red.getvalue()
+    self.alice.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
+    self.alice.put()
+    self.assertNotEqual(address(), before)
+    self.assertNotEqual(corner(card), plain)
+    self.assertGreater(corner(card)[0], 200)
+    self.assertEqual(self.fetch.call_count, 2)
+    self.assertIn('=s512-c', self.fetch.call_args.args[0])
+
+    # An upload comes first and nothing is fetched for it.
+    self.login(self.alice)
+    self.client.post(
+      '/profile/photo/',
+      data={'photo': (self._image(), 'me.jpg')},
+      content_type='multipart/form-data',
+    )
+    self.assertLess(corner(card)[0], 240)
+    self.assertEqual(self.fetch.call_count, 2)
+
+  def test_avatar_fetch_survives_a_bad_answer(self):
+    from unittest import mock
+    import avatars
+    import requests
+
+    real = self.real_fetch
+    for answer in (
+      mock.Mock(status_code=404, content=b''),
+      mock.Mock(status_code=200, content=b'<html>'),
+    ):
+      with mock.patch.object(avatars.requests, 'get', return_value=answer):
+        self.assertEqual(real('https://gravatar.com/avatar/x'), b'')
+    with mock.patch.object(avatars.requests, 'get', side_effect=requests.Timeout):
+      self.assertEqual(real('https://gravatar.com/avatar/x'), b'')
+
+  def test_no_number_for_a_player_off_the_ranking(self):
+    self.alice.elo = 1388
+    self.alice.rank = self.config.MAX_PLAYERS + 2  # task.calculate_rank: inactive
+    self.alice.sets_won, self.alice.sets_lost = 10, 56
+    self.alice.put()
+    page = self.client.get('/alice/').get_data(as_text=True)
+    self.assertNotIn('1002', page)
+    self.assertIn('Elo 1.388, σετ 10-56', page)
+    import og_image
+    from unittest import mock
+
+    with mock.patch.object(og_image, 'player_card', return_value=b'') as card:
+      self.client.get('/og/player/alice.png')
+    self.assertIsNone(card.call_args.kwargs['rank'])
+    self.alice.rank = 3
+    self.alice.put()
+    self.assertIn('Alice · #3', self.client.get('/alice/').get_data(as_text=True))
+    with mock.patch.object(og_image, 'player_card', return_value=b'') as card:
+      self.client.get('/og/player/alice.png')
+    self.assertEqual(card.call_args.kwargs['rank'], 3)
 
   def test_whats_new(self):
     from datetime import date

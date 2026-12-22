@@ -23,6 +23,7 @@ import flask_wtf
 import wtforms
 
 import auth
+import avatars
 import challenges
 import club_mail
 import config
@@ -1647,14 +1648,7 @@ def poster_parts(slam_db):
   draw = slam_db.draw
   lines = list(draw['lines'])
   people = slam_store.people([user_id for user_id in lines if user_id is not None])
-  photo_dbs = ndb.get_multi(
-    [
-      ndb.Key(model.UserPhoto, user_id)
-      for user_id, user_db in people.items()
-      if getattr(user_db, 'photo', 0)
-    ]
-  )
-  photos = dict((photo_db.key.id(), photo_db.data) for photo_db in photo_dbs if photo_db)
+  photos = avatars.many(people.values())
   seeds = list(draw.get('seeds') or [])
   wildcards = set(slam_db.wildcards or [])
 
@@ -1720,8 +1714,7 @@ def poster_version(slam_db):
   lines = [user_id for user_id in (slam_db.draw or {}).get('lines') or [] if user_id is not None]
   people = slam_store.people(lines)
   seen = [slam_db.name] + [
-    '%s.%d' % (nick(people[user_id]), getattr(people[user_id], 'photo', 0) or 0)
-    for user_id in lines
+    '%s.%d' % (nick(people[user_id]), avatars.version(people[user_id])) for user_id in lines
   ]
   return '%08x' % (zlib.crc32('|'.join(seen).encode('utf-8')) & 0xFFFFFFFF)
 
