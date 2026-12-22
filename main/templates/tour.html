@@ -11,18 +11,23 @@
   # endif
 # endmacro
 
+## Who you play in the examples: real photos (static/img/tour/players/).
+# macro rival(name)
+  <img class="tour-face" src="/p/img/tour/players/{{name|lower}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="">
+# endmacro
+
 # macro example()
   <span class="tour-example">{{_('Παράδειγμα')}}</span>
 # endmacro
 
 ## A player's line over or under the chess board, like on chess.com: name,
-## Elo, the pieces they took and by how much they are ahead.
+## Elo, the pieces they took and by how much they are ahead. Magnus won.
 # macro chess_seat(name, elo, taken, ahead)
   <div class="tour-seat">
     # if name is none
       {{face()}}
     # else
-      <span class="tour-face tour-face-none">{{name[0]}}</span>
+      {{rival(name)}}
     # endif
     <span class="tour-seat-who">
       <span><b>{{you if name is none else name}}</b> <small>({{elo}})</small></span>
@@ -33,7 +38,7 @@
         <b>{{ahead}}</b>
       </span>
     </span>
-    <span class="tour-clock {{'won' if name is none}}">{{1 if name is none else 0}}</span>
+    <span class="tour-clock {{'won' if name}}">{{1 if name else 0}}</span>
   </div>
 # endmacro
 
@@ -48,7 +53,7 @@
           # if name is none
             {{face()}}
           # else
-            <span class="tour-face tour-face-none">{{name[0]}}</span>
+            {{rival(name)}}
           # endif
           <span class="tour-who">{{you if name is none else name}}</span>
           # if change
@@ -124,7 +129,7 @@
   # elif slide.id == 'tennis-challenge'
     <div class="tour-card tour-push">
       {{example()}}
-      <div class="tour-push-head">{{face()}}<span><b>{{_('{name} σε προκαλεί σε αγώνα', name=you if me else 'Federer')}}</b><small>{{config.BRAND_NAME}} · {{_('μόλις τώρα')}}</small></span></div>
+      <div class="tour-push-head">{{rival('Federer')}}<span><b>{{_('{name} σε προκαλεί σε αγώνα', name='Federer')}}</b><small>{{config.BRAND_NAME}} · {{_('μόλις τώρα')}}</small></span></div>
       <div class="tour-answers">
         <span class="yes"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</span>
         # for _key, emoji, text in challenge_reasons
@@ -140,13 +145,13 @@
         # for pair in [(none, 'Nadal'), ('Federer', 'Djokovic')]
           <div class="tour-match">
             # for name in pair
-              <span class="{{'me' if name is none}} {{'won' if loop.first}}">{{you if name is none else name}}</span>
+              <span class="{{'me' if name is none}} {{'won' if loop.first}}">{{face() if name is none else rival(name)}} <span class="tour-who">{{you if name is none else name}}</span></span>
             # endfor
           </div>
         # endfor
       </div>
       <div class="tour-round">
-        <div class="tour-match"><span class="me won">{{you}}</span><span>Federer</span></div>
+        <div class="tour-match"><span class="me won">{{face()}} <span class="tour-who">{{you}}</span></span><span>{{rival('Federer')}} <span class="tour-who">Federer</span></span></div>
       </div>
       <div class="tour-champion"><span class="bi bi-trophy-fill"></span>{{face()}}</div>
     </div>
@@ -187,23 +192,24 @@
 
   # elif slide.id == 'chess-board'
     <div class="tour-board">
-      {{chess_seat('Tal', 1482, opera.lost, '+10')}}
+      {{chess_seat('Magnus', 1553, magnus.white_took, '+2')}}
       <div class="tour-squares" aria-hidden="true">
         # for row in board
           # set rank = loop.index0
           # for square in row
             # set file = loop.index0
-            <span class="{{'dark' if (rank + file) % 2 else 'light'}} {{'moved' if (rank, file) in opera.moved}}">
+            # set name = 'hgfedcba'[file] ~ (rank + 1)
+            <span class="{{'dark' if (rank + file) % 2 else 'light'}} {{'moved' if name in magnus.moved}}">
               # if file == 0
-                <i class="rank">{{8 - rank}}</i>
+                <i class="rank">{{name[1]}}</i>
               # endif
               # if rank == 7
-                <i class="file">{{'abcdefgh'[file]}}</i>
+                <i class="file">{{name[0]}}</i>
               # endif
               # if square
                 <img src="/p/img/chess/{{square[0]}}.svg" alt="">
                 # if square[0] == 'bK'
-                  <b class="mate">#</b>
+                  <b class="resigned"><span class="bi bi-flag-fill"></span></b>
                 # elif square[0] == 'wK'
                   <b class="winner"><span class="bi bi-trophy-fill"></span></b>
                 # endif
@@ -212,15 +218,15 @@
           # endfor
         # endfor
       </div>
-      {{chess_seat(none, 1556, opera.taken, '')}}
+      {{chess_seat(none, 1503, magnus.black_took, '')}}
     </div>
-    <p class="tour-under">{{_('Ματ όπως το έκανε ο Morphy στην Όπερα, το 1858.')}}</p>
+    <p class="tour-under">{{_('Το Qh6+ του Magnus, για τον παγκόσμιο τίτλο του 2016.')}}</p>
 
   # elif slide.id == 'chess-elo'
     {{ranking([
-      (1, none, 1556, 18),
-      (2, 'Morphy', 1534, 0),
-      (3, 'Tal', 1482, -18),
+      (1, 'Magnus', 1553, 15),
+      (2, none, 1503, -15),
+      (3, 'Hikaru', 1482, 0),
     ])}}
 
   # elif slide.id == 'agents-terminal'

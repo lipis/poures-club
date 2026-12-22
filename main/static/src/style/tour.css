@@ -645,24 +645,43 @@ canvas.tour-scene {
   overflow: hidden;
   border: 1px solid var(--oc-gray-3);
   border-radius: 12px;
-  span {
-    display: block;
-    overflow: hidden;
-    padding: 8px 10px;
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
     color: var(--oc-gray-6);
     font-size: 15px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @media (--phone) {
+      gap: 5px;
+      padding: 7px;
+      font-size: 14px;
+    }
     & + span {
       border-top: 1px solid var(--oc-gray-2);
     }
     &.won {
       color: var(--oc-gray-9);
-      font-weight: 800;
+      .tour-who {
+        font-weight: 800;
+      }
     }
     &.me {
       background: var(--oc-blue-0);
       color: var(--oc-blue-9);
+    }
+  }
+  .tour-who {
+    font-weight: 400;
+  }
+  .tour-face,
+  .founder-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    @media (--phone) {
+      width: 20px;
+      height: 20px;
     }
   }
 }
@@ -890,8 +909,9 @@ canvas.tour-scene {
     color: var(--oc-white);
     font-size: 3.6cqw;
   }
-  .mate {
+  .resigned {
     background: var(--oc-red-7);
+    font-size: 2.9cqw;
   }
   .winner {
     background: var(--oc-green-7);

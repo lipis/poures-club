@@ -1821,7 +1821,7 @@ EN = {
   '{chess_games} παρτίδες μεταξύ μας στο chess.com, από το {chess_year}.': '{chess_games} games between us on chess.com, since {chess_year}.',
   'Όλες οι παρτίδες εδώ': 'Every game in one place',
   'Βάζεις στο προφίλ σου το όνομά σου στο chess.com και οι παρτίδες σου με την παρέα έρχονται μόνες τους κάθε εβδομάδα.': 'Put your chess.com name on your profile and your games with the crew come in by themselves every week.',
-  'Ματ όπως το έκανε ο Morphy στην Όπερα, το 1858.': 'Mate the way Morphy did it at the Opera in 1858.',
+  'Το Qh6+ του Magnus, για τον παγκόσμιο τίτλο του 2016.': 'Magnus’s Qh6+, for the 2016 world title.',
   'Elo μόνο μεταξύ μας': 'An Elo just between us',
   'Μετράνε μόνο οι daily παρτίδες μεταξύ μας. Ό,τι κι αν λέει το chess.com, εδώ όλοι ξεκινάνε από το {chess_start}.': 'Only daily games between us count. Whatever chess.com says, everyone here starts at {chess_start}.',
   'Εσύ δίνεις τις εντολές': 'You give the orders',

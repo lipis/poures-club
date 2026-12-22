@@ -169,7 +169,8 @@ started and what a founder has.
   its bar and the Next button fill up until then. Holding the slide, the pause
   button or the space bar stop it. The last slide stays, and with reduced
   motion the tour starts paused.
-- Names and numbers in the examples are made up and marked "Example".
+- Names and numbers in the examples are made up and marked "Example". The
+  players' photos and their credits are in `static/img/tour/players/`.
 - The slide a reader left on is kept in their browser. Starting the tour, or
   saying no on the homepage card, sets `User.tour_seen` and the card goes; the
   Clubs page and the account menu always have the link.
