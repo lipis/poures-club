@@ -461,81 +461,6 @@ def send_verify(user_db):
 
 
 ###############################################################################
-# Welcome the founders (Admin home, control/founders.py)
-###############################################################################
-def can_invite(user_db):
-  """A member who signed in needs a confirmed email, like every club email;
-  a founder the admin added who hasn't signed in yet has the email the admin
-  typed, so that one is used."""
-  if not user_db or not user_db.active or not user_db.email:
-    return False
-  return bool(user_db.verified or not user_db.auth_ids)
-
-
-def welcome_invitees(sender_key=None):
-  """Founders only (Lipis), signed in yet or not, who haven't had the
-  welcome yet, minus the admin sending it."""
-  user_dbs = [
-    db
-    for db in model.User.query(model.User.founder == True)  # noqa: E712
-    if db.key != sender_key and not db.welcomed and can_invite(db)
-  ]
-  return sorted(user_dbs, key=lambda db: (db.nickname or db.name or '').lower())
-
-
-def queue_welcome(sender_key=None):
-  """One welcome per founder, once each; returns how many go out."""
-  if not config.CONFIG_DB.feedback_email:
-    return 0
-  user_dbs = welcome_invitees(sender_key)
-  now = datetime.utcnow()
-  for user_db in user_dbs:
-    user_db.welcomed = now
-    deferred.defer(founder_welcome, user_db.key)
-  ndb.put_multi(user_dbs)
-  return len(user_dbs)
-
-
-def founder_welcome(user_key):
-  ensure_config()
-  user_db = user_key.get()
-  if not can_invite(user_db):
-    return
-  subject, html, text = welcome_email(user_db)
-  send(user_db, subject, html, text)
-
-
-def welcome_email(user_db):
-  """(subject, html, text) of the founders' welcome: we talked it over, the
-  site is up, here's what's left for you. Whoever came up with the name gets
-  a special one."""
-  namer = bool(user_db.named_poures)
-
-  def subject():
-    brand = config.CONFIG_DB.brand_name
-    if namer:
-      return i18n.gettext('Το {brand} πήρε το όνομά του από σένα', brand=brand)
-    return i18n.gettext('Καλώς ήρθες στο {brand}', brand=brand)
-
-  return render(
-    user_db,
-    None,
-    'welcome_founder',
-    subject=subject,
-    namer=namer,
-    year=config.CONFIG_DB.founded_year,
-    signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
-    founders=founder_faces(),
-  )
-
-
-def founder_faces():
-  """Every active founder, by username, for the row of photos in the email."""
-  founder_dbs = [db for db in model.User.query(model.User.founder == True) if db.active]  # noqa: E712
-  return sorted(founder_dbs, key=lambda db: db.username or '')
-
-
-###############################################################################
 # Welcome a new member to their clubs (Admin > Members > edit)
 ###############################################################################
 # What the welcome says about each club: (emoji, page, what goes on there, the
@@ -599,7 +524,6 @@ CLUB_WELCOME = {
 # Why a member can't get the welcome now, for the admin (English).
 WELCOME_BLOCKERS = {
   'mail_off': 'emails are off, set the admin email in Config',
-  'founder': 'founders have their own welcome, on the Admin home',
   'sent': 'they already got it',
   'inactive': "they're not active",
   'no_email': 'they have no email',
@@ -613,7 +537,6 @@ def welcome_blocker(user_db):
   """The WELCOME_BLOCKERS key that stops the welcome, '' if it can go out."""
   checks = (
     ('mail_off', not config.CONFIG_DB.feedback_email),
-    ('founder', user_db.founder),
     ('sent', user_db.club_welcomed),
     ('inactive', not user_db.active),
     ('no_email', not user_db.email),

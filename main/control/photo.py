@@ -103,7 +103,7 @@ def photo_later():
 
 
 def _phone_back():
-  """Back to the page the phone box was on (the founders' homepage card), else home."""
+  """Back to the page the phone box was on, else home."""
   back = flask.request.form.get('next', '')
   if back.startswith('/') and not back.startswith('//'):
     return back

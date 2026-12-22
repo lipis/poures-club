@@ -71,12 +71,8 @@ class User(model.Base):
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
-  # The founders' welcome (Admin home, control/founders.py): when the email
-  # went out, and when they saw the one-time welcome on the homepage.
-  welcomed = ndb.DateTimeProperty()
-  welcome_seen = ndb.DateTimeProperty()
   # When the admin sent them the new members' welcome, about their clubs
-  # (club_mail.py). Founders get the one above instead.
+  # (club_mail.py).
   club_welcomed = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
   # owner at most; giving a club to a member takes it off the last one

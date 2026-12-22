@@ -189,58 +189,6 @@
           # endfor
         </section>
       # endif
-      # set fc = founders_card()
-      <section class="admin-card admin-founders" id="founders">
-        <header>
-          <h2><span class="bi bi-stars"></span> Welcome the founders</h2>
-          <span class="text-muted">{{fc.founders|length}}</span>
-        </header>
-        <p class="text-muted">The site is set up, now bring in the crew. Founders aren't admins: they're the mates it's for. Each one gets one welcome email: we talked it over, here's what it is, here's what's left (sign in, mobile).</p>
-        # if fc.founders
-          <ul class="af-list">
-            # for db in fc.founders
-              <li>
-                <img src="{{db.avatar_url_size(64)}}" alt="">
-                <span class="what">
-                  <a href="{{url_for('user_update', user_id=db.key.id())}}"><b>{{db.nickname or db.name}}</b></a>
-                  <small class="text-muted">{{db.email or 'no email'}}</small>
-                </span>
-                <span class="af-chips">
-                  # if db.named_poures
-                    <span class="ul-badge" title="Came up with the name: gets a special email"><span class="bi bi-lightbulb"></span> Godfather</span>
-                  # endif
-                  # if db.auth_ids
-                    <span class="ul-badge created">Signed in</span>
-                  # else
-                    <span class="ul-badge">Not yet</span>
-                  # endif
-                  # if db.phone
-                    <span class="ul-badge"><span class="bi bi-whatsapp"></span></span>
-                  # endif
-                  # if db.welcomed
-                    <span class="ul-badge updated" title="{{db.welcomed.strftime('%Y-%m-%d %H:%M')}} UTC">Emailed {{db.welcomed.strftime('%d %b')}}</span>
-                  # endif
-                </span>
-              </li>
-            # endfor
-          </ul>
-        # endif
-        <form method="POST" action="{{url_for('admin_founders')}}">
-          {{fc.form.csrf_token}}
-          <div class="af-buttons">
-            <button class="btn btn-primary btn-sm btn-confirm" name="action" value="send" data-message="Send the welcome email to the founders who haven't had it?">
-              <span class="bi bi-envelope-paper"></span> Send the welcome{{' to %d' % fc.to_send|length if fc.to_send}}
-            </button>
-            <a class="btn btn-link btn-sm" href="{{url_for('admin_emails')}}#mail-founder-welcome">Preview</a>
-          </div>
-          <p class="help-block">Once per founder, in their language. Not you. The Godfather (came up with the name) gets a special one.
-            # if not config.CONFIG_DB.feedback_email
-              <strong class="text-danger">Emails are off until the feedback email is set in Config.</strong>
-            # endif
-          </p>
-        </form>
-      </section>
-
       <section class="admin-card">
         <header>
           <h2>Elo &amp; ranking</h2>

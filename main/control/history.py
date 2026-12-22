@@ -104,6 +104,12 @@ def clubs():
   )
 
 
+@app.route('/start/')
+def old_start():
+  """The link in the first emails to the founders, December 2026."""
+  return flask.redirect(flask.url_for('history'))
+
+
 # Club pages lived under /history/ until December 2026: old links (shared
 # pages, bookmarks, the chess and Garmin workflows) move for good.
 OLD_CLUB_PATHS = (

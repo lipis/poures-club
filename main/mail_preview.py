@@ -167,38 +167,8 @@ def _previews(viewer_db):
   finally:
     me.token = token
 
-  # The founders' welcome (Admin home), and the special one for the member
-  # who came up with the name.
-  founder_db = next((p for p in players if p.founder and not p.named_poures), me)
-  out.append(
-    _club(
-      'founder-welcome',
-      'Welcome the founders',
-      'When the admin sends it from the Admin home, once per founder',
-      founder_db,
-      club_mail.welcome_email(founder_db),
-      group='Members',
-    )
-  )
-  namer_db = model.User.query(model.User.named_poures == True).get() or other  # noqa: E712
-  named = namer_db.named_poures
-  namer_db.named_poures = True
-  try:
-    out.append(
-      _club(
-        'founder-welcome-name',
-        'Welcome, to the Godfather',
-        'Same time, instead of the one above',
-        namer_db,
-        club_mail.welcome_email(namer_db),
-        group='Members',
-      )
-    )
-  finally:
-    namer_db.named_poures = named
-
   # A new member's welcome, one per club, to someone who is in it.
-  member_dbs = [db for db in model.User.query().fetch() if db.active and not db.founder]
+  member_dbs = [db for db in model.User.query().fetch() if db.active]
   for club_key, _, name in clubs.all_clubs():
     member_db = next((db for db in member_dbs if club_key in db.club_tags_keys()), me)
     out.append(

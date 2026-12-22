@@ -31,5 +31,4 @@ from .slam import *
 from .race import *
 from .poker import *
 from . import announcement
-from . import founders
 from . import notify

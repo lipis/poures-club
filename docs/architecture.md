@@ -87,16 +87,9 @@ every request made pages slow.
   `main/clubs.py`); `tennis` without `player` means "wants to play".
 - `User.founder` is set only by the admin, or automatically on sign-in for
   emails listed in Admin > Config. Never put emails in code.
-- A brand-new club's first admin sets the site up, then brings in the crew
-  from the Admin home card "Welcome the founders" (`control/founders.py`):
-  the admin adds members the usual way, tags the founders, and sends each
-  founder one welcome email, once. It invites them for the crew's history,
-  not tennis, and links to `/history/?welcome=1`. History and the homepage
-  show a card that follows their flags: sign in, add a mobile, then a one-time welcome
-  (`founder_landing()`). Founders are not admins.
-- Everyone else gets the new members' welcome: a tick on Admin > Members >
-  edit, open once their email is confirmed, they're no longer a Prospect and
-  they're in a club. One email per member (`User.club_welcomed`), with a part
+- Members, founders included, get the new members' welcome: a tick on
+  Admin > Members > edit, open once their email is confirmed, they're no
+  longer a Prospect and they're in a club. One email per member (`User.club_welcomed`), with a part
   for each of their clubs (`club_mail.CLUB_WELCOME`; a new club needs its
   line there), the app and the notifications.
 - Google is the only sign-in (`auth/google.py`; `auth/gae.py` stands in until
