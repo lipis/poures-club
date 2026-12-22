@@ -128,7 +128,7 @@ def welcome():
     birthday_rows=birthday_rows,
     viewer_db=user_db,
     share_title=i18n.gettext(
-      '{brand}: τένις με Elo, κολλητοί από το {year}',
+      '{brand}, est. {year}: τένις με Elo',
       brand=config.CONFIG_DB.brand_name,
       year=config.CONFIG_DB.founded_year,
     ),
@@ -140,7 +140,7 @@ def welcome():
       'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.',
       brand=config.CONFIG_DB.brand_name,
     ),
-    og_image=flask.url_for('og_home', v=len(match_dbs)),
+    og_image=flask.url_for('og_home', v='est-%d' % len(match_dbs)),
     match_dbs=match_dbs,
     has_more=has_more,
     day_info=day_info,

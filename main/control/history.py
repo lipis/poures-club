@@ -66,11 +66,11 @@ def history():
       '{years} χρόνια Poures: η ιστορία μας', years=config.CONFIG_DB.founded_years(today)
     ),
     description=i18n.gettext(
-      'Η ιστορία του {brand}: κολλητοί από το {year}, από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.',
+      'Η ιστορία του {brand}, est. {year}: από ένα internet café στη Ναυαρίνου μέχρι το τένις με Elo, το σκάκι, το πόκερ και ό,τι άλλο παίζεται.',
       brand=config.CONFIG_DB.brand_name,
       year=config.CONFIG_DB.founded_year,
     ),
-    og_image=flask.url_for('og_history', v=match_cache.generation()),
+    og_image=flask.url_for('og_history', v='est-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext(
       'Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.CONFIG_DB.founded_year
     ),
