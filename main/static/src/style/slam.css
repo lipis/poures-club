@@ -1516,7 +1516,54 @@ a.slam-kicker:focus {
   color: var(--oc-yellow-9);
 }
 
-/* What a manager (or a demo's player) can do with a match: behind the dots. */
+/* An open match's own button, in plain sight: the result. It opens the box */
+/* that asks who won (.ask-result). */
+.bm-act {
+  display: flex;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0 0 11px 11px;
+  background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-card));
+  &:has(+ .bm-tools) {
+    padding-right: 38px;
+  }
+  &:has(+ .bm-tools[open]) {
+    border-radius: 0;
+  }
+}
+
+.bm-foot:has(+ .bm-act) {
+  border-radius: 0;
+}
+
+.bm-result {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ui-accent);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--ui-accent) 9%, transparent);
+  }
+}
+
+/* Next to the dots the label keeps to the middle of the whole box. */
+.bm-act:has(+ .bm-tools) .bm-result {
+  padding-left: 48px;
+}
+
+/* The rare things of whoever runs the Slam, behind the dots: which match */
+/* counts, a withdrawal. */
 .bm-tools {
   border-top: 1px solid var(--ui-border);
   font-size: 12px;
@@ -1568,6 +1615,23 @@ a.slam-kicker:focus {
   }
 }
 
+/* And after the result button, at the right end of that. */
+.bm-act + .bm-tools {
+  border-top: 0;
+  summary {
+    position: relative;
+    width: 38px;
+    margin: -36px 0 0 auto;
+    padding: 0;
+    font-size: 15px;
+    line-height: 36px;
+    text-align: center;
+  }
+  &[open] form:first-of-type {
+    border-top-style: solid;
+  }
+}
+
 .bm-foot:has(+ .bm-tools:not([open])) {
   padding-right: 36px;
 }
@@ -1582,15 +1646,121 @@ a.slam-kicker:focus {
   font-weight: 700;
 }
 
-.bm-scores {
+/* Who won: a row for each player with the scores of a win, then the scores */
+/* of a match that stopped in the middle. A tap on a score is the answer. */
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.result-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+  img {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (--phone) {
+    gap: 8px;
+    img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+  }
+}
+
+.ask-result .btn {
+  min-height: 46px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-win {
+  flex: none;
+  min-width: 64px;
+  border-color: var(--oc-teal-5);
+  background: var(--oc-teal-0);
+  color: var(--oc-teal-9);
+  font-size: 16px;
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-7);
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-9);
+  }
+  @media (--phone) {
+    min-width: 56px;
+  }
+}
+
+.result-label {
+  margin: 16px 0 6px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Who was ahead goes over the score, so three of them fit the narrowest */
+/* phone. */
+.result-mid {
+  display: flex;
+  gap: 8px;
+  .btn {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 4px 6px;
+    line-height: 1.25;
+    span {
+      max-width: 100%;
+      overflow: hidden;
+      color: var(--ui-muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+.result-more {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  .btn {
-    padding: 3px 8px;
-    border-radius: 7px;
-    font-weight: 700;
+  gap: 8px;
+  margin-top: 14px;
+  .form-control {
+    flex: 1 1 130px;
+    min-width: 0;
+    height: 42px;
+    border-radius: 10px;
   }
+}
+
+.ask-result .ask-actions {
+  margin-top: 14px;
 }
 
 /* The parts of a Slam that is more than one bracket: the groups and the */
@@ -1817,6 +1987,7 @@ a.gt-player:focus {
       display: none;
     }
     .bm-foot,
+    .bm-act,
     .bm-tools {
       grid-column: 1 / -1;
     }

@@ -66,6 +66,9 @@ const need = <T extends Element = HTMLElement>(
   selector: string,
 ): T => root.querySelector(selector) as T;
 
+// The match whose result was just given, and where its box was on the screen.
+let given: {id: string; top: number; path: string; at: number} | null = null;
+
 export const initSlam = (): void => {
   const root = document.querySelector<HTMLElement>('[data-slam]');
   if (!root) return;
@@ -580,17 +583,6 @@ export const initSlam = (): void => {
     ask(false);
   }
 
-  // A demo's "pretend result" button opens the tools of that match.
-  root.querySelectorAll<HTMLElement>('[data-open-tools]').forEach((link) => {
-    link.addEventListener('click', () => {
-      const box = document.getElementById(
-        (link.getAttribute('href') || '').slice(1),
-      );
-      const tools = box?.querySelector<HTMLDetailsElement>('.bm-tools');
-      if (tools) tools.open = true;
-    });
-  });
-
   // On a phone the rounds scroll sideways: open on the round that is being
   // played (your own match first), else on the first one that is still
   // waiting for its players, or on the last one once it's over.
@@ -613,6 +605,36 @@ export const initSlam = (): void => {
     });
   };
   settle();
+
+  // A result given from a box of the bracket: the page comes back with that
+  // box where it was on the screen, so the next result is at hand.
+  if (
+    given &&
+    given.path === location.pathname &&
+    Date.now() - given.at < 15000
+  ) {
+    const box = document.getElementById(given.id);
+    if (box && !box.hidden)
+      window.scrollBy({
+        top: box.getBoundingClientRect().top - given.top,
+        behavior: 'instant',
+      });
+  }
+  given = null;
+  root
+    .querySelectorAll<HTMLFormElement>('dialog.ask-result form')
+    .forEach((form) =>
+      form.addEventListener('submit', () => {
+        const box = document.getElementById(form.dataset.box || '');
+        if (box)
+          given = {
+            id: box.id,
+            top: box.getBoundingClientRect().top,
+            path: location.pathname,
+            at: Date.now(),
+          };
+      }),
+    );
 
   // Replay: the draw again, then the tournament match by match ----------------
   // The draw plays on the stage. Then the page asks for the story

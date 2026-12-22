@@ -105,26 +105,87 @@
   </form>
 # endmacro
 
-## What a manager (or a demo's player) can do with a match: behind the dots.
+## Who won, for one open match: a row for each player with the scores of a
+## win, then the ones of a match that stopped in the middle. A tap on a score
+## is the answer. The scores go in the order of the slot (sides=slot). The
+## page comes back with the match where it was on the screen (site/slam.ts),
+## so nothing else may scroll: hx-swap="show:none".
+# macro result_box(box)
+  # set first, second = people[box.a], people[box.b]
+  # set first_name = first.nickname or first.name
+  # set second_name = second.nickname or second.name
+  <dialog class="ask ask-result" id="result-{{box.key}}" aria-labelledby="result-{{box.key}}-title" aria-describedby="result-{{box.key}}-note">
+    <form method="POST" action="{{url_for('slam_result' if slam_db.demo else 'slam_log', ref=slam_db.ref)}}" hx-swap="show:none" data-box="m{{box.key}}">
+      {{form.csrf_token}}
+      <input type="hidden" name="slot" value="{{box.key}}">
+      <input type="hidden" name="sides" value="slot">
+      <p id="result-{{box.key}}-title">{{_('Ποιος κέρδισε;')}}</p>
+      <p class="ask-note" id="result-{{box.key}}-note">
+        # if box.state == 'suspended'
+          {{_('Στη μέση {a}–{b}. Γράψε τα σετ της συνέχειας.', a=box.sets_a, b=box.sets_b)}}
+        # else
+          {{_('Πάτα το σκορ δίπλα στον νικητή.')}}
+        # endif
+        # if slam_db.demo
+          {{_('Δοκιμαστικό αποτέλεσμα')}}.
+        # endif
+      </p>
+      # for user_db, name, wins in ((first, first_name, ('2-0', '2-1')), (second, second_name, ('0-2', '1-2')))
+        <div class="result-row">
+          <span class="result-who"><img src="{{user_db.avatar_url_size(128)}}" alt=""><span>{{name}}</span></span>
+          # for score in wins
+            <button type="submit" name="score" value="{{score}}" class="btn btn-default result-win" aria-label="{{name}} {{'2–0' if '0' in score else '2–1'}}">{{'2–0' if '0' in score else '2–1'}}</button>
+          # endfor
+        </div>
+      # endfor
+      <div class="result-label">{{_('Έμεινε στη μέση')}}</div>
+      <div class="result-mid">
+        <button type="submit" name="score" value="1-0" class="btn btn-default"><span>{{first_name}}</span> 1–0</button>
+        <button type="submit" name="score" value="1-1" class="btn btn-default">1–1</button>
+        <button type="submit" name="score" value="0-1" class="btn btn-default"><span>{{second_name}}</span> 1–0</button>
+      </div>
+      # if not slam_db.demo
+        <div class="result-more">
+          <input class="form-control" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
+          <select class="form-control" name="surface" aria-label="{{_('Επιφάνεια')}}">
+            # for key, name in surfaces
+              <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>
+            # endfor
+          </select>
+        </div>
+      # endif
+      <div class="ask-actions">
+        <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Άκυρο')}}</button>
+      </div>
+    </form>
+  </dialog>
+# endmacro
+
+## The boxes of every match that whoever looks may give a result to.
+# macro result_boxes()
+  # for section in sections
+    # for part in (section.groups if section.kind == 'groups' else section.columns)
+      # for box in part.boxes
+        # if box.can_score or box.can_log
+          {{result_box(box)}}
+        # endif
+      # endfor
+    # endfor
+  # endfor
+# endmacro
+
+## What can be done with a match, on its box. The result is a button of its
+## own, in plain sight; the rare things of whoever runs the Slam (which match
+## counts, a withdrawal) stay behind the dots.
 # macro tools(box)
-  # if box.can_score or box.can_log or (manager and box.state in ('pending', 'suspended')) or (manager and not slam_db.demo and box.matches)
+  # if box.can_score or box.can_log
+    <div class="bm-act">
+      <button type="button" class="bm-result" data-ask="result-{{box.key}}" aria-haspopup="dialog"><span class="bi bi-pencil-square"></span> {{_('Αποτέλεσμα')}}</button>
+    </div>
+  # endif
+  # if manager and (box.state in ('pending', 'suspended') or (not slam_db.demo and box.matches))
     <details class="bm-tools">
       <summary><span class="bi bi-three-dots"></span> <span class="sr-only">{{_('Εργαλεία')}}</span></summary>
-      # if box.can_score
-        <form method="POST" action="{{url_for('slam_result', ref=slam_db.ref)}}">
-          {{form.csrf_token}}
-          <input type="hidden" name="slot" value="{{box.key}}">
-          <span class="bm-tools-label">{{_('Δοκιμαστικό αποτέλεσμα')}}</span>
-          <div class="bm-scores">
-            # for a, b in scores
-              <button type="submit" name="score" value="{{a}}-{{b}}" class="btn btn-default btn-sm">{{a}}–{{b}}</button>
-            # endfor
-          </div>
-        </form>
-      # endif
-      # if box.can_log
-        {{quick_log(box, people[box.a], people[box.b])}}
-      # endif
       # if manager and not slam_db.demo
         # for match_db in box.matches
           <form method="POST" action="{{url_for('slam_link', ref=slam_db.ref)}}">
@@ -572,7 +633,7 @@
                 # if not slam_db.demo
                   <a class="btn btn-default" href="{{url_for('match_submit', vs=rival.key.id(), slam_id=slam_db.key.id())}}"><span class="bi bi-pencil-square"></span> {{_('Καταγραφή αγώνα')}}</a>
                 # else
-                  <a class="btn btn-primary" href="#m{{my_slot.key}}" data-open-tools><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</a>
+                  <button type="button" class="btn btn-primary" data-ask="result-{{my_slot.key}}" aria-haspopup="dialog"><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</button>
                 # endif
                 # if member and rival.username and rival.whatsapp_url()
                   <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
@@ -660,6 +721,7 @@
           # endfor
         </div>
       </section>
+      {{result_boxes()}}
 
       ## Wildcards and alternates: who stands by, who came in after the draw,
       ## and the tools of whoever runs it. Nothing to show: no card.

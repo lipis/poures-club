@@ -1570,8 +1570,9 @@ def slam_result(ref):
 @auth.login_required
 def slam_log(ref):
   """A real result with one tap on the Slam's page: logs the match like the
-  match form does. The score is from the side of slot player a, or of
-  whoever is tapping when they play in it."""
+  match form does. The score is from the side of whoever is tapping when
+  they play in it (their own card), and in the order of the slot otherwise
+  or when the form says so (sides=slot: the box that asks who won)."""
   from control import match_my
 
   slam_db = get_slam(ref)
@@ -1599,7 +1600,9 @@ def slam_log(ref):
   if not slam_store.first_day(slam_db) <= day <= slam_store.today():
     flask.flash(_('Διάλεξε μέρα από την κλήρωση ως σήμερα.'), category='warning')
     return flask.redirect(slam_url(slam_db))
-  first, second = (me, spot[1] if me == spot[0] else spot[0]) if me in spot[:2] else spot[:2]
+  first, second = spot[:2]
+  if me == second and form.get('sides') != 'slot':
+    first, second = second, first
   match_db = model.Match(
     user_key=user_db.key,
     date=day,
@@ -1624,7 +1627,8 @@ def slam_log(ref):
   )
   if found:
     flask.flash(slam_notify.saved_text(found), category='info')
-  return flask.redirect(slam_url(slam_db))
+  # From a box of the bracket, back to the bracket: the next one is there.
+  return flask.redirect(slam_url(slam_db, 'bracket' if form.get('sides') == 'slot' else None))
 
 
 ###############################################################################

@@ -169,6 +169,12 @@ older thing.
   `slam_store.match_saved` / `match_deleted` through `slam_store.safely`, so
   a Slam problem never breaks logging a match; opening the Slam page catches
   up with anything that changed behind its back (`catch_up`).
+- A result is given on the Slam page itself (`/slam/<id>/log/`, a real match
+  like the match form makes). The two players have the scores on their own
+  card. Whoever runs the Slam has a Result button on every open match: it
+  opens a box that asks who won (`result_box` in `slam/slam_view.html`),
+  a tap on a score is the answer, and the page comes back with that match
+  where it was on the screen. A demo gives its pretend results the same way.
 - The draw is made in one go when it starts and revealed step by step
   (`draw_revealed`); names that aren't revealed yet never reach the browser.
   The page asks `/slam/<id>/state/` every couple of seconds, and deferred

@@ -5414,6 +5414,82 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Ένα Slam τη φορά', self.client.get('/slam/new/').get_data(as_text=True))
 
   # Slam: wildcards and alternates ---------------------------------------------
+  def test_slam_result_is_a_button_on_the_match(self):
+    players = self.slam_players(4)
+    slam_db = self.draw_slam(self.make_slam(players))
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    a, b = self.slam_pair(slam_db, '0-0')
+    c, d = self.slam_pair(slam_db, '0-1')
+    # Whoever runs the Slam gets a Result button on every open match, and a
+    # box that asks who won for each of them; nothing of it behind the dots.
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('class="bm-result"'), 2)
+    self.assertEqual(page.count('class="ask ask-result"'), 2)
+    for key in ('0-0', '0-1'):
+      self.assertIn('data-ask="result-%s"' % key, page)
+      self.assertIn('id="result-%s"' % key, page)
+    self.assertNotIn('slam-log', page)
+    for tools in page.split('<details class="bm-tools">')[1:]:
+      self.assertNotIn('name="score"', tools.split('</details>')[0])
+    # A player has the scores on their own card, as before, and no button.
+    self.login(a)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('bm-result', page)
+    self.assertNotIn('ask-result', page)
+    self.assertIn('slam-log', page)
+    # The box sends the score in the order of the match, also when the one
+    # who runs the Slam plays in it: here b gives a's 2-1.
+    b.owns = ['tennis']
+    b.put()
+    self.login(b)
+    self.assertIn('data-ask="result-0-0"', self.client.get(url).get_data(as_text=True))
+    response = self.client.post(url + 'log/', data={'slot': '0-0', 'score': '2-1', 'sides': 'slot'})
+    self.assertTrue(response.headers['Location'].endswith('#bracket'))
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('done', a.key.id()))
+    match_db = self.model.Match.query().get()
+    self.assertEqual(
+      (match_db.player1_key, match_db.player1_sets, match_db.player2_sets, match_db.user_key),
+      (a.key, 2, 1, b.key),
+    )
+    # From their own card the score is from their side: d gives 0-2, c wins.
+    self.login(d)
+    self.client.post(url + 'log/', data={'slot': '0-1', 'score': '0-2'})
+    self.run_tasks()
+    slam_db, slots = self.slam_slots(slam_db)
+    self.assertEqual((slots['0-1']['state'], slots['0-1']['winner']), ('done', c.key.id()))
+    # The final is the only open match now: one button, one box.
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('class="bm-result"'), 1)
+    self.assertIn('id="result-1-0"', page)
+    # A match that was decided takes no second result.
+    self.client.post(url + 'log/', data={'slot': '0-0', 'score': '0-2', 'sides': 'slot'})
+    self.assertEqual(self.model.Match.query().count(), 2)
+
+  def test_slam_demo_result_is_a_button_too(self):
+    players = self.slam_players(4)
+    demo_db = self.draw_slam(self.make_slam(players, demo=True))
+    url = '/slam/demo-%s/' % demo_db.token
+    a, b = self.slam_pair(demo_db, '0-0')
+    # The two who play it give the pretend result: from their card and from
+    # the match, the same box. No date, no surface: nothing real is saved.
+    self.login(b)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertEqual(page.count('data-ask="result-0-0"'), 2)
+    self.assertEqual(page.count('class="ask ask-result"'), 1)
+    box = page.split('id="result-0-0"')[1].split('</dialog>')[0]
+    self.assertIn('/result/', box)
+    self.assertNotIn('name="date"', box)
+    self.assertNotIn('bm-tools', page)
+    self.client.post(url + 'result/', data={'slot': '0-0', 'score': '0-2', 'sides': 'slot'})
+    demo_db, slots = self.slam_slots(demo_db)
+    self.assertEqual(slots['0-0']['winner'], b.key.id())
+    self.assertEqual(self.model.Match.query().count(), 0)
+
   def slam_mail(self, since):
     """{who it went to: the subject} of the mail sent after the first `since`."""
     return dict((message.to, message.subject) for message in self.sent_mail()[since:])
