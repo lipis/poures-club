@@ -320,7 +320,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       re.findall(r'class="club-icon" src="/p/img/clubs/([\w-]+)\.svg"', grid),
       ['tennis', 'poker', 'chess', 'agents', 'marathon', 'cycling', 'warcraft']
-      + ['padel', 'beach-volley', '3on3', 'everything'],
+      + ['padel', 'beach-volley', '3on3'],
     )
     self.assertIn('class="club active" href="/"', page)
     self.assertIn('class="club active" href="/clubs/chess/"', page)
