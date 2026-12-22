@@ -1248,6 +1248,7 @@ class AppTest(unittest.TestCase):
         'id="general"',
         'href="/profile/"',
         'id="crew"',
+        'Βάλε τα γενέθλιά σου',
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',
         'href="/clubs/marathon/"',
