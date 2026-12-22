@@ -51,6 +51,10 @@ class TourTest(unittest.TestCase):
           if any('α' <= letter <= 'ω' for letter in text):
             self.assertTrue(text in i18n.EN, text)
 
+  def test_nadal_has_his_own_slide_in_tennis(self):
+    arts = [slide.art for slide in tour.slides(OPEN) if slide.club == clubs.TENNIS]
+    self.assertEqual(arts, ['cover', 'elo', 'challenge', 'slam', 'rafa', 'page'])
+
   def test_every_scene_has_its_picture(self):
     for key in og_scenes.LOOKS:
       path = os.path.join(MAIN, 'static', 'img', 'tour', '%s.jpg' % key)
