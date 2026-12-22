@@ -38,7 +38,7 @@ PAGES = {
   'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
   'challenges': ('Προκλήσεις', 'Τένις', 'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
   'app-page': ('Εφαρμογή', 'Στο κινητό', 'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
-  'default': (None, 'Τένις · Elo', 'Βαθμολογία Elo, αγώνες και κανόνες. Κολλητοί από το {year}.'),
+  'default': (None, 'Τένις · Elo', 'Βαθμολογία Elo, αγώνες και κανόνες. Poures, est. {year}.'),
 }
 
 
@@ -93,7 +93,7 @@ def og_home():
     og_image.render(
       brand(),
       kicker='Βαθμολογία',
-      subtitle='Τένις με Elo από το %s. Κολλητοί από το %s.'
+      subtitle='Τένις με Elo από το %s. Poures, est. %s.'
       % (tennis_year(), config.CONFIG_DB.founded_year),
       stats=stats,
       brand=brand(),
