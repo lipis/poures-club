@@ -1049,24 +1049,6 @@
     margin: 12px 0 16px;
   }
 }
-/* New things get a soft lime tone, changes stay plain. */
-.admin-recent {
-  .ul-row.is-created {
-    background: color-mix(in srgb, var(--oc-lime-0) 70%, transparent);
-    &:hover {
-      background: var(--oc-lime-0);
-    }
-  }
-  .ul-badge.created {
-    background: var(--oc-lime-1);
-    color: var(--oc-lime-9);
-  }
-  .ul-badge.updated {
-    background: var(--oc-blue-0);
-    color: var(--oc-blue-8);
-  }
-}
-
 /* A club's players list (Members > Tennis players): the club in the title */
 /* and "Add player" opens a small picker, a new person or a member who isn't */
 /* in the club yet. */

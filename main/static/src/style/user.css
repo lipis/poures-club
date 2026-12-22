@@ -233,17 +233,9 @@
 
   /* The new members' welcome: where they stand, then the option to send it. */
   .user-edit-welcome {
-    /* Whichever of the two shows goes under the floated legend. */
-    .for-founder,
+    /* Under the floated legend. */
     .for-member {
       clear: both;
-    }
-    .for-founder,
-    &.is-founder .for-member {
-      display: none;
-    }
-    &.is-founder .for-founder {
-      display: block;
     }
     .help-block,
     .welcome-sent {

@@ -232,9 +232,8 @@
           # macro check(key, ok, yes, no)
             <li data-check="{{key}}" {{'class=is-ok' if ok}}><span class="bi bi-check-lg"></span><span class="bi bi-x-lg"></span> <span class="yes">{{yes}}</span><span class="no">{{no}}</span></li>
           # endmacro
-          <fieldset class="account-panel user-edit-welcome {{'is-founder' if form.founder.data}}" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}">
+          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}">
             <legend>Welcome email</legend>
-            <p class="help-block for-founder">Founders have their own welcome, on the <a href="{{url_for('admin', _anchor='founders')}}">Admin home</a>.</p>
             <div class="for-member">
               <ul class="welcome-checks">
                 {{check('verified', form.verified.data and form.email.data, 'Email confirmed', 'Email not confirmed')}}
@@ -323,7 +322,7 @@
       var newPlayer = !welcomeBox.dataset.tennis && !!form.querySelector('input[name="clubs"][value="tennis"]:checked');
       var checks = {
         verified: ticked('verified') && !!form.elements.email.value.trim(),
-        in: !ticked('prospect') || newPlayer,
+        in: !ticked('prospect') || ticked('founder') || newPlayer,
         clubs: !!form.querySelector('input[name="clubs"]:checked'),
         active: ticked('active')
       };
@@ -332,10 +331,8 @@
         welcomeBox.querySelector('[data-check="' + key + '"]').classList.toggle('is-ok', checks[key]);
         ready = ready && checks[key];
       });
-      var founder = ticked('founder');
-      welcomeBox.classList.toggle('is-founder', founder);
       if (send) {
-        send.disabled = !ready || founder;
+        send.disabled = !ready;
         if (send.disabled) send.checked = false;
         send.closest('.account-switch').classList.toggle('is-locked', send.disabled);
       }

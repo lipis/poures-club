@@ -1023,6 +1023,43 @@ class AppTest(unittest.TestCase):
     self.assertIsNotNone(self.model.Config.get_master_db().rank_calculated)
     self.assertIn(b'Recent activity', self.client.get('/admin/').data)
 
+  def test_recent_activity_is_what_members_did(self):
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+    self.alice.auth_ids = ['google_1']
+    self.alice.put()
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.model.Court(name='Hidden court', google_maps_link='https://maps.example').put()
+    slam = dict(user_key=self.alice.key, draw_at=now)
+    self.model.Slam(name='Winter Slam', signed=[self.bob.key.id()], **slam).put()
+    self.model.Slam(
+      name='Autumn Slam', finished=now, champion_key=self.bob.key, status='finished', **slam
+    ).put()
+    self.model.Slam(name='Pretend Slam', demo=True, **slam).put()
+    night = dict(user_key=self.alice.key, starts_at=now + timedelta(days=3))
+    self.model.PokerNight(place='Kitchen', **night).put()
+    self.model.PokerNight(place='Nowhere', demo=True, **night).put()
+    self.model.Challenge(
+      challenger_key=self.alice.key, challenged_key=self.bob.key, status='accepted', answered=now
+    ).put()
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    rows = page[page.index('id="activity"') : page.index('id="activity-none"')]
+    for text in (
+      'Match logged by Alice',
+      'Joined · @alice',
+      'New tournament by Alice · 1 signed up',
+      'Won by Bob',
+      'Kitchen',
+      'New challenge',
+      'Challenge accepted',
+    ):
+      self.assertIn(text, rows)
+    # No admin changes, no demos, and nobody who never signed in.
+    for text in ('Config', 'Hidden court', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
+      self.assertNotIn(text, rows)
+
   # Sharing, SEO and the app -------------------------------------------------
   def test_share_images_and_meta(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
@@ -3600,93 +3637,24 @@ class AppTest(unittest.TestCase):
     self.client.get('/')
     self.assertEqual(self.model.Announcement.query().count(), 1)
 
-  def test_founders_welcome(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    # Founders: the admin (sends it, skipped); Alice signed in and confirmed,
-    # with the name badge; Bob signed in, email not confirmed (skipped);
-    # Carol was added by the admin and never signed in. Dave isn't a founder.
-    self.admin.founder, self.admin.auth_ids = True, ['google_1']
-    self.admin.put()
-    self.alice.founder, self.alice.auth_ids, self.alice.lang = True, ['google_2'], 'en'
-    self.alice.named_poures = True
+  def test_founders_have_no_special_treatment_in_the_admin(self):
+    self.alice.founder, self.alice.auth_ids, self.alice.phone = True, ['google_2'], ''
     self.alice.put()
-    self.bob.founder, self.bob.auth_ids, self.bob.verified = True, ['google_3'], False
-    self.bob.put()
-    self.carol.founder, self.carol.auth_ids, self.carol.verified = True, [], False
-    self.carol.put()
-    dave = self.make_user('dave')
-    dave.auth_ids = ['google_4']
-    dave.put()
-
-    self.login(self.alice)
-    self.assertNotEqual(
-      self.client.post('/admin/founders/', data={'action': 'send'}).status_code, 302
-    )
-
+    # Links in the emails they already got still open History.
+    self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/history/'))
+    self.assertEqual(self.client.get('/history/?welcome=1').status_code, 200)
     self.login(self.admin)
-    page = self.client.get('/admin/').get_data(as_text=True)
-    self.assertIn('Welcome the founders', page)
-    self.assertIn('Send the welcome to 2', page)
-    # The admin tags another member as a founder the usual way.
-    dave.founder = True
-    dave.put()
-    self.assertEqual(self.sent_mail(), [])
+    self.assertNotIn('Welcome the founders', self.client.get('/admin/').get_data(as_text=True))
+    self.assertNotIn('founder-welcome', self.client.get('/admin/emails/').get_data(as_text=True))
+    page = self.client.get('/admin/user/%d/update/' % self.alice.key.id()).get_data(as_text=True)
+    self.assertNotIn('Founders have their own welcome', page)
 
-    self.client.post('/admin/founders/', data={'action': 'send'})
-    self.run_tasks()
-    sent = {m.to.split('<')[-1].rstrip('>'): m for m in self.sent_mail()}
-    self.assertEqual(sorted(sent), ['alice@example.com', 'carol@example.com', 'dave@example.com'])
-    self.assertEqual(sent['alice@example.com'].subject, 'poures-test got its name from you')
-    carol = sent['carol@example.com']
-    self.assertIn('Καλώς ήρθες στο', carol.subject)
-    self.assertIn('Όπως τα είπαμε', carol.html.decode())
-    self.assertIn('Μπες με Google', carol.html.decode())  # never signed in: asked to
-    self.assertIn('WhatsApp', carol.html.decode())  # no mobile yet: asked for it
-    self.assertIn('/history/?welcome=1', carol.body.decode())
-    self.assertIn('καλύτερα σε υπολογιστή', carol.html.decode())
-    self.assertIn('Warcraft', carol.html.decode())
-    faces = carol.html.decode()
-    self.assertLess(faces.index('title="Admin"'), faces.index('title="Alice"'))  # by username
-    self.assertLess(
-      faces.index('title="Alice"'), faces.index('title="Bob"')
-    )  # the crew's story, not tennis
-    self.assertNotIn('Elo', carol.html.decode())
-    self.assertNotIn('Μπες με Google', sent['dave@example.com'].html.decode())
-    # Once per founder.
-    self.client.post('/admin/founders/', data={'action': 'send'})
-    self.run_tasks()
-    self.assertEqual(len(self.sent_mail()), 3)
-
-  def test_founder_landing_on_history_and_home(self):
-    from datetime import datetime
-
-    self.assertIn('Μπες με Google', self.client.get('/history/?welcome=1').get_data(as_text=True))
-    self.assertNotIn('Μπες με Google', self.client.get('/').get_data(as_text=True))
-    self.assertTrue(self.client.get('/start/').headers['Location'].endswith('/history/?welcome=1'))
-    self.alice.phone, self.alice.founder, self.alice.named_poures = '', True, True
-    self.alice.put()
+  def test_phone_save_never_goes_off_site(self):
     self.login(self.alice)
-    self.assertNotIn(
-      'Βάλε το κινητό σου', self.client.get('/history/').get_data(as_text=True)
-    )  # no email yet
-    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
-    self.assertIn('Βάλε το κινητό σου', page)
-    self.assertIn('name="next" value="/history/?welcome=1"', page)
     response = self.client.post(
-      '/profile/phone/', data={'phone': '6912345678', 'next': '/history/?welcome=1'}
+      '/profile/phone/', data={'phone': '6912345678', 'next': '/history/'}
     )
-    self.assertTrue(response.headers['Location'].endswith('/history/?welcome=1'))
-    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
-    self.assertIn('πήρε το όνομά του από σένα, Alice!', page)  # once, she named it
-    page = self.client.get('/history/?welcome=1').get_data(as_text=True)
-    self.assertNotIn('από σένα, Alice', page)
-    # Carol got the email: the card shows on the plain homepage too.
-    self.carol.phone = '6900000000'
-    self.carol.founder, self.carol.welcomed = True, datetime.utcnow()
-    self.carol.put()
-    self.login(self.carol)
-    self.assertIn('Είσαι μέσα, Carol!', self.client.get('/').get_data(as_text=True))
-    # Never off-site.
+    self.assertTrue(response.headers['Location'].endswith('/history/'))
     response = self.client.post(
       '/profile/phone/', data={'phone': '6912345678', 'next': '//evil.example/'}
     )
@@ -3758,7 +3726,6 @@ class AppTest(unittest.TestCase):
       (
         {'verified': None},
         {'prospect': 'y'},
-        {'founder': 'y'},
         {'clubs': None},
         {'email': ''},
         {'active': None},
@@ -3771,10 +3738,14 @@ class AppTest(unittest.TestCase):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
-    # Tennis lifts the Prospect on save, so that one goes out.
+    # Tennis lifts the Prospect on save, and so does Founder: those go out.
     self.assertTrue(self.new_member(prospect='y', clubs=['tennis']).club_welcomed)
     self.run_tasks()
     self.assertIn('Slam', self.sent_mail()[0].html.decode())
+    founder = self.new_member(
+      username='elder', email='elder@example.com', prospect='y', founder='y'
+    )
+    self.assertTrue(founder.club_welcomed)
 
   def test_member_welcome_preview_for_every_club(self):
     import clubs
@@ -3788,11 +3759,6 @@ class AppTest(unittest.TestCase):
     for key in clubs.KEYS:
       self.assertIn('id="mail-welcome-%s"' % key, page)
     self.assertEqual(self.sent_mail(), [])
-
-  def test_admin_emails_page_shows_the_founders_welcome(self):
-    self.login(self.admin)
-    page = self.client.get('/admin/emails/').get_data(as_text=True)
-    self.assertIn('Welcome, to the Godfather', page)
 
   def test_admin_emails_list_in_groups_and_one_open(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
