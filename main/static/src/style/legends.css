@@ -1,0 +1,434 @@
+/* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/): a hero in the
+   colour of his surface with his photo and a big word, his Slams by year, his
+   numbers, and the way back on court. */
+
+.legend-look-clay {
+  --look: var(--oc-orange-9);
+  --look-soft: var(--oc-orange-1);
+}
+.legend-look-grass {
+  --look: var(--oc-green-9);
+  --look-soft: var(--oc-green-1);
+}
+.legend-look-hard,
+.legend-look-fedal {
+  --look: var(--oc-blue-8);
+  --look-soft: var(--oc-blue-1);
+}
+
+/* Surfaces, on the cards and the tiles. */
+.legend-clay {
+  --tile: var(--oc-orange-9);
+}
+.legend-grass {
+  --tile: var(--oc-green-9);
+}
+.legend-hard {
+  --tile: var(--oc-blue-7);
+}
+
+.legend {
+  --hero: color-mix(in srgb, var(--look) 72%, var(--oc-gray-8));
+  padding-bottom: 32px;
+  h2 {
+    margin: 0 0 14px;
+    text-align: left;
+  }
+  h3,
+  p {
+    margin: 0;
+  }
+
+  .legend-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    margin: 12px 0 28px;
+    border-radius: 22px;
+    background: var(--hero);
+    color: var(--oc-white);
+    @media (--phone) {
+      flex-direction: column;
+    }
+    @media (--tablet-up) {
+      min-height: 440px;
+      align-items: center;
+    }
+    @media (--desktop-up) {
+      min-height: 540px;
+    }
+    h1 {
+      margin: 12px 0 8px;
+      color: var(--oc-white);
+      font-size: clamp(42px, 5.4vw, 88px);
+      line-height: 1;
+    }
+    p {
+      font-size: clamp(17px, 1.5vw, 22px);
+    }
+  }
+  /* The court of the photo runs into the colour of the page. */
+  .legend-hero-photo {
+    display: block;
+    object-fit: cover;
+    @media (--phone) {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      object-position: 50% 0;
+      mask-image: linear-gradient(to top, transparent, var(--oc-gray-9) 30%);
+    }
+    @media (--tablet-up) {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 58%;
+      height: 100%;
+      object-position: 50% 30%;
+      mask-image: linear-gradient(to right, transparent, var(--oc-gray-9) 45%);
+    }
+  }
+  .legend-hero-text {
+    position: relative;
+    padding: 36px clamp(24px, 4vw, 64px);
+    @media (--phone) {
+      padding: 30px 22px;
+    }
+  }
+  .legend-hero-photo + .legend-hero-text {
+    @media (--phone) {
+      margin-top: -96px;
+      padding: 0 22px 26px;
+    }
+  }
+  .legend-kicker {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+    .bi {
+      color: var(--oc-red-8);
+    }
+  }
+  .legend-shout {
+    margin-top: clamp(16px, 2.4vw, 36px);
+    color: var(--oc-yellow-4);
+    font-size: clamp(60px, 9vw, 150px);
+    letter-spacing: -0.05em;
+    line-height: 1;
+    transform: rotate(-4deg);
+    transform-origin: 0 100%;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: legend-shout 0.5s 0.25s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+    }
+  }
+
+  .legend-slams {
+    margin-bottom: 18px;
+  }
+  .legend-slams-grid,
+  .legend-surfaces {
+    display: grid;
+    gap: 12px;
+  }
+  .legend-slams-grid {
+    @media (--tablet-up) {
+      grid-template-columns: var(--cols);
+    }
+  }
+  .legend-surfaces {
+    @media (--tablet-up) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .legend-slam {
+    padding: 18px;
+    border: 1px solid color-mix(in srgb, var(--tile) 30%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--tile) 7%, var(--oc-white));
+    h3 {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      b {
+        color: var(--tile);
+        font-size: 30px;
+        line-height: 1;
+      }
+    }
+    ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      padding: 10px 0;
+      border-radius: 10px;
+      background: var(--tile);
+      color: var(--oc-white);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+  }
+  .legend-slams-grid > :first-child {
+    @media (--tablet-up) {
+      grid-column: 1 / -1;
+      h3 {
+        font-size: 24px;
+        b {
+          font-size: 52px;
+        }
+      }
+      ol {
+        grid-template-columns: repeat(var(--half), 1fr);
+      }
+      li {
+        padding: 18px 0;
+        font-size: 20px;
+      }
+    }
+    @media (--desktop-up) {
+      ol {
+        grid-template-columns: repeat(var(--years), 1fr);
+      }
+    }
+  }
+
+  /* Fedal: the score of the two, in the hero and on every surface. */
+  .legend-score,
+  .legend-duel {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-weight: 700;
+    b {
+      letter-spacing: -0.04em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+  }
+  .legend-score {
+    margin-top: clamp(16px, 2.4vw, 36px);
+    font-size: clamp(18px, 2vw, 28px);
+    b {
+      color: var(--oc-yellow-4);
+      font-size: clamp(54px, 9vw, 140px);
+    }
+  }
+  .legend-duel {
+    justify-content: space-between;
+    b {
+      color: var(--tile);
+      font-size: clamp(38px, 4vw, 54px);
+    }
+  }
+  .legend-finals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @media (--desktop-up) {
+      grid-template-columns: repeat(9, 1fr);
+    }
+    li {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--tile);
+      color: var(--oc-white);
+    }
+    span {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    strong {
+      margin-top: 6px;
+      font-size: 20px;
+    }
+  }
+
+  .legend-numbers {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 0 0 32px;
+    @media (--tablet-up) {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    > div {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      padding: 16px 18px;
+      border: 1px solid var(--oc-gray-2);
+      border-radius: 16px;
+      background: var(--oc-white);
+    }
+    dt {
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    dd {
+      margin: 0;
+      color: var(--look);
+      font-size: clamp(30px, 3vw, 42px);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+  }
+
+  .legend-story {
+    display: grid;
+    gap: 28px;
+    @media (--laptop-up) {
+      grid-template-columns: 1fr 1fr;
+      &.legend-story-photo {
+        grid-template-columns: minmax(240px, 0.8fr) 1fr 1fr;
+      }
+    }
+  }
+  .legend-side-photo {
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+    @media (--tablet-up) {
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      object-position: 50% 12%;
+    }
+    @media (--laptop-up) {
+      /* As tall as the words beside it, never taller. */
+      height: 0;
+      min-height: 100%;
+      aspect-ratio: auto;
+    }
+  }
+  .legend-moments,
+  .legend-lessons {
+    display: grid;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+    }
+    h3 {
+      margin-bottom: 2px;
+      font-size: 17px;
+    }
+    p {
+      color: var(--oc-gray-7);
+    }
+  }
+  .legend-moments b {
+    color: var(--look);
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .legend-lessons li {
+    grid-template-columns: 44px 1fr;
+    .bi {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--look-soft);
+      color: var(--look);
+      font-size: 20px;
+    }
+  }
+
+  .legend-play {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 32px;
+    padding: 26px clamp(22px, 3vw, 40px);
+    border-radius: 18px;
+    background: var(--hero);
+    color: var(--oc-white);
+    h2 {
+      margin-bottom: 4px;
+      color: var(--oc-yellow-4);
+      font-size: 38px;
+    }
+  }
+  .legend-play-btn {
+    border: 0;
+    border-radius: 12px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      background: var(--oc-yellow-5);
+      color: var(--oc-gray-9);
+    }
+  }
+  .legend-credits {
+    margin-top: 16px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+}
+
+@keyframes legend-shout {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(0.6);
+  }
+}
+
+/* Clay on one side and grass on the other, like the court they shared in
+   Mallorca in 2007: the photo is the grass, both of them in it. */
+.legend-look-fedal {
+  .legend-hero {
+    background: color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-gray-8));
+    @media (--tablet-up) {
+      min-height: 330px;
+    }
+    @media (--desktop-up) {
+      min-height: 540px;
+    }
+  }
+  .legend-hero-text p {
+    @media (--tablet-up) {
+      max-width: 15em;
+    }
+  }
+  .legend-hero-photo {
+    @media (--phone) {
+      aspect-ratio: auto;
+    }
+    @media (--tablet-up) {
+      width: 54%;
+      clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+      object-position: 30% 50%;
+      mask-image: none;
+    }
+  }
+  .legend-score b {
+    @media (--tablet-up) {
+      font-size: clamp(54px, 7.6vw, 130px);
+    }
+  }
+}

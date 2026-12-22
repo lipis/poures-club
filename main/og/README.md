@@ -15,3 +15,5 @@ Assets for the share images drawn by `og_image.py` (served by `control/og.py`).
 - `races/*.png`: the Bootstrap Icons (MIT) of the four Warcraft III races in
   `races.py` (`shield-fill`, `hammer`, `snow2`, `moon-stars-fill`) in white
   at 160px, for the banners of the Warcraft III share image (`og_scenes.py`).
+- `legends/*.jpg`: the photos on the share images of the hidden tributes;
+  credits and licences in `static/img/legends/README.md`.

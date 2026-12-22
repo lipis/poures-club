@@ -1,0 +1,122 @@
+# extends 'base.html'
+
+## A hidden tribute (legends.py): nothing links here. A player's page is his
+## own story, with no rivals named and no comparisons (Lipis, 2026-12-22).
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro photo(index, name, lazy=true)
+  # if legend.photos|length > index
+    # set one = legend.photos[index]
+    <img class="legend-{{name}}" src="/p/img/legends/{{one.file}}" alt="{{_(one.alt)}}" {{'loading="lazy"'|safe if lazy}}>
+  # endif
+# endmacro
+
+# block content
+  <div class="row legend legend-look-{{legend.look}}">
+    <div class="col-xs-12">
+      <header class="legend-hero">
+        {{photo(0, 'hero-photo', false)}}
+        <div class="legend-hero-text">
+          <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_(legend.kicker)}}</div>
+          <h1>{{legend.name}}</h1>
+          <p>{{_(legend.line)}}</p>
+          # if legend.shout
+            <div class="legend-shout" lang="{{legend.lang}}">{{legend.shout}}</div>
+          # else
+            <div class="legend-score"><span>Rafa</span><b>{{legends.FEDAL_SCORE[0]}}-{{legends.FEDAL_SCORE[1]}}</b><span>Roger</span></div>
+          # endif
+        </div>
+      </header>
+
+      # if legend.slams
+        <section class="legend-slams">
+          <h2>{{_('{count} Grand Slam', count=legends.SLAM_TITLES[legend.key])}}</h2>
+          ## The first one takes the whole row, the rest share the next by how
+          ## many they are.
+          <div class="legend-slams-grid" style="--cols:{% for slam in legend.slams[1:] %} minmax(170px, {{slam[2]|length}}fr){% endfor %}">
+            # for name, look, won in legend.slams
+              <section class="legend-slam legend-{{look}}" style="--years: {{won|length}}; --half: {{(won|length + 1) // 2}}">
+                <h3>{{name}} <b>{{won|length}}</b></h3>
+                <ol>
+                  # for year in won
+                    <li>{{year}}</li>
+                  # endfor
+                </ol>
+              </section>
+            # endfor
+          </div>
+        </section>
+      # else
+        <section class="legend-slams">
+          <h2>{{_('Σε κάθε επιφάνεια')}}</h2>
+          <div class="legend-surfaces">
+            # for name, look, rafa, roger in legends.FEDAL_SURFACES
+              <div class="legend-slam legend-{{look}}">
+                <h3>{{_(name)}}</h3>
+                <div class="legend-duel"><span>Rafa</span><b>{{rafa}}-{{roger}}</b><span>Roger</span></div>
+              </div>
+            # endfor
+          </div>
+        </section>
+        <section class="legend-slams">
+          <h2>{{_('Οι τελικοί τους στα Grand Slam')}}</h2>
+          <ol class="legend-finals">
+            # for year, name, look, winner in legends.FEDAL_FINALS
+              <li class="legend-{{look}}"><b>{{year}}</b><span>{{name}}</span><strong>{{winner}}</strong></li>
+            # endfor
+          </ol>
+        </section>
+      # endif
+
+      <dl class="legend-numbers">
+        # for value, label in legend.numbers
+          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+        # endfor
+      </dl>
+
+      <div class="legend-story {{'legend-story-photo' if legend.photos|length > 1}}">
+        {{photo(1, 'side-photo')}}
+        <section>
+          <h2>{{_('Οι στιγμές')}}</h2>
+          <ol class="legend-moments">
+            # for year, heading, text in legend.moments
+              <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+            # endfor
+          </ol>
+        </section>
+        <section>
+          <h2>{{_(legend.learn)}}</h2>
+          <ul class="legend-lessons">
+            # for icon, heading, text in legend.lessons
+              <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+            # endfor
+          </ul>
+        </section>
+      </div>
+
+      <section class="legend-play">
+        <div>
+          <h2 lang="{{legend.lang or get_lang()}}">{{legend.shout or _('Και τώρα εσείς')}}</h2>
+          <p>{{_(legend.play)}}</p>
+        </div>
+        <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+      </section>
+
+      <p class="legend-credits">
+        # if legend.note
+          {{_(legend.note, year=legends.NOLE_UNTIL)}}<br>
+        # endif
+        # if legend.photos
+          {{_('Φωτογραφίες')}}:
+          # for one in legend.photos
+            <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
+            <a href="{{legends.LICENCES[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
+          # endfor
+        # endif
+      </p>
+    </div>
+  </div>
+# endblock

@@ -1758,6 +1758,57 @@ class AppTest(unittest.TestCase):
       page,
     )
 
+  def test_legends(self):
+    import legends
+
+    self.assertEqual(legends.SLAM_TITLES, {'rafa': 22, 'roger': 20, 'nole': 24})
+    won = [final[3] for final in legends.FEDAL_FINALS]
+    self.assertEqual((won.count('Rafa'), won.count('Roger')), (6, 3))
+    for side in (0, 1):
+      total = sum(surface[2 + side] for surface in legends.FEDAL_SURFACES)
+      self.assertEqual(total, legends.FEDAL_SCORE[side])
+    names = {
+      'rafa': ('nadal', 'rafa', 'ναδάλ'),
+      'roger': ('federer', 'roger', 'φέντερερ'),
+      'nole': ('djokovic', 'nole', 'τζόκοβιτς'),
+    }
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      for key, one in legends.ALL.items():
+        response = self.client.get('/%s/' % key)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+        page = response.get_data(as_text=True)
+        self.assertIn('content="noindex, nofollow"', page)
+        self.assertIn('/og/legend/%s.png' % key, page)
+        self.assertTrue(one.photos)
+        for photo in one.photos:  # their licences ask for it
+          self.assertIn(photo.author, page)
+          self.assertIn(legends.LICENCES[photo.licence], page)
+          path = os.path.join(os.path.dirname(legends.__file__), 'static/img/legends', photo.file)
+          self.assertTrue(os.path.exists(path), path)
+        # A player's page is his own story (Lipis).
+        for other in names:
+          if key != 'fedal' and other != key:
+            for name in names[other]:
+              self.assertNotIn(name, page.lower(), '%s on /%s/' % (name, key))
+        main = page[page.index('class="row legend') : page.index('class="footer"')]
+        if lang == 'en':
+          self.assertNotRegex(main, '[α-ωά-ώ]')  # all of it has its English
+    self.assertIn('undisputed GOAT', self.client.get('/nole/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
+    for key in legends.ALL:
+      self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
+
+  def test_legends_are_hidden(self):
+    import legends
+
+    for path in ('/', '/whats-new/', '/history/', '/clubs/', '/rules/', '/sitemap.xml', '/rafa/'):
+      page = self.client.get(path).get_data(as_text=True)
+      for key in (*legends.ALL, 'novak'):
+        self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
+        self.assertNotIn('<loc>http://localhost/%s/' % key, page)
+
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
     self.submit(self.admin, self.admin, self.bob, 0, 2, day=date(2025, 7, 4))
