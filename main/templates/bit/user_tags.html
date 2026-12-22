@@ -9,17 +9,21 @@
 # set race = user_db.wc3_race
 ## The member's Elo in the clubs that keep one (club_elo.py), next to the club.
 # set elos = club_elos(user_db)
-# if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
+## A tennis player's page (tennis_profile) leaves out what's about the Poures
+## themselves: Founder and Godfather.
+# set founder_tag = user_db.founder and not tennis_profile
+# set godfather_tag = user_db.named_poures and not tennis_profile
+# if founder_tag or user_db.prospect or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': url_for('club_poker')}
   <ul class="user-tags {{tags_class}}">
-    # if user_db.founder
+    # if founder_tag
       <li class="tag-founder"><a href="{{history_url}}#founders"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> {{_('Ιδρυτής')}}</a></li>
     # endif
     # if race
       <li class="tag-race race-{{race[0]}}" title="{{_('Φυλή στο Warcraft III')}}"><a href="{{url_for('club_warcraft')}}"><span class="bi bi-{{race[1]}}"></span> {{race[2]}}</a></li>
     # endif
-    # if user_db.named_poures
+    # if godfather_tag
       <li class="tag-named"><a href="{{history_url}}#founders"><span class="bi bi-lightbulb"></span> Godfather</a></li>
     # endif
     # if user_db.prospect
