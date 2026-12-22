@@ -1053,6 +1053,8 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
         db.clock = poker_tour.pause(db.clock, db.setup, now)
       elif what == 'resume':
         db.clock = poker_tour.resume(db.clock, db.setup, now)
+      elif what == 'minutes' and form.get('minutes') == poker_tour.MORE:
+        db.clock = poker_tour.add_minutes(db.clock, db.setup, now, int(poker_tour.MORE))
       elif what == 'minutes':
         if minutes is None:
           return poker.NO_AMOUNT

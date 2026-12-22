@@ -8790,6 +8790,16 @@ class AppTest(unittest.TestCase):
     self.act(url, do='minutes', minutes='2')
     self.assertIn('data-left="120"', self.act(url))
     self.assertIn('data-left="300"', self.act(url, do='minutes', minutes='5'))
+    # A tap on the time offers a few choices; only to who plays (or hosts).
+    page = self.act(url)
+    self.assertIn('id="poker-time-pick"', page)
+    self.assertIn('data-left="600"', self.act(url, do='minutes', minutes='+5'))
+    dave = self.make_user('dave')  # in the club, not playing
+    dave.clubs = ['poker']
+    dave.put()
+    self.login(dave)
+    self.assertNotIn('poker-time-pick', self.act(url))
+    self.login(self.bob)
     self.act(url, do='resume')
     # A double rebuy for Bob after a bad beat; the guest goes out and back.
     self.act(url, do='buy', times='2')

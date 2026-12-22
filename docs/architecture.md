@@ -514,7 +514,7 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   10 minute break and then the next level starts by itself; a rebuy
   tournament also has one after its last rebuy level, for the add-on, and
   the next level closes rebuys, late registration and add-ons. Anyone playing pauses it, sets the
-  minutes left or changes the level; `site/poker.ts` counts down between
+  minutes left (a tap on the time opens the choices) or changes the level; `site/poker.ts` counts down between
   answers and warns in the last minute.
 - Poker Elo (`poker_store.elo()`): every closed real tournament in order,
   one game against the whole table (K 32, start 1500); guests play as 1500

@@ -46,6 +46,7 @@ DEFAULTS = {
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
 BREAK_EVERY = 4  # levels between breaks (Lipis, 2026-12-21)
 BREAK = 10  # minutes: then the next level starts by itself
+MORE = '+5'  # the clock's "five minutes more" button
 WARNING = 60  # seconds: the warning with a Pause button before a level ends
 TABLE = 9  # players a table
 K = 32  # the Elo of a whole tournament moves like one chess game
@@ -285,11 +286,21 @@ def set_left(clock, setup, now, minutes):
   return clock
 
 
-def minute_choices(clock, setup):
-  """The minutes the clock can be set to: 1 and 5, only 1 when the level (or
-  break) is under ten (Lipis, 2026-12-22)."""
+def add_minutes(clock, setup, now, minutes):
+  """More time, never past the whole level (or break)."""
+  clock = normalize(clock, setup, now)
   full = BREAK if clock['break'] else setup['minutes']
-  return [1, 5] if full >= 10 else [1]
+  left = clock['left'] / 60.0
+  return set_left(clock, setup, now, max(left, min(left + minutes, full)))
+
+
+def minute_choices(clock, setup):
+  """What a tap on the time offers, one for each thing that happens at a
+  table (Lipis, 2026-12-22: "not all the minutes, think smarter"): 1 minute
+  to wrap the level up, MORE when the clock ran while nobody played (not
+  when the level is under ten minutes), and the level from its start."""
+  full = BREAK if clock['break'] else setup['minutes']
+  return [1] + ([MORE] if full >= 10 else []) + ([full] if full > 1 else [])
 
 
 def set_level(clock, setup, now, level):
