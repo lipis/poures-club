@@ -1,8 +1,10 @@
-"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ (legends.py). Nothing
-on the site links to them, and search engines are told to leave them out."""
+"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ (legends.py), and
+/big3/, the three against each other (big3.py). Nothing on the site links to
+them, and search engines are told to leave them out."""
 
 import flask
 
+import big3
 import config
 import i18n
 import legends
@@ -44,3 +46,31 @@ def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE
   return png(og_image.legend_card(key, one.name, shout, one.look, config.BRAND_NAME), 86400)
+
+
+@app.route('/big3/')
+def legend_big3():
+  response = flask.make_response(
+    flask.render_template(
+      'big3.html',
+      html_class='legend-page',
+      title='Big 3',
+      description=i18n.gettext('Rafa, Roger και Nole, όλοι εναντίον όλων.'),
+      og_image=flask.url_for('og_big3'),
+      big3=big3,
+      legends=legends,
+    )
+  )
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+@app.route('/big-3/')
+def legend_big_3():
+  return flask.redirect(flask.url_for('legend_big3'))
+
+
+@app.route('/og/legend/big3.png')
+def og_big3():
+  rows = [(row['key'], big3.NAMES[row['key']], row['wins'], row['losses']) for row in big3.table()]
+  return png(og_image.big3_card(rows, config.BRAND_NAME), 86400)

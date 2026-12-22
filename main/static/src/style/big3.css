@@ -1,0 +1,381 @@
+/* The hidden Big 3 (/big3/), on top of legends.css: the all vs all table with
+   its fast replay, every match by year, the wall of Grand Slams and Murray.
+   Each of the three has the colour of his own page. */
+
+.legend-look-big3 {
+  --look: var(--oc-gray-8);
+  --look-soft: var(--oc-gray-1);
+}
+.b3-rafa {
+  --tile: var(--oc-orange-9);
+}
+.b3-roger {
+  --tile: var(--oc-green-9);
+}
+.b3-nole {
+  --tile: var(--oc-blue-7);
+}
+.b3-murray {
+  --tile: var(--oc-gray-8);
+}
+
+.legend-look-big3 {
+  .b3-name {
+    color: var(--tile);
+  }
+
+  .b3-hero {
+    justify-content: space-between;
+    @media (--tablet-up) {
+      min-height: 260px;
+    }
+    /* A stripe of each. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 12px;
+      background: linear-gradient(
+        to right,
+        var(--oc-orange-7) 33.3%,
+        var(--oc-green-7) 33.3% 66.6%,
+        var(--oc-blue-6) 66.6%
+      );
+    }
+  }
+  .b3-slams {
+    margin: 0;
+    padding: 0 clamp(24px, 4vw, 64px);
+    @media (--phone) {
+      padding: 0 22px 36px;
+    }
+    span {
+      max-width: 6em;
+      line-height: 1.2;
+    }
+  }
+
+  .b3-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .b3-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+  .b3-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 4px;
+    font-variant-numeric: tabular-nums;
+    th {
+      padding: 6px 4px;
+      font-size: clamp(14px, 1.5vw, 19px);
+      font-weight: 800;
+      text-align: center;
+    }
+    tbody th {
+      text-align: left;
+    }
+    thead th:last-child {
+      color: var(--oc-gray-6);
+    }
+    tr > :first-child {
+      width: 17%;
+    }
+  }
+  .b3-cell,
+  .b3-total {
+    height: clamp(58px, 6vw, 92px);
+    border-radius: 12px;
+    font-size: clamp(18px, 2.4vw, 34px);
+    text-align: center;
+    white-space: nowrap;
+    @media (--phone) {
+      padding: 0;
+      font-size: clamp(16px, 5vw, 22px);
+    }
+  }
+  .b3-cell {
+    &.up {
+      background: var(--oc-teal-1);
+      color: var(--oc-teal-9);
+    }
+    &.down {
+      background: var(--oc-red-0);
+      color: var(--oc-red-8);
+    }
+    &.even {
+      background: var(--oc-gray-1);
+      color: var(--oc-gray-7);
+    }
+    &.self {
+      background: repeating-linear-gradient(135deg, var(--oc-gray-1) 0 6px, transparent 6px 12px);
+    }
+  }
+  .b3-total {
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+    line-height: 1.15;
+    b {
+      display: block;
+      line-height: 1;
+    }
+    span {
+      display: block;
+      margin-top: 4px;
+      color: var(--oc-yellow-4);
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+
+  .b3-player {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0;
+    padding: 20px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 16px;
+    background: var(--oc-white);
+  }
+  .b3-now {
+    > b {
+      display: block;
+      font-size: clamp(40px, 4.4vw, 68px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+    /* Room for the longest match, so nothing jumps in the replay. */
+    > div {
+      min-height: 5.2em;
+    }
+    strong {
+      display: block;
+      font-size: 18px;
+    }
+    div > span {
+      color: var(--oc-gray-7);
+    }
+  }
+  .b3-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .b3-play {
+    flex: 1;
+    min-height: 46px;
+    font-size: 17px;
+  }
+  .b3-step {
+    min-width: 46px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 12px;
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+  }
+
+  .b3-lanes {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .b3-lane h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 17px;
+    b {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .b3-years {
+    display: grid;
+    grid-template-columns: repeat(var(--years), minmax(0, 1fr));
+    gap: 2px;
+    @media (--tablet-up) {
+      gap: 5px;
+    }
+  }
+  .b3-year {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    min-height: 14px;
+    border-bottom: 2px solid var(--oc-gray-3);
+  }
+  .b3-tile {
+    display: grid;
+    place-items: center;
+    height: 13px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: var(--tile);
+    @media (--tablet-up) {
+      height: 18px;
+      border-radius: 5px;
+    }
+    &.b3-big::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--oc-yellow-4);
+      @media (--tablet-up) {
+        width: 14px;
+        height: 6px;
+        border-radius: 2px;
+      }
+    }
+    &.is-off {
+      opacity: 0.13;
+    }
+    &.is-now {
+      outline: 3px solid var(--oc-yellow-5);
+    }
+  }
+  .b3-axis {
+    margin-top: -10px;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    text-align: center;
+    @media (--phone) {
+      font-size: 10px;
+      /* Every second year fits. */
+      span:nth-child(even) {
+        visibility: hidden;
+      }
+    }
+  }
+  .b3-note {
+    margin: 10px 0 14px;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+
+  /* A row for each year on phones, a column on wide screens. */
+  .b3-wall {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 3px;
+    th {
+      padding: 2px;
+      color: var(--oc-gray-7);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    tr > :first-child {
+      width: 13%;
+    }
+    abbr {
+      text-decoration: none;
+      @media (--tablet-up) {
+        display: none;
+      }
+    }
+    .b3-long {
+      @media (--phone) {
+        display: none;
+      }
+    }
+    tbody td {
+      padding: 7px 2px;
+      border-radius: 7px;
+      background: var(--tile);
+      color: var(--oc-white);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      &.b3-other {
+        background: var(--oc-gray-2);
+        color: var(--oc-gray-7);
+        font-weight: 500;
+      }
+      &.b3-none {
+        background: none;
+      }
+    }
+    @media (--desktop-up) {
+      display: grid;
+      grid-template-columns: 116px repeat(21, minmax(0, 1fr));
+      gap: 3px;
+      thead,
+      tbody {
+        display: contents;
+      }
+      tr {
+        display: grid;
+        grid-template-rows: 22px repeat(4, 40px);
+        gap: 3px;
+      }
+      tr > :first-child {
+        width: auto;
+      }
+      thead th {
+        align-self: center;
+        text-align: left;
+        white-space: nowrap;
+      }
+      tbody td {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        &.b3-other,
+        &.b3-murray {
+          overflow: hidden;
+          font-size: 10px;
+          letter-spacing: -0.04em;
+        }
+      }
+    }
+  }
+
+  .b3-moments {
+    @media (--tablet-up) {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 32px;
+    }
+    li > b {
+      color: var(--tile, var(--look));
+    }
+  }
+
+  .b3-fourth {
+    margin-top: 40px;
+    padding: clamp(18px, 3vw, 36px);
+    border-radius: 22px;
+    background: var(--oc-gray-2);
+  }
+  .b3-lead {
+    margin-bottom: 18px;
+    font-size: 17px;
+  }
+  .b3-fourth-story {
+    display: grid;
+    gap: 24px;
+    margin-top: 18px;
+    @media (--laptop-up) {
+      grid-template-columns: 2fr 3fr;
+    }
+    .legend-numbers {
+      grid-template-columns: 1fr 1fr;
+      align-content: start;
+      margin: 0;
+    }
+  }
+}
