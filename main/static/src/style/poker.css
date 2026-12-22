@@ -201,8 +201,7 @@
 /* Poker nights (/poker/<id>/, /poker/new/): the night on every phone at the */
 /* table. The pot sits on a strip of felt; the rest are plain cards. */
 .poker-night {
-  max-width: 680px;
-  margin: 0 auto;
+  margin: 0;
   h1 {
     margin: 4px 0 8px;
     font-size: 26px;
@@ -803,6 +802,71 @@
   margin: 6px 0 24px;
 }
 
+/* Wide screens: the night on the left and, down the right side, the chips,
+   the guests and the table's link. Wider still the people at the table get
+   their own column beside the felt. Every part keeps its phone order. */
+@media (--desktop-up) {
+  .poker-night:has(> .poker-aside > *) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 0.42fr);
+    column-gap: 18px;
+    align-items: start;
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .poker-live {
+      grid-column: 1;
+    }
+    > .poker-aside {
+      grid-column: 2;
+    }
+  }
+  /* The head's buttons share one line. */
+  .poker-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    > .poker-head-top,
+    > h1,
+    > .poker-facts {
+      flex: 0 0 100%;
+    }
+    > h1 {
+      margin: 0;
+    }
+    > .poker-facts {
+      margin-bottom: 6px;
+    }
+    > .poker-invite,
+    > .poker-big-link,
+    > .poker-head-tools {
+      margin: 0;
+    }
+    > .poker-head-tools {
+      margin-left: auto;
+    }
+  }
+}
+@media (--wide-up) {
+  .poker-night > .poker-live {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(12, auto) 1fr;
+    column-gap: 18px;
+    align-items: start;
+    > * {
+      grid-column: 1;
+      min-width: 0;
+    }
+    > .poker-players,
+    > .poker-results {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+  }
+}
+
 /* The set-up form. */
 .poker-edit {
   .poker-panel {
@@ -944,6 +1008,21 @@
   }
   b {
     font-weight: 700;
+  }
+}
+/* On the form's wide card the levels run on in one flow, breaks in line. */
+@media (--laptop-up) {
+  .poker-edit .poker-levels {
+    display: flex;
+    flex-wrap: wrap;
+    li {
+      flex: 0 0 auto;
+      min-width: 118px;
+    }
+    .poker-level-mark {
+      min-width: 0;
+      padding-inline: 14px;
+    }
   }
 }
 .poker-level-n {

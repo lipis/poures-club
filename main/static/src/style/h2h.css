@@ -1054,3 +1054,21 @@ a.h2h-row-link {
     color: var(--ui-subtle);
   }
 }
+
+/* Wide screens: the two players (score, moments, comparison, next set) on
+   the left, the story of their matches (by year, every match) on the right. */
+.h2h-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  @media (--wide-up) {
+    &.has-history {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 36px;
+      align-items: start;
+    }
+  }
+}
+.h2h-main,
+.h2h-history {
+  min-width: 0;
+}

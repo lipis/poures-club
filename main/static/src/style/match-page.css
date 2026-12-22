@@ -4,8 +4,7 @@
 /* surface. Then the rivalry so far, share buttons and the rest of that day. */
 
 .mp {
-  max-width: 640px;
-  margin: 16px auto 24px;
+  margin: 16px 0 24px;
 
   .mp-card {
     background: var(--ui-card);
@@ -361,6 +360,29 @@
     }
     .mp-nick {
       font-size: 17px;
+    }
+  }
+  /* Wide screens: the scoreboard on the left; the rivalry, the buttons and
+     the rest of that day down the right. */
+  @media (--desktop-up) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(380px, 2fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 18px;
+    align-items: start;
+    > * {
+      grid-column: 2;
+      min-width: 0;
+    }
+    > .mp-board {
+      grid-column: 1;
+      grid-row: 1 / -1;
+    }
+    > .mp-rivalry {
+      margin-top: 0;
+    }
+    > .mp-logged {
+      text-align: left;
     }
   }
 }

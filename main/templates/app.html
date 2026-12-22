@@ -12,7 +12,7 @@
 
 # block content
 <div class="row app-install">
-  <div class="col-md-8 col-md-offset-2">
+  <div class="col-xs-12">
     <header class="app-hero">
       <img class="app-hero-icon" src="{{logo_url('icon', 512)}}" alt="" width="112" height="112">
       <h1>{{_('{brand} στο κινητό σου', brand=config.CONFIG_DB.brand_name)}}</h1>
@@ -30,6 +30,8 @@
       <li><span>🔄</span>{{_('Ενημερώνεται μόνο του, πάντα η τελευταία έκδοση')}}</li>
     </ul>
 
+    ## One card per device, side by side where they fit (install.css).
+    <div class="app-platforms">
     <section class="app-platform" data-platform="ios">
       <div class="app-platform-head">
         <span class="app-platform-icon bi bi-apple"></span>
@@ -70,6 +72,7 @@
         <li>{{_('Safari σε Mac: μενού')}} <b>{{_('Αρχείο')}}</b> → <b>{{_('Προσθήκη στο Dock')}}</b>.</li>
       </ol>
     </section>
+    </div>
 
     <p class="app-share">{{_('Στείλε το {link} σε όποιον θέλει να το βάλει στο κινητό του.', link='<a href="/app/">poures.club/app</a>')|safe}}</p>
   </div>

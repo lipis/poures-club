@@ -15,7 +15,6 @@
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  max-width: 960px;
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -577,6 +576,33 @@
     &.account-pair-names {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0 10px;
+    }
+  }
+}
+
+/* Wide screens: who you are on the left, your clubs on the right. */
+@media (--wide-up) {
+  .account-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(10, auto) 1fr;
+    column-gap: 40px;
+    align-items: start;
+    > * {
+      grid-column: 1;
+      min-width: 0;
+    }
+    > .account-clubs {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+    > .account-actions {
+      grid-column: 1 / -1;
+      align-items: center;
+      gap: 16px;
+      .help-block {
+        margin: 0;
+      }
     }
   }
 }

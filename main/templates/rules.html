@@ -8,7 +8,7 @@
     # set last = player_dbs[total - 1].key.get()
   # endif
   <div class="row rules-page">
-    <div class="col-md-8 col-md-offset-2">
+    <div class="col-xs-12">
       <header class="rules-hero">
         <div class="hero-art" aria-hidden="true">📋</div>
         <div class="rules-hero-kicker">{{config.CONFIG_DB.brand_name}} · {{_('Τένις')}}</div>
@@ -23,6 +23,9 @@
           <a href="#join">👋 {{_('Συμμετοχή')}}</a>
         </nav>
       </header>
+
+      ## Dealt into as many columns as fit the window (layout.css).
+      <div class="page-columns">
 
       <section class="rules-section" id="court">
         <div class="rules-head">
@@ -241,6 +244,7 @@
         <p class="rules-text">Για να μπεις στο {{config.CONFIG_DB.brand_name}}, ρώτα τον <a href="{{url_for('player_profile', username='lipis')}}">Lipi</a>.</p>
         # endif
       </section>
+      </div>
     </div>
   </div>
 # endblock

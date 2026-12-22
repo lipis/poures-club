@@ -42,6 +42,12 @@
         </a>
       # endif
     </section>
+  # endif
+
+  ## Everything that's only for you. On wide screens it gets its own column
+  ## next to the ranking and the matches (theme.css, .home-layout).
+  # set side
+  # if me_db
     # if birthday_rows
       # include 'bit/birthdays.html'
     # endif
@@ -141,16 +147,20 @@
       # include 'bit/profile_nudge.html'
     # endif
   # endif
+  # endset
 
-  <div class="row home-grid">
-    <div class="col-md-6">
+  <div class="home-layout{{' has-side' if side|trim}}">
+    # if side|trim
+      <aside class="home-side">{{side}}</aside>
+    # endif
+    <div class="home-ranking">
       <div class="home-section-title">
         <h2>{{_('Βαθμολογία')}}</h2>
         <a class="home-progress-link" href="{{url_for('progress')}}"><span class="bi bi-graph-up-arrow"></span> {{_('Εξέλιξη')}} <span class="bi bi-chevron-right"></span></a>
       </div>
       # include 'ranking.html'
     </div>
-    <div class="col-md-6">
+    <div class="home-matches">
       <div class="home-section-title">
         <h2>{{_('Αγώνες')}}</h2>
         # if has_more

@@ -137,6 +137,20 @@
     }
   }
 
+  /* Wide screens: the groups side by side, under the hero. */
+  .wn-columns {
+    --page-column: 620px;
+    --page-column-gap: 32px;
+    @media (--laptop-up) {
+      .wn-hero {
+        column-span: all;
+      }
+      .wn-group {
+        margin-top: 0;
+      }
+    }
+  }
+
   /* One group of cards per subject. */
   .wn-group {
     margin: 28px 0 32px;

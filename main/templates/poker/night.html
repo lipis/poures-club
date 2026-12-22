@@ -81,67 +81,70 @@
       # include 'poker/night_live.html'
     </div>
 
-    # if chips_help
-      <details class="poker-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
-        <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}}</summary>
-        <p>{{_('Πόσες μάρκες από την καθεμία, για ένα stack ή ένα ποσό.') if night_db.tournament else _('Πόσες μάρκες από την καθεμία για ένα ποσό: η μάρκα του 25 είναι 0,25 €, του 100 είναι 1 €.')}}</p>
-        ## The club's chips, in their colours.
-        <div class="poker-chips-row">
-          <span class="poker-chips-label">{{_('Οι μάρκες μας')}}</span>
-          <span class="poker-pile">
-            # for chip in [25, 100, 500, 1000]
-              <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b></span>
-            # endfor
-          </span>
-        </div>
-        # for label, amount, chips in chips_help
+    ## Beside the night on wide screens, under it on phones.
+    <aside class="poker-aside">
+      # if chips_help
+        <details class="poker-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
+          <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}}</summary>
+          <p>{{_('Πόσες μάρκες από την καθεμία, για ένα stack ή ένα ποσό.') if night_db.tournament else _('Πόσες μάρκες από την καθεμία για ένα ποσό: η μάρκα του 25 είναι 0,25 €, του 100 είναι 1 €.')}}</p>
+          ## The club's chips, in their colours.
           <div class="poker-chips-row">
-            <span class="poker-chips-label">{{label}}{{(' · ' ~ amount|num) if night_db.tournament}}</span>
-            {{chip_pile(chips)}}
-          </div>
-        # endfor
-        <div class="poker-chips-row">
-          <label class="poker-chips-label" for="poker-chips-amount">{{_('Άλλο ποσό') if night_db.tournament else _('Άλλο ποσό (€)')}}</label>
-          <input type="text" id="poker-chips-amount" class="form-control input-sm" inputmode="decimal" autocomplete="off" data-chips-amount>
-          <span class="poker-pile" data-chips-out></span>
-        </div>
-      </details>
-    # endif
-
-    # if link_guests
-      <section class="poker-panel poker-link-guest" id="guests">
-        <h2><span class="bi bi-person-check"></span> {{_('Καλεσμένος με λογαριασμό')}}</h2>
-        <p>{{_('Αν ένας καλεσμένος έφτιαξε λογαριασμό, η θέση του στη βραδιά γίνεται του μέλους: λεφτά, θέσεις και Elo. Μόνο για admins.')}}</p>
-        # for p in link_guests
-          <form method="POST" action="{{url_for('poker_link', ref=night_db.ref)}}" class="poker-link-form">
-            {{action_form.csrf_token}}
-            <input type="hidden" name="player" value="{{p.id}}">
-            <span class="poker-link-name">{{p.name}}</span>
-            <select name="user" class="form-control input-sm" aria-label="{{_('Μέλος')}}">
-              <option value="">{{_('Μέλος…')}}</option>
-              # for member in link_members
-                <option value="{{member.key.id()}}">{{member.nickname or member.name}} ({{member.username}})</option>
+            <span class="poker-chips-label">{{_('Οι μάρκες μας')}}</span>
+            <span class="poker-pile">
+              # for chip in [25, 100, 500, 1000]
+                <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b></span>
               # endfor
-            </select>
-            <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Η θέση του {name} να γίνει του μέλους;', name=p.name)}}"><span class="bi bi-link-45deg"></span> {{_('Σύνδεση')}}</button>
-          </form>
-        # endfor
-      </section>
-    # endif
+            </span>
+          </div>
+          # for label, amount, chips in chips_help
+            <div class="poker-chips-row">
+              <span class="poker-chips-label">{{label}}{{(' · ' ~ amount|num) if night_db.tournament}}</span>
+              {{chip_pile(chips)}}
+            </div>
+          # endfor
+          <div class="poker-chips-row">
+            <label class="poker-chips-label" for="poker-chips-amount">{{_('Άλλο ποσό') if night_db.tournament else _('Άλλο ποσό (€)')}}</label>
+            <input type="text" id="poker-chips-amount" class="form-control input-sm" inputmode="decimal" autocomplete="off" data-chips-amount>
+            <span class="poker-pile" data-chips-out></span>
+          </div>
+        </details>
+      # endif
 
-    # if table_link
-      <section class="poker-panel poker-share" id="link">
-        <h2><span class="bi bi-qr-code"></span> {{_('Το link του τραπεζιού')}}</h2>
-        <p>{{_('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
-        <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="200" height="200" loading="lazy">
-        <div class="input-group poker-link">
-          <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link του τραπεζιού')}}">
-          <span class="input-group-btn">
-            <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
-          </span>
-        </div>
-      </section>
-    # endif
+      # if link_guests
+        <section class="poker-panel poker-link-guest" id="guests">
+          <h2><span class="bi bi-person-check"></span> {{_('Καλεσμένος με λογαριασμό')}}</h2>
+          <p>{{_('Αν ένας καλεσμένος έφτιαξε λογαριασμό, η θέση του στη βραδιά γίνεται του μέλους: λεφτά, θέσεις και Elo. Μόνο για admins.')}}</p>
+          # for p in link_guests
+            <form method="POST" action="{{url_for('poker_link', ref=night_db.ref)}}" class="poker-link-form">
+              {{action_form.csrf_token}}
+              <input type="hidden" name="player" value="{{p.id}}">
+              <span class="poker-link-name">{{p.name}}</span>
+              <select name="user" class="form-control input-sm" aria-label="{{_('Μέλος')}}">
+                <option value="">{{_('Μέλος…')}}</option>
+                # for member in link_members
+                  <option value="{{member.key.id()}}">{{member.nickname or member.name}} ({{member.username}})</option>
+                # endfor
+              </select>
+              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Η θέση του {name} να γίνει του μέλους;', name=p.name)}}"><span class="bi bi-link-45deg"></span> {{_('Σύνδεση')}}</button>
+            </form>
+          # endfor
+        </section>
+      # endif
+
+      # if table_link
+        <section class="poker-panel poker-share" id="link">
+          <h2><span class="bi bi-qr-code"></span> {{_('Το link του τραπεζιού')}}</h2>
+          <p>{{_('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
+          <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="200" height="200" loading="lazy">
+          <div class="input-group poker-link">
+            <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link του τραπεζιού')}}">
+            <span class="input-group-btn">
+              <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
+            </span>
+          </div>
+        </section>
+      # endif
+    </aside>
 
     <p class="poker-back-link"><a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a></p>
   </div>

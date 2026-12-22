@@ -97,6 +97,17 @@
     .me a {
       color: var(--oc-white);
     }
+    /* The terminal is as wide as the window: `ls` lists in columns. */
+    @media (--tablet-up) {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      column-gap: 28px;
+      li,
+      li + li {
+        border-top: 0;
+        border-bottom: 1px dashed color-mix(in srgb, var(--oc-green-6) 25%, transparent);
+      }
+    }
   }
 
   .agents-avatar {

@@ -129,9 +129,24 @@
     padding: 6px 2px 4px;
     @media (--tablet-up) {
       display: flex;
+      justify-content: space-around;
       gap: 6px;
       .founder {
         flex: 1 1 0;
+        /* The page is as wide as the window: a polaroid stays a polaroid. */
+        max-width: 190px;
+      }
+    }
+  }
+  /* Laptops and up: how it all started next to the founders, as tall as */
+  /* each other. */
+  .history-top {
+    @media (--desktop-up) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 18px;
+      &:has(.story-card.pending) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       }
     }
   }
@@ -664,6 +679,14 @@
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--oc-gray-2);
+    /* A wide year deals its days into columns. */
+    @media (--laptop-up) {
+      columns: 430px;
+      column-gap: 32px;
+      .event {
+        break-inside: avoid;
+      }
+    }
   }
   .event {
     display: flex;
@@ -960,9 +983,20 @@
   .chess-games .club-group:first-child {
     margin-top: 0;
   }
+  /* Laptops and up: the ranking and the boards side by side, as tall as */
+  /* each other (one card alone takes the whole row). */
+  .chess-top {
+    @media (--desktop-up) {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+  }
   .chess-game-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    /* Boards grow with the card, up to a size that still reads as a board. */
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 230px));
     gap: 14px;
     margin-bottom: 8px;
   }
