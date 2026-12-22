@@ -5,6 +5,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
+import {initBig3} from './big3';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
@@ -73,6 +74,7 @@ export const initPage = (): void => {
   if (html.contains('auth')) initAuth();
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
+  initBig3();
   initH2hPick();
   initHomeFab();
   initMatches();

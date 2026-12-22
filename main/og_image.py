@@ -701,6 +701,7 @@ LEGEND_LOOKS = {
   'grass': (46, 117, 64),
   'hard': (36, 97, 156),
   'fedal': (173, 68, 28),
+  'big3': (52, 58, 64),  # oc-gray-8
 }
 SHOUT = (255, 224, 102)  # oc-yellow-3
 
@@ -739,6 +740,29 @@ def legend_card(key, name, shout, look, brand='Poures Club'):
   draw.text((PAD, 250), text, font=font, fill=WHITE, anchor='lm')
   text, font = _fit(draw, shout, 'bold', 150, WIDTH - HEIGHT + 60)
   draw.text((PAD, 420), text, font=font, fill=SHOUT, anchor='lm')
+  return _png(img)
+
+
+def big3_card(rows, brand='Poures Club'):
+  """The share image of /big3/: the wins and losses of the three.
+
+  rows: list of (key, name, wins, losses).
+  """
+  img = Image.new('RGBA', (WIDTH, HEIGHT), LEGEND_LOOKS['big3'] + (255,))
+  draw = ImageDraw.Draw(img)
+  _header(img, draw, brand)
+  draw.text((PAD, 205), 'Big 3', font=_font('bold', 110), fill=SHOUT, anchor='lm')
+  gap = 24
+  wide = (WIDTH - PAD * 2 - gap * 2) // 3
+  for index, (key, name, wins, losses) in enumerate(rows):
+    left = PAD + index * (wide + gap)
+    look = {'rafa': 'clay', 'roger': 'grass', 'nole': 'hard'}[key]
+    draw.rounded_rectangle([left, 310, left + wide, 570], radius=28, fill=LEGEND_LOOKS[look])
+    center = left + wide // 2
+    draw.text((center, 370), name, font=_font('bold', 48), fill=WHITE, anchor='mm')
+    draw.text(
+      (center, 480), '%d-%d' % (wins, losses), font=_font('bold', 96), fill=SHOUT, anchor='mm'
+    )
   return _png(img)
 
 

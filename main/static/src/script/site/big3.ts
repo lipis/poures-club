@@ -1,0 +1,173 @@
+// The hidden /big3/: the all vs all table counts the matches (the tiles) that
+// are on, by surface and stage, and the player runs through them fast.
+import {all} from '../common/dom';
+import {later} from '../common/page';
+import {initSeg} from './elo-chart';
+
+// A match in the run, and a longer look at a Grand Slam final.
+const STEP_MS = 60;
+const BIG_MS = 350;
+
+export const initBig3 = (): void => {
+  const root = document.querySelector<HTMLElement>('[data-big3]');
+  if (!root) return;
+  const find = (name: string): HTMLElement | null =>
+    root.querySelector<HTMLElement>(`[data-b3-${name}]`);
+  const tiles = all<HTMLButtonElement>('.b3-tile', root).sort(
+    (a, b) => Number(a.dataset.n) - Number(b.dataset.n),
+  );
+  const names = new Map(
+    all('tbody th .b3-name', root).map((name) => [
+      name.classList[1].replace('b3-', ''),
+      name.textContent || '',
+    ]),
+  );
+  const play = find('play');
+  const playText = play?.querySelector<HTMLElement>('span:last-child');
+  const playIcon = play?.querySelector<HTMLElement>('.bi');
+  const playLabel = playText?.textContent || '';
+  const filter: Record<string, string> = {surface: '', stage: ''};
+  const start = ['year', 'who', 'what'].map((name) => find(name)?.innerHTML);
+  let shown = tiles;
+  // How many of the shown matches have been played so far.
+  let played = shown.length;
+  // The match a tap picked, for the arrows to go on from.
+  let picked = -1;
+  // Changes with every start and stop, so an old timer knows it's over.
+  let run = 0;
+  let running = false;
+
+  const count = (): void => {
+    const won = new Map<string, number>();
+    const add = (key: string) => won.set(key, (won.get(key) || 0) + 1);
+    for (const tile of shown.slice(0, played)) {
+      const {winner = '', loser = ''} = tile.dataset;
+      add(`${winner}-${loser}`);
+      add(`${winner}+`);
+      add(`${loser}-`);
+    }
+    const get = (key: string): number => won.get(key) || 0;
+    const score = (key: string): [number, number] => [
+      get(key),
+      get(key.split('-').reverse().join('-')),
+    ];
+    for (const cell of all('[data-b3-cell]', root)) {
+      const [wins, losses] = score(cell.dataset.b3Cell || '');
+      cell.textContent = `${wins}–${losses}`;
+      cell.classList.toggle('up', wins > losses);
+      cell.classList.toggle('down', wins < losses);
+      cell.classList.toggle('even', wins === losses);
+    }
+    for (const lane of all('[data-b3-lane]', root)) {
+      lane.textContent = score(lane.dataset.b3Lane || '').join('–');
+    }
+    for (const key of names.keys()) {
+      const wins = get(`${key}+`);
+      const losses = get(`${key}-`);
+      const total = find(`total="${key}"`);
+      const share = find(`share="${key}"`);
+      if (total) total.textContent = `${wins}–${losses}`;
+      if (share) {
+        const value = wins + losses ? (100 * wins) / (wins + losses) : 0;
+        share.textContent = `${value.toLocaleString(
+          document.documentElement.lang || 'el',
+          {maximumFractionDigits: 1},
+        )}%`;
+      }
+    }
+  };
+
+  const describe = (tile?: HTMLElement): void => {
+    for (const other of tiles) other.classList.toggle('is-now', other === tile);
+    const [year, who, what] = ['year', 'who', 'what'].map(find);
+    if (!year || !who || !what) return;
+    if (!tile) {
+      [year, who, what].forEach((element, index) => {
+        element.innerHTML = start[index] || '';
+      });
+      return;
+    }
+    const {winner = '', loser = '', score = ''} = tile.dataset;
+    year.textContent = tile.dataset.year || '';
+    const name = document.createElement('span');
+    name.className = `b3-name b3-${winner}`;
+    name.textContent = names.get(winner) || '';
+    who.replaceChildren(name, ` – ${names.get(loser)} ${score}`);
+    what.textContent = tile.dataset.what || '';
+  };
+
+  const paint = (): void => {
+    const on = new Set(shown.slice(0, played));
+    for (const tile of tiles) tile.classList.toggle('is-off', !on.has(tile));
+    count();
+  };
+
+  const setRunning = (value: boolean): void => {
+    running = value;
+    run++;
+    if (playText) {
+      playText.textContent = value ? play?.dataset.pause || '' : playLabel;
+    }
+    playIcon?.classList.toggle('bi-lightning-charge-fill', !value);
+    playIcon?.classList.toggle('bi-pause-fill', value);
+  };
+
+  const goTo = (value: number): void => {
+    played = Math.min(Math.max(value, 1), shown.length);
+    picked = -1;
+    paint();
+    describe(shown[played - 1]);
+  };
+
+  const next = (mine: number): void => {
+    if (mine !== run) return;
+    if (played >= shown.length) {
+      setRunning(false);
+      return;
+    }
+    goTo(played + 1);
+    const big = shown[played - 1].classList.contains('b3-big');
+    later(() => next(mine), big ? BIG_MS : STEP_MS);
+  };
+
+  play?.addEventListener('click', () => {
+    if (running) {
+      setRunning(false);
+      return;
+    }
+    if (played >= shown.length) played = 0;
+    setRunning(true);
+    next(run);
+  });
+  for (const step of all('[data-b3-step]', root)) {
+    step.addEventListener('click', () => {
+      setRunning(false);
+      goTo((picked < 0 ? played : picked) + Number(step.dataset.b3Step));
+    });
+  }
+  // A tap shows that match; the table stays as it is.
+  for (const tile of tiles) {
+    tile.addEventListener('click', () => {
+      setRunning(false);
+      if (!shown.includes(tile)) return;
+      picked = shown.indexOf(tile) + 1;
+      describe(tile);
+    });
+  }
+  for (const seg of all('[data-b3-filter]', root)) {
+    initSeg(seg, (value) => {
+      filter[seg.dataset.b3Filter || ''] = value || '';
+      setRunning(false);
+      shown = tiles.filter(
+        (tile) =>
+          (!filter.surface || tile.dataset.surface === filter.surface) &&
+          (!filter.stage ||
+            tile.dataset.stage?.split(' ').includes(filter.stage)),
+      );
+      played = shown.length;
+      picked = -1;
+      paint();
+      describe();
+    });
+  }
+};
