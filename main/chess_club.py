@@ -230,7 +230,8 @@ def elo_table(players=None, everyone=False):
       if h.lower() not in ratings
     ]
     row_of = {id(row['member']): row for row in waiting}
-    rows += [row_of[id(m)] for m in clubs.member_order([row['member'] for row in waiting])]
+    order = clubs.member_order([row['member'] for row in waiting], clubs.CHESS)
+    rows += [row_of[id(member)] for member in order]
   return rows
 
 

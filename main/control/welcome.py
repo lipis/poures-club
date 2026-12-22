@@ -84,7 +84,7 @@ def welcome():
       ranked_player_dbs.append(player_db)
     elif player_db.active:
       invited_dbs.append(player_db)
-  invited_dbs = clubs.member_order(invited_dbs)
+  invited_dbs = clubs.member_order(invited_dbs, clubs.TENNIS)
 
   # control.progress is shadowed by its view function in the package.
   history = importlib.import_module('control.progress').elo_history()

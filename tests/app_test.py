@@ -1949,25 +1949,28 @@ class AppTest(unittest.TestCase):
     self.bob.owns = ['poker']
     self.assertTrue(poker_club.can_see(self.bob))
 
-  def test_club_members_founders_first_prospects_last(self):
+  def test_club_members_captain_then_founders_prospects_last(self):
     keys = ['agents', 'poker', 'warcraft3', 'marathon', 'chess']
-    # By name alone it would be Alice, Bob, Carol.
+    # By name alone it would be Alice, Bob, Carol, Dave. Dave is the captain.
+    dave = self.make_user('dave')
     for user_db, founder, prospect in (
       (self.alice, False, True),
       (self.bob, False, False),
       (self.carol, True, False),
+      (dave, False, False),
     ):
       user_db.founder, user_db.prospect = founder, prospect
       user_db.clubs = keys
+      user_db.owns = keys if user_db is dave else []
       user_db.chess = user_db.username + 'plays'
       user_db.put()
 
     def order(url, start):
       page = self.client.get(url).get_data(as_text=True)
       page = page[page.index(start) :]
-      return sorted(('Alice', 'Bob', 'Carol'), key=lambda name: page.index(name))
+      return sorted(('Alice', 'Bob', 'Carol', 'Dave'), key=lambda name: page.index(name))
 
-    wanted = ['Carol', 'Bob', 'Alice']
+    wanted = ['Dave', 'Carol', 'Bob', 'Alice']
     self.assertEqual(order('/clubs/agents/', 'agents-list'), wanted)
     self.assertEqual(order('/clubs/warcraft3/', 'wc-cards'), wanted)
     self.assertEqual(order('/clubs/marathon/', 'garmin-waiting'), wanted)
@@ -1977,8 +1980,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(order('/clubs/poker/', 'id="members"'), wanted)
     self.assertEqual(order('/clubs/poker/manage/', 'cm-list'), wanted)
     # Tennis: invited (no match yet) under the ranking.
-    for user_db in (self.alice, self.bob, self.carol):
+    for user_db in (self.alice, self.bob, self.carol, dave):
       user_db.clubs = ['tennis']
+      user_db.owns = ['tennis'] if user_db is dave else []
       user_db.put()
     self.assertEqual(order('/', 'invited'), wanted)
 
