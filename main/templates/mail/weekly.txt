@@ -3,7 +3,7 @@
 {{_('Οι δύο εβδομάδες {week} στο κορτ.', week=week)}}
 
 {{match_dbs|length}} {{plural(match_dbs|length, 'αγώνας', 'αγώνες')}} · {{player_count}} {{plural(player_count, 'παίχτης', 'παίχτες')}}{% if my_count %} · {{_('το Elo σου')}} {{'+' if my_week|round >= 0}}{{my_week|num}}{% endif %}
-{% if not my_count %}{{_('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την παρέα!')}}
+{% if not my_count %}{{_('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την ομάδα!')}}
 {% endif %}
 {{_('Η κατάταξη')}}
 {% for player_db in top_dbs %}{{player_db.rank}}. {{player_db.nickname}} {{player_db.elo|num}}

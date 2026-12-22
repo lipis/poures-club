@@ -858,7 +858,7 @@ EN = {
   'Οι δύο εβδομάδες {week} στο κορτ.': 'Two weeks on court: {week}.',
   'το Elo σου': 'your Elo',
   'η θέση σου': 'your rank',
-  'Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την παρέα!': "You didn't play these two weeks. Set up a game with the gang!",
+  'Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την ομάδα!': "You didn't play these two weeks. Set up a game with the team!",
   '▲▼ θέσεις μέσα σε δύο εβδομάδες': '▲▼ places moved in two weeks',
   'Οι αγώνες του δεκαπενθήμερου': 'Matches of the two weeks',
   'εσύ': 'you',
