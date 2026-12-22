@@ -1,0 +1,51 @@
+## A summit's picture: its cover, or drawn peaks while it has none.
+# macro picture(row, size='thumb')
+  # if row.db.cover
+    <img class="summit-cover" src="{{url_for('summit_photo', ref=row.id, photo_id=row.db.cover, size=size)}}" alt="{{row.name}}" {{'loading="lazy"'|safe if size == 'thumb'}}>
+  # else
+    <span class="summit-drawn summit-tone-{{row.db.year % 5}}" aria-hidden="true"><i></i><i></i><i></i></span>
+  # endif
+# endmacro
+
+# macro flag(row)
+  # if row.db.country
+    <span class="fi fi-{{row.db.country}}" aria-hidden="true"></span>
+  # endif
+# endmacro
+
+# macro mark(row)
+  # if row.db.founding
+    <span class="summit-mark summit-mark-founding"><span class="bi bi-flag-fill"></span> {{_('Εδώ έγινε το Poures Club')}}</span>
+  # endif
+# endmacro
+
+# macro faces(row, most=6)
+  # set more = row.people|length - row.people[:most]|length
+  # if row.people
+    <span class="summit-faces" aria-label="{{_('Ποιοι ήταν εκεί')}}">
+      # for db in row.people[:most]
+        <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}" loading="lazy">
+      # endfor
+      # if more > 0
+        <span class="summit-more">+{{more}}</span>
+      # endif
+    </span>
+  # endif
+# endmacro
+
+# macro card(row)
+  <a class="summit-card {{'summit-founding' if row.db.founding}}" id="{{row.id}}" href="{{url_for('summit_view', ref=row.id)}}">
+    <span class="summit-picture">{{picture(row)}}{{mark(row)}}</span>
+    <span class="summit-text">
+      <span class="summit-when">{{row.when}}</span>
+      <b class="summit-name">{{flag(row)}} {{row.name}}</b>
+      # if row.place
+        <span class="summit-place">{{row.place}}</span>
+      # endif
+      # if row.tagline
+        <span class="summit-tagline">{{row.tagline}}</span>
+      # endif
+      {{faces(row)}}
+    </span>
+  </a>
+# endmacro

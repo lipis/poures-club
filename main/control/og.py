@@ -35,6 +35,11 @@ PAGES = {
     'Από το {year}',
     'Οι Πουρέδες από το {year} και τα χρόνια του τένις.',
   ),
+  'summits-page': (
+    'Summits',
+    'The Boys',
+    'Τα summit των Πουρέδων στον χάρτη.',
+  ),
   'clubs-page': (
     'Club',
     'Από το {year}',

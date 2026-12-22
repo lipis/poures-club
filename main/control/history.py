@@ -83,9 +83,17 @@ def history():
     founded=config.FOUNDED_YEAR,
     founders=founder_members(),
     clubs=open_clubs(viewer()),
+    summit_rows=summit_rows(),
     players_by_username={p.username: p for p in player_dbs},
     today=today,
   )
+
+
+def summit_rows():
+  """The summits as History lists them, latest first, the same for everyone."""
+  from . import summit as summit_pages
+
+  return [summit_pages.show(db, None) for db in reversed(summit_pages.all_summits())]
 
 
 @app.route('/clubs/')
