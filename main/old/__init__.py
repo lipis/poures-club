@@ -27,7 +27,7 @@ FREEZE_DATE = date(2026, 12, 31)
 PREFIX = '/old'
 NEW_SITE_URL = '/'
 # Old pages that have the same page, at the same path, on the live site.
-MATCHING_PAGES = {'welcome', 'rules', 'courts', 'player_profile', 'h2h'}
+MATCHING_PAGES = {'welcome', 'rules', 'player_profile', 'h2h'}
 
 MONTHS = [
   u'Ιανουαρίου', u'Φεβρουαρίου', u'Μαρτίου', u'Απριλίου', u'Μαΐου', u'Ιουνίου',
@@ -215,17 +215,6 @@ def rules():
     title=u'Κανόνες',
     html_class='rules',
     player_dbs=player_dbs if len(player_dbs) >= 3 else None,
-  )
-
-
-@app.route('/courts/')
-def courts():
-  court_dbs, _ = model.Court.get_dbs(limit=-1, order='name')
-  return flask.render_template(
-    'courts.html',
-    title=u'Γήπεδα',
-    html_class='court',
-    court_dbs=court_dbs,
   )
 
 

@@ -19,11 +19,6 @@ class DateTime(fields.DateTime):
     return value.isoformat()
 
 
-class GeoPt(fields.Raw):
-  def format(self, value):
-    return '%s,%s' % (value.lat, value.lon)
-
-
 class Id(fields.Raw):
   def output(self, key, obj):
     try:
