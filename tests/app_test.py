@@ -1770,6 +1770,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('garmin-marathon', page)
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
+    # Visitors with a Garmin are asked to join, then land on the club picks.
+    self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('/signin/?next=http://localhost/profile/%23clubs', page)
     self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
@@ -1780,6 +1783,14 @@ class AppTest(unittest.TestCase):
       'username': 'alice',
     }
     self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
+    # So are members outside the club; in the club, only the Garmin is missing.
+    page = self.client.get('/clubs/cycling/').get_data(as_text=True)
+    self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('href="/profile/#clubs"', page)
+    self.client.post('/profile/', data=dict(data, clubs=['cycling']))
+    page = self.client.get('/clubs/cycling/').get_data(as_text=True)
+    self.assertNotIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('href="/profile/#garmin-box"', page)
     # A bad id is refused; the profile link is cut down to the id.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
@@ -1793,6 +1804,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
+    self.assertNotIn('garmin-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
