@@ -219,7 +219,7 @@
     ## Set the clock to a number of minutes (Lipis, 2026-12-22).
     <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes">
       {{hidden('minutes')}}
-      <span id="poker-minutes-label">{{_('Βάλε το ρολόι στα')}}</span>
+      <span id="poker-minutes-label">{{_('Βάλε το ρολόι στα') if minute_choices|length > 1 else _('Βάλε το ρολόι στο')}}</span>
       <div role="group" aria-labelledby="poker-minutes-label">
         # for minutes in minute_choices
           <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default">{{minutes}}′</button>

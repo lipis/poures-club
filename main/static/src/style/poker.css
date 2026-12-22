@@ -1193,22 +1193,27 @@
     font-weight: 600;
   }
 }
+/* One small line under the big buttons (Lipis, 2026-12-22: "keep it tight"). */
 .poker-minutes {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   > span {
     color: var(--ui-muted);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
   }
   > div {
     display: flex;
-    flex: 1;
-    gap: 8px;
+    gap: 6px;
   }
   .btn {
-    padding-inline: 4px;
+    width: 52px;
+    min-height: 38px;
+    padding: 4px;
+    border-radius: 10px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
 }

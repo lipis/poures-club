@@ -286,10 +286,10 @@ def set_left(clock, setup, now, minutes):
 
 
 def minute_choices(clock, setup):
-  """The three numbers the clock can be set to: one minute, the middle and
-  the whole level (or break)."""
+  """The minutes the clock can be set to: 1 and 5, only 1 when the level (or
+  break) is under ten (Lipis, 2026-12-22)."""
   full = BREAK if clock['break'] else setup['minutes']
-  return sorted({1, 5 if full > 5 else max(1, full // 2), full})
+  return [1, 5] if full >= 10 else [1]
 
 
 def set_level(clock, setup, now, level):
