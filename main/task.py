@@ -118,6 +118,17 @@ def task_calculate_day(day, old_date=None):
   deferred.defer(calculate_day, min(dates), _countdown=2)
 
 
+def recalculate_all():
+  """Rate every match again, from the first one: Admin > Actions and
+  migrate.official_k. Whoever calls it has marked the Config as started."""
+  first_match_db = model.Match.query().order(model.Match.date).get()
+  if first_match_db:
+    task_calculate_day(first_match_db.date)
+  else:
+    update_player_elos({})
+    mark_recalculation_done()
+
+
 def calculate_day(day, old_date=None):
   # old_date is kept so that tasks queued by older versions still run.
   if old_date and old_date < day:

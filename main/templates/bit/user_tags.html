@@ -1,7 +1,14 @@
+# macro tag_elo(elos, key)
+  # if key in elos
+    <b class="tag-elo" title="Elo">{{elos[key]|num}}</b>
+  # endif
+# endmacro
 # set club_tags = user_db.club_tags
 # set owned_clubs = user_db.owned_clubs
 # set owned_keys = owned_clubs|map(attribute=0)|list
 # set race = user_db.wc3_race
+## The member's Elo in the clubs that keep one (club_elo.py), next to the club.
+# set elos = club_elos(user_db)
 # if user_db.founder or user_db.prospect or user_db.named_poures or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': url_for('club_poker')}
@@ -19,10 +26,10 @@
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>
     # endif
     # for key, icon, name in owned_clubs
-      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
+      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
     # endfor
     # for key, icon, name in club_tags if key not in owned_keys
-      <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a></li>
+      <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}}</a></li>
     # endfor
   </ul>
 # endif

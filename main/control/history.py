@@ -7,6 +7,7 @@ from google.appengine.ext import ndb
 
 import auth
 import chess_club
+import club_elo
 import clubs as club_keys
 import config
 import garmin_club
@@ -181,9 +182,7 @@ def club_owners():
   return {icon: by_key[key] for key, icon, _ in club_keys.CLUBS if key in by_key}
 
 
-def chess_members():
-  """Active chess club members with their chess.com username on the profile."""
-  return [db for db in model.User.query(model.User.clubs == 'chess') if db.active and db.chess]
+chess_members = club_elo.chess_members
 
 
 def chess_running(names):

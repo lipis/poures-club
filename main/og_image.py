@@ -401,7 +401,8 @@ def player_card(
 
   if stats:
     cx = x
-    for label, value in stats[:4]:
+    # As many as fit: up to three Elos (tennis, chess, poker), sets and form.
+    for label, value in stats[:5]:
       value_font = _font('bold', 38)
       label_font = _font('medium', 20)
       w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 40

@@ -259,6 +259,9 @@ def admin_config():
       form.trusted_hosts.data = []
     form.founder_emails.data = clubs.founder_emails(form.founder_emails.data)
     form.populate_obj(config_db)
+    # The K factor saved here is the admin's choice: migrate.official_k
+    # never touches it again.
+    config_db.k_official_done = True
     if not config_db.flask_secret_key:
       config_db.flask_secret_key = util.uuid()
     if not config_db.salt:
@@ -418,12 +421,7 @@ def admin_recalculate():
     return flask.redirect(flask.url_for('admin'))
   config_db.elo_recalculate_started = datetime.utcnow()
   config_db.put()
-  first_match_db = model.Match.query().order(model.Match.date).get()
-  if first_match_db:
-    task.task_calculate_day(first_match_db.date)
-  else:
-    task.update_player_elos({})
-    task.mark_recalculation_done()
+  task.recalculate_all()
   flask.flash('Recalculation started. It takes a few minutes.', category='success')
   return flask.redirect(flask.url_for('admin'))
 

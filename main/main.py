@@ -118,7 +118,15 @@ def tennis_season():
   )
 
 
+def club_elos(user_db):
+  """{club key: Elo} of a member, for the club tags (bit/user_tags.html)."""
+  import club_elo
+
+  return club_elo.of(user_db)
+
+
 app.jinja_env.globals['asset'] = assets.asset
+app.jinja_env.globals['club_elos'] = club_elos
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = former.member
 app.jinja_env.globals['player_href'] = player_href
@@ -156,6 +164,7 @@ def load_config_db():
   import migrate
 
   migrate.tennis_from_player(config.CONFIG_DB)
+  migrate.official_k(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,
