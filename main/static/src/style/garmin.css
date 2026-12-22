@@ -4,6 +4,9 @@
 /* (indigo to violet). */
 
 .garmin-marathon {
+  .garmin-invite-icon {
+    color: var(--oc-orange-6);
+  }
   .garmin-hero {
     background: linear-gradient(135deg, var(--oc-orange-6) 0%, var(--oc-red-8) 100%);
     .history-kicker {
@@ -27,6 +30,9 @@
 }
 
 .garmin-cycling {
+  .garmin-invite-icon {
+    color: var(--oc-indigo-6);
+  }
   .garmin-hero {
     background: linear-gradient(135deg, var(--oc-indigo-6) 0%, var(--oc-violet-9) 100%);
     .history-kicker {
@@ -208,8 +214,31 @@
       color: var(--oc-gray-7);
     }
   }
-  .garmin-cta {
-    margin-bottom: 12px;
+  .garmin-invite {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      text-align: left;
+    }
+    p {
+      margin: 0;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+    }
+    .btn {
+      flex: none;
+    }
+  }
+  .garmin-invite-icon {
+    flex: none;
+    font-size: 32px;
+  }
+  .garmin-invite-text {
+    flex: 1;
+    min-width: 0;
   }
   .garmin-note {
     color: var(--oc-gray-5);
@@ -220,6 +249,12 @@
 @media (--phone) {
   .garmin-page .garmin-boards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .garmin-page .garmin-invite {
+    flex-wrap: wrap;
+    .btn {
+      width: 100%;
+    }
   }
 }
 
