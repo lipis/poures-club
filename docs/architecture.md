@@ -226,13 +226,14 @@ lists show the latest first.
   cropped to the pins and which side of its pin each name goes to. A summit
   that is off the drawing gets an arrow with its name. The drawing comes from
   `bin/summits_map.mjs`; both hold the same edges.
-- `model.Summit` holds one. The first twelve (`summits.SEEDS`) are added
-  once after a deploy (`migrate.first_summits`); after that they are changed
-  on the site.
+- `model.Summit` holds one. All of them are added and changed on the site;
+  none is in the code. The tests make up their own (`tests/summit_samples.py`).
 - Visitors see the name, the place, the year and the cover, the one photo that
   was made public by hand. The month, who was there, the tagline and the other
   photos are for signed-in members (`show` in `control/summit.py` leaves them
-  out for everyone else, and `summit_photo` checks every image).
+  out for everyone else, and `summit_photo` checks every image). For visitors
+  the cards, the pins and the names on History are no links; the page itself
+  still opens, with a sign-in.
 - Who does what: founders and admins write every summit and pick the covers.
   Only admins say who was there. Whoever was there adds and removes the
   photos of that summit (admins too), and whoever has been to any summit

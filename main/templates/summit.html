@@ -112,17 +112,18 @@
         # endif
       # endif
 
-      # if others
+      # if member and others
         <section class="story-card">
           <h2>{{_('Οι άλλες φορές')}}</h2>
           <div class="summit-cards">
             # for other in others
-              {{cards.card(other)}}
+              {{cards.card(other, member)}}
             # endfor
           </div>
         </section>
       # endif
 
+      # if member
       <nav class="summit-steps">
         # if before
           {{step(before, 'left', _('Το προηγούμενο'))}}
@@ -131,6 +132,7 @@
           {{step(after, 'right', _('Το επόμενο'))}}
         # endif
       </nav>
+      # endif
     </div>
   </div>
 # endblock

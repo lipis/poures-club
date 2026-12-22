@@ -105,8 +105,8 @@
     &.summit-pin-founding i {
       background: var(--oc-orange-6);
     }
-    &:hover,
-    &:focus-visible {
+    &[href]:hover,
+    &[href]:focus-visible {
       z-index: 2;
       text-decoration: none;
       i {
@@ -135,8 +135,8 @@
       color: var(--oc-gray-9);
       font-size: 13px;
       font-weight: 700;
-      &:hover,
-      &:focus {
+      &[href]:hover,
+      &[href]:focus {
         color: var(--oc-blue-8);
         text-decoration: none;
       }
@@ -163,8 +163,8 @@
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
     color: var(--oc-gray-9);
     scroll-margin-top: 80px;
-    &:hover,
-    &:focus {
+    &[href]:hover,
+    &[href]:focus {
       border-color: var(--oc-teal-6);
       text-decoration: none;
     }
@@ -609,8 +609,8 @@
     color: var(--oc-gray-9);
     font-size: 14px;
     font-weight: 700;
-    &:hover,
-    &:focus {
+    &[href]:hover,
+    &[href]:focus {
       border-color: var(--oc-teal-6);
       text-decoration: none;
     }

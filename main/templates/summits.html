@@ -27,12 +27,12 @@
             <div class="summits-map" style="--ratio: {{chart.ratio}}">
               <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{chart.width}}%; left: {{chart.left}}%; top: {{chart.top}}%">
               # for pin in chart.pins
-                <a class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if pin.summit.founding}}" href="{{url_for('summit_view', ref=pin.summit.key.id())}}" style="left: {{pin.x}}%; top: {{pin.y}}%" title="{{pin.name}}"><i></i><span>{{pin.name}}</span></a>
+                <a class="summit-pin summit-pin-{{pin.side}} {{'summit-pin-founding' if pin.summit.founding}}" {{cards.href(pin.summit.key.id(), member)}} style="left: {{pin.x}}%; top: {{pin.y}}%" title="{{pin.name}}"><i></i><span>{{pin.name}}</span></a>
               # endfor
               # if chart.far
                 <div class="summits-far">
                   # for db in chart.far
-                    <a href="{{url_for('summit_view', ref=db.key.id())}}"><span class="bi bi-arrow-{{'left' if db.lon < 10 else 'right'}}"></span> {{db.name}}</a>
+                    <a {{cards.href(db.key.id(), member)}}><span class="bi bi-arrow-{{'left' if db.lon < 10 else 'right'}}"></span> {{db.name}}</a>
                   # endfor
                 </div>
               # endif
@@ -41,7 +41,7 @@
         # endif
         <div class="summit-cards">
           # for row in rows
-            {{cards.card(row)}}
+            {{cards.card(row, member)}}
           # endfor
         </div>
       </div>
