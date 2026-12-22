@@ -15,12 +15,6 @@ import seasons
 import util
 
 
-# Only hosts from Admin > Config are trusted, so a spoofed Host header can't
-# leak into links and emails.
-class GaeRequest(flask.Request):
-  trusted_hosts = config.TRUSTED_HOSTS
-
-
 app = flask.Flask(__name__)
 app.config.from_object(config)
 
@@ -38,16 +32,13 @@ app.jinja_env.globals.update(
   months_short=i18n.months_short,
   splash_devices=og_image.SPLASH_DEVICES,
   is_iterable=util.is_iterable,
-  main_club=clubs.main_club,
   slugify=util.slugify,
   update_query_argument=util.update_query_argument,
 )
 
 
 def founder_title():
-  return i18n.gettext(
-    'Ιδρυτής των Πουρέδων, εκεί από το {year}', year=config.CONFIG_DB.founded_year
-  )
+  return i18n.gettext('Ιδρυτής των Πουρέδων, εκεί από το {year}', year=config.FOUNDED_YEAR)
 
 
 def founder_name(user_db, text):
@@ -164,15 +155,11 @@ def load_config_db():
   import migrate
 
   migrate.tennis_from_player(config.CONFIG_DB)
-  migrate.official_k(config.CONFIG_DB)
   app.config.update(
     CONFIG_DB=config.CONFIG_DB,
     SECRET_KEY=config.SECRET_KEY,
   )
   app.secret_key = config.SECRET_KEY
-  if config.TRUSTED_HOSTS:
-    GaeRequest.trusted_hosts = config.TRUSTED_HOSTS
-    app.request_class = GaeRequest
 
 
 # Wraps the whole WSGI stack, so /old/ (its own Flask app) gets the Config too.

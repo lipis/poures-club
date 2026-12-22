@@ -67,7 +67,7 @@ def matches_text(count):
 
 
 def brand():
-  return config.CONFIG_DB.brand_name
+  return config.BRAND_NAME
 
 
 @app.route('/og/page/<name>.png')
@@ -75,7 +75,7 @@ def og_page(name):
   if name not in PAGES:
     flask.abort(404)
   title, kicker, subtitle = PAGES[name]
-  year = config.CONFIG_DB.founded_year
+  year = config.FOUNDED_YEAR
   return png(
     og_image.render(
       title or brand(),
@@ -97,8 +97,7 @@ def og_home():
     og_image.render(
       brand(),
       kicker='Βαθμολογία',
-      subtitle='Τένις με Elo από το %s. Poures, est. %s.'
-      % (tennis_year(), config.CONFIG_DB.founded_year),
+      subtitle='Τένις με Elo από το %s. Poures, est. %s.' % (tennis_year(), config.FOUNDED_YEAR),
       stats=stats,
       brand=brand(),
     ),
@@ -109,7 +108,7 @@ def og_home():
 def tennis_year():
   """The year of the first match on the site."""
   rows = match_cache.rows()
-  return rows[0][0].year if rows else config.CONFIG_DB.founded_year
+  return rows[0][0].year if rows else config.FOUNDED_YEAR
 
 
 def photo_of(user_db):
@@ -183,7 +182,7 @@ def og_player(username):
   # Like the page: a tennis player's picture says nothing about founders.
   founder = user_db.founder and not tennis
   if founder:
-    kicker = 'Ιδρυτής · από το %s' % config.CONFIG_DB.founded_year
+    kicker = 'Ιδρυτής · από το %s' % config.FOUNDED_YEAR
   elif theme:
     kicker = dict((key, name) for key, _, name in club_keys.CLUBS)[theme]
   else:
@@ -320,8 +319,8 @@ def og_history():
   rows = match_cache.rows()
   return png(
     og_image.render(
-      '%d χρόνια' % config.CONFIG_DB.founded_years(today),
-      kicker='Ιστορία · est. %s' % config.CONFIG_DB.founded_year,
+      '%d χρόνια' % config.founded_years(today),
+      kicker='Ιστορία · est. %s' % config.FOUNDED_YEAR,
       subtitle='Από το Dec στη Ναυαρίνου μέχρι σήμερα, με το τένις πρώτο.',
       stats=[
         ('Club', number(len(club_keys.CLUBS))),
@@ -424,7 +423,7 @@ def og_warcraft():
   return png(
     og_image.render(
       'Warcraft III',
-      kicker='Club · από το %s' % config.CONFIG_DB.founded_year,
+      kicker='Club · από το %s' % config.FOUNDED_YEAR,
       subtitle='Εκεί που ξεκίνησαν όλα, στο Dec της Ναυαρίνου.',
       stats=stats or None,
       theme=club_keys.WARCRAFT,
@@ -490,8 +489,8 @@ def og_records():
   records = importlib.import_module('control.records')
   story = match_cache.cached(
     'records',
-    lambda: records.all_records(date.today(), config.CONFIG_DB.days),
-    extra=(date.today(), config.CONFIG_DB.days),
+    lambda: records.all_records(date.today(), config.ACTIVE_DAYS),
+    extra=(date.today(), config.ACTIVE_DAYS),
   )
   no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
   top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]

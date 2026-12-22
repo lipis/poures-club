@@ -55,9 +55,9 @@ class User(model.Base):
   # When the member closed the homepage "finish your profile" card (photo and
   # WhatsApp phone, control/photo.py). Kept under its old name.
   photo_hidden = ndb.DateProperty()
-  # Tags (not shown publicly yet): Founder is set by the admin or matched on
-  # sign-in from Config.founder_emails; clubs are keys from clubs.CLUBS that
-  # members pick themselves (tennis is implied for players on the ranking).
+  # Tags (not shown publicly yet): Founder is set by the admin only; clubs are
+  # keys from clubs.CLUBS that members pick themselves (tennis is implied for
+  # players on the ranking).
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
   # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
   # sign-up starts as one; it goes when the admin unticks it, makes them a
@@ -153,7 +153,7 @@ class User(model.Base):
   def club_tags(self):
     """[(key, icon, name)] of the clubs this member is in."""
     keys = self.club_tags_keys()
-    return [club for club in clubs.all_clubs() if club[0] in keys]
+    return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
   def wc3_race(self):
@@ -165,7 +165,7 @@ class User(model.Base):
   def owned_clubs(self):
     """[(key, icon, name)] of the clubs this member owns."""
     keys = clubs.clean(self.owns)
-    return [club for club in clubs.all_clubs() if club[0] in keys]
+    return [club for club in clubs.CLUBS if club[0] in keys]
 
   @property
   def managed_clubs(self):
@@ -195,10 +195,6 @@ class User(model.Base):
         day = date(year, 3, 1)
       if day >= today:
         return day
-
-  def is_founder_email(self, emails):
-    # Members could once type any email on their profile: those don't count.
-    return bool(self.email and self.verified) and self.email.lower() in (emails or [])
 
   @property
   def email_locked(self):

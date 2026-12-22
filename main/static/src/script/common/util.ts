@@ -127,35 +127,6 @@ const initTime = (): void => {
   every(recalculate, 45 * 1000);
 };
 
-const initAnnouncement = (): void => {
-  // Closed banners stay closed on this device until they're edited.
-  const KEY = 'poures-announcements-closed';
-  let closed: string[] = [];
-  try {
-    closed = JSON.parse(localStorage.getItem(KEY) || '[]');
-  } catch {
-    closed = [];
-  }
-  for (const banner of all('.announce-dismissible')) {
-    if (!closed.includes(banner.dataset.seen || '')) {
-      banner.classList.add('in');
-    }
-  }
-  for (const button of all('.announce-close')) {
-    button.addEventListener('click', () => {
-      const banner = button.closest<HTMLElement>('.announce');
-      if (!banner) return;
-      banner.classList.remove('in');
-      closed = closed.concat([banner.dataset.seen || '']).slice(-30);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(closed));
-      } catch {
-        // Private mode: it's closed for this page only.
-      }
-    });
-  }
-};
-
 const initRowLink = (): void => {
   on('click', '.row-link', (event, row) => {
     const target = event.target as Element | null;
@@ -176,7 +147,6 @@ export const initCommon = (): void => {
 // For every page.
 export const initCommonPage = (): void => {
   initTime();
-  initAnnouncement();
 };
 
 export const clearNotifications = (): void => {

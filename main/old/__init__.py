@@ -144,7 +144,7 @@ def build(ref_date):
     if player.seen:
       player.elo = player.day_elo + player.day_diff
 
-  active_day = ref_date - timedelta(config.CONFIG_DB.days)
+  active_day = ref_date - timedelta(config.ACTIVE_DAYS)
   rank = 1
   rank_inactive = config.MAX_PLAYERS
   for player in sorted(players.values(), key=lambda p: -p.elo):

@@ -86,10 +86,10 @@ App Engine, so it is easy to test. `Match._pre_put_hook` stores the winner
 as player 1. `/admin/check/` is a read-only check that the stored Elos match
 a fresh replay.
 
-The K factor is 32 (`Config.k`, Admin > Config), the classic value of chess
-Elo and the same as our chess and poker. It was 30 until issue 237:
-`migrate.official_k` moves a site that still has 30 to 32 by itself after
-the deploy and rates every match again, once. The rules page calls our
+The K factor, the starting Elo, the active days and the edit days are fixed
+in `main/config.py` (`K_FACTOR`, `START_ELO`, `ACTIVE_DAYS`, `EDIT_DAYS`),
+not admin settings. K is 32, the classic value of chess Elo and the same as
+our chess and poker. The rules page calls our
 version PourElo (classic Elo, every set counts, a day is rated at once);
 every other page just says Elo.
 
@@ -111,8 +111,8 @@ every request made pages slow.
 - A player is a `User` with the `player` permission: they are on the ranking.
 - `User.clubs` are clubs a member picks for themselves (keys in
   `main/clubs.py`); `tennis` without `player` means "wants to play".
-- `User.founder` is set only by the admin, or automatically on sign-in for
-  emails listed in Admin > Config. Never put emails in code.
+- `User.founder` is set only by the admin, on the member's edit page. Never
+  put emails in code.
 - Members, founders included, get the new members' welcome: a tick on
   Admin > Members > edit, open once they have an email, they're no
   longer a Prospect and they're in a club. One email per member (`User.club_welcomed`), with a part

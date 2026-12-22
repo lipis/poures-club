@@ -21,9 +21,8 @@ MIT licensed.
 1. **Google Cloud project.** Create an App Engine project and set the repo
    variable `GCP_PROJECT_ID` (the deploy defaults to `poures-tour`). Follow
    the one-time setup in [deploy.md](deploy.md).
-2. **Name, logo and main activity.** Set the brand name and the main
-   activity in Admin > Config after the first sign-in, and the default
-   description in `main/config.py`. Replace `main/static/img/logo.svg`, the
+2. **Name and logo.** Set `BRAND_NAME`, `FOUNDED`, `ANALYTICS_ID` and
+   `DEFAULT_DESCRIPTION` in `main/config.py`. Replace `main/static/img/logo.svg`, the
    icons made from it in the same folder, and `main/og/logo.png`.
 3. **Language.** Greek is the source text and English the translation (see
    [conventions.md](conventions.md)). For a crew that speaks another

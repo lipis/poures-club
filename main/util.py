@@ -1,6 +1,5 @@
 import datetime
 from urllib.parse import urlencode
-from urllib.parse import urlparse
 from uuid import uuid4
 import re
 import unicodedata
@@ -67,9 +66,6 @@ def is_trusted_url(next_url):
   if next_url.startswith('/') and not next_url.startswith(('//', '/\\')):
     # A path on this site (next=request.path): make it a full URL.
     next_url = flask.request.host_url.rstrip('/') + next_url
-  next_url_host = urlparse(next_url).hostname
-  if config.TRUSTED_HOSTS and next_url_host not in config.TRUSTED_HOSTS:
-    return flask.url_for('welcome')
   if not next_url.startswith(flask.request.host_url):
     return flask.url_for('welcome')
   return next_url
@@ -320,4 +316,4 @@ def elo_probability(rating1, rating2):
 
 
 def elo_diff(rating_1, rating_2, result):
-  return rating.set_diff(rating_1, rating_2, result, config.CONFIG_DB.k)
+  return rating.set_diff(rating_1, rating_2, result, config.K_FACTOR)

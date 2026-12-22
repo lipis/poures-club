@@ -157,14 +157,14 @@ def _previews(viewer_db):
       'New club captain',
       'When a captain hands their club over, if no phone took the notification',
       me,
-      club_mail.new_captain_email(me, clubs.main(), other),
+      club_mail.new_captain_email(me, clubs.TENNIS, other),
       group='Members',
     )
   )
 
   # A new member's welcome, one per club, to someone who is in it.
   member_dbs = [db for db in model.User.query().fetch() if db.active]
-  for club_key, _, name in clubs.all_clubs():
+  for club_key, _, name in clubs.CLUBS:
     member_db = next((db for db in member_dbs if club_key in db.club_tags_keys()), me)
     out.append(
       _club(

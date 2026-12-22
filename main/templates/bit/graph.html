@@ -1,13 +1,13 @@
 # set site_root = config.CANONICAL_ROOT if config.PRODUCTION else request.url_root.rstrip('/')
 # set page_url = canonical_url or site_root + request.path
-# set page_title = share_title or ((_(title) + ' | ' if title else '') + config.CONFIG_DB.brand_name)
+# set page_title = share_title or ((_(title) + ' | ' if title else '') + config.BRAND_NAME)
 # set page_description = description or config.DEFAULT_DESCRIPTION
 # set image_alt = og_image_alt or page_title
 # set share_image = site_root + (og_image or url_for('og_page', name=html_class if html_class in ('rules', 'progress-page', 'history-page', 'clubs-page', 'whats-new', 'challenges', 'app-page') else 'default'))
 <link rel="canonical" href="{{page_url}}">
 <meta name="description" content="{{page_description}}">
 
-<meta property="og:site_name" content="{{config.CONFIG_DB.brand_name}}">
+<meta property="og:site_name" content="{{config.BRAND_NAME}}">
 <meta property="og:locale" content="{{'en_US' if get_lang() == 'en' else 'el_GR'}}">
 <meta property="og:locale:alternate" content="{{'el_GR' if get_lang() == 'en' else 'en_US'}}">
 <meta property="og:type" content="{{og_type or 'website'}}">
@@ -34,9 +34,9 @@
 {{ {
   '@context': 'https://schema.org',
   '@type': 'SportsOrganization',
-  'name': config.CONFIG_DB.brand_name,
+  'name': config.BRAND_NAME,
   'sport': 'Tennis',
-  'foundingDate': config.CONFIG_DB.founded_year | string,
+  'foundingDate': config.FOUNDED_YEAR | string,
   'url': site_root + '/',
   'logo': site_root + logo_url('logo', 512),
   'description': page_description,

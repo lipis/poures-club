@@ -10,6 +10,7 @@ from collections import Counter
 
 from google.appengine.ext import ndb
 
+import config
 import model
 import rating
 
@@ -18,7 +19,6 @@ MAX_ROWS = 25
 
 
 def check():
-  config_db = model.Config.get_master_db()
   match_dbs = model.Match.query().order(model.Match.date).fetch()
   day_dbs = model.Day.query().fetch()
   player_dbs = model.User.players()
@@ -46,8 +46,8 @@ def check():
       )
       for m in match_dbs
     ],
-    config_db.k,
-    config_db.elo,
+    config.K_FACTOR,
+    config.START_ELO,
   )
 
   # Matches: stored snapshot vs replay
@@ -121,8 +121,8 @@ def check():
   return dict(
     ok=issues == 0,
     issues=issues,
-    k=config_db.k,
-    start_elo=config_db.elo,
+    k=config.K_FACTOR,
+    start_elo=config.START_ELO,
     match_count=len(match_dbs),
     player_count=len(player_dbs),
     day_count=len(day_dbs),

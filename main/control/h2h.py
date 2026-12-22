@@ -35,7 +35,7 @@ def h2h_record(player1_db, player2_db):
 
 
 def h2h_share_title(player1_db, player2_db, wins1, wins2):
-  brand = config.CONFIG_DB.brand_name
+  brand = config.BRAND_NAME
   if wins1 + wins2 == 0:
     return '%s vs %s | %s' % (player1_db.nickname, player2_db.nickname, brand)
   return '%s %d-%d %s | %s' % (player1_db.nickname, wins1, wins2, player2_db.nickname, brand)
@@ -49,7 +49,7 @@ def h2h_description(player1_db, player2_db, match_dbs, wins1, wins2, player1_pro
       '{a} εναντίον {b} στο {brand}: {w1}-{w2} σε σετ, σε {matches}. Τελευταίος αγώνας: {date}.',
       a=player1_db.name,
       b=player2_db.name,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
       w1=wins1,
       w2=wins2,
       matches=_('1 αγώνα') if len(match_dbs) == 1 else _('{n} αγώνες', n=len(match_dbs)),
@@ -60,7 +60,7 @@ def h2h_description(player1_db, player2_db, match_dbs, wins1, wins2, player1_pro
       '{a} εναντίον {b} στο {brand}: δεν έχουν παίξει ακόμα μεταξύ τους.',
       a=player1_db.name,
       b=player2_db.name,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     )
   text += ' ' + _(
     'Επόμενο σετ: {a} {p1}%, {b} {p2}%.',

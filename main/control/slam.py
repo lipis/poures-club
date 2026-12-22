@@ -296,7 +296,7 @@ def slam_list():
     title='Slam',
     description=_(
       'Τα Slam του {brand}: τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.',
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     ),
     on_db=on_db,
     finals=finals_card(slam_store.running_finals()),
@@ -354,10 +354,10 @@ class SlamForm(flask_wtf.FlaskForm):
 
 def suggested_name(year):
   taken = [slam_db.name for slam_db in slam_store.real_slams()]
-  name = '%s Open %d' % (config.CONFIG_DB.brand_name.split()[0], year)
+  name = '%s Open %d' % (config.BRAND_NAME.split()[0], year)
   number = 2
   while name in taken:
-    name = '%s Open %d #%d' % (config.CONFIG_DB.brand_name.split()[0], year, number)
+    name = '%s Open %d #%d' % (config.BRAND_NAME.split()[0], year, number)
     number += 1
   return name
 
@@ -733,14 +733,14 @@ def slam_view(ref):
     description = _(
       '{name}: το τουρνουά που κλείνει τη χρονιά του {brand}, με τους καλύτερους του Race {year}.',
       name=slam_db.name,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
       year=slam_db.finals_year,
     )
   else:
     description = _(
       '{name}: το Slam του {brand}. Κλήρωση, ταμπλό και αποτελέσματα.',
       name=slam_db.name,
-      brand=config.CONFIG_DB.brand_name,
+      brand=config.BRAND_NAME,
     )
   return flask.render_template(
     'slam/slam_view.html',
@@ -1761,7 +1761,7 @@ def slam_poster(ref):
       _(slams.FORMAT_NAMES[slams.format_of(slam_db.draw)]),
     ],
     parts=poster_parts(slam_db),
-    brand=config.CONFIG_DB.brand_name,
+    brand=config.BRAND_NAME,
     # A demo's address is its key: it stays off the poster.
     link=host if slam_db.demo else '%s/slam/%s' % (host, slam_db.ref),
   )

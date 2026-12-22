@@ -556,98 +556,6 @@ class AppTest(unittest.TestCase):
     match_dbs = self.model.Match.query(self.model.Match.date == date.today()).fetch()
     self.assertEqual(match_dbs[0].elo1, 1516.0)
 
-  def test_official_k_moves_the_site_once(self):
-    import main
-    import migrate
-
-    def wake_up():
-      # A new instance loads the Config and runs the one-time moves.
-      self.config.CONFIG_DB_LOADED = False
-      main.load_config_db()
-      return self.model.Config.get_master_db()
-
-    # A new install starts at 32: nothing to move, nothing queued.
-    config_db = wake_up()
-    self.assertEqual((config_db.k, config_db.k_official_done), (32, False))
-    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
-
-    # The site as it was: K 30, and matches rated with it.
-    config_db.k = 30
-    config_db.put()
-    self.config.load_config_db(config_db)
-    self.submit(self.alice, self.alice, self.bob, 1, 0, day=date.today() - timedelta(days=1))
-    self.submit(self.alice, self.alice, self.carol, 2, 1)
-    before = self.elos()
-    self.assertEqual(before['bob'], 1485.0)
-    self.assertEqual(self.model.Config.get_master_db().k_official_done, False)
-
-    # The deploy: K becomes 32 and every match is rated again, by itself.
-    config_db = wake_up()
-    self.assertEqual((config_db.k, config_db.k_official_done), (32, True))
-    self.assertEqual(self.config.CONFIG_DB.k, 32)
-    self.assertEqual(config_db.elo_recalculate_status, 'running')
-    self.run_tasks()
-    after = self.elos()
-    self.assertEqual(after['bob'], 1484.0)
-    from rating import replay
-
-    _, final = replay(
-      [
-        dict(date=1, player1='alice', player2='bob', sets1=1, sets2=0),
-        dict(date=2, player1='alice', player2='carol', sets1=2, sets2=1),
-      ],
-      32,
-      1500,
-    )
-    for name in ('alice', 'bob', 'carol'):
-      self.assertAlmostEqual(after[name], final[name], places=3)
-      self.assertNotEqual(after[name], before[name])
-    self.assertEqual(self.model.Config.get_master_db().elo_recalculate_status, 'done')
-    match_db = self.model.Match.query(self.model.Match.player2_key == self.bob.key).get()
-    self.assertEqual((match_db.elo1_diff, match_db.elo2_diff), (16.0, -16.0))
-    self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
-
-    # Once: the next instances leave it alone, and so does a second claim.
-    wake_up()
-    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
-    self.assertFalse(migrate._move_to_official_k())
-
-    # A K factor an admin saves afterwards is theirs: it is never moved back.
-    self.login(self.admin)
-    data = {
-      'brand_name': 'Poures',
-      'main_club': 'tennis',
-      'founded': '2002-07-01',
-      'k': 30,
-      'elo': 1500,
-      'days': 60,
-      'edit_days': 3,
-    }
-    self.assertEqual(self.client.post('/admin/config/', data=data).status_code, 302)
-    config_db = wake_up()
-    self.assertEqual((config_db.k, config_db.k_official_done), (30, True))
-    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
-
-  def test_a_new_install_that_picks_k_30_keeps_it(self):
-    import main
-
-    # Saved in Admin > Config before any move: the choice stands.
-    self.login(self.admin)
-    data = {
-      'brand_name': 'Poures',
-      'main_club': 'tennis',
-      'founded': '2002-07-01',
-      'k': 30,
-      'elo': 1500,
-      'days': 60,
-      'edit_days': 3,
-    }
-    self.client.post('/admin/config/', data=data)
-    self.config.CONFIG_DB_LOADED = False
-    main.load_config_db()
-    self.assertEqual(self.model.Config.get_master_db().k, 30)
-    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
-
   def test_a_member_has_an_elo_in_each_club_that_keeps_one(self):
     from unittest import mock
 
@@ -954,7 +862,7 @@ class AppTest(unittest.TestCase):
 
   def test_players_can_fix_matches_for_a_few_days(self):
     today = date.today()
-    self.assertEqual(self.config.CONFIG_DB.edit_days, 3)
+    self.assertEqual(self.config.EDIT_DAYS, 3)
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     match_db = self.model.Match.query().get()
     # Bob played it two days ago: he can still fix it, and it's on his homepage.
@@ -1048,10 +956,11 @@ class AppTest(unittest.TestCase):
       created=datetime.now() - timedelta(days=1),
     )
     match_db.put()
-    self.config.CONFIG_DB.edit_days = 1
+    self.addCleanup(setattr, self.config, 'EDIT_DAYS', self.config.EDIT_DAYS)
+    self.config.EDIT_DAYS = 1
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 1)
-    self.config.CONFIG_DB.edit_days = 2
+    self.config.EDIT_DAYS = 2
     self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 4)
 
@@ -1063,7 +972,7 @@ class AppTest(unittest.TestCase):
         'google_123', 'Dave', 'dave@example.com', 'dave@example.com', True
       )
     self.assertFalse(user_db.is_player)
-    self.assertEqual(user_db.elo, self.config.CONFIG_DB.elo)
+    self.assertEqual(user_db.elo, self.config.START_ELO)
     self.assertNotIn(user_db.key, [u.key for u in self.model.User.players()])
 
   def test_google_sign_in_uses_oauth_when_configured(self):
@@ -1375,10 +1284,10 @@ class AppTest(unittest.TestCase):
       html = self.client.get(page).get_data(as_text=True)
       self.assertIn(image, meta(html, 'og:image'), page)
     html = self.client.get('/').get_data(as_text=True)
-    self.assertIn(str(self.config.CONFIG_DB.founded_year), meta(html, 'og:title'))
+    self.assertIn(str(self.config.FOUNDED_YEAR), meta(html, 'og:title'))
     self.assertIn('foundingDate', html)
     self.assertNotIn(
-      str(self.config.CONFIG_DB.founded_year),
+      str(self.config.FOUNDED_YEAR),
       meta(self.client.get('/alice/').get_data(as_text=True), 'og:description'),
     )
     self.assertIn('Πόκερ', meta(self.client.get('/dora/').get_data(as_text=True), 'og:description'))
@@ -3088,18 +2997,6 @@ class AppTest(unittest.TestCase):
     )
     self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).prospect)
 
-  def test_founder_emails_tag_members(self):
-    import clubs
-
-    self.assertEqual(
-      clubs.founder_emails('A@x.gr, b@y.gr\nnot-an-email\na@x.gr'), ['a@x.gr', 'b@y.gr']
-    )
-    import importlib
-
-    importlib.import_module('control.admin').tag_founders(['carol@example.com'])
-    self.assertTrue(self.carol.key.get(use_cache=False, use_memcache=False).founder)
-    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
-
   def test_founder_names_get_the_gold_highlight(self):
     self.alice.founder = True
     self.alice.put()
@@ -3164,7 +3061,7 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % self.model.Config.get_master_db().founded_years(date.today()), page)
+    self.assertIn('%d χρόνια' % self.config.founded_years(date.today()), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
@@ -3203,96 +3100,11 @@ class AppTest(unittest.TestCase):
     # Players always count as tennis.
     self.assertIn('player-stat-grid', self.client.get('/alice/').get_data(as_text=True))
 
-  def test_unverified_founder_email_is_not_enough(self):
-    # Bob once typed a founder's email on his profile: no tag for that.
-    self.bob.email = 'carol.founder@example.com'
-    self.bob.verified = False
-    self.bob.put()
-    import importlib
-
-    importlib.import_module('control.admin').tag_founders(['carol.founder@example.com'])
-    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).founder)
-
-  def test_admin_config_founder_emails(self):
-    self.login(self.admin)
-    page = self.client.get('/admin/config/').get_data(as_text=True)
-    self.assertIn('name="founder_emails"', page)
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'main_club': 'tennis',
-        'founder_emails': 'Bob@Example.com\nnew@example.com',
-        'founded': '2002-07-01',
-        'k': 30,
-        'elo': 1500,
-        'days': 60,
-        'edit_days': 3,
-      },
-    )
-    self.assertEqual(response.status_code, 302)
-    self.assertEqual(
-      self.model.Config.get_master_db().founder_emails, ['bob@example.com', 'new@example.com']
-    )
-    self.assertTrue(self.bob.key.get(use_cache=False, use_memcache=False).founder)
-    self.assertIn('new@example.com', self.client.get('/admin/config/').get_data(as_text=True))
-
-  def test_admin_config_founding_date(self):
-    self.login(self.admin)
-    self.assertIn(
-      'name="founded" required type="date" value="2002-07-01"',
-      self.client.get('/admin/config/').get_data(as_text=True),
-    )
+  def test_founding_year_and_founder_years(self):
     self.assertIn('από το 2002', self.client.get('/history/').get_data(as_text=True))
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'main_club': 'tennis',
-        'founded': '2003-09-01',
-        'k': 30,
-        'elo': 1500,
-        'days': 60,
-        'edit_days': 3,
-      },
-    )
-    self.assertEqual(response.status_code, 302)
-    config_db = self.model.Config.get_master_db()
-    self.assertEqual(config_db.founded, date(2003, 9, 1))
-    history = self.client.get('/history/').get_data(as_text=True)
-    self.assertIn('από το 2003', history)
-    self.assertIn('καλοκαίρι 2003', history)
-    self.assertNotIn('2002', history)
-    self.assertNotIn('2002', self.client.get('/whats-new/').get_data(as_text=True))
-    self.model.User(
-      name='Dan',
-      nickname='Dan',
-      username='dan',
-      email='dan@example.com',
-      active=True,
-      verified=True,
-      founder=True,
-    ).put()
-    page = self.client.get('/dan/').get_data(as_text=True)
-    self.assertIn('%d χρόνια' % config_db.founded_years(date.today()), page)
     # Full years: the day before the anniversary is still one short.
-    self.assertEqual(config_db.founded_years(date(2026, 8, 31)), 22)
-    self.assertEqual(config_db.founded_years(date(2026, 9, 1)), 23)
-    # Required: an empty date doesn't save.
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'main_club': 'tennis',
-        'founded': '',
-        'k': 30,
-        'elo': 1500,
-        'days': 60,
-        'edit_days': 3,
-      },
-    )
-    self.assertEqual(response.status_code, 200)
-    self.assertEqual(self.model.Config.get_master_db().founded, date(2003, 9, 1))
+    self.assertEqual(self.config.founded_years(date(2026, 6, 30)), 23)
+    self.assertEqual(self.config.founded_years(date(2026, 7, 1)), 24)
 
   def test_page_address_cannot_be_a_site_page(self):
     self.login(self.alice)
@@ -4155,119 +3967,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('logged your match', messages[0].subject)
     self.assertEqual(self.client.post('/admin/emails/send/', data={'key': 'nope'}).status_code, 404)
 
-  # Announcements -------------------------------------------------------------
-  def announcement_form(self, **kwargs):
-    data = {
-      'text_el': 'Τουρνουά το **Σάββατο**',
-      'text_en': 'Tournament on **Saturday**',
-      'style': 'event',
-      'audience': 'all',
-      'place': 'all',
-      'ends': '',
-      'dismissible': 'y',
-      'active': 'y',
-    }
-    data.update(kwargs)
-    return data
-
-  def test_announcement_admin_and_banner(self):
-    self.login(self.bob)
-    self.assertNotEqual(self.client.get('/admin/announcement/').status_code, 200)
-    self.login(self.admin)
-    self.assertEqual(self.client.get('/admin/announcement/').status_code, 200)
-    # Preview shows it and saves nothing.
-    page = self.client.post(
-      '/admin/announcement/create/', data=self.announcement_form(preview='1')
-    ).get_data(as_text=True)
-    self.assertIn('<strong>Σάββατο</strong>', page)
-    self.assertIn('<strong>Saturday</strong>', page)
-    self.assertEqual(self.model.Announcement.query().count(), 0)
-    response = self.client.post('/admin/announcement/create/', data=self.announcement_form())
-    self.assertEqual(response.status_code, 302)
-    announcement_db = self.model.Announcement.query().get()
-    self.assertEqual(announcement_db.style, 'event')
-    self.assertIn('Σάββατο', self.client.get('/admin/').get_data(as_text=True))
-    # Greek by default, English when picked; never on admin pages.
-    self.login(self.alice)
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('announce-event', page)
-    self.assertIn('<strong>Σάββατο</strong>', page)
-    self.assertIn('data-seen="%s"' % announcement_db.seen_key, page)
-    self.client.get('/lang/en/')
-    self.assertIn('<strong>Saturday</strong>', self.client.get('/').get_data(as_text=True))
-    self.login(self.admin)
-    self.assertNotIn('announce-text', self.client.get('/admin/config/').get_data(as_text=True))
-    # A deadline in the past is refused; once it has passed, it's gone.
-    url = '/admin/announcement/%d/update/' % announcement_db.key.id()
-    yesterday = date.today() - timedelta(days=1)
-    page = self.client.post(url, data=self.announcement_form(ends=yesterday.isoformat())).get_data(
-      as_text=True
-    )
-    self.assertIn('today or a later day', page)
-    self.client.post(url, data=self.announcement_form(ends=date.today().isoformat()))
-    self.login(self.alice)
-    self.assertIn('announce-text', self.client.get('/').get_data(as_text=True))
-    announcement_db = announcement_db.key.get()
-    announcement_db.ends = yesterday
-    announcement_db.put()
-    import control.announcement
-
-    control.announcement.clear_cache()
-    self.assertNotIn('announce-text', self.client.get('/').get_data(as_text=True))
-    self.login(self.admin)
-    self.client.post('/admin/announcement/%d/delete/' % announcement_db.key.id())
-    self.assertEqual(self.model.Announcement.query().count(), 0)
-
-  def test_announcement_audience_and_place(self):
-    self.login(self.admin)
-    self.client.post(
-      '/admin/announcement/create/',
-      data=self.announcement_form(text_el='Μόνο για σκάκι', audience='club:chess', place='home'),
-    )
-    self.client.post(
-      '/admin/announcement/create/',
-      data=self.announcement_form(text_el='Μόνο ιδρυτές', audience='founders', dismissible=''),
-    )
-    self.login(self.alice)
-    self.assertNotIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
-    self.alice.clubs = ['chess']
-    self.alice.put()
-    import control.announcement
-
-    control.announcement.clear_cache()
-    self.assertIn('Μόνο για σκάκι', self.client.get('/').get_data(as_text=True))
-    self.assertNotIn('Μόνο για σκάκι', self.client.get('/rules/').get_data(as_text=True))
-    self.assertNotIn('Μόνο ιδρυτές', self.client.get('/').get_data(as_text=True))
-    self.bob.founder = True
-    self.bob.put()
-    self.login(self.bob)
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('Μόνο ιδρυτές', page)
-    self.assertNotIn('Μόνο για σκάκι', page)
-    self.assertNotIn('announce-close', page)
-    with self.client.session_transaction() as session:
-      session.clear()
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertNotIn('Μόνο ιδρυτές', page)
-    self.assertNotIn('Μόνο για σκάκι', page)
-
-  def test_old_config_announcement_moves_over(self):
-    config_db = self.model.Config.get_master_db()
-    config_db.announcement_html = '<b>Νέα</b> νέα: <a href="/whats-new/">δες</a>'
-    config_db.announcement_type = 'warning'
-    config_db.put()
-    self.config.CONFIG_DB.announcement_html = config_db.announcement_html
-    self.config.CONFIG_DB.announcement_type = 'warning'
-    page = self.client.get('/').get_data(as_text=True)
-    self.assertIn('<strong>Νέα</strong> νέα: <a href="/whats-new/">δες</a>', page)
-    self.assertIn('announce-heads-up', page)
-    self.assertEqual(self.model.Config.get_master_db().announcement_html, '')
-    import control.announcement
-
-    control.announcement.clear_cache()
-    self.client.get('/')
-    self.assertEqual(self.model.Announcement.query().count(), 1)
-
   def test_founders_have_no_special_treatment_in_the_admin(self):
     self.alice.founder, self.alice.auth_ids, self.alice.phone = True, ['google_2'], ''
     self.alice.put()
@@ -4407,60 +4106,51 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/emails/?mail=nope').get_data(as_text=True)
     self.assertIn('id="mail-match" data-mail="match">', page)
 
-  def test_main_activity_leads_the_club_lists(self):
+  def test_tennis_leads_the_club_lists(self):
     import clubs
 
-    self.assertEqual(clubs.main(), 'tennis')
-    self.assertEqual(
-      [key for key, _, _ in clubs.all_clubs()][:4], ['tennis', 'poker', 'chess', 'agents']
-    )
+    self.assertEqual([key for key, _, _ in clubs.CLUBS][:3], ['tennis', 'poker', 'chess'])
+    self.alice.clubs = ['chess', 'poker', 'tennis']
+    self.assertEqual([key for key, _, _ in self.alice.club_tags], ['tennis', 'poker', 'chess'])
+    self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['sports'])
     self.login(self.admin)
     page = self.client.get('/admin/config/').get_data(as_text=True)
-    self.assertIn('name="main_club"', page)
-    self.assertIn('<option selected value="tennis">Tennis</option>', page)
-    self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['sports'])
+    gone_fields = (
+      'K factor',
+      'Edit days',
+      'Trusted Hosts',
+      'Secret Key',
+      'Salt',
+      'Brand Name',
+      'Tracking ID',
+    )
+    for gone in ('Main activity', 'Founder emails', 'Announcements', *gone_fields):
+      self.assertNotIn(gone, page)
+    self.assertEqual(self.client.get('/admin/announcement/').status_code, 404)
+
+  def test_config_saved_with_the_old_settings_still_works(self):
+    from google.appengine.ext import ndb
+
+    # The live Config still holds the settings that are gone, with old values.
+    config_db = self.model.Config.get_master_db()
+    secret, salt = config_db.flask_secret_key, config_db.salt
+    for name, value in (('k', 30), ('main_club', 'chess'), ('announcement_html', 'Hi')):
+      prop = ndb.GenericProperty(name)
+      config_db._clone_properties()
+      config_db._properties[name] = prop
+      prop._set_value(config_db, value)
+    config_db.put()
+    ndb.get_context().clear_cache()
+    self.config.load_config_db(self.model.Config.get_master_db())
+    self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
+    self.login(self.admin)
     response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'main_club': 'chess',
-        'founded': '2002-07-01',
-        'k': 30,
-        'elo': 1500,
-        'days': 60,
-        'edit_days': 3,
-      },
+      '/admin/config/', data={'feedback_email': 'admin@example.com', 'notify_on_new_user': 'y'}
     )
     self.assertEqual(response.status_code, 302)
-    self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
-    self.assertEqual(clubs.main(), 'chess')
-    self.assertEqual(
-      [key for key, _, _ in clubs.all_clubs()][:4], ['chess', 'tennis', 'poker', 'agents']
-    )
-    self.assertEqual(
-      self.client.get('/manifest.json').get_json()['categories'], ['games', 'sports']
-    )
-    history = self.client.get('/history/').get_data(as_text=True)
-    self.assertLess(history.index('clubs/chess.svg" alt=""'), history.index('clubs/padel.svg'))
-    self.alice.clubs = ['tennis', 'poker', 'chess']
-    self.assertEqual([key for key, _, _ in self.alice.club_tags], ['chess', 'tennis', 'poker'])
-    # The ranking is still the Tennis club.
-    self.assertTrue(self.alice.is_player)
-    # An unknown key falls back to tennis.
-    response = self.client.post(
-      '/admin/config/',
-      data={
-        'brand_name': 'Poures',
-        'main_club': 'golf',
-        'founded': '2002-07-01',
-        'k': 30,
-        'elo': 1500,
-        'days': 60,
-        'edit_days': 3,
-      },
-    )
-    self.assertEqual(response.status_code, 200)
-    self.assertEqual(self.model.Config.get_master_db().main_club, 'chess')
+    # Saving the page leaves the hidden secrets alone.
+    config_db = self.model.Config.get_master_db()
+    self.assertEqual((config_db.flask_secret_key, config_db.salt), (secret, salt))
 
   def test_poures_logo_links_carry_the_version(self):
     version = self.config.CURRENT_VERSION_ID
@@ -6898,7 +6588,7 @@ class AppTest(unittest.TestCase):
     one_set = rows['bob']['set_points'] - last.elo1_diff
     self.assertGreater(one_set, 15)  # his set off Alice, who was the stronger of the two by then
     # ... and a set between two players is worth the K factor to the two of them together.
-    self.assertAlmostEqual(rows['alice']['set_points'] / 2 + one_set, self.config.CONFIG_DB.k)
+    self.assertAlmostEqual(rows['alice']['set_points'] / 2 + one_set, self.config.K_FACTOR)
     # The standings count in whole points.
     self.assertEqual(
       [rows[name]['points'] for name in ('alice', 'bob')],
