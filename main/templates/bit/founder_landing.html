@@ -29,7 +29,7 @@
         <li class="{{'is-done' if me}}">
           <span class="cj-step-mark">{{'<span class="bi bi-check-lg"></span>'|safe if me else '1'}}</span>
           <div>
-            <b>{{_('Μπες με Google, Facebook ή GitHub')}}</b>
+            <b>{{_('Μπες με Google')}}</b>
             # if not me
               <small>{{_('Με τον λογαριασμό που έχει το email στο οποίο σου ήρθε η πρόσκληση.')}}</small>
               <a class="btn btn-primary btn-sm" href="{{url_for('signin', next=home_url)}}"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>

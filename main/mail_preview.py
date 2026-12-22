@@ -8,7 +8,9 @@ from datetime import timedelta
 from google.appengine.ext import ndb
 
 import club_mail
+import clubs
 import config
+import i18n
 import match_cache
 import model
 
@@ -19,7 +21,7 @@ def _players():
 
 
 # The groups on the left of Admin > Emails, in order.
-GROUPS = ('Tennis', 'Members', 'Admin')
+GROUPS = ('Tennis', 'Members', 'Welcome by club', 'Admin')
 
 
 def _club(key, title, when, to_db, rendered, note='', group='Tennis'):
@@ -194,6 +196,22 @@ def _previews(viewer_db):
     )
   finally:
     namer_db.named_poures = named
+
+  # A new member's welcome, one per club, to someone who is in it.
+  member_dbs = [db for db in model.User.query().fetch() if db.active and not db.founder]
+  for club_key, _, name in clubs.all_clubs():
+    member_db = next((db for db in member_dbs if club_key in db.club_tags_keys()), me)
+    out.append(
+      _club(
+        'welcome-' + club_key,
+        'Welcome to ' + i18n.EN.get(name, name),
+        'When the admin ticks "Send the welcome" on a member, once each',
+        member_db,
+        club_mail.member_welcome_email(member_db, [club_key]),
+        note='A member in more clubs gets one email with all of them.',
+        group='Welcome by club',
+      )
+    )
 
   # Emails to the admins (Config.feedback_email), in English.
   import admin_mail

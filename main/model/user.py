@@ -20,8 +20,9 @@ class User(model.Base):
   username = ndb.StringProperty(required=True)
   email = ndb.StringProperty(default='')
   phone = ndb.StringProperty(default='', verbose_name='Τηλέφωνο')
-  # One per sign-in provider ('google_123', 'facebook_456'): gae-init lets one
-  # member sign in with several.
+  # One per account they sign in with ('google_123'; 'federated_456' is Google
+  # through App Engine). Google is the only sign-in (Lipis, 2026-12-22); older
+  # members may still have a 'facebook_' or 'github_' one that does nothing.
   auth_ids = ndb.StringProperty(repeated=True)
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
@@ -74,6 +75,9 @@ class User(model.Base):
   # went out, and when they saw the one-time welcome on the homepage.
   welcomed = ndb.DateTimeProperty()
   welcome_seen = ndb.DateTimeProperty()
+  # When the admin sent them the new members' welcome, about their clubs
+  # (club_mail.py). Founders get the one above instead.
+  club_welcomed = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. Admin only, and each club has one
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). Owners are always in the clubs they own.
@@ -203,11 +207,13 @@ class User(model.Base):
     # Only a verified email counts: anyone can type any email on their profile.
     return bool(self.email and self.verified) and self.email.lower() in (emails or [])
 
-  def has_facebook(self):
-    for auth_id in self.auth_ids:
-      if auth_id.startswith('facebook'):
-        return auth_id
-    return None
+  @property
+  def lost_sign_in(self):
+    """Only ever signed in with Facebook or GitHub, which are gone: they need
+    a Google account on their confirmed email to get back in."""
+    return bool(self.auth_ids) and not any(
+      auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids
+    )
 
   def avatar_url_size(self, size=None):
     if self.photo and self.key:
@@ -217,14 +223,6 @@ class User(model.Base):
   def fallback_avatar_url(self, size=None):
     if self.google_photo:
       return google_photo_url(self.google_photo, size)
-
-    # The Facebook auth_id holds the Facebook id, enough for the Graph photo URL.
-    facebook_id = self.has_facebook()
-    if facebook_id:
-      return 'https://graph.facebook.com/%(id)s/picture%(size)s' % {
-        'id': facebook_id.split('_')[1],
-        'size': '?width=%s&height=%s' % (size, size) if size else '',
-      }
 
     # gae-init's default: Gravatar, with a robot for anyone who has none.
     return 'https://gravatar.com/avatar/%(hash)s?d=robohash&r=x%(size)s' % {

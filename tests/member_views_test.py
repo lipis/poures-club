@@ -18,6 +18,7 @@ class U:
     self.admin = kw.get('admin', False)
     self.founder = kw.get('founder', False)
     self.prospect = kw.get('prospect', False)
+    self.lost_sign_in = kw.get('lost_sign_in', False)
     self.is_player = kw.get('player', False)
     self.elo = kw.get('elo', 0)
     self.rank = kw.get('rank', 1000)

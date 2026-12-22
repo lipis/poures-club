@@ -15,7 +15,7 @@
 - {{_('Τους ιδρυτές, με σένα μέσα.')}}{% if founders %} ({% for f in founders %}{{f.nickname or f.name}}{{', ' if not loop.last}}{% endfor %}){% endif %}
 
 {% set steps = [] -%}
-{% if not signed_in %}{% set _x = steps.append(_('Μπες με Google, Facebook ή GitHub, με τον λογαριασμό που έχει το {email}.', email=user_db.email)) %}{% endif -%}
+{% if not signed_in %}{% set _x = steps.append(_('Μπες με Google, με τον λογαριασμό που έχει το {email}.', email=user_db.email)) %}{% endif -%}
 {% if not user_db.phone %}{% set _x = steps.append(_('Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.')) %}{% endif -%}
 {% if steps -%}
 {{_('Τα υπόλοιπα τα έχουμε ετοιμάσει για σένα. Μένουν μόνο οι τελευταίες πινελιές:')}}
@@ -32,4 +32,4 @@
 {{_('Αυτό το email πάει μόνο στους ιδρυτές.')}}
 
 --
-{{_('Poures, η παρέα από το 2001. Παίζουμε για την πλάκα, με fair play.')}}
+{{_('Poures, η παρέα από το {year}. Παίζουμε για την πλάκα, με fair play.', year=founded)}}

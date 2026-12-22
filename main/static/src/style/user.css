@@ -231,6 +231,74 @@
     }
   }
 
+  /* The new members' welcome: where they stand, then the option to send it. */
+  .user-edit-welcome {
+    /* Whichever of the two shows goes under the floated legend. */
+    .for-founder,
+    .for-member {
+      clear: both;
+    }
+    .for-founder,
+    &.is-founder .for-member {
+      display: none;
+    }
+    &.is-founder .for-founder {
+      display: block;
+    }
+    .help-block,
+    .welcome-sent {
+      margin: 10px 0 14px;
+    }
+  }
+  .welcome-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--ui-radius-sm);
+      background: var(--oc-yellow-0);
+      color: var(--oc-yellow-9);
+      font-size: 12px;
+      font-weight: 600;
+      .bi-check-lg,
+      .yes {
+        display: none;
+      }
+      &.is-info {
+        background: var(--oc-gray-1);
+        color: var(--oc-gray-7);
+      }
+      &.is-ok {
+        background: var(--oc-teal-0);
+        color: var(--oc-teal-9);
+        .bi-check-lg,
+        .yes {
+          display: inline;
+        }
+        .bi-x-lg,
+        .bi-clock,
+        .no {
+          display: none;
+        }
+      }
+      /* Nearly everyone is active: it only shows when they aren't. */
+      &[data-check='active'].is-ok {
+        display: none;
+      }
+    }
+  }
+  .welcome-sent {
+    color: var(--oc-teal-9);
+    font-weight: 600;
+  }
+
   .account-actions {
     gap: 8px;
     .btn-default {
