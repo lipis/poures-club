@@ -1812,7 +1812,9 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertEqual(self.client.get('/admin/cron/year/').status_code, 403)
     with open(os.path.join(os.path.dirname(__file__), '..', 'main', 'cron.yaml')) as cron:
-      self.assertIn('schedule: 25 of december 12:00\n    timezone: Europe/Athens', cron.read())
+      self.assertIn(
+        '/admin/cron/year/\n    schedule: every day 12:00\n    timezone: Europe/Athens', cron.read()
+      )
 
   def test_match_page(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, surface='clay')

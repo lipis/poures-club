@@ -234,8 +234,8 @@ year stays at `/2026/`, open to everyone; this one only its member opens.
 - It opens on Christmas Day (`my_year.READY`; admins can look before that) and
   the numbers follow every match until December 31. At noon that day everyone
   who played and has notifications on hears once (`push.year_ready`,
-  `/admin/cron/year/` in `cron.yaml`: move it together with `READY`,
-  `User.year_told`). No email.
+  `User.year_told`; `/admin/cron/year/` runs every day and does nothing on the
+  others). No email.
 - Until January 6 (`my_year.LAST_DAY`) the homepage has a card for it, gone
   once they look (`User.year_seen`) or say no (`User.year_hidden`), and Admin >
   Members has a tree next to whoever looked. Looking means getting past the
