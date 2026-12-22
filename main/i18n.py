@@ -1843,6 +1843,8 @@ EN = {
   'Συνέχισε από εκεί που ήσουν': 'Carry on where you were',
   'Προχωράει μόνη της. Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο, ή κράτα πατημένο για να σταματήσει.': 'It moves on by itself. Tap the right side for the next one, the left side to go back, or hold to stop it.',
   'Παύση': 'Pause',
+  'Καλώς ήρθες, {name}': 'Welcome, {name}',
+  'Τι παίζεται στο καθένα, σε περίπου 4 λεπτά.': 'What goes on in each one, in about 4 minutes.',
   'Ξανά από την αρχή': 'Start again',
   'Περίπου 4 λεπτά, και το αφήνεις όποτε θέλεις.': 'About 4 minutes, and you can leave whenever you like.',
   'Η ξενάγηση των ιδρυτών': 'The founders’ tour',

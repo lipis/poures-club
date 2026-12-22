@@ -32,6 +32,7 @@ HELLO_FOUNDER = HELLO._replace(
   title='{name}, αυτή είναι δική σου',
   text='Ήσουν εκεί από την αρχή. Πάμε να δεις τι έγινε αυτό που ξεκινήσαμε το {founded}. Κρατάει περίπου {minutes} λεπτά.',
 )
+HELLO_NEW = HELLO._replace(title='Καλώς ήρθες, {name}')
 DEC = _slide(
   '',
   'dec',
@@ -149,9 +150,10 @@ STOPS = {
 }
 
 
-def slides(open_keys, founder=False):
-  """The slides in club order, for the clubs in open_keys that have a stop."""
-  found = [HELLO_FOUNDER, DEC] if founder else [HELLO]
+def slides(open_keys, founder=False, new=False):
+  """The slides in club order, for the clubs in open_keys that have a stop.
+  new: they just signed in for the first time."""
+  found = [HELLO_FOUNDER, DEC] if founder else [HELLO_NEW if new else HELLO]
   for key in clubs.KEYS:
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]

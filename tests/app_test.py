@@ -1116,11 +1116,32 @@ class AppTest(unittest.TestCase):
       user_db = auth.create_user_db(
         'google_456', 'Erin', 'erin@example.com', 'erin@example.com', True
       )
+      # The tour of the clubs first, and closing it goes to their page.
       response = auth.signin_user_db(user_db)
-      self.assertTrue(response.headers['Location'].endswith('/erin/'))
+      tour_url = response.headers['Location']
+      self.assertIn('/tour/?first=1', tour_url)
       # Signing in again goes back to where they were.
       response = auth.signin_user_db(user_db)
-      self.assertFalse(response.headers['Location'].endswith('/erin/'))
+      self.assertNotIn('/erin/', response.headers['Location'])
+      self.assertNotIn('/tour/', response.headers['Location'])
+    self.login(user_db)
+    page = self.client.get(tour_url).get_data(as_text=True)
+    self.assertIn('Καλώς ήρθες, Erin', page)
+    self.assertRegex(page, r'href="[^"]*/erin/" data-tour-close')
+    # Never off to another site.
+    page = self.client.get('/tour/?first=1&next=https://evil.example/').get_data(as_text=True)
+    self.assertNotIn('evil.example/" data-tour-close', page)
+
+  def test_a_member_the_admin_added_gets_the_tour_once(self):
+    import auth
+
+    self.model.User(name='Gina', nickname='Gina', username='gina', email='gina@example.com').put()
+    for auth_id, first in (('google_g1', True), ('google_g2', False)):
+      with self.app.test_request_context('/'):
+        user_db = auth.create_user_db(auth_id, 'Gina', 'gina@example.com', 'gina@example.com', True)
+        self.assertEqual(user_db.username, 'gina')
+        response = auth.signin_user_db(user_db)
+        self.assertEqual('/tour/?first=1' in response.headers['Location'], first)
 
   def test_club_tour_for_players_without_matches(self):
     import auth

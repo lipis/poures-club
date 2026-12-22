@@ -15,6 +15,7 @@ import og_scenes
 import races
 import rating
 import tour
+import util
 
 from main import app
 from .history import chess_members
@@ -41,10 +42,12 @@ app.jinja_env.globals['show_tour_card'] = show_tour_card
 def club_tour():
   me = viewer()
   founder = bool(me and me.founder)
+  # A first sign-in comes here on its way to `next` (auth.signin_user_db).
+  first = bool(me and util.param('first', bool))
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
   cards = open_clubs(me, tennis=flask.url_for('welcome'))
   links = {key_of[icon]: url for icon, _, _, url in cards if url}
-  slides = tour.slides(links, founder=founder)
+  slides = tour.slides(links, founder=founder, new=first)
   rows = match_cache.rows()
   handles = chess_club.handles(chess_members())
   games = chess_club.load([handle.lower() for handle, _, _ in handles])
@@ -58,6 +61,7 @@ def club_tour():
     ),
     og_image=flask.url_for('og_page', name='clubs-page'),
     slides=slides,
+    close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],
     links=links,
     scenes=og_scenes.LOOKS,

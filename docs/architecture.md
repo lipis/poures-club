@@ -156,6 +156,8 @@ started and what a founder has.
   `tests/tour_test.py`), `templates/tour.html` draws each one's picture,
   `script/site/tour.ts` does the tapping. A club with a page of its own needs
   its stop in `tour.STOPS`, opening with a `cover`.
+- Someone's first sign-in opens the tour (`auth.signin_user_db`); closing it
+  goes on to where they were headed, a new member's own page.
 - A slide moves on by itself after 8 to 14 seconds, by how many words it has;
   its bar and the Next button fill up until then. Holding the slide, the pause
   button or the space bar stop it. The last slide stays, and with reduced

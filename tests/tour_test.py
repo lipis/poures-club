@@ -38,6 +38,12 @@ class TourTest(unittest.TestCase):
     self.assertEqual([slide.art for slide in plain if not slide.club], ['hello', 'end'])
     self.assertNotEqual(founder[0].title, plain[0].title)
 
+  def test_a_first_sign_in_is_welcomed_by_name(self):
+    self.assertEqual(tour.slides(OPEN, new=True)[0], tour.HELLO_NEW)
+    self.assertEqual(tour.slides(OPEN, new=True)[1:], tour.slides(OPEN)[1:])
+    self.assertEqual(tour.slides(OPEN, founder=True, new=True)[0], tour.HELLO_FOUNDER)
+    self.assertIn(tour.HELLO_NEW.title, i18n.EN)
+
   def test_it_takes_three_to_five_minutes(self):
     for founder in (False, True):
       self.assertIn(tour.minutes(len(tour.slides(OPEN, founder=founder))), (3, 4, 5))
