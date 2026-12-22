@@ -369,10 +369,15 @@
           <section class="slam-card slam-countdown">
             <div class="slam-countdown-text">
               <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
-              ## Days, hours, minutes, seconds: one letter each.
-              # set units = _('μ ώ λ δ').split()
-              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}"
-                data-d="{{units[0]}}" data-h="{{units[1]}}" data-m="{{units[2]}}" data-s="{{units[3]}}">{{draw_local.date()|date_text}}</div>
+              ## An LED clock (slam.ts): only the days, then hours, minutes and
+              ## seconds on the last day. [one, many] of each, in words.
+              # set units = [
+                [_('μέρα'), _('μέρες')],
+                [_('ώρα'), _('ώρες')],
+                [_('λεπτό'), _('λεπτά')],
+                [_('δεύτερο'), _('δεύτερα')],
+              ]
+              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
               <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
             </div>
             <div class="slam-join">
