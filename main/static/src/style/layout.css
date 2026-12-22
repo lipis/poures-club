@@ -6,7 +6,7 @@
    never breaks in two. Phones and tablets keep one column. */
 @media (--laptop-up) {
   .page-columns {
-    column-width: var(--page-column, 520px);
+    column-width: var(--page-column, 460px);
     column-gap: var(--page-column-gap, 18px);
     > * {
       break-inside: avoid;
@@ -24,21 +24,6 @@
   }
 }
 
-/* Two parts side by side on laptops and up: the main part and a narrower
-   side part (which comes second in the page, so it sits below on phones). */
-.page-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 var(--page-split-gap, 28px);
-  align-items: start;
-  > * {
-    min-width: 0;
-  }
-  @media (--desktop-up) {
-    grid-template-columns: minmax(0, 1fr) minmax(var(--page-side-min, 340px), var(--page-side, 0.42fr));
-  }
-}
-
 /* A main part with the page's other cards in a column beside it, on desktops.
    Give the main part .page-main; every other child goes to the side column, in
    page order, wherever it sits around the main part. So on phones and tablets
@@ -50,7 +35,7 @@
     /* The side cards take the first rows; the last row soaks up whatever the
        main part is taller by, so the cards stay packed at the top. */
     grid-template-rows: repeat(10, auto) 1fr;
-    column-gap: var(--page-split-gap, 28px);
+    column-gap: var(--page-aside-gap, 28px);
     align-items: start;
     > * {
       grid-column: 2;

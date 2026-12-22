@@ -348,6 +348,25 @@
       margin-bottom: 0;
     }
   }
+  /* The Garmin address is long: on the narrowest phones it sits on top of
+     its box instead of pushing it off the screen. */
+  @media (max-width: 359px) {
+    .account-garmin .input-group {
+      display: block;
+      .input-group-addon {
+        display: block;
+        width: auto;
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        text-align: left;
+      }
+      .form-control {
+        display: block;
+        float: none;
+        border-radius: 0 0 10px 10px;
+      }
+    }
+  }
   legend {
     margin-bottom: 8px;
     border: 0;

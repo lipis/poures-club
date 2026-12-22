@@ -5,21 +5,11 @@ body {
   min-height: 100vh;
 }
 
-/* Auto side margins shrink a flex item to its content, so give the page */
-/* container its width back (Bootstrap only sets one from @screen-sm up). */
+/* The page container takes the room above the footer. It is as wide as the */
+/* screen already (base/grid.css). */
 body > .container,
 body > .container-fluid {
   flex: 1 0 auto;
-}
-
-body > .container-fluid {
-  width: 100%;
-}
-
-@media (--phone) {
-  body > .container {
-    width: 100%;
-  }
 }
 
 .footer {

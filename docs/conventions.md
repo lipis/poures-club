@@ -8,6 +8,27 @@ every change.
 Most players use the site on a phone. Check every page at phone width
 (about 375px) before desktop. Nothing may run off screen or squeeze.
 
+## The whole width of the screen
+
+Every page runs from one edge of the screen to the other, on any monitor.
+The extra room is for layout, not for stretching one column.
+
+- `.container` has no fixed width: it fills the screen with a side gutter
+  (`--page-gutter` in `style/base/grid.css`). Don't cap a page with
+  `max-width` or centre it in `col-md-8 col-md-offset-2`. A small card that
+  is the whole page (sign-in, an error) stays a centred card.
+- Give a page something to do with the room: a side column, cards side by
+  side, a list in columns. `style/layout.css` has the shared helpers:
+  `.page-columns` (cards dealt into as many columns as fit), `.page-aside`
+  (a main part with the rest down the right side) and `.form-columns` (form
+  fields side by side). Grids take `repeat(auto-fill, minmax(…, 1fr))` so
+  they keep filling on wider screens.
+- Wide layouts start at `(--laptop-up)`, `(--desktop-up)`, `(--wide-up)`
+  and `(--xwide-up)` in `media.css`. Phones keep their one column, and the
+  order of the page on a phone is the order in the template.
+- Check a page at 1366, 1920 and 2560 wide as well as on a phone. Lines of
+  text shouldn't run across the whole screen: put prose in columns.
+
 ## Colours: Open Color only
 
 - Use the `--oc-*` custom properties from `main/static/src/style/open-color.css`
