@@ -403,6 +403,12 @@ canvas.tour-scene {
   font-size: 15px;
   text-align: center;
 }
+
+.tour-under.tour-vamos {
+  color: var(--oc-lime-4);
+  font-size: 24px;
+  font-weight: 800;
+}
 .tour-ranking,
 .tour-records,
 .tour-perks {
