@@ -119,6 +119,40 @@ def member_order(member_dbs, club, rank=None):
   return sorted(member_dbs, key=key)
 
 
+# ls -l permissions on the Agents page (Lipis, 2026-12-22), by the member's
+# group there: who writes is who runs the club, see runs().
+LS_MODES = {
+  'captain': '-rwxrwxrwx',
+  'founders': '-rwxrwxr-x',
+  'members': '-rwxr-xr-x',
+  'prospects': '-r-xr--r--',
+}
+
+
+def ls_group(user_db, club):
+  """A member's Unix-style group in a club, the same groups as member_order()."""
+  if club in (user_db.owns or []):
+    return 'captain'
+  if user_db.prospect:
+    return 'prospects'
+  return 'founders' if user_db.founder else 'members'
+
+
+def ls_row(user_db, club, today):
+  """A member as a line of `ls -l`: links are their clubs, size is their days
+  on the site."""
+  group = ls_group(user_db, club)
+  joined = user_db.created.date() if user_db.created else today
+  return {
+    'member': user_db,
+    'mode': LS_MODES[group],
+    'clubs': len(clean(user_db.clubs, owns=user_db.owns)),
+    'group': group,
+    'days': max((today - joined).days, 0),
+    'joined': joined,
+  }
+
+
 def emails_for(club_keys):
   """The User.email_* switches a member of these clubs gets to pick."""
   return [field for field, club in EMAILS if club in club_keys]

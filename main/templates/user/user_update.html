@@ -176,9 +176,6 @@
             <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
               {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
             </div>
-            <div class="account-agents" id="agents-box" {{'hidden' if agents not in picked and not form.weapon.data}}>
-              {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
-            </div>
             <fieldset class="form-group user-edit-race" id="race-box" {{'hidden' if warcraft not in picked}}>
               <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> Warcraft III race</legend>
               <div class="club-picks">
@@ -282,13 +279,6 @@
   if (chessPick && chessBox) {
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
-    });
-  }
-  var agentsPick = document.querySelector('.account-clubs .club-pick input[name="clubs"][value="{{agents}}"]');
-  var agentsBox = document.getElementById('agents-box');
-  if (agentsPick && agentsBox) {
-    agentsPick.addEventListener('change', function () {
-      agentsBox.hidden = !agentsPick.checked && !agentsBox.querySelector('input').value;
     });
   }
   // The Warcraft III race shows once Warcraft III is picked.

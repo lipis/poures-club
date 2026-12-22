@@ -503,9 +503,9 @@ CLUB_WELCOME = {
   clubs.AGENTS: (
     '🤖',
     '/clubs/agents/',
-    'Claude ή το δικό σου όπλο.',
-    'weapon',
-    'Γράψε το όπλο σου στο προφίλ σου.',
+    'Αν πληρώνεις για AI agent, είσαι μέσα.',
+    None,
+    '',
   ),
   clubs.MARATHON: (
     '🏃',
