@@ -139,6 +139,12 @@ class User(model.Base):
     dbs = sorted(cls.players(), key=lambda u: u.rank)
     return dbs[:limit] if limit else dbs
 
+  @property
+  def place(self):
+    """Their number on the ranking, or None when they have none. Off it, rank
+    only sorts them (task.calculate_rank), so it's never one to show."""
+    return self.rank if self.elo > 0 and 0 < (self.rank or 0) < config.MAX_PLAYERS else None
+
   def put_on_ranking(self):
     """Into Tennis, so on the ranking; they're no longer a Prospect."""
     self.clubs = clubs.clean(list(self.clubs) + [clubs.TENNIS], owns=self.owns)
