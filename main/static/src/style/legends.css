@@ -399,11 +399,36 @@
 }
 
 /* Clay on one side and grass on the other, like the court they shared in
-   Mallorca in 2007. */
-.legend-look-fedal .legend-hero {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-gray-8)) 50%,
-    color-mix(in srgb, var(--oc-green-9) 72%, var(--oc-gray-8)) 50%
-  );
+   Mallorca in 2007: the photo is the grass, both of them in it. */
+.legend-look-fedal {
+  .legend-hero {
+    background: color-mix(in srgb, var(--oc-orange-9) 72%, var(--oc-gray-8));
+    @media (--tablet-up) {
+      min-height: 330px;
+    }
+    @media (--desktop-up) {
+      min-height: 540px;
+    }
+  }
+  .legend-hero-text p {
+    @media (--tablet-up) {
+      max-width: 15em;
+    }
+  }
+  .legend-hero-photo {
+    @media (--phone) {
+      aspect-ratio: auto;
+    }
+    @media (--tablet-up) {
+      width: 54%;
+      clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+      object-position: 30% 50%;
+      mask-image: none;
+    }
+  }
+  .legend-score b {
+    @media (--tablet-up) {
+      font-size: clamp(54px, 7.6vw, 130px);
+    }
+  }
 }

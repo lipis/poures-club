@@ -1,10 +1,22 @@
-Photos on the hidden tributes (legends.py), both of these by Yann Caradec, from
-Wikimedia Commons, CC BY-SA 2.0. Only change: made smaller. The page names
-the photographer and the licence too; keep that line.
+Photos on the hidden tributes (legends.py), all from Wikimedia Commons. Only
+changes: cropped and made smaller. The pages name the photographer and the
+licence too; keep that line. The copies in og/legends/ are for the share
+images.
 
-- rafa-1.jpg:
+- rafa-1.jpg: Yann Caradec, CC BY-SA 2.0,
   https://commons.wikimedia.org/wiki/File:Rafael_Nadal_Roland_Garros_2012.jpg
-- rafa-2.jpg:
+- rafa-2.jpg: Yann Caradec, CC BY-SA 2.0,
   https://commons.wikimedia.org/wiki/File:Rafael_Nadal_2011_Roland_Garros_2011.jpg
+- roger-1.jpg: Squeaky Knees, CC BY 2.0,
+  https://commons.wikimedia.org/wiki/File:Roger_Federer_(26_June_2009,_Wimbledon)_2_(crop-2).jpg
+- roger-2.jpg: JC, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Federer_Slice_Backhand_return_-_crop_(27042964215).jpg
+- nole-1.jpg: Carine06, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Novak_Djokovic_(48766973467).jpg
+- nole-2.jpg: JC, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Djokovic_trophy_pose_on_serve_(2)_(7861310456).jpg
+- fedal-1.jpg: Georgio, CC BY 2.0,
+  https://commons.wikimedia.org/wiki/File:Roger_Federer_and_Rafael_Nadal_at_the_2006_Wimbledon_Championships.jpg
 
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
+CC BY 2.0: https://creativecommons.org/licenses/by/2.0/

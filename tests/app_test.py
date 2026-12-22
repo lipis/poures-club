@@ -1781,8 +1781,12 @@ class AppTest(unittest.TestCase):
         page = response.get_data(as_text=True)
         self.assertIn('content="noindex, nofollow"', page)
         self.assertIn('/og/legend/%s.png' % key, page)
+        self.assertTrue(one.photos)
         for photo in one.photos:  # their licences ask for it
           self.assertIn(photo.author, page)
+          self.assertIn(legends.LICENCES[photo.licence], page)
+          path = os.path.join(os.path.dirname(legends.__file__), 'static/img/legends', photo.file)
+          self.assertTrue(os.path.exists(path), path)
         # A player's page is his own story (Lipis).
         for other in names:
           if key != 'fedal' and other != key:

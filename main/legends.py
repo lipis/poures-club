@@ -32,8 +32,6 @@ Legend = collections.namedtuple(
 LICENCES = {
   'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
   'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
-  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
-  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
 }
 
 RAFA = Legend(
@@ -131,7 +129,22 @@ ROGER = Legend(
   line='Το τένις δεν έμοιαζε ποτέ τόσο εύκολο.',
   shout='Maestro!',
   lang='it',
-  photos=(),
+  photos=(
+    Photo(
+      'roger-1.jpg',
+      'Ο Roger στο Wimbledon, 2009',
+      'Roger_Federer_(26_June_2009,_Wimbledon)_2_(crop-2).jpg',
+      'Squeaky Knees',
+      'CC BY 2.0',
+    ),
+    Photo(
+      'roger-2.jpg',
+      'Ο Roger στο χώμα της Ρώμης, 2016',
+      'Federer_Slice_Backhand_return_-_crop_(27042964215).jpg',
+      'JC',
+      'CC BY-SA 2.0',
+    ),
+  ),
   slams=(
     ('Wimbledon', 'grass', (2003, 2004, 2005, 2006, 2007, 2009, 2012, 2017)),
     ('Australian Open', 'hard', (2004, 2006, 2007, 2010, 2017, 2018)),
@@ -195,7 +208,22 @@ NOLE = Legend(
   line='Ο αδιαμφισβήτητος GOAT.',
   shout='Ajde!',
   lang='sr-Latn',
-  photos=(),
+  photos=(
+    Photo(
+      'nole-1.jpg',
+      'Ο Nole στο Wimbledon, 2019',
+      'Novak_Djokovic_(48766973467).jpg',
+      'Carine06',
+      'CC BY-SA 2.0',
+    ),
+    Photo(
+      'nole-2.jpg',
+      'Ο Nole σερβίρει στο US Open, 2012',
+      'Djokovic_trophy_pose_on_serve_(2)_(7861310456).jpg',
+      'JC',
+      'CC BY-SA 2.0',
+    ),
+  ),
   slams=(
     ('Australian Open', 'hard', (2008, 2011, 2012, 2013, 2015, 2016, 2019, 2020, 2021, 2023)),
     ('Wimbledon', 'grass', (2011, 2014, 2015, 2018, 2019, 2021, 2022)),
@@ -278,7 +306,15 @@ FEDAL = Legend(
   line='Δεκαπέντε χρόνια αντίπαλοι, φίλοι για πάντα.',
   shout=None,
   lang=None,
-  photos=(),
+  photos=(
+    Photo(
+      'fedal-1.jpg',
+      'Rafa και Roger στο Wimbledon, 2006',
+      'Roger_Federer_and_Rafael_Nadal_at_the_2006_Wimbledon_Championships.jpg',
+      'Georgio',
+      'CC BY 2.0',
+    ),
+  ),
   slams=(),
   numbers=(
     (40, 'αγώνες'),

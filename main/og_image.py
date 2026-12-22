@@ -712,7 +712,16 @@ def _legend_photo(key):
   path = os.path.join(ASSETS, 'legends', key + '.jpg')
   if not os.path.exists(path):
     return None
-  photo = ImageOps.fit(Image.open(path).convert('RGB'), (HEIGHT, HEIGHT), Image.LANCZOS)
+  photo = Image.open(path).convert('RGB')
+  if key == 'fedal':
+    # Both of them are in it, so it keeps its width and a slanted edge.
+    mask = Image.new('L', photo.size, 0)
+    ImageDraw.Draw(mask).polygon(
+      [(0, 0), (photo.width, 0), (photo.width, HEIGHT), (140, HEIGHT)], fill=255
+    )
+    photo.putalpha(mask)
+    return photo
+  photo = ImageOps.fit(photo, (HEIGHT, HEIGHT), Image.LANCZOS)
   fade = Image.linear_gradient('L').rotate(90).resize((HEIGHT, HEIGHT))
   photo.putalpha(fade.point(lambda v: min(255, v * 2)))
   return photo
@@ -723,7 +732,7 @@ def legend_card(key, name, shout, look, brand='Poures Club'):
   img = Image.new('RGBA', (WIDTH, HEIGHT), LEGEND_LOOKS[look] + (255,))
   photo = _legend_photo(key)
   if photo:
-    img.alpha_composite(photo, (WIDTH - HEIGHT, 0))
+    img.alpha_composite(photo, (WIDTH - photo.width, 0))
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand)
   text, font = _fit(draw, name, 'bold', 84, WIDTH - HEIGHT + 60)
