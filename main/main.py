@@ -11,6 +11,7 @@ import former
 import i18n
 import og_image
 import recency
+import seasons
 import util
 
 
@@ -99,10 +100,18 @@ def recency_meter(seen):
   ) % (bars, title, title, markupsafe.Markup('<i></i>' * recency.BARS))
 
 
+def poker_christmas():
+  """Do the trees and lights go on this page? (bit/christmas.html)"""
+  import slam_store
+
+  return seasons.poker_christmas(flask.request.endpoint, slam_store.today())
+
+
 app.jinja_env.globals['asset'] = assets.asset
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = former.member
 app.jinja_env.globals['player_href'] = player_href
+app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter
 app.jinja_env.globals['founder_avatar'] = founder_avatar
 app.jinja_env.globals['founder_title'] = founder_title

@@ -283,6 +283,9 @@ Step 3, the Poker page (`/clubs/poker/`):
   (`poker_store.sees_money_page`). The nights to come stay for members.
 - Until the first real night closes the page stays the coming soon page.
   The poker Elo rules are on `/rules/#elo-poker`.
+- All December every poker page wears Christmas trees and lights:
+  `seasons.py` says when and where, `bit/christmas.html` and
+  `christmas.css` draw them. A look only.
 
 Step 4, the extras:
 

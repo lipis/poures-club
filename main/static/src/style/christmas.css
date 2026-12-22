@@ -1,0 +1,197 @@
+/* Christmas on the Poker pages, all December (seasons.py, bit/christmas.html). */
+/* The pictures are in main/static/img/christmas/: each has a base with the */
+/* bulbs off and two sets of lit bulbs (a, b) that take turns. */
+
+.xmas-lights,
+.xmas-strand,
+.xmas-tree {
+  position: relative;
+  pointer-events: none;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    animation: xmas-twinkle 2.4s ease-in-out infinite alternate;
+  }
+  &::after {
+    animation-delay: -2.4s;
+  }
+}
+
+@keyframes xmas-twinkle {
+  0%, 25% { opacity: 1; }
+  75%, 100% { opacity: 0; }
+}
+
+:root {
+  --xmas-footer-gap: 48px; /* the footer's margin-top */
+  @media (--phone) {
+    --xmas-footer-gap: 32px;
+  }
+}
+.xmas {
+  display: contents;
+}
+
+/* The string right under the top bar. */
+.xmas-lights {
+  flex: none;
+  height: 46px;
+  margin-bottom: -10px;
+  background: url('/p/img/christmas/lights-base.svg') repeat-x center top;
+  &::before {
+    background-image: url('/p/img/christmas/lights-a.svg');
+  }
+  &::after {
+    background-image: url('/p/img/christmas/lights-b.svg');
+  }
+}
+
+/* Wide screens: a string down each edge and a tree in each bottom corner. */
+/* They stay put; the page and the footer pass over them. */
+.xmas-side {
+  display: none;
+  position: fixed;
+  top: var(--topbar-height);
+  bottom: 0;
+  left: 0;
+  width: 46px;
+  pointer-events: none;
+  .xmas-tree {
+    position: absolute;
+    bottom: 6px;
+    left: 26px;
+    width: clamp(150px, calc(50vw - 440px), 250px);
+  }
+  @media (min-width: 1200px) {
+    display: block;
+  }
+}
+.xmas-right {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+.xmas ~ .container {
+  position: relative;
+}
+.xmas ~ .footer {
+  position: relative;
+  order: 2;
+}
+
+/* Smaller screens: the trees stand in a row on top of the footer. */
+.xmas-grove {
+  display: flex;
+  order: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(4px, 2vw, 20px);
+  margin: 0 12px calc(-1 * var(--xmas-footer-gap));
+  .xmas-tree {
+    flex: 0 1 96px;
+    min-width: 0;
+    &:nth-child(even) {
+      flex-basis: 66px;
+    }
+  }
+  @media (min-width: 1200px) {
+    display: none;
+  }
+}
+
+.xmas-strand {
+  position: absolute;
+  top: 28px; /* clear of the string under the bar */
+  bottom: 0;
+  left: 0;
+  width: 46px;
+  background: url('/p/img/christmas/lights-side-base.svg') repeat-y left top;
+  &::before {
+    background-image: url('/p/img/christmas/lights-side-a.svg');
+  }
+  &::after {
+    background-image: url('/p/img/christmas/lights-side-b.svg');
+  }
+}
+.xmas-tree {
+  display: block;
+  aspect-ratio: 160 / 220;
+  background: url('/p/img/christmas/tree.svg') no-repeat center / contain;
+  &::before {
+    background-image: url('/p/img/christmas/tree-lights-a.svg');
+  }
+  &::after {
+    background-image: url('/p/img/christmas/tree-lights-b.svg');
+  }
+}
+
+/* Phones and tablets: a small tree in the corner of the Poker page's hero */
+/* too, so one shows without scrolling. The links keep clear of it. */
+.xmas ~ .container .poker-hero {
+  @media (max-width: 1199px) {
+    &::after {
+      content: '';
+      position: absolute;
+      right: 16px;
+      bottom: 12px;
+      width: 52px;
+      aspect-ratio: 160 / 220;
+      background: url('/p/img/christmas/tree.svg') no-repeat center / contain;
+      pointer-events: none;
+    }
+    .history-toc {
+      padding-right: 60px;
+    }
+    &:not(:has(.history-totals)) .history-toc {
+      margin-top: 34px;
+    }
+  }
+}
+
+/* The big clock is dark and fills the screen: the string hangs over it, */
+/* and the trees wait for a screen with room next to the clock. */
+.poker-big-page {
+  .xmas-lights {
+    position: absolute;
+    top: env(safe-area-inset-top);
+    right: 0;
+    left: 0;
+    z-index: 1;
+  }
+  .xmas-side {
+    top: 0;
+    z-index: 1;
+    .xmas-tree {
+      display: none;
+      width: min(calc(50vw - 625px), 280px);
+      @media (min-width: 1550px) {
+        display: block;
+      }
+    }
+  }
+  .xmas-grove {
+    display: none;
+  }
+  .poker-big {
+    padding-top: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights,
+  .xmas-strand,
+  .xmas-tree {
+    &::before,
+    &::after {
+      animation: none;
+    }
+  }
+}
+@media print {
+  .xmas {
+    display: none;
+  }
+}

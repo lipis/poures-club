@@ -6942,6 +6942,26 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="elo-poker"', rules)
     self.assertIn('+16', rules)
 
+  def test_poker_christmas(self):
+    from unittest import mock
+
+    import slam_store
+
+    self.poker_players()
+    night_db = self.new_tournament('freezeout')
+    night = '/poker/%d/' % night_db.key.id()
+    poker_pages = ['/clubs/poker/', '/rules/poker/', '/poker/new/', night, night + 'clock/']
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 1)):
+      for url in poker_pages:
+        self.assertIn('class="xmas"', self.client.get(url).get_data(as_text=True), url)
+      for url in ('/', '/clubs/', '/clubs/chess/', '/rules/'):
+        self.assertNotIn('class="xmas"', self.client.get(url).get_data(as_text=True), url)
+      # The part the phones ask for every few seconds has no trees in it.
+      self.assertNotIn('xmas', self.client.get(night + 'live/').get_data(as_text=True))
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 1)):
+      for url in poker_pages:
+        self.assertNotIn('xmas', self.client.get(url).get_data(as_text=True), url)
+
   def test_poker_extras(self):
     from datetime import datetime
 
