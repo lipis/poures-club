@@ -1,0 +1,103 @@
+"""The tour of the clubs: /tour/, full-screen story slides (tour.py)."""
+
+from datetime import date
+
+import flask
+
+import auth
+import challenges
+import chess_club
+import clubs as club_keys
+import config
+import i18n
+import match_cache
+import og_scenes
+import races
+import rating
+import tour
+
+from main import app
+from .history import chess_members
+from .history import founder_members
+from .history import open_clubs
+from .history import viewer
+from .welcome import poker_elo
+
+# The opponent in the made-up examples, and their Elo.
+RIVAL_ELO = 1540
+# How Morphy's Opera Game ended: 17.Rd8#.
+OPERA = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17'
+
+
+def show_tour_card(user_db):
+  """The homepage offers the tour until the member starts it or says no."""
+  return bool(user_db and user_db.key and not user_db.tour_seen)
+
+
+app.jinja_env.globals['show_tour_card'] = show_tour_card
+
+
+@app.route('/tour/')
+def club_tour():
+  me = viewer()
+  founder = bool(me and me.founder)
+  key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
+  cards = open_clubs(me, tennis=flask.url_for('welcome'))
+  links = {key_of[icon]: url for icon, _, _, url in cards if url}
+  slides = tour.slides(links, founder=founder)
+  rows = match_cache.rows()
+  handles = chess_club.handles(chess_members())
+  games = chess_club.load([handle.lower() for handle, _, _ in handles])
+  gain, _ = rating.match_diff(config.START_ELO, RIVAL_ELO, 2, 0, config.K_FACTOR)
+  return flask.render_template(
+    'tour.html',
+    html_class='tour-page',
+    title='Ξενάγηση στα club',
+    description=i18n.gettext(
+      'Μια γρήγορη βόλτα στα club των Poures: τι παίζεται στο καθένα, σαν να είσαι μέλος.'
+    ),
+    og_image=flask.url_for('og_page', name='clubs-page'),
+    slides=slides,
+    stops=[club for club in club_keys.CLUBS if club[0] in links],
+    links=links,
+    scenes=og_scenes.LOOKS,
+    me=me,
+    you=(me.nickname or me.name) if me else i18n.gettext('Εσύ'),
+    all_clubs=club_keys.CLUBS,
+    club_of={club[0]: club for club in club_keys.CLUBS},
+    challenge_reasons=challenges.REASONS[:3],
+    founder=founder,
+    founders=founder_members() if founder else [],
+    mine=me.club_tags_keys() if me else [],
+    words={
+      'name': (me.nickname or me.name) if me else '',
+      'minutes': tour.minutes(len(slides)),
+      'founded': config.FOUNDED_YEAR,
+      'year': config.FOUNDED_YEAR,
+      'years': config.founded_years(date.today()),
+      'tennis_year': rows[0][0].year if rows else 2021,
+      'chess_games': i18n.format_number(games['games']),
+      'chess_year': games['first'].year if games['first'] else 2012,
+      'chess_start': i18n.format_number(chess_club.ELO_START),
+    },
+    start_elo=config.START_ELO,
+    rival_elo=RIVAL_ELO,
+    gain=int(round(gain)),
+    board=chess_club.board(OPERA),
+    ls_mode=club_keys.LS_MODES[club_keys.ls_group(me, club_keys.AGENTS) if me else 'members'],
+    ls_group=club_keys.ls_group(me, club_keys.AGENTS) if me else 'members',
+    races=races.RACES,
+    my_race=(me.wc3_race if me else None) or races.RACES[0],
+    **poker_elo(),
+  )
+
+
+@app.route('/tour/seen/', methods=['POST'])
+@auth.login_required
+def club_tour_seen():
+  """They started the tour, or said no on the homepage: no more card."""
+  user_db = auth.current_user_db()
+  if not user_db.tour_seen:
+    user_db.tour_seen = date.today()
+    user_db.put()
+  return flask.jsonify({'state': 'seen'})

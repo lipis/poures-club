@@ -1,0 +1,20 @@
+## Homepage card for the tour of the clubs: every signed-in member sees it
+## until they start the tour or say no (control/tour.py). Founders have their
+## own tour.
+# if show_tour_card(viewer_db)
+<section class="tour-card-home{{' is-founder' if viewer_db.founder}}" data-tour-card>
+  <span class="tour-card-icon" aria-hidden="true">
+    # if viewer_db.founder
+      <img src="/p/img/founder-mark.svg" alt="">
+    # else
+      <span class="bi bi-signpost-split"></span>
+    # endif
+  </span>
+  <div class="tour-card-text">
+    <h2>{{_('Η ξενάγηση των ιδρυτών') if viewer_db.founder else _('Ξενάγηση στα club')}}</h2>
+    <p>{{_('Σε κάθε club κάνουμε πως είσαι μέλος και βλέπεις τι παίζεται εκεί. Περίπου 4 λεπτά.')}}</p>
+    <a class="btn btn-primary btn-sm" href="{{url_for('club_tour')}}">{{_('Ξεκίνα')}}</a>
+    <button type="button" class="btn btn-link btn-sm" data-tour-no>{{_('Όχι, ευχαριστώ')}}</button>
+  </div>
+</section>
+# endif

@@ -1,0 +1,309 @@
+# extends 'base.html'
+## The tour of the clubs: full-screen story slides (tour.py has the words,
+## script/site/tour.ts the tapping, style/tour.css the looks). Whoever is
+## looking plays the member in every example; nothing in them is saved.
+
+# macro face(size=96)
+  # if me
+    {% call founder_avatar(me) %}<img class="tour-face" src="{{me.avatar_url_size(size)}}" alt="">{% endcall %}
+  # else
+    <span class="tour-face tour-face-none"><span class="bi bi-person-fill"></span></span>
+  # endif
+# endmacro
+
+# macro example()
+  <span class="tour-example">{{_('Παράδειγμα')}}</span>
+# endmacro
+
+## A small ranking with you in it: rows of (place, name, value, change).
+# macro ranking(rows)
+  <div class="tour-card">
+    {{example()}}
+    <ol class="tour-ranking">
+      # for place, name, value, change in rows
+        <li class="{{'me' if name is none}}">
+          <span class="tour-place">{{place}}</span>
+          # if name is none
+            {{face()}}
+          # else
+            <span class="tour-face tour-face-none">{{name[0]}}</span>
+          # endif
+          <span class="tour-who">{{you if name is none else name}}</span>
+          # if change
+            <span class="tour-change {{'up' if change > 0 else 'down'}}">{{'%+d' % change}}</span>
+          # endif
+          <b>{{value|num}}</b>
+        </li>
+      # endfor
+    </ol>
+  </div>
+# endmacro
+
+# macro records(rows)
+  <div class="tour-card">
+    {{example()}}
+    <ul class="tour-records">
+      # for name, value, unit in rows
+        <li>
+          <span class="tour-record-name">{{_(name)}}</span>
+          <span class="tour-record-who"><span class="tour-place">1</span> {{face()}} <span class="tour-who">{{you}}</span></span>
+          <b>{{value|num if value is number else value}}<small>{{unit}}</small></b>
+        </li>
+      # endfor
+    </ul>
+  </div>
+# endmacro
+
+# macro playing_card(rank, suit)
+  <span class="tour-playing {{'red' if suit in ('heart', 'diamond')}}"><b>{{rank}}</b><span class="bi bi-suit-{{suit}}-fill"></span></span>
+# endmacro
+
+# macro picture(slide, club)
+  # if slide.art == 'cover'
+    <div class="tour-member">
+      {{face(160)}}
+      <span class="tour-member-text">
+        <small>{{_('Μέλος')}}</small>
+        <b>{{you}}</b>
+        <span>{{_(club[2])}}</span>
+      </span>
+      <img class="tour-member-club" src="/p/img/clubs/{{club[1]}}.svg" alt="">
+    </div>
+
+  # elif slide.art == 'hello'
+    <div class="tour-tiles">
+      # for _key, icon, name in stops
+        <span class="tour-tile"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span></span>
+      # endfor
+    </div>
+
+  # elif slide.art == 'dec'
+    <div class="tour-polaroids">
+      # for p in founders
+        <span class="tour-polaroid"><img src="{{p.avatar_url_size(160)}}" alt=""><span>{{p.nickname or p.name}}</span></span>
+      # endfor
+    </div>
+
+  # elif slide.art == 'perks'
+    <ul class="tour-card tour-perks">
+      <li><img src="/p/img/founder-mark.svg" alt=""><span><b>{{_('Το σήμα των ιδρυτών')}}</b>{{_('Στη φωτογραφία σου, όπου φαίνεσαι στα club.')}}</span></li>
+      <li><span class="bi bi-lightning-charge-fill"></span><span><b>{{_('Τα κλειδιά των club')}}</b>{{_('Βάζεις και βγάζεις μέλη σε όλα, εκτός από το τένις.')}}</span></li>
+      <li><span class="bi bi-list-ol"></span><span><b>{{_('Μια θέση μπροστά')}}</b>{{_('Στις λίστες των μελών είσαι αμέσως μετά τον αρχηγό.')}}</span></li>
+    </ul>
+
+  # elif slide.id == 'tennis-elo'
+    {{ranking([
+      (1, none, start_elo + gain, gain),
+      (2, 'Agassi', rival_elo - gain, -gain),
+      (3, 'Edberg', start_elo - 12, 0),
+    ])}}
+    <p class="tour-under">{{_('Κέρδισες 2-0 κάποιον με {elo}: {gain} πόντοι.', elo=rival_elo|num, gain='+%d' % gain)}}</p>
+
+  # elif slide.id == 'tennis-challenge'
+    <div class="tour-card tour-push">
+      {{example()}}
+      <div class="tour-push-head">{{face()}}<span><b>{{_('{name} σε προκαλεί σε αγώνα', name=you if me else 'Agassi')}}</b><small>{{config.BRAND_NAME}} · {{_('μόλις τώρα')}}</small></span></div>
+      <div class="tour-answers">
+        <span class="yes"><span class="bi bi-check-lg"></span> {{_('Δέχομαι')}}</span>
+        # for _key, emoji, text in challenge_reasons
+          <span>{{emoji}} {{_(text)}}</span>
+        # endfor
+      </div>
+    </div>
+
+  # elif slide.id == 'tennis-slam'
+    <div class="tour-card tour-bracket">
+      {{example()}}
+      <div class="tour-round">
+        # for pair in [(none, 'Edberg'), ('Agassi', 'Sampras')]
+          <div class="tour-match">
+            # for name in pair
+              <span class="{{'me' if name is none}} {{'won' if loop.first}}">{{you if name is none else name}}</span>
+            # endfor
+          </div>
+        # endfor
+      </div>
+      <div class="tour-round">
+        <div class="tour-match"><span class="me won">{{you}}</span><span>Agassi</span></div>
+      </div>
+      <div class="tour-champion"><span class="bi bi-trophy-fill"></span>{{face()}}</div>
+    </div>
+
+  # elif slide.id == 'tennis-page'
+    <div class="tour-card">
+      {{example()}}
+      <div class="tour-push-head">{{face(160)}}<span><b>{{you}}</b><small>{{request.host}}/{{me.username if me else '…'}}</small></span></div>
+      <svg class="tour-chart" viewBox="0 0 320 110" aria-hidden="true"><path class="area" d="M0 88L32 76L64 84L96 60L128 68L160 44L192 52L224 30L256 38L288 18L320 10V110H0Z"/><path class="line" d="M0 88L32 76L64 84L96 60L128 68L160 44L192 52L224 30L256 38L288 18L320 10"/></svg>
+      <div class="tour-form" aria-hidden="true">
+        # for won in (1, 0, 1, 1, 0, 1, 1, 1)
+          <span class="{{'won' if won}}"></span>
+        # endfor
+      </div>
+    </div>
+
+  # elif slide.id == 'poker-night'
+    <div class="tour-felt">
+      {{example()}}
+      <span class="tour-felt-label">Pot</span>
+      <b class="tour-pot">160 €</b>
+      <span class="tour-felt-meta"><span class="bi bi-clock"></span> 12:40 · Blinds 50 / 100</span>
+      <div class="tour-seats">
+        <span class="me">{{face()}}</span>
+        # for _i in range(5)
+          <span class="tour-back"><span class="bi bi-suit-spade-fill"></span></span>
+        # endfor
+      </div>
+      <div class="tour-felt-buttons"><span>Buy-in</span><span>Rebuy</span><span>{{_('Έξω')}}</span></div>
+    </div>
+
+  # elif slide.id == 'poker-elo'
+    <div class="tour-hand">
+      {{playing_card('A', 'spade')}}
+      {{playing_card('K', 'spade')}}
+    </div>
+    <p class="tour-under">{{_('Με 8 παίχτες ίδιου Elo, ο πρώτος παίρνει {first} και ο δεύτερος {second}.', first='%+d' % poker_example[0]|round, second='%+d' % poker_example[1]|round)}}</p>
+
+  # elif slide.id == 'chess-board'
+    <div class="tour-board">
+      <div class="tour-squares" aria-hidden="true">
+        # for row in board
+          # set rank = loop.index0
+          # for square in row
+            <span class="{{'dark' if (rank + loop.index0) % 2 else 'light'}}">
+              # if square
+                <img src="/p/img/chess/{{square[0]}}.svg" alt="">
+              # endif
+            </span>
+          # endfor
+        # endfor
+      </div>
+      <div class="tour-score me">{{face()}}<span class="tour-who">{{you}}</span><b>1</b></div>
+    </div>
+    <p class="tour-under">{{_('Ματ όπως το έκανε ο Morphy στην Όπερα, το 1858.')}}</p>
+
+  # elif slide.id == 'chess-elo'
+    {{ranking([
+      (1, none, 1556, 18),
+      (2, 'Morphy', 1534, 0),
+      (3, 'Tal', 1482, -18),
+    ])}}
+
+  # elif slide.id == 'agents-terminal'
+    <div class="tour-terminal">
+      <div><i>poures@club:~$</i> whoami</div>
+      <div>{{me.username if me else 'neo'}}</div>
+      <div><i>poures@club:~$</i> ls -l agents/</div>
+      <div class="tour-ls"><span>{{ls_mode}}</span> <span class="tour-ls-{{ls_group}}">{{ls_group}}</span> <b>{{you}}</b></div>
+      <div><i>poures@club:~$</i> cat orders.txt</div>
+      <div>{{_('Διόρθωσε το bug. Μη φτιάξεις άλλο.')}}</div>
+      <div><i>poures@club:~$</i> <span class="tour-cursor">_</span></div>
+    </div>
+
+  # elif slide.id == 'marathon-records'
+    {{records([
+      ('5 χλμ.', '24:10', ''),
+      ('10 χλμ.', '51:32', ''),
+      ('Ημιμαραθώνιος', '1:55:04', ''),
+      ('Μαραθώνιος', '4:08:47', ''),
+    ])}}
+
+  # elif slide.id == 'cycling-records'
+    {{records([
+      ('40 χλμ.', '1:18:20', ''),
+      ('Η πιο μεγάλη ανάβαση', 1240, _('μ.')),
+      ('Η πιο μεγάλη διαδρομή', 128, _('χλμ.')),
+    ])}}
+
+  # elif slide.id == 'warcraft3-race'
+    <div class="tour-gamer" data-tour-gamer style="--scene: url('/p/img/races/{{my_race[0]}}-scene.svg')">
+      {{face(160)}}
+      <span><b>{{you}}</b><small data-tour-race-name>{{my_race[2]}}</small></span>
+    </div>
+    <div class="tour-races" role="group" aria-label="{{_('Διάλεξε τη φυλή σου')}}">
+      # for key, icon, name, _colour in races
+        <button type="button" data-tour-race="{{key}}" aria-pressed="{{'true' if key == my_race[0] else 'false'}}"><span class="bi bi-{{icon}}"></span> {{name}}</button>
+      # endfor
+    </div>
+
+  # elif slide.art == 'end'
+    <div class="tour-tiles">
+      # for key, icon, name in all_clubs
+        <span class="tour-tile {{'soon' if key not in links}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
+          # if key in mine
+            <small><span class="bi bi-check-lg"></span> <span class="tour-in">{{_('Είσαι μέσα')}}</span></small>
+          # elif key not in links
+            <small>{{_('Σύντομα')}}</small>
+          # endif
+        </span>
+      # endfor
+    </div>
+  # endif
+# endmacro
+
+# block content
+  <main class="tour{{' tour-for-founder' if founder}}" data-tour data-signed-in="{{1 if me else 0}}">
+    <header class="tour-top">
+      <div class="tour-bars" aria-hidden="true">
+        # for slide in slides
+          <span class="{{'first' if loop.first or slide.club != loop.previtem.club}}"></span>
+        # endfor
+      </div>
+      <div class="tour-tools">
+        <span class="tour-count" data-tour-count aria-live="polite">1 / {{slides|length}}</span>
+        <button type="button" class="tour-tool" data-tour-skip>{{_('Επόμενο club')}} <span class="bi bi-chevron-double-right"></span></button>
+        <a class="tour-tool tour-close" href="{{url_for('clubs')}}" data-tour-close aria-label="{{_('Κλείσιμο')}}" title="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></a>
+      </div>
+    </header>
+
+    # for slide in slides
+      # set club = club_of.get(slide.club)
+      # set key = slide.club or 'start'
+      # set last_here = loop.last or loop.nextitem.club != slide.club
+      <section class="tour-slide tour-{{key}} tour-art-{{slide.art}}" data-tour-slide="{{slide.id}}" data-club="{{slide.club}}" data-name="{{_(club[2]) if club else ''}}" {{'hidden' if not loop.first}}>
+        # if slide.art == 'cover' and slide.club == 'agents'
+          <canvas class="tour-scene" data-tour-rain aria-hidden="true"></canvas>
+        # elif slide.art == 'cover' and slide.club == 'tennis'
+          <img class="tour-scene" src="/p/img/tour/tennis.svg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
+        # elif slide.art == 'cover' and slide.club in scenes
+          <img class="tour-scene" src="/p/img/tour/{{slide.club}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="" loading="lazy">
+        # endif
+        <div class="tour-inner">
+          <div class="tour-text">
+            <span class="tour-kicker">
+              # if club
+                <img src="/p/img/clubs/{{club[1]}}.svg" alt=""> {{_(club[2])}}
+              # elif founder
+                <img src="/p/img/founder-mark.svg" alt=""> {{_('Ξενάγηση για ιδρυτές')}}
+              # else
+                {{_('Ξενάγηση στα club')}}
+              # endif
+            </span>
+            <h1 tabindex="-1">{{_(slide.title, **words)}}</h1>
+            <p>{{_(slide.text, **words)}}</p>
+            # if club and last_here
+              <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
+            # elif loop.first
+              <button type="button" class="tour-open" data-tour-resume hidden>{{_('Συνέχισε από εκεί που ήσουν')}}: <span data-tour-resume-name></span> <span class="bi bi-arrow-right"></span></button>
+              <p class="tour-hint">{{_('Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο.')}}</p>
+            # elif loop.last
+              <div class="tour-actions">
+                # if me
+                  <a class="tour-open" href="{{url_for('profile')}}#clubs"><span class="bi bi-plus-lg"></span> {{_('Διάλεξε τα club σου')}}</a>
+                # else
+                  <a class="tour-open" href="{{url_for('signin', next=url_for('profile', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                # endif
+                <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
+              </div>
+            # endif
+          </div>
+          <div class="tour-art">{{picture(slide, club)}}</div>
+        </div>
+      </section>
+    # endfor
+
+    <nav class="tour-nav" aria-label="{{_('Ξενάγηση στα club')}}">
+      <button type="button" class="tour-prev" data-tour-prev aria-label="{{_('Προηγούμενο')}}" disabled><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="tour-next" data-tour-next><span data-next>{{_('Επόμενο')}}</span><span data-finish hidden>{{_('Τέλος')}}</span> <span class="bi bi-chevron-right"></span></button>
+    </nav>
+  </main>
+# endblock

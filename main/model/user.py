@@ -46,6 +46,9 @@ class User(model.Base):
   # first seen installed (control/pwa.py).
   app_hidden = ndb.DateProperty()
   app_installed = ndb.DateProperty()
+  # When they started the tour of the clubs, or closed its homepage card
+  # (control/tour.py).
+  tour_seen = ndb.DateProperty()
   # Uploaded photo (model.UserPhoto): 0 if none, otherwise a timestamp that
   # changes with every upload, so its URL can be cached for good.
   photo = ndb.IntegerProperty(default=0)

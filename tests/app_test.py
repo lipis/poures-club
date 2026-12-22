@@ -336,6 +336,41 @@ class AppTest(unittest.TestCase):
     self.assertIn('<a class="active" href="/clubs/"', chess)
     self.assertNotIn('<a class="active" href="/history/"', chess)
 
+  def test_tour_of_the_clubs(self):
+    # Anyone can take it; the founders' version is only for founders.
+    page = self.client.get('/tour/').get_data(as_text=True)
+    self.assertIn('data-tour-slide="tennis-cover"', page)
+    self.assertIn('data-tour-slide="warcraft3-race"', page)
+    self.assertNotIn('data-tour-slide="agents-cover"', page)  # nobody in it yet
+    self.assertNotIn('data-tour-slide="dec"', page)
+    self.assertIn('href="/tour/"', self.client.get('/clubs/').get_data(as_text=True))
+    self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
+    self.assertNotEqual(self.client.post('/tour/seen/').status_code, 200)
+
+    self.alice.clubs = ['tennis', 'agents']
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.bob)
+    page = self.client.get('/tour/').get_data(as_text=True)
+    self.assertIn('data-tour-slide="agents-cover"', page)
+    self.assertIn('<b>Bob</b>', page)
+    self.assertNotIn('data-tour-slide="dec"', page)
+
+    self.login(self.alice)
+    self.client.get('/lang/en/')
+    page = self.client.get('/tour/').get_data(as_text=True)
+    self.assertIn('Alice, this one’s for you', page)
+    self.assertIn('data-tour-slide="dec"', page)
+    self.assertIn('data-tour-slide="perks"', page)
+
+    # The homepage offers it until they start it or say no; a look doesn't count.
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertIn('data-tour-card', home)
+    self.assertIn('The founders’ tour', home)
+    self.assertEqual(self.client.post('/tour/seen/').status_code, 200)
+    self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
+    self.assertEqual(self.alice.key.get().tour_seen, date.today())
+
   def test_old_club_urls_redirect(self):
     for old, new in [
       ('/history/chess/', '/clubs/chess/'),

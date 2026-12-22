@@ -146,6 +146,23 @@ every request made pages slow.
   try the phone first, and the email only goes when no device took it.
   iPhones get them only from the Home Screen app (iOS 16.4+).
 
+## The tour of the clubs
+
+`/tour/` is a set of full-screen story slides: a few for every open club, as
+if the reader were its member. Founders get their own version, with where it
+started and what a founder has.
+
+- `tour.py` has the slides (order and words, no App Engine imports; tests in
+  `tests/tour_test.py`), `templates/tour.html` draws each one's picture,
+  `script/site/tour.ts` does the tapping. A club with a page of its own needs
+  its stop in `tour.STOPS`, opening with a `cover`.
+- Names and numbers in the examples are made up and marked "Example".
+- The slide a reader left on is kept in their browser. Starting the tour, or
+  saying no on the homepage card, sets `User.tour_seen` and the card goes; the
+  Clubs page and the account menu always have the link.
+- The covers in `static/img/tour/` are the share images' scenes with no words:
+  run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
+
 ## Slams
 
 A Slam is the club's real tournament: sign-ups, a live draw, matches
