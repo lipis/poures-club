@@ -26,8 +26,15 @@ from .welcome import poker_elo
 
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
-# How Morphy's Opera Game ended: 17.Rd8#.
-OPERA = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17'
+# How Magnus Carlsen beat Sergey Karjakin for the 2016 world title: 50.Qh6+
+# and Black, the reader here, resigned. Then the squares of that move, and the
+# pieces each side had taken.
+MAGNUS = {
+  'fen': '2R5/4bppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K b - - 6 50',
+  'moved': ('f4', 'h6'),
+  'white_took': ['bP', 'bP', 'bP', 'bP', 'bN', 'bN', 'bB', 'bR'],
+  'black_took': ['wP', 'wP', 'wP', 'wP', 'wN', 'wN', 'wB', 'wB'],
+}
 
 
 def show_tour_card(user_db):
@@ -75,7 +82,6 @@ def club_tour():
     mine=me.club_tags_keys() if me else [],
     words={
       'name': (me.nickname or me.name) if me else '',
-      'minutes': tour.minutes(len(slides)),
       'founded': config.FOUNDED_YEAR,
       'year': config.FOUNDED_YEAR,
       'years': config.founded_years(date.today()),
@@ -87,9 +93,11 @@ def club_tour():
     start_elo=config.START_ELO,
     rival_elo=RIVAL_ELO,
     gain=int(round(gain)),
-    board=chess_club.board(OPERA),
     ls_mode=club_keys.LS_MODES[club_keys.ls_group(me, club_keys.AGENTS) if me else 'members'],
     ls_group=club_keys.ls_group(me, club_keys.AGENTS) if me else 'members',
+    # From Black's side: the reader sits at the bottom.
+    board=[row[::-1] for row in chess_club.board(MAGNUS['fen'])[::-1]],
+    magnus=MAGNUS,
     races=races.RACES,
     my_race=(me.wc3_race if me else None) or races.RACES[0],
     **poker_elo(),

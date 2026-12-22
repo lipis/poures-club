@@ -15,8 +15,6 @@ import clubs
 # or '' outside the clubs. art: which picture goes with it.
 Slide = collections.namedtuple('Slide', 'id club art title text')
 
-SECONDS = 10  # about how long one slide takes to read
-
 
 def _slide(club, art, title, text):
   return Slide('%s-%s' % (club, art) if club else art, club, art, title, text)
@@ -26,11 +24,11 @@ HELLO = _slide(
   '',
   'hello',
   'Μια βόλτα στα club μας',
-  'Σε κάθε στάση κάνουμε πως είσαι μέλος, για να δεις τι παίζεται εκεί. Κρατάει περίπου {minutes} λεπτά.',
+  'Σε κάθε στάση κάνουμε πως είσαι μέλος, για να δεις τι παίζεται εκεί. Κρατάει λίγα λεπτά.',
 )
 HELLO_FOUNDER = HELLO._replace(
   title='{name}, αυτή είναι δική σου',
-  text='Ήσουν εκεί από την αρχή. Πάμε να δεις τι έγινε αυτό που ξεκινήσαμε το {founded}. Κρατάει περίπου {minutes} λεπτά.',
+  text='Ήσουν εκεί από την αρχή. Πάμε να δεις τι έγινε αυτό που ξεκινήσαμε το {founded}. Κρατάει λίγα λεπτά.',
 )
 HELLO_NEW = HELLO._replace(title='Καλώς ήρθες, {name}')
 DEC = _slide(
@@ -158,8 +156,3 @@ def slides(open_keys, founder=False, new=False):
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
   return found + ([PERKS, END_FOUNDER] if founder else [END])
-
-
-def minutes(count):
-  """About how many minutes that many slides take, never under one."""
-  return max(1, int(count * SECONDS / 60.0 + 0.5))

@@ -17,10 +17,10 @@ const SWIPE = 45;
 // Pressed for longer than this is holding the slide, not a tap.
 const HOLD_MS = 350;
 // How long a slide stays: a look at the picture and time for its words.
-const LOOK_MS = 5000;
-const WORD_MS = 280;
-const SHORTEST_MS = 8000;
-const LONGEST_MS = 14000;
+const LOOK_MS = 3000;
+const WORD_MS = 200;
+const SHORTEST_MS = 5000;
+const LONGEST_MS = 9000;
 const RAIN = 'ΠΟΥΡΕΣアカサタナハマヤラワ0123456789';
 const RAIN_SIZE = 18;
 

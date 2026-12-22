@@ -44,10 +44,6 @@ class TourTest(unittest.TestCase):
     self.assertEqual(tour.slides(OPEN, founder=True, new=True)[0], tour.HELLO_FOUNDER)
     self.assertIn(tour.HELLO_NEW.title, i18n.EN)
 
-  def test_it_takes_three_to_five_minutes(self):
-    for founder in (False, True):
-      self.assertIn(tour.minutes(len(tour.slides(OPEN, founder=founder))), (3, 4, 5))
-
   def test_every_word_has_its_english(self):
     for founder in (False, True):
       for slide in tour.slides(OPEN, founder=founder):
