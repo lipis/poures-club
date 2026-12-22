@@ -13,8 +13,8 @@
     <span class="poker-big-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-big-time">{{setup.minutes}}:00</span>
   # elif clock.break
-    <span class="poker-big-level">{{_('Διάλειμμα')}}</span>
-    <span class="poker-big-blinds">Add-on</span>
+    <span class="poker-big-level">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
+    <span class="poker-big-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
     # if blinds_next
       <span class="poker-big-next">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -25,7 +25,16 @@
     # if blinds_next
       <span class="poker-big-next">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
+    # if break_in is not none
+      <span class="poker-big-next"><span class="bi bi-cup-hot"></span> {{_('Διάλειμμα σε')}} <span data-break-in="{{break_in|int}}">{{((break_in + 59) // 60)|int}}</span>′</span>
+    # endif
     <span class="poker-warning">{{_('Τελευταίο λεπτό')}}</span>
+  # endif
+  # include 'poker/addon_note.html'
+  # if bubble
+    <span class="poker-bubble"><span class="bi bi-exclamation-diamond-fill"></span> Bubble · {{_('ο επόμενος που βγαίνει δεν παίρνει τίποτα')}}</span>
+  # elif in_money
+    <span class="poker-bubble poker-in-money"><span class="bi bi-cash-stack"></span> {{_('Όλοι στα λεφτά')}}</span>
   # endif
   <ul class="poker-big-stats">
     # if sees_money

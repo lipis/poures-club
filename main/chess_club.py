@@ -208,9 +208,10 @@ def elo(games, names=None, k=ELO_K, start=ELO_START):
   return players
 
 
-def elo_table(players=None):
+def elo_table(players=None, everyone=False):
   """Rows for the club Elo table, best first: username, handle, name,
-  member, elo, peak, games and last (date of their last rated game)."""
+  member, elo, peak, games and last (date of their last rated game).
+  everyone adds the members with no rated game yet at the end, elo None."""
   players = players or []
   load()
   ratings = elo(_games, [handle.lower() for handle, _, _ in players])
@@ -220,6 +221,13 @@ def elo_table(players=None):
     if rating:
       rows.append(dict(rating, username=handle.lower(), handle=handle, name=name, member=member))
   rows.sort(key=lambda r: -r['elo'])
+  if everyone:
+    waiting = [
+      dict(username=h.lower(), handle=h, name=n, member=m, elo=None, peak=None, games=0, last=None)
+      for h, n, m in players
+      if h.lower() not in ratings
+    ]
+    rows += sorted(waiting, key=lambda r: (getattr(r['member'], 'nickname', '') or '').lower())
   return rows
 
 
@@ -244,9 +252,10 @@ def board(fen):
 
 
 def running(names, timeout=5):
-  """Games between us still being played, from the chess.com API, newest
-  first: dicts with white, black (lower-case usernames), fen, turn, url and
-  days (per move). Players chess.com can't answer for are skipped."""
+  """Daily games between us still being played, from the chess.com API,
+  newest first: dicts with white, black (lower-case usernames), fen, turn,
+  url, moved (epoch of the last move) and days (per move). The API never
+  lists live games (rapid, blitz) while they are played. Players chess.com can't answer for are skipped."""
   names = set(names)
   found = {}
   for name in sorted(names):
@@ -273,6 +282,7 @@ def running(names, timeout=5):
           'last': last_move(moves[0].get('_moves') if moves else ''),
           'url': game['url'],
           'start': game.get('start_time') or 0,
+          'moved': game.get('last_activity') or 0,
           'days': int(control[2:]) // 86400
           if control.startswith('1/') and control[2:].isdigit()
           else None,

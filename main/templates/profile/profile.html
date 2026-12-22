@@ -2,7 +2,7 @@
 # import 'macro/forms.html' as forms
 
 # block profile_content
-  <form class="account-panel account-form" method="POST" action="{{url_for('profile')}}" novalidate>
+  <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair account-pair-names">
       {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
@@ -58,6 +58,61 @@
               # endif
             </span>
           </label>
+          ## What a club asks for sits right under it.
+          # if key == tennis
+        # if email_fields
+        <fieldset class="form-group account-emails club-box" id="emails">
+          <legend class="control-label"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}} · Email</legend>
+          # for field in email_fields
+          <label class="account-switch">
+            {{field()}} <span>{{_(field.label.text)}}</span>
+          </label>
+          # endfor
+          <p class="help-block">{{_('Μόνο αυτά, τίποτα άλλο.')}}</p>
+        </fieldset>
+        # endif
+          # elif key == chess
+          # set chess_on = chess in picked
+          <div class="account-chess club-box" id="chess-box" {{'hidden' if not chess_on}}>
+            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}}</b>
+            {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
+          </div>
+          # elif key == garmin_clubs[-1]
+          # set garmin_on = picked | select('in', garmin_clubs) | list
+          <div class="account-garmin club-box" id="garmin-box" {{'hidden' if not garmin_on}}>
+            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
+            {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
+            <details class="garmin-steps">
+              <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
+              <ol>
+                <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
+                <li>{{_('Στο «Show On Profile» τσέκαρε το «Personal Records» και πάτα «Save».')}}</li>
+                <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
+                <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+              </ol>
+              <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+            </details>
+          </div>
+          # elif key == agents
+          # set agents_on = agents in picked
+          <div class="account-agents club-box" id="agents-box" {{'hidden' if not agents_on}}>
+            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/agents.svg" alt=""> {{_('Agents')}}</b>
+            {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
+          </div>
+          # elif key == warcraft
+          <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>
+            <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
+            <div class="club-picks">
+              # for key, icon, name, colour in races
+                <label class="club-pick race-pick race-{{key}}">
+                  <input type="radio" name="race" value="{{key}}" {{'checked' if form.race.data == key}}>
+                  <span><span class="bi bi-{{icon}}"></span> {{name}}</span>
+                </label>
+              # endfor
+            </div>
+            <p class="help-block">{{_('Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.')}}</p>
+          </fieldset>
+          # endif
         # endfor
       </div>
       <p class="help-block">
@@ -71,40 +126,6 @@
           {{_('Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις ή ο admin.')}}
         # endif
       </p>
-      # set chess_on = chess in picked
-      <div class="account-chess" id="chess-box" {{'hidden' if not chess_on}}>
-        {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
-      </div>
-      # set garmin_on = picked | select('in', garmin_clubs) | list
-      <div class="account-garmin" id="garmin-box" {{'hidden' if not garmin_on}}>
-        {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-        <details class="garmin-steps">
-          <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
-          <ol>
-            <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
-            <li>{{_('Στο «Show On Profile» τσέκαρε το «Personal Records» και πάτα «Save».')}}</li>
-            <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
-            <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
-          </ol>
-          <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
-        </details>
-      </div>
-      # set agents_on = agents in picked
-      <div class="account-agents" id="agents-box" {{'hidden' if not agents_on}}>
-        {{forms.text_field(form.weapon, autocomplete='off', spellcheck='false', maxlength=40, placeholder='Claude Code')}}
-      </div>
-      <fieldset class="form-group account-race" id="race-box" {{'hidden' if warcraft not in picked}}>
-        <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
-        <div class="club-picks">
-          # for key, icon, name, colour in races
-            <label class="club-pick race-pick race-{{key}}">
-              <input type="radio" name="race" value="{{key}}" {{'checked' if form.race.data == key}}>
-              <span><span class="bi bi-{{icon}}"></span> {{name}}</span>
-            </label>
-          # endfor
-        </div>
-        <p class="help-block">{{_('Φαίνεται στη σελίδα του Warcraft III και στο προφίλ σου.')}}</p>
-      </fieldset>
     </fieldset>
 
     # if push_key
@@ -126,19 +147,9 @@
     </fieldset>
     # endif
 
-    # if email_fields
-    <fieldset class="form-group account-emails" id="emails">
-      <legend class="control-label">{{_('Email')}}</legend>
-      # for field in email_fields
-      <label class="account-switch">
-        {{field()}} <span>{{_(field.label.text)}}</span>
-      </label>
-      # endfor
-      <p class="help-block">{{_('Μόνο αυτά, τίποτα άλλο.')}}</p>
-    </fieldset>
-    # endif
 
     <div class="account-actions">
+      <p class="help-block">{{_('Ό,τι διαλέγεις με ένα πάτημα αποθηκεύεται μόνο του. Για όσα γράφεις, πάτα Αποθήκευση.')}}</p>
       <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
         <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}
       </button>

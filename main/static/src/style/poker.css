@@ -452,6 +452,13 @@
 }
 
 .poker-sit {
+  .poker-join {
+    display: grid;
+    gap: 8px;
+  }
+  .poker-signin {
+    margin-top: 8px;
+  }
   .poker-pick {
     display: flex;
     flex-wrap: wrap;
@@ -861,6 +868,15 @@
     background: var(--oc-gray-0);
     font-variant-numeric: tabular-nums;
   }
+  .poker-level-mark {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-style: dashed;
+    background: none;
+    color: var(--ui-subtle);
+    font-size: 12px;
+    font-weight: 700;
+  }
   b {
     font-weight: 700;
   }
@@ -1018,8 +1034,71 @@
     text-align: left;
   }
 }
-.poker-tables {
-  max-width: 340px;
+/* The add-on break's reminder. */
+.poker-addon-note {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--oc-yellow-4);
+  color: var(--oc-gray-9);
+  text-align: center;
+  b {
+    font-size: 18px;
+    font-weight: 800;
+  }
+  small {
+    font-size: 14px;
+  }
+}
+.poker-big-clock .poker-addon-note {
+  margin: 12px 0 0;
+  font-size: 22px;
+  b {
+    font-size: clamp(22px, 4vw, 44px);
+  }
+  small {
+    font-size: 20px;
+  }
+}
+.poker-addon-take {
+  margin-bottom: 14px;
+}
+
+/* The host's box: the tables and the seats on one line, then the start. */
+.poker-seats-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  label {
+    flex: 1 1 130px;
+    margin: 0;
+    font-weight: 700;
+  }
+  small {
+    display: block;
+    color: var(--ui-subtle);
+    font-weight: 500;
+  }
+  .form-control {
+    width: 72px;
+    text-align: center;
+  }
+  @media (--phone) {
+    .btn {
+      width: 100%;
+    }
+  }
+}
+.poker-start-form {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border);
+  .btn {
+    border-radius: 12px;
+  }
 }
 
 /* The Poker page: the Elo ranking, the money tables, the past nights. */
@@ -1398,4 +1477,125 @@
 .poker-link-name {
   flex: 0 0 110px;
   font-weight: 800;
+}
+
+/* The invite, right under the night's facts. */
+.poker-invite {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 10px;
+  .btn {
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .btn-primary {
+    flex: 0 1 auto;
+  }
+  @media (--phone) {
+    flex-wrap: wrap;
+    .btn {
+      padding-inline: 10px;
+    }
+    .btn-primary {
+      flex: 1 0 100%;
+    }
+    [data-poker-copy] {
+      flex: 1;
+    }
+  }
+}
+
+/* What a stack is in chips, on the felt under the pot or the clock. */
+.poker-felt-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--oc-white) 25%, transparent);
+  .poker-pile {
+    justify-content: center;
+  }
+  .poker-pile-chip {
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  }
+}
+
+.poker-bubble {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--oc-orange-5);
+  color: var(--oc-gray-9);
+  font-size: 14px;
+  font-weight: 800;
+}
+.poker-in-money {
+  background: var(--oc-green-2);
+}
+.poker-big-clock .poker-bubble {
+  font-size: 22px;
+}
+
+.poker-levels-panel {
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    small {
+      color: var(--ui-subtle);
+      font-weight: 500;
+    }
+    .poker-act-chevron {
+      margin-left: auto;
+    }
+  }
+  &[open] .poker-act-chevron {
+    transform: rotate(180deg);
+  }
+  .is-past {
+    opacity: 0.5;
+  }
+  .is-now {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+}
+
+/* Members to add, under the add box. */
+.poker-add-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    font-weight: 700;
+    &[hidden] {
+      display: none;
+    }
+  }
+  img {
+    border-radius: 6px;
+    object-fit: cover;
+  }
+}
+.poker-add .is-picked {
+  border-color: var(--oc-green-8);
+  background: var(--oc-green-8);
+  color: var(--oc-white);
 }

@@ -2467,3 +2467,43 @@ a.gt-player:focus {
     line-height: 1.4;
   }
 }
+
+/* A result in one tap (slam_view.html quick_log). */
+.slam-log {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.slam-log-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.slam-log-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  .btn {
+    flex: 1 0 52px;
+    max-width: 90px;
+    padding: 9px 6px;
+    border-radius: 10px;
+    font-weight: 800;
+  }
+  .slam-log-win {
+    border-color: var(--oc-teal-5);
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-9);
+  }
+}
+.slam-log-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  .form-control {
+    flex: 1 1 120px;
+    width: auto;
+    max-width: 170px;
+  }
+}

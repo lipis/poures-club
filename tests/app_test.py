@@ -6393,7 +6393,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 200)
     return response.get_data(as_text=True)
 
-  def test_poker_night_set_up_tells_the_club(self):
+  def test_poker_night_set_up_tells_nobody(self):
     sent = self.mock_webpush()
     self.poker_players()
     self.turn_on_push(self.bob)
@@ -6413,12 +6413,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual([p['id'] for p in night_db.players], ['u%d' % self.alice.key.id()])
     self.assertEqual(len(night_db.token), 32)
     self.run_tasks()
-    # Bob hears about it (Alice set it up).
-    self.assertEqual(len(sent), pushes + 1)
-    payload = sent[-1][1]
-    self.assertIn('Βραδιά πόκερ: Σάββατο 26 Δεκεμβρίου, 21:00', payload['title'])
-    self.assertIn('Alice', payload['body'])
-    self.assertEqual(payload['url'], '/poker/%d/' % night_db.key.id())
+    # Nobody is notified (issue 226): the host sends the invite.
+    self.assertEqual(len(sent), pushes)
     # The next night starts from the last one's settings.
     page = self.client.get('/poker/new/').get_data(as_text=True)
     self.assertIn('value="40"', page)
@@ -6743,8 +6739,11 @@ class AppTest(unittest.TestCase):
     self.wind_clock(night_db, 16)
     page = self.act(url)
     self.assertIn('Διάλειμμα', page)
+    self.assertIn('Τελευταία ευκαιρία για add-on', page)
+    self.assertNotIn('Πάρε add-on', page)  # Alice has hers
     self.login(self.carol)
-    self.act(url, do='addon')
+    self.assertIn('Πάρε add-on', self.act(url))
+    self.assertNotIn('Πάρε add-on', self.act(url, do='addon'))
     self.act(url, do='next')
     self.assertIn('Το late registration έκλεισε', self.act(url, do='buy', times='1'))
     night_db = night_db.key.get(use_cache=False)

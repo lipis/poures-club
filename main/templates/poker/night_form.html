@@ -9,7 +9,7 @@
         <h1>{{_('Αλλαγές στη βραδιά')}}</h1>
       # else
         <h1>{{_('Νέα βραδιά πόκερ')}}</h1>
-        <p class="poker-form-intro">{{_('Τα μέλη του Poker μαθαίνουν τη βραδιά στο κινητό τους και λένε αν είναι μέσα. Εσύ είσαι ήδη.')}}</p>
+        <p class="poker-form-intro">{{_('Στήσε τη βραδιά και μετά στείλε την πρόσκληση στην παρέα. Εσύ είσαι ήδη μέσα.')}}</p>
         ## The kind: each one opens its own form with the last night's settings.
         <nav class="slam-seg poker-kinds" aria-label="{{_('Είδος')}}">
           # for value in kinds
@@ -65,7 +65,7 @@
           </div>
           <p class="help-block">
             # if kind == 'rebuy'
-              {{_('Rebuy και late registration για όσα levels γράφεις. Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level το ρολόι σταματά για το add-on, που κοστίζει όσο ένα buy-in.')}}
+              {{_('Rebuy και late registration για όσα levels γράφεις. Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}
             # else
               {{_('Χωρίς rebuy και add-on. Late registration για όσα levels γράφεις.')}}
             # endif
@@ -78,6 +78,9 @@
             <ol class="poker-levels">
               # for small, big in (form.levels.data|poker_levels or [])
                 <li><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
+                # if loop.index in breaks
+                  <li class="poker-level-mark"><span class="bi bi-cup-hot"></span>&nbsp;{{_('Διάλειμμα')}} {{break_minutes}}′</li>
+                # endif
               # endfor
             </ol>
             {{forms.field_errors(form.levels)}}

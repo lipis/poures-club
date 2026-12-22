@@ -89,13 +89,18 @@ class ClockTest(unittest.TestCase):
     last = tour.normalize(clock, setup, NOW + timedelta(minutes=50))
     self.assertEqual(last['level'], 3)
     self.assertTrue(tour.addon_open(last, setup))
-    # The fourth level ends: the clock stops and waits.
-    stop = tour.normalize(clock, setup, NOW + timedelta(hours=2))
-    self.assertEqual((stop['level'], stop['break'], tour.running(stop)), (3, True, False))
+    self.assertEqual(tour.break_in(last, setup), 10 * 60)
+    # The fourth level ends: ten minutes of break, then it goes on.
+    stop = tour.normalize(clock, setup, NOW + timedelta(minutes=63))
+    self.assertEqual((stop['level'], stop['break'], tour.running(stop)), (3, True, True))
+    self.assertEqual(int(stop['left']), 7 * 60)
+    self.assertIsNone(tour.break_in(stop, setup))
+    go = tour.normalize(clock, setup, NOW + timedelta(minutes=71))
+    self.assertEqual((go['level'], go['break'], int(go['left'])), (4, False, 14 * 60))
+    self.assertFalse(tour.late_open(go, setup) or tour.addon_open(go, setup))
     self.assertTrue(tour.late_open(stop, setup) and tour.addon_open(stop, setup))
-    self.assertEqual(tour.resume(stop, setup, NOW + timedelta(hours=2))['since'], None)
     # Starting the next level closes it all.
-    on = tour.next_level(stop, setup, NOW + timedelta(hours=2))
+    on = tour.next_level(stop, setup, NOW + timedelta(minutes=63))
     self.assertEqual((on['level'], on['break'], tour.running(on)), (4, False, True))
     self.assertFalse(tour.late_open(on, setup) or tour.addon_open(on, setup))
 
@@ -109,6 +114,11 @@ class ClockTest(unittest.TestCase):
       tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=41)), setup)
     )
     self.assertFalse(tour.addon_open(clock, setup))
+    # A break every four levels, with nothing open in it.
+    self.assertEqual(tour.breaks(setup), [4, 8, 12])
+    stop = tour.normalize(clock, setup, NOW + timedelta(minutes=85))
+    self.assertTrue(stop['break'])
+    self.assertFalse(tour.late_open(stop, setup))
 
 
 class TournamentTest(unittest.TestCase):
@@ -237,8 +247,9 @@ class EloTest(unittest.TestCase):
 
 class ExtrasTest(unittest.TestCase):
   def test_length(self):
-    # The plan's numbers: 8 players, 20 minute levels, 3000 chips: 3 to 4 hours.
-    self.assertEqual(tour.length(setup_of('freezeout'), 8), (180, 240, False))
+    # The plan's numbers: 8 players, 20 minute levels, 3000 chips: 3 to 4 hours,
+    # and the breaks.
+    self.assertEqual(tour.length(setup_of('freezeout'), 8), (200, 270, False))
     self.assertIsNone(tour.length(setup_of('freezeout'), 1))
     soon, late, _past = tour.length(setup_of('rebuy'), 8)
     self.assertLessEqual(soon, late)

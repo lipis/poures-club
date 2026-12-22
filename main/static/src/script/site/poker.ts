@@ -12,7 +12,7 @@ export const initPoker = (): void => {
   const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
-  let step = Number(root.dataset.step || 0);
+  let step = root.dataset.step || '0';
   let busy = false;
 
   // Someone is typing an amount or a name, or moving one with −5 / +5:
@@ -51,6 +51,54 @@ export const initPoker = (): void => {
     editedAt = Date.now();
   });
 
+  // The add box: type, Enter adds the marked one, arrows move the mark.
+  const plain = (text: string): string =>
+    text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const mark = (form: HTMLElement, button?: HTMLElement): void => {
+    for (const el of form.querySelectorAll('.is-picked')) {
+      el.classList.remove('is-picked');
+    }
+    button?.classList.add('is-picked');
+  };
+  // What Enter can pick: the members that match, then "guest".
+  const picks = (form: HTMLElement): HTMLElement[] => [
+    ...form.querySelectorAll<HTMLElement>('[data-add-member]:not([hidden])'),
+    ...form.querySelectorAll<HTMLElement>('[data-add-guest]'),
+  ];
+  live.addEventListener('input', (event: Event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const form = input.closest<HTMLElement>('[data-poker-add]');
+    if (!form) return;
+    const typed = plain(input.value);
+    for (const el of form.querySelectorAll<HTMLElement>('[data-add-member]')) {
+      // The start of any of their names.
+      const names = ` ${plain(el.dataset.addMember || '')}`;
+      el.hidden = typed
+        ? !names.includes(` ${typed}`)
+        : !el.hasAttribute('data-add-club');
+    }
+    mark(form, typed ? picks(form)[0] : undefined);
+  });
+  live.addEventListener('keydown', (event: KeyboardEvent) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || event.isComposing) return;
+    const form = input.closest<HTMLElement>('[data-poker-add]');
+    if (!form) return;
+    const list = picks(form);
+    const at = list.findIndex((el) => el.classList.contains('is-picked'));
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const by = event.key === 'ArrowDown' ? 1 : -1;
+      const next = at < 0 && by < 0 ? list.length - 1 : at + by;
+      mark(form, list[(next + list.length) % list.length]);
+      editedAt = Date.now();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (at >= 0) list[at].click();
+    }
+  });
+
   // Tap a player's row to open (or fold) their actions (Lipis, 2026-12-20).
   live.addEventListener('click', (event: MouseEvent) => {
     const target = event.target as Element | null;
@@ -85,7 +133,7 @@ export const initPoker = (): void => {
       if (el instanceof HTMLDetailsElement) el.open = true;
     }
     const mark = live.querySelector<HTMLElement>('[data-poker-step]');
-    if (mark) step = Number(mark.dataset.pokerStep);
+    if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
   };
@@ -104,6 +152,12 @@ export const initPoker = (): void => {
     const text = clock.querySelector('[data-clock-text]');
     if (text) {
       text.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
+    const pause = clock.querySelector<HTMLElement>('[data-break-in]');
+    if (pause) {
+      const gone = (Date.now() - shownAt) / 1000;
+      const secs = Math.max(0, Number(pause.dataset.breakIn) - gone);
+      pause.textContent = String(Math.ceil(secs / 60));
     }
     clock.classList.toggle(
       'is-warning',
@@ -145,6 +199,9 @@ export const initPoker = (): void => {
     event.preventDefault();
     editedAt = 0;
     const data = new FormData(form, event.submitter);
+    const keyboard =
+      form.hasAttribute('data-poker-add') &&
+      document.activeElement?.id === 'poker-add-name';
     const buttons = form.querySelectorAll('button');
     for (const button of buttons) button.disabled = true;
     busy = true;
@@ -157,6 +214,8 @@ export const initPoker = (): void => {
       });
       if (!response.ok) throw new Error(String(response.status));
       swap(await response.text(), form.closest('details')?.id || '');
+      // Ready for the next name; a tap on a phone doesn't open the keyboard.
+      if (keyboard) document.getElementById('poker-add-name')?.focus();
     } catch {
       form.submit(); // let the page do it the old way
     } finally {
@@ -182,7 +241,8 @@ export const initPoker = (): void => {
       const link = button.dataset.pokerCopy || '';
       try {
         if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-          await navigator.share({url: link});
+          const text = button.dataset.text;
+          await navigator.share(text ? {text, url: link} : {url: link});
           return;
         }
         await navigator.clipboard.writeText(link);

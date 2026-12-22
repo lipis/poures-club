@@ -9,6 +9,16 @@ import config
 from main import app
 
 
+# What the page says: a title and a line under it (Greek, English in i18n).
+ERRORS = {
+  400: ('Διπλό λάθος', 'Κάτι στράβωσε με αυτό που έστειλες. Γύρνα πίσω και δοκίμασε ξανά.'),
+  401: ('Θέλει σύνδεση', 'Συνδέσου και δοκίμασε ξανά.'),
+  403: ('Εκτός γηπέδου', 'Αυτή η σελίδα δεν είναι ανοιχτή για σένα.'),
+  404: ('Άουτ!', 'Αυτή η σελίδα δεν υπάρχει, ή άλλαξε διεύθυνση.'),
+  500: ('Κόπηκε η χορδή', 'Το λάθος είναι δικό μας. Δοκίμασε ξανά σε λίγο.'),
+}
+
+
 @app.errorhandler(400)  # Bad Request
 @app.errorhandler(401)  # Unauthorized
 @app.errorhandler(403)  # Forbidden
@@ -38,9 +48,10 @@ def error_handler(e):
 
   return flask.render_template(
     'error.html',
-    title='Error %d (%s)!!1' % (code, error_name),
+    title=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400])[0],
     html_class='error-page',
-    error=e,
+    code=code,
+    texts=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400]),
   ), code
 
 

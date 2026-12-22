@@ -128,6 +128,16 @@
       # endif
     </span>
   </div>
+  # if not closed
+    <div class="poker-felt-stack">
+      <span class="poker-pot-label">Max buy-in {{night_db.max_buy_in}} €</span>
+      <span class="poker-pile">
+        # for chip, count in stack_chips
+          <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
+        # endfor
+      </span>
+    </div>
+  # endif
 </div>
 
 # if error
@@ -165,7 +175,7 @@
   </section>
 # else
 
-  ## Me: what I tap for myself.
+  ## Me: what I tap for myself (not in yet: night_join.html, on top).
   # if me
     <section class="poker-panel poker-me">
       <div class="poker-me-head">
@@ -199,35 +209,6 @@
           <button type="submit" class="btn btn-link btn-sm"><span class="bi bi-x-lg"></span> {{_('Τελικά δεν έρχομαι')}}</button>
         </form>
       # endif
-    </section>
-  # elif can_sit
-    <section class="poker-panel poker-sit">
-      <form method="POST" action="{{act_url}}" data-poker-form>
-        {{hidden('in')}}
-        <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('Είμαι μέσα')}}</button>
-      </form>
-    </section>
-  # elif anonymous
-    <section class="poker-panel poker-sit">
-      <h2>{{_('Ποιος είσαι;')}}</h2>
-      # if guest_pick
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-pick">
-          {{hidden('me')}}
-          # for p in guest_pick
-            <button type="submit" name="player" value="{{p.id}}" class="btn btn-default">{{p.name}}</button>
-          # endfor
-        </form>
-      # endif
-      # if add_self
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-add">
-          {{hidden('guest')}}
-          <div class="input-group">
-            <input type="text" name="name" class="form-control" maxlength="30" autocomplete="off" placeholder="{{_('Το όνομά σου')}}" aria-label="{{_('Το όνομά σου')}}">
-            <span class="input-group-btn"><button type="submit" class="btn btn-primary"><span class="bi bi-person-plus"></span> {{_('Κάθομαι')}}</button></span>
-          </div>
-        </form>
-      # endif
-      <p class="help-block">{{_('Χωρίς λογαριασμό: μετράει μόνο για απόψε.')}} <a href="{{url_for('signin', next=request.path)}}">{{_('Έχεις λογαριασμό; Μπες')}}</a></p>
     </section>
   # endif
 
@@ -264,14 +245,7 @@
       </details>
     # endif
     # if add_guest
-      <form method="POST" action="{{act_url}}" data-poker-form class="poker-add">
-        {{hidden('guest')}}
-        <div class="input-group">
-          <input type="text" name="name" class="form-control" maxlength="30" autocomplete="off" placeholder="{{_('Όνομα καλεσμένου')}}" aria-label="{{_('Όνομα καλεσμένου')}}">
-          <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-person-plus"></span> {{_('Πρόσθεσε')}}</button></span>
-        </div>
-        <p class="help-block">{{_('Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.')}}</p>
-      </form>
+      # include 'poker/night_add.html'
     # endif
   </section>
 

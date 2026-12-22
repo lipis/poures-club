@@ -10,6 +10,7 @@ The Poures Finals are a Slam with finals_year set: the best of that year's
 Race hold its places and confirm them, nobody else signs up, and the format
 is always the groups. They are set up with the form of /slam/new/?finals=1."""
 
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import re
@@ -22,6 +23,7 @@ import wtforms
 
 import auth
 import challenges
+import club_mail
 import config
 import i18n
 from i18n import gettext as _
@@ -30,11 +32,13 @@ import slam_notify
 import slam_race
 import slam_store
 import slams
+import task
 import util
 
 from main import app
 
 SCORES = [(2, 0), (2, 1), (1, 0), (1, 1), (0, 1), (1, 2), (0, 2)]  # a demo's pretend results
+SURFACES = ('hard', 'clay', 'grass')
 NEXT_IN_LINE = 2  # how many of those waiting behind the Finals' places the page names
 
 
@@ -750,6 +754,7 @@ def box_view(slot, me=None):
     matches=[],
     candidates=[],
     can_score=False,
+    can_log=False,
     mine=me is not None and me in (slot['a'], slot['b']),
     void=slot['state'] == slams.BYE and slot['a'] is None and slot['b'] is None,
   )
@@ -879,6 +884,7 @@ def bracket_context(slam_db, user_db, manager, now):
       matches=[by_id[match_id] for match_id in slot['match_ids'] if match_id in by_id],
       candidates=slam_store.candidates(slam_db, slot) if manager and is_open else [],
       can_score=slam_db.demo and is_open and (manager or me in (slot['a'], slot['b'])),
+      can_log=not slam_db.demo and is_open and manager,
     )
 
   my_slots, my_wait = my_place(slam_db, rounds, me, alive, people)
@@ -904,6 +910,19 @@ def bracket_context(slam_db, user_db, manager, now):
     runner_up_db=runner_up_db,
     final=slams.final(rounds),
     scores=SCORES,
+    surfaces=[(key, i18n.surface_name(key)) for key in SURFACES],
+    last_surface=(user_db.last_surface if user_db else None) or 'hard',
+    log_from=slam_store.first_day(slam_db).isoformat(),
+    log_today=slam_store.today().isoformat(),
+    # Every place still to be decided, the ones waiting for a name included;
+    # a place somebody goes through alone is no match.
+    matches_left=len(
+      [
+        s
+        for s in slams.all_slots(rounds)
+        if s['state'] not in slams.FINAL_STATES and not s['void_a'] and not s['void_b']
+      ]
+    ),
     replay=dict(
       size=slam_db.draw['size'],
       steps=slam_db.steps,
@@ -1371,6 +1390,67 @@ def slam_result(ref):
   if not slam_store.pretend(slam_db.key, slot_key, spot[0], spot[1], sets_a, sets_b):
     flask.flash(_('Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
   return flask.redirect(slam_url(slam_db, 'bracket'))
+
+
+@app.route('/slam/<ref>/log/', methods=['POST'])
+@auth.login_required
+def slam_log(ref):
+  """A real result with one tap on the Slam's page: logs the match like the
+  match form does. The score is from the side of slot player a, or of
+  whoever is tapping when they play in it."""
+  from control import match_my
+
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  if slam_db.demo:
+    flask.abort(404)
+  form = flask.request.form
+  slot_key = form.get('slot') or ''
+  spot = (slam_db.snapshot or {}).get(slot_key)
+  try:
+    mine, theirs = [int(part) for part in (form.get('score') or '').split('-')]
+    day = date.fromisoformat(form.get('date') or slam_store.today().isoformat())
+  except ValueError:
+    flask.abort(400)
+  surface = form.get('surface') or user_db.last_surface or 'hard'
+  if not spot or (mine, theirs) not in SCORES or surface not in SURFACES:
+    flask.abort(400)
+  me = user_db.key.id()
+  if me not in (spot[0], spot[1]) and not slam_store.can_manage(user_db, slam_db):
+    flask.abort(403)
+  if slam_db.status != 'playing' or spot[2] not in slams.OPEN_STATES:
+    flask.flash(_('Αυτός ο αγώνας έχει ήδη κριθεί.'), category='warning')
+    return flask.redirect(slam_url(slam_db))
+  if not slam_store.first_day(slam_db) <= day <= slam_store.today():
+    flask.flash(_('Διάλεξε μέρα από την κλήρωση ως σήμερα.'), category='warning')
+    return flask.redirect(slam_url(slam_db))
+  first, second = (me, spot[1] if me == spot[0] else spot[0]) if me in spot[:2] else spot[:2]
+  match_db = model.Match(
+    user_key=user_db.key,
+    date=day,
+    player1_key=ndb.Key(model.User, first),
+    player2_key=ndb.Key(model.User, second),
+    player1_sets=mine,
+    player2_sets=theirs,
+    surface=surface,
+  )
+  match_db.put()
+  match_my.tell_match_logged(match_db)
+  task.task_calculate_day(match_db.date, None)
+  found = slam_store.safely(
+    slam_store.match_saved,
+    match_db,
+    True,
+    delay=club_mail.MATCH_DELAY,
+    prefer=slam_db.key.id(),
+  )
+  flask.flash(
+    _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'), category='success'
+  )
+  if found:
+    flask.flash(slam_notify.saved_text(found), category='info')
+  return flask.redirect(slam_url(slam_db))
 
 
 ###############################################################################

@@ -1,0 +1,36 @@
+## Someone with the invite who isn't in yet: one tap (or their name) and they
+## are, first thing on the phone (Lipis, 2026-12-21).
+# if night_db.status != 'closed' and not me and not done
+  # if can_sit
+    <section class="poker-panel poker-sit">
+      <form method="POST" action="{{act_url}}" data-poker-form>
+        {{action_form.csrf_token}}
+        <input type="hidden" name="do" value="in">
+        <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('Είμαι μέσα')}}</button>
+      </form>
+    </section>
+  # elif anonymous
+    <section class="poker-panel poker-sit">
+      <h2>{{_('Ποιος είσαι;')}}</h2>
+      # if guest_pick
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-pick">
+          {{action_form.csrf_token}}
+          <input type="hidden" name="do" value="me">
+          # for p in guest_pick
+            <button type="submit" name="player" value="{{p.id}}" class="btn btn-default">{{p.name}}</button>
+          # endfor
+        </form>
+      # endif
+      # if add_self and (late or not night_db.tournament)
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-join">
+          {{action_form.csrf_token}}
+          <input type="hidden" name="do" value="guest">
+          <input type="text" name="name" class="form-control input-lg" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required placeholder="{{_('Το όνομά σου')}}" aria-label="{{_('Το όνομά σου')}}">
+          <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-hand-thumbs-up-fill"></span> {{_('Είμαι μέσα')}}</button>
+        </form>
+      # endif
+      <a class="btn btn-default btn-block poker-signin" href="{{url_for('signin', next=url_for('poker_night', ref=night_db.ref))}}"><span class="bi bi-person-circle"></span> {{_('Έχεις λογαριασμό; Μπες')}}</a>
+      <p class="help-block">{{_('Χωρίς λογαριασμό: μετράει μόνο για απόψε.')}}</p>
+    </section>
+  # endif
+# endif

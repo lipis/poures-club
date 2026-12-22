@@ -62,6 +62,8 @@
       <span>{{status}}</span>
       # if game.eval
         <span class="chess-eval-text" title="Stockfish">{{game.eval.text}}</span>
+      # elif game.moved
+        <span class="chess-moved" title="{{_('Τελευταία κίνηση')}}"><span class="bi bi-clock-history"></span> {{moved_ago(game.moved)}}</span>
       # endif
     </div>
   </a>
@@ -96,21 +98,25 @@
           <ol class="chess-elo-list">
             # for row in elo_rows
               <li class="{{'me' if row.username == my_chess}}">
-                <span class="chess-elo-rank">{{loop.index}}</span>
+                <span class="chess-elo-rank">{{loop.index if row.games else '–'}}</span>
                 <span class="chess-elo-who">
                   # if row.member
                     <a href="{{url_for('player_profile', username=row.member.username)}}">{{chess_flag(row.member)}}{{founder_name(row.member, chess_name(row.name, row.member))}}</a>
                   # else
                     <a href="https://www.chess.com/member/{{row.handle}}" target="_blank" rel="noopener">{{chess_name(row.name, row.member)}}</a>
                   # endif
-                  <small>{{_('{n} παρτίδες', n=row.games|num)}} · {{_('ρεκόρ {elo}', elo=row.peak|round|int)}}</small>
+                  # if row.games
+                    <small>{{_('{n} παρτίδες', n=row.games|num)}} · {{_('ρεκόρ {elo}', elo=row.peak|round|int)}}</small>
+                  # else
+                    <small>{{_('Καμία daily παρτίδα μαζί μας ακόμα')}}</small>
+                  # endif
                 </span>
                 # if my_chess and row.username != my_chess
                   <a class="chess-challenge" href="{{challenge_url % row.handle}}" target="_blank" rel="noopener" title="{{_('Πρόκληση στο chess.com')}}">
                     <span class="bi bi-lightning-charge"></span><span class="chess-challenge-text"> {{_('Πρόκληση')}}</span>
                   </a>
                 # endif
-                <b class="chess-elo-value">{{row.elo|round|int}}</b>
+                <b class="chess-elo-value">{{row.elo|round|int if row.games else '–'}}</b>
               </li>
             # endfor
           </ol>
@@ -133,6 +139,7 @@
                 {{board_card(game, (_('Σειρά: {name}')|e).format(name=chess_who(mover)|trim), 'live')}}
               # endfor
             </div>
+            <p class="chess-note">{{_('Μόνο οι daily, ως 5 λεπτά πίσω. Τις rapid και τις blitz το chess.com δεν τις δίνει όσο παίζονται: μπαίνουν όταν τελειώσουν, με την εβδομαδιαία ενημέρωση.')}}</p>
           # endif
           # if recent
             <h3 class="club-group">{{_('Οι τελευταίες')}}</h3>

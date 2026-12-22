@@ -58,7 +58,8 @@
       {{sl.finals_setup(year, finals_sizes)}}
     # endif
 
-    # if mine and mine.place
+    ## Your own card is about the Race that is on: past years are just the table.
+    # if mine and mine.place and year == this_year
       # set me = people[mine.player.id()]
       <section class="slam-card rc-mine">
         <img src="{{me.avatar_url_size(96)}}" alt="">
