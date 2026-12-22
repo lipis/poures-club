@@ -498,18 +498,62 @@
 .poker-empty {
   color: var(--ui-subtle);
 }
+/* A seat is a playing card: the number over the table's suit. */
 .poker-seat {
   display: inline-flex;
   flex: none;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--oc-green-0);
-  color: var(--oc-green-9);
-  font-size: 13px;
+  width: 30px;
+  height: 40px;
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 6px;
+  background: var(--oc-white);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-black) 14%, transparent);
+  color: var(--oc-gray-9);
+  font-size: 16px;
+  line-height: 1;
+  b {
+    font-weight: 800;
+  }
+  .bi {
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  &.is-red {
+    color: var(--oc-red-8);
+  }
+  &.is-big {
+    width: 44px;
+    height: 60px;
+    margin-left: auto;
+    border-radius: 8px;
+    font-size: 25px;
+    .bi {
+      font-size: 17px;
+    }
+  }
+}
+/* Two tables or more: each with its own list, side by side when they fit. */
+.poker-seat-tables.is-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+  > div {
+    padding: 10px 12px 2px;
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    background: var(--oc-gray-0);
+  }
+}
+.poker-seat-table {
+  margin: 0 0 2px;
+  font-size: 16px;
   font-weight: 800;
+  &.is-red .bi {
+    color: var(--oc-red-8);
+  }
 }
 .poker-night .poker-avatar {
   flex: none;
@@ -957,14 +1001,31 @@
   font-size: 13px;
 }
 .poker-clock-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
+  display: grid;
   gap: 8px;
-  margin: -4px 0 14px;
-  .poker-pause {
-    font-weight: 800;
+  max-width: 420px;
+  margin: 0 auto 16px;
+  .btn {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 700;
+    transition:
+      background-color 0.15s ease,
+      transform 0.1s ease;
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+}
+.poker-clock-main {
+  display: flex;
+  gap: 8px;
+  form {
+    flex: 0 0 60px;
+  }
+  .poker-clock-go {
+    flex: 1;
   }
 }
 .poker-clock.is-warning + .poker-clock-tools .poker-pause {
@@ -972,11 +1033,13 @@
   background: var(--oc-yellow-4);
 }
 .poker-minutes {
-  max-width: 190px;
-}
-.poker-level-step {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  .btn {
+    min-height: 40px;
+    font-variant-numeric: tabular-nums;
+  }
 }
 .poker-chip small {
   display: block;
@@ -985,6 +1048,12 @@
   font-weight: 600;
 }
 .poker-place {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 800;
   background: var(--oc-gray-9);
   color: var(--oc-white);
 }

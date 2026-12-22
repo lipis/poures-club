@@ -175,7 +175,9 @@ export const initPoker = (): void => {
   tick();
 
   const poll = async (): Promise<void> => {
-    if (busy || document.hidden || typing()) return;
+    // Not under an open question either: its button would be gone.
+    const asking = document.querySelector('dialog[open]');
+    if (busy || asking || document.hidden || typing()) return;
     busy = true;
     try {
       const url = root.dataset.live || '';

@@ -158,7 +158,7 @@ def player_view(player, user_dbs):
     'guest': not player['user'],
     'user_db': user_db,
     'seat': player.get('seat'),
-    'table': poker.table_of(player.get('seat')),
+    'table': player.get('table'),
   }
 
 
@@ -395,6 +395,30 @@ def poker_delete(ref):
 ###############################################################################
 # The night
 ###############################################################################
+SUITS = ['spade', 'heart', 'club', 'diamond']
+
+
+def seat_cards(views, tournament):
+  """Every seat is a playing card: its number, and a suit for each table.
+  Returns the tables to show apart, 0 for who has no seat yet; [None]
+  when there is only one."""
+  if not tournament:
+    # A cash night's seats count on: seat 10 is the first of table 2.
+    for view in views:
+      view['table'] = poker.table_of(view['seat'])
+      view['seat'] = (view['seat'] - 1) % poker.SEATS + 1 if view['seat'] else None
+  found = sorted(set(view['table'] for view in views if view['seat'] and view['table']))
+  for view in views:
+    view['suit'] = SUITS[((view['table'] or 1) - 1) % len(SUITS)]
+    view['table'] = (view['table'] if view['seat'] else 0) or 0 if len(found) > 1 else None
+  if len(found) < 2:
+    return [None]
+  for view in views:
+    if not view['table']:
+      view['seat'] = None  # came after the seats were dealt
+  return found + ([0] if any(not view['table'] for view in views) else [])
+
+
 def step_of(night_db, now):
   """What the phones compare: the taps so far, and for a tournament the
   level or break too, which move on without a tap."""
@@ -428,7 +452,7 @@ def live_context(night_db, user_db, error=None):
   dealt = any(player.get('seat') for player in night_db.players)
   order = sorted(
     night_db.players,
-    key=lambda p: (p.get('seat') or 99, p['at']) if dealt else (p['at'],),
+    key=lambda p: (p.get('table') or 0, p.get('seat') or 99, p['at']) if dealt else (p['at'],),
   )
   players = []
   for player in order:
@@ -445,6 +469,7 @@ def live_context(night_db, user_db, error=None):
       and poker.can_leave(night_db.players, night_db.actions, player['id'])
     )
     players.append(view)
+  seat_tables = seat_cards(players, night_db.tournament)
   # The list of taps, newest first, with who can take which back.
   views = dict((p['id'], p) for p in players)
   actions = []
@@ -493,8 +518,10 @@ def live_context(night_db, user_db, error=None):
     'choices': poker.buy_in_choices(night_db.max_buy_in),
     'results': poker.results(night_db.players, night_db.actions),
     'dealt': dealt,
+    'seat_tables': seat_tables,
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'step': step_of(night_db, now),
+    'suits': SUITS,
     'action_form': NightActionForm(),
     'stack_chips': poker_tour.chips_for(
       night_db.setup['stack'] if night_db.tournament else night_db.max_buy_in * 100,
@@ -991,6 +1018,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     if not (host or poker.find(night_db.players, me)):
       return 'not-yours'
     minutes = poker.parse_cents(form.get('minutes'))
+    by = form.get('by', type=int)
     level = form.get('level', type=int)
 
     def tick(db):
@@ -1001,6 +1029,11 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       elif what == 'resume':
         db.clock = poker_tour.resume(db.clock, db.setup, now)
       elif what == 'minutes':
+        if by in (-5, -1, 1, 5):
+          left = poker_tour.normalize(db.clock, db.setup, now)['left']
+          # Never under a few seconds: the next level has its own button.
+          db.clock = poker_tour.set_left(db.clock, db.setup, now, max(5, left + by * 60) / 60.0)
+          return None
         if minutes is None:
           return poker.NO_AMOUNT
         db.clock = poker_tour.set_left(db.clock, db.setup, now, minutes / 100.0)

@@ -1,0 +1,64 @@
+/* The site's own "are you sure?" (bit/confirm.html). */
+.ask {
+  width: min(360px, calc(100vw - 32px));
+  margin: auto;
+  padding: 22px 20px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--oc-white);
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--oc-black) 28%, transparent);
+  color: var(--oc-gray-9);
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+  &::backdrop {
+    background: color-mix(in srgb, var(--oc-black) 45%, transparent);
+    opacity: 0;
+    transition:
+      opacity 0.18s ease,
+      overlay 0.18s allow-discrete,
+      display 0.18s allow-discrete;
+  }
+  &[open],
+  &[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+  p {
+    margin: 0 0 18px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::backdrop {
+      transition: none;
+    }
+  }
+}
+@starting-style {
+  .ask[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  .ask[open]::backdrop {
+    opacity: 0;
+  }
+}
+.ask-actions {
+  display: flex;
+  gap: 10px;
+  .btn {
+    flex: 1;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+}

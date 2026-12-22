@@ -5,11 +5,58 @@ import {every} from './page';
 const initLoadingButton = (): void =>
   on('click', '.btn-loading', (_event, button) => setLoading(button));
 
+// The site's own "are you sure?" (bit/confirm.html), never the system's.
+export const askFirst = (
+  message: string,
+  yes = '',
+  danger = false,
+): Promise<boolean> => {
+  const box = document.getElementById('ask');
+  if (!(box instanceof HTMLDialogElement)) return Promise.resolve(false);
+  if (box.open) return Promise.resolve(false);
+  const text = box.querySelector('#ask-text');
+  const button = box.querySelector<HTMLElement>('[data-ask-yes]');
+  if (text) text.textContent = message;
+  if (button) {
+    button.textContent = yes || button.dataset.label || '';
+    button.classList.toggle('btn-danger', danger);
+    button.classList.toggle('btn-primary', !danger);
+  }
+  box.returnValue = '';
+  box.showModal();
+  return new Promise((resolve) => {
+    // A tap outside the box is a no.
+    const outside = (event: MouseEvent): void => {
+      if (event.target === box) box.close('no');
+    };
+    box.addEventListener('click', outside);
+    box.addEventListener(
+      'close',
+      () => {
+        box.removeEventListener('click', outside);
+        resolve(box.returnValue === 'yes');
+      },
+      {once: true},
+    );
+  });
+};
+
 const initConfirmButton = (): void =>
   on('click', '.btn-confirm', (event, button) => {
-    if (!window.confirm(button.dataset.message || 'Are you sure?')) {
-      event.preventDefault();
+    if (button.dataset.asked) {
+      delete button.dataset.asked;
+      return;
     }
+    event.preventDefault();
+    void askFirst(
+      button.dataset.message || 'Are you sure?',
+      button.dataset.yes,
+      button.matches('.btn-danger, .text-danger'),
+    ).then((yes) => {
+      if (!yes) return;
+      button.dataset.asked = '1';
+      button.click();
+    });
   });
 
 // <time datetime="..."> shows "3 days ago", or the date once it's older.
