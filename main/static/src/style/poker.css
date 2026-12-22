@@ -962,7 +962,7 @@
   align-items: center;
   gap: 2px;
   &.is-break {
-    background: var(--oc-teal-9);
+    background: var(--oc-indigo-9);
   }
 }
 .poker-blinds {
@@ -1456,7 +1456,7 @@
   box-shadow: inset 0 0 80px color-mix(in srgb, var(--oc-gray-9) 50%, transparent);
   text-align: center;
   &.is-break {
-    background: var(--oc-teal-9);
+    background: var(--oc-indigo-9);
   }
   &.is-warning {
     border-color: var(--oc-yellow-5);
