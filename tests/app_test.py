@@ -6754,8 +6754,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-running="0"', self.act(url, do='pause'))
     self.act(url, do='minutes', minutes='2')
     self.assertIn('data-left="120"', self.act(url))
-    self.assertIn('data-left="420"', self.act(url, do='minutes', by='5'))
-    self.assertIn('data-left="360"', self.act(url, do='minutes', by='-1'))
+    self.assertIn('data-left="300"', self.act(url, do='minutes', minutes='5'))
     self.act(url, do='resume')
     # A double rebuy for Bob after a bad beat; the guest goes out and back.
     self.act(url, do='buy', times='2')

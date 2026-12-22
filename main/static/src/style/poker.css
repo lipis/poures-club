@@ -1081,28 +1081,21 @@
 }
 .poker-minutes {
   display: flex;
-  gap: 8px;
-  margin: 6px 0 8px;
+  align-items: center;
+  gap: 10px;
+  > span {
+    color: var(--ui-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  > div {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+  }
   .btn {
-    min-width: 64px;
-    min-height: 40px;
-    border: 1px solid color-mix(in srgb, var(--oc-white) 35%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--oc-white) 14%, transparent);
-    color: var(--oc-white);
-    font-weight: 700;
+    padding-inline: 4px;
     font-variant-numeric: tabular-nums;
-    transition:
-      background-color 0.15s ease,
-      transform 0.1s ease;
-    &:hover,
-    &:focus-visible {
-      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
-      color: var(--oc-white);
-    }
-    &:active {
-      transform: scale(0.97);
-    }
   }
 }
 .poker-chip small {

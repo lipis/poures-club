@@ -110,18 +110,6 @@
   </form>
 # endif
 
-## The minutes left, right under the time: a tap adds or takes away.
-# macro minutes_form()
-  # if is_playing
-    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes" aria-label="{{_('Λεπτά που μένουν')}}">
-      {{hidden('minutes')}}
-      # for by in [-1, 1, 5]
-        <button type="submit" name="by" value="{{by}}" class="btn">{{'+' if by > 0 else '−'}}{{by|abs}}′</button>
-      # endfor
-    </form>
-  # endif
-# endmacro
-
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   # if closed or done
@@ -137,7 +125,6 @@
   # elif clock.break
     <span class="poker-pot-label">{{_('Διάλειμμα')}}{{' · Add-on' if addon}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
     <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
-    {{minutes_form()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: Level {{level_no + 1}} · {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -148,7 +135,6 @@
     <span class="poker-pot-label">Level {{level_no}}{{(' · ' + _('σταματημένο')) if not clock_running}}</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
     <span class="poker-time" data-clock-text>{{'%d:%02d' % (clock_left // 60, clock_left % 60)}}</span>
-    {{minutes_form()}}
     # if blinds_next
       <span class="poker-pot-meta">{{_('Μετά')}}: {{blinds_next[0]|num}} / {{blinds_next[1]|num}}</span>
     # endif
@@ -225,6 +211,16 @@
         </form>
       # endif
     </div>
+    ## Set the clock to a number of minutes (Lipis, 2026-12-22).
+    <form method="POST" action="{{act_url}}" data-poker-form class="poker-minutes">
+      {{hidden('minutes')}}
+      <span id="poker-minutes-label">{{_('Βάλε το ρολόι στα')}}</span>
+      <div role="group" aria-labelledby="poker-minutes-label">
+        # for minutes in minute_choices
+          <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default">{{minutes}}′</button>
+        # endfor
+      </div>
+    </form>
   </div>
 # endif
 
