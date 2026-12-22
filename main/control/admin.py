@@ -122,7 +122,6 @@ def admin():
     matches_year=model.Match.query(model.Match.date >= date(today.year, 1, 1)).count(),
     matches_30=model.Match.query(model.Match.date >= today - timedelta(days=30)).count(),
     days=model.Day.query().count(),
-    courts=model.Court.query().count(),
     last_match=last_match_db.date if last_match_db else None,
     too_long=sum(
       1 for m in match_cache.matches() if match_split.too_long(m.player1_sets, m.player2_sets)

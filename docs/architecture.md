@@ -6,7 +6,7 @@
       main.py             Flask app, blueprints, the /old/ dispatch
       app.yaml cron.yaml index.yaml
       config.py           constants; runtime settings live in model.Config
-      model/              datastore models (User, Match, Day, Elo, Court, Config, ...)
+      model/              datastore models (User, Match, Day, Elo, Config, ...)
       control/            views, one module per area (player, match, h2h, ...)
       api/v1/             JSON API (admin exports under /api/v1/admin/)
       templates/          Jinja templates; bit/ = shared partials, macro/ = macros
