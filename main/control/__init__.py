@@ -20,6 +20,7 @@ from .pwa import *
 from .history import *
 from .tour import *
 from .summit import *
+from .nadal import *
 from .records import *
 from .lang import *
 from .photo import *

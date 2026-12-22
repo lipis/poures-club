@@ -695,6 +695,32 @@ TEXT = (33, 37, 41)  # oc-gray-9
 TEXT_MUTED = (134, 142, 150)  # oc-gray-6
 
 
+CLAY = (163, 67, 28)  # oc-orange-9 with some oc-gray-8, as in nadal.css
+VAMOS = (255, 224, 102)  # oc-yellow-3
+
+
+@functools.cache
+def _nadal_photo():
+  """Rafa on the clay of Paris (og/README.md has the credit), its left side
+  fading into the card."""
+  photo = Image.open(os.path.join(ASSETS, 'nadal.jpg')).convert('RGB')
+  photo = ImageOps.fit(photo, (HEIGHT, HEIGHT), Image.LANCZOS)
+  fade = Image.linear_gradient('L').rotate(90).resize((HEIGHT, HEIGHT))
+  photo.putalpha(fade.point(lambda v: min(255, v * 2)))
+  return photo
+
+
+def nadal_card(brand='Poures Club'):
+  """The share image of the tribute to Rafa Nadal."""
+  img = Image.new('RGBA', (WIDTH, HEIGHT), CLAY + (255,))
+  img.alpha_composite(_nadal_photo(), (WIDTH - HEIGHT, 0))
+  draw = ImageDraw.Draw(img)
+  _header(img, draw, brand)
+  draw.text((PAD, 250), 'Rafa Nadal', font=_font('bold', 84), fill=WHITE, anchor='lm')
+  draw.text((PAD, 420), '¡Vamos!', font=_font('bold', 150), fill=VAMOS, anchor='lm')
+  return _png(img)
+
+
 def splash(width, height, brand='Poures Club'):
   """Launch screen for the installed app on iPhone: logo and name on the app background."""
   img = Image.new('RGB', (width, height), SURFACE)

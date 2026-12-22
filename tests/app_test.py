@@ -1724,6 +1724,27 @@ class AppTest(unittest.TestCase):
       page,
     )
 
+  def test_nadal(self):
+    import nadal
+
+    self.assertEqual((nadal.SLAM_TITLES, nadal.PARIS_TITLES), (22, 14))
+    pages = [self.client.get('/nadal/')]
+    self.client.get('/lang/en/')
+    pages.append(self.client.get('/nadal/'))
+    for response in pages:
+      self.assertEqual(response.status_code, 200)
+      page = response.get_data(as_text=True)
+      self.assertIn('¡Vamos!', page)
+      self.assertIn('Yann Caradec', page)  # the photos' licence asks for it
+      self.assertIn('/og/nadal.png', page)
+      # His own story: no rivals, no comparisons (Lipis).
+      for name in ('federer', 'djokovic', 'φέντερερ', 'τζόκοβιτς'):
+        self.assertNotIn(name, page.lower())
+    main = page[page.index('class="row nadal"') : page.index('class="footer"')]
+    self.assertNotRegex(main, '[α-ωά-ώ]')  # all of it has its English
+    self.assertEqual(self.client.get('/og/nadal.png').mimetype, 'image/png')
+    self.assertIn('/nadal/', self.client.get('/sitemap.xml').get_data(as_text=True))
+
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
     self.submit(self.admin, self.admin, self.bob, 0, 2, day=date(2025, 7, 4))

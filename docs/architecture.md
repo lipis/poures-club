@@ -222,6 +222,13 @@ started and what a founder has.
 - The covers in `static/img/tour/` are the share images' scenes with no words:
   run `bin/tour_scenes.py` after changing one in `og_scenes.py`.
 
+## The tribute to Rafa Nadal
+
+`/nadal/` tells his career in plain data (`nadal.py`, `templates/nadal.html`,
+`style/nadal.css`). It is his own story only: his rivals are never named or
+shown, and nothing is a comparison or a "most ever". A test guards that. The
+photos' credits are on the page and in `static/img/nadal/`.
+
 ## A member's own year
 
 `/2026/mine/` is a member's own year in review: the slides of the tour with

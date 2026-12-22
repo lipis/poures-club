@@ -1,0 +1,83 @@
+# extends 'base.html'
+
+## The tribute to Rafa. His own story only: no rivals named or shown, no
+## comparisons (Lipis, 2026-12-22).
+
+# macro years(slam)
+  # set name, look, won = slam
+  <section class="nadal-slam nadal-{{look}}">
+    <h3>{{name}} <b>{{won|length}}</b></h3>
+    <ol>
+      # for year in won
+        <li>{{year}}</li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
+
+# block content
+  <div class="row nadal">
+    <div class="col-xs-12">
+      <header class="nadal-hero">
+        <img class="nadal-hero-photo" src="/p/img/nadal/paris-2012.jpg" width="960" height="960" alt="{{_('Ο Rafa Nadal στο χώμα του Roland Garros, 2012')}}">
+        <div class="nadal-hero-text">
+          <div class="nadal-kicker"><span class="bi bi-heart-fill"></span> {{_('Στην καρδιά μας')}}</div>
+          <h1>Rafa Nadal</h1>
+          <p>{{_('Για τους Πουρέδες ο GOAT είναι ένας.')}}</p>
+          <div class="nadal-vamos" lang="es">¡Vamos!</div>
+        </div>
+      </header>
+
+      <section class="nadal-slams" id="slams">
+        <h2>{{_('{count} Grand Slam', count=nadal.SLAM_TITLES)}}</h2>
+        <div class="nadal-slams-grid">
+          # for slam in nadal.SLAMS
+            {{years(slam)}}
+          # endfor
+        </div>
+      </section>
+
+      <dl class="nadal-numbers">
+        # for value, label in nadal.NUMBERS
+          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+        # endfor
+      </dl>
+
+      <div class="nadal-story">
+        <img class="nadal-serve" src="/p/img/nadal/paris-2011.jpg" width="500" height="763" loading="lazy" alt="{{_('Ο Rafa Nadal σερβίρει στο Roland Garros, 2011')}}">
+        <section>
+          <h2>{{_('Οι στιγμές')}}</h2>
+          <ol class="nadal-moments">
+            # for year, heading, text in nadal.MOMENTS
+              <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+            # endfor
+          </ol>
+        </section>
+        <section>
+          <h2>{{_('Τι μαθαίνουμε από τον Rafa')}}</h2>
+          <ul class="nadal-lessons">
+            # for icon, heading, text in nadal.LESSONS
+              <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+            # endfor
+          </ul>
+        </section>
+      </div>
+
+      <section class="nadal-play">
+        <div>
+          <h2 lang="es">¡Vamos!</h2>
+          <p>{{_('Αρκετά διάβασες. Βρες αντίπαλο και παίξε κάθε πόντο σαν τον Rafa.')}}</p>
+        </div>
+        <a class="btn btn-lg nadal-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+      </section>
+
+      <p class="nadal-credits">
+        {{_('Φωτογραφίες')}}: Yann Caradec,
+        <a href="https://commons.wikimedia.org/wiki/File:Rafael_Nadal_Roland_Garros_2012.jpg" target="_blank" rel="noopener">2012</a>
+        {{_('και')}}
+        <a href="https://commons.wikimedia.org/wiki/File:Rafael_Nadal_2011_Roland_Garros_2011.jpg" target="_blank" rel="noopener">2011</a>,
+        <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>
+      </p>
+    </div>
+  </div>
+# endblock
