@@ -172,27 +172,42 @@ def _card(letter, suit, width, height):
 
 
 CHIP = 112, 38, 14  # a chip's width, the height of its face as we see it, its thickness
+INLAYS = 6  # the marks round a chip's rim, each as wide as the gap to the next
 
 
 @functools.cache
 def _chip(colour, stripe):
-  """One chip seen a little from above: its face with the inlays of the rim,
-  and its edge with a stripe running round it."""
+  """One chip seen a little from above. The inlays of its rim run over the
+  edge, so its side shows them as upright stripes, one of them facing us."""
   width, height, thick = px(*CHIP)
   chip = Image.new('RGBA', (width, height + thick), (0, 0, 0, 0))
   draw = ImageDraw.Draw(chip)
-  edge = mix(colour, GRAY_9, 0.26)
-  slices = [
-    (1, mix(edge, GRAY_9, 0.45)),  # a dark line where it sits on the chip below
-    (0.9, edge),
-    (0.66, mix(stripe, GRAY_9, 0.08)),
-    (0.3, edge),
-  ]
-  for share, fill in slices:
-    # From the bottom up: each slice hides the top of the one below it.
-    drop = int(thick * share)
-    draw.rectangle([0, height // 2, width - 1, height // 2 + drop], fill=fill)
-    draw.ellipse([0, drop, width - 1, drop + height - 1], fill=fill)
+
+  def arc(first, last, reach=1.0, drop=0):
+    turns = [first + (last - first) * step / 6.0 for step in range(7)]
+    return [
+      (width / 2.0 * (1 + math.cos(a) * reach), height / 2.0 * (1 + math.sin(a) * reach) + drop)
+      for a in turns
+    ]
+
+  edge = mix(colour, GRAY_9, 0.16)
+  draw.rectangle([0, height // 2, width - 1, height // 2 + thick], fill=edge)
+  draw.ellipse([0, thick, width - 1, thick + height - 1], fill=edge)
+  step = math.pi * 2 / INLAYS
+  marks = [((mark + 0.25) * step, (mark + 0.75) * step) for mark in range(INLAYS)]
+  for first, last in marks:
+    # Only the half of the edge that faces us shows.
+    first, last = max(first, 0), min(last, math.pi)
+    if first < last:
+      draw.polygon(arc(first, last) + arc(last, first, drop=thick), fill=mix(stripe, GRAY_9, 0.08))
+  # A dark line where the chip sits on the one below.
+  draw.arc(
+    [0, thick, width - 1, thick + height - 1],
+    0,
+    180,
+    fill=mix(edge, GRAY_9, 0.45),
+    width=int(1.5 * S),
+  )
   # The edge is round: lit towards the left, darker as it turns away.
   row = Image.new('L', (256, 1))
   row.putdata([int(150 * ((x / 255.0 - 0.3) / 0.7) ** 2) if x > 76 else 0 for x in range(256)])
@@ -200,18 +215,8 @@ def _chip(colour, stripe):
   dark.putalpha(ImageChops.multiply(row.resize(chip.size, Image.BILINEAR), chip.getchannel('A')))
   chip.alpha_composite(dark)
   draw.ellipse([0, 0, width - 1, height - 1], fill=colour)
-
-  def ring(inner, outer, first, last):
-    steps = [first + (last - first) * step / 6.0 for step in range(7)]
-    return [
-      (width / 2.0 * (1 + math.cos(a) * r), height / 2.0 * (1 + math.sin(a) * r))
-      for r, turns in ((outer, steps), (inner, steps[::-1]))
-      for a in turns
-    ]
-
-  for mark in range(6):
-    angle = math.pi * 2 * mark / 6 + 0.26
-    draw.polygon(ring(0.74, 1, angle, angle + 0.52), fill=stripe)
+  for first, last in marks:
+    draw.polygon(arc(first, last) + arc(last, first, reach=0.74), fill=stripe)
   draw.ellipse(
     [width * 0.21, height * 0.21, width * 0.79, height * 0.79], outline=stripe, width=int(1.5 * S)
   )
