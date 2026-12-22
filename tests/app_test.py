@@ -109,6 +109,40 @@ class AppTest(unittest.TestCase):
       db.put()
     self.assertNotIn('only admin', self.client.get('/admin/').get_data(as_text=True))
 
+  def test_homepage_matches_come_in_whole_days(self):
+    from types import SimpleNamespace
+
+    import control.welcome  # noqa: F401
+
+    match_batches = sys.modules['control.welcome'].match_batches
+    days = [5, 5, 4, 4, 4, 3, 2, 1]
+    batches = match_batches([SimpleNamespace(date=d) for d in days], size=3)
+    self.assertEqual([[m.date for m in b] for b in batches], [[5, 5, 4, 4, 4], [3, 2, 1]])
+    self.assertEqual(match_batches([]), [])
+
+  def test_homepage_loads_the_rest_and_marks_the_end(self):
+    start = date(2024, 5, 1)
+    for n in range(70):
+      self.model.Match(
+        user_key=self.alice.key,
+        player1_key=self.alice.key,
+        player2_key=self.bob.key,
+        player1_sets=2,
+        player2_sets=1,
+        surface='hard',
+        date=start + timedelta(n),
+      ).put()
+    page = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(page.count('class="score-h2h"'), 30)
+    self.assertIn('data-matches-more', page)
+    self.assertNotIn('data-matches-end', page)
+    page = self.client.get('/?all=1').get_data(as_text=True)
+    self.assertEqual(page.count('class="score-h2h"'), 70)
+    self.assertEqual(page.count('class="match-list"'), 3)
+    self.assertNotIn('data-matches-more', page)
+    self.assertIn('data-matches-end', page)
+    self.assertIn('1 Μαΐου 2024', page)
+
   def test_admin_members_views(self):
     self.carol.active = False
     self.carol.put()

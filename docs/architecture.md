@@ -73,6 +73,11 @@ One Vite entry, `main/static/src/main.ts`, built to hashed files in
   Any save drops the kept pages: a form that isn't a GET, or a script's own
   `fetch()` with another method. That only works because a GET never
   changes anything (see [conventions.md](conventions.md)).
+- **The homepage's matches** (`site/matches.ts`): the first batch comes with
+  the page and all the others are added under it once you scroll near its end,
+  from the same page with `?all=1`. The address becomes that one too, so back
+  and reload find the whole list at the same scroll position. A batch never
+  cuts a day in two (`match_batches()` in `control/welcome.py`).
 - **Live pages** (the Slam draw room, poker nights) poll the server every
   few seconds and swap their own part.
 - The service worker (`templates/sw.js`, served at `/sw.js`) caches

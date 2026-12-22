@@ -167,12 +167,11 @@
     <div class="home-matches">
       <div class="home-section-title">
         <h2>{{_('Αγώνες')}}</h2>
-        # if has_more
-          <a href="{{url_for('welcome', all=1)}}">{{_('Όλοι')}} <span class="bi bi-chevron-right"></span></a>
-        # endif
       </div>
       # if match_dbs
-        # include 'matches.html'
+        # for match_dbs in match_batches
+          # include 'matches.html'
+        # endfor
       # else
         <div class="empty-state">
           <span class="empty-state-icon">🎾</span>
@@ -180,8 +179,15 @@
           <p>{{_('Τα γήπεδα περιμένουν. Ο πρώτος αγώνας θα εμφανιστεί εδώ.')}}</p>
         </div>
       # endif
+      ## The rest of the matches load here on their own once you scroll this
+      ## far (site/matches.ts); the link is for when they can't.
       # if has_more
-        <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}">{{_('Δες όλους τους αγώνες')}}</a>
+        <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}" data-matches-more><span class="bi bi-arrow-repeat bi-spin" aria-hidden="true"></span> {{_('Δες όλους τους αγώνες')}}</a>
+      # elif match_dbs
+        <div class="home-end" data-matches-end>
+          <b>{{_('Αυτοί ήταν όλοι')}}</b>
+          <span>{{match_dbs|length|num}} {{plural(match_dbs|length, 'αγώνας', 'αγώνες')}} · {{_('Ο πρώτος αγώνας')}}: {{match_dbs[-1].date|date_text}}</span>
+        </div>
       # endif
     </div>
   </div>
