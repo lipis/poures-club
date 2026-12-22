@@ -43,22 +43,21 @@ def _logo(size):
   )
 
 
-@functools.lru_cache(maxsize=1)
-def _background():
+@functools.cache
+def _background(width=WIDTH, height=HEIGHT):
   # Diagonal court-green gradient with faint court lines.
+  size = width, height
   mask = Image.linear_gradient('L').rotate(45, resample=Image.BICUBIC, expand=True)
   mask = mask.crop((mask.width // 4, mask.height // 4, mask.width * 3 // 4, mask.height * 3 // 4))
-  mask = mask.resize((WIDTH, HEIGHT), Image.BICUBIC)
+  mask = mask.resize(size, Image.BICUBIC)
   img = Image.composite(
-    Image.new('RGB', (WIDTH, HEIGHT), COURT_DARK),
-    Image.new('RGB', (WIDTH, HEIGHT), COURT_LIGHT),
-    mask,
+    Image.new('RGB', size, COURT_DARK), Image.new('RGB', size, COURT_LIGHT), mask
   )
-  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+  overlay = Image.new('RGBA', size, (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
-  for y in (int(HEIGHT * 0.12), int(HEIGHT * 0.88)):
-    draw.rectangle([0, y, WIDTH, y + 3], fill=LINE)
-  draw.rectangle([int(WIDTH * 0.74), 0, int(WIDTH * 0.74) + 3, HEIGHT], fill=LINE)
+  for y in (int(height * 0.12), int(height * 0.88)):
+    draw.rectangle([0, y, width, y + 3], fill=LINE)
+  draw.rectangle([int(width * 0.74), 0, int(width * 0.74) + 3, height], fill=LINE)
   img = img.convert('RGBA')
   img.alpha_composite(overlay)
   return img
@@ -711,40 +710,44 @@ def splash(width, height, brand='Poures Club'):
   return out.getvalue()
 
 
-def ranking_screenshot(player_rows, brand='Poures Club', heading='Βαθμολογία'):
-  """A phone-shaped picture of the live ranking for the Android install dialog.
+def club_screenshot(clubs, brand='Poures Club', kicker=''):
+  """A phone-shaped picture of the whole club for the Android install dialog:
+  the logo, the name and every club, the first one (tennis) on a wide tile.
 
-  player_rows: list of (rank, name, elo_text).
+  clubs: list of (icon, name).
   """
   width, height = 1080, 1920
-  img = Image.new('RGB', (width, height), SURFACE)
-  draw = ImageDraw.Draw(img)
-  # Top bar
-  draw.rectangle([0, 0, width, 180], fill=(255, 255, 255))
-  draw.line([0, 180, width, 180], fill=(222, 226, 230), width=3)
-  logo = _logo(96)
-  img.paste(logo, (56, 42), logo)
-  draw.text((176, 90), brand, font=_font('bold', 52), fill=TEXT, anchor='lm')
-  draw.text((56, 250), heading, font=_font('bold', 72), fill=TEXT, anchor='lt')
-  # Ranking card
-  top = 370
-  row = 132
-  rows = player_rows[:11]
-  draw.rounded_rectangle(
-    [40, top, width - 40, top + row * max(1, len(rows)) + 24], radius=36, fill=(255, 255, 255)
-  )
-  y = top + 12
-  for index, (rank, name, elo) in enumerate(rows):
-    if index:
-      draw.line([88, y, width - 88, y], fill=(233, 236, 239), width=3)
-    badge = (8, 127, 91) if rank == 1 else (233, 236, 239)
-    badge_text = (255, 255, 255) if rank == 1 else TEXT
-    draw.rounded_rectangle([88, y + 30, 160, y + 102], radius=18, fill=badge)
-    draw.text((124, y + 66), str(rank), font=_font('bold', 38), fill=badge_text, anchor='mm')
-    text, font = _fit(draw, name, 'bold', 48, width - 560, min_size=32)
-    draw.text((196, y + 66), text, font=font, fill=TEXT, anchor='lm')
-    draw.text((width - 88, y + 66), elo, font=_font('bold', 48), fill=TEXT_MUTED, anchor='rm')
-    y += row
-  out = io.BytesIO()
-  img.save(out, 'PNG', optimize=True)
-  return out.getvalue()
+  margin, gap, cols = 64, 24, 3
+  center = width // 2
+  img = _background(width, height).copy()
+  overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  img.alpha_composite(_logo(300), (center - 150, 100))
+  text, font = _fit(draw, brand, 'bold', 120, width - margin * 2)
+  draw.text((center, 500), text, font=font, fill=WHITE, anchor='mm')
+  if kicker:
+    _pill(draw, center, 590, _caps(kicker), _font('bold', 40), BALL, COURT_DARK, 'c', 76, 30)
+
+  # The main club
+  top, tall = 730, 240
+  icon, name = clubs[0]
+  name_font = _font('bold', 88)
+  icon_size = 180
+  left = int(center - (icon_size + 40 + draw.textlength(name, font=name_font)) / 2)
+  draw.rounded_rectangle([margin, top, width - margin, top + tall], radius=40, fill=CHIP)
+  _framed_icon(img, icon, icon_size, left, top + (tall - icon_size) // 2)
+  draw.text((left + icon_size + 40, top + tall // 2), name, font=name_font, fill=WHITE, anchor='lm')
+
+  # The rest, three in a row
+  top += tall + gap
+  wide = (width - margin * 2 - gap * (cols - 1)) // cols
+  tall, icon_size = 264, 150
+  for index, (icon, name) in enumerate(clubs[1:10]):
+    x = margin + (wide + gap) * (index % cols)
+    y = top + (tall + gap) * (index // cols)
+    draw.rounded_rectangle([x, y, x + wide, y + tall], radius=32, fill=CHIP)
+    _framed_icon(img, icon, icon_size, x + (wide - icon_size) // 2, y + 26)
+    text, font = _fit(draw, name, 'bold', 40, wide - 32, min_size=28)
+    draw.text((x + wide // 2, y + tall - 44), text, font=font, fill=WHITE, anchor='mm')
+  img.alpha_composite(overlay)
+  return _png(img)

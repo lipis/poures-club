@@ -25,6 +25,7 @@
       <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
       <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>
+      <a href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
     </p>
     # if current_user.id <= 0
     <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
@@ -36,7 +37,6 @@
     # if current_user.id <= 0 or install_state().show
     <p class="install-footer"><a href="{{url_for('pwa_install_page')}}"><span class="bi bi-fw bi-phone"></span> {{_('Εγκατάσταση εφαρμογής')}}</a></p>
     # endif
-    <p class="footer-privacy"><a href="{{url_for('privacy')}}"><span class="bi bi-fw bi-shield-lock"></span> {{_('Απόρρητο και όροι')}}</a></p>
     # if current_user.admin
       <p class="footer-version">
         Version: {{config.CURRENT_VERSION_NAME}}

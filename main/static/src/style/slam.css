@@ -2800,10 +2800,6 @@ a.gt-player:focus {
   }
 }
 
-.footer-challenges a + a {
-  margin-left: 14px;
-}
-
 /* Match page: with the date and the surface. */
 .mp .mp-meta .slam-label {
   font-size: 12px;

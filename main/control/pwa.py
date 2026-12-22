@@ -1,7 +1,7 @@
 """Everything for installing Poures Club as an app (PWA).
 
 The manifest, the service worker, the iPhone launch screens and the install
-dialog's screenshot are all served by the app, so a deploy is all it takes.
+dialog's pictures are all served by the app, so a deploy is all it takes.
 """
 
 from datetime import date
@@ -9,9 +9,9 @@ from datetime import date
 import flask
 
 import auth
+import clubs as club_keys
 import config
 import i18n
-import model
 import og_image
 
 from main import app
@@ -70,7 +70,7 @@ def png(data, max_age):
 
 @app.route('/manifest.json')
 def pwa_manifest():
-  version = config.CURRENT_VERSION_ID
+  picture = '/og/install/%%s.png?lang=%s&v=%s' % (i18n.get_lang(), config.CURRENT_VERSION_ID)
   icon = logo_url('icon', 192)
   manifest = {
     'id': '/',
@@ -130,14 +130,14 @@ def pwa_manifest():
     ],
     'screenshots': [
       {
-        'src': '/og/screenshot/ranking.png?v=%s' % version,
+        'src': picture % 'narrow',
         'sizes': '1080x1920',
         'type': 'image/png',
         'form_factor': 'narrow',
-        'label': _('Βαθμολογία'),
+        'label': brand(),
       },
       {
-        'src': '/og/home.png?v=%s' % version,
+        'src': picture % 'wide',
         'sizes': '1200x630',
         'type': 'image/png',
         'form_factor': 'wide',
@@ -171,15 +171,29 @@ def pwa_splash(width, height):
   return png(og_image.splash(width, height, brand=brand()), 7 * 86400)
 
 
-@app.route('/og/screenshot/ranking.png')
-def pwa_screenshot():
-  player_dbs = model.User.by_rank(20)
-  rows = [
-    (p.rank, p.nickname or p.name, i18n.format_number(p.elo))
-    for p in player_dbs
-    if p.elo > 0 and p.active
-  ]
-  return png(og_image.ranking_screenshot(rows, brand=brand(), heading='Βαθμολογία'), 3600)
+@app.route('/og/install/<any(narrow, wide):shape>.png')
+def pwa_install_picture(shape):
+  """What the install dialog shows: all of Poures, tennis first, not just the
+  ranking (Lipis, 2026-12-22). narrow is for phones, wide for computers. The
+  language is in the address, so no cache mixes the two."""
+  lang = flask.request.args.get('lang')
+  if lang in i18n.LANGUAGES:
+    flask.g.lang = lang
+  year = config.FOUNDED_YEAR
+  kicker = _('Από το {year}', year=year)
+  if shape == 'narrow':
+    clubs = [(icon, _(name)) for _key, icon, name in club_keys.CLUBS]
+    return png(og_image.club_screenshot(clubs, brand=brand(), kicker=kicker), 86400)
+  return png(
+    og_image.render(
+      brand(),
+      kicker=kicker,
+      subtitle=_('Τένις με Elo και ό,τι άλλο παίζουμε μαζί από το {year}.', year=year),
+      icons=[icon for _key, icon, _name in club_keys.CLUBS],
+      brand=brand(),
+    ),
+    86400,
+  )
 
 
 @app.route('/app/')
