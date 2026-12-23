@@ -22,8 +22,8 @@ cron:
     url: /admin/cron/poker/
     schedule: every day 10:30
     timezone: Europe/Athens
-  # The round numbers of each member's own life and their birthday, to
-  # themselves only (panta_rhei.due).
+  # The numbers a member's life comes to today, as their clubs count it, to
+  # themselves only (worlds.due). Quiet on most days.
   - description: panta-rhei
     url: /admin/cron/panta-rhei/
     schedule: every day 11:00

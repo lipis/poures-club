@@ -1,44 +1,163 @@
-/* Panta Rhei (/panta-rhei/): a member's life, a row for every unit, with its
-   next round numbers beside it. */
+/* Panta Rhei (/panta-rhei/): a member's life, a row for every unit, and what
+   each of their clubs makes of it beside it. */
+
+/* A world's look, for whatever has its data-world: the whole page, the card of
+   today, a tab, a member's card. White text sits on --from and --to, --shine
+   is what glows on them, --accent stands on white, and --pattern is drawn over
+   the colours. */
+.panta-rhei [data-world] {
+  --from: var(--oc-teal-9);
+  --to: var(--oc-gray-9);
+  --shine: var(--oc-teal-3);
+  --accent: var(--oc-teal-7);
+  --thread: color-mix(in srgb, var(--oc-white) 6%, transparent);
+  --pattern: none;
+  &[data-world='tennis'] {
+    /* The strings of a racket. */
+    --from: var(--oc-blue-8);
+    --to: var(--oc-indigo-9);
+    --shine: var(--oc-lime-4);
+    --accent: var(--oc-blue-7);
+    --pattern: repeating-linear-gradient(0deg, var(--thread) 0 1px, transparent 1px 26px), repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 26px);
+  }
+  &[data-world='poker'] {
+    /* The back of a card, on felt. */
+    --from: var(--oc-green-9);
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-yellow-4);
+    --accent: var(--oc-green-8);
+    --pattern: repeating-linear-gradient(45deg, var(--thread) 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, var(--thread) 0 2px, transparent 2px 22px);
+  }
+  &[data-world='chess'] {
+    --from: var(--oc-gray-8);
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-gray-4);
+    --accent: var(--oc-gray-7);
+    --pattern: repeating-conic-gradient(var(--thread) 0 25%, transparent 0 50%) 0 0 / 88px 88px;
+  }
+  &[data-world='agents'] {
+    /* An old screen. */
+    --from: var(--oc-gray-9);
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-green-5);
+    --accent: var(--oc-green-8);
+    --pattern: repeating-linear-gradient(0deg, color-mix(in srgb, var(--oc-green-5) 7%, transparent) 0 1px, transparent 1px 4px);
+  }
+  &[data-world='marathon'] {
+    /* The lanes. */
+    --from: var(--oc-orange-9);
+    --to: var(--oc-red-9);
+    --shine: var(--oc-yellow-3);
+    --accent: var(--oc-orange-8);
+    --pattern: repeating-linear-gradient(102deg, var(--thread) 0 3px, transparent 3px 46px);
+  }
+  &[data-world='cycling'] {
+    /* The spokes. */
+    --from: var(--oc-violet-9);
+    --to: var(--oc-indigo-9);
+    --shine: var(--oc-cyan-3);
+    --accent: var(--oc-violet-7);
+    --pattern: repeating-conic-gradient(from 3deg at 92% 118%, var(--thread) 0 0.8deg, transparent 0.8deg 9deg);
+  }
+  &[data-world='warcraft3'] {
+    --from: color-mix(in srgb, var(--oc-gray-9) 58%, var(--oc-indigo-9));
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-yellow-5);
+    --accent: var(--oc-yellow-9);
+  }
+  &[data-world='padel'] {
+    /* The fence. */
+    --from: var(--oc-cyan-9);
+    --to: var(--oc-teal-9);
+    --shine: var(--oc-lime-4);
+    --accent: var(--oc-cyan-8);
+    --pattern: repeating-linear-gradient(45deg, var(--thread) 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, var(--thread) 0 1px, transparent 1px 14px);
+  }
+  &[data-world='beach-volley'] {
+    /* The sun, low. */
+    --from: var(--oc-pink-9);
+    --to: var(--oc-orange-9);
+    --shine: var(--oc-yellow-3);
+    --accent: var(--oc-pink-7);
+    --pattern: repeating-conic-gradient(from 0deg at 88% 108%, var(--thread) 0 7deg, transparent 7deg 14deg);
+  }
+  &[data-world='3on3'] {
+    /* The floor. */
+    --from: var(--oc-red-9);
+    --to: var(--oc-gray-9);
+    --shine: var(--oc-orange-4);
+    --accent: var(--oc-red-8);
+    --pattern: repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 34px);
+  }
+}
+
 .panta-rhei {
-  .flow-hero {
+  .flow {
+    padding-bottom: 12px;
+  }
+  .flow-clock,
+  .flow-today,
+  .flow-person {
+    background: var(--pattern), linear-gradient(135deg, var(--from) 0%, var(--to) 100%);
+    color: var(--oc-white);
+  }
+  .flow-life {
+    --page-side-min: 400px;
+    --page-side: 0.66fr;
+    --page-aside-gap: 20px;
+  }
+
+  /* The clock ----------------------------------------------------------------- */
+  .flow-clock {
     position: relative;
     overflow: hidden;
-    margin: 12px 0 20px;
-    padding: 34px 32px 28px;
+    display: flex;
+    flex-direction: column;
+    /* As tall as the world beside it. */
+    align-self: stretch;
+    container-type: inline-size;
+    margin: 12px 0 14px;
+    padding: 28px 30px 18px;
     border-radius: 22px;
-    background: linear-gradient(135deg, var(--oc-teal-9) 0%, var(--oc-gray-9) 100%);
-    color: var(--oc-white);
     h1 {
-      margin: 10px 130px 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 10px 130px 8px 0;
       color: var(--oc-white);
-      font-size: 52px;
+      font-size: 46px;
       letter-spacing: -0.04em;
       line-height: 1.08;
       text-align: left;
     }
-    p {
-      max-width: 720px;
+    > p {
       margin: 0 130px 0 0;
-      color: color-mix(in srgb, var(--oc-white) 86%, transparent);
       font-size: 17px;
-      line-height: 1.5;
+      line-height: 1.45;
+    }
+    .hero-art img[hidden] {
+      display: none;
     }
     @media (--phone) {
-      padding: 20px 18px 18px;
+      padding: 18px 16px 12px;
       border-radius: 16px;
       h1 {
-        margin-right: 60px;
-        font-size: 34px;
+        gap: 10px;
+        margin: 8px 60px 6px 0;
+        font-size: 32px;
+        .flow-face {
+          width: 40px;
+          height: 40px;
+        }
       }
-      p {
+      > p {
         margin-right: 0;
         font-size: 15px;
       }
     }
   }
   .flow-kicker {
-    display: inline-block;
+    align-self: flex-start;
     padding: 5px 11px;
     border-radius: 8px;
     background: color-mix(in srgb, var(--oc-white) 16%, transparent);
@@ -46,41 +165,30 @@
     font-size: 13px;
     font-weight: 700;
   }
-  .flow-hero .flow-lock {
-    margin-top: 12px;
+  a.flow-kicker:hover,
+  a.flow-kicker:focus-visible {
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  .flow-clock > .flow-lock {
+    margin-top: 10px;
     font-size: 14px;
     font-weight: 600;
   }
-
-  h2 {
-    margin: 0 0 12px;
-    font-size: 20px;
-    text-align: left;
+  .flow-face {
+    flex: none;
+    border-radius: 24%;
+    background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+    object-fit: cover;
   }
 
-  .flow-life {
-    --page-side-min: 360px;
-    --page-side: 0.5fr;
-    > * {
-      margin-bottom: 18px;
-    }
-  }
-  .flow-counter,
-  .flow-card {
-    padding: 22px 24px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-card);
-    box-shadow: var(--ui-shadow);
-    @media (--phone) {
-      padding: 16px;
-    }
-  }
-  .flow-counter {
-    padding-top: 10px;
-    dl {
-      margin: 0;
-    }
+  .flow-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-top: 10px;
   }
   .flow-row {
     position: relative;
@@ -88,107 +196,311 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    padding: 0.2em 0 0.24em;
-    font-size: 50px;
-    line-height: 1.2;
+    margin: 0;
+    padding: 0.16em 0 0.22em;
     /* As big as the seconds allow, the longest name with the longest number. */
-    @media (--phone) {
-      font-size: clamp(16px, calc((100vw - 160px) / 9.9), 42px);
-    }
-    dt {
-      color: var(--oc-gray-7);
+    font-size: clamp(16px, calc((100vw - 146px) / 9.9), 42px);
+    font-size: clamp(16px, calc((100cqw - 118px) / 9.9), 46px);
+    line-height: 1.2;
+    > span:first-child {
       font-size: 15px;
       font-weight: 500;
       @media (--phone) {
         font-size: 12px;
       }
     }
-    dd {
-      display: flex;
-      align-items: baseline;
-      margin: 0;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
+  }
+  .flow-count {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
     b {
-      color: var(--oc-gray-9);
       font-weight: 800;
     }
-    /* Room for the longest decimals, so the numbers line up at the point. */
     i {
-      width: 5.3em;
-      color: var(--oc-gray-6);
+      display: inline-block;
+      color: var(--shine);
       font-size: 0.56em;
       font-style: normal;
       font-weight: 600;
     }
   }
+  /* Room for the longest decimals, so the numbers line up at the point. */
+  .flow-row .flow-count i {
+    width: 5.3em;
+  }
   .flow-bar {
+    overflow: hidden;
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in srgb, currentcolor 18%, transparent);
+    span {
+      display: block;
+      height: 100%;
+      background: var(--shine);
+      transform-origin: left;
+    }
+  }
+  .flow-row .flow-bar {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
+  }
+  .flow-clock > .flow-noon {
+    margin: 12px 0 0;
+    font-size: 12px;
+  }
+
+  /* The worlds ---------------------------------------------------------------- */
+  .flow-worlds {
+    margin-bottom: 14px;
+    @media (--desktop-up) {
+      margin-top: 12px;
+    }
+  }
+  .flow-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    /* Beside the clock all ten clubs fit in one row. */
+    @media (--desktop-up) {
+      flex-wrap: nowrap;
+    }
+    button {
+      flex: 0 1 50px;
+      min-width: 0;
+      padding: 4px;
+      border: 1px solid var(--ui-border);
+      border-radius: 15px;
+      background: var(--ui-card);
+      line-height: 0;
+      transition: transform 120ms ease-out;
+      img {
+        width: 100%;
+        height: auto;
+      }
+      &:hover {
+        transform: translateY(-2px);
+      }
+      &[aria-selected='true'] {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+    }
+  }
+  .flow-panel {
     overflow: hidden;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--oc-gray-2);
-    span {
-      display: block;
-      height: 100%;
-      background: var(--oc-teal-6);
-      transform-origin: left;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-card);
+    box-shadow: var(--ui-shadow);
+    &[hidden] {
+      display: none;
+    }
+  }
+  .flow-today {
+    padding: 16px 20px 18px;
+    @media (--phone) {
+      padding: 14px 16px 16px;
+    }
+    h2 {
+      margin: 0 0 8px;
+      color: var(--oc-white);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-align: left;
+    }
+    p {
+      margin: 6px 0 0;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    /* The day of a number, where its notification leads. */
+    .flow-mark {
+      margin: 0 0 14px;
+      padding: 10px 14px 11px;
+      border-radius: 12px;
+      background: var(--shine);
+      color: var(--oc-gray-9);
+      font-size: 14px;
+      b {
+        display: block;
+        font-size: 20px;
+        line-height: 1.25;
+      }
+    }
+    .flow-number {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 10px;
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+      .flow-count {
+        font-size: 44px;
+        letter-spacing: -0.03em;
+      }
+    }
+    .flow-hand {
+      margin-top: 12px;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    a {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .flow-crown {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid color-mix(in srgb, var(--oc-white) 18%, transparent);
+    }
+  }
+  .flow-cards {
+    display: flex;
+    gap: 6px;
+    > span {
+      display: flex;
+      flex: 0 1 62px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      aspect-ratio: 5 / 7;
+      border-radius: 8px;
+      background: var(--oc-white);
+      box-shadow: 0 6px 14px -6px var(--oc-black);
+      color: var(--oc-gray-9);
+      font-size: 24px;
+      line-height: 1;
+      &.red {
+        color: var(--oc-red-7);
+      }
+      .bi {
+        font-size: 0.8em;
+      }
+    }
+  }
+  .flow-distances {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      gap: 5px 8px;
+      align-items: baseline;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .bi {
+      color: var(--shine);
+      font-size: 16px;
+    }
+    b {
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+    .flow-bar {
+      grid-column: 1 / -1;
+      height: 4px;
     }
   }
 
-  .flow-coming {
+  .flow-lists {
+    display: grid;
+    gap: 14px 32px;
+    padding: 16px 20px 10px;
+    @media (--phone) {
+      padding: 14px 16px 8px;
+    }
+    /* The whole width is theirs until there is a clock beside them. */
+    @media (--tablet-up) and (max-width: 1199px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    h3 {
+      margin: 0 0 2px;
+      font-size: 17px;
+    }
+  }
+  .flow-marks {
     margin: 0;
     padding: 0;
     list-style: none;
     li {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 12px;
       align-items: baseline;
-      justify-content: space-between;
-      gap: 2px 14px;
       padding: 9px 0;
-      border-top: 1px solid var(--oc-gray-2);
-      &:first-child {
-        border-top: 0;
+      & + li {
+        border-top: 1px solid var(--oc-gray-2);
       }
     }
-    span {
-      margin-left: auto;
-      color: var(--oc-gray-7);
+    b {
+      font-weight: 700;
     }
+    span {
+      grid-column: 1 / -1;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+    }
+    em {
+      grid-row: 1;
+      grid-column: 2;
+      color: var(--accent);
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 700;
+    }
+    .flow-bar {
+      grid-column: 1 / -1;
+      height: 4px;
+      margin-top: 7px;
+      span {
+        background: var(--accent);
+      }
+    }
+  }
+  .is-behind b {
+    color: var(--oc-gray-7);
+    font-weight: 600;
   }
   .flow-bell {
-    .bi {
-      color: var(--oc-yellow-7);
-    }
-    p {
-      margin: 0 0 12px;
-    }
-  }
-  .flow-bell .flow-note {
-    margin: 14px 0 0;
+    display: flex;
+    gap: 9px;
+    margin: 12px 2px 0;
     color: var(--oc-gray-7);
     font-size: 14px;
   }
 
-  .flow-add {
+  /* The others ---------------------------------------------------------------- */
+  .flow-others > h2 {
+    margin: 26px 0 12px;
+    text-align: left;
+  }
+  .flow-card {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-bottom: 24px;
+    margin: 0 0 14px;
+    padding: 16px 20px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-card);
+    box-shadow: var(--ui-shadow);
     color: var(--ui-text);
-    &:hover,
-    &:focus-visible {
-      border-color: var(--oc-teal-6);
-      color: var(--ui-text);
-      text-decoration: none;
-    }
-    > span:nth-child(2) {
+    > span:nth-of-type(2) {
       flex: 1;
+      min-width: 0;
     }
     b,
     small {
@@ -199,9 +511,119 @@
       color: var(--oc-gray-7);
       font-size: 14px;
     }
-    .bi {
-      color: var(--oc-teal-7);
+    > .bi {
+      color: var(--accent);
       font-size: 24px;
     }
+    @media (--phone) {
+      gap: 12px;
+      padding: 14px 16px;
+    }
+  }
+  a.flow-card:hover,
+  a.flow-card:focus-visible {
+    border-color: var(--accent);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  .flow-door {
+    @media (--phone) {
+      flex-wrap: wrap;
+      > .btn {
+        flex: 1 0 100%;
+      }
+    }
+  }
+  .flow-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .flow-person {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    transition: transform 120ms ease-out;
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-white);
+      text-decoration: none;
+      transform: translateY(-2px);
+    }
+    b {
+      display: block;
+      overflow: hidden;
+      font-size: 17px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    small {
+      display: block;
+      font-size: 14px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+  }
+  .flow-who {
+    flex: 1;
+    min-width: 0;
+  }
+  .flow-photo {
+    position: relative;
+    flex: none;
+    line-height: 0;
+  }
+  .flow-locked {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    padding: 4px;
+    border-radius: 7px;
+    background: var(--oc-white);
+    color: var(--oc-gray-8);
+    font-size: 12px;
+    line-height: 1;
+  }
+  .flow-nobody {
+    color: var(--oc-gray-7);
+  }
+
+  /* What a colour can't say: a terminal, and Azeroth. -------------------------- */
+  .flow[data-world='agents'] .flow-clock,
+  .flow-today[data-world='agents'],
+  .flow-person[data-world='agents'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oc-green-6) 40%, transparent);
+    color: var(--oc-green-3);
+    h1,
+    h2 {
+      color: var(--oc-green-3);
+    }
+  }
+  .flow[data-world='agents'] .flow-clock h1,
+  .flow[data-world='agents'] .flow-count,
+  .flow-today[data-world='agents'] .flow-count,
+  .flow-person[data-world='agents'] small {
+    font-family: var(--agents-mono);
+    letter-spacing: -0.04em;
+  }
+  .flow-today[data-world='agents'] .flow-number .flow-count {
+    font-size: clamp(22px, 7.4vw, 30px);
+  }
+  .flow[data-world='warcraft3'] .flow-clock,
+  .flow-today[data-world='warcraft3'],
+  .flow-person[data-world='warcraft3'] {
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-8);
+  }
+  .flow[data-world='warcraft3'] .flow-clock h1,
+  .flow[data-world='warcraft3'] .flow-clock .flow-count,
+  .flow-today[data-world='warcraft3'] .flow-count {
+    color: var(--oc-yellow-3);
+    font-family: var(--wc-serif);
   }
 }

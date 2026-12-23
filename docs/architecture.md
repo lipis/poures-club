@@ -373,23 +373,37 @@ as them having seen it.
 
 ## Panta Rhei
 
-`/panta-rhei/` («Τα πάντα ρει», in the account menu): a member's own life
-running in seven units at once, after Lipis's
-[Time Flies](https://github.com/lipis/time-flies). Lipis's rules (2026-12-23):
-only birthdays here, any other timer stays on Time Flies; signed-in members
-only and no Prospects (`panta_rhei.can_see`); reminders go to the member alone.
+`/panta-rhei/` («Τα πάντα ρει», in the account menu): a member's life running
+in seven units at once, after Lipis's
+[Time Flies](https://github.com/lipis/time-flies), and what each of their clubs
+makes of it. Lipis's rules (2026-12-23): only birthdays here, any other timer
+stays on Time Flies; no round numbers for everyone, each club waits for its own;
+signed-in members only and no Prospects (`panta_rhei.can_see`); notifications go
+to the member alone.
 
-- `main/panta_rhei.py` does the counting, without App Engine; the page is
-  `control/timers.py`, and `site/panta-rhei.ts` keeps it going. It counts from
+- `main/panta_rhei.py` is the clock and who sees it, `main/worlds.py` the
+  worlds; neither needs App Engine. The page is `control/world.py`, and
+  `site/panta-rhei.ts` keeps the clock going and changes worlds. It counts from
   `User.birthday`, at noon Greek time, since there is no hour on the profile.
-- The page takes no name and no date, so there is no address that shows
-  somebody else's life: a birth year stays with its member.
-- What comes next is the next birthday and the next round number of each unit
-  (`UNITS`, `step`): every 1,000 days, 100 weeks, 10,000 hours, a million
-  minutes and 100 million seconds, two or three a year in all.
-- `/admin/cron/panta-rhei/` (`cron.yaml`, every morning) is
-  `push.milestones()`: a round number is told a week before and on the day, a
-  birthday on the day.
+- A world (`worlds.WORLDS`, one for each club) is what the club sees in today
+  and a table of marks, the numbers it cares about: a poker player's days are a
+  hand with a card for every digit, an Agent waits for powers of two, Cycling and
+  Marathon count a kilometre for every hour, Tennis, Chess and Warcraft III a
+  point for every week. The marks are the same for everyone, only their days
+  differ. A page opens on the club whose number comes next.
+- A new club needs a line in `WORLDS`, a look in `panta-rhei.css` (the variables
+  of `[data-world]`) and its words in `i18n.py`; `tests/worlds_test.py` fails
+  without them. The words never say "you", "he" or "she": a member reads their
+  own worlds and the others'.
+- A page shows its own member's life. The others see it at
+  `/panta-rhei/<username>/` once its member opens it (`User.world_open`, off at
+  first), because it gives the birth year away. The admins open everyone's, with
+  a lock on the closed ones; for anybody else a closed one is a 404
+  (`panta_rhei.can_visit`).
+- Of the poker players who opened theirs, the best hand of the day wears a crown
+  (`worlds.best_hands`).
+- `/admin/cron/panta-rhei/` (`cron.yaml`, every morning) is `push.numbers()`: a
+  number is told on its day, once, to the member whose life comes to it.
 
 ## The summits
 

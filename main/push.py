@@ -466,56 +466,51 @@ def year_ready(today=None):
 
 
 ###############################################################################
-# The round numbers of a member's own life (panta_rhei.py), a week before and
-# on the day, and their birthday. To themselves only (Lipis, 2026-12-23)
+# A number of a member's own life, as their clubs count it (worlds.py), on the
+# day it comes. To themselves only (Lipis, 2026-12-23)
 ###############################################################################
-def milestone_text(milestone, left, birthday):
-  """(title, body, url) about a big number of a member's own life, in the
-  language of the moment. left: the days until then, 0 on the day."""
-  import panta_rhei
-
+def number_text(found):
+  """(title, body, url) for the numbers of one day, [(club, its name, mark)],
+  in the language of the moment."""
   _ = i18n.gettext
-  amount = panta_rhei.amount(milestone.number, milestone.unit)
-  if milestone.unit == 'years':
-    days = (milestone.at - panta_rhei.born(birthday)).days
-    title = _('Χρόνια σου πολλά!')
-    body = _(
-      'Σήμερα κλείνεις {years}, δηλαδή {days}.', years=amount, days=panta_rhei.amount(days, 'days')
-    )
-  elif left:
-    day = i18n.format_date(panta_rhei.to_local(milestone.at), 'weekday')
-    title = _('Σε μία εβδομάδα: {amount}', amount=amount)
-    body = _('{day} κλείνεις {amount} ζωής.', day=day, amount=amount)
-  else:
-    title = _('Σήμερα: {amount}', amount=amount)
-    body = _('Τόσο έχεις ζήσει μέχρι σήμερα. Να τα χιλιάσεις!')
-  return title, body, flask.url_for('panta_rhei')
+  # Two clubs may count the same weeks, so each number is said once.
+  numbers = dict.fromkeys(mark.title for _club, _name, mark in found)
+  return (
+    ' · '.join(mark.note for _club, _name, mark in found),
+    _(
+      '{club}: σήμερα κλείνεις {numbers}.',
+      club=', '.join(name for _club, name, _mark in found),
+      numbers=', '.join(numbers),
+    ),
+    flask.url_for('panta_rhei', club=found[0][0]),
+  )
 
 
-def milestones(today=None):
-  """Every morning (cron.yaml): each member with a birthday and a device on
-  hears about their own big numbers, and about nobody else's. Returns how
-  many went out."""
+def numbers(now=None):
+  """Every morning (cron.yaml): each member with a device on whose life comes
+  to a number today hears about it, once, and nobody else does. A phone that
+  is off all day never shows it. Returns how many heard."""
   import panta_rhei
-  import slam_store
+  import worlds
 
-  today = today or slam_store.today()
+  now = now or datetime.utcnow()
+  today = panta_rhei.to_local(now).date()
+  ttl = ttl_until(panta_rhei.midnight(today + timedelta(days=1)), now)
   keys = {
     s.user_key
     for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
   }
   sent = 0
   for user_db in ndb.get_multi(list(keys)):
-    if not panta_rhei.can_see(user_db) or not user_db.birthday:
+    if not panta_rhei.has_world(user_db):
       continue
-    for milestone, left in panta_rhei.due(user_db.birthday, today):
-      tag = 'milestone-%s-%d-%d' % (milestone.unit, milestone.number, left)
-      # Once, also when the job runs again.
-      if not memcache.add('%s-%s' % (tag, user_db.key.id()), 1, time=2 * 24 * 3600):
+    with in_lang(user_db):
+      found = worlds.due(user_db.birthday, user_db.club_tags_keys(), today)
+      # The job may run again.
+      if not found or not memcache.add('panta-rhei-%s-%s' % (user_db.key.id(), today), 1, time=TTL):
         continue
-      with in_lang(user_db):
-        title, body, url = milestone_text(milestone, left, user_db.birthday)
-      sent += bool(send(user_db, title, body, url, tag=tag))
+      title, body, url = number_text(found)
+    sent += bool(send(user_db, title, body, url, tag='panta-rhei', ttl=ttl))
   return sent
 
 

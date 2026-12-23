@@ -150,8 +150,10 @@ class AppTest(unittest.TestCase):
     return re.findall(r'href="([^"]+)"', nav[: nav.index('</nav>')])
 
   def test_the_only_club_is_the_homepage(self):
+    import slam_store
+
     neo = self.member_of('neo', 'agents')
-    self.alice.birthday = date.today()
+    self.alice.birthday = slam_store.today()
     self.alice.put()
     self.login(neo)
     response = self.client.get('/')
@@ -4256,85 +4258,271 @@ class AppTest(unittest.TestCase):
     ndb.put_multi([self.alice, self.bob, self.carol])
     self.assertEqual(self.birthday_card(), '')
 
-  def test_panta_rhei_is_the_members_own_life(self):
-    self.alice.birthday = date(1985, 12, 5)
-    self.bob.birthday = date(1986, 6, 25)
-    ndb.put_multi([self.alice, self.bob])
+  def flow(self, path='/panta-rhei/', status=200):
+    """The page's own part, without the header and the footer."""
+    response = self.client.get(path)
+    self.assertEqual(response.status_code, status, path)
+    page = response.get_data(as_text=True)
+    return page[page.index('<div class="flow"') : page.index('<footer')] if status == 200 else page
 
-    # A visitor signs in first, and for a Prospect there is no such page.
-    response = self.client.get('/panta-rhei/')
-    self.assertEqual(response.status_code, 302)
-    self.assertIn('/signin/', response.headers['Location'])
+  def lived(self, user_db, days, *club_keys, **values):
+    """That many days old today, in these clubs."""
+    import slam_store
+
+    user_db.birthday = slam_store.today() - timedelta(days=days)
+    user_db.clubs = list(club_keys)
+    user_db.populate(**values)
+    user_db.put()
+    return user_db
+
+  def test_panta_rhei_is_for_the_members(self):
+    self.lived(self.alice, 15000, 'tennis', world_open=True)
+    erin = self.lived(self.make_user('erin'), 15000, 'tennis', world_open=True, prospect=True)
+    paths = ('/panta-rhei/', '/panta-rhei/alice/')
+
+    # A visitor signs in first, and hears nothing of it.
+    for path in paths:
+      response = self.client.get(path)
+      self.assertEqual(response.status_code, 302)
+      self.assertIn('/signin/', response.headers['Location'])
     self.assertNotIn('/panta-rhei/', self.client.get('/whats-new/').get_data(as_text=True))
-    erin = self.make_user('erin')
-    erin.prospect, erin.birthday = True, date(1990, 1, 1)
-    erin.put()
+    self.assertEqual(self.client.post('/panta-rhei/', data={'open': 1}).status_code, 302)
+
+    # For a Prospect there is no such page, and a Prospect has none to visit.
     self.login(erin)
-    self.assertEqual(self.client.get('/panta-rhei/').status_code, 404)
+    for path in paths:
+      self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertEqual(self.client.post('/panta-rhei/', data={'open': 1}).status_code, 404)
     for path in ('/rules/', '/whats-new/'):
       self.assertNotIn('/panta-rhei/', self.client.get(path).get_data(as_text=True))
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      for path in ('/rules/', '/whats-new/'):
+        self.assertIn('href="/panta-rhei/"', self.client.get(path).get_data(as_text=True))
+      self.flow('/panta-rhei/erin/', status=404)
+      self.assertNotIn('Erin', self.flow())
 
-    # A member sees their own, whatever the address says.
+  def test_panta_rhei_shows_a_life_and_a_world_for_each_club(self):
+    import clubs
+
+    self.alice.birthday = date(1985, 12, 5)
+    self.alice.clubs = ['agents', 'poker', 'tennis']
+    self.alice.put()
     self.login(self.alice)
-    for path in ('/rules/', '/whats-new/'):
-      self.assertIn('href="/panta-rhei/"', self.client.get(path).get_data(as_text=True))
-    page = self.client.get('/panta-rhei/?username=bob&id=%s' % self.bob.key.id()).get_data(
-      as_text=True
-    )
+    page = self.flow()
     self.assertIn('data-flow="502624800000"', page)  # 1985-12-05 12:00 in Greece
-    self.assertEqual(page.count('data-flow-unit='), 7)
-    self.assertIn('μέρες</b>', page)
-    self.assertIn('Τη σελίδα αυτή τη βλέπεις μόνο εσύ.', page)
-    self.assertIn('/profile/#push', page)  # no device on yet
-    self.subscribe(self.alice)
-    self.assertNotIn('/profile/#push', self.client.get('/panta-rhei/').get_data(as_text=True))
+    self.assertEqual(page.count('class="flow-row"'), 7)
+    self.assertIn('Alice, τόσο έχεις ζήσει μέχρι τώρα.', page)
+    self.assertEqual(re.findall('data-world-tab="([^"]+)"', page), ['tennis', 'poker', 'agents'])
+    self.assertEqual(len(re.findall('id="world-[^"]+"', page)), 3)
+    # One world shows at a time, and the address may say which.
+    for club in ('tennis', 'poker', 'agents'):
+      page = self.flow('/panta-rhei/?club=' + club)
+      self.assertIn('<div class="flow" data-world="%s"' % club, page)
+      shown = [
+        tag
+        for tag in re.findall('<div class="flow-panel"[^>]*>', page)
+        if not tag.rstrip('> ').endswith('hidden')
+      ]
+      self.assertEqual(len(shown), 1)
+      self.assertIn('id="world-%s"' % club, shown[0])
+      self.assertEqual(re.findall('id="tab-([^"]+)"[^>]*aria-selected="true"', page), [club])
+    # Without one, or with a club that isn't theirs, it's whose number comes next.
+    front = re.search('<div class="flow" data-world="([^"]+)"', self.flow()).group(1)
+    self.assertIn('data-world="%s" data-flow' % front, self.flow('/panta-rhei/?club=chess'))
 
-    # Without a birthday it asks for one, on the field itself.
+    # One club needs no row of icons.
+    self.alice.clubs = ['chess']
+    self.alice.put()
+    page = self.flow()
+    self.assertNotIn('role="tab', page)
+    self.assertIn('id="world-chess"', page)
+
+    # It tells of the notifications until they are on.
+    self.assertIn('/profile/#push', page)
+    self.subscribe(self.alice)
+    self.assertNotIn('/profile/#push', self.flow())
+
+    # All of it in English too, every club of it.
+    self.alice.clubs = list(clubs.KEYS)
+    self.alice.put()
+    self.client.get('/lang/en/')
+    page = self.flow()
+    self.assertIn('<h1>Panta Rhei</h1>', page)
+    self.assertEqual(len(re.findall('id="world-[^"]+"', page)), len(clubs.KEYS))
+    self.assertEqual(re.findall('[α-ωά-ώΑ-Ω]+', page), [])
+
+  def test_panta_rhei_without_a_birthday_or_a_club(self):
     self.login(self.carol)
-    page = self.client.get('/panta-rhei/').get_data(as_text=True)
+    page = self.flow()
     self.assertNotIn('data-flow=', page)
+    self.assertNotIn('flow-door', page)  # nothing to open yet
     self.assertIn('href="/profile/#birthday"', page)
     self.assertIn('id="birthday"', self.client.get('/profile/').get_data(as_text=True))
 
-    # All of it in English too.
-    self.client.get('/lang/en/')
-    self.login(self.alice)
-    page = self.client.get('/panta-rhei/').get_data(as_text=True)
-    main = page[page.index('class="flow-hero"') : page.index('<footer')]
-    self.assertIn('<h1>Panta Rhei</h1>', main)
-    self.assertIn('days</b>', main)
-    self.assertEqual(re.findall('[α-ωά-ώ]+', main), [])
+    self.lived(self.carol, 15000, world_open=True)
+    page = self.flow()
+    self.assertIn('data-flow=', page)
+    self.assertNotIn('flow-panel', page)
+    self.assertIn('href="/profile/#clubs"', page)
+    self.login(self.bob)
+    self.assertIn('15.000 μέρες', self.flow())
+    self.assertIn('Δεν έχει διαλέξει ακόμα club.', self.flow('/panta-rhei/carol/'))
 
-  def test_round_numbers_are_told_to_their_member_only(self):
+  def test_a_member_opens_their_worlds_themselves(self):
+    self.lived(self.alice, 15000, 'chess', 'poker')
+    self.lived(self.bob, 14000, 'tennis')
+    year = self.alice.birthday.year
+
+    # Closed at first: it isn't in the list, and the address gives nothing away.
+    self.login(self.bob)
+    self.assertNotIn('Alice', self.flow())
+    self.assertIn('Κάνε την αρχή', self.flow())
+    self.flow('/panta-rhei/alice/', status=404)
+
+    # The admins see it all the same, with a lock on it.
+    self.login(self.admin)
+    page = self.flow()
+    self.assertIn('href="/panta-rhei/alice/"', page)
+    self.assertEqual(page.count('flow-locked'), 2)
+    self.assertIn('Με λουκέτο', page)
+    self.assertIn('Το ανοίγεις επειδή είσαι admin.', self.flow('/panta-rhei/alice/'))
+
+    # She says when, and stays on the world she was in.
+    self.login(self.alice)
+    self.assertIn('Ο κόσμος σου είναι κλειδωμένος', self.flow())
+    self.assertIn('Η χρονιά μένει κρυφή', self.client.get('/profile/').get_data(as_text=True))
+    response = self.client.post('/panta-rhei/', data={'open': 1, 'club': 'chess'})
+    self.assertEqual(response.headers['Location'], '/panta-rhei/?club=chess')
+    self.assertTrue(self.fresh(self.alice).world_open)
+    self.assertIn('Ο κόσμος σου είναι ανοιχτός', self.flow())
+    self.assertIn('Τη χρονιά τη δείχνεις εσύ', self.client.get('/profile/').get_data(as_text=True))
+    # Her own address is her own page.
+    response = self.client.get('/panta-rhei/alice/?club=chess')
+    self.assertEqual(response.headers['Location'], '/panta-rhei/?club=chess')
+
+    # The others come in, and the door is hers alone.
+    self.login(self.bob)
+    self.assertIn('href="/panta-rhei/alice/"', self.flow())
+    page = self.flow('/panta-rhei/alice/?club=chess')
+    self.assertIn('<div class="flow" data-world="chess"', page)
+    self.assertIn('Τόσο έχει ζήσει μέχρι τώρα.', page)
+    head = self.client.get('/panta-rhei/alice/').get_data(as_text=True)
+    self.assertRegex(head, r'<title>\s*Alice, Τα πάντα ρει \|')
+    for words in ('flow-door', 'flow-bell', 'flow-lock', 'επειδή είσαι admin'):
+      self.assertNotIn(words, page)
+    self.assertIn('href="/panta-rhei/"', page)  # the way back to his own
+    self.assertIn('Εσύ', page)
+    self.login(self.admin)
+    self.assertNotIn('επειδή είσαι admin', self.flow('/panta-rhei/alice/'))
+    self.assertEqual(self.flow().count('flow-locked'), 1)  # Bob's
+
+    # Nowhere else does the year show.
+    self.login(self.bob)
+    for path in ('/birthdays/', '/alice/', '/clubs/chess/', '/clubs/poker/'):
+      page = self.client.get(path, follow_redirects=True).get_data(as_text=True)
+      self.assertNotIn(str(year), page, path)
+
+    # And she locks it again.
+    self.login(self.alice)
+    self.client.post('/panta-rhei/', data={'open': 0})
+    self.assertFalse(self.fresh(self.alice).world_open)
+    self.login(self.bob)
+    self.flow('/panta-rhei/alice/', status=404)
+
+    # Somebody who left is not there for anyone.
+    self.alice = self.fresh(self.alice)
+    self.alice.world_open, self.alice.active = True, False
+    self.alice.put()
+    for user_db in (self.bob, self.admin):
+      self.login(user_db)
+      self.flow('/panta-rhei/alice/', status=404)
+    self.flow('/panta-rhei/nobody/', status=404)
+
+  def test_the_day_of_a_number(self):
+    self.lived(self.alice, 16384, 'agents', 'poker', world_open=True)
+    self.lived(self.bob, 12000, 'tennis', world_open=True)
+    # Her page opens on the club that has it, and says so at the top.
+    self.login(self.alice)
+    page = self.flow()
+    self.assertIn('<div class="flow" data-world="agents"', page)
+    self.assertIn('<p class="flow-mark"><b>2¹⁴ = 16K</b> Σήμερα, 16.384 μέρες</p>', page)
+    self.assertEqual(page.count('class="flow-mark"'), 1)
+    # The others see it on her card, before anybody else's.
+    self.make_user('aaron')
+    self.lived(self.model.User.get_by('username', 'aaron'), 12000, 'tennis', world_open=True)
+    self.login(self.bob)
+    page = self.flow()
+    self.assertIn('🎉 2¹⁴ = 16K', page)
+    self.assertLess(page.index('/panta-rhei/alice/'), page.index('/panta-rhei/aaron/'))
+
+  def test_the_best_hand_of_the_day_wears_a_crown(self):
+    self.lived(self.alice, 16666, 'poker', 'tennis', world_open=True)
+    self.lived(self.bob, 13579, 'poker', world_open=True)
+    self.lived(self.carol, 17111, 'poker')  # four aces, but nobody knows
+    self.login(self.bob)
+    page = self.flow('/panta-rhei/')
+    crown = page[page.index('class="flow-crown"') :]
+    self.assertIn('/panta-rhei/alice/?club=poker', crown[: crown.index('</p>')])
+    self.assertIn('(καρέ εξάρια)', crown[: crown.index('</p>')])
+    self.assertIn('👑 🎉 Καρέ εξάρια', page)
+    self.assertNotIn('Carol', page)
+
+    # Carol opens hers and takes it.
+    self.carol.world_open = True
+    self.carol.put()
+    page = self.flow()
+    self.assertIn('👑 🎉 Καρέ άσοι', page)
+    self.assertEqual(page.count('👑'), 2)  # on the Poker world and on her card
+    # Nobody has beaten anybody with one hand on the table.
+    for user_db in (self.alice, self.bob):
+      user_db.world_open = False
+      user_db.put()
+    self.assertNotIn('👑', self.flow())
+
+  def test_a_number_is_told_to_its_member_only(self):
+    import panta_rhei
     import push
 
     sent = self.mock_webpush()
     erin = self.make_user('erin')
+    self.lived(self.bob, 9000, 'poker', 'agents', lang='en')
+    born = date(1981, 4, 18)
+    for user_db in (self.alice, self.carol, erin):
+      user_db.birthday, user_db.clubs, user_db.world_open = born, ['poker', 'tennis'], True
     erin.prospect = True
-    self.alice.birthday = self.carol.birthday = erin.birthday = date(1985, 12, 5)
-    self.bob.birthday, self.bob.lang = date(1986, 6, 25), 'en'
-    ndb.put_multi([self.alice, self.bob, self.carol, erin])
+    ndb.put_multi([self.alice, self.carol, erin])
     self.subscribe(self.alice, self.bob, self.admin, erin)  # not carol
 
-    day = date(1985, 12, 5) + timedelta(days=16000)
-    self.assertEqual(push.milestones(day - timedelta(days=8)), 0)
-    self.assertEqual(push.milestones(day - timedelta(days=7)), 1)
-    [told] = self.pushes(sent, 'alice')
-    self.assertEqual(told['title'], 'Σε μία εβδομάδα: 16.000 μέρες')
-    self.assertEqual(told['body'], 'Τρίτη 25 Σεπτεμβρίου κλείνεις 16.000 μέρες ζωής.')
-    self.assertTrue(told['url'].endswith('/panta-rhei/'))
-    # The job may run again; the member hears it once.
-    self.assertEqual(push.milestones(day - timedelta(days=7)), 0)
-    self.assertEqual(push.milestones(day), 1)
-    self.assertEqual(self.pushes(sent, 'alice')[-1]['title'], 'Σήμερα: 16.000 μέρες')
-    self.assertEqual({endpoint.rsplit('/', 1)[1] for endpoint, _, _ in sent}, {'alice'})
+    def morning(day):
+      return panta_rhei.to_utc(datetime(day.year, day.month, day.day, 11))
 
-    # A birthday, in the member's language, on the day only.
-    self.assertEqual(push.milestones(date(2027, 6, 18)), 0)
-    self.assertEqual(push.milestones(date(2027, 6, 25)), 1)
+    # The day before and the day after: not a word.
+    day = date(2026, 12, 4)
+    self.assertEqual(push.numbers(morning(day - timedelta(days=1))), 0)
+    self.assertEqual(push.numbers(morning(day)), 1)
+    self.assertEqual({endpoint.rsplit('/', 1)[1] for endpoint, _, _ in sent}, {'alice'})
+    [told] = self.pushes(sent, 'alice')
+    self.assertEqual(told['title'], 'Καρέ εξάρια')
+    self.assertEqual(told['body'], 'Πόκερ: σήμερα κλείνεις 16.666 μέρες.')
+    self.assertTrue(told['url'].endswith('/panta-rhei/?club=poker'))
+    # Till midnight, for a phone that is off.
+    self.assertEqual(sent[0][2]['ttl'], 13 * 60 * 60)
+    # The job may run again; she hears it once.
+    self.assertEqual(push.numbers(morning(day)), 0)
+    self.assertEqual(push.numbers(morning(day + timedelta(days=1))), 0)
+    # Somebody who isn't in the club has nothing to hear.
+    self.alice.clubs = ['tennis']
+    self.alice.put()
+    self.assertEqual(push.numbers(morning(date(2028, 2, 22))), 0)
+
+    # In the member's language, two clubs on one day.
+    self.bob.birthday, self.bob.clubs = born, ['tennis', 'chess']
+    self.bob.put()
+    self.assertEqual(push.numbers(morning(date(2029, 3, 17))), 2)
     [told] = self.pushes(sent, 'bob')
-    self.assertEqual(told['title'], 'Happy birthday!')
-    self.assertEqual(told['body'], 'You are 41 years old today, which makes 14,975 days.')
+    self.assertEqual(told['title'], 'A Grand Slam and an ATP 500 · Grandmaster')
+    self.assertEqual(told['body'], 'Tennis, Chess: your life reaches 2,500 weeks today.')
 
     self.login(self.bob)
     self.assertEqual(self.client.get('/admin/cron/panta-rhei/').status_code, 403)

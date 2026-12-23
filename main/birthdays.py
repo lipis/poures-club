@@ -3,8 +3,9 @@
 (Lipis, 2026-12-23). For every signed-in member, never for visitors.
 
 Day and month only. The year a member was born, and so their age, never
-leaves their own profile and the admin's edit page: nothing here returns it,
-and no page, email or share image may work it out.
+leaves their own pages and the admins': nothing here returns it, and no other
+page, email or share image may work it out. The one exception is theirs to
+make: whoever opens their worlds on Panta Rhei (panta_rhei.can_visit).
 """
 
 # How far ahead the members' card looks, and the most it lists.
