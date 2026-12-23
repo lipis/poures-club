@@ -119,6 +119,9 @@
       font-size: 14px;
     }
   }
+  .rc-more .rc-comments {
+    margin-top: 8px;
+  }
   .rc-comment {
     margin-top: 14px;
     .btn {
@@ -132,5 +135,23 @@
     margin-top: 16px;
     padding-top: 14px;
     border-top: 1px solid var(--oc-gray-2);
+  }
+}
+
+/* The way there from the Poker page, for whoever has a say. */
+.rule-changes-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 12px;
+  background: var(--oc-white);
+  color: var(--oc-teal-9);
+  font-weight: 700;
+  .bi-chevron-right {
+    margin-left: auto;
   }
 }

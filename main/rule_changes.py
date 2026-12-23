@@ -10,12 +10,15 @@ discussion.
   comment: one vote each, never on their own words. New words start from zero
   votes.
 - Everyone sees it all, visitors too.
+- Under an idea show the founder's answer, the member's own comment and the
+  best liked ones; the rest are folded away.
 - The admins decide, and that closes it: no more edits, comments or votes. It
   stays there with the outcome until the rules change, and then it is deleted
   with everything under it (EDITION). Ideas nobody has decided on stay.
 """
 
 from datetime import datetime
+import hashlib
 
 from google.appengine.ext import ndb
 
@@ -32,6 +35,7 @@ EDITION = 1
 CLUB = clubs.POKER
 MAX_TEXT = 300
 MAX_COMMENT = 200
+SHOWN = 3  # comments under an idea; the rest are folded away
 YES, NO = 1, -1
 
 
@@ -47,9 +51,9 @@ def is_admin(user_db):
 
 
 def can_join(user_db):
-  """Who puts ideas and votes: Poker members who are no longer Prospects, the
-  founders and the admins."""
-  return bool(poker_store.sees_money_page(user_db) or is_founder(user_db))
+  """Who puts ideas, comments and votes: every Poker member, Prospects too
+  (Lipis, 2026-12-23), the founders and the admins."""
+  return bool(poker_store.is_member(user_db) or is_founder(user_db))
 
 
 def can_comment(user_db, change_db):
@@ -97,6 +101,32 @@ def tally(votes, user_db, author_id, is_open):
   }
 
 
+def sort_comments(comments, me):
+  """The answer that opened it, their own, then the best liked first."""
+  return comments[:1] + sorted(
+    comments[1:],
+    key=lambda c: (c['user'] != me, -sum(c['votes'].values())),
+  )
+
+
+def step(change_dbs):
+  """Changes whenever anything in the ideas does."""
+  state = repr([(db.key.id(), db.modified) for db in change_dbs])
+  return hashlib.md5(state.encode()).hexdigest()
+
+
+def waiting(user_db):
+  """How many open ideas of others this member hasn't voted on, for the
+  Poker page. None when nothing is open, or for whoever has no say."""
+  if not can_join(user_db):
+    return None
+  open_dbs = [db for db in current() if db.status == 'open']
+  if not open_dbs:
+    return None
+  me = user_db.key.id()
+  return sum(1 for db in open_dbs if db.user_key.id() != me and str(me) not in db.votes)
+
+
 def for_page(user_db):
   """What the rules page shows to this member, or to a visitor (None)."""
   change_dbs = current()
@@ -124,7 +154,7 @@ def for_page(user_db):
             is_mine=comment['user'] == me,
             tally=tally(comment['votes'], user_db, comment['user'], is_open),
           )
-          for comment in db.comments
+          for comment in sort_comments(db.comments, me)
         ],
         'can_comment': can_comment(user_db, db) and not find_comment(db, me),
       }
@@ -132,6 +162,8 @@ def for_page(user_db):
   can = can_join(user_db)
   return {
     'rows': rows,
+    'step': step(change_dbs),
+    'shown': SHOWN,
     'can_join': can,
     'can_add': can and not any(row['is_mine'] and row['is_open'] for row in rows),
     'can_decide': is_admin(user_db),
@@ -179,16 +211,15 @@ def edit(change_id, user_db, text):
 
 @ndb.transactional()
 def comment(change_id, user_db, text):
-  """Writes the member's one comment, or changes it. Returns (saved, True when
-  this is the founder's answer that opened it to the rest)."""
+  """Writes the member's one comment, or changes it."""
   change_db = _open(change_id)
   text = clean(text, MAX_COMMENT)
   if not change_db or not text or not can_comment(user_db, change_db):
-    return False, False
+    return False
   comments = [dict(c) for c in change_db.comments]
   old = next((c for c in comments if c['user'] == user_db.key.id()), None)
   if old and old['text'] == text:
-    return True, False
+    return True
   if old:
     old.update(text=text, edited=True, votes={})
   else:
@@ -202,11 +233,10 @@ def comment(change_id, user_db, text):
       }
     )
   change_db.comments = comments
-  opens = is_founder(user_db) and not change_db.opened
-  if opens:
+  if is_founder(user_db) and not change_db.opened:
     change_db.opened = datetime.utcnow()
   change_db.put()
-  return True, opens
+  return True
 
 
 @ndb.transactional()

@@ -28,6 +28,15 @@
         </nav>
       </header>
 
+      ## While an idea for the rules is open, whoever has a say finds it from here.
+      # if rule_ideas is not none
+        <a class="rule-changes-link" href="{{url_for('rules_poker')}}#changes">
+          <span class="bi bi-hand-thumbs-up" aria-hidden="true"></span>
+          <span>{{_('1 ιδέα για τους κανόνες περιμένει την ψήφο σου') if rule_ideas == 1 else _('{n} ιδέες για τους κανόνες περιμένουν την ψήφο σου', n=rule_ideas) if rule_ideas else _('Η κουβέντα για τους κανόνες είναι ανοιχτή')}}</span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # endif
+
       ## Dealt into as many columns as fit the window (layout.css).
       <div class="page-columns poker-columns">
       # if nights

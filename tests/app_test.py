@@ -373,7 +373,6 @@ class AppTest(unittest.TestCase):
     from unittest import mock
 
     import i18n
-    import push
     import rule_changes
 
     url = '/rules/poker/changes/'
@@ -399,19 +398,15 @@ class AppTest(unittest.TestCase):
     self.assertIn('Ask the founders', page())
     self.assertNotIn('action="' + url, page())
     post(text='No')  # to the sign-in page
-    # Not in the club, or still a Prospect.
-    for user_db in (dave, self.carol):
-      self.login(user_db)
-      post(status=403, text='No')
+    # Not in the club.
+    self.login(dave)
+    post(status=403, text='No')
     self.assertIsNone(self.model.RuleChange.query().get())
 
     # One idea a member; after that only edits.
     self.login(self.alice)
-    with mock.patch.object(push, 'send', return_value=True) as send:
-      change_db = post(text='  Straddles up\n to 2 ')
-      self.run_tasks()
+    change_db = post(text='  Straddles up\n to 2 ')
     self.assertEqual(change_db.text, 'Straddles up to 2')
-    self.assertEqual({call.args[0].username for call in send.call_args_list}, {'admin', 'founder'})
     post(text='Another')
     self.assertEqual(self.model.RuleChange.query().count(), 1)
     ref = '%d/' % change_db.key.id()
@@ -428,16 +423,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
     post(ref + 'vote/', vote='yes')
 
+    # A Prospect of the club has a vote too.
+    self.login(self.carol)
+    self.assertEqual(len(post(ref + 'vote/', vote='yes').votes), 2)
+    self.assertEqual(len(post(ref + 'vote/', vote='yes').votes), 1)
+
     # New words, new votes. Nobody votes for themselves.
     self.login(self.alice)
     self.assertEqual(post(ref + 'vote/', vote='yes').votes, {str(self.bob.key.id()): 1})
     self.assertEqual(post(ref, text='Straddles up to 3').votes, {})
 
     self.login(founder)
-    with mock.patch.object(push, 'send', return_value=True) as send:
-      post(ref + 'comment/', text='Why?')
-      self.run_tasks()
-    self.assertEqual([call.args[0].username for call in send.call_args_list], ['alice'])
+    post(ref + 'comment/', text='Why?')
 
     # Now the others can, once each; a second time changes it.
     self.login(self.bob)
@@ -450,7 +447,33 @@ class AppTest(unittest.TestCase):
     comments = post(ref + 'vote/', vote='no', comment=founder.key.id()).comments
     self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}])
 
+    # An open page hears only when something changed, visitors too.
+    def live():
+      step = rule_changes.for_page(None)['step']
+      return lambda: self.client.get(url + 'live/?step=' + step)
+
+    ask = live()
+    self.assertEqual(ask().status_code, 204)
+    post(ref + 'vote/', vote='yes')
+    self.assertIn('Four is &lt;b&gt;great', ask().get_data(as_text=True))
+    # Nobody is told: no emails and no notifications.
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+
+    # The Poker page points members to it.
+    self.login(founder)
+    link = 'class="rule-changes-link"'
+    self.assertIn('1 idea for the rules is waiting', self.client.get('/clubs/poker/').text)
+    self.login(dave)
+    self.assertNotIn(link, self.client.get('/clubs/poker/').text)
+
+    # The best liked comments show, the rest are folded.
+    comments = [{'user': n, 'votes': {'1': v}} for n, v in [(1, -1), (2, 1), (3, 0), (4, 1)]]
+    order = [c['user'] for c in rule_changes.sort_comments(comments, 3)]
+    self.assertEqual(order, [1, 3, 2, 4])
+
     # Only admins decide, and that closes it.
+    self.login(self.bob)
+    post(ref + 'vote/', vote='yes')  # taken back
     post(ref + 'decide/', status=403, decision='accept')
     self.login(self.admin)
     self.assertEqual(post(ref + 'decide/', decision='accept').status, 'accepted')

@@ -1,13 +1,14 @@
 """Ideas for changing the poker rules (rule_changes.py), under the rules on
-/rules/poker/: every button there posts here and lands back on the page."""
+/rules/poker/: every button there posts here and lands back on the page.
+While the page is open it asks for the ideas again every few seconds, so votes
+and comments show up by themselves. It tells nobody anything: no emails and no
+notifications (Lipis, 2026-12-23)."""
 
 import flask
 import flask_wtf
 
 import auth
 from i18n import gettext as _
-import model
-import push
 import rule_changes
 import util
 
@@ -42,8 +43,7 @@ def rule_change_add():
   if not change_db:
     not_saved()
     return back()
-  push.queue_rule_change(change_db, 'new')
-  flask.flash(_('Η πρότασή σου μπήκε. Το μαθαίνουν οι ιδρυτές.'), category='success')
+  flask.flash(_('Η πρότασή σου μπήκε. Τώρα περιμένει έναν ιδρυτή.'), category='success')
   return back(change_db.key.id())
 
 
@@ -59,12 +59,9 @@ def rule_change_edit(change_id):
 @app.route('/rules/poker/changes/<int:change_id>/comment/', methods=['POST'])
 @auth.login_required
 def rule_change_comment(change_id):
-  saved, opened = rule_changes.comment(change_id, member_or_403(), util.param('text'))
-  if not saved:
+  if not rule_changes.comment(change_id, member_or_403(), util.param('text')):
     not_saved()
     return back()
-  if opened:
-    push.queue_rule_change(model.RuleChange.get_by_id(change_id), 'answered')
   return back(change_id)
 
 
@@ -86,9 +83,22 @@ def rule_change_decide(change_id):
   if not change_db:
     not_saved()
     return back()
-  push.queue_rule_change(change_db, 'decided')
   if accepted:
     flask.flash(_('Εγκρίθηκε. Μένει να γραφτεί στους κανόνες.'), 'success')
   else:
     flask.flash(_('Απορρίφθηκε.'), category='success')
   return back(change_id)
+
+
+@app.route('/rules/poker/changes/live/')
+def rule_change_live():
+  """The ideas as they are now; 204 when nothing changed since ?step=."""
+  changes = rule_changes.for_page(auth.current_user_db())
+  if flask.request.args.get('step') == changes['step']:
+    response = flask.make_response('', 204)
+  else:
+    response = flask.make_response(
+      flask.render_template('rule_changes_live.html', changes=changes, form=RuleChangeForm())
+    )
+  response.headers['Cache-Control'] = 'no-store'
+  return response

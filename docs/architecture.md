@@ -553,7 +553,9 @@ Poker nights are being built in steps. Step 1, cash games, is in:
 - Changing the rules: under `/rules/poker/` a member puts an idea for one
   rule (`rule_changes.py`, `model.RuleChange`). They only edit it, a founder
   comments first, then every member gets one comment, and all of them vote
-  yes or no on each. Admins decide, which closes it. A pull request that
+  yes or no on each. An open page asks for them
+  again every few seconds (`site/rule-changes.ts`); nobody gets a
+  notification or an email. Admins decide, which closes it. A pull request that
   changes `rules_poker.html` adds one to `rule_changes.EDITION`, which
   deletes the decided ideas once it is live.
 - A demo night (the Poker captain and the admins, `can_demo()`) lives at
