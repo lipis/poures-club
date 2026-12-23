@@ -90,6 +90,7 @@ const initQuiz = (root: HTMLElement, tiles: HTMLElement[]): void => {
     });
     result.textContent = start;
     next.disabled = true;
+    next.classList.remove('is-filling');
   };
 
   for (const pick of picks) {
@@ -106,7 +107,10 @@ const initQuiz = (root: HTMLElement, tiles: HTMLElement[]): void => {
       const word = document.createElement('b');
       word.textContent =
         (right ? result.dataset.right : result.dataset.wrong) || '';
-      result.replaceChildren(word, ' ', nameTag(root, winner), ` ${score}`);
+      const sets = document.createElement('span');
+      sets.className = 'b3-quiz-sets';
+      sets.textContent = score;
+      result.replaceChildren(word, ' ', nameTag(root, winner), ' ', sets);
       streak = right ? streak + 1 : 0;
       if (streak > best) {
         best = streak;
@@ -117,11 +121,14 @@ const initQuiz = (root: HTMLElement, tiles: HTMLElement[]): void => {
         }
       }
       show();
+      // Fills up (big3.css) and the next match comes by itself.
       next.disabled = false;
+      next.classList.add('is-filling');
       next.focus({preventScroll: true});
     });
   }
   next.addEventListener('click', ask);
+  next.addEventListener('animationend', ask);
   show();
   ask();
   quiz.hidden = false;
