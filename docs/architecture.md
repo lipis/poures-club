@@ -197,8 +197,10 @@ every request made pages slow.
   iPhones get them only from the Home Screen app (iOS 16.4+).
 - The two-week ranking (`club_mail.weekly`) goes the same way: phone first,
   email for whoever has no device on.
-- The admins hear by notification only when someone joins and about next
-  week's birthdays (`push.queue_admins`). Without a device on, both are on the
+- The admins hear by notification only when someone joins, every time a member
+  signs in, and about next week's birthdays (`push.queue_admins`). It goes to
+  the devices where they turned notifications on: the Admin home says so when
+  the one in their hand is off. Without a device on, both are on the
   Admin home. Feedback and the test email stay emails (`admin_mail.py`).
 
 ## The tour of the clubs

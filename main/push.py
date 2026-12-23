@@ -477,21 +477,23 @@ def year_ready(today=None):
 
 
 ###############################################################################
-# To the admins: someone joined, next week's birthdays. In English,
+# To the admins: someone joined or signed in, next week's birthdays. In English,
 # like the admin pages, and never an email (Lipis): whoever has no device on
 # finds the same things on the Admin home.
 ###############################################################################
-def queue_admins(title, body, url, tag):
-  deferred.defer(to_admins, title, body, url, tag)
+def queue_admins(title, body, url, tag, skip=None):
+  deferred.defer(to_admins, title, body, url, tag, skip)
 
 
-def to_admins(title, body, url, tag):
-  """Returns how many admins heard."""
+def to_admins(title, body, url, tag, skip=None):
+  """Returns how many admins heard. skip: the id of the member it's about."""
   import club_mail
 
   club_mail.ensure_config()
   admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
-  return sum(send(user_db, title, body, url, tag=tag) for user_db in admin_dbs)
+  return sum(
+    send(user_db, title, body, url, tag=tag) for user_db in admin_dbs if user_db.key.id() != skip
+  )
 
 
 def test(user_db):
