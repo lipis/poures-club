@@ -768,6 +768,48 @@ a.slam-kicker:focus {
   font-size: 13px !important;
 }
 
+/* No date for the draw yet: whoever is in sets it, in a row of its own. */
+.slam-date {
+  display: flex;
+  flex: 1 1 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border);
+  label {
+    flex: 1 0 100%;
+    margin: 0;
+    font-weight: 700;
+    small {
+      color: var(--ui-muted);
+      font-weight: 400;
+    }
+  }
+  .form-control {
+    flex: 1 1 190px;
+    width: auto;
+    min-width: 0;
+  }
+  .btn {
+    flex: 1 1 auto;
+    border-radius: 9px;
+    font-weight: 700;
+  }
+}
+
+/* New Slam: the date, or the note of a draw that gets one later. */
+.slam-form-when {
+  margin-top: 8px;
+}
+.slam-form-date {
+  &:has(input[name='later'][value='1']:checked) .slam-form-when,
+  &:not(:has(input[name='later'][value='1']:checked)) .slam-form-later {
+    display: none;
+  }
+}
+
 /* For whoever runs the Slam: the draw without waiting for its time. A row of */
 /* its own under the countdown, dashed like the other tools only they see. */
 .slam-start {

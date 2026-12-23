@@ -102,6 +102,32 @@
             </div>
           # endif
 
+          # if form.draw_at
+            ## A date, or none yet: then whoever is in can set it on the Slam's
+            ## page (control/slam.py slam_date). The CSS hides the date.
+            <div class="form-group slam-form-date {{'has-error' if form.draw_at.errors}}">
+              {{form.draw_at.label(_(form.draw_at.label.text), class='control-label')}}
+              # if form.later
+                <div class="slam-seg slam-seg-wide" role="radiogroup" aria-label="{{_(form.draw_at.label.text)}}">
+                  <label><input type="radio" name="later" value="" {{'checked' if not form.later.data}}> <span>{{_('Με ημερομηνία')}}</span></label>
+                  <label><input type="radio" name="later" value="1" {{'checked' if form.later.data}}> <span>{{_(form.later.label.text)}}</span></label>
+                </div>
+              # endif
+              <div class="slam-form-when">
+                {{form.draw_at(class='form-control', type='datetime-local')}}
+                {{forms.field_errors(form.draw_at)}}
+                # if finals
+                  <p class="help-block">{{_('Ώρα Ελλάδας, από την 1η Δεκεμβρίου και μετά. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam, και ως εκείνη την ώρα επιβεβαιώνει όποιος προκρίθηκε.')}}</p>
+                # else
+                  <p class="help-block">{{_('Ώρα Ελλάδας. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam και οι συμμετοχές κλείνουν εκείνη την ώρα.')}}</p>
+                # endif
+              </div>
+              # if form.later
+                <p class="help-block slam-form-later">{{_('Οι συμμετοχές ανοίγουν τώρα. Όποιος είναι μέσα μπορεί να ορίσει μέρα και ώρα στη σελίδα του Slam, και τότε ειδοποιούνται όλοι.')}}</p>
+              # endif
+            </div>
+          # endif
+
           ## The rest is filled in already: a line says what it will be, and
           ## a tap opens it for whoever wants something else.
           # set demo_out = can_demo and form.demo and (form.demo.data or form.demo.errors or on_db or finals_closed)
@@ -109,9 +135,6 @@
             <summary>
               <span>
                 <b>{{form.name.data or ''}}</b>
-                # if form.draw_at.data
-                  <small>{{_('Κλήρωση')}}: {{form.draw_at.data.date()|date_text('weekday')}}, {{form.draw_at.data.strftime('%H:%M')}}</small>
-                # endif
                 # if form.format
                   <small>{{_('Τρόπος ανάλογα με τις συμμετοχές')}}</small>
                 # endif
@@ -120,19 +143,6 @@
             </summary>
             <div class="form-columns">
               {{forms.text_field(form.name, maxlength=50, autocomplete='off')}}
-
-              # if form.draw_at
-                <div class="form-group {{'has-error' if form.draw_at.errors}}">
-                  {{form.draw_at.label(_(form.draw_at.label.text), class='control-label')}}
-                  {{form.draw_at(class='form-control', type='datetime-local')}}
-                  {{forms.field_errors(form.draw_at)}}
-                  # if finals
-                    <p class="help-block">{{_('Ώρα Ελλάδας, από την 1η Δεκεμβρίου και μετά. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam, και ως εκείνη την ώρα επιβεβαιώνει όποιος προκρίθηκε.')}}</p>
-                  # else
-                    <p class="help-block">{{_('Ώρα Ελλάδας. Η κλήρωση γίνεται ζωντανά στη σελίδα του Slam και οι συμμετοχές κλείνουν εκείνη την ώρα.')}}</p>
-                  # endif
-                </div>
-              # endif
 
               # if form.format
                 <div class="form-group">

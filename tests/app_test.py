@@ -5605,6 +5605,99 @@ class AppTest(unittest.TestCase):
       page = self.client.get('/slam/new/').get_data(as_text=True)
     self.assertIn('value="%s #2"' % seasons.slam_name(day), page)
 
+  def test_slam_opens_without_a_date_and_whoever_is_in_sets_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    alice, bob, carol, dave = self.slam_players(4)
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    # No date only when it was asked for.
+    self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 200)
+    self.assertIsNone(slam_store.running())
+    response = self.client.post('/slam/new/', data=dict(data, later='1', draw_at=''))
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    slam_db = slam_store.running()
+    self.assertIsNone(slam_db.draw_at)
+    self.assertEqual((slam_store.is_open(slam_db), slam_store.due(slam_db)), (True, False))
+    bodies = ' '.join(message.body.decode() for message in self.sent_mail())
+    self.assertIn('Η κλήρωση θα ανακοινωθεί', bodies)
+    self.assertIn('Η ημερομηνία θα ανακοινωθεί', bodies)
+    url = '/slam/%s/' % slam_db.ref
+    # Everything that shows a Slam stands without a date.
+    self.login(self.admin)
+    for path in (url, url + 'edit/', '/slams/', '/', '/race/', '/slam/new/'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['draw_at']), ('before', None))
+    # Dave isn't in: he sees no date to set, and can't.
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=9)).strftime('%Y-%m-%dT%H:%M')
+    self.login(dave)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Θα ανακοινωθεί', page)
+    self.assertNotIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    self.assertEqual(self.client.post(url + 'date/', data={'draw_at': when}).status_code, 403)
+    # Carol is in: she can, for a time to come.
+    self.login(carol)
+    self.client.post(url + 'join/')
+    self.assertIn(url + 'date/', self.client.get(url).get_data(as_text=True))
+    for wrong in ('', 'soon', '2020-01-01T21:00', '0001-01-01T00:00'):
+      self.assertEqual(self.client.post(url + 'date/', data={'draw_at': wrong}).status_code, 302)
+      self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    before = len(self.sent_mail())
+    self.client.post(url + 'date/', data={'draw_at': when})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M'), when)
+    self.run_tasks()
+    # Everyone hears it but her, each with what is left for them to do.
+    told = dict(
+      (message.to.split('<')[1].rstrip('>'), message.body.decode())
+      for message in self.sent_mail()[before:]
+    )
+    self.assertNotIn('carol@example.com', told)
+    self.assertIn('Επιβεβαίωσε τη θέση σου ως τότε', told['alice@example.com'])
+    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε', told['dave@example.com'])
+    # It has its countdown, and the date is set once: the next one is too late.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    planned = slam_db.draw_at
+    self.client.post(
+      url + 'date/',
+      data={'draw_at': slam_store.to_local(planned + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M')},
+    )
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_at, planned)
+
+  def test_slam_without_a_date_can_start_now_or_get_one_in_the_form(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    players = self.slam_players(4)
+    slam_db = self.make_slam(players)
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    when = slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M')
+    # The form takes the date away, and gives one: then the players hear it.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    before = len(self.sent_mail())
+    self.client.post(url + 'edit/', data=dict(data, later='', draw_at=when))
+    self.assertTrue(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    told = [m for m in self.sent_mail()[before:] if ': κλήρωση ' in m.subject]
+    self.assertEqual(len(told), 4)
+    # With no date it can start right away too.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.client.post(url + 'start/')
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertFalse(slam_store.is_open(slam_db))
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
+
   def test_slam_countdown_is_in_words(self):
     slam_db = self.make_slam()
     for lang, words in (('el', ['μέρες', 'ώρες', 'λεπτά']), ('en', ['days', 'hours', 'minutes'])):

@@ -26,7 +26,7 @@ interface Draw {
 interface RoomState extends Draw {
   phase: 'before' | 'short' | 'waiting' | 'live' | 'done';
   now?: string;
-  draw_at?: string;
+  draw_at?: string | null;
   starts_at: string;
   next_at: string;
   viewers?: number;
@@ -413,11 +413,12 @@ export const initSlam = (): void => {
     const render = (): void => {
       if (!state) return;
       const phase = state.phase;
-      // The draw was moved, or whoever runs the Slam started it early: the
-      // fresh page has the new time everywhere.
+      // The draw was moved, got its date (NaN: none yet), or whoever runs the
+      // Slam started it early: the fresh page has the new time everywhere.
+      const planned = Date.parse(state.draw_at || '');
       if (
-        state.draw_at &&
-        Math.abs(Date.parse(state.draw_at) - drawAt) > 1000
+        Number.isNaN(planned) !== Number.isNaN(drawAt) ||
+        Math.abs(planned - drawAt) > 1000
       ) {
         reload(0);
         return;
@@ -540,7 +541,9 @@ export const initSlam = (): void => {
     // time or an early start: every ten seconds while it's fresh, down to
     // every two minutes once it has been open for an hour.
     const far = () =>
-      !!state && state.phase === 'before' && drawAt - now() > 90 * 1000;
+      !!state &&
+      state.phase === 'before' &&
+      (Number.isNaN(drawAt) || drawAt - now() > 90 * 1000);
 
     const wait = () => {
       if (reloading) return 0;

@@ -438,6 +438,11 @@ older thing.
   (`slam_store.start_now`): the draw time becomes that moment, so the rest
   goes as on any draw night. The sign-up page asks for news now and then
   from the moment it's opened, which is how it notices.
+- A Slam can open with no date for its draw (`Slam.draw_at` is None; never
+  the Finals). Sign-ups stay open and there is no clock until somebody who
+  is in, or whoever runs it, sets the date on its page
+  (`slam_store.set_date`), which tells every player. Once set, only whoever
+  runs the Slam changes it.
 - The replay plays the draw again and carries on through the Slam:
   `/slam/<id>/story/` gives the boxes and group tables as they stood after
   the draw and after every match and drop-out (`slams.timeline`), and the

@@ -366,7 +366,7 @@
         <p class="slam-hero-note">{{_('Τελείωσε χωρίς πρωταθλητή: αποσύρθηκαν όλοι.')}}</p>
       # endif
       <ul class="slam-facts">
-        <li><span class="bi bi-calendar-event"></span> {{_('Κλήρωση')}}: {{draw_local.date()|date_text}}, {{draw_local.strftime('%H:%M')}}</li>
+        <li><span class="bi bi-calendar-event"></span> {{_('Κλήρωση')}}: {{'%s, %s' % (draw_local.date()|date_text, draw_local.strftime('%H:%M')) if draw_local else _('θα ανακοινωθεί')}}</li>
         <li><span class="bi bi-people"></span>
           # if drawn or slam_db.status == 'draw'
             {{_('{n} παίχτες', n=slam_db.entrants|length)}}
@@ -401,7 +401,7 @@
         data-room
         data-state-url="{{url_for('slam_state', ref=slam_db.ref)}}"
         data-press-url="{{url_for('slam_draw', ref=slam_db.ref)}}"
-        data-draw-at="{{draw_stamp}}"
+        data-draw-at="{{draw_stamp or ''}}"
         data-signed-in="{{'1' if me_db else ''}}">
         {{form.csrf_token}}
         <div class="room-wait" data-room-wait>
@@ -460,17 +460,23 @@
         # else
           <section class="slam-card slam-countdown">
             <div class="slam-countdown-text">
-              <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
-              ## An LED clock (slam.ts): only the days, then hours, minutes and
-              ## seconds on the last day. [one, many] of each, in words.
-              # set units = [
-                [_('μέρα'), _('μέρες')],
-                [_('ώρα'), _('ώρες')],
-                [_('λεπτό'), _('λεπτά')],
-                [_('δεύτερο'), _('δεύτερα')],
-              ]
-              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
-              <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
+              # if draw_local
+                <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
+                ## An LED clock (slam.ts): only the days, then hours, minutes and
+                ## seconds on the last day. [one, many] of each, in words.
+                # set units = [
+                  [_('μέρα'), _('μέρες')],
+                  [_('ώρα'), _('ώρες')],
+                  [_('λεπτό'), _('λεπτά')],
+                  [_('δεύτερο'), _('δεύτερα')],
+                ]
+                <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
+                <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
+              # else
+                <span class="slam-card-kicker">{{_('Κλήρωση')}}</span>
+                <h2>{{_('Θα ανακοινωθεί')}}</h2>
+                <p>{{_('Όποιος είναι μέσα μπορεί να ορίσει μέρα και ώρα, και τότε ειδοποιούνται όλοι.')}}</p>
+              # endif
             </div>
             <div class="slam-join">
               # if finals
@@ -526,6 +532,15 @@
                 <p class="slam-join-hint">{{_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.')}}</p>
               # endif
             </div>
+            # if date_ahead
+              ## Filled in with a good evening: one tap sets it.
+              <form class="slam-date" method="POST" action="{{url_for('slam_date', ref=slam_db.ref)}}">
+                {{form.csrf_token}}
+                <label for="slam-date">{{_('Πότε γίνεται η κλήρωση;')}} <small>{{_('Ώρα Ελλάδας')}}</small></label>
+                <input class="form-control" id="slam-date" type="datetime-local" name="draw_at" value="{{date_ahead.strftime('%Y-%m-%dT%H:%M')}}" required>
+                <button type="submit" class="btn btn-default"><span class="bi bi-calendar-check"></span> {{_('Όρισε την κλήρωση')}}</button>
+              </form>
+            # endif
             # if manager
               ## Whoever runs the Slam doesn't have to wait for the draw time:
               ## this makes it now (control/slam.py slam_start).
