@@ -6,8 +6,10 @@ undisputed goat", and "all hidden": no page links here and search engines
 don't list them. Whoever knows the address finds them.
 
 A player's page is his own story: his rivals are not named and nothing is a
-comparison or a "most ever". Fedal is the one page about two of them. A chess
-game needs an opponent, so those are named on the boards, and only there.
+comparison or a "most ever". Fedal is the one page about two of them. Chess is
+different (Lipis, 2026-12-23, "they're both ok with everything"): the pages of
+Magnus and Kasparov share their CROSSOVER and link to each other, and an
+opponent is named where the story needs him.
 
 The Greek texts are translated on the page. The numbers come from
 rolandgarros.com, atptour.com, usopen.org and Wikipedia. Rafa and Roger have
@@ -39,21 +41,33 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 # lessons: (icon, heading, text), under the heading learn. until: the year for
 # the note. titles: the heading over the slams. games: chess games to replay.
 # golds: everything else he won, shared firsts too, for the cabinet at the end of
-# the page: (group, look, ((event, years), ...)).
+# the page: (group, look, ((event, years), ...)). trolling: Trolling, his jokes.
 Legend = collections.namedtuple(
   'Legend',
   'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
-  ' until titles games golds',
-  defaults=(None, '{count} Grand Slam', (), ()),
+  ' until titles games golds trolling',
+  defaults=(None, '{count} Grand Slam', (), (), None),
 )
 
 # A famous game. side: his colour, the board is seen from there. moves: as in a
 # PGN, checked by the tests. said: {move: what to say about it}, the move as
 # '24w' or '16b'. shown: the move the board stands on before it's played.
 # brilliant: the moves that get a !! on the board. The side with the other
-# colour lost, so its king falls at the end.
-Game = collections.namedtuple('Game', 'key name where white black side moves said shown brilliant')
+# colour lost, so its king falls at the end, unless it was a draw.
+Game = collections.namedtuple(
+  'Game',
+  'key name where white black side moves said shown brilliant draw',
+  defaults=(False,),
+)
 Game.__hash__ = lambda self: hash((self.key, self.moves))  # said is a dict
+
+# His jokes and his manners, side by side with a game. jokes, respect: (icon,
+# heading, text).
+Trolling = collections.namedtuple('Trolling', 'jokes respect game')
+
+# What two of them did together. sides: (his page, his colour in the game, what
+# he said about the other). moments: (year, heading, text).
+Crossover = collections.namedtuple('Crossover', 'sides moments game')
 
 # Stockfish's evaluation of every position (bin/legend_evals.py).
 EVALS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'legend_evals.json')
@@ -592,6 +606,49 @@ MAGNUS = Legend(
       ),
     ),
   ),
+  trolling=Trolling(
+    jokes=(
+      (
+        'incognito',
+        'Με ψεύτικο όνομα',
+        'Έμπαινε στο Lichess σαν DrNykterstein, άνοιγε με g4 και έπαιρνε κεφάλι.',
+      ),
+      (
+        'emoji-laughing',
+        'Ο βασιλιάς βγήκε βόλτα',
+        'Σε επίσημο τουρνουά, με τον βασιλιά στη δεύτερη κίνηση. Ο Nakamura έσκασε στα γέλια και έκανε το ίδιο.',
+      ),
+    ),
+    respect=(
+      (
+        'wifi-off',
+        'Έδωσε πίσω τη νίκη',
+        'Το 2020 έπεσε το internet του Ding σε ισόπαλη θέση και έχασε στον χρόνο. Στην επόμενη ο Magnus χάρισε τη βασίλισσα στην 4η κίνηση και εγκατέλειψε.',
+      ),
+      (
+        'chat-quote',
+        '«Τεράστιος σεβασμός»',
+        'Έτσι το εξήγησε: σέβεται τον Ding και σαν παίκτη και σαν άνθρωπο, και αυτό ήταν το μόνο σωστό.',
+      ),
+    ),
+    game=Game(
+      'bongcloud',
+      'Διπλό Bongcloud',
+      'Online, 2021',
+      'Magnus Carlsen',
+      'Hikaru Nakamura',
+      'w',
+      '1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8 6. Ke2 Ke7',
+      {
+        '2w': 'Η χειρότερη δεύτερη κίνηση που υπάρχει. Επίτηδες.',
+        '2b': 'Κι εκείνος το ίδιο. Οι σχολιαστές τα παίζουν.',
+        '6b': 'Τρεις φορές η ίδια θέση, ισοπαλία. Είχαν περάσει και οι δύο ήδη.',
+      },
+      '2b',
+      (),
+      draw=True,
+    ),
+  ),
 )
 
 KASPAROV = Legend(
@@ -732,6 +789,65 @@ KASPAROV = Legend(
 )
 
 CHESS = (MAGNUS, KASPAROV)
+
+CROSSOVER = Crossover(
+  sides=(
+    ('magnus', 'w', 'Η δουλειά μαζί του ήταν μια μοναδική εμπειρία.'),
+    ('kasparov', 'b', 'Ένα από τα μεγαλύτερα φυσικά ταλέντα που έχω συναντήσει.'),
+  ),
+  moments=(
+    (
+      2004,
+      'Ο πιτσιρικάς και το αφεντικό',
+      'Ο Magnus είναι 13 και παίρνει ισοπαλία από το No. 1 του κόσμου. Στη δεύτερη παρτίδα ο Garry καθάρισε.',
+    ),
+    (
+      2009,
+      'Δάσκαλος και μαθητής',
+      'Ο Garry τον παίρνει υπό την προστασία του, με δύο εβδομάδες προπόνηση το καλοκαίρι στην Κροατία.',
+    ),
+    (
+      2010,
+      'Ο στόχος βγήκε',
+      'Πρωτοχρονιά και ο Magnus είναι No. 1, νωρίτερα από το πλάνο. Τον Μάρτιο συνεχίζει μόνος του, χωρίς παρεξηγήσεις.',
+    ),
+    (
+      2012,
+      'Ο μαθητής ανέβηκε ψηλότερα',
+      'Στο Λονδίνο φτάνει το 2861. Το 2851 του Garry κρατούσε 13 χρόνια. Καλή δουλειά, δάσκαλε.',
+    ),
+    (
+      2020,
+      'Ξανά μαζί, 16 χρόνια μετά',
+      'Online, με ανακατεμένα κομμάτια. Ο Magnus πίεζε, ο Garry ξεγλίστρησε. Πάλι ισοπαλία.',
+    ),
+  ),
+  game=Game(
+    'reykjavik',
+    'Η πρώτη τους',
+    'Ρέικιαβικ, 2004',
+    'Magnus Carlsen',
+    'Garry Kasparov',
+    'w',
+    """1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5 7. Nd2 Bb4
+    8. Qc2 O-O 9. Be2 e5 10. O-O exd4 11. Nb3 Qb6 12. exd4 dxc4 13. Bxc4 a5
+    14. a4 Qc7 15. Rae1 h6 16. Bh4 Bd6 17. h3 Nb6 18. Bxf6 Nxc4 19. Ne4 Bh2+
+    20. Kh1 Nd6 21. Kxh2 Nxe4+ 22. Be5 Nd6 23. Qc5 Rd8 24. d5 Qd7 25. Nd4 Nf5
+    26. dxc6 bxc6 27. Nxc6 Re8 28. Rd1 Qe6 29. Rfe1 Bb7 30. Nd4 Nxd4 31. Qxd4 Qg6
+    32. Qg4 Qxg4 33. hxg4 Bc6 34. b3 f6 35. Bc3 Rxe1 36. Rxe1 Bd5 37. Rb1 Kf7
+    38. Kg3 Rb8 39. b4 axb4 40. Bxb4 Bc4 41. a5 Ba6 42. f3 Kg6 43. Kf4 h5
+    44. gxh5+ Kxh5 45. Rh1+ Kg6 46. Bc5 Rb2 47. Kg3 Ra2 48. Bb6 Kf7 49. Rc1 g5
+    50. Rc7+ Kg6 51. Rc6 Bf1 52. Bf2""",
+    {
+      '1w': 'Λευκά ο 13χρονος, μαύρα το No. 1 του κόσμου.',
+      '27w': 'Ένα πιόνι πάνω ο μικρός. Ο Garry δεν το διασκεδάζει.',
+      '52w': 'Ισοπαλία. Κανείς δεν ξαναείπε «ποιος είναι ο μικρός;».',
+    },
+    '27w',
+    (),
+    draw=True,
+  ),
+)
 ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS)}
 
 
@@ -748,6 +864,20 @@ def cabinet(legend):
     return ()
   slams = tuple((name, years) for name, _, years in legend.slams)
   return (('Τα παγκόσμια', 'crown', slams), *legend.golds)
+
+
+def crossover(legend):
+  """The game of the two seen from his side of the board, or None."""
+  for key, colour, _ in CROSSOVER.sides:
+    if key == legend.key:
+      return CROSSOVER.game._replace(side=colour)
+  return None
+
+
+def all_games():
+  """Every game with a board, for Stockfish."""
+  games = [game for legend in CHESS for game in legend.games]
+  return [*games, *(one.trolling.game for one in CHESS if one.trolling), CROSSOVER.game]
 
 
 def medals(legend):
@@ -777,13 +907,13 @@ def replay(game):
   text: what to say about it, in Greek ('' for most),
   good: whether it gets a !!,
   check: the square of a king in check, or None,
-  fell: the square of the loser's king once it's over, or None,
+  fell: the square of the loser's king once it's over, or None (a draw too),
   white, score: the evaluation bar (chess_club.eval_bar)."""
   flip = 7 if game.side == 'b' else 56  # python-chess starts from a1
   board = chess.Board()
   moves = sans(game)
   scores = evals().get(game.key, [])
-  won = '1-0' if game.side == 'w' else '0-1'
+  won = '1/2-1/2' if game.draw else '1-0' if game.side == 'w' else '0-1'
   loser = chess.BLACK if game.side == 'w' else chess.WHITE
   positions = []
 
@@ -801,7 +931,7 @@ def replay(game):
         'text': game.said.get(name, ''),
         'good': name in game.brilliant,
         'check': board.king(board.turn) ^ flip if board.is_check() else None,
-        'fell': board.king(loser) ^ flip if at == len(moves) else None,
+        'fell': board.king(loser) ^ flip if at == len(moves) and not game.draw else None,
         'white': score and score['white'],
         'score': score and score['text'],
       }

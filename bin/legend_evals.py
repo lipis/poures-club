@@ -7,7 +7,8 @@ Run it by hand after adding or changing a game; needs what
 bin/chess_evals.py needs. Each game has a list, the start first, of the same
 entries as evals.json.
 
-  python3 bin/legend_evals.py
+  python3 bin/legend_evals.py            all of them
+  python3 bin/legend_evals.py reykjavik  only this one, the rest stay
 """
 
 import argparse
@@ -39,13 +40,20 @@ def evaluate_game(game, path, depth):
 
 def main():
   parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+  parser.add_argument('keys', nargs='*', help='the games to do (default all)')
   parser.add_argument('--depth', type=int, default=20, help='search depth (default 20)')
   parser.add_argument('--engine', default=shutil.which('stockfish') or '/usr/games/stockfish')
   args = parser.parse_args()
-  games = [game for legend in legends.CHESS for game in legend.games]
+  games = legends.all_games()
+  todo = [game for game in games if not args.keys or game.key in args.keys]
   with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-    found = pool.map(lambda game: evaluate_game(game, args.engine, args.depth), games)
-    lines = ['%s: %s' % (json.dumps(g.key), json.dumps(e)) for g, e in zip(games, found)]
+    found = pool.map(lambda game: evaluate_game(game, args.engine, args.depth), todo)
+    entries = {**legends.evals(), **{game.key: one for game, one in zip(todo, found)}}
+  lines = [
+    '%s: %s' % (json.dumps(game.key), json.dumps(entries[game.key]))
+    for game in games
+    if game.key in entries
+  ]
   with open(legends.EVALS_PATH, 'w', encoding='utf-8') as data:
     data.write('{\n' + ',\n'.join(lines) + '\n}\n')
 

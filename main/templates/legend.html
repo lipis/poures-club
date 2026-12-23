@@ -1,7 +1,8 @@
 # extends 'base.html'
 
-## A hidden tribute (legends.py): nothing links here. A player's page is his
-## own story, with no rivals named and no comparisons (Lipis, 2026-12-22).
+## A hidden tribute (legends.py): nothing links here but the other one of a
+## CROSSOVER. A tennis player's page is his own story, with no rivals named and
+## no comparisons (Lipis, 2026-12-22).
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -55,6 +56,22 @@
       <button type="button" class="btn" data-replay-go="end" aria-label="{{_('Στο τέλος')}}"><span class="bi bi-skip-end-fill"></span></button>
     </div>
   </article>
+# endmacro
+
+# macro points(rows)
+  <ul class="legend-lessons">
+    # for icon, heading, text in rows
+      <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+    # endfor
+  </ul>
+# endmacro
+
+# macro years(rows)
+  <ol class="legend-moments">
+    # for year, heading, text in rows
+      <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+    # endfor
+  </ol>
 # endmacro
 
 # block content
@@ -135,21 +152,57 @@
         {{photo(1, 'side-photo')}}
         <section>
           <h2>{{_('Οι στιγμές')}}</h2>
-          <ol class="legend-moments">
-            # for year, heading, text in legend.moments
-              <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
-            # endfor
-          </ol>
+          {{years(legend.moments)}}
         </section>
         <section>
           <h2>{{_(legend.learn)}}</h2>
-          <ul class="legend-lessons">
-            # for icon, heading, text in legend.lessons
-              <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
-            # endfor
-          </ul>
+          {{points(legend.lessons)}}
         </section>
       </div>
+
+      ## The same on both pages; the board turns to his side.
+      # if crossover
+        <section class="legend-crossover">
+          <h2>{{_('Το crossover')}}</h2>
+          <div class="legend-versus">
+            # for key, colour, said in legends.CROSSOVER.sides
+              # set one = legends.ALL[key]
+              # if not loop.first
+                <b class="legend-times" aria-hidden="true">×</b>
+              # endif
+              <div class="legend-corner legend-look-{{one.look}}">
+                <img src="/p/img/legends/{{one.photos[1].file}}" alt="{{_(one.photos[1].alt)}}" loading="lazy">
+                <div>
+                  <h3>{{one.name}}</h3>
+                  <p>{{_(said)}}</p>
+                  # if key != legend.key
+                    <a class="btn" href="{{url_for('legend', key=key)}}">{{_('Η σελίδα του')}} <span class="bi bi-arrow-right"></span></a>
+                  # endif
+                </div>
+              </div>
+            # endfor
+          </div>
+          <div class="legend-beside">
+            {{years(legends.CROSSOVER.moments)}}
+            {{game_card(crossover)}}
+          </div>
+        </section>
+      # endif
+
+      # if legend.trolling
+        <section class="legend-trolling">
+          <h2>{{_('Τρολάρει, αλλά με σεβασμό')}}</h2>
+          <div class="legend-beside">
+            {{game_card(legend.trolling.game)}}
+            <div>
+              <h3 class="legend-side-title">{{_('Το τρολάρισμα')}}</h3>
+              {{points(legend.trolling.jokes)}}
+              <h3 class="legend-side-title">{{_('Ο σεβασμός')}}</h3>
+              {{points(legend.trolling.respect)}}
+            </div>
+          </div>
+        </section>
+      # endif
 
       ## Small on purpose: a reminder, not the main thing (Lipis).
       # if legend.golds
@@ -189,7 +242,7 @@
         # endif
         # if legend.photos
           {{_('Φωτογραφίες')}}:
-          # for one in legend.photos
+          # for one in photos
             <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
             <a href="{{legends.LICENCES[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
           # endfor

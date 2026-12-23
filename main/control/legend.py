@@ -28,6 +28,10 @@ def translated(positions):
 @app.route('/kasparov/', defaults={'key': 'kasparov'})
 def legend(key):
   one = legends.ALL[key]
+  crossover = legends.crossover(one)
+  photos = list(one.photos)  # all that the page shows, for their credits
+  if crossover:
+    photos += [legends.ALL[k].photos[1] for k, _, _ in legends.CROSSOVER.sides if k != key]
   response = flask.make_response(
     flask.render_template(
       'legend.html',
@@ -36,6 +40,8 @@ def legend(key):
       description=i18n.gettext(one.line),
       og_image=flask.url_for('og_legend', key=key),
       legend=one,
+      crossover=crossover,
+      photos=photos,
       legends=legends,
       translated=translated,
     )

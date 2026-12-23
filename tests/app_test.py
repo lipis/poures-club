@@ -1822,7 +1822,8 @@ class AppTest(unittest.TestCase):
           self.assertTrue(os.path.exists(path), path)
         # A player's page is his own story (Lipis).
         for other in names:
-          if key != 'fedal' and other != key:
+          both = {key, other} == {'magnus', 'kasparov'}  # these two may (Lipis)
+          if key != 'fedal' and other != key and not both:
             for name in names[other]:
               self.assertNotIn(name, page.lower(), '%s on /%s/' % (name, key))
         main = page[page.index('class="row legend') : page.index('class="footer"')]
@@ -1847,8 +1848,17 @@ class AppTest(unittest.TestCase):
     for legend in legends.CHESS:
       self.assertEqual(len(legend.games), 2)
       page = self.client.get('/%s/' % legend.key).get_data(as_text=True)
-      self.assertEqual(page.count('data-replay data-at'), 2)
+      boards = 3 + bool(legend.trolling)  # with the one of the crossover
+      self.assertEqual(page.count('data-replay data-at'), boards)
       self.assertIn('href="/clubs/chess/"', page)
+      # What the two did together, with the way to the other and his photo.
+      other = legends.KASPAROV if legend is legends.MAGNUS else legends.MAGNUS
+      self.assertIn('href="/%s/"' % other.key, page)
+      self.assertNotIn('href="/%s/"' % legend.key, page)
+      self.assertIn(other.photos[1].author, page)
+      king = 'K' if legend is legends.MAGNUS else 'k'
+      start = legends.replay(legends.crossover(legend))[0]['board']
+      self.assertGreaterEqual(start.index(king), 56)
       for game in legend.games:
         self.assertIn(legend.name, (game.white, game.black))
         positions = legends.replay(game)  # refuses a move that isn't legal
@@ -1863,6 +1873,12 @@ class AppTest(unittest.TestCase):
         # His own king starts at the bottom.
         king = 'K' if game.side == 'w' else 'k'
         self.assertGreaterEqual(positions[0]['board'].index(king), 56)
+    for game in (legends.CROSSOVER.game, legends.MAGNUS.trolling.game):
+      positions = legends.replay(game)
+      self.assertEqual(len(legends.evals()[game.key]), len(positions))
+      self.assertEqual(sum(bool(one['text']) for one in positions), len(game.said))
+      self.assertIsNone(positions[-1]['fell'])  # nobody lost
+      self.assertTrue(35 < positions[-1]['white'] < 65)
     self.assertEqual(ends['Το δώρο γενεθλίων']['move'], '50. Qh6+')
     self.assertEqual(ends['Στα 13 του']['move'], '29. Qd7#')
     self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
