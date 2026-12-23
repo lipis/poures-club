@@ -29,10 +29,15 @@
           <span class="poker-status"><span class="bi bi-calendar-event"></span> {{_('Έρχεται')}}</span>
         # endif
       </div>
-      <h1>{{when}}</h1>
+      <h1>{{(name ~ '!') if name else when}}</h1>
       <ul class="poker-facts">
-        # if night_db.place
-          <li><span class="bi bi-geo-alt"></span> {{night_db.place}}</li>
+        # if name
+          <li><span class="bi bi-calendar-event"></span> <b>{{when}}</b></li>
+        # endif
+        # if place_open and host
+          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#place"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
+        # elif place
+          <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
         # if night_db.tournament
           <li><span class="bi bi-coin"></span> Buy-in {{night_db.setup.buy_in}} € · {{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
@@ -42,15 +47,18 @@
           # endif
         # else
           <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
-          <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{night_db.max_buy_in}} €</li>
+          <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</li>
         # endif
         # if host_db
           <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
         # endif
       </ul>
+      # if night_db.private
+        <p class="poker-private"><span class="bi bi-lock-fill"></span> {{_('Μόνο με πρόσκληση')}}</p>
+      # endif
       ## The invite: straight to WhatsApp, or the phone's share sheet.
       # if table_link and not can_sit
-        # set invite = _('Πόκερ, {when}. Είσαι μέσα;', when=when)
+        # set invite = _('{name}: {when}. Είσαι μέσα;', name=name, when=when) if name else _('Πόκερ, {when}. Είσαι μέσα;', when=when)
         <div class="poker-invite">
           <a class="btn btn-primary" href="https://wa.me/?text={{(invite ~ ' ' ~ table_link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Κάλεσε την παρέα')}}</a>
           <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-text="{{invite}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Πρόσκληση')}}</button>

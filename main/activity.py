@@ -35,7 +35,7 @@ def events(matches=(), users=(), challenges=(), slams=(), nights=(), size=SIZE):
       add('slams', 'drawn', db.draw_done, db)
       add('slams', 'finished', db.finished, db)
   for db in nights:
-    if not db.demo:
+    if not db.demo and not db.private:
       add('poker', 'new', db.created, db)
       add('poker', 'finished', db.closed, db)
   rows.sort(key=lambda row: row['when'], reverse=True)

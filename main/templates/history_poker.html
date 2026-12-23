@@ -39,8 +39,8 @@
                 <li>
                   <a href="{{url_for('poker_night', ref=night.ref)}}">
                     <span class="poker-night-kind"><span class="bi bi-{{night.kind|poker_icon}}" aria-hidden="true"></span> {{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
-                    <span class="poker-night-when">{{poker_when(night)}}
-                      <small>{{night.place ~ ' · ' if night.place}}{{('Buy-in %d €' % night.setup.buy_in) if night.tournament else 'Blinds ' ~ night.blinds.replace('/', ' / ') ~ ' €'}} · {{night.players|length}} {{_('μέσα')}}</small>
+                    <span class="poker-night-when">{{poker_name(night) or poker_when(night)}}
+                      <small>{{poker_when(night) ~ ' · ' if poker_name(night)}}{{poker_place(night) ~ ' · ' if poker_place(night)}}{{('Buy-in %d €' % night.setup.buy_in) if night.tournament else 'Blinds ' ~ night.blinds.replace('/', ' / ') ~ ' €'}} · {{night.players|length}} {{_('μέσα')}}</small>
                     </span>
                     # if night.status == 'live'
                       <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
@@ -51,6 +51,13 @@
             </ul>
           # else
             <p class="soon">{{_('Καμία βραδιά στον ορίζοντα.')}}</p>
+          # endif
+          ## Once a year, from 20 December until whoever runs the club presses it.
+          # if nights.new_year
+            <form method="POST" action="{{url_for('poker_new_year')}}" class="poker-new-year">
+              {{nights.form.csrf_token}}
+              <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε την Πρωτοχρονιάτικη Πόκα')}}</button>
+            </form>
           # endif
           # if nights.can_host
             <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
@@ -181,8 +188,11 @@
               <li>
                 <a href="{{url_for('poker_night', ref=night.ref)}}">
                   <span class="poker-night-kind"><span class="bi bi-{{night.kind|poker_icon}}" aria-hidden="true"></span> {{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
-                  <span class="poker-night-when">{{poker_when(night)}}
+                  <span class="poker-night-when">{{poker_name(night) or poker_when(night)}}
                     <small>
+                      # if poker_name(night)
+                        {{poker_when(night)}} ·
+                      # endif
                       # if sum.first
                         <span class="bi bi-trophy"></span> {{sum.first|join(', ')}} ·
                       # endif

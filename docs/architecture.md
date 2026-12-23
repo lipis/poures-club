@@ -583,6 +583,21 @@ Step 4, the extras:
   form, counting on 8 players, and the page before the start);
   `poker_tour.chips_for()` turns a stack or a buy-in into chips of each
   value (the same split is in `site/poker.ts` for a typed amount).
+- Η Πρωτοχρονιάτικη Πόκα (`PokerNight.special`): a cash game every
+  1 January at 02:00. From 20 December the captain, the founders and the
+  admins have a button for it on the Poker page (`poker_store.new_year_start()`), until one
+  of them presses it and hosts it: one a season, its id is its year. It opens with no place: the page says by
+  when it is confirmed, two days before, and that morning the host gets a
+  notification if it still has none (`/admin/cron/poker/`,
+  `push.poker_places()`). Its max buy-in is 50 €, and 100 € once it has been
+  on for three hours (`PokerNight.later_max`, `poker.max_now()`).
+  It is invitation only (`PokerNight.private`, `invited`): only the host,
+  whoever runs the club and the invited know it exists. For everyone else it
+  is a 404 (`poker_store.knows()`, asked in `control/poker.get_night()`), it
+  has no link or QR code, and it stays out of the tables, the records and the
+  admin's activity after it closes too. The invited get a notification
+  (`push.poker_invite()`) and answer; whoever runs the night can answer for
+  them.
 - `poker_stats.records()`: the poker records on the Poker page (wins, best
   Elo ever, biggest field won, nights; the money ones for members only).
 - An admin links a guest who made an account later (`/poker/<ref>/link/`,

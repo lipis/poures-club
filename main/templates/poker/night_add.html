@@ -14,7 +14,7 @@
         <button type="submit" name="user" value="{{db.key.id()}}" class="btn btn-default btn-sm" data-add-member="{{db.nickname or ''}} {{db.name or ''}} {{db.username or ''}}" {{'data-add-club' if in_club}} {{'hidden' if not in_club}}><img src="{{db.avatar_url_size(48)}}" alt="" width="22" height="22" loading="lazy"> {{db.nickname or db.name}}</button>
       # endfor
     </div>
-    <p class="help-block">{{_('Γράψε και πάτα Enter, ή διάλεξε με τα βελάκια. Όποιος δεν είναι μέλος μπαίνει σαν καλεσμένος, μόνο για απόψε.')}}</p>
+    <p class="help-block">{{_('Πάτα ένα όνομα και παίρνει πρόσκληση, κανείς άλλος. Όποιος δεν είναι μέλος μπαίνει κατευθείαν σαν καλεσμένος.') if night_db.private else _('Γράψε και πάτα Enter, ή διάλεξε με τα βελάκια. Όποιος δεν είναι μέλος μπαίνει σαν καλεσμένος, μόνο για απόψε.')}}</p>
   # else
     <p class="help-block">{{_('Καλεσμένος χωρίς λογαριασμό: μετράει μόνο για απόψε, όχι στις κατατάξεις.')}}</p>
   # endif

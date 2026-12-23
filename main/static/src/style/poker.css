@@ -293,6 +293,40 @@
   justify-content: space-between;
   gap: 8px;
 }
+.poker-private {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+.poker-invited {
+  h2 small {
+    margin-left: 4px;
+  }
+  .poker-said {
+    display: block;
+    color: var(--ui-subtle);
+    font-weight: 600;
+    &.is-in {
+      color: var(--oc-green-8);
+    }
+    &.is-no {
+      color: var(--oc-red-8);
+    }
+  }
+  .poker-add {
+    margin-top: 10px;
+  }
+}
+.poker-asked form + form {
+  margin-top: 8px;
+}
+.poker-new-year {
+  margin: 8px 0 12px;
+  .btn {
+    border-radius: 12px;
+    font-weight: 800;
+    white-space: normal;
+  }
+}
 .poker-facts {
   display: flex;
   flex-wrap: wrap;
