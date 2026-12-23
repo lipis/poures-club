@@ -88,9 +88,6 @@ class User(model.Base):
   # Warcraft III club members: their race (races.RACES key, '' for none),
   # picked on their profile or by the admin.
   race = ndb.StringProperty(default='', verbose_name='Η φυλή σου στο Warcraft III')
-  # When the admin sent them the new members' welcome, about their clubs
-  # (club_mail.py).
-  club_welcomed = ndb.DateTimeProperty()
   # Club owners: keys from clubs.CLUBS. The admin picks them, and each club has one
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
@@ -231,6 +228,12 @@ class User(model.Base):
     """They have signed in with Google: nobody changes the email any more, not
     even the admin (Lipis, 2026-12-22)."""
     return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
+
+  @property
+  def can_email(self):
+    """The site emails nobody before their first Google sign-in, whatever the
+    email is about (Lipis, 2026-12-23), nor an address they typed themselves."""
+    return bool(self.active and self.email and self.verified and self.email_locked)
 
   @property
   def lost_sign_in(self):
