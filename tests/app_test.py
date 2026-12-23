@@ -1941,6 +1941,16 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
+  def test_tour_photos_open_the_legends(self):
+    page = self.client.get('/tour/').get_data(as_text=True)
+    for name, key in (
+      ('Nadal', 'rafa'),
+      ('Federer', 'roger'),
+      ('Djokovic', 'nole'),
+      ('Magnus', 'magnus'),
+    ):
+      self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
+
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
     self.submit(self.admin, self.admin, self.bob, 0, 2, day=date(2025, 7, 4))

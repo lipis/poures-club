@@ -234,9 +234,10 @@ and for chess `/magnus/` (`/carlsen/`) and `/kasparov/` (`/garry/`),
 tell the careers of the legends in plain data (`legends.py`,
 `templates/legend.html`, `style/legends.css`).
 
-- They are hidden: no page links to them (only `/magnus/` and `/kasparov/` to
-  each other), they're not in the sitemap and they
-  ask search engines to stay out. Tests guard that.
+- They are hidden: no page links to them, they're not in the sitemap and they
+  ask search engines to stay out. Tests guard that. The ways in are the tour,
+  where the players' photos quietly open their pages (`RIVAL_PAGES` in
+  `control/tour.py`), and the two chess pages, which link to each other.
 - A tennis player's page is his own story: his rivals are never named and nothing is
   a comparison or a "most ever". Fedal is the one page about two of them.
 - The chess pages have famous games to replay: `Game` in `legends.py` holds the
