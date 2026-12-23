@@ -601,14 +601,19 @@ Poker nights are being built in steps. Step 1, cash games, is in:
 - `control/poker.py` serves `/poker/new/`, `/poker/<id>/` and its
   `edit`, `delete`, `qr.svg`, `live/` (the live part of the page, or 204
   when `?step=` hasn't changed) and `act/` (every tap). `site/poker.ts`
-  polls `live/` and posts taps with fetch, so the page never reloads.
+  polls `live/` and posts taps with fetch, so the page never reloads. When
+  the night starts, closes or opens again the whole page is fetched once more
+  in place (`refresh()` in `common/nav.ts`), because its top changes too.
 - Who: any Poker member hosts; the host, whoever runs the club (its owner
   and the founders) and admins act as host. Nights that are coming or on show only to Poker members and to
   whoever has the table's link (`?k=<token>`, also as a QR code), kept in
   the session. Guests have no account: the host or a member at the table
-  adds them by name, or they add themselves from the link. A closed night
-  shows to everyone; its money only to its players, the link holders, admins
-  and Poker members who are not Prospects.
+  adds them by name, or they add themselves from the link. The link opens
+  that one night only. A closed night shows to everyone, with who played and
+  the places; its money (buy-in and blinds too) and its address only to the
+  Poker club and the admins, so a guest sees the money of their own night
+  while it is on and not after. A Prospect sees the money of the closed
+  nights they played or have the link of.
 - Changing the rules: under `/rules/poker/` a member puts an idea for one
   rule (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board (the founders)
   comments first, then every member gets one comment, and all of them vote

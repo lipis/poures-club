@@ -14,7 +14,7 @@
 # endblock
 
 # block content
-  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}">
+  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{night_db.status}}">
     # if night_db.demo
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}</div>
     # endif
@@ -39,13 +39,14 @@
         # elif place
           <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
+        ## No money here either for whoever doesn't see it below.
         # if night_db.tournament
-          <li><span class="bi bi-coin"></span> Buy-in {{night_db.setup.buy_in}} € · {{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
+          <li><span class="bi bi-coin"></span> {{('Buy-in %s € · ' % night_db.setup.buy_in) if sees_money}}{{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
           <li><span class="bi bi-stopwatch"></span> {{_('{n} λεπτά το level', n=night_db.setup.minutes)}}</li>
           # if night_db.kind == 'rebuy' and night_db.setup.addon
             <li><span class="bi bi-plus-circle"></span> Add-on {{night_db.setup.addon|num}}</li>
           # endif
-        # else
+        # elif sees_money
           <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
           <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</li>
         # endif

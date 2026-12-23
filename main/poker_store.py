@@ -8,9 +8,11 @@ Who is who on a night:
   as host on every night.
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
-- Everyone sees a closed night (who played); the money of a closed night
-  only its players, the people with its link and the Poker members who are
-  no longer Prospects (plan, point 12).
+- Everyone sees a closed night: who played and the places. Its money is for
+  the Poker club only: whoever is outside it, a guest or a player of that
+  night too, saw the money while it was on (Lipis, 2026-12-23). A Prospect
+  sees the money of the nights they played or have the link of (plan,
+  point 12).
 - An invitation only night (`private`) exists only for its host, whoever runs
   the club and the members the host invited: it has no link, and for everyone
   else its address is a 404, before, during and after it.
@@ -205,13 +207,15 @@ def at_table(user_db, night_db):
 
 def sees_money(user_db, night_db):
   """While a night is on, everyone who sees it sees the money: it is on the
-  table. A closed night's money shows to its players, the people with its
-  link, admins and the Poker members who are no longer Prospects."""
-  if night_db.status != 'closed' or night_db.demo:
-    return can_view(user_db, night_db)
-  if night_db.private or has_link(night_db) or at_table(user_db, night_db):
-    return can_view(user_db, night_db)
-  return sees_money_page(user_db)
+  table. A closed night's money shows to nobody outside the Poker club, not
+  even to its guests; to a Prospect only if they played or have its link."""
+  if not can_view(user_db, night_db):
+    return False
+  if night_db.status != 'closed' or sees_money_page(user_db):
+    return True
+  return is_member(user_db) and (
+    night_db.private or has_link(night_db) or at_table(user_db, night_db)
+  )
 
 
 def guest_me(night_db):

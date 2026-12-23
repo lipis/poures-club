@@ -9470,14 +9470,17 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('<b>3:25</b><span>ώρες στο τραπέζι', page)
     self.assertEqual((night_db.status, night_db.pot), ('closed', 0))
-    # Closed: everyone sees who played, only the club (and the table) the money.
+    # Closed: everyone sees who played, only the club the money and the address.
     self.login(self.carol)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Nikos', page)
-    self.assertNotIn('€', page.split('poker-results')[1])
+    self.assertNotIn('€', page)
+    self.assertNotIn('Kalamaria', page)
     self.login(self.bob)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('+20\u00a0€', page)
+    self.assertIn('Blinds', page)
+    self.assertIn('Kalamaria', page)
     self.assertEqual(self.act(url, do='buy', amount='10').count('Η βραδιά έκλεισε'), 1)
     # The host opens it again to fix a mistake; only the host.
     self.assertEqual(self.act(url, do='reopen').count('Αποτελέσματα'), 1)
@@ -9529,6 +9532,81 @@ class AppTest(unittest.TestCase):
     self.act(url, do='me', player='g2')
     self.act(url, do='buy', amount='10')
     self.assertEqual(night_db.key.get(use_cache=False).pot, 3000)
+
+  def test_poker_guests_see_the_money_only_while_their_night_is_on(self):
+    self.poker_players()
+    other_db = self.new_night()
+    night_db = self.new_tournament()
+    url, other = ('/poker/%d/' % db.key.id() for db in (night_db, other_db))
+
+    def read(path=''):
+      return self.client.get(url + path).get_data(as_text=True)
+
+    def new_phone():
+      with self.client.session_transaction() as session:
+        session.clear()
+
+    # Maria has the link: her own night with its money, no other one.
+    new_phone()
+    self.client.get(url + '?k=' + night_db.token)
+    self.act(url, do='guest', name='Maria')
+    self.assertIn('10\u00a0€', self.act(url, do='buy', times='1'))
+    self.assertIn('Buy-in 10 €', read())
+    self.assertIn('data-status="live"', read())
+    self.assertEqual(self.client.get(other).status_code, 302)
+    self.assertEqual(self.client.get(other + 'live/').status_code, 403)
+    with self.client.session_transaction() as session:
+      marias = dict(session)
+    # Carol has an account, isn't in the Poker club and plays too.
+    self.login(self.carol)
+    self.client.get(url + '?k=' + night_db.token)
+    self.act(url, do='in')
+    self.act(url, do='buy', times='1')
+    self.assertIn('€', read())
+    self.assertEqual(self.client.get(other).status_code, 403)
+
+    # Over: the places, and not one euro, for both of them.
+    night_db = night_db.key.get(use_cache=False)
+    night_db.status = 'closed'
+    night_db.put()
+
+    def sees_no_money():
+      for path in ('', 'live/', 'clock/', 'live/?view=clock'):
+        page = read(path)
+        self.assertEqual(self.client.get(url + path).status_code, 200, path)
+        self.assertNotIn('€', page, path)
+      self.assertIn('Maria', read())
+      self.assertIn('data-poker-status="closed"', read('live/'))
+
+    sees_no_money()
+    new_phone()
+    with self.client.session_transaction() as session:
+      session.update(marias)
+    sees_no_money()
+    # The members still see it; a Prospect only with the link.
+    self.login(self.bob)
+    self.assertIn('Buy-in 10 €', read())
+    self.bob.prospect = True
+    self.bob.put()
+    new_phone()
+    self.login(self.bob)
+    self.assertNotIn('€', read())
+    self.client.get(url + '?k=' + night_db.token)
+    self.assertIn('Buy-in 10 €', read())
+
+  def test_poker_a_closed_demo_hides_its_money_too(self):
+    self.poker_players()
+    demo_db = self.new_night(self.admin, demo='y')
+    url = '/poker/%s/' % demo_db.ref
+    self.act(url, do='buy', amount='20')
+    self.act(url, do='out', custom='20')
+    self.login(self.carol)
+    self.assertIn('€', self.client.get(url).get_data(as_text=True))
+    self.login(self.admin)
+    self.act(url, do='close')
+    self.assertIn('€', self.client.get(url).get_data(as_text=True))
+    self.login(self.carol)
+    self.assertNotIn('€', self.client.get(url).get_data(as_text=True))
 
   def test_poker_host_seats_and_max(self):
     self.poker_players()
@@ -9909,7 +9987,9 @@ class AppTest(unittest.TestCase):
     self.login(self.make_user('dave'))
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Elo', page)
-    self.assertNotIn('90\u00a0€', page)
+    self.assertIn('1.500 μάρκες', page)
+    self.assertNotIn('€', page)
+    self.assertNotIn('€', self.client.get(url + 'clock/').get_data(as_text=True))
 
   def test_poker_freezeout_deal(self):
     self.poker_players()

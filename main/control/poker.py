@@ -775,6 +775,8 @@ def poker_night(ref):
     flask.abort(403)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
+  # Where it was is somebody's home: once it closes, only the club sees it.
+  shows_place = night_db.status != 'closed' or poker_store.is_member(user_db)
   shows_link = (
     night_db.status != 'closed'
     and not night_db.private
@@ -815,7 +817,7 @@ def poker_night(ref):
     host_db=host_db,
     when=poker_store.when_text(night_db),
     name=poker_store.name_text(night_db),
-    place=poker_store.place_text(night_db),
+    place=poker_store.place_text(night_db) if shows_place else '',
     place_open=bool(poker_store.place_by(night_db)),
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
