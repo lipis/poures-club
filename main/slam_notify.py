@@ -1,19 +1,15 @@
 """What a Slam tells people, and when.
 
-The same rule as challenges: a phone notification first (push.py), and the
-email only when no device of theirs took it. Members turn the emails off
-with the Slam switch on /profile/. A demo Slam never tells anyone anything.
+Phone notifications only (push.py), like everything the club tells its
+members. A demo Slam never tells anyone anything.
 
 Everything runs in deferred tasks: queue() fans a kind of message out to
 its players, one small task each, written in each member's language."""
 
-import logging
-
 import flask
 from google.appengine.ext import deferred
 
-import club_mail
-import config
+import club_notify
 import i18n
 import model
 import push
@@ -57,7 +53,7 @@ def queue_events(slam_db, events, delay=0, quiet=()):
 
 
 def send_all(slam_key, kind, user_ids, data):
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   slam_db = slam_key.get()
   if not slam_db or slam_db.demo:
     return
@@ -77,7 +73,7 @@ def send_all(slam_key, kind, user_ids, data):
 
 
 def send_one(slam_key, kind, user_id, data):
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   slam_db = slam_key.get()
   user_db = model.User.get_by_id(user_id)
   if not slam_db or slam_db.demo or not user_db or not user_db.active:
@@ -87,15 +83,7 @@ def send_one(slam_key, kind, user_id, data):
   if not message:
     return
   title, body, url = message
-  if push.send(user_db, title, body, url, tag='slam-%s-%s' % (slam_key.id(), kind)):
-    logging.info(
-      'mail.skip kind=slam slam=%s what=%s user=%s reason=push', slam_key.id(), kind, user_id
-    )
-    return
-  if not club_mail.wants(user_db, 'slam'):
-    return
-  subject, html, text = email(slam_db, user_db, title, body, url)
-  club_mail.send(user_db, subject, html, text)
+  push.send(user_db, title, body, url, tag='slam-%s-%s' % (slam_key.id(), kind))
 
 
 def queue_setup(year):
@@ -108,7 +96,7 @@ def queue_setup(year):
 
 
 def send_setup(user_id, year):
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   user_db = model.User.get_by_id(user_id)
   if not user_db or not slam_store.can_manage(user_db) or slam_store.finals(year):
     return
@@ -120,54 +108,8 @@ def send_setup(user_id, year):
       a=slam_race.PLACES[0],
       b=slam_race.PLACES[1],
     )
-    button = _('Στήσε τα Finals')
     url = flask.url_for('slam_create', finals=1)
-  if push.send(user_db, title, body, url, tag='slam-finals-%d' % year):
-    logging.info('mail.skip kind=slam what=setup user=%s reason=push', user_id)
-    return
-  if not club_mail.wants(user_db, 'slam'):
-    return
-  # No Finals yet to show on the card: one that is never saved stands in.
-  subject, html, text = email(
-    model.Slam(name=slam_store.finals_name(year)), user_db, title, body, url, button
-  )
-  club_mail.send(user_db, subject, html, text)
-
-
-def email(slam_db, user_db, title, body, url, button=None):
-  """(subject, html, text) of a Slam email: the notification as a card.
-  button: what its button says when the link isn't the Slam's page."""
-  return club_mail.render(
-    user_db,
-    'slam',
-    'slam',
-    subject=title,
-    title=title,
-    body=body,
-    slam_db=slam_db,
-    url=url,
-    button=button,
-  )
-
-
-def sample_email(user_db, other_db, lang=None):
-  """For Admin > Emails: "you play ..." for the Slam that is on, or for a
-  made-up one that is never saved. Every Slam email is the notification as
-  a card, so this one shows them all."""
-  from main import app
-
-  _ = i18n.gettext
-  slam_db = slam_store.current() or model.Slam(name='Poures Open')
-  with app.app_context(), app.test_request_context('/', base_url=config.CANONICAL_ROOT):
-    lang = lang or user_db.lang
-    flask.g.lang = lang if lang in i18n.LANGUAGES else i18n.DEFAULT
-    title = _('{name}: παίζεις με {opponent}', name=slam_db.name, opponent=nick(other_db))
-    body = _(
-      '{round}. Κανονίστε το ματς μόνοι σας και καταγράψτε το όπως πάντα.',
-      round=_(slams.round_name(0, 2)),
-    )
-    url = flask.url_for('slam_view', ref=slam_db.ref) if slam_db.key else flask.url_for('slam_list')
-  return email(slam_db, user_db, title, body, url)
+  push.send(user_db, title, body, url, tag='slam-finals-%d' % year)
 
 
 ###############################################################################

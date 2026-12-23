@@ -190,14 +190,6 @@
 
         <div class="admin-action">
           <div class="what">
-            <strong>Emails</strong>
-            <small class="text-muted">Every email the site sends, as it looks in Gmail, with real data. Nothing is sent.</small>
-          </div>
-          <a class="btn btn-default btn-sm" href="{{url_for('admin_emails')}}"><span class="bi bi-envelope-paper"></span> Preview</a>
-        </div>
-
-        <div class="admin-action">
-          <div class="what">
             <strong>Elo check</strong>
             <small class="text-muted">Replays every match and compares it with the stored Elo of matches, players and days. Read-only.</small>
           </div>
@@ -295,7 +287,6 @@
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
-      {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
       {{admin_link('Config', 'sliders', url_for('admin_config'), 'Admin email')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>

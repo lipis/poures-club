@@ -1335,8 +1335,6 @@ class WordingTest(unittest.TestCase):
     'templates/slam/slam_list.html',
     'templates/slam/slam_form.html',
     'templates/macro/slam.html',
-    'templates/mail/slam.html',
-    'templates/mail/slam.txt',
     'control/race.py',
     'templates/slam/race.html',
   ]
@@ -1372,7 +1370,6 @@ class WordingTest(unittest.TestCase):
         'Ο νικητής τα παίρνει όλα',
         'Νικητής 70%, φιναλίστ 30%',
         'Δεν είναι πια μέλος',
-        'Slam: κλήρωση, αντίπαλοι, αποτελέσματα',
       ]
     )
     missing = sorted(text for text in texts if greek.search(text) and text not in i18n.EN)

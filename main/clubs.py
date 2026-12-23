@@ -35,15 +35,6 @@ CLUBS = [
 
 KEYS = [key for key, _, _ in CLUBS]
 
-# Each member email switch (User.email_*) and the club it belongs to: the
-# profile only shows a switch to members of its club (Lipis, 2026-12-19).
-EMAILS = [
-  ('email_match', TENNIS),
-  ('email_weekly', TENNIS),
-  ('email_challenge', TENNIS),
-  ('email_slam', TENNIS),
-]
-
 
 def ordered(items, key=lambda item: item[0]):
   """items (club keys or tuples that start with one) in club order. Unknown
@@ -140,11 +131,6 @@ def ls_row(user_db, club, today):
     'days': max((today - joined).days, 0),
     'joined': joined,
   }
-
-
-def emails_for(club_keys):
-  """The User.email_* switches a member of these clubs gets to pick."""
-  return [field for field, club in EMAILS if club in club_keys]
 
 
 def choices():

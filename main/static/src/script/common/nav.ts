@@ -41,10 +41,10 @@ const LEFT_PAGE_MS = 400;
 // Photos asked for along with a page that is fetched: its first few.
 const PHOTOS_AHEAD = 6;
 const PHOTOS_KEPT = 40;
-// Never fetched ahead: they do something (language, sign-in and out, email
-// links, cron) or are not ours to swap in (the old site, the API).
+// Never fetched ahead: they do something (language, sign-in and out,
+// cron) or are not ours to swap in (the old site, the API).
 const NOT_AHEAD =
-  /^\/(lang|signin|signout|email|user|verify|old|api|_ah|_s|admin\/cron)(\/|$)/;
+  /^\/(lang|signin|signout|user|verify|old|api|_ah|_s|admin\/cron)(\/|$)/;
 // Answers that tell htmx to go somewhere else: load those the usual way.
 const HX_ELSEWHERE = ['HX-Redirect', 'HX-Location', 'HX-Refresh'];
 const LOADING = 'nav-loading';

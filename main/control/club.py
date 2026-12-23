@@ -13,7 +13,7 @@ from google.appengine.ext import ndb
 import wtforms
 
 import auth
-import club_mail
+import club_notify
 import captains
 import clubs
 import config
@@ -108,7 +108,7 @@ def hand_over_page(me, club, to_key):
     return flask.redirect(flask.url_for('club_manage', key=key))
   to_db = done[1]
   if to_db.key != me.key:
-    club_mail.queue_new_captain(to_db, key, me)
+    club_notify.queue_new_captain(to_db, key, me)
   flask.flash(
     i18n.gettext(
       '{New} στο club {club}: {name}.',

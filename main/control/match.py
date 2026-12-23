@@ -9,7 +9,7 @@ import zlib
 
 import auth
 import challenges
-import club_mail
+import club_notify
 import config
 import eggs
 import former
@@ -309,16 +309,13 @@ def admin_match_update(match_id=0):
     match_db.put()
     task.task_calculate_day(match_db.date, old_date)
     if is_new:
-      # Admin work: no emails, only phone notifications (club_mail.match_logged).
-      club_mail.queue_match_logged(match_db)
+      club_notify.queue_match_logged(match_db)
       push.queue_club_match(match_db)
       challenges.match_logged(match_db)
-    else:
-      push.queue_match_changed(match_db, auth.current_user_key())
     # A new match of two players due to meet in the Slam counts for it; an
     # edited one stays as it was (the Slam page has the switch).
     in_slam = slam_store.safely(
-      slam_store.match_saved, match_db, True if is_new else None, delay=club_mail.MATCH_DELAY
+      slam_store.match_saved, match_db, True if is_new else None, delay=club_notify.MATCH_DELAY
     )
     if in_slam:
       flask.flash('Counts for %s.' % in_slam[0].name, category='info')
@@ -348,7 +345,7 @@ def admin_match_delete(match_id):
     flask.abort(404)
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
-  slam_store.safely(slam_store.match_deleted, match_id, delay=club_mail.MATCH_DELAY)
+  slam_store.safely(slam_store.match_deleted, match_id, delay=club_notify.MATCH_DELAY)
   flask.flash('Match deleted.', category='success')
   return flask.redirect(flask.url_for('admin_match_list'))
 
