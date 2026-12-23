@@ -56,6 +56,9 @@
       # else
         {{_('Το late registration έκλεισε.')}}
       # endif
+      # if eta
+        <span class="poker-eta" title="{{_('Περίπου πότε τελειώνει')}}">ETA {{eta}}</span>
+      # endif
     </p>
   # endif
 </div>

@@ -136,7 +136,7 @@
   </div>
   # if not closed
     <div class="poker-felt-stack">
-      <span class="poker-pot-label">Max buy-in {{night_db.max_buy_in}} €</span>
+      <span class="poker-pot-label">Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</span>
       <span class="poker-pile">
         # for chip, count in stack_chips
           <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
@@ -221,6 +221,10 @@
     </section>
   # endif
 
+  # if add_guest and night_db.private
+    # include 'poker/night_invited.html'
+  # endif
+
   ## Everyone at the table.
   <section class="poker-panel poker-players">
     <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
@@ -263,7 +267,7 @@
         </ol>
       </details>
     # endif
-    # if add_guest
+    # if add_guest and not night_db.private
       # include 'poker/night_add.html'
     # endif
   </section>
@@ -281,7 +285,7 @@
           {{hidden('max')}}
           <div class="input-group input-group-sm">
             <span class="input-group-addon">Max</span>
-            <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{night_db.max_buy_in}}" aria-label="Max buy-in">
+            <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{max_now}}" aria-label="Max buy-in">
             <span class="input-group-addon">€</span>
             <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
           </div>

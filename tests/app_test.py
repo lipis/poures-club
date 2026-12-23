@@ -9285,6 +9285,51 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
+  def test_poker_the_stack_brings_its_add_on(self):
+    self.poker_players()
+    self.login(self.alice)
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'value="1500" data-stack-pick checked')
+    self.assertNotIn('Deepstack', page)
+    self.assertIn('data-addon-edit', page)
+    page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
+    self.assertRegex(page, r'value="3000" data-stack-pick checked')
+    self.assertIn('Deepstack 3.000', page)
+    self.assertNotIn('data-addon-edit', page)
+    # Minutes and buy-in are a tap too; the levels under the form follow.
+    self.assertRegex(page, r'name="minutes" value="20" checked')
+    self.assertRegex(page, r'name="buy_in" value="20" checked')
+    query = '/poker/levels/?kind=rebuy&stack=1500&addon=2500&late=6&levels=25/50,50/100,75/150,'
+    query += '100/200,150/300,200/400,300/600,400/800,500/1000&minutes='
+    part = self.client.get(query + '25').get_data(as_text=True)
+    self.assertIn('25 λεπτά το level', part)
+    self.assertEqual(part.count('Διάλειμμα 10′'), 3)  # after 4, 6 and 8
+    self.assertNotEqual(part, self.client.get(query + '15').get_data(as_text=True))
+    self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
+    self.assertEqual(self.client.get('/poker/levels/?kind=rebuy').status_code, 400)
+    # Late registration is four levels, folded until someone wants another.
+    self.assertRegex(page, r'name="late" value="4" checked')
+    self.assertNotRegex(page, r'id="poker-late" open')
+    night_db = self.new_tournament(late='6')
+    page = self.client.get('/poker/%d/edit/' % night_db.key.id()).get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="6" checked')
+    self.assertRegex(page, r'id="poker-late" open')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="4" checked')
+    # Left empty it is worked out; any number of the host's stands, 0 too.
+    for stack, addon, expected in (
+      ('2000', '', 3000),
+      ('4000', '', 6500),
+      ('4000', '9000', 9000),
+      ('4000', '0', 0),
+    ):
+      self.assertEqual(self.new_tournament(stack=stack, addon=addon).setup['addon'], expected)
+    # The next night starts from that stack, with the worked out add-on.
+    self.new_tournament(stack='4000', addon='9000', starts_at='2026-12-27T21:00')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertIn('value="4000"', page)
+    self.assertIn('value="6500"', page)
+
   def test_poker_seats_over_two_tables(self):
     self.poker_players()
     night_db = self.new_tournament()
@@ -9302,6 +9347,14 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Χωρίς θέση ακόμα', page)
     self.assertIn('Χωρίς θέση ακόμα', self.act(url, do='guest', name='Late'))
     self.assertNotIn('Τραπέζι 2', self.act(url, do='seats', tables='1'))
+    # Left alone, the tables follow the players: nine at each.
+    for n in range(6):
+      self.act(url, do='guest', name='Guest %d' % n)
+      self.act(url, do='buy', player='g%d' % (n + 1), times='1')
+    page = self.act(url)
+    self.assertIn('2 τραπέζια', page)
+    self.assertIn('Τραπέζι 2', self.act(url, do='seats'))
+    self.assertEqual(night_db.key.get(use_cache=False).setup['tables'], 2)
 
   def test_poker_rebuy_tournament(self):
     self.poker_players()
@@ -9321,8 +9374,11 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
     self.login(self.alice)
+    self.assertNotIn('ETA', self.act(url))
     page = self.act(url, do='start')
     self.assertIn('data-running="1"', page)
+    self.assertRegex(page, r'ETA \d\d:(00|15|30|45)<')
+    self.assertIn('ETA ', self.client.get(url + 'clock/').get_data(as_text=True))
     night_db = night_db.key.get(use_cache=False)
     self.assertTrue(all(p['seat'] for p in night_db.players))
     # Anyone playing pauses the clock or sets the minutes.
@@ -9359,6 +9415,19 @@ class AppTest(unittest.TestCase):
     self.assertIn('Τελευταία ευκαιρία για add-on', page)
     self.assertNotIn('Πάρε add-on', page)  # Alice has hers
     self.login(self.carol)
+    page = self.act(url)
+    self.assertIn('Πάρε add-on', page)
+    # The most in one go, small under it (and for the guest); it asks with the total.
+    self.assertEqual(page.count('value="max"'), 2)
+    self.assertIn('Διπλό rebuy και add-on: 30\u00a0€ για 5.500 μάρκες;', page)
+    page = self.act(url, do='max')
+    self.assertEqual(page.count('value="max"'), 1)
+    self.assertNotIn('Πάρε add-on', page)
+    # Taken back in two taps, the add-on first.
+    for _ in range(2):
+      taps = night_db.key.get(use_cache=False).actions
+      self.act(url, do='undo', n=max(a['n'] for a in taps if not a.get('undone')))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 4000 + 2000 + 1000 + 1000)
     self.assertIn('Πάρε add-on', self.act(url))
     self.assertNotIn('Πάρε add-on', self.act(url, do='addon'))
     self.act(url, do='next')
@@ -9372,6 +9441,7 @@ class AppTest(unittest.TestCase):
       self.act(url, do='bust', player=player)
     page = self.act(url)
     self.assertIn('Αποτελέσματα', page)
+    self.assertNotIn('ETA', page)
     self.assertIn('90\u00a0€', page)
     import poker_tour
 
@@ -9467,6 +9537,209 @@ class AppTest(unittest.TestCase):
     )
     night_db.put()
     return night_db
+
+  def test_poker_a_new_night_is_today_tomorrow_or_saturday_at_eight(self):
+    from datetime import datetime
+    from importlib import import_module
+
+    poker = import_module('control.poker')
+
+    def picks(*args):  # UTC, two hours behind Athens in December
+      found = poker.start_picks(datetime(2026, 12, *args))
+      return [(label, value.strftime('%d %H:%M')) for label, value in found]
+
+    self.assertEqual(
+      picks(23, 1, 40),
+      [('Σήμερα', '23 20:00'), ('Αύριο', '24 20:00'), ('Σάββατο', '26 20:00')],
+    )
+    # Already past eight: the next quarter of an hour.
+    self.assertEqual(picks(23, 18, 20)[0], ('Σήμερα', '23 20:30'))
+    # Saturday is said once, as tomorrow or today.
+    self.assertEqual(picks(25, 10), [('Σήμερα', '25 20:00'), ('Αύριο', '26 20:00')])
+    self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
+
+  def test_poker_the_new_year_night_is_opened_from_20_december(self):
+    from datetime import date
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+    import push
+    import slam_store
+
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    start = datetime(2027, 1, 1)  # 02:00 in Athens
+    opens = datetime(2026, 12, 19, 22)  # midnight in Athens
+    when = poker_store.new_year_start
+    self.assertIsNone(when(self.alice, opens - timedelta(minutes=1)))
+    self.assertEqual(when(self.alice, opens), start)
+    self.assertEqual(when(self.alice, start - timedelta(minutes=30)), start)
+    self.assertIsNone(when(self.alice, start))
+    self.assertIsNone(when(self.bob, opens))  # neither the captain nor an admin
+
+    button = 'action="/poker/new-year/"'
+    self.login(self.alice)
+    with mock.patch.object(poker_store, 'new_year_start', return_value=start):
+      self.assertIn(button, self.client.get('/clubs/poker/').get_data(as_text=True))
+      url = self.client.post('/poker/new-year/').headers['Location']
+    night_db = poker_store.by_ref(url.split('/')[-2])
+    self.assertEqual((night_db.kind, night_db.starts_at), ('cash', start))
+    self.assertEqual(night_db.user_key, self.alice.key)
+    self.assertIsNone(when(self.alice, opens))  # opened: the button is gone
+    # One a season, even when two press together.
+    self.assertEqual(poker_store.open_new_year(self.bob, start).user_key, self.alice.key)
+    self.assertEqual(url[-6:], '/2027/')
+    self.assertEqual(when(self.alice, datetime(2027, 12, 21)), datetime(2028, 1, 1))
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
+      self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
+      self.assertIn('Το μέρος επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
+    # The next cash game doesn't start from it.
+    self.assertIsNone(poker_store.last_of_kind('cash'))
+
+    # Two days before, the host is asked where; once it has a place, nobody.
+    sent = []
+    with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
+      self.assertEqual(push.poker_places(date(2026, 12, 29)), 0)
+      self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
+      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
+      self.assertTrue(sent[0][3].endswith(url + 'edit/'))
+      night_db = night_db.key.get()
+      night_db.place = 'Kalamaria'
+      night_db.put()
+      self.assertEqual(push.poker_places(date(2026, 12, 30)), 0)
+    self.assertIn('Kalamaria', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.client.get('/admin/cron/poker/').status_code, 403)
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/poker/new-year/').status_code, 403)
+
+    # The max is 50, and 100 once they have played for three hours.
+    self.login(self.alice)
+    me = 'u%d' % self.alice.key.id()
+    self.assertIn(
+      'Max buy-in 50 € · 100 € μετά από 3 ώρες', self.client.get(url).get_data(as_text=True)
+    )
+    self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', player=me, amount='60'))
+    self.act(url, do='buy', player=me, amount='50')
+    live_url = url + 'live/?step=%d'
+    step = night_db.key.get().step
+    self.assertEqual(self.client.get(live_url % step).status_code, 204)
+    night_db = night_db.key.get()
+    night_db.actions[0]['at'] = (datetime.utcnow() - timedelta(hours=3, minutes=1)).isoformat(
+      timespec='seconds'
+    )
+    night_db.put()
+    live = self.client.get(live_url % step)  # moves on without a tap
+    self.assertEqual(live.status_code, 200)
+    self.assertIn('Max buy-in 100 €<', live.get_data(as_text=True))
+    self.act(url, do='buy', player=me, amount='100')
+    self.assertEqual(night_db.key.get().pot, 15000)
+    # The host's own number replaces it.
+    self.act(url, do='max', max='70')
+    self.assertEqual(poker_store.max_now(night_db.key.get()), 70)
+
+  def test_poker_an_invitation_only_night_is_known_only_to_the_invited(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+    import push
+
+    carol = self.carol
+    dave = self.make_user('dave')
+    for user_db in (self.alice, self.bob, carol, dave):
+      user_db.clubs = ['poker']
+      user_db.put()
+    dave.founder = True
+    dave.put()
+    night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
+    url = '/poker/%s/' % night_db.ref
+    name = 'Η Πρωτοχρονιάτικη Πόκα'
+    state = lambda: night_db.key.get().invited  # noqa: E731
+
+    def sees(user_db):
+      self.login(user_db)
+      listed = name in self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertEqual(self.client.get(url).status_code, 200 if listed else 404)
+      return listed
+
+    # The host and whoever runs the club know; the rest of the club doesn't,
+    # not even with its token.
+    self.assertEqual(
+      [sees(u) for u in (self.alice, dave, self.bob, carol)], [True, True, False, False]
+    )
+    self.assertEqual(self.client.get(url + '?k=' + night_db.token).status_code, 404)
+    for path in ('live/', 'edit/', 'qr.svg'):
+      self.assertEqual(self.client.get(url + path).status_code, 404, path)
+    self.assertEqual(self.client.post(url + 'act/', data={'do': 'in'}).status_code, 404)
+    self.client.get('/signout/')
+    self.assertEqual(self.client.get(url).status_code, 404)
+
+    # The host asks bob: only he hears, and he isn't in until he says so.
+    self.login(self.alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn(night_db.token, page)
+    bob, carols = str(self.bob.key.id()), str(carol.key.id())
+    with mock.patch.object(push, 'queue_poker_invite') as told:
+      self.assertIn('δεν απάντησε ακόμα', self.act(url, do='guest', user=bob))
+      self.act(url, do='guest', user=bob)
+      self.assertEqual([call.args[1] for call in told.call_args_list], [self.bob.key.id()])
+    self.assertEqual(len(night_db.key.get().players), 1)
+    sent = []
+    with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
+      self.assertTrue(push.poker_invite(night_db.key, self.bob.key.id()))
+      self.assertFalse(push.poker_invite(night_db.key, carol.key.id()))
+    self.assertEqual((sent[0][0].key, sent[0][1]), (self.bob.key, name))
+    self.assertEqual([sees(u) for u in (self.bob, carol)], [True, False])
+
+    # Bob says no, then yes, then can't after all; he can't invite anyone or
+    # answer for others.
+    self.login(self.bob)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Έχεις πρόσκληση', page)
+    self.assertNotIn('poker-invited', page)
+    self.assertIn('Τελικά έρχομαι', self.act(url, do='no'))
+    self.assertEqual(state(), {bob: 'no'})
+    self.act(url, do='yes')
+    self.assertTrue(poker_store.at_table(self.bob, night_db.key.get()))
+    self.act(url, do='guest', user=carols)
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='yes', user=carols)
+    self.assertEqual(state(), {bob: 'asked'})
+    self.assertEqual(len(night_db.key.get().players), 2)
+    self.act(url, do='leave')
+    self.assertEqual(state(), {bob: 'no'})
+
+    # A founder answers for them, and takes an invitation back.
+    self.login(dave)
+    self.act(url, do='yes', user=bob)
+    self.assertTrue(poker_store.at_table(self.bob, night_db.key.get()))
+    with mock.patch.object(push, 'queue_poker_invite'):
+      self.act(url, do='guest', user=carols)
+    self.assertTrue(sees(carol))
+    self.login(dave)
+    self.act(url, do='forget', user=carols)
+    self.assertFalse(sees(carol))
+
+    # Closed, it is still only theirs.
+    night_db = night_db.key.get()
+    night_db.status = 'closed'
+    night_db.put()
+    self.assertEqual(poker_store.played(), [])
+    self.assertEqual([sees(u) for u in (self.alice, self.bob, carol)], [True, True, False])
+
+  def test_poker_each_kind_has_its_icon(self):
+    self.poker_players()
+    self.login(self.alice)
+    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'arrow-repeat')):
+      page = self.client.get('/poker/new/?kind=' + kind).get_data(as_text=True)
+      self.assertEqual(page.count('bi-%s"' % icon), 2)  # over the title, on its button
+      self.assertIn('name="start_pick"', page)
 
   def test_poker_page(self):
     from datetime import datetime

@@ -38,12 +38,22 @@ LEVELS = [
   [1500, 3000],
   [2000, 4000],
 ]
+# How many levels late registration (and rebuys) stay open: four, unless the
+# host changes it (Lipis, 2026-12-23).
+LATE_LEVELS = 4
+LATE_CHOICES = [4, 6, 8]
+# A few taps instead of typing: "in real life we won't have many choices".
+MINUTE_PICKS = [15, 20, 25]
+BUY_IN_PICKS = [10, 20, 30, 50]
 # The defaults of each kind (the plan's table); the host changes any of it.
 DEFAULTS = {
-  'rebuy': {'buy_in': 10, 'stack': 1500, 'late': 4, 'minutes': 15},
-  'freezeout': {'buy_in': 20, 'stack': 3000, 'late': 2, 'minutes': 20},
+  'rebuy': {'buy_in': 10, 'stack': 1500, 'late': LATE_LEVELS, 'minutes': 15},
+  'freezeout': {'buy_in': 20, 'stack': 3000, 'late': LATE_LEVELS, 'minutes': 20},
 }
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
+# The starting stacks to pick from (Lipis, 2026-12-23); any other is typed.
+DEEPSTACK = 3000
+STACKS = {'rebuy': [1500, 2000], 'freezeout': [1500, 2000, DEEPSTACK]}
 BREAK_EVERY = 4  # levels between breaks (Lipis, 2026-12-21)
 BREAK = 10  # minutes: then the next level starts by itself
 MORE = '+5'  # the clock's "five minutes more" button
@@ -74,13 +84,14 @@ def default_setup(kind):
   setup = dict(DEFAULTS[kind])
   setup['levels'] = [list(level) for level in LEVELS]
   setup['addon'] = ADDON_CHIPS.get(setup['stack'], setup['stack']) if kind == 'rebuy' else 0
-  setup['tables'] = 1
+  setup['tables'] = 0  # as many as the players need, once the seats are dealt
   return setup
 
 
 def addon_for(stack):
-  """The add-on's chips for a stack: the plan's numbers, else 5 to 3."""
-  return ADDON_CHIPS.get(stack) or int(round(stack * 5 / 3 / 100.0)) * 100
+  """The add-on's chips for a stack: the plan's numbers, else 5 to 3, in 500s
+  so it's few chips to hand out (poker.ts does the same sum)."""
+  return ADDON_CHIPS.get(stack) or max(1, int(stack / 300.0 + 0.5)) * 500
 
 
 def parse_levels(text):
@@ -154,6 +165,43 @@ def length(setup, players):
   soon, _ = until(0.05)
   late, past = until(0.10)
   return soon, late, past
+
+
+def ends_in(actions, clock, setup):
+  """About how many seconds a tournament that is on has left (of a
+  normalized clock), or None. The same rule of thumb as length(), its middle,
+  but on the chips really in play: it moves as people rebuy or don't. While
+  the field is open it counts on at least length()'s rebuys and add-ons.
+  Past its own guess it says the end of this level."""
+  if not (clock or {}).get('started'):
+    return None
+  lines = [line for line in replay(actions)[1].values() if line['entries']]
+  if len(lines) < 2:
+    return None
+  chips = sum(line['chips'] for line in lines)
+  if setup.get('kind') == 'rebuy' and late_open(clock, setup):
+    if not addon_open(clock, setup):
+      bought = sum(line['entries'] for line in lines)
+      chips += max(0, len(lines) + len(lines) // 2 - bought) * setup['stack']
+    waiting = len([1 for line in lines if line['playing'] and not line['addon']])
+    chips += waiting * (setup.get('addon') or 0)
+  levels = setup['levels']
+  seconds = setup['minutes'] * 60
+  stops = breaks(setup)
+  level = clock['level']
+
+  def until(share):
+    """Seconds until the level whose big blind is that share of the chips."""
+    goal = next((i for i, (_s, big) in enumerate(levels) if big >= chips * share), len(levels))
+    if goal <= level:
+      return 0
+    pauses = len([n for n in stops if level < n <= goal])
+    if clock['break']:  # its own break is what `left` counts
+      pauses -= 1
+    return clock['left'] + (goal - level - 1) * seconds + pauses * BREAK * 60
+
+  middle = (until(0.05) + until(0.10)) / 2.0
+  return int(max(middle, clock['left']))
 
 
 # Chips on the table: what a stack (or a cash buy-in, in cents) is in each.
@@ -462,6 +510,30 @@ def add_on(players, actions, setup, clock, player_id, by, now):
     _new(actions, ADDON, player_id, by, now, cents=setup['buy_in'] * 100, chips=setup['addon']),
     None,
   )
+
+
+def max_cost(setup):
+  """What the most in one go is: a double rebuy and the add-on. (cents, chips)."""
+  return setup['buy_in'] * 100 * 3, setup['stack'] * 2 + setup['addon']
+
+
+def max_out(players, actions, setup, clock, player_id, by, now):
+  """A double rebuy and the add-on in one tap (Lipis, 2026-12-22): both or
+  nothing. It takes someone who went out back in. Two actions, so each can
+  be taken back like any other."""
+  if not poker.find(players, player_id):
+    return None, poker.NO_PLAYER
+  if not addon_open(clock, setup):
+    return None, NO_ADDON
+  line = replay(actions)[1].get(player_id)
+  if not line or not line['entries']:
+    return None, NOT_IN
+  if line['addon']:
+    return None, NO_ADDON
+  action, error = buy_in(players, actions, setup, clock, player_id, 2, by, now)
+  if error:
+    return None, error
+  return add_on(players, actions, setup, clock, player_id, by, now)
 
 
 def bust(players, actions, player_id, by, now):

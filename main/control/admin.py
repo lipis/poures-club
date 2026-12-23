@@ -391,6 +391,19 @@ def admin_cron_meetings():
   return line
 
 
+@app.route('/admin/cron/poker/')
+@auth.cron_required
+def admin_cron_poker():
+  """Every morning: two days before a special poker night (New Year's) its
+  host hears if it still has no place."""
+  import push
+  import slam_store
+
+  line = 'cron.poker asked=%d' % push.poker_places(slam_store.today())
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/year/')
 @auth.cron_required
 def admin_cron_year():

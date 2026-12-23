@@ -391,6 +391,46 @@ def meetings_soon(now=None):
 
 
 ###############################################################################
+# A special poker night with no place yet: its host, on the day it is due
+###############################################################################
+def queue_poker_invite(night_db, user_id):
+  deferred.defer(poker_invite, night_db.key, user_id)
+
+
+def poker_invite(night_key, user_id):
+  """An invitation only night: just this member hears, while it stands."""
+  import poker_store
+
+  _ = i18n.gettext
+  night_db = night_key.get()
+  user_db = model.User.get_by_id(user_id)
+  if not night_db or not user_db or (night_db.invited or {}).get(str(user_id)) != 'asked':
+    return False
+  with in_lang(user_db):
+    title = poker_store.name_text(night_db) or _('Βραδιά πόκερ')
+    body = _('{when}. Έχεις πρόσκληση: έρχεσαι;', when=poker_store.when_text(night_db))
+    url = flask.url_for('poker_night', ref=night_db.ref)
+  return send(user_db, title, body, url, tag='poker-invite-%s' % night_db.ref)
+
+
+def poker_places(today):
+  import poker_store
+
+  _ = i18n.gettext
+  sent = 0
+  for night_db in poker_store.places_due(today):
+    host_db = night_db.user_key.get() if night_db.user_key else None
+    if not host_db:
+      continue
+    with in_lang(host_db):
+      title = poker_store.name_text(night_db)
+      body = _('Πού παίζουμε; Σήμερα επιβεβαιώνεται το μέρος.')
+      url = flask.url_for('poker_edit', ref=night_db.ref)
+    sent += bool(send(host_db, title, body, url, tag='poker-place-%s' % night_db.ref))
+  return sent
+
+
+###############################################################################
 # Their own year in review (my_year.py), once, at noon on Christmas Day
 ###############################################################################
 def year_text(stats, year):
