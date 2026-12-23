@@ -959,25 +959,106 @@
     max-width: 160px;
   }
 }
-.poker-picks {
-  /* The picks of a tournament share the row on wide screens. */
+/* The set-up form: the choices in lines, their names in one column, and the
+   levels they make in a panel beside them. Phones: one under the other. */
+.poker-set {
+  h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    text-align: left;
+    .bi {
+      color: var(--oc-green-8);
+    }
+  }
+  .control-label {
+    font-weight: 700;
+  }
+  .slam-seg,
+  .poker-kinds {
+    margin: 4px 0 0;
+    @media (--laptop-up) {
+      margin: 0;
+    }
+  }
+  .poker-length {
+    margin: 0 0 10px;
+    color: var(--ui-subtle);
+  }
   @media (--laptop-up) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 28px;
-    > * {
-      flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+    grid-template-rows: auto 1fr;
+    gap: 0 32px;
+    margin-top: 12px;
+    .poker-set-side {
+      grid-row: 1 / -1;
+      grid-column: 2;
+    }
+    .poker-set-main > .form-group {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 0 16px;
+      align-items: center;
+      min-height: 62px;
+      margin: 0;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--ui-border);
+      > :not(:first-child) {
+        grid-column: 2;
+      }
+      > .control-label {
+        margin: 0;
+      }
+    }
+    .poker-set-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
+    }
+    .poker-addon-line {
+      margin-top: 0;
     }
   }
 }
-/* The levels fill the row: no empty places after the last. */
-.poker-edit .poker-levels {
+.poker-set-side {
+  align-self: start;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-bg);
+  .poker-levels {
+    grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  }
+  @media (--phone) {
+    padding: 12px;
+  }
   @media (--laptop-up) {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    margin-top: 0;
+    .poker-levels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .poker-level-group {
+    background: var(--ui-card);
+  }
+  .help-block {
+    margin: 10px 0 0;
+    font-size: 13px;
   }
 }
-.poker-form-intro {
-  color: var(--ui-subtle);
+.poker-set-notes {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.poker-set-demo {
+  margin: 14px 0 4px;
+  .help-block {
+    margin: 2px 0 0 28px;
+    font-size: 13px;
+  }
 }
 .poker-form-actions {
   display: flex;
