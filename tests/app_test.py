@@ -349,6 +349,7 @@ class AppTest(unittest.TestCase):
       '/admin/day/',
       '/admin/elo/',
       '/admin/check/',
+      '/admin/hidden/',
       '/api/v1/admin/match/?limit=-1',
       '/api/v1/admin/user/?limit=-1',
       '/submit/',
@@ -2010,6 +2011,10 @@ class AppTest(unittest.TestCase):
         # His own king starts at the bottom.
         king = 'K' if game.side == 'w' else 'k'
         self.assertGreaterEqual(positions[0]['board'].index(king), 56)
+    end = legends.replay(legends.CROSSOVER.revenge)[-1]
+    self.assertEqual(end['move'], '32. Re3')
+    self.assertIsNotNone(end['fell'])
+    self.assertGreater(end['white'], 70)
     for game in (legends.CROSSOVER.game, legends.MAGNUS.trolling.game):
       positions = legends.replay(game)
       self.assertEqual(len(legends.evals()[game.key]), len(positions))
@@ -2020,6 +2025,35 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ends['Στα 13 του']['move'], '29. Qd7#')
     self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
     self.assertEqual(ends['Το χταπόδι']['move'], '40... Re1+')
+
+  def test_crossover(self):
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/crossover/')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      page = response.get_data(as_text=True)
+      self.assertIn('content="noindex, nofollow"', page)
+      self.assertEqual(page.count('data-replay data-at'), 2)
+      main = page[page.index('class="row legend') : page.index('class="footer"')]
+      self.assertNotIn('href="/', main)  # no way out either
+      if lang == 'en':
+        self.assertNotRegex(main, '[α-ωά-ώ]')
+    self.assertEqual(self.client.get('/og/legend/crossover.png').mimetype, 'image/png')
+    for path in ('/magnus/', '/kasparov/', '/tour/'):
+      self.assertNotIn('href="/crossover/', self.client.get(path).get_data(as_text=True))
+
+  def test_admin_hidden_pages(self):
+    import legends
+
+    self.login(self.alice)
+    self.assertNotEqual(self.client.get('/admin/hidden/').status_code, 200)
+    self.login(self.admin)
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    for key in (*legends.ALL, 'crossover', 'big3'):
+      self.assertIn('href="/%s/"' % key, page)
+      self.assertIn('/og/legend/%s.png' % key, page)
+    # One quiet link at the end of the admin home, none in the menu.
+    self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 
   def test_big3(self):
     import collections
@@ -2074,7 +2108,7 @@ class AppTest(unittest.TestCase):
       '/rafa/',
     ):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'big3', 'big-3'):
+      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'crossover', 'big3', 'big-3'):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 

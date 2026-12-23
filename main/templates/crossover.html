@@ -1,0 +1,53 @@
+# extends 'base.html'
+
+## /crossover/: Magnus and Kasparov together (legends.CROSSOVER). Hidden like the
+## rest, and nothing at all links here (Lipis, 2026-12-23), only the admin's list.
+
+# import 'bit/legend_parts.html' as parts with context
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  # set crossover = legends.CROSSOVER
+  <div class="row legend legend-look-night legend-both">
+    <div class="col-xs-12">
+      <header>
+        <h1>Magnus <span>×</span> Garry</h1>
+        <p>{{_(crossover.line)}}</p>
+        {{parts.versus()}}
+      </header>
+
+      <section>
+        <h2>{{_('Φάτσα με φάτσα')}}</h2>
+        <dl class="legend-faces">
+          # for label, one, other in crossover.numbers
+            <div><dt>{{_(label)}}</dt><dd>{{one}}</dd><dd>{{other}}</dd></div>
+          # endfor
+        </dl>
+      </section>
+
+      <section>
+        <h2>{{_('Ρέικιαβικ, 18 Μαρτίου 2004')}}</h2>
+        <div class="legend-games">
+          {{parts.game_card(crossover.game)}}
+          {{parts.game_card(crossover.revenge)}}
+        </div>
+      </section>
+
+      <div class="legend-story">
+        <section>
+          <h2>{{_('Η ιστορία τους')}}</h2>
+          {{parts.years(crossover.moments)}}
+        </section>
+        <section>
+          <h2>{{_('Τι μαθαίνουμε από τους δύο')}}</h2>
+          {{parts.points(crossover.lessons)}}
+        </section>
+      </div>
+
+      <p class="legend-credits">{{parts.credits(photos)}}</p>
+    </div>
+  </div>
+# endblock

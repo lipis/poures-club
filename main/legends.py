@@ -66,8 +66,10 @@ Game.__hash__ = lambda self: hash((self.key, self.moves))  # said is a dict
 Trolling = collections.namedtuple('Trolling', 'jokes respect game')
 
 # What two of them did together. sides: (his page, his colour in the game, what
-# he said about the other). moments: (year, heading, text).
-Crossover = collections.namedtuple('Crossover', 'sides moments game')
+# he said about the other). moments: (year, heading, text). game: on their own
+# pages too; the rest is only on the page of both, /crossover/. revenge: the
+# second game. numbers: (what it counts, Magnus, Kasparov). lessons: as in Legend.
+Crossover = collections.namedtuple('Crossover', 'sides moments game revenge line numbers lessons')
 
 # Stockfish's evaluation of every position (bin/legend_evals.py).
 EVALS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'legend_evals.json')
@@ -847,6 +849,50 @@ CROSSOVER = Crossover(
     (),
     draw=True,
   ),
+  revenge=Game(
+    'revenge',
+    'Η απάντηση',
+    'Ρέικιαβικ, 2004',
+    'Garry Kasparov',
+    'Magnus Carlsen',
+    'w',
+    """1. c4 Nf6 2. Nc3 g6 3. e4 d6 4. d4 Bg7 5. Nf3 O-O 6. Be2 e5 7. Be3 exd4
+    8. Nxd4 c6 9. f3 Re8 10. Bf2 d5 11. exd5 cxd5 12. c5 Nc6 13. O-O Nh5 14. Qd2 Be5
+    15. g3 Bh3 16. Rfe1 Ng7 17. Rad1 Rc8 18. Ndb5 a6 19. Nd6 Bxd6 20. cxd6 d4
+    21. Ne4 Bf5 22. d7 Bxd7 23. Bxd4 Nxd4 24. Qxd4 Nf5 25. Qxd7 Qb6+ 26. Kh1 Red8
+    27. Qa4 Rxd1 28. Qxd1 Qxb2 29. Qb1 Rc2 30. Qxb2 Rxb2 31. Bc4 Nd4 32. Re3""",
+    {
+      '1w': 'Τώρα τα λευκά τα έχει ο Garry, και δεν ήρθε για ισοπαλία.',
+      '25w': 'Ένας αξιωματικός δώρο. Μάθημα πρώτο.',
+      '32w': 'Ο Magnus εγκαταλείπει. Πέντε χρόνια μετά θα είχαν το ίδιο τραπέζι για προπόνηση.',
+    },
+    '25w',
+    (),
+  ),
+  line='Ο ένας έμαθε τον άλλον. Ποιος είναι ο καλύτερος; Και οι δύο.',
+  numbers=(
+    ('το ψηλότερο Elo του', '2882', '2851'),
+    ('χρονών grandmaster', '13', '17'),
+    ('χρονών παγκόσμιος πρωταθλητής', '22', '22'),
+    ('φορές πρώτος στο Wijk aan Zee', '8', '3'),
+  ),
+  lessons=(
+    (
+      'mortarboard',
+      'Βρες κάποιον καλύτερό σου',
+      'Κάτσε απέναντί του, φάε τη δεύτερη παρτίδα και ρώτα τον μετά τι έκανες λάθος.',
+    ),
+    (
+      'graph-up-arrow',
+      'Ο καλός δάσκαλος χάνει το ρεκόρ του',
+      'Από τον μαθητή του. Και είναι μέρος της δουλειάς.',
+    ),
+    (
+      'arrow-repeat',
+      'Η ρεβάνς δεν λήγει',
+      'Δεκαέξι χρόνια μετά έπαιξαν ξανά. Εσύ από πότε έχεις να παίξεις με τον δικό σου;',
+    ),
+  ),
 )
 ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS)}
 
@@ -877,7 +923,12 @@ def crossover(legend):
 def all_games():
   """Every game with a board, for Stockfish."""
   games = [game for legend in CHESS for game in legend.games]
-  return [*games, *(one.trolling.game for one in CHESS if one.trolling), CROSSOVER.game]
+  return [
+    *games,
+    *(one.trolling.game for one in CHESS if one.trolling),
+    CROSSOVER.game,
+    CROSSOVER.revenge,
+  ]
 
 
 def medals(legend):
