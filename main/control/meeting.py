@@ -100,6 +100,23 @@ def for_page(club, user_db):
   }
 
 
+def header_meeting():
+  """For the header: when the coming meeting of the Agents is (Athens time),
+  for the club's members while it is on, else None. Never breaks a page."""
+  try:
+    user_db = auth.current_user_db() if auth.is_logged_in() else None
+    if not meetings.is_member(user_db, clubs.AGENTS):
+      return None
+    meeting_db = meetings.next_up(clubs.AGENTS, datetime.utcnow())[1]
+    return meetings.to_local(meeting_db.starts_at) if meeting_db else None
+  except Exception:
+    app.logger.exception('meeting.header failed')
+    return None
+
+
+app.jinja_env.globals['header_meeting'] = header_meeting
+
+
 def member_or_403(club):
   if club not in meetings.CLUBS:
     flask.abort(404)

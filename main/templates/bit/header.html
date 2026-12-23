@@ -52,6 +52,12 @@
     </nav>
 
     <div class="topbar-actions">
+      ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
+      # set meeting_at = header_meeting()
+      # if meeting_at
+        # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=meeting_at|date_text('weekday'), time=meeting_at.strftime('%H:%M'))
+        <a class="meeting-sign" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/agents.svg" alt=""></a>
+      # endif
       # if show_whats_new()
         <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
       # endif
