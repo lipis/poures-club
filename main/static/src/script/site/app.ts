@@ -7,6 +7,7 @@ import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initBig3} from './big3';
 import {initReplay} from './replay';
+import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
@@ -77,6 +78,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initBig3();
   initReplay();
+  initEggsPage();
   initH2hPick();
   initHomeFab();
   initMatches();
@@ -97,5 +99,6 @@ export const initApp = (): void => {
   initBootstrap();
   initCommon();
   initInstall();
+  initEggs();
   initPage();
 };

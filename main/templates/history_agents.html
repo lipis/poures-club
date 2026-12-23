@@ -200,6 +200,19 @@
           <a class="agents-pill" href="{{url_for('profile')}}#clubs"><span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}</a>
         # endif
       </section>
+
+      ## Out on Wednesday nights (eggs.py). It waits at the edge, runs across
+      ## (script/site/eggs.ts), and whoever catches it gets a word.
+      # if rabbit
+        <button type="button" class="egg-rabbit" data-rabbit hidden tabindex="-1" aria-label="{{_('Ένα λευκό κουνέλι')}}">
+          <svg viewBox="0 0 64 52" aria-hidden="true"><g fill="var(--oc-gray-0)" stroke="var(--oc-gray-5)" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="28" width="11" height="10" rx="4"/><path class="egg-rabbit-back" d="M12 40c-2-13 8-20 20-18 8 1 13 6 13 14v8H18c-3 0-5-1-6-4z"/><path d="M42 18C37 9 36 2 40 1s7 7 8 15z"/><path d="M48 17c-1-9 1-15 5-15s4 8 1 16z"/><path d="M40 26c0-7 5-11 11-11s11 4 11 10-5 9-11 9-11-2-11-8z"/><path class="egg-rabbit-front" d="M36 38h7v11h-7z"/><path class="egg-rabbit-hind" d="M15 40h13v9H15z"/></g><rect x="53" y="21" width="3" height="4" rx="1" fill="var(--oc-red-7)"/><rect x="60" y="25" width="3" height="2.5" rx="1" fill="var(--oc-pink-4)"/></svg>
+        </button>
+        <dialog class="ask egg-shaman" data-shaman aria-label="shaman">
+          <div class="egg-shaman-prompt">poures@club:~$ {{'cat shaman.txt' if shaman_says else 'sudo cat shaman.txt'}}</div>
+          <p>{{_(shaman_says) if shaman_says else _('Permission denied. Ο shaman μιλάει μόνο στους Agents.')}}</p>
+          <button type="button" class="btn btn-link" data-ask-close>{{_('Κλείσιμο')}}</button>
+        </dialog>
+      # endif
     </div>
   </div>
 # endblock

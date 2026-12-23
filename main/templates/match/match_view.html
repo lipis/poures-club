@@ -21,6 +21,9 @@
         <b class="{{'up' if diff > 0 else 'down' if diff < 0}}">{{'+' if diff > 0}}{{diff|num(1)}}</b>
       </span>
     </span>
+    # if has_bagel and result == 'loss'
+      <span class="mp-bagel" data-bagel aria-hidden="true">🥯</span>
+    # endif
     <span class="mp-sets">{{sets}}</span>
   </a>
 # endmacro
