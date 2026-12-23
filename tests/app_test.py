@@ -150,8 +150,10 @@ class AppTest(unittest.TestCase):
     return re.findall(r'href="([^"]+)"', nav[: nav.index('</nav>')])
 
   def test_the_only_club_is_the_homepage(self):
+    import slam_store
+
     neo = self.member_of('neo', 'agents')
-    self.alice.birthday = date.today()
+    self.alice.birthday = slam_store.today()  # the day in Greece, like the card
     self.alice.put()
     self.login(neo)
     response = self.client.get('/')
