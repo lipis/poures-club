@@ -52,6 +52,13 @@
     </nav>
 
     <div class="topbar-actions">
+      ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
+      ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
+      # set coming = header_meeting()
+      # if coming
+        # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('' if coming.is_in else '. ' + _('Είσαι μέσα;'))
+        <a class="meeting-sign {{'meeting-sign-in' if coming.is_in}}" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt=""></a>
+      # endif
       # if show_whats_new()
         <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
       # endif

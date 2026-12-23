@@ -3464,6 +3464,57 @@ class AppTest(unittest.TestCase):
     )
     self.assertIn('Ζήτα Meeting', self.client.get('/clubs/agents/').get_data(as_text=True))
 
+  def test_the_header_shows_the_agents_a_coming_meeting(self):
+    from datetime import datetime, timedelta
+
+    import meetings
+    import model
+
+    def sign():
+      page = self.client.get('/rules/').get_data(as_text=True)
+      return 'class="meeting-sign ' in page and 'href="/clubs/agents/#meetings"' in page
+
+    self.join_agents(self.alice, self.bob)
+    self.login(self.bob)
+    self.assertFalse(sign())  # nobody asked for one
+    # One that is over is no reason for a sign either.
+    now = datetime.utcnow()
+    before = meetings.slot_start('agents', now) - timedelta(days=7)
+    model.Meeting(
+      id=meetings.key_name('agents', before),
+      club='agents',
+      user_key=self.alice.key,
+      starts_at=before,
+    ).put()
+    self.assertFalse(sign())
+
+    meeting_db, _new = meetings.ask('agents', self.alice, now)
+    self.assertTrue(sign())
+    # The rain falls while he is not in, stops once he is, and back.
+    page = self.client.get('/rules/').text
+    self.assertIn('στις 22:00. Είσαι μέσα;" aria-label="Agents Meeting: ', page)
+    self.assertIn('/clubs/agents-rain.svg', page)
+    self.assertNotIn('meeting-sign-in', page)
+    going = '/clubs/agents/meetings/%s/going/' % meetings.day_of(meeting_db.starts_at)
+    self.client.post(going, data={'going': '1'})
+    page = self.client.get('/rules/').text
+    self.assertIn('στις 22:00" aria-label="Agents Meeting: ', page)
+    self.assertIn('meeting-sign-in', page)
+    self.assertNotIn('/clubs/agents-rain.svg', page)
+    self.client.post(going)
+    self.assertNotIn('meeting-sign-in', self.client.get('/rules/').text)
+    # Nobody but the club: not a member of other clubs, not an admin, not a visitor.
+    self.login(self.carol)
+    self.assertFalse(sign())
+    self.carol.admin = True
+    self.carol.put()
+    self.assertFalse(sign())
+    self.assertFalse('meeting-sign' in self.app.test_client().get('/rules/').text)
+
+    self.login(self.bob)
+    meeting_db.key.delete()  # called off
+    self.assertFalse(sign())
+
   def test_meetings_keep_one_slot_a_week(self):
     from datetime import datetime, timedelta
 

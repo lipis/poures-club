@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- agents.svg with its rain falling and its cursor blinking: the header has it while a meeting is on and the member is not in yet. -->
+<style>
+rect.d{fill:#40c057;opacity:.25;animation:fall 2.4s linear infinite}
+path{animation:blink 1.2s steps(1) infinite}
+@keyframes fall{0%{fill:#d3f9d8;opacity:1}15%{fill:#8ce99a;opacity:1}55%,100%{fill:#40c057;opacity:.25}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){rect.d,path{animation:none}rect.d{opacity:.8}}
+</style>
+<rect x="1" y="1" width="62" height="62" rx="16" fill="#212529"/>
+<rect class="d" x="12" y="8" width="5" height="5" rx="1" style="animation-delay:-3.80s"/><rect class="d" x="12" y="17" width="5" height="5" rx="1" style="animation-delay:-3.55s"/><rect class="d" x="12" y="26" width="5" height="5" rx="1" style="animation-delay:-3.30s"/><rect class="d" x="12" y="35" width="5" height="5" rx="1" style="animation-delay:-3.05s"/>
+<rect class="d" x="21" y="18" width="5" height="5" rx="1" style="animation-delay:-4.50s"/><rect class="d" x="21" y="27" width="5" height="5" rx="1" style="animation-delay:-4.25s"/><rect class="d" x="21" y="36" width="5" height="5" rx="1" style="animation-delay:-4.00s"/><rect class="d" x="21" y="45" width="5" height="5" rx="1" style="animation-delay:-3.75s"/>
+<rect class="d" x="29.5" y="11" width="5" height="5" rx="1" style="animation-delay:-3.30s"/><rect class="d" x="29.5" y="20" width="5" height="5" rx="1" style="animation-delay:-3.05s"/><rect class="d" x="29.5" y="29" width="5" height="5" rx="1" style="animation-delay:-2.80s"/><rect class="d" x="29.5" y="38" width="5" height="5" rx="1" style="animation-delay:-2.55s"/>
+<rect class="d" x="38" y="6" width="5" height="5" rx="1" style="animation-delay:-4.10s"/><rect class="d" x="38" y="15" width="5" height="5" rx="1" style="animation-delay:-3.85s"/><rect class="d" x="38" y="24" width="5" height="5" rx="1" style="animation-delay:-3.60s"/><rect class="d" x="38" y="33" width="5" height="5" rx="1" style="animation-delay:-3.35s"/>
+<rect class="d" x="47" y="14" width="5" height="5" rx="1" style="animation-delay:-2.90s"/><rect class="d" x="47" y="23" width="5" height="5" rx="1" style="animation-delay:-2.65s"/><rect class="d" x="47" y="32" width="5" height="5" rx="1" style="animation-delay:-2.40s"/><rect class="d" x="47" y="41" width="5" height="5" rx="1" style="animation-delay:-2.15s"/>
+<path d="M14 52h10" stroke="#40c057" stroke-width="3" stroke-linecap="round"/></svg>
