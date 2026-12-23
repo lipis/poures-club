@@ -394,6 +394,18 @@ def admin_cron_poker():
   return line
 
 
+@app.route('/admin/cron/panta-rhei/')
+@auth.cron_required
+def admin_cron_panta_rhei():
+  """Every morning: a member whose life comes to a number of their clubs today,
+  like four aces at 17,111 days, hears about it (worlds.due)."""
+  import push
+
+  line = 'cron.panta-rhei sent=%d' % push.numbers()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/year/')
 @auth.cron_required
 def admin_cron_year():

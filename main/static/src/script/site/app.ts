@@ -11,6 +11,7 @@ import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
+import {initPantaRhei} from './panta-rhei';
 import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
 import {initPush} from './push';
@@ -84,6 +85,7 @@ export const initPage = (): void => {
   initHomeFab();
   initMatches();
   initImageUpload();
+  initPantaRhei();
   initPhotoNudge();
   initProfile();
   initPush();
