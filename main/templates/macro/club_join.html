@@ -1,0 +1,50 @@
+## Joining a club on its own page (control/club_join.py).
+
+## The button: one tap and they are in, on the same page. Visitors sign in
+## first and come back to it. caller() is what the button says.
+# macro join_button(key, me, class='btn btn-primary')
+  # if me
+    <form class="club-join" method="POST" action="{{url_for('club_join', key=key)}}">
+      {{club_tap_form().csrf_token}}
+      <button type="submit" class="{{class}}">{{caller()}}</button>
+    </form>
+  # else
+    <a class="{{class}}" href="{{url_for('signin', next=url_for(request.endpoint))}}">{{caller()}}</a>
+  # endif
+# endmacro
+
+## What the club still needs from a member who is in: one field, saved here.
+## answer is connect_answer(key). The page stays where it is, so what went
+## wrong shows right under the field.
+# macro connect_form(key, answer, label, prefix, placeholder)
+  <form class="club-connect" method="POST" action="{{url_for('club_connect', key=key)}}" hx-swap="innerHTML show:none">
+    {{club_tap_form().csrf_token}}
+    <div class="form-group {{'has-error' if answer.error}}">
+      <label class="sr-only" for="club-connect">{{label}}</label>
+      <div class="club-connect-row">
+        <div class="input-group">
+          <span class="input-group-addon">{{prefix}}</span>
+          <input class="form-control" id="club-connect" name="value" value="{{answer.value or ''}}" placeholder="{{placeholder}}" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <button type="submit" class="btn btn-primary">{{_('Αποθήκευση')}}</button>
+      </div>
+      # if answer.error
+        <p class="help-block" role="alert">{{answer.error}}</p>
+      # endif
+    </div>
+  </form>
+# endmacro
+
+## How to make the records of a Garmin profile public.
+# macro garmin_steps()
+  <details class="garmin-steps">
+    <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
+    <ol>
+      <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
+      <li>{{_('Στο «Show On Profile» τσέκαρε το «Personal Records» και πάτα «Save».')}}</li>
+      <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
+      <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+    </ol>
+    <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+  </details>
+# endmacro

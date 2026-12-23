@@ -124,6 +124,63 @@ const initRaces = (tour: HTMLElement): void => {
   }
 };
 
+// The end of the tour: the clubs are buttons, a tap joins and another one
+// takes it back. Chess and Garmin then offer the page that asks for the rest.
+const initPicks = (tour: HTMLElement): void => {
+  const box = tour.querySelector<HTMLElement>('[data-tour-picks]');
+  if (!box) return;
+  const failed = box.querySelector<HTMLElement>('[data-tour-failed]');
+  const token = box.querySelector<HTMLInputElement>('[name=csrf_token]');
+  const buttons = all<HTMLButtonElement>('[data-tour-join]', tour);
+  const isIn = (button: Element): boolean =>
+    button.getAttribute('aria-pressed') === 'true';
+  const showNeeds = (): void => {
+    const mine = buttons
+      .filter(isIn)
+      .map((button) => button.dataset.tourJoin || '');
+    for (const link of all<HTMLAnchorElement>('[data-tour-needs]', box)) {
+      const club = link.dataset.tourNeeds
+        ?.split(' ')
+        .find((key) => mine.includes(key));
+      link.hidden = !club;
+      if (club) link.href = `/clubs/${club}/`;
+    }
+  };
+  const save = async (button: HTMLButtonElement): Promise<void> => {
+    const on = !isIn(button);
+    button.setAttribute('aria-pressed', String(on));
+    showNeeds();
+    const data = new FormData();
+    data.set('csrf_token', token?.value || '');
+    data.set('name', 'clubs');
+    data.set('value', button.dataset.tourJoin || '');
+    data.set('on', on ? '1' : '');
+    let saved = false;
+    try {
+      const response = await fetch(box.dataset.tourPicks || '', {
+        method: 'POST',
+        body: data,
+        credentials: 'same-origin',
+      });
+      // A signed-out session redirects to the sign-in page: not saved.
+      saved = response.ok && !response.redirected;
+    } catch {
+      // Offline.
+    }
+    if (failed) failed.hidden = saved;
+    if (saved) return;
+    button.setAttribute('aria-pressed', String(!on));
+    showNeeds();
+  };
+  // One at a time, in the order they were tapped.
+  let queue: Promise<void> = Promise.resolve();
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      queue = queue.then(() => save(button));
+    });
+  }
+};
+
 const initCard = (): void => {
   for (const card of all('[data-tour-card]')) {
     card.querySelector('[data-tour-no]')?.addEventListener('click', () => {
@@ -327,12 +384,16 @@ export const initTour = (): void => {
 
   initRain(tour);
   initRaces(tour);
+  initPicks(tour);
 
   setPaused(paused);
 
   const place = savedPlace(tour.dataset.tourPlace);
   const saved = slides.findIndex((slide) => slide.dataset.tourSlide === place);
-  if (saved > 0 && leftThroughLink) {
+  if (location.hash === '#clubs') {
+    // Signed in from the end of the tour: back there, to pick the clubs.
+    show(slides.length - 1, false);
+  } else if (saved > 0 && leftThroughLink) {
     show(saved, false);
   } else {
     show(0, false);

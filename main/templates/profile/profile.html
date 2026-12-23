@@ -1,5 +1,6 @@
 # extends 'profile/profile_base.html'
 # import 'macro/forms.html' as forms
+# import 'macro/club_join.html' as joining
 
 # block profile_content
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
@@ -70,16 +71,7 @@
           <div class="account-garmin club-box" id="garmin-box" {{'hidden' if not garmin_on}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
             {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-            <details class="garmin-steps">
-              <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
-              <ol>
-                <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
-                <li>{{_('Στο «Show On Profile» τσέκαρε το «Personal Records» και πάτα «Save».')}}</li>
-                <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
-                <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
-              </ol>
-              <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
-            </details>
+            {{joining.garmin_steps()}}
           </div>
           # elif key == warcraft
           <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>

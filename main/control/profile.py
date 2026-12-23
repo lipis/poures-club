@@ -82,6 +82,33 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
   )
 
 
+def check_chess(name, user_db):
+  """(chess.com username, error): spelled as on chess.com, or what is wrong
+  with it. Also for the box on the Chess page (control/club_join.py)."""
+  if not name:
+    return name, None
+  if not util.is_valid_chess(name):
+    return name, i18n.gettext('Δεν μοιάζει με όνομα του chess.com.')
+  if not model.User.is_chess_available(name, user_db.key):
+    return name, i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.')
+  if name != user_db.chess:
+    # Check it on chess.com and keep their spelling (e.g. Chris-Top).
+    spelled = chess_club.lookup(name)
+    if not spelled:
+      return name, i18n.gettext('Δεν βρήκαμε αυτό το όνομα στο chess.com.')
+    name = spelled
+  return name, None
+
+
+def check_garmin(garmin_id, user_db):
+  """What is wrong with a Garmin Connect id, or None."""
+  if garmin_id and not garmin_club.is_valid_id(garmin_id):
+    return i18n.gettext('Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.')
+  if garmin_id and not model.User.is_garmin_available(garmin_id, user_db.key):
+    return i18n.gettext('Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.')
+  return None
+
+
 @app.route('/profile/', methods=['GET', 'POST'])
 @auth.login_required
 def profile():
@@ -91,21 +118,12 @@ def profile():
   if form.validate_on_submit():
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append(i18n.gettext('Έλεγξε την ημερομηνία.'))
-    if form.chess.data and not util.is_valid_chess(form.chess.data):
-      form.chess.errors.append(i18n.gettext('Δεν μοιάζει με όνομα του chess.com.'))
-    elif form.chess.data and not model.User.is_chess_available(form.chess.data, user_db.key):
-      form.chess.errors.append(i18n.gettext('Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.'))
-    elif form.chess.data and form.chess.data != user_db.chess:
-      # Check it on chess.com and keep their spelling (e.g. Chris-Top).
-      spelled = chess_club.lookup(form.chess.data)
-      if spelled:
-        form.chess.data = spelled
-      else:
-        form.chess.errors.append(i18n.gettext('Δεν βρήκαμε αυτό το όνομα στο chess.com.'))
-    if form.garmin.data and not garmin_club.is_valid_id(form.garmin.data):
-      form.garmin.errors.append(i18n.gettext('Δεν μοιάζει με σύνδεσμο προφίλ του Garmin Connect.'))
-    elif form.garmin.data and not model.User.is_garmin_available(form.garmin.data, user_db.key):
-      form.garmin.errors.append(i18n.gettext('Αυτό το προφίλ το έχει βάλει ήδη άλλο μέλος.'))
+    form.chess.data, error = check_chess(form.chess.data, user_db)
+    if error:
+      form.chess.errors.append(error)
+    error = check_garmin(form.garmin.data, user_db)
+    if error:
+      form.garmin.errors.append(error)
     if not util.is_valid_username(form.username.data):
       form.username.errors.append(
         i18n.gettext('Μόνο μικρά λατινικά γράμματα, αριθμοί και τελείες.')
@@ -119,6 +137,7 @@ def profile():
 
     if not form.errors:
       was_player = user_db.is_player
+      was_in = user_db.club_tags_keys()
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it.
@@ -133,6 +152,7 @@ def profile():
         user_db.garmin = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       user_db.put()
+      push.queue_joined(user_db, was_in)
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
       # Show them their page with the changes, not the form again.
       return flask.redirect(flask.url_for('player_profile', username=user_db.username))
@@ -171,8 +191,12 @@ def profile_auto():
   name = flask.request.form.get('name')
   value = flask.request.form.get('value') or ''
   on = bool(flask.request.form.get('on'))
-  if not save_tap(auth.current_user_key(), name, value, on):
+  user_key = auth.current_user_key()
+  was_in = auth.current_user_db().club_tags_keys()
+  if not save_tap(user_key, name, value, on):
     flask.abort(400)
+  if name == 'clubs':
+    push.queue_joined(user_key.get(use_cache=False), was_in)
   return flask.jsonify(saved=True)
 
 

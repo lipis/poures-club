@@ -1161,16 +1161,6 @@
     color: var(--oc-teal-8);
     font-weight: 700;
   }
-  .chess-ask {
-    padding: 9px 12px;
-    border-radius: 12px;
-    background: var(--oc-teal-0);
-    color: var(--oc-gray-7);
-    font-size: 14px;
-    a {
-      font-weight: 700;
-    }
-  }
   .chess-profile-handle {
     color: var(--oc-gray-6);
     font-size: 12px;

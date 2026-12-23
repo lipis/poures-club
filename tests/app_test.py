@@ -3800,9 +3800,9 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('garmin-marathon', page)
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
-    # Visitors with a Garmin are asked to join, then land on the club picks.
+    # Visitors with a Garmin are asked to join: they sign in and come back.
     self.assertIn('Έχεις Garmin; Μπες στο club!', page)
-    self.assertIn('/signin/?next=/profile/%23clubs', page)
+    self.assertIn('/signin/?next=/clubs/marathon/', page)
     self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
     data = {
@@ -3816,11 +3816,11 @@ class AppTest(unittest.TestCase):
     # So are members outside the club; in the club, only the Garmin is missing.
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertIn('Έχεις Garmin; Μπες στο club!', page)
-    self.assertIn('href="/profile/#clubs"', page)
+    self.assertIn('action="/clubs/cycling/join/"', page)
     self.client.post('/profile/', data=dict(data, clubs=['cycling']))
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertNotIn('Έχεις Garmin; Μπες στο club!', page)
-    self.assertIn('href="/profile/#garmin-box"', page)
+    self.assertIn('action="/clubs/cycling/connect/"', page)
     # A bad id is refused; the profile link is cut down to the id.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='not an id'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
@@ -3834,7 +3834,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('19:59', page)
     self.assertIn('https://connect.garmin.com/modern/activity/20728345514', page)
-    self.assertNotIn('garmin-invite', page)
+    self.assertNotIn('club-invite', page)
     self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['mcjojos'])
     # Someone not pulled yet is waiting, not hidden.
     self.client.post('/profile/', data=dict(data, clubs=['marathon'], garmin='someone-new'))
@@ -3970,7 +3970,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="chess"', self.client.get('/profile/').get_data(as_text=True))
     # A chess member is asked for it on the chess page.
     self.client.post('/profile/', data=dict(data, clubs=['chess']))
-    self.assertIn('chess-ask', self.client.get('/clubs/chess/').get_data(as_text=True))
+    self.assertIn('/clubs/chess/connect/', self.client.get('/clubs/chess/').get_data(as_text=True))
     # A pasted profile link becomes the username; it matches trooper8's games.
     response = self.client.post(
       '/profile/', data=dict(data, clubs=['chess'], chess='https://www.chess.com/member/Trooper8')
@@ -3983,7 +3983,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="https://www.chess.com/play/online/new?opponent=samanat"', page)
     self.assertNotIn('opponent=trooper8"', page)
     page = self.client.get('/clubs/chess/').get_data(as_text=True)
-    self.assertNotIn('chess-ask', page)
+    self.assertNotIn('/clubs/chess/connect/', page)
     self.assertIn('<a href="/alice/">', page)  # trooper8's row links to Alice's page
     self.assertIn('fi fi-gr chess-flag', page)  # Greece by default
     # Her country of residence shows as a flag here, and only here.
@@ -5398,6 +5398,107 @@ class AppTest(unittest.TestCase):
     return self.client.post(
       '/app/push/', json={'on': True, 'subscription': self.SUBSCRIPTION, 'quiet': quiet}
     )
+
+  def test_join_a_club_on_its_page(self):
+    fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
+    neo = self.member_of('neo')
+    # Joining is a tap by a member, never a link.
+    self.assertIn('/signin/?next=/clubs/agents/', self.page('/clubs/agents/'))
+    self.assertEqual(self.client.get('/clubs/agents/join/').status_code, 405)
+    self.client.post('/clubs/agents/join/')
+    self.assertEqual(fresh(neo).clubs, [])
+    self.login(neo)
+    for key in ('agents', 'poker', 'chess', 'marathon', 'cycling', 'warcraft3'):
+      page = '/clubs/%s/' % key
+      self.assertIn('action="%sjoin/"' % page, self.page(page))
+      response = self.client.post(page + 'join/')
+      self.assertEqual((response.status_code, response.location), (302, page))
+      self.assertIn(key, fresh(neo).clubs)
+      html = self.page(page)
+      self.assertIn('Είσαι μέσα στο club', html)
+      self.assertNotIn('action="%sjoin/"' % page, html)
+    # A second tap changes nothing and says nothing.
+    self.client.post('/clubs/agents/join/')
+    self.assertNotIn('Είσαι μέσα στο club', self.page('/clubs/agents/'))
+    self.assertEqual(self.client.post('/clubs/nope/join/').status_code, 404)
+    # Tennis is the ranking: nobody puts themselves in.
+    self.assertEqual(self.client.post('/clubs/tennis/join/').status_code, 404)
+    self.assertNotIn('tennis', fresh(neo).clubs)
+
+  def page(self, path):
+    return self.client.get(path).get_data(as_text=True)
+
+  def test_connect_on_the_club_page(self):
+    from unittest import mock
+    import chess_club
+
+    fresh = lambda db: db.key.get(use_cache=False, use_memcache=False)
+    neo = self.member_of('neo', 'marathon')
+    self.login(neo)
+    connect = lambda key, value: self.client.post('/clubs/%s/connect/' % key, data={'value': value})
+    with mock.patch.object(chess_club, 'lookup', side_effect=[None, 'TheOne']):
+      connect('chess', 'theone')  # not in the club
+      self.assertFalse(fresh(neo).chess)
+      self.client.post('/clubs/chess/join/')
+      # Refused: the box comes back with what was typed, once.
+      connect('chess', 'theone')
+      page = self.page('/clubs/chess/')
+      self.assertIn('value="theone"', page)
+      self.assertIn('Δεν βρήκαμε αυτό το όνομα στο chess.com.', page)
+      self.assertNotIn('value="theone"', self.page('/clubs/chess/'))
+      connect('chess', 'theone')
+    self.assertEqual(fresh(neo).chess, 'TheOne')
+    # Said once, in the place of the box.
+    page = self.page('/clubs/chess/')
+    self.assertIn('Είσαι κι εσύ στη σκακιέρα', page)
+    self.assertNotIn('/clubs/chess/connect/', page)
+    self.assertNotIn('Είσαι κι εσύ στη σκακιέρα', self.page('/clubs/chess/'))
+    connect('marathon', '')
+    self.assertIn('Γράψε το πρώτα.', self.page('/clubs/marathon/'))
+    connect('marathon', 'https://connect.garmin.com/modern/profile/MrAnderson')
+    self.assertEqual(fresh(neo).garmin, 'MrAnderson')
+    self.assertEqual(connect('agents', 'x').status_code, 404)
+
+  def test_the_tour_ends_with_clubs_to_join(self):
+    self.assertNotIn('data-tour-join', self.page('/tour/'))
+    self.login(self.member_of('neo', 'agents', 'poker', owns=['poker']))
+    page = self.page('/tour/')
+    self.assertIn('data-tour-join="agents" aria-pressed="true"', page)
+    self.assertIn('data-tour-join="chess" aria-pressed="false"', page)
+    # Not the ranking, and a captain stays in their club.
+    self.assertNotIn('data-tour-join="tennis"', page)
+    self.assertNotIn('data-tour-join="poker"', page)
+
+  def test_the_captain_hears_who_joined(self):
+    sent = self.mock_webpush()
+    self.alice.owns = ['agents']
+    self.alice.clubs = ['tennis', 'agents']
+    self.alice.put()
+    self.turn_on_push(self.alice)
+    self.run_tasks()
+    sent.clear()
+    neo = self.member_of('neo')
+    self.login(neo)
+    # In by a slip and out again before it goes out: no news.
+    tap = lambda on: self.client.post(
+      '/profile/auto/', data={'name': 'clubs', 'value': 'agents', 'on': on}
+    )
+    tap('1')
+    tap('')
+    self.run_tasks()
+    self.assertEqual(sent, [])
+    # A club without a captain, and then theirs, told once.
+    self.client.post('/clubs/poker/join/')
+    self.client.post('/clubs/agents/join/')
+    self.run_tasks()
+    tap('')
+    tap('1')
+    self.run_tasks()
+    self.assertEqual(len(sent), 1)
+    news = sent[0][1]
+    self.assertEqual(news['title'], 'Νέο μέλος στο club Agents')
+    self.assertEqual(news['body'], 'Neo είναι μέσα.')
+    self.assertTrue(news['url'].endswith('/clubs/agents/manage/'))
 
   def test_push_keys_are_made_once(self):
     import push

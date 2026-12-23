@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/club_join.html' as joining
 
 # block content
   <div class="row history-page garmin-page garmin-{{club}}">
@@ -18,24 +19,30 @@
 
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()
-      # if not joined or not me.garmin
-        <section class="story-card garmin-invite">
-          <span class="garmin-invite-icon bi bi-smartwatch" aria-hidden="true"></span>
-          <div class="garmin-invite-text">
-            # if joined
-              <h2>{{_('Έχεις Garmin; Βάλ’ το στο προφίλ σου!')}}</h2>
+      # set answer = connect_answer(club) if joined else {}
+      # if not joined or not me.garmin or answer.done
+        <section class="story-card club-invite" id="join">
+          <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'smartwatch'}}" aria-hidden="true"></span>
+          # if answer.done
+            <div class="club-invite-text" role="status">
+              <h2>{{_('Το Garmin σου μπήκε')}}</h2>
               <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
-            # else
-              <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
-              <p>{{_('Διάλεξε το club και βάλε το Garmin σου στο προφίλ σου. Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
-            # endif
-          </div>
-          # if joined
-            <a class="btn btn-primary" href="{{url_for('profile')}}#garmin-box">{{_('Βάλε το Garmin σου')}}</a>
-          # elif me
-            <a class="btn btn-primary" href="{{url_for('profile')}}#clubs">{{_('Μπες στο club')}}</a>
+            </div>
+          # elif joined
+            <div class="club-invite-text">
+              <h2>{{_('Βάλε το Garmin σου')}}</h2>
+              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}} {{_('Αν δεν το έχεις πρόχειρο, το βάζεις κι αργότερα.')}}</p>
+            </div>
+            <div class="club-invite-more">
+              {{joining.connect_form(club, answer, _('Βάλε το Garmin σου'), 'connect.garmin.com/modern/profile/', _('το id σου'))}}
+              {{joining.garmin_steps()}}
+            </div>
           # else
-            <a class="btn btn-primary" href="{{url_for('signin', next=url_for('profile', _anchor='clubs'))}}">{{_('Μπες στο club')}}</a>
+            <div class="club-invite-text">
+              <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
+              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+            </div>
+            {% call joining.join_button(club, me) %}{{_('Μπες στο club')}}{% endcall %}
           # endif
         </section>
       # endif

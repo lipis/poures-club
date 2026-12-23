@@ -16,6 +16,7 @@ import json
 import logging
 
 import flask
+from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
@@ -183,6 +184,40 @@ def new_captain(user_db, club_key, by_db):
   with in_lang(user_db):
     title, body, url = new_captain_text(club_key, by_db)
   return send(user_db, title, body, url, tag='captain-%s' % club_key)
+
+
+JOINED_DELAY = 2 * 60  # time to take back a club picked by a slip
+JOINED_QUIET = 24 * 3600  # in and out and in again is one piece of news
+
+
+def queue_joined(user_db, was_in):
+  """A member put themselves in clubs they were not in before (was_in): the
+  captain of each one hears about it."""
+  for club_key in user_db.club_tags_keys():
+    if club_key not in was_in:
+      deferred.defer(joined, user_db.key, club_key, _countdown=JOINED_DELAY)
+
+
+def joined(user_key, club_key):
+  if not config.CONFIG_DB_LOADED:
+    config.load_config_db()
+  _ = i18n.gettext
+  user_db = user_key.get()
+  if not user_db or not user_db.active or club_key not in user_db.club_tags_keys():
+    return False
+  owner_dbs = [db for db in model.User.query(model.User.owns == club_key) if db.active]
+  captain_db = clubs.owners(owner_dbs).get(club_key)
+  if not captain_db or captain_db.key == user_key:
+    return False
+  tag = 'joined-%s-%s' % (club_key, user_key.id())
+  if not memcache.add(tag, 1, time=JOINED_QUIET):
+    return False
+  name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
+  with in_lang(captain_db):
+    title = _('Νέο μέλος στο club {club}', club=_(name))
+    body = _('{name} είναι μέσα.', name=user_db.nickname or user_db.name)
+    url = flask.url_for('club_manage', key=club_key)
+  return send(captain_db, title, body, url, tag=tag)
 
 
 def match_logged(match_db, logger_db, user_db, opponent_db):
