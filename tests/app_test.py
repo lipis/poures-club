@@ -150,8 +150,12 @@ class AppTest(unittest.TestCase):
     return re.findall(r'href="([^"]+)"', nav[: nav.index('</nav>')])
 
   def test_the_only_club_is_the_homepage(self):
+    import slam_store
+
     neo = self.member_of('neo', 'agents')
-    self.alice.birthday = date.today()
+    # Today in Athens, as the page has it: past midnight there, date.today()
+    # is still yesterday on a machine that runs on UTC.
+    self.alice.birthday = slam_store.today()
     self.alice.put()
     self.login(neo)
     response = self.client.get('/')
