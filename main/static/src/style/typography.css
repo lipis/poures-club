@@ -191,6 +191,7 @@ h6,
 .b3-total b,
 .room-clock,
 .room-count b,
+.flow-row dd,
 .spot b,
 .rc-table td.rc-points {
   font-family: var(--font-family-display);

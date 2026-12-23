@@ -1,0 +1,207 @@
+/* Panta Rhei (/panta-rhei/): a member's life, a row for every unit, with its
+   next round numbers beside it. */
+.panta-rhei {
+  .flow-hero {
+    position: relative;
+    overflow: hidden;
+    margin: 12px 0 20px;
+    padding: 34px 32px 28px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--oc-teal-9) 0%, var(--oc-gray-9) 100%);
+    color: var(--oc-white);
+    h1 {
+      margin: 10px 130px 10px 0;
+      color: var(--oc-white);
+      font-size: 52px;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-align: left;
+    }
+    p {
+      max-width: 720px;
+      margin: 0 130px 0 0;
+      color: color-mix(in srgb, var(--oc-white) 86%, transparent);
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    @media (--phone) {
+      padding: 20px 18px 18px;
+      border-radius: 16px;
+      h1 {
+        margin-right: 60px;
+        font-size: 34px;
+      }
+      p {
+        margin-right: 0;
+        font-size: 15px;
+      }
+    }
+  }
+  .flow-kicker {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+    color: var(--oc-white);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .flow-hero .flow-lock {
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    text-align: left;
+  }
+
+  .flow-life {
+    --page-side-min: 360px;
+    --page-side: 0.5fr;
+    > * {
+      margin-bottom: 18px;
+    }
+  }
+  .flow-counter,
+  .flow-card {
+    padding: 22px 24px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-card);
+    box-shadow: var(--ui-shadow);
+    @media (--phone) {
+      padding: 16px;
+    }
+  }
+  .flow-counter {
+    padding-top: 10px;
+    dl {
+      margin: 0;
+    }
+  }
+  .flow-row {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0.2em 0 0.24em;
+    font-size: 50px;
+    line-height: 1.2;
+    /* As big as the seconds allow, the longest name with the longest number. */
+    @media (--phone) {
+      font-size: clamp(16px, calc((100vw - 160px) / 9.9), 42px);
+    }
+    dt {
+      color: var(--oc-gray-7);
+      font-size: 15px;
+      font-weight: 500;
+      @media (--phone) {
+        font-size: 12px;
+      }
+    }
+    dd {
+      display: flex;
+      align-items: baseline;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    b {
+      color: var(--oc-gray-9);
+      font-weight: 800;
+    }
+    /* Room for the longest decimals, so the numbers line up at the point. */
+    i {
+      width: 5.3em;
+      color: var(--oc-gray-6);
+      font-size: 0.56em;
+      font-style: normal;
+      font-weight: 600;
+    }
+  }
+  .flow-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--oc-gray-2);
+    span {
+      display: block;
+      height: 100%;
+      background: var(--oc-teal-6);
+      transform-origin: left;
+    }
+  }
+
+  .flow-coming {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px 14px;
+      padding: 9px 0;
+      border-top: 1px solid var(--oc-gray-2);
+      &:first-child {
+        border-top: 0;
+      }
+    }
+    span {
+      margin-left: auto;
+      color: var(--oc-gray-7);
+    }
+  }
+  .flow-bell {
+    .bi {
+      color: var(--oc-yellow-7);
+    }
+    p {
+      margin: 0 0 12px;
+    }
+  }
+  .flow-bell .flow-note {
+    margin: 14px 0 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+
+  .flow-add {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    color: var(--ui-text);
+    &:hover,
+    &:focus-visible {
+      border-color: var(--oc-teal-6);
+      color: var(--ui-text);
+      text-decoration: none;
+    }
+    > span:nth-child(2) {
+      flex: 1;
+    }
+    b,
+    small {
+      display: block;
+    }
+    small {
+      margin-top: 2px;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+    }
+    .bi {
+      color: var(--oc-teal-7);
+      font-size: 24px;
+    }
+  }
+}

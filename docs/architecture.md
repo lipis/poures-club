@@ -209,8 +209,9 @@ every request made pages slow.
     Move the cron line together with `meetings.SLOTS`.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage and everyone's, month by month, on `/birthdays/` (also in the
-  account menu), day and month only. The year and the age never leave the
-  member's own profile and the admin's edit page; visitors see nothing.
+  account menu), day and month only. Nobody else sees the year or the age: they
+  are on the member's own profile and `/panta-rhei/`, and on the admin's edit
+  page. Visitors see nothing.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.
@@ -365,6 +366,26 @@ as them having seen it.
   everyone with a year, which opens it: 🎄 once they looked, 🌲 before. Looking means getting past the
   first slide: pages are fetched ahead, so opening one proves nothing.
 - After that it stays in the archive, `/years/`, with their other years.
+
+## Panta Rhei
+
+`/panta-rhei/` («Τα πάντα ρει», in the account menu): a member's own life
+running in seven units at once, after Lipis's
+[Time Flies](https://github.com/lipis/time-flies). Lipis's rules (2026-12-23):
+only birthdays here, any other timer stays on Time Flies; signed-in members
+only and no Prospects (`panta_rhei.can_see`); reminders go to the member alone.
+
+- `main/panta_rhei.py` does the counting, without App Engine; the page is
+  `control/timers.py`, and `site/panta-rhei.ts` keeps it going. It counts from
+  `User.birthday`, at noon Greek time, since there is no hour on the profile.
+- The page takes no name and no date, so there is no address that shows
+  somebody else's life: a birth year stays with its member.
+- What comes next is the next birthday and the next round number of each unit
+  (`UNITS`, `step`): every 1,000 days, 100 weeks, 10,000 hours, a million
+  minutes and 100 million seconds, two or three a year in all.
+- `/admin/cron/panta-rhei/` (`cron.yaml`, every morning) is
+  `push.milestones()`: a round number is told a week before and on the day, a
+  birthday on the day.
 
 ## The summits
 

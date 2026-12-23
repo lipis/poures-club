@@ -394,6 +394,19 @@ def admin_cron_poker():
   return line
 
 
+@app.route('/admin/cron/panta-rhei/')
+@auth.cron_required
+def admin_cron_panta_rhei():
+  """Every morning: a member hears about a round number of their own life,
+  like their 17,000 days, a week before it and on the day, and about their
+  birthday (panta_rhei.due)."""
+  import push
+
+  line = 'cron.panta-rhei sent=%d' % push.milestones()
+  logging.info(line)
+  return line
+
+
 @app.route('/admin/cron/year/')
 @auth.cron_required
 def admin_cron_year():

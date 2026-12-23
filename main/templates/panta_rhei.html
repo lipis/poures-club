@@ -1,0 +1,64 @@
+# extends 'base.html'
+
+## Panta Rhei (control/timers.py): the member's own life running, from the
+## birthday on their profile. site/panta-rhei.ts keeps the counter going.
+## Never anybody else's: a birth year is only for its member to see.
+# block content
+  <header class="flow-hero">
+    <div class="hero-art" aria-hidden="true">⏳</div>
+    <span class="flow-kicker">{{_('Ηράκλειτος, πάνω κάτω')}}</span>
+    <h1>{{_('Τα πάντα ρει')}}</h1>
+    # if start is not none
+      <p>{{_('{name}, τόσο έχεις ζήσει μέχρι τώρα. Δεν σταματάει ούτε στην αλλαγή πλευράς.', name=me.nickname or me.name)}}</p>
+      <p class="flow-lock"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Τη σελίδα αυτή τη βλέπεις μόνο εσύ.')}}</p>
+    # else
+      <p>{{_('Πόσες μέρες έχεις ζήσει μέχρι τώρα; Και πόσα δευτερόλεπτα; Βάλε τα γενέθλιά σου και το βλέπεις να τρέχει.')}}</p>
+    # endif
+  </header>
+
+  # if start is not none
+    <div class="page-aside flow-life">
+      <section class="page-main flow-counter" data-flow="{{start}}" role="timer" aria-live="off" aria-label="{{_('Η ζωή σου μέχρι τώρα')}}">
+        <dl>
+          # for unit, whole, digits, part in rows
+            <div class="flow-row" data-flow-unit="{{unit.seconds}}" data-decimals="{{unit.decimals}}">
+              <dt>{{_(unit.many)}}</dt>
+              <dd><b>{{whole|num}}</b><i>{{'.' if get_lang() == 'en' else ','}}{{digits}}</i></dd>
+              <span class="flow-bar" aria-hidden="true"><span style="transform: scaleX({{'%.4f' % part}})"></span></span>
+            </div>
+          # endfor
+        </dl>
+      </section>
+
+      <section class="flow-card">
+        <h2>{{_('Έρχονται')}}</h2>
+        <ol class="flow-coming">
+          # for milestone in coming
+            <li>
+              <b>{{amount(milestone.number, milestone.unit)}}</b>
+              <span>{{to_local(milestone.at)|date_text}}</span>
+            </li>
+          # endfor
+        </ol>
+      </section>
+
+      <section class="flow-card flow-bell">
+        <h2><span class="bi bi-bell-fill" aria-hidden="true"></span> {{_('Σου τα θυμίζουμε')}}</h2>
+        <p>{{_('Για κάθε στρογγυλό νούμερο έρχεται ειδοποίηση μόνο σε σένα, μία εβδομάδα πριν και την ίδια μέρα. Στα γενέθλιά σου, μόνο την ίδια μέρα.')}}</p>
+        # if not has_devices
+          <a class="btn btn-primary" href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις')}}</a>
+        # endif
+        <p class="flow-note">{{_('Τι ώρα γεννήθηκες δεν το ξέρουμε, οπότε μετράμε από το μεσημέρι.')}}</p>
+      </section>
+    </div>
+  # else
+    <a class="flow-card flow-add" href="{{url_for('profile')}}#birthday">
+      <span class="bi bi-cake2" aria-hidden="true"></span>
+      <span>
+        <b>{{_('Βάλε τα γενέθλιά σου')}}</b>
+        <small>{{_('Τα μέλη βλέπουν μόνο τη μέρα και τον μήνα. Η χρονιά μένει κρυφή.')}}</small>
+      </span>
+      <span class="bi bi-arrow-right" aria-hidden="true"></span>
+    </a>
+  # endif
+# endblock

@@ -4251,6 +4251,93 @@ class AppTest(unittest.TestCase):
     ndb.put_multi([self.alice, self.bob, self.carol])
     self.assertEqual(self.birthday_card(), '')
 
+  def test_panta_rhei_is_the_members_own_life(self):
+    self.alice.birthday = date(1985, 12, 5)
+    self.bob.birthday = date(1986, 6, 25)
+    ndb.put_multi([self.alice, self.bob])
+
+    # A visitor signs in first, and for a Prospect there is no such page.
+    response = self.client.get('/panta-rhei/')
+    self.assertEqual(response.status_code, 302)
+    self.assertIn('/signin/', response.headers['Location'])
+    self.assertNotIn('/panta-rhei/', self.client.get('/whats-new/').get_data(as_text=True))
+    erin = self.make_user('erin')
+    erin.prospect, erin.birthday = True, date(1990, 1, 1)
+    erin.put()
+    self.login(erin)
+    self.assertEqual(self.client.get('/panta-rhei/').status_code, 404)
+    for path in ('/rules/', '/whats-new/'):
+      self.assertNotIn('/panta-rhei/', self.client.get(path).get_data(as_text=True))
+
+    # A member sees their own, whatever the address says.
+    self.login(self.alice)
+    for path in ('/rules/', '/whats-new/'):
+      self.assertIn('href="/panta-rhei/"', self.client.get(path).get_data(as_text=True))
+    page = self.client.get('/panta-rhei/?username=bob&id=%s' % self.bob.key.id()).get_data(
+      as_text=True
+    )
+    self.assertIn('data-flow="502624800000"', page)  # 1985-12-05 12:00 in Greece
+    self.assertEqual(page.count('data-flow-unit='), 7)
+    self.assertIn('μέρες</b>', page)
+    self.assertIn('Τη σελίδα αυτή τη βλέπεις μόνο εσύ.', page)
+    self.assertIn('/profile/#push', page)  # no device on yet
+    self.subscribe(self.alice)
+    self.assertNotIn('/profile/#push', self.client.get('/panta-rhei/').get_data(as_text=True))
+
+    # Without a birthday it asks for one, on the field itself.
+    self.login(self.carol)
+    page = self.client.get('/panta-rhei/').get_data(as_text=True)
+    self.assertNotIn('data-flow=', page)
+    self.assertIn('href="/profile/#birthday"', page)
+    self.assertIn('id="birthday"', self.client.get('/profile/').get_data(as_text=True))
+
+    # All of it in English too.
+    self.client.get('/lang/en/')
+    self.login(self.alice)
+    page = self.client.get('/panta-rhei/').get_data(as_text=True)
+    main = page[page.index('class="flow-hero"') : page.index('<footer')]
+    self.assertIn('<h1>Panta Rhei</h1>', main)
+    self.assertIn('days</b>', main)
+    self.assertEqual(re.findall('[α-ωά-ώ]+', main), [])
+
+  def test_round_numbers_are_told_to_their_member_only(self):
+    import push
+
+    sent = self.mock_webpush()
+    erin = self.make_user('erin')
+    erin.prospect = True
+    self.alice.birthday = self.carol.birthday = erin.birthday = date(1985, 12, 5)
+    self.bob.birthday, self.bob.lang = date(1986, 6, 25), 'en'
+    ndb.put_multi([self.alice, self.bob, self.carol, erin])
+    self.subscribe(self.alice, self.bob, self.admin, erin)  # not carol
+
+    day = date(1985, 12, 5) + timedelta(days=16000)
+    self.assertEqual(push.milestones(day - timedelta(days=8)), 0)
+    self.assertEqual(push.milestones(day - timedelta(days=7)), 1)
+    [told] = self.pushes(sent, 'alice')
+    self.assertEqual(told['title'], 'Σε μία εβδομάδα: 16.000 μέρες')
+    self.assertEqual(told['body'], 'Τρίτη 25 Σεπτεμβρίου κλείνεις 16.000 μέρες ζωής.')
+    self.assertTrue(told['url'].endswith('/panta-rhei/'))
+    # The job may run again; the member hears it once.
+    self.assertEqual(push.milestones(day - timedelta(days=7)), 0)
+    self.assertEqual(push.milestones(day), 1)
+    self.assertEqual(self.pushes(sent, 'alice')[-1]['title'], 'Σήμερα: 16.000 μέρες')
+    self.assertEqual({endpoint.rsplit('/', 1)[1] for endpoint, _, _ in sent}, {'alice'})
+
+    # A birthday, in the member's language, on the day only.
+    self.assertEqual(push.milestones(date(2027, 6, 18)), 0)
+    self.assertEqual(push.milestones(date(2027, 6, 25)), 1)
+    [told] = self.pushes(sent, 'bob')
+    self.assertEqual(told['title'], 'Happy birthday!')
+    self.assertEqual(told['body'], 'You are 41 years old today, which makes 14,975 days.')
+
+    self.login(self.bob)
+    self.assertEqual(self.client.get('/admin/cron/panta-rhei/').status_code, 403)
+    self.assertEqual(
+      self.client.get('/admin/cron/panta-rhei/', headers={'X-Appengine-Cron': 'true'}).status_code,
+      200,
+    )
+
   def test_everyones_birthdays_by_month(self):
     from unittest import mock
 

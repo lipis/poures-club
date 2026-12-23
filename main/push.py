@@ -449,6 +449,60 @@ def year_ready(today=None):
 
 
 ###############################################################################
+# The round numbers of a member's own life (panta_rhei.py), a week before and
+# on the day, and their birthday. To themselves only (Lipis, 2026-12-23)
+###############################################################################
+def milestone_text(milestone, left, birthday):
+  """(title, body, url) about a big number of a member's own life, in the
+  language of the moment. left: the days until then, 0 on the day."""
+  import panta_rhei
+
+  _ = i18n.gettext
+  amount = panta_rhei.amount(milestone.number, milestone.unit)
+  if milestone.unit == 'years':
+    days = (milestone.at - panta_rhei.born(birthday)).days
+    title = _('Χρόνια σου πολλά!')
+    body = _(
+      'Σήμερα κλείνεις {years}, δηλαδή {days}.', years=amount, days=panta_rhei.amount(days, 'days')
+    )
+  elif left:
+    day = i18n.format_date(panta_rhei.to_local(milestone.at), 'weekday')
+    title = _('Σε μία εβδομάδα: {amount}', amount=amount)
+    body = _('{day} κλείνεις {amount} ζωής.', day=day, amount=amount)
+  else:
+    title = _('Σήμερα: {amount}', amount=amount)
+    body = _('Τόσο έχεις ζήσει μέχρι σήμερα. Να τα χιλιάσεις!')
+  return title, body, flask.url_for('panta_rhei')
+
+
+def milestones(today=None):
+  """Every morning (cron.yaml): each member with a birthday and a device on
+  hears about their own big numbers, and about nobody else's. Returns how
+  many went out."""
+  import panta_rhei
+  import slam_store
+
+  today = today or slam_store.today()
+  keys = {
+    s.user_key
+    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
+  }
+  sent = 0
+  for user_db in ndb.get_multi(list(keys)):
+    if not panta_rhei.can_see(user_db) or not user_db.birthday:
+      continue
+    for milestone, left in panta_rhei.due(user_db.birthday, today):
+      tag = 'milestone-%s-%d-%d' % (milestone.unit, milestone.number, left)
+      # Once, also when the job runs again.
+      if not memcache.add('%s-%s' % (tag, user_db.key.id()), 1, time=2 * 24 * 3600):
+        continue
+      with in_lang(user_db):
+        title, body, url = milestone_text(milestone, left, user_db.birthday)
+      sent += bool(send(user_db, title, body, url, tag=tag))
+  return sent
+
+
+###############################################################################
 # To the admins: someone joined or signed in, next week's birthdays. In English,
 # like the admin pages: whoever has no device on
 # finds the same things on the Admin home.
