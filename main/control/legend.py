@@ -1,6 +1,7 @@
 """The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ (legends.py), and
 /big3/, the three against each other (big3.py). Nothing on the site links to
-them, and search engines are told to leave them out."""
+them but the players' photos in the tour, and search engines are told to leave
+them out."""
 
 import flask
 

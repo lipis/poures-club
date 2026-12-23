@@ -361,6 +361,17 @@ canvas.tour-scene {
   width: 100%;
   height: 100%;
 }
+/* A photo that opens the player's hidden page: easy to hit, no other hint. */
+.tour-rival {
+  position: relative;
+  display: flex;
+  flex: none;
+  &::after {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+}
 .tour-face-none {
   display: inline-flex;
   align-items: center;
