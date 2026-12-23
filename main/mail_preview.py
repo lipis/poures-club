@@ -169,7 +169,7 @@ def _previews(viewer_db):
       _club(
         'welcome-' + club_key,
         'Welcome to ' + i18n.EN.get(name, name),
-        'When the admin ticks "Send the welcome" on a member, once each',
+        'When the admin ticks "Send the welcome" on a member who has signed in, once each',
         member_db,
         club_mail.member_welcome_email(member_db, [club_key]),
         note='A member in more clubs gets one email with all of them.',

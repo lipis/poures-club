@@ -233,6 +233,12 @@ class User(model.Base):
     return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
 
   @property
+  def can_email(self):
+    """The site emails nobody before their first Google sign-in, whatever the
+    email is about (Lipis, 2026-12-23), nor an address they typed themselves."""
+    return bool(self.active and self.email and self.verified and self.email_locked)
+
+  @property
   def lost_sign_in(self):
     """Only ever signed in with Facebook or GitHub, which are gone: they need
     a Google account on their email to get back in."""

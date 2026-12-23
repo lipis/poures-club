@@ -91,10 +91,17 @@ class AppTest(unittest.TestCase):
       admin=admin,
       active=True,
       verified=True,
+      auth_ids=['google_%s' % username],
       clubs=['tennis'],
     )
     user_db.put()
     return user_db
+
+  def not_signed_in(self, *user_dbs):
+    """Members the admin added who haven't signed in with Google yet."""
+    for user_db in user_dbs:
+      user_db.auth_ids = []
+      user_db.put()
 
   def test_admin_home_warns_about_a_lone_admin(self):
     self.login(self.admin)
@@ -1477,8 +1484,7 @@ class AppTest(unittest.TestCase):
     from datetime import datetime, timedelta
 
     now = datetime.utcnow()
-    self.alice.auth_ids = ['google_1']
-    self.alice.put()
+    self.not_signed_in(self.admin, self.bob, self.carol)
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     slam = dict(user_key=self.alice.key, draw_at=now)
     self.model.Slam(name='Winter Slam', signed=[self.bob.key.id()], **slam).put()
@@ -5392,6 +5398,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(path).status_code, 404, path)
 
   def test_admin_sets_the_email_until_google_locks_it(self):
+    self.not_signed_in(self.bob)
     self.login(self.admin)
     url = '/admin/user/%d/update/' % self.bob.key.id()
     self.assertIn('name="email"', self.client.get(url).get_data(as_text=True))
@@ -5423,6 +5430,7 @@ class AppTest(unittest.TestCase):
         return user_db
 
     # Added by the admin before, never signed in: the sign-in finds them.
+    self.not_signed_in(self.alice, self.bob)
     self.bob.verified = False
     self.bob.put()
     self.assertEqual(sign_in('1', 'Bob@example.com').key, self.bob.key)
@@ -5449,6 +5457,7 @@ class AppTest(unittest.TestCase):
 
   def test_merge_keeps_the_google_email(self):
     # The admin added Bob with one address, he signed in with another.
+    self.not_signed_in(self.bob)
     self.carol.auth_ids = ['google_9']
     self.carol.put()
     self.login(self.admin)
@@ -5540,31 +5549,95 @@ class AppTest(unittest.TestCase):
     )
     self.assertFalse(response.headers['Location'].startswith('//'))
 
-  def new_member(self, **data):
-    """The admin's "New member" form, saved; the member as stored."""
+  def new_member(self, signed_in=True, **data):
+    """The admin's "New member" form, then their first Google sign-in, then the
+    welcome ticked on their page; the member as stored."""
+    username = data.get('username', 'eve')
     form = {
       'name': 'Eve Long',
       'nickname': 'Eve',
-      'username': 'eve',
-      'email': '%s@example.com' % data.get('username', 'eve'),
+      'username': username,
+      'email': '%s@example.com' % username,
       'active': 'y',
       'clubs': ['poker', 'chess', 'padel'],
       'send_welcome': 'y',
     }
     form.update(data)
-    response = self.client.post(
-      '/admin/user/create/', data={k: v for k, v in form.items() if v is not None}
-    )
-    self.assertEqual(response.status_code, 302)
-    return self.model.User.query(self.model.User.username == form['username']).get()
+    form = {k: v for k, v in form.items() if v is not None}
+    self.assertEqual(self.client.post('/admin/user/create/', data=form).status_code, 302)
+    query = self.model.User.query(self.model.User.username == username)
+    member = query.get()
+    # Nobody hears from the site before they sign in.
+    self.assertIsNone(member.club_welcomed)
+    if signed_in:
+      member.auth_ids = ['google_%s' % username]
+      member.put()
+      if not member.prospect:
+        form.pop('prospect', None)  # the first save lifted it
+      url = '/admin/user/%d/update/' % member.key.id()
+      self.assertEqual(self.client.post(url, data=form).status_code, 302)
+      member = query.get()
+    return member
+
+  def test_no_email_of_any_kind_before_google_sign_in(self):
+    import club_mail
+    import slam_notify
+
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    match_db = self.model.Match.query().get()
+    self.run_tasks()
+    self.assertEqual([m.to for m in self.sent_mail()], ['Bob <bob@example.com>'])
+    sent = len(self.sent_mail())
+    self.bob.owns = ['tennis']
+    slam_db = self.model.Slam(name='Cup', user_key=self.alice.key, draw_at=datetime.utcnow())
+    slam_db.put()
+
+    def everything():
+      challenge_db = self.model.Challenge(
+        challenger_key=self.alice.key, challenged_key=self.bob.key, status='open'
+      )
+      challenge_db.put()
+      club_mail.match_logged(match_db.key)
+      club_mail.challenge(challenge_db.key)
+      club_mail.new_captain(self.bob.key, 'tennis', self.alice.key)
+      club_mail.member_welcome(self.bob.key)
+      slam_notify.send_setup(self.bob.key.id(), 2026)
+      # Whatever comes next goes out this way too.
+      club_mail.send(self.bob, 'Anything', '<p>Hi</p>', 'Hi')
+      self.run_tasks()
+
+    # Never signed in, or only with Facebook, which is gone.
+    for auth_ids in ([], ['facebook_1']):
+      self.bob.auth_ids = auth_ids
+      self.bob.put()
+      for kind in club_mail.KINDS:
+        self.assertFalse(club_mail.wants(self.bob, kind))
+      everything()
+      self.assertEqual(len(self.sent_mail()), sent)
+    # Signed in with Google (new or old way): all of them go out.
+    for auth_ids in (['google_7'], ['federated_7']):
+      self.bob.auth_ids = auth_ids
+      self.bob.put()
+      before = len(self.sent_mail())
+      everything()
+      self.assertEqual(len(self.sent_mail()), before + 6)
 
   def test_admin_welcomes_a_new_member_to_their_clubs(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.admin)
-    page = self.client.get('/admin/user/create/').get_data(as_text=True)
-    self.assertIn('name="send_welcome"', page)
+    # Not before their first Google sign-in, ticked or not.
+    early = self.new_member(username='early', signed_in=False)
+    url = '/admin/user/%d/update/' % early.key.id()
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Hasn’t signed in with Google yet', page)
+    self.assertNotIn('data-google-ok', page)
+    data = {'name': 'Eve', 'nickname': 'Eve', 'username': 'early', 'email': 'early@example.com'}
+    data.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
+    page = self.client.post(url, data=data, follow_redirects=True).get_data(as_text=True)
+    self.assertIn('signed in with Google yet.', page)
     # Only when the admin ticks it.
-    quiet = self.new_member(username='quiet', email='quiet@example.com', send_welcome=None)
+    quiet = self.new_member(username='quiet', send_welcome=None)
     self.assertIsNone(quiet.club_welcomed)
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
@@ -5582,7 +5655,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('το όνομά σου στο chess.com', body)  # not on their profile yet
       self.assertIn('Έρχεται σύντομα', body)  # Padel has no page yet
       self.assertNotIn('Slam', body)  # not in Tennis
-      self.assertIn('Μπες με Google', body)  # never signed in
+      self.assertNotIn('/signin/', body)  # they already have
       self.assertIn('/app/', body)
       self.assertIn('ειδοποιήσεις', body)
 
@@ -5591,8 +5664,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Welcomed on', page)
     self.assertNotIn('name="send_welcome"', page)
-    data = {'name': 'Eve Long', 'nickname': 'Eve', 'username': 'eve', 'email': 'eve@example.com'}
-    data.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
+    data['username'] = 'eve'
     page = self.client.post(url, data=data, follow_redirects=True).get_data(as_text=True)
     self.assertIn('they already got it', page)
     self.run_tasks()
@@ -5620,9 +5692,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.new_member(prospect='y', clubs=['tennis']).club_welcomed)
     self.run_tasks()
     self.assertIn('Slam', self.sent_mail()[0].html.decode())
-    founder = self.new_member(
-      username='elder', email='elder@example.com', prospect='y', founder='y'
-    )
+    founder = self.new_member(username='elder', prospect='y', founder='y')
     self.assertTrue(founder.club_welcomed)
 
   def test_member_welcome_preview_for_every_club(self):

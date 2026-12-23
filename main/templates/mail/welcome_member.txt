@@ -14,9 +14,6 @@
 {%- endfor %}
 
 {{_('Για να μη χάνεις τίποτα')}}:
-{% if not signed_in %}
-- {{_('Μπες με Google, με τον λογαριασμό που έχει το {email}.', email=user_db.email)}} {{url_for('signin', _external=True)}}
-{%- endif %}
 - {{_('Βάλε την εφαρμογή στο κινητό σου.')}} {{url_for('pwa_install_page', _external=True)}}
 - {{_('Από εκεί, άνοιξε τις ειδοποιήσεις στο προφίλ σου.')}} {{profile_url}}
 {%- if not user_db.phone %}

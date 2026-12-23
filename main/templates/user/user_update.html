@@ -111,7 +111,7 @@
                 <label class="control-label" for="email">Email</label>
                 {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
                 {{forms.field_errors(form.email)}}
-                <p class="help-block">The Google account they'll sign in with. It locks once they do.</p>
+                <p class="help-block">The Google account they'll sign in with. It locks once they do. No emails go out before that.</p>
               </div>
             # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">
@@ -250,7 +250,7 @@
           # macro check(key, ok, yes, no)
             <li data-check="{{key}}" {{'class=is-ok' if ok}}><span class="bi bi-check-lg"></span><span class="bi bi-x-lg"></span> <span class="yes">{{yes}}</span><span class="no">{{no}}</span></li>
           # endmacro
-          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}" {{'data-email-ok' if email_locked and email_ok}}>
+          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}" {{'data-email-ok' if email_locked and email_ok}} {{'data-google-ok' if email_locked}}>
             <legend>Welcome email</legend>
             <div class="for-member">
               <ul class="welcome-checks">
@@ -258,7 +258,7 @@
                 {{check('in', not form.prospect.data, 'Let in', 'Still a Prospect')}}
                 {{check('clubs', in_clubs, 'In a club', 'Not in a club yet')}}
                 {{check('active', form.active.data, 'Active', 'Not active')}}
-                <li class="{{'is-ok' if user_db.auth_ids}} is-info"><span class="bi bi-check-lg"></span><span class="bi bi-clock"></span> {{'Has signed in' if user_db.auth_ids else 'Hasn’t signed in yet'}}</li>
+                {{check('google', email_locked, 'Signed in with Google', 'Hasn’t signed in with Google yet')}}
               </ul>
               # if user_db.club_welcomed
                 <p class="welcome-sent"><span class="bi bi-envelope-check"></span> Welcomed on {{user_db.club_welcomed.strftime('%-d %b %Y')}}</p>
@@ -267,7 +267,7 @@
               # else
                 <label class="account-switch">
                   <input type="checkbox" name="send_welcome" value="y" {{'checked' if send_welcome}}>
-                  <span>Send the welcome <small>One email when you save, once per member: their clubs, the app and notifications.</small></span>
+                  <span>Send the welcome <small>One email when you save, once per member: their clubs, the app and notifications.{{'' if email_locked else ' Opens after their first Google sign-in.'}}</small></span>
                 </label>
                 <p class="help-block"><a href="{{url_for('admin_emails', mail='welcome-' + (picked|first or 'tennis'))}}" target="_blank">See how it looks</a></p>
               # endif
@@ -334,6 +334,7 @@
       // A founder, or someone new in Tennis, stops being a Prospect on save.
       var newPlayer = !welcomeBox.dataset.tennis && !!form.querySelector('input[name="clubs"][value="tennis"]:checked');
       var checks = {
+        google: 'googleOk' in welcomeBox.dataset,
         email: email ? !!email.value.trim() : 'emailOk' in welcomeBox.dataset,
         in: !ticked('prospect') || ticked('founder') || newPlayer,
         clubs: !!form.querySelector('input[name="clubs"]:checked'),

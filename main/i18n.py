@@ -985,12 +985,12 @@ EN = {
   'Πρόκληση: δεκτή': 'Challenge: accepted',
   'Προκαλείς {name};': 'Challenge {name}?',
   '{name} παίρνει email και τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.': '{name} gets an email and sees it on the homepage, then answers "Accept" or no, with one of the club\'s reasons. Yes, "🐔 Chicken" is one of them.',
+  '{name} τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.': '{name} sees it on the homepage, then answers "Accept" or no, with one of the club\'s reasons. Yes, "🐔 Chicken" is one of them.',
   'Αν δεχτεί, κανονίζετε μόνοι σας μέρα και γήπεδο.': 'If they accept, you two sort out a day and a court.',
   'Στείλε την πρόκληση': 'Send the challenge',
   'Άκυρο': 'Cancel',
   # The new members' welcome (club_mail.member_welcome_email, mail/welcome_member.html)
   'Καλώς ήρθες στο {brand}': 'Welcome to {brand}',
-  'Μπες με Google, με τον λογαριασμό που έχει το {email}.': 'Sign in with Google, using the account with {email}.',
   'Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your mobile, so the crew can reach you on WhatsApp.',
   'Καλώς ήρθες στην παρέα, {name}!': 'Welcome on board, {name}!',
   'Παίζουμε μαζί από το {year}, και από σήμερα παίζεις κι εσύ. Να τι σε περιμένει.': "We've been playing together since {year}, and from today so do you. Here's what's waiting.",

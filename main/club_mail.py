@@ -50,8 +50,7 @@ def off_signature(user_id, kind):
 
 
 def wants(user_db, kind):
-  # Never to an address the member typed themselves (User.verified).
-  if not user_db or not user_db.email or not user_db.verified or not user_db.active:
+  if not user_db or not user_db.can_email:
     return False
   if kind == 'match':
     return user_db.email_match is not False
@@ -72,6 +71,8 @@ def skip_reason(user_db, kind):
     return 'no_user'
   if not user_db.email:
     return 'no_email'
+  if not user_db.email_locked:
+    return 'no_google'
   if not user_db.verified:
     return 'unverified'
   if not user_db.active:
@@ -111,6 +112,11 @@ def render(user_db, kind, template, **context):
 
 
 def send(user_db, subject, html, text):
+  """Every email to a member goes through here, so this is where whoever hasn't
+  signed in with Google is left alone."""
+  if not user_db.can_email:
+    logging.info('mail.skip user=%s reason=%s', user_db.key.id(), skip_reason(user_db, None))
+    return
   task.send_mail_notification(
     subject,
     text,
@@ -461,7 +467,7 @@ def new_captain(user_key, club_key, by_key):
   if push.new_captain(user_db, club_key, by_db):
     logging.info('mail.skip kind=captain user=%s reason=push', user_key.id())
     return
-  if not user_db.email or not user_db.verified or not user_db.active:
+  if not user_db.can_email:
     logging.info(
       'mail.skip kind=captain user=%s reason=%s', user_key.id(), skip_reason(user_db, 'captain')
     )
@@ -548,6 +554,7 @@ WELCOME_BLOCKERS = {
   'sent': 'they already got it',
   'inactive': "they're not active",
   'no_email': 'they have no email',
+  'no_google': "they haven't signed in with Google yet",
   'unverified': "their email isn't the one from Google yet, it will be when they next sign in",
   'prospect': "they're still a Prospect",
   'no_clubs': "they're not in a club yet",
@@ -561,6 +568,7 @@ def welcome_blocker(user_db):
     ('sent', user_db.club_welcomed),
     ('inactive', not user_db.active),
     ('no_email', not user_db.email),
+    ('no_google', not user_db.email_locked),
     ('unverified', not user_db.verified),
     ('prospect', user_db.prospect),
     ('no_clubs', not user_db.club_tags_keys()),
@@ -582,7 +590,7 @@ def queue_member_welcome(user_db):
 def member_welcome(user_key):
   ensure_config()
   user_db = user_key.get()
-  if not user_db or not user_db.active or not user_db.email or not user_db.verified:
+  if not user_db or not user_db.can_email:
     logging.info('mail.skip kind=member_welcome user=%s', user_key.id())
     return
   subject, html, text = member_welcome_email(user_db)
@@ -612,5 +620,4 @@ def member_welcome_email(user_db, club_keys=None):
     'welcome_member',
     subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.BRAND_NAME),
     clubs=parts,
-    signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
   )
