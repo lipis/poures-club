@@ -249,6 +249,20 @@ tell the careers of the legends in plain data (`legends.py`,
   `static/img/legends/README.md`. The first one is the hero's; a copy in
   `og/legends/<key>.jpg` goes on the share image.
 
+## The easter eggs
+
+Nothing on the site mentions them, so no What's new card and no hint in the
+copy.
+
+- `site/eggs.ts` has the potato (seven quick taps on the logo open a box that
+  asks for a password) and `WORDS`, what each password does. On a keyboard the
+  words work typed anywhere outside a field, also with the keyboard left in
+  Greek. A new hidden page needs only its word there.
+- `eggs.py` decides who takes a bagel on the match page (three sets to nothing
+  or more, as the site keeps no games, or a comment that says 6-0) and when the
+  white rabbit is out on the Agents page: Wednesdays from 22:00, the hours of
+  their meeting. The shaman's words go only to that club's members.
+
 ## A member's own year
 
 `/2026/mine/` is a member's own year in review: the slides of the tour with

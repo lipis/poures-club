@@ -1879,6 +1879,59 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
+  def test_bagel_for_a_heavy_loss(self):
+    import eggs
+
+    for sets1, sets2, comments, has in (
+      (3, 0, '', True),
+      (0, 4, '', True),
+      (2, 0, '', False),
+      (3, 1, '', False),
+      (1, 0, '6-0, sorry', True),
+      (1, 0, 'Bagel!', True),
+      (1, 0, 'ένα 0-6 και πάμε', True),
+      (1, 0, '16-0 στα 2026-01-05', False),
+    ):
+      self.submit(self.admin, self.alice, self.bob, sets1, sets2, comments=comments)
+      match_db = self.model.Match.query().order(-self.model.Match.created).get()
+      self.assertEqual(eggs.bagel(match_db), has, (sets1, sets2, comments))
+      page = self.client.get('/match/%d/' % match_db.key.id()).get_data(as_text=True)
+      self.assertEqual(page.count('data-bagel'), int(has))
+
+  def test_white_rabbit_on_wednesday_nights(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import eggs
+    import i18n
+
+    # Wednesday 13 January 2027, 22:00 in Greece is 20:00 UTC.
+    self.assertFalse(eggs.rabbit_is_out(datetime(2027, 1, 13, 19, 59)))
+    self.assertTrue(eggs.rabbit_is_out(datetime(2027, 1, 13, 20, 0)))
+    self.assertTrue(eggs.rabbit_is_out(datetime(2027, 1, 13, 23, 59)))
+    self.assertFalse(eggs.rabbit_is_out(datetime(2027, 1, 14, 0, 1)))
+    # One word a night, also past midnight, and all of them have English.
+    self.assertEqual(
+      eggs.shaman_says(datetime(2027, 1, 13, 20, 0)),
+      eggs.shaman_says(datetime(2027, 1, 13, 23, 59)),
+    )
+    for text in eggs.SHAMAN_SAYS:
+      self.assertIn(text, i18n.EN)
+    self.join_agents(self.alice)
+    self.client.get('/lang/en/')
+    with mock.patch.object(eggs, 'rabbit_is_out', return_value=False):
+      self.assertNotIn('data-rabbit', self.client.get('/clubs/agents/').get_data(as_text=True))
+    with mock.patch.object(eggs, 'rabbit_is_out', return_value=True):
+      with mock.patch.object(eggs, 'shaman_says', return_value=eggs.SHAMAN_SAYS[0]):
+        # The shaman's word is for the club alone.
+        page = self.client.get('/clubs/agents/').get_data(as_text=True)
+        self.assertIn('data-rabbit', page)
+        self.assertIn('speaks only to the Agents', page)
+        self.assertNotIn('There is no spoon', page)
+        self.login(self.alice)
+        page = self.client.get('/clubs/agents/').get_data(as_text=True)
+        self.assertIn('There is no spoon', page)
+
   def test_my_year_before_christmas(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2025, 5, 4))
     self.submit(self.admin, self.admin, self.bob, 0, 2, day=date(2025, 7, 4))
