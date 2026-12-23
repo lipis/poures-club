@@ -50,8 +50,6 @@
         </div>
         # if last
           <p class="help-block">{{_('Είναι ο τελευταίος στο τραπέζι: παίρνει ό,τι έμεινε στο pot.')}}</p>
-        # else
-          <p class="help-block">{{_('Ανά 5 €.')}}</p>
         # endif
       </form>
       # if not last or not pot
@@ -112,6 +110,7 @@
 # endmacro
 
 <div class="poker-table">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <div class="poker-pot">
     # if sees_money and not closed
       <span class="poker-pot-label">Pot</span>
@@ -221,6 +220,8 @@
     </section>
   # endif
 
+  ## Beside the clock on wide screens, right after it on phones.
+  <div class="poker-side">
   # if add_guest and night_db.private
     # include 'poker/night_invited.html'
   # endif
@@ -271,6 +272,8 @@
       # include 'poker/night_add.html'
     # endif
   </section>
+  # include 'poker/night_log.html'
+  </div>
 
   # if host
     <section class="poker-panel poker-host">
@@ -303,5 +306,7 @@
   # endif
 # endif
 
-# include 'poker/night_log.html'
+# if closed
+  # include 'poker/night_log.html'
+# endif
 <span hidden data-poker-step="{{step}}"></span>

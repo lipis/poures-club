@@ -9334,7 +9334,7 @@ class AppTest(unittest.TestCase):
     query = '/poker/levels/?kind=rebuy&stack=1500&addon=2500&late=6&levels=25/50,50/100,75/150,'
     query += '100/200,150/300,200/400,300/600,400/800,500/1000&minutes='
     part = self.client.get(query + '25').get_data(as_text=True)
-    self.assertIn('25 λεπτά το level', part)
+    self.assertIn('Με 8 παίχτες κρατάει', part)
     self.assertEqual(part.count('Διάλειμμα 10′'), 3)  # after 4, 6 and 8
     self.assertNotEqual(part, self.client.get(query + '15').get_data(as_text=True))
     self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
@@ -9768,7 +9768,7 @@ class AppTest(unittest.TestCase):
   def test_poker_each_kind_has_its_icon(self):
     self.poker_players()
     self.login(self.alice)
-    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'arrow-repeat')):
+    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'fire')):
       page = self.client.get('/poker/new/?kind=' + kind).get_data(as_text=True)
       self.assertEqual(page.count('bi-%s"' % icon), 2)  # over the title, on its button
       self.assertIn('name="start_pick"', page)

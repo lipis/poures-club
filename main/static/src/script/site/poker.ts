@@ -193,8 +193,9 @@ export const initPoker = (): void => {
   tick();
 
   const poll = async (): Promise<void> => {
-    // Not under an open question either: its button would be gone.
-    const asking = document.querySelector('dialog[open]');
+    // Not under an open question either: its button would be gone. The QR
+    // code can stay open while people sit down.
+    const asking = document.querySelector('dialog[open]:not(#poker-qr)');
     if (busy || asking || document.hidden || typing()) return;
     busy = true;
     try {

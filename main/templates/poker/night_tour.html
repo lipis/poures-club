@@ -71,7 +71,8 @@
           </div>
         </form>
       # endif
-      # if p.can_addon
+      ## Mine is on top of the clock while the break lasts.
+      # if p.can_addon and not (p.mine and addon_left)
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-quick">
           {{hidden('addon', p)}}
           <span class="poker-money-label">Add-on</span>
@@ -83,11 +84,11 @@
         {{max_form(p)}}
       # endif
       # if p.can_bust
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
+        <form method="POST" action="{{act_url}}" data-poker-form class="poker-out poker-out-line">
           {{hidden('bust', p)}}
           <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
           # if late and rebuy
-            <p class="help-block">{{_('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>
+            <p class="help-block">{{_('Με rebuy μένεις μέσα. Έξω μόνο αν τελείωσες.') if p.mine else _('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>
           # endif
         </form>
       # endif
@@ -153,6 +154,7 @@
 
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # if closed or done
     <span class="poker-pot-label">{{_('Τέλος')}}</span>
     <span class="poker-pot-value"><span class="bi bi-trophy-fill"></span></span>
@@ -216,13 +218,15 @@
     </span>
   # endif
   # if not closed and not done
-    <p class="poker-clock-note">
-      # if late
-        {{_('Rebuys και late registration ως το τέλος του level {n}.', n=setup.late) if rebuy else _('Late registration ως το τέλος του level {n}.', n=setup.late)}}
-      # else
-        {{_('Το late registration έκλεισε.')}}
-      # endif
-    </p>
+    # if not (clock.break and closes_field)
+      <p class="poker-clock-note">
+        # if late
+          {{_('Rebuys και late registration ως το τέλος του level {n}.', n=setup.late) if rebuy else _('Late registration ως το τέλος του level {n}.', n=setup.late)}}
+        # else
+          {{_('Το late registration έκλεισε.')}}
+        # endif
+      </p>
+    # endif
     <div class="poker-felt-stack">
       <span class="poker-pot-label">Stack {{setup.stack|num}}</span>
       <span class="poker-pile">
@@ -373,6 +377,8 @@
     # endwith
   </details>
 
+  ## Beside the clock on wide screens, right after it on phones.
+  <div class="poker-side">
   ## The field.
   <section class="poker-panel poker-players">
     <h2>{{_('Στο τραπέζι') if tables == 1 else _('Στα τραπέζια')}}
@@ -428,45 +434,51 @@
       <h2>{{_('Πληρωμές')}}
         <small>{{_('κλείδωσαν') if payout_fixed else _('αλλάζουν ως το τέλος του late registration')}}</small>
       </h2>
-      # if host and payout_fixed and not deal
-        <form method="POST" action="{{act_url}}" data-poker-form class="poker-payout-form">
-          {{hidden('payouts')}}
-          <ol class="poker-payout-list">
-            # for cents in payout_table
-              <li><span>{{_('{n}η θέση', n=loop.index)}}</span>
-                <span class="input-group input-group-sm"><input type="text" name="place" class="form-control" inputmode="decimal" value="{{cents|poker_euros}}" aria-label="{{_('{n}η θέση', n=loop.index)}}"><span class="input-group-addon">€</span></span>
-              </li>
-            # endfor
-          </ol>
-          <button type="submit" class="btn btn-default btn-sm"><span class="bi bi-check-lg"></span> {{_('Αλλαγή πληρωμών')}}</button>
-          <p class="help-block">{{_('Πρέπει να βγάζουν όλο το pot: {pot}.', pot=pot|poker_money)}}</p>
-        </form>
-      # else
-        <ol class="poker-payout-list">
-          # for cents in payout_table
-            <li><span>{{_('{n}η θέση', n=loop.index)}}</span><b>{{cents|poker_money}}</b></li>
-          # endfor
-        </ol>
-      # endif
-      # if can_deal and payout_fixed
-        <details class="poker-deal" id="poker-deal">
-          <summary class="btn btn-default btn-sm"><span class="bi bi-people"></span> {{_('Μοιρασιά')}}</summary>
-          <form method="POST" action="{{act_url}}" data-poker-form>
-            {{hidden('deal')}}
-            <p class="help-block">{{_('Όσοι μένουν μοιράζονται {total}. Στο Elo είναι ισοπαλία.', total=deal_total|poker_money)}}</p>
-            # for p in players if p.line.playing
-              <div class="input-group input-group-sm poker-deal-row">
-                <span class="input-group-addon">{{p.name}}</span>
-                <input type="text" name="deal-{{p.id}}" class="form-control" inputmode="decimal" autocomplete="off" aria-label="{{p.name}}">
-                <span class="input-group-addon">€</span>
-              </div>
-            # endfor
-            <button type="submit" class="btn btn-primary btn-sm"><span class="bi bi-check-lg"></span> {{_('Μοιρασιά')}}</button>
-          </form>
-        </details>
-      # endif
+      <ol class="poker-payout-list">
+        # for cents in payout_table
+          <li><span>{{_('{n}η θέση', n=loop.index)}}</span><b>{{cents|poker_money}}</b></li>
+        # endfor
+      </ol>
+      <div class="poker-payout-tools">
+        # if host and payout_fixed and not deal
+          <details class="poker-deal" id="poker-payouts-edit">
+            <summary class="btn btn-default btn-sm"><span class="bi bi-pencil"></span> {{_('Αλλαγή πληρωμών')}}</summary>
+            <form method="POST" action="{{act_url}}" data-poker-form>
+              {{hidden('payouts')}}
+              <p class="help-block">{{_('Πρέπει να βγάζουν όλο το pot: {pot}.', pot=pot|poker_money)}}</p>
+              # for cents in payout_table
+                <div class="input-group input-group-sm poker-deal-row">
+                  <span class="input-group-addon">{{_('{n}η θέση', n=loop.index)}}</span>
+                  <input type="text" name="place" class="form-control" inputmode="decimal" value="{{cents|poker_euros}}" aria-label="{{_('{n}η θέση', n=loop.index)}}">
+                  <span class="input-group-addon">€</span>
+                </div>
+              # endfor
+              <button type="submit" class="btn btn-primary btn-sm"><span class="bi bi-check-lg"></span> {{_('Αλλαγή πληρωμών')}}</button>
+            </form>
+          </details>
+        # endif
+        # if can_deal and payout_fixed
+          <details class="poker-deal" id="poker-deal">
+            <summary class="btn btn-default btn-sm"><span class="bi bi-people"></span> {{_('Μοιρασιά')}}</summary>
+            <form method="POST" action="{{act_url}}" data-poker-form>
+              {{hidden('deal')}}
+              <p class="help-block">{{_('Όσοι μένουν μοιράζονται {total}. Στο Elo είναι ισοπαλία.', total=deal_total|poker_money)}}</p>
+              # for p in players if p.line.playing
+                <div class="input-group input-group-sm poker-deal-row">
+                  <span class="input-group-addon">{{p.name}}</span>
+                  <input type="text" name="deal-{{p.id}}" class="form-control" inputmode="decimal" autocomplete="off" aria-label="{{p.name}}">
+                  <span class="input-group-addon">€</span>
+                </div>
+              # endfor
+              <button type="submit" class="btn btn-primary btn-sm"><span class="bi bi-check-lg"></span> {{_('Μοιρασιά')}}</button>
+            </form>
+          </details>
+        # endif
+      </div>
     </section>
   # endif
+  # include 'poker/night_log.html'
+  </div>
 
   # if host
     <section class="poker-panel poker-host">
@@ -500,5 +512,7 @@
   # endif
 # endif
 
-# include 'poker/night_log.html'
+# if closed or done
+  # include 'poker/night_log.html'
+# endif
 <span hidden data-poker-step="{{step}}"></span>
