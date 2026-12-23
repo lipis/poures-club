@@ -199,7 +199,8 @@ every request made pages slow.
     (`/admin/cron/meetings/` in `cron.yaml`, quiet when no meeting is on).
     Move the cron line together with `meetings.SLOTS`.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
-  the homepage, day and month only. The year and the age never leave the
+  the homepage and everyone's, month by month, on `/birthdays/` (also in the
+  account menu), day and month only. The year and the age never leave the
   member's own profile and the admin's edit page; visitors see nothing.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".

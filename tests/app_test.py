@@ -2082,7 +2082,7 @@ class AppTest(unittest.TestCase):
         'href="/rules/#elo"',
         'href="/challenges/"',
         'href="/profile/"',
-        'Βάλε τα γενέθλιά σου',
+        'href="/birthdays/"',
         'href="/clubs/poker/"',
         'href="/clubs/chess/"',
         'href="/clubs/marathon/"',
@@ -4144,6 +4144,56 @@ class AppTest(unittest.TestCase):
       member.birthday = None
     ndb.put_multi([self.alice, self.bob, self.carol])
     self.assertEqual(self.birthday_card(), '')
+
+  def test_everyones_birthdays_by_month(self):
+    from unittest import mock
+
+    import slam_store
+
+    self.alice.birthday = date(1985, 12, 5)
+    self.bob.birthday = date(1986, 12, 25)
+    self.carol.birthday = date(1984, 2, 29)
+    dave = self.make_user('dave')
+    dave.birthday, dave.active = date(1987, 3, 3), False
+    ndb.put_multi([self.alice, self.bob, self.carol, dave])
+
+    # Visitors are sent to sign in, and the page isn't in their menu.
+    response = self.client.get('/birthdays/')
+    self.assertEqual(response.status_code, 302)
+    self.assertIn('/signin/', response.headers['Location'])
+    self.assertNotIn('/birthdays/', self.client.get('/').get_data(as_text=True))
+
+    # Any member gets there from the account menu on any page.
+    self.admin.clubs = []
+    self.admin.put()
+    self.login(self.admin)
+    self.assertIn('href="/birthdays/"', self.client.get('/rules/').get_data(as_text=True))
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
+      page = self.client.get('/birthdays/').get_data(as_text=True)
+      home = self.birthday_card()
+    # From this month on; the active members only.
+    self.assertEqual(re.findall(r'<h2>(\w+)</h2>', page), ['Δεκέμβριος', 'Φεβρουάριος'])
+    names = re.findall(
+      r'<b>(?:<span[^>]*>)?(\w+)', page[page.index('class="bday-months') : page.index('<footer')]
+    )
+    self.assertEqual(names, ['Alice', 'Bob', 'Carol'])
+    self.assertIn('5 Δεκεμβρίου', page)
+    self.assertIn('29 Φεβρουαρίου', page)
+    self.assertIn('Παρασκευή 25 Δεκεμβρίου', page)  # the next one, on top
+    # Never a year or an age.
+    for text in ('1984', '1985', '1986', '1987'):
+      self.assertNotIn(text, page)
+    # The homepage card leads here, and whoever has no birthday is asked for it.
+    self.assertIn('href="/birthdays/"', home)
+    self.assertIn('bday-add', page)
+    self.login(self.bob)
+    self.assertNotIn('bday-add', self.client.get('/birthdays/').get_data(as_text=True))
+
+    # With nobody's birthday the page still opens.
+    for member in (self.alice, self.bob, self.carol):
+      member.birthday = None
+    ndb.put_multi([self.alice, self.bob, self.carol])
+    self.assertIn('bday-none', self.client.get('/birthdays/').get_data(as_text=True))
 
   def test_admin_filters_members_with_no_birthday_or_phone(self):
     self.alice.birthday, self.alice.phone = date(1985, 5, 20), '6911111111'

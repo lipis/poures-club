@@ -3,6 +3,7 @@ Disallow: /admin/
 Disallow: /api/
 Disallow: /profile/
 Disallow: /submit/
+Disallow: /birthdays/
 Disallow: /signin/
 Disallow: /signout/
 Disallow: /_ah/

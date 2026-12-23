@@ -1,4 +1,5 @@
-/* Birthdays coming up, on the homepage for signed-in members (bit/birthdays.html). */
+/* Birthdays, for signed-in members: the ones coming up on the homepage
+   (bit/birthdays.html) and everyone's on /birthdays/ (birthdays.html). */
 .bday-card {
   margin: 8px 0;
   padding: 14px 16px 16px;
@@ -9,10 +10,24 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 10px;
+    margin: 0;
     color: var(--oc-gray-9);
     font-size: 15px;
     letter-spacing: 0;
+  }
+  .bday-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    > a {
+      flex: none;
+      margin: -10px -8px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
   }
   .bday-cake {
     font-size: 20px;
@@ -94,4 +109,106 @@
     background: color-mix(in srgb, var(--oc-green-6) 24%, transparent);
     color: var(--oc-green-9);
   }
+}
+
+.bday-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 20px;
+  padding: 36px 32px 30px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--oc-pink-8) 0%, var(--oc-grape-9) 100%);
+  color: var(--oc-white);
+  h1 {
+    margin: 0 130px 10px 0;
+    color: var(--oc-white);
+    font-size: 48px;
+    letter-spacing: -0.04em;
+    text-align: left;
+  }
+  p {
+    margin: 0 130px 0 0;
+    font-size: 17px;
+  }
+  @media (--phone) {
+    padding: 22px 18px 18px;
+    border-radius: 16px;
+    h1 {
+      margin-right: 60px;
+      font-size: 30px;
+    }
+    p {
+      margin-right: 0;
+      font-size: 15px;
+    }
+  }
+}
+.bday-add {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--oc-yellow-4);
+  border-radius: var(--ui-radius);
+  background: var(--oc-yellow-0);
+  color: var(--ui-text);
+  &:hover,
+  &:focus {
+    background: var(--oc-yellow-1);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+  > .bi {
+    flex: none;
+    font-size: 20px;
+  }
+  > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  small {
+    display: block;
+    color: var(--oc-gray-7);
+    font-size: 13px;
+  }
+}
+.bday-months {
+  --page-column: 260px;
+  --page-column-gap: 16px;
+  margin-bottom: 14px;
+}
+.bday-month {
+  margin-bottom: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--oc-white);
+  h2 {
+    margin: 0 0 12px;
+    color: var(--oc-gray-9);
+    font-size: 18px;
+    text-align: left;
+  }
+  .bday-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bday {
+    border-color: var(--ui-border);
+    &.is-today {
+      border-color: var(--oc-pink-4);
+    }
+  }
+  &.is-now {
+    border-color: var(--oc-yellow-3);
+    background: linear-gradient(120deg, var(--oc-yellow-0), var(--oc-pink-0));
+  }
+}
+.bday-none {
+  color: var(--ui-subtle);
+}
+/* The link above lands on the field, clear of the header. */
+.account-form #birthday {
+  scroll-margin-top: 120px;
 }
