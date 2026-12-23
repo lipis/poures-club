@@ -81,31 +81,58 @@
     display: flex;
     gap: 8px;
   }
+  /* Just the count, for whoever can't vote: their own words, a closed idea, a
+     visitor. Buttons below. */
   .rc-vote {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--oc-gray-3);
-    border-radius: 8px;
-    background: var(--oc-white);
-    color: var(--oc-gray-7);
+    padding-right: 10px;
+    color: var(--oc-gray-6);
     font-size: 14px;
   }
+  /* No vote yet: both in their colour. Voted: theirs is solid and the other
+     one steps back. */
   button.rc-vote {
-    &:hover {
-      border-color: var(--oc-gray-5);
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      transform 0.1s;
+    &:active {
+      transform: scale(0.96);
     }
-    &[aria-pressed='true'].rc-yes {
-      border-color: var(--oc-teal-7);
+    &.rc-yes {
       background: var(--oc-teal-0);
       color: var(--oc-teal-9);
+      &:hover {
+        background: var(--oc-teal-1);
+      }
     }
-    &[aria-pressed='true'].rc-no {
-      border-color: var(--oc-red-7);
+    &.rc-no {
       background: var(--oc-red-0);
       color: var(--oc-red-9);
+      &:hover {
+        background: var(--oc-red-1);
+      }
+    }
+    &.rc-yes[aria-pressed='true'] {
+      background: var(--oc-teal-9);
+      color: var(--oc-white);
+    }
+    &.rc-no[aria-pressed='true'] {
+      background: var(--oc-red-8);
+      color: var(--oc-white);
+    }
+  }
+  .rc-votes:has([aria-pressed='true']) button[aria-pressed='false'] {
+    background: var(--oc-gray-1);
+    color: var(--oc-gray-7);
+    &:hover {
+      background: var(--oc-gray-2);
     }
   }
   .rc-comments {
@@ -133,8 +160,10 @@
   }
   .rc-comment {
     margin-top: 14px;
-    .btn {
-      margin-top: 8px;
+    textarea {
+      min-height: 44px;
+      resize: none;
+      field-sizing: content;
     }
   }
   .rc-decide {
