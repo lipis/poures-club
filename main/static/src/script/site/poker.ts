@@ -277,6 +277,42 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
+// The set-up form: another starting stack empties the add-on and asks for it,
+// with the usual one for that stack a tap away (poker_tour.addon_for). The
+// form doesn't pass with it empty.
+export const initPokerForm = (): void => {
+  const ask = document.querySelector<HTMLElement>('[data-addon-ask]');
+  const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
+  const addon = document.querySelector<HTMLInputElement>('[data-night-addon]');
+  const button = ask?.querySelector<HTMLElement>('[data-addon-usual]');
+  const chips = ask?.querySelector<HTMLElement>('[data-addon-chips]');
+  if (!ask || !stack || !addon || !button || !chips) return;
+  const known = JSON.parse(ask.dataset.addonAsk || '{}') as Record<
+    string,
+    number
+  >;
+  const usual = (): number => {
+    const size = Number(stack.value) || 0;
+    return known[size] || Math.round((size * 5) / 3 / 100) * 100;
+  };
+  const show = (): void => {
+    ask.hidden = addon.value !== '';
+    button.hidden = !usual();
+    chips.textContent = usual().toLocaleString(document.documentElement.lang);
+  };
+  stack.addEventListener('change', () => {
+    // Back to the stack it came with: its add-on too.
+    addon.value = stack.value === stack.defaultValue ? addon.defaultValue : '';
+    show();
+  });
+  addon.addEventListener('change', show);
+  button.addEventListener('click', () => {
+    addon.value = String(usual());
+    show();
+  });
+  show();
+};
+
 // The chip helper: an amount (chips, or euros on a cash night) into chips
 // of each value. Same split as poker_tour.chips_for().
 const CHIPS = [25, 100, 500, 1000];

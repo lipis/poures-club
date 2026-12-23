@@ -55,14 +55,22 @@
         # else
           <div class="poker-form-grid form-columns-all">
             {{forms.number_field(form.buy_in, min=1, max=500, step=1, inputmode='numeric', suffix='€')}}
-            {{forms.number_field(form.stack, min=100, step=100, inputmode='numeric')}}
+            {{forms.number_field(form.stack, min=100, step=100, inputmode='numeric', data_night_stack='')}}
             {{forms.number_field(form.minutes, min=1, max=120, step=1, inputmode='numeric')}}
             {{forms.number_field(form.late, min=0, max=20, step=1, inputmode='numeric')}}
             # if form.addon
-              {{forms.number_field(form.addon, min=0, step=100, inputmode='numeric')}}
+              {{forms.number_field(form.addon, min=0, step=100, inputmode='numeric', data_night_addon='')}}
             # endif
             {{forms.number_field(form.tables, min=1, max=10, step=1, inputmode='numeric')}}
           </div>
+          ## Another stack asks for its add-on (Lipis, 2026-12-23): poker.ts.
+          # if form.addon
+            <div class="poker-addon-ask form-columns-all" role="status" data-addon-ask="{{addon_chips|tojson|forceescape}}" hidden>
+              <b>{{_('Άλλαξες το stack. Πόσες μάρκες δίνει το add-on;')}}</b>
+              <button type="button" class="btn btn-default btn-sm" data-addon-usual><b data-addon-chips></b> {{_('μάρκες')}}</button>
+              <small>{{_('Ή γράψε άλλο νούμερο. Με 0 η βραδιά δεν έχει add-on.')}}</small>
+            </div>
+          # endif
           <p class="help-block">
             # if kind == 'rebuy'
               {{_('Rebuy και late registration για όσα levels γράφεις. Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}

@@ -1727,6 +1727,13 @@ EN = {
   'Μάρκες για ένα buy-in': 'Chips for one buy-in',
   'Λεπτά ανά level': 'Minutes a level',
   'Add-on (μάρκες)': 'Add-on (chips)',
+  'Γράψε πόσες μάρκες δίνει το add-on.': 'Type how many chips the add-on gives.',
+  'Άλλαξες το stack. Πόσες μάρκες δίνει το add-on;': (
+    'You changed the stack. How many chips is the add-on?'
+  ),
+  'Ή γράψε άλλο νούμερο. Με 0 η βραδιά δεν έχει add-on.': (
+    'Or type another number. 0 is a night without an add-on.'
+  ),
   'Κλείνει όταν μείνει ένας ή γίνει μοιρασιά.': 'It closes when one is left or after a deal.',
   'Το ρολόι δεν ξεκίνησε ακόμα.': 'The clock hasn’t started yet.',
   'Οι πληρωμές αλλάζουν όταν κλείσει το late registration.': 'Payouts change once late registration closes.',
@@ -1737,6 +1744,7 @@ EN = {
   'βραδιές': 'nights',
   'ώρες στο τραπέζι': 'hours at the table',
   'Συνολικός χρόνος': 'Total time',
+  'Περίπου πότε τελειώνει': 'About when it ends',
   'Πόση ώρα παίζετε': 'How long you have been playing',
   'βραδιά': 'night',
   'Οι επόμενες βραδιές': 'Next nights',

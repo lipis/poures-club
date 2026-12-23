@@ -120,6 +120,15 @@ def length_text(estimate):
   return _('περίπου {a} με {b} ώρες', a=hours(soon), b=hours(late))
 
 
+def eta(night_db, clock, now):
+  """The time a tournament should end, to the nearest quarter: '01:30'."""
+  seconds = poker_tour.ends_in(night_db.actions, clock, night_db.setup)
+  if seconds is None:
+    return ''
+  end = poker_store.to_local(now + timedelta(seconds=seconds + 450))
+  return '%02d:%02d' % (end.hour, end.minute // 15 * 15)
+
+
 FORM_FIELD = 8  # the players the set-up form counts on for its estimate
 
 
@@ -173,6 +182,17 @@ class NightActionForm(flask_wtf.FlaskForm):
 ###############################################################################
 # Setting a night up
 ###############################################################################
+def addon_asked(_form, field):
+  """The add-on is always the host's own number: another stack empties it
+  (poker.ts) and an empty one doesn't pass. 0 is a night without add-on."""
+  if not field.raw_data or not str(field.raw_data[0]).strip():
+    field.errors[:] = []
+    raise wtforms.validators.StopValidation(_('Γράψε πόσες μάρκες δίνει το add-on.'))
+
+
+addon_asked.field_flags = {'required': True}
+
+
 class NightForm(flask_wtf.FlaskForm):
   starts_at = wtforms.DateTimeLocalField(
     'Πότε',
@@ -214,7 +234,7 @@ class NightForm(flask_wtf.FlaskForm):
   )
   addon = wtforms.IntegerField(
     'Add-on (μάρκες)',
-    [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=100000)],
+    [addon_asked, wtforms.validators.NumberRange(min=0, max=100000)],
   )
   tables = wtforms.IntegerField(
     'Τραπέζια',
@@ -330,6 +350,7 @@ def poker_new():
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
     field=FORM_FIELD,
+    addon_chips=poker_tour.ADDON_CHIPS,
   )
 
 
@@ -376,6 +397,7 @@ def poker_edit(ref):
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
     field=FORM_FIELD,
+    addon_chips=poker_tour.ADDON_CHIPS,
   )
 
 
@@ -621,6 +643,7 @@ def tour_context(night_db, context, now):
     'closes_field': clock['break'] and level + 1 == setup['late'],
     'clock_running': poker_tour.running(clock),
     'shows_timer': done or not open_night or poker_tour.shows_timer(clock, setup),
+    'eta': eta(night_db, clock, now) if open_night and not done else '',
     'late': late,
     'addon': addon,
     'max_cost': poker_tour.max_cost(setup) if addon else None,

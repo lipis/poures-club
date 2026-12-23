@@ -156,6 +156,43 @@ def length(setup, players):
   return soon, late, past
 
 
+def ends_in(actions, clock, setup):
+  """About how many seconds a tournament that is on has left (of a
+  normalized clock), or None. The same rule of thumb as length(), its middle,
+  but on the chips really in play: it moves as people rebuy or don't. While
+  the field is open it counts on at least length()'s rebuys and add-ons.
+  Past its own guess it says the end of this level."""
+  if not (clock or {}).get('started'):
+    return None
+  lines = [line for line in replay(actions)[1].values() if line['entries']]
+  if len(lines) < 2:
+    return None
+  chips = sum(line['chips'] for line in lines)
+  if setup.get('kind') == 'rebuy' and late_open(clock, setup):
+    if not addon_open(clock, setup):
+      bought = sum(line['entries'] for line in lines)
+      chips += max(0, len(lines) + len(lines) // 2 - bought) * setup['stack']
+    waiting = len([1 for line in lines if line['playing'] and not line['addon']])
+    chips += waiting * (setup.get('addon') or 0)
+  levels = setup['levels']
+  seconds = setup['minutes'] * 60
+  stops = breaks(setup)
+  level = clock['level']
+
+  def until(share):
+    """Seconds until the level whose big blind is that share of the chips."""
+    goal = next((i for i, (_s, big) in enumerate(levels) if big >= chips * share), len(levels))
+    if goal <= level:
+      return 0
+    pauses = len([n for n in stops if level < n <= goal])
+    if clock['break']:  # its own break is what `left` counts
+      pauses -= 1
+    return clock['left'] + (goal - level - 1) * seconds + pauses * BREAK * 60
+
+  middle = (until(0.05) + until(0.10)) / 2.0
+  return int(max(middle, clock['left']))
+
+
 # Chips on the table: what a stack (or a cash buy-in, in cents) is in each.
 CHIPS = [25, 100, 500, 1000]
 

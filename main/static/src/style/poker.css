@@ -371,6 +371,13 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.poker-eta {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.poker-tour-timer * + .poker-eta {
+  margin-left: 8px;
+}
 
 .poker-error {
   border-radius: var(--ui-radius-sm);
@@ -983,6 +990,20 @@
     border-color: var(--oc-green-8);
     background: var(--oc-green-8);
     color: var(--oc-white);
+  }
+}
+.poker-addon-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--oc-yellow-1);
+  color: var(--oc-gray-9);
+  &[hidden] {
+    display: none;
   }
 }
 .poker-form-grid {

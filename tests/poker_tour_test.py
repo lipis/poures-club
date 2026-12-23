@@ -289,6 +289,35 @@ class ExtrasTest(unittest.TestCase):
     # Few levels run out: past the end.
     self.assertTrue(tour.length(setup_of('freezeout', levels=[[25, 50], [50, 100]]), 8)[2])
 
+  def test_ends_in(self):
+    setup = setup_of('freezeout')
+    players, actions = field(8), []
+    self.assertIsNone(tour.ends_in(actions, tour.new_clock(), setup))
+    clock = tour.start(None, setup, NOW)
+    self.assertIsNone(tour.ends_in(actions, clock, setup))  # nobody in
+    for player in players:
+      tour.buy_in(players, actions, setup, clock, player['id'], 1, player['id'], NOW)
+    # At the start it is the middle of length(): 200 to 270 minutes.
+    self.assertEqual(tour.ends_in(actions, clock, setup), 235 * 60)
+    # Played on time, the end stays where it was, in a break too.
+    for minutes in (50, 85, 95):
+      later = tour.normalize(clock, setup, NOW + timedelta(minutes=minutes))
+      self.assertEqual(tour.ends_in(actions, later, setup), (235 - minutes) * 60)
+    self.assertTrue(tour.normalize(clock, setup, NOW + timedelta(minutes=85))['break'])
+    # Past the guess: the end of the level being played.
+    late = tour.set_level(clock, setup, NOW, 12)
+    self.assertEqual(tour.ends_in(actions, late, setup), 20 * 60)
+    # More rebuys than it counted on: later.
+    setup = setup_of('rebuy')
+    actions = []
+    for player in players:
+      tour.buy_in(players, actions, setup, clock, player['id'], 1, player['id'], NOW)
+    clock = tour.start(None, setup, NOW)
+    before = tour.ends_in(actions, clock, setup)
+    for player in players * 2:
+      tour.buy_in(players, actions, setup, clock, player['id'], 2, player['id'], NOW)
+    self.assertGreater(tour.ends_in(actions, clock, setup), before)
+
   def test_chips(self):
     # The club's way: 8 red, 8 blue, one black, the rest green.
     self.assertEqual(tour.chips_for(1500), [(25, 8), (100, 8), (500, 1)])

@@ -8859,6 +8859,35 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
+  def test_poker_another_stack_asks_for_its_add_on(self):
+    self.poker_players()
+    self.login(self.alice)
+    self.assertIn(
+      'data-addon-ask', self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    )
+    page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
+    self.assertNotIn('data-addon-ask', page)
+    # Empty doesn't pass, and says what is missing.
+    form = {
+      'kind': 'rebuy',
+      'starts_at': '2026-12-26T21:00',
+      'buy_in': '10',
+      'stack': '4000',
+      'late': '4',
+      'minutes': '15',
+      'addon': '',
+      'tables': '1',
+      'levels': '25/50, 50/100',
+    }
+    response = self.client.post('/poker/new/?kind=rebuy', data=form)
+    self.assertEqual(response.status_code, 200)
+    page = response.get_data(as_text=True)
+    self.assertEqual(page.count('Γράψε πόσες μάρκες δίνει το add-on.'), 1)
+    self.assertNotIn('Not a valid integer', page)
+    # Any number does, 0 too: a night without add-on.
+    self.assertEqual(self.new_tournament(stack='4000', addon='7000').setup['addon'], 7000)
+    self.assertEqual(self.new_tournament(stack='4000', addon='0').setup['addon'], 0)
+
   def test_poker_seats_over_two_tables(self):
     self.poker_players()
     night_db = self.new_tournament()
@@ -8895,8 +8924,11 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
     self.login(self.alice)
+    self.assertNotIn('ETA', self.act(url))
     page = self.act(url, do='start')
     self.assertIn('data-running="1"', page)
+    self.assertRegex(page, r'ETA \d\d:(00|15|30|45)<')
+    self.assertIn('ETA ', self.client.get(url + 'clock/').get_data(as_text=True))
     night_db = night_db.key.get(use_cache=False)
     self.assertTrue(all(p['seat'] for p in night_db.players))
     # Anyone playing pauses the clock or sets the minutes.
@@ -8959,6 +8991,7 @@ class AppTest(unittest.TestCase):
       self.act(url, do='bust', player=player)
     page = self.act(url)
     self.assertIn('Αποτελέσματα', page)
+    self.assertNotIn('ETA', page)
     self.assertIn('90\u00a0€', page)
     import poker_tour
 

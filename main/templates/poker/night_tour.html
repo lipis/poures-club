@@ -204,8 +204,16 @@
   </ul>
   ## The total time, very quietly, once the add-on break is over (Lipis,
   ## 2026-12-22): the clock is the star.
-  # if timer and shows_timer
-    <span class="poker-tour-timer" title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
+  ## Next to it, as quietly, about when it ends (Lipis, 2026-12-23).
+  # if (timer and shows_timer) or eta
+    <span class="poker-tour-timer">
+      # if timer and shows_timer
+        <span title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
+      # endif
+      # if eta
+        <span class="poker-eta" title="{{_('Περίπου πότε τελειώνει')}}">ETA {{eta}}</span>
+      # endif
+    </span>
   # endif
   # if not closed and not done
     <p class="poker-clock-note">
