@@ -234,7 +234,9 @@ tell the careers of the legends in plain data (`legends.py`,
 `templates/legend.html`, `style/legends.css`).
 
 - They are hidden: no page links to them, they're not in the sitemap and they
-  ask search engines to stay out. Tests guard that.
+  ask search engines to stay out. Tests guard that. The one way in is the
+  tour, where the players' photos quietly open their pages (`RIVAL_PAGES` in
+  `control/tour.py`).
 - A player's page is his own story: his rivals are never named and nothing is
   a comparison or a "most ever". Fedal is the one page about two of them.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
