@@ -3466,7 +3466,7 @@ class AppTest(unittest.TestCase):
 
     def sign():
       page = self.client.get('/rules/').get_data(as_text=True)
-      return 'class="meeting-sign" href="/clubs/agents/#meetings"' in page
+      return 'class="meeting-sign ' in page and 'href="/clubs/agents/#meetings"' in page
 
     self.join_agents(self.alice, self.bob)
     self.login(self.bob)
@@ -3484,7 +3484,19 @@ class AppTest(unittest.TestCase):
 
     meeting_db, _new = meetings.ask('agents', self.alice, now)
     self.assertTrue(sign())
-    self.assertIn('στις 22:00" aria-label="Agents Meeting: ', self.client.get('/rules/').text)
+    # A calendar while he is not in, the club's icon once he is, and back.
+    page = self.client.get('/rules/').text
+    self.assertIn('στις 22:00. Είσαι μέσα;" aria-label="Agents Meeting: ', page)
+    self.assertIn('bi-calendar-event', page)
+    self.assertNotIn('meeting-sign-in', page)
+    going = '/clubs/agents/meetings/%s/going/' % meetings.day_of(meeting_db.starts_at)
+    self.client.post(going, data={'going': '1'})
+    page = self.client.get('/rules/').text
+    self.assertIn('στις 22:00" aria-label="Agents Meeting: ', page)
+    self.assertIn('meeting-sign-in', page)
+    self.assertNotIn('bi-calendar-event', page)
+    self.client.post(going)
+    self.assertNotIn('meeting-sign-in', self.client.get('/rules/').text)
     # Nobody but the club: not a member of other clubs, not an admin, not a visitor.
     self.login(self.carol)
     self.assertFalse(sign())
