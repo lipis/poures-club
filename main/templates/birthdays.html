@@ -1,0 +1,50 @@
+# extends 'base.html'
+# from 'macro/birthdays.html' import birthday_row
+
+## Everyone's birthdays, month by month: signed-in members only, day and month,
+## never the year or an age (birthdays.py).
+# block content
+  <header class="bday-hero">
+    <div class="hero-art" aria-hidden="true">🎂</div>
+    <h1>{{_('Τα γενέθλιά μας')}}</h1>
+    # if next_rows
+      # set day, away, db = next_rows[0]
+      <p>
+        # if away == 0
+          {{_('Σήμερα')}}:
+        # else
+          {{_('Επόμενα')}}:
+        # endif
+        <b>{% for _day, _away, who in next_rows %}{{', ' if not loop.first}}{{who.nickname or who.name}}{% endfor %}</b>{% if away == 1 %}, {{_('Αύριο')|lower}}{% elif away %}, {{day|date_text('weekday')}}{% endif %}
+      </p>
+    # endif
+  </header>
+
+  # if not viewer_db.birthday
+    <a class="bday-add" href="{{url_for('profile')}}#birthday">
+      <span class="bi bi-cake2" aria-hidden="true"></span>
+      <span>
+        <b>{{_('Βάλε τα γενέθλιά σου')}}</b>
+        <small>{{_('Τα μέλη βλέπουν μόνο τη μέρα και τον μήνα. Η χρονιά μένει κρυφή.')}}</small>
+      </span>
+      <span class="bi bi-arrow-right" aria-hidden="true"></span>
+    </a>
+  # endif
+
+  # if months
+    <div class="bday-months page-columns">
+      # for month, rows in months
+        <section class="bday-month {{'is-now' if month == today.month}}">
+          <h2>{{_(month_names[month - 1])}}</h2>
+          <ul class="bday-list">
+            # for away, db in rows
+              {{birthday_row(db, away, db.birthday|date_text('day'), viewer_db)}}
+            # endfor
+          </ul>
+        </section>
+      # endfor
+    </div>
+  # else
+    <p class="bday-none">{{_('Κανείς δεν έχει βάλει ακόμα τα γενέθλιά του.')}}</p>
+  # endif
+# endblock

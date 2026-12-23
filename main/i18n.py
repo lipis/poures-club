@@ -94,12 +94,14 @@ def plural(count, one, many):
 
 def format_date(value, style='long'):
   """long: 20 Μαΐου 2026 / 20 May 2026; short: 20 Μάι 26 / 20 May 26;
-  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May."""
+  weekday: Τετάρτη 20 Μαΐου / Wednesday 20 May; day: 20 Μαΐου / 20 May."""
   if not value:
     return ''
   lang = get_lang()
   if style == 'weekday':
     return '%s %d %s' % (WEEKDAYS[lang][value.weekday()], value.day, MONTHS[lang][value.month - 1])
+  if style == 'day':
+    return '%d %s' % (value.day, MONTHS[lang][value.month - 1])
   if style == 'short':
     return '%d %s %s' % (value.day, MONTHS_SHORT[lang][value.month - 1], value.strftime('%y'))
   return '%d %s %d' % (value.day, MONTHS[lang][value.month - 1], value.year)
@@ -646,6 +648,10 @@ EN = {
   'Σάββατο': 'Saturday',
   'Χρόνια πολλά!': 'Happy birthday!',
   'Ευχές': 'Wishes',
+  # Everyone's birthdays (birthdays.html)
+  'Επόμενα': 'Next',
+  'Κανείς δεν έχει βάλει ακόμα τα γενέθλιά του.': 'Nobody has added their birthday yet.',
+  'Δες τα όλα': 'See them all',
   'Όνομα στο chess.com': 'chess.com username',
   'Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.': 'So your games show up in Chess on the History page.',
   'το όνομά σου': 'your username',
@@ -767,7 +773,7 @@ EN = {
   'Δες πώς κινείται το Elo': 'See how Elo moves',
   'Οι βραδιές μας ζωντανά από το κινητό του καθενός: cash game, freezeout και rebuy, με θέσεις, ρολόι και Elo.': "Our nights, live from everyone's phone: cash game, freezeout and rebuy, with seats, a clock and Elo.",
   'Πάμε στο πόκερ': 'Go to poker',
-  'Τα μέλη βλέπουν στην αρχική ποιος έχει γενέθλια τις επόμενες δύο εβδομάδες. Μόνο μέρα και μήνα, ποτέ τη χρονιά. Βάλε και τα δικά σου.': 'Members see on the homepage whose birthday is coming up in the next two weeks. Day and month only, never the year. Add yours too.',
+  'Τα μέλη βλέπουν στην αρχική ποιος έχει γενέθλια τις επόμενες δύο εβδομάδες, και μια σελίδα έχει τα γενέθλια όλων, μήνα μήνα. Μόνο μέρα και μήνα, ποτέ τη χρονιά.': "Members see on the homepage whose birthday is coming up in the next two weeks, and one page has everyone's, month by month. Day and month only, never the year.",
   'Βάλε τα γενέθλιά σου': 'Add your birthday',
   'Τα γενέθλιά μας': 'Our birthdays',
   'Τρέξιμο και ποδήλατο': 'Running and cycling',

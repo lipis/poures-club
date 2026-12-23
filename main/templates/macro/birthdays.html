@@ -1,0 +1,27 @@
+## One member's birthday: on the homepage card and on /birthdays/. Day and
+## month, never the year or an age. Members who see phones
+## (User.is_club_member) get a WhatsApp button on the day, in place of the wish.
+# macro birthday_row(db, away, when, viewer_db)
+  # set mine = db.key == viewer_db.key
+  # set wish = away == 0 and not mine and viewer_db.is_club_member() and db.whatsapp_url()
+  <li class="bday {{'is-today' if away == 0}}">
+    <a class="bday-who" href="{{url_for('player_profile', username=db.username)}}">
+      <img src="{{db.avatar_url_size(96)}}" alt="" loading="lazy">
+      <span>
+        <b>{{founder_name(db, db.nickname or db.name)}}</b>
+        <small>
+          # if away == 0
+            {{_('Σήμερα')}}{{'' if wish else ' · ' ~ _('Χρόνια πολλά!')}}
+          # elif away == 1
+            {{_('Αύριο')}}
+          # else
+            {{when}}
+          # endif
+        </small>
+      </span>
+    </a>
+    # if wish
+      <a class="btn btn-sm bday-wish" href="{{db.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Ευχές')}}</a>
+    # endif
+  </li>
+# endmacro

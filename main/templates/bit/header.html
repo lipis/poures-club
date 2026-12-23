@@ -90,6 +90,7 @@
             # if has_years(me)
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
             # endif
+            <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
             <a class="account-item" href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
             # if install_state().show
               <a class="account-item install-menu-item" href="{{url_for('pwa_install_page')}}" data-install-open><span class="bi bi-fw bi-download"></span> {{_('Εγκατάσταση εφαρμογής')}}</a>
