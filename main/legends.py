@@ -51,7 +51,8 @@ Legend = collections.namedtuple(
 
 # A famous game. side: his colour, the board is seen from there. moves: as in a
 # PGN, checked by the tests. said: {move: what to say about it}, the move as
-# '24w' or '16b'. shown: the move the board stands on before it's played.
+# '24w' or '16b', or 'start' for before the first one. shown: the move the board
+# opens at, with some of the game still to come: Play goes on from there.
 # brilliant: the moves that get a !! on the board. The side with the other
 # colour lost, so its king falls at the end, unless it was a draw.
 Game = collections.namedtuple(
@@ -462,11 +463,11 @@ MAGNUS = Legend(
       44. Qd2 Qf6 45. Rf5 Qh4 46. Rc1 Ra7 47. Qxf4 Ra2+ 48. Kh1 Qf2 49. Rc8+ Kh7
       50. Qh6+""",
       {
-        '1w': 'Τελευταία παρτίδα rapid για τον παγκόσμιο τίτλο.',
+        'start': 'Τελευταία παρτίδα rapid για τον παγκόσμιο τίτλο.',
         '48b': 'Ο μαύρος απειλεί ματ. Δεν θα προλάβει.',
         '50w': 'Χαρίζει τη βασίλισσα. Όπως και να την πάρεις, είναι ματ.',
       },
-      '50w',
+      '48b',
       ('50w',),
     ),
     Game(
@@ -487,7 +488,7 @@ MAGNUS = Legend(
         '22w': 'Και ο πύργος. Ο βασιλιάς έμεινε μόνος.',
         '29w': 'Ματ.',
       },
-      '29w',
+      '18w',
       ('18w',),
     ),
   ),
@@ -841,7 +842,7 @@ CROSSOVER = Crossover(
     44. gxh5+ Kxh5 45. Rh1+ Kg6 46. Bc5 Rb2 47. Kg3 Ra2 48. Bb6 Kf7 49. Rc1 g5
     50. Rc7+ Kg6 51. Rc6 Bf1 52. Bf2""",
     {
-      '1w': 'Λευκά ο 13χρονος, μαύρα το No. 1 του κόσμου.',
+      'start': 'Λευκά ο 13χρονος, μαύρα το No. 1 του κόσμου.',
       '27w': 'Ένα πιόνι πάνω ο μικρός. Ο Garry δεν το διασκεδάζει.',
       '52w': 'Ισοπαλία. Κανείς δεν ξαναείπε «ποιος είναι ο μικρός;».',
     },
@@ -862,7 +863,7 @@ CROSSOVER = Crossover(
     21. Ne4 Bf5 22. d7 Bxd7 23. Bxd4 Nxd4 24. Qxd4 Nf5 25. Qxd7 Qb6+ 26. Kh1 Red8
     27. Qa4 Rxd1 28. Qxd1 Qxb2 29. Qb1 Rc2 30. Qxb2 Rxb2 31. Bc4 Nd4 32. Re3""",
     {
-      '1w': 'Τώρα τα λευκά τα έχει ο Garry, και δεν ήρθε για ισοπαλία.',
+      'start': 'Τώρα τα λευκά τα έχει ο Garry, και δεν ήρθε για ισοπαλία.',
       '25w': 'Ένας αξιωματικός δώρο. Μάθημα πρώτο.',
       '32w': 'Ο Magnus εγκαταλείπει. Πέντε χρόνια μετά θα είχαν το ίδιο τραπέζι για προπόνηση.',
     },
@@ -988,7 +989,7 @@ def replay(game):
       }
     )
 
-  add()
+  add(name='start')
   for san in moves:
     white, number = board.turn, board.fullmove_number
     move = board.push_san(san)
@@ -1001,6 +1002,6 @@ def replay(game):
 
 
 def shown(game):
-  """The position the board stands on before anyone plays it."""
+  """The position the board opens at."""
   number, side = int(game.shown[:-1]), game.shown[-1]
   return number * 2 - (side == 'w')

@@ -1,7 +1,8 @@
-// The famous chess games on the hidden tributes (/magnus/, /kasparov/): the
-// page has every position (legends.replay), this puts them on the board.
+// The famous chess games on the hidden tributes (/magnus/, /kasparov/ and
+// /crossover/): the page has every position (legends.replay), this puts them on
+// the board. A board opens at its big moment and plays on from there.
 import {all} from '../common/dom';
-import {later, pageSignal} from '../common/page';
+import {later} from '../common/page';
 
 interface Position {
   board: string;
@@ -15,15 +16,21 @@ interface Position {
   score: string | null;
 }
 
-// A move, and a longer look at one with something to read.
-const STEP_MS = 650;
-const TEXT_MS = 3800;
+// From one move to the next, and after Play is pressed.
+const STEP_MS = 900;
+const FIRST_MS = 300;
+// A longer look at a move with something to read, by how much there is.
+const readMs = (text: string): number =>
+  Math.min(1000 + text.length * 40, 3600);
 // How long a piece takes to its square, and all of them on a jump.
 const SLIDE_MS = 260;
 const JUMP_MS = 600;
 
 const still = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The board that is playing: another one that starts stops it.
+let stopPlaying = (): void => {};
 
 const picture = (piece: string): string => {
   const colour = piece === piece.toUpperCase() ? 'w' : 'b';
@@ -75,30 +82,54 @@ const initGame = (root: HTMLElement): void => {
   const play = root.querySelector<HTMLElement>('[data-replay-play]');
   const playText = play?.querySelector<HTMLElement>('span:last-child');
   const playIcon = play?.querySelector<HTMLElement>('.bi');
-  const playLabel = playText?.textContent || '';
   const board = root.querySelector<HTMLElement>('.legend-board');
   const white = root.querySelector<HTMLElement>('[data-replay-white]');
   const score = root.querySelector<HTMLElement>('[data-replay-score]');
   const last = positions.length - 1;
   let at = Number(root.dataset.at);
-  // Whether it has moved: the first play starts the game from the beginning.
-  let touched = false;
   let running = false;
   // Changes with every start and stop, so an old timer knows it's over.
   let run = 0;
+
+  // What the keys say and which of them have somewhere to go.
+  const showKeys = (): void => {
+    const state = running
+      ? 'pause'
+      : at === 0
+        ? 'start'
+        : at < last
+          ? 'on'
+          : 'again';
+    if (playText) playText.textContent = play?.dataset[state] || '';
+    playIcon?.classList.toggle('bi-pause-fill', state === 'pause');
+    playIcon?.classList.toggle('bi-arrow-counterclockwise', state === 'again');
+    playIcon?.classList.toggle(
+      'bi-play-fill',
+      state === 'start' || state === 'on',
+    );
+    for (const key of all<HTMLButtonElement>('[data-replay-go]', root)) {
+      const back =
+        key.dataset.replayGo === 'start' || key.dataset.replayGo === '-1';
+      key.disabled = at === (back ? 0 : last);
+    }
+  };
 
   const goTo = (value: number): void => {
     const before = positions[at].board;
     const target = Math.min(Math.max(value, 0), last);
     const jump = Math.abs(target - at) > 1;
     const ahead = target > at;
-    const same = target === at;
+    if (target === at) return;
     at = target;
-    touched = true;
-    if (same) return;
     const now = positions[at];
     const from = origins(before, now.board, now.moved);
     const calm = still();
+    // The pieces themselves go from square to square: a new picture could come
+    // in late and leave its square empty.
+    const pieces = squares.map((square) => {
+      square.querySelector('.gone')?.remove();
+      return square.querySelector('img');
+    });
     squares.forEach((square, index) => {
       square.classList.toggle('moved', now.moved.includes(index));
       square.classList.toggle('check', now.check === index);
@@ -106,12 +137,15 @@ const initGame = (root: HTMLElement): void => {
       square.classList.toggle('good', now.good && now.moved[1] === index);
       const piece = now.board[index];
       if (piece === before[index]) return;
-      square.replaceChildren();
+      // Whoever moved on to another square is taken along from there.
+      if (pieces[index]?.parentElement === square) pieces[index].remove();
       if (piece === '.') return;
-      const image = pieceImage(piece);
+      const start = from.get(index);
+      const same = start !== undefined && before[start] === piece;
+      const image = (same && pieces[start]) || pieceImage(piece);
+      for (const old of image.getAnimations()) old.cancel();
       square.append(image);
       if (calm) return;
-      const start = from.get(index);
       if (start === undefined) {
         // Back from being taken.
         image.animate([{opacity: 0}, {opacity: 1}], SLIDE_MS);
@@ -127,7 +161,8 @@ const initGame = (root: HTMLElement): void => {
         {duration: jump ? JUMP_MS : SLIDE_MS, easing: 'ease-in-out'},
       );
       if (jump || !ahead || before[index] === '.') return;
-      const taken = pieceImage(before[index]);
+      const taken = pieces[index];
+      if (!taken) return;
       taken.className = 'gone';
       square.prepend(taken);
       taken
@@ -153,16 +188,16 @@ const initGame = (root: HTMLElement): void => {
     if (score) score.textContent = now.score;
     if (move) move.textContent = now.move;
     if (text) text.textContent = now.text;
+    showKeys();
   };
 
   const setRunning = (value: boolean): void => {
     running = value;
     run++;
-    if (playText) {
-      playText.textContent = value ? play?.dataset.pause || '' : playLabel;
-    }
-    playIcon?.classList.toggle('bi-play-fill', !value);
-    playIcon?.classList.toggle('bi-pause-fill', value);
+    showKeys();
+  };
+  const stop = (): void => {
+    if (running) setRunning(false);
   };
 
   const next = (mine: number): void => {
@@ -172,7 +207,8 @@ const initGame = (root: HTMLElement): void => {
       setRunning(false);
       return;
     }
-    later(() => next(mine), positions[at].text ? TEXT_MS : STEP_MS);
+    const {text: words} = positions[at];
+    later(() => next(mine), words ? readMs(words) : STEP_MS);
   };
 
   play?.addEventListener('click', () => {
@@ -180,14 +216,18 @@ const initGame = (root: HTMLElement): void => {
       setRunning(false);
       return;
     }
-    if (!touched || at >= last) goTo(0);
+    stopPlaying();
+    stopPlaying = stop;
+    // Over: from the top, with a look at the board first.
+    const again = at >= last;
+    if (again) goTo(0);
     setRunning(true);
     const mine = run;
-    later(() => next(mine), STEP_MS);
+    later(() => next(mine), again ? readMs(positions[0].text) : FIRST_MS);
   });
   for (const key of all('[data-replay-go]', root)) {
     key.addEventListener('click', () => {
-      setRunning(false);
+      stop();
       const go = key.dataset.replayGo || '';
       if (go === 'start') goTo(0);
       else if (go === 'end') goTo(last);
@@ -198,18 +238,4 @@ const initGame = (root: HTMLElement): void => {
 
 export const initReplay = (): void => {
   for (const root of all('[data-replay]')) initGame(root);
-  const cabinet = document.querySelector<HTMLElement>('[data-cabinet]');
-  if (!cabinet || still()) return;
-  // The medals wait for the reader.
-  cabinet.classList.add('waiting');
-  const watcher = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      watcher.disconnect();
-      cabinet.classList.replace('waiting', 'opened');
-    },
-    {rootMargin: '0px 0px -25% 0px'},
-  );
-  watcher.observe(cabinet);
-  pageSignal().addEventListener('abort', () => watcher.disconnect());
 };

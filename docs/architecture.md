@@ -260,8 +260,9 @@ tell the careers of the legends in plain data (`legends.py`,
   a comparison or a "most ever". Fedal is the one page about two of them.
 - The chess pages have famous games to replay: `Game` in `legends.py` holds the
   moves as in a PGN and what to say about some of them, `legends.replay` makes
-  the positions with python-chess and `site/replay.ts` plays them. The
-  evaluation bar comes from `chess/legend_evals.json`: run
+  the positions with python-chess and `site/replay.ts` plays them. A board
+  opens at `shown`, a big moment with moves still to come, and Play goes on
+  from there. The evaluation bar comes from `chess/legend_evals.json`: run
   `bin/legend_evals.py` (needs Stockfish) with its key after changing a game.
 - The two chess pages may talk about each other: `CROSSOVER` is what they did
   together, the same on both, with their 2004 game seen from his side. Carlsen's
@@ -275,7 +276,8 @@ tell the careers of the legends in plain data (`legends.py`,
   `control/admin.py`. The 418 and the page of the easter eggs are there too,
   with the potato in place of a share image.
 - Carlsen's page ends with a small medal for everything he won (`golds`), kept
-  quiet on purpose. It takes a look too after he wins something.
+  quiet on purpose and with no animation. It takes a look too after he wins
+  something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
   the World Rapid and Blitz, every end of December.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update

@@ -18,28 +18,30 @@
   # set now = positions[at]
   <article class="legend-game" data-replay data-at="{{at}}" data-positions="{{translated(positions)|tojson|forceescape}}">
     <header><h3>{{_(game.name)}}</h3><span>{{_(game.where)}}</span></header>
-    {{player(game, 'b' if game.side == 'w' else 'w')}}
-    <div class="legend-board-row" aria-hidden="true">
-    # if now.white is not none
-      <div class="legend-eval {{'legend-eval-flip' if game.side == 'b'}}"><span data-replay-white style="height: {{now.white}}%"></span></div>
-    # endif
-    <div class="legend-board">
-      # for piece in now.board
-        # set rank = loop.index0 // 8
-        <span class="{{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
-          {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
-        </span>
-      # endfor
-    </div>
-    </div>
-    {{player(game, game.side, now.score)}}
-    <p class="legend-said" aria-live="polite"><b data-replay-move>{{now.move}}</b> <span data-replay-text>{{_(now.text) if now.text}}</span></p>
-    <div class="legend-game-keys">
-      <button type="button" class="btn" data-replay-go="start" aria-label="{{_('Από την αρχή')}}"><span class="bi bi-skip-start-fill"></span></button>
-      <button type="button" class="btn" data-replay-go="-1" aria-label="{{_('Προηγούμενη κίνηση')}}"><span class="bi bi-chevron-left"></span></button>
-      <button type="button" class="btn legend-play-btn" data-replay-play data-pause="{{_('Παύση')}}"><span class="bi bi-play-fill"></span> <span>{{_('Δες την παρτίδα')}}</span></button>
-      <button type="button" class="btn" data-replay-go="1" aria-label="{{_('Επόμενη κίνηση')}}"><span class="bi bi-chevron-right"></span></button>
-      <button type="button" class="btn" data-replay-go="end" aria-label="{{_('Στο τέλος')}}"><span class="bi bi-skip-end-fill"></span></button>
+    <div class="legend-table">
+      {{player(game, 'b' if game.side == 'w' else 'w')}}
+      <div class="legend-board-row" aria-hidden="true">
+      # if now.white is not none
+        <div class="legend-eval {{'legend-eval-flip' if game.side == 'b'}}"><span data-replay-white style="height: {{now.white}}%"></span></div>
+      # endif
+      <div class="legend-board">
+        # for piece in now.board
+          # set rank = loop.index0 // 8
+          <span class="{{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
+            {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
+          </span>
+        # endfor
+      </div>
+      </div>
+      {{player(game, game.side, now.score)}}
+      <p class="legend-said" aria-live="polite"><b data-replay-move>{{now.move}}</b> <span data-replay-text>{{_(now.text) if now.text}}</span></p>
+      <div class="legend-game-keys">
+        <button type="button" class="btn" data-replay-go="start" title="{{_('Από την αρχή')}}" aria-label="{{_('Από την αρχή')}}"><span class="bi bi-skip-start-fill"></span></button>
+        <button type="button" class="btn" data-replay-go="-1" title="{{_('Προηγούμενη κίνηση')}}" aria-label="{{_('Προηγούμενη κίνηση')}}"><span class="bi bi-chevron-left"></span></button>
+        <button type="button" class="btn legend-play-btn" data-replay-play data-start="{{_('Δες την παρτίδα')}}" data-on="{{_('Δες τη συνέχεια')}}" data-pause="{{_('Παύση')}}" data-again="{{_('Ξανά από την αρχή')}}"><span class="bi bi-play-fill"></span> <span>{{_('Δες τη συνέχεια') if at else _('Δες την παρτίδα')}}</span></button>
+        <button type="button" class="btn" data-replay-go="1" title="{{_('Επόμενη κίνηση')}}" aria-label="{{_('Επόμενη κίνηση')}}"><span class="bi bi-chevron-right"></span></button>
+        <button type="button" class="btn" data-replay-go="end" title="{{_('Στο τέλος')}}" aria-label="{{_('Στο τέλος')}}"><span class="bi bi-skip-end-fill"></span></button>
+      </div>
     </div>
   </article>
 # endmacro
