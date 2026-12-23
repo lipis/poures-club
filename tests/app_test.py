@@ -3664,8 +3664,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('schedule: every wednesday 21:30\n    timezone: Europe/Athens', cron.read())
 
     # Once it's over it moves under the earlier ones, and the next Wednesday
-    # is free for anyone to ask for.
-    before = start - timedelta(days=7)
+    # is free for anyone to ask for. Two weeks back: on a Wednesday night the
+    # next slot is a week away and today's is still on.
+    before = start - timedelta(days=14)
     model.Meeting(
       id=meetings.key_name('agents', before),
       club='agents',
