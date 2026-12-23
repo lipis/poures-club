@@ -5,6 +5,7 @@ import flask
 import markupsafe
 
 import assets
+import captains
 import clubs
 import config
 import former
@@ -121,6 +122,8 @@ def club_elos(user_db):
 
 
 app.jinja_env.globals['asset'] = assets.asset
+app.jinja_env.globals['captain_title'] = captains.title
+app.jinja_env.globals['captain_words'] = captains.words
 app.jinja_env.globals['club_elos'] = club_elos
 app.jinja_env.globals['founder_name'] = founder_name
 app.jinja_env.globals['member'] = former.member

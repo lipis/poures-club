@@ -147,7 +147,8 @@ every request made pages slow.
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
-  captain and the admins.
+  captain and the admins. What each club calls its captain is in
+  `captains.py` (poker has a chairman); admin pages say Owner.
 - Where the site opens (`User.tennis_first`, `control/club_home.py`):
   visitors and tennis players get the ranking, and so does anyone who ever
   was one (a set played, or an Elo that has moved from the starting one),
