@@ -24,18 +24,6 @@ SHORT = dict(zip(SLAMS, ('AO', 'RG', 'Wim', 'USO'), strict=True))  # on phones
 # The three in the order the page has them: whoever won the most Slams first.
 NAMES = {'nole': 'Nole', 'rafa': 'Rafa', 'roger': 'Roger'}
 FLAGS = {'rafa': 'es', 'roger': 'ch', 'nole': 'rs', 'murray': 'gb'}
-# Their faces on the buttons of the game: the tour's (static/img/tour/players/).
-FACES = {
-  'nole': legends.Photo(
-    'djokovic.jpg', '', 'Novak_Djokovic_(40021939483).jpg', 'Carine06', 'CC BY-SA 2.0'
-  ),
-  'rafa': legends.Photo(
-    'nadal.jpg', '', 'Rafael_Nadal_(16207904747).jpg', 'Tatiana', 'CC BY-SA 2.0'
-  ),
-  'roger': legends.Photo(
-    'federer.jpg', '', 'Roger_Federer_2015_(cropped).jpg', 'Tatiana', 'CC BY-SA 2.0'
-  ),
-}
 PAIRS = (('nole', 'rafa'), ('nole', 'roger'), ('rafa', 'roger'))
 ROUNDS = {
   'final': 'Τελικός',

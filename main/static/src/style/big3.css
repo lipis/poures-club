@@ -162,16 +162,12 @@
     gap: 12px;
     margin-bottom: 14px;
     button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: clamp(9px, 1.4vw, 18px);
-      padding: clamp(12px, 1.6vw, 20px) 8px;
+      padding: clamp(18px, 2.4vw, 30px) 8px;
       border: 0;
       border-radius: 14px;
       background: var(--tile);
       color: var(--oc-white);
-      font-size: clamp(17px, 5.6vw, 34px);
+      font-size: clamp(22px, 2.6vw, 34px);
       font-weight: 800;
       transition: opacity 0.2s;
       &:hover:enabled {
@@ -185,22 +181,8 @@
         opacity: 0.35;
       }
     }
-    .b3-face {
-      position: relative;
-      flex: none;
-      img {
-        display: block;
-        width: clamp(44px, 6vw, 84px);
-        height: auto;
-        border-radius: 14px;
-      }
-      .b3-flag {
-        position: absolute;
-        right: -5px;
-        bottom: -4px;
-        margin: 0;
-        font-size: clamp(14px, 1.8vw, 24px);
-      }
+    .b3-name {
+      color: inherit;
     }
   }
 

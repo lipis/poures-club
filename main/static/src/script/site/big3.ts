@@ -81,12 +81,7 @@ const initQuiz = (root: HTMLElement, tiles: HTMLElement[]): void => {
       picks[index].dataset.b3Pick = key;
       picks[index].className = `b3-${key}`;
       picks[index].disabled = false;
-      const face = quiz.querySelector<HTMLTemplateElement>(
-        `[data-b3-face="${key}"]`,
-      );
-      picks[index].replaceChildren(
-        face?.content.cloneNode(true) || nameTag(root, key),
-      );
+      picks[index].replaceChildren(nameTag(root, key));
     });
     result.textContent = start;
     next.disabled = true;

@@ -1,5 +1,5 @@
-Photos of the players in the club tour's examples (/tour/) and in the game of
-/big3/ (big3.py), all from Wikimedia Commons. Only change: cropped to the face and made smaller. The cropped
+Photos of the players in the club tour's examples (/tour/), all from Wikimedia
+Commons. Only change: cropped to the face and made smaller. The cropped
 versions have the same licence as the originals.
 
 - federer.jpg: Tatiana from Moscow, CC BY-SA 2.0,

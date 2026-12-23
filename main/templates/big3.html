@@ -125,9 +125,6 @@
           </div>
         </div>
         <div class="b3-quiz-match"><b data-b3-quiz-year></b><span data-b3-quiz-what></span></div>
-        # for key, face in big3.FACES.items()
-          <template data-b3-face="{{key}}"><span class="b3-face"><img src="/p/img/tour/players/{{face.file}}?{{config.CURRENT_VERSION_ID}}" alt="">{{flag(key)}}</span>{{big3.NAMES[key]}}</template>
-        # endfor
         <div class="b3-quiz-picks">
           <button type="button" data-b3-pick></button>
           <button type="button" data-b3-pick></button>
@@ -255,13 +252,7 @@
         <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
       </section>
 
-      <p class="legend-credits">{{_('Ο Nole παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.', year=legends.NOLE_UNTIL)}}<br>
-        {{_('Φωτογραφίες')}}:
-        # for one in big3.FACES.values()
-          <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
-          <a href="{{legends.LICENCES[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
-        # endfor
-      </p>
+      <p class="legend-credits">{{_('Ο Nole παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.', year=legends.NOLE_UNTIL)}}</p>
     </div>
   </div>
 # endblock

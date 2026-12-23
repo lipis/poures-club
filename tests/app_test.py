@@ -2120,9 +2120,6 @@ class AppTest(unittest.TestCase):
       self.assertIn('Andy Murray', page)
       self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
       self.assertIn('data-b3-quiz', page)
-      for face in big3.FACES.values():
-        self.assertIn('/players/%s' % face.file, page)
-        self.assertIn(face.author, page)
       for flag in (*big3.FLAGS.values(), *big3.OTHER_FLAGS.values()):
         self.assertIn('fi-%s ' % flag, page)
       if lang == 'en':
