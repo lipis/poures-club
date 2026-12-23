@@ -49,7 +49,7 @@
         # if finals and not slam_db
           <p class="slam-form-intro">{{_('Το τουρνουά που κλείνει τη χρονιά. Παίζουν οι καλύτεροι του Race {year}, με τη σειρά του: όποιος προκρίνεται επιβεβαιώνει ότι παίζει, και ένα «όχι» δίνει τη θέση στον επόμενο.', year=finals.year)}} <a href="{{url_for('race', year=finals.year)}}">{{_('Δες το Race')}}</a></p>
         # endif
-        <form class="form-columns" method="POST" action="." novalidate>
+        <form class="form-columns" method="POST" action="." novalidate data-slam-form {{("data-names='%s'"|safe % names|tojson) if names}}>
           {{form.csrf_token}}
           # if finals and not slam_db
             ## The form posts to its own address, which drops the ?finals=1.

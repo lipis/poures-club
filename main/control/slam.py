@@ -30,6 +30,7 @@ import config
 import i18n
 from i18n import gettext as _
 import model
+import seasons
 import slam_notify
 import slam_race
 import slam_store
@@ -360,14 +361,29 @@ class SlamForm(flask_wtf.FlaskForm):
   demo = wtforms.BooleanField('Demo')
 
 
-def suggested_name(year):
+def suggested_name(day):
+  """The season's own name for a Slam drawn on that day; the second one of
+  the same season gets a number."""
   taken = [slam_db.name for slam_db in slam_store.real_slams()]
-  name = '%s Open %d' % (config.BRAND_NAME.split()[0], year)
+  first = name = seasons.slam_name(day)
   number = 2
   while name in taken:
-    name = '%s Open %d #%d' % (config.BRAND_NAME.split()[0], year, number)
+    name = '%s #%d' % (first, number)
     number += 1
   return name
+
+
+def suggested_names(today):
+  """{'2027-01': name} of this month and the two years after it: the form
+  changes the name with the draw time (site/slam.ts)."""
+  months = [today.year * 12 + today.month - 1 + ahead for ahead in range(25)]
+  return dict(
+    (
+      '%d-%02d' % (month // 12, month % 12 + 1),
+      suggested_name(date(month // 12, month % 12 + 1, 1)),
+    )
+    for month in months
+  )
 
 
 def finals_draw_error(year, draw_at):
@@ -405,7 +421,7 @@ def slam_create():
     local = slam_store.to_local(now) + timedelta(days=7)
     local += timedelta(days=(5 - local.weekday()) % 7)
     local = local.replace(hour=21, minute=0, second=0, microsecond=0, tzinfo=None)
-    form.name.data = suggested_name(local.year)
+    form.name.data = suggested_name(local.date())
     form.demo.data = bool(flask.request.args.get('demo')) and user_db.admin
     if is_finals:
       # The evening the Finals start, when that is still to come.
@@ -489,6 +505,7 @@ def slam_create():
     slam_db=None,
     on_db=on_db,
     demo_db=demo_db,
+    names=None if is_finals else suggested_names(today),
     can_demo=user_db.admin,
     finals=dict(
       year=finals_year,

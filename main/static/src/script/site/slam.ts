@@ -950,8 +950,23 @@ export const initSlam = (): void => {
   }
 };
 
+// New Slam form: the season's name goes with the draw time, until somebody
+// types one of their own.
+const initSlamName = (): void => {
+  const form = document.querySelector<HTMLFormElement>('[data-slam-form]');
+  const name = form?.querySelector<HTMLInputElement>('input[name=name]');
+  const drawAt = form?.querySelector<HTMLInputElement>('input[name=draw_at]');
+  if (!form?.dataset.names || !name || !drawAt) return;
+  const names: Record<string, string> = JSON.parse(form.dataset.names);
+  drawAt.addEventListener('change', () => {
+    const next = names[drawAt.value.slice(0, 7)];
+    if (next && Object.values(names).includes(name.value)) name.value = next;
+  });
+};
+
 // New Slam form: the prize split only matters when there's an entry fee.
 export const initSlamForm = (): void => {
+  initSlamName();
   const prize = document.querySelector<HTMLElement>('[data-slam-prize]');
   const form = prize?.closest('form');
   if (!prize || !form) return;

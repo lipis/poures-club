@@ -5573,6 +5573,38 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
 
+  def test_slam_is_named_after_its_season(self):
+    from unittest import mock
+    import seasons
+    import slam_store
+
+    names = [seasons.slam_name(date(2027, month, 15)) for month in (1, 2, 3, 5, 6, 8, 9, 11, 12)]
+    self.assertEqual(
+      names,
+      ['Pouralian Open 2027'] * 2
+      + ['Poures Garros 2027'] * 2
+      + ['Wimblemash 2027'] * 2
+      + ['Us Open 2027'] * 2
+      + ['Pouralian Open 2028'],
+    )
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    day = datetime.strptime(
+      re.search(r'name="draw_at".*?value="([^"]+)"', page).group(1)[:10], '%Y-%m-%d'
+    )
+    self.assertIn('value="%s"' % seasons.slam_name(day), page)
+    # Every month ahead has its name in the page, for when the draw moves;
+    # a second Slam of the same season gets a number.
+    names = json.loads(re.search(r"data-names='([^']+)'", page).group(1))
+    self.assertEqual((len(names), names[day.strftime('%Y-%m')]), (25, seasons.slam_name(day)))
+    with mock.patch.object(
+      slam_store,
+      'real_slams',
+      return_value=[self.model.Slam(name=seasons.slam_name(day), draw_at=day)],
+    ):
+      page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('value="%s #2"' % seasons.slam_name(day), page)
+
   def test_slam_countdown_is_in_words(self):
     slam_db = self.make_slam()
     for lang, words in (('el', ['μέρες', 'ώρες', 'λεπτά']), ('en', ['days', 'hours', 'minutes'])):

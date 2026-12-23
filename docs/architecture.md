@@ -373,7 +373,7 @@ older thing.
   changed, and the page comes back with that match where it was on the
   screen. A demo gives its pretend results the same way.
 - As few taps as it takes, phones first: what the site can work out is filled
-  in (the new Slam's name, time, format and the money of the last one; the
+  in (the new Slam's name by season, `seasons.slam_name`, time, format and the money of the last one; the
   alternate for a place that opened) and folded behind "Change"
   (`.slam-fold`). Players are put in from a list of names that stays open
   (`pick_box`, `data-again`), and picking a reason is the confirmation of a
