@@ -5,6 +5,13 @@
         # set player1_db = member(match_db.player1_key)
         # set player2_db = member(match_db.player2_key)
         # if ns.last_date != match_db.date
+          # if not loop.first
+            </section>
+          # endif
+          ## A day and its header: on phones the header stays on top until the
+          ## day has scrolled by (theme.css).
+          <section class="match-day">
+          <div class="match-day-head">
           # set info = (day_info or {}).get(match_db.date, {})
           # if info.tournament
             <div class="match-date tournament">
@@ -22,6 +29,7 @@
           # else
             <div class="match-date">{{match_db.date|date_text}}</div>
           # endif
+          </div>
         # endif
         # set editable = current_user.user_db and can_edit_match(match_db)
         {{sl.label(match_db, 'match-slam')}}
@@ -61,4 +69,7 @@
         </div>
         # set ns.last_date = match_db.date
       # endfor
+      # if match_dbs
+        </section>
+      # endif
     </div>
