@@ -20,7 +20,9 @@ challenge system for a bad merge, so treat it like match point.
 
 - Tennis is the main event until further notice. The other clubs (chess,
   poker, Warcraft III...) are the undercard of a friendship for life: keep
-  them secondary, and never put them ahead of tennis on any page.
+  them secondary, and never put them ahead of tennis on any page. The one
+  exception: a member who doesn't play tennis lands on their own clubs (see
+  [architecture.md](architecture.md)).
 - Read [conventions.md](conventions.md) before touching any page, style or
   text. The rules there (Open Color only, no circles, Bootstrap Icons only,
   Greek + English only, phones first) are firm.

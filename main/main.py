@@ -102,9 +102,13 @@ def poker_christmas():
 
 
 def tennis_season():
-  """The look the tennis pages wear today (bit/season.html), or None."""
+  """The look the tennis pages wear today (bit/season.html), or None. The
+  homepage of a member whose clubs are not tennis isn't one of them."""
+  from control import club_home
   import slam_store
 
+  if flask.request.endpoint == 'welcome' and club_home.tab():
+    return None
   return seasons.tennis_look(
     flask.request.endpoint, slam_store.today(), flask.request.args.get('season')
   )

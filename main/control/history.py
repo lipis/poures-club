@@ -29,6 +29,7 @@ import rule_changes
 
 from main import app
 
+from .club_home import ranking_url
 from . import meeting as meeting_pages
 
 
@@ -125,7 +126,7 @@ def clubs():
     ),
     og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Poures, με το τένις πιο μεγάλο.'),
     founded=config.FOUNDED_YEAR,
-    clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
+    clubs=open_clubs(viewer(), tennis=ranking_url()),
     owners=club_owners(),
     captain_titles={icon: captains.title(key) for key, icon, _ in club_keys.CLUBS},
     manage=manageable(viewer()),

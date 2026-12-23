@@ -1,0 +1,62 @@
+# extends 'base.html'
+
+## The homepage of a member with more than one club, none of them tennis
+## (control/club_home.py): their clubs first, with what is on in each.
+# block content
+  <section class="home-me">
+    <a class="home-me-who" href="{{url_for('player_profile', username=viewer_db.username)}}">
+      <img src="{{viewer_db.avatar_url_size(96)}}" alt="">
+      <span>
+        <span class="hello">{{_('Γεια σου, {name}', name=viewer_db.nickname or viewer_db.name)}}</span>
+      </span>
+    </a>
+  </section>
+
+  # if birthday_rows
+    <aside class="club-home-cards">
+      # include 'bit/birthdays.html'
+    </aside>
+  # endif
+
+  <div class="home-section-title">
+    <h2>{{_('Τα club σου')}}</h2>
+    # if mine
+      <a class="home-progress-link" href="{{url_for('profile')}}#clubs">{{_('Διάλεξε κι άλλα')}} <span class="bi bi-chevron-right"></span></a>
+    # endif
+  </div>
+  <div class="my-clubs">
+    # for club in mine
+      <{{'a' if club.url else 'div'}} class="my-club"{% if club.url %} href="{{club.url}}"{% endif %}>
+        <img class="club-icon" src="/p/img/clubs/{{club.icon}}.svg" alt="">
+        <span class="my-club-text">
+          <b class="my-club-name">{{_(club.name)}}</b>
+          # if club.on
+            <span class="my-club-on">{{club.on[0]}}</span>
+            # if club.on[1]
+              <span class="my-club-when"><span class="bi bi-calendar-event" aria-hidden="true"></span> {{club.on[1]}}</span>
+            # endif
+          # else
+            <span class="my-club-on">{{_(club.detail, year=config.FOUNDED_YEAR) if club.detail else _('Σύντομα')}}</span>
+          # endif
+        </span>
+        # if club.elo is not none
+          <span class="my-club-elo"><b>{{club.elo|num}}</b> Elo</span>
+        # endif
+        # if club.url
+          <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
+        # endif
+      </{{'a' if club.url else 'div'}}>
+    # else
+    <a class="my-club my-club-pick" href="{{url_for('profile')}}#clubs">
+      <span class="my-club-plus bi bi-plus-lg" aria-hidden="true"></span>
+      <span class="my-club-text">
+        <b class="my-club-name">{{_('Διάλεξε τα club σου')}}</b>
+        <span class="my-club-on">{{_('Στο προφίλ σου')}}</span>
+      </span>
+      <span class="bi bi-chevron-right my-club-go" aria-hidden="true"></span>
+    </a>
+    # endfor
+  </div>
+
+  # include 'bit/club_home_cards.html'
+# endblock

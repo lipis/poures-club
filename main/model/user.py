@@ -211,6 +211,19 @@ class User(model.Base):
     """In the Tennis club (on the ranking) or has played a set."""
     return self.is_player or bool(self.sets_won or self.sets_lost)
 
+  @property
+  def tennis_first(self):
+    """Whether the site opens on tennis for them (Lipis, 2026-12-23): once a
+    tennis player, always one, whatever they do later on. A Prospect is one
+    for tennis until they pick another club. Everybody else lands on their
+    own clubs (control/club_home.py) and finds all of tennis in the menu."""
+    if self.plays_tennis:
+      return True
+    # Sign-ups get the starting Elo without playing, so that one says nothing.
+    if self.elo and round(self.elo) != config.START_ELO:
+      return True
+    return bool(self.prospect) and not self.club_tags_keys()
+
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""
     if not self.birthday:

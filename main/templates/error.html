@@ -21,7 +21,7 @@
       # if code == 401
         <a class="btn btn-primary btn-lg" href="{{url_for('signin')}}">{{_('Είσοδος')}}</a>
       # endif
-      <a class="btn {{'btn-default' if code == 401 else 'btn-primary'}} btn-lg" href="{{url_for('welcome')}}"><span class="bi bi-trophy"></span> {{_('Βαθμολογία')}}</a>
+      <a class="btn {{'btn-default' if code == 401 else 'btn-primary'}} btn-lg" href="{{ranking_url()}}"><span class="bi bi-trophy"></span> {{_('Βαθμολογία')}}</a>
       <a class="btn btn-default btn-lg" href="{{url_for('clubs')}}"><span class="bi bi-dice-5"></span> {{_('Club')}}</a>
     </div>
   </section>

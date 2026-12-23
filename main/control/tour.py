@@ -18,6 +18,7 @@ import tour
 import util
 
 from main import app
+from .club_home import ranking_url
 from .history import chess_members
 from .history import founder_members
 from .history import open_clubs
@@ -55,7 +56,7 @@ def club_tour():
   # A first sign-in comes here on its way to `next` (auth.signin_user_db).
   first = bool(me and util.param('first', bool))
   key_of = {icon: key for key, icon, _ in club_keys.CLUBS}
-  cards = open_clubs(me, tennis=flask.url_for('welcome'))
+  cards = open_clubs(me, tennis=ranking_url())
   links = {key_of[icon]: url for icon, _, _, url in cards if url}
   slides = tour.slides(links, founder=founder, new=first)
   rows = match_cache.rows()

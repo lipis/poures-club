@@ -114,7 +114,8 @@ def pwa_manifest():
       },
       {
         'name': _('Βαθμολογία'),
-        'url': '/?utm_source=app-shortcut',
+        # On to the homepage for those who have the ranking there.
+        'url': '/clubs/tennis/?utm_source=app-shortcut',
         'icons': [{'src': icon, 'sizes': '192x192', 'type': 'image/png'}],
       },
       {

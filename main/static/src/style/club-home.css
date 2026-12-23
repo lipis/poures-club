@@ -1,0 +1,104 @@
+/* The homepage of the members whose clubs are not tennis (club_home.html), and
+   the homepage cards on the page of a member's only club. */
+
+.club-home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+  margin: 12px 0;
+  > * {
+    min-width: 0;
+    margin: 0 !important;
+  }
+}
+
+.my-clubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.my-club {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 16px 18px;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  .club-icon {
+    flex: none;
+    width: 56px;
+    height: 56px;
+  }
+}
+a.my-club {
+  &:hover,
+  &:focus {
+    border-color: var(--oc-teal-6);
+    color: var(--ui-text);
+    text-decoration: none;
+  }
+}
+.my-club-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.my-club-name {
+  font-size: 18px;
+  font-weight: 800;
+}
+.my-club-on {
+  overflow-wrap: anywhere;
+  color: var(--oc-gray-7);
+}
+.my-club-when {
+  color: var(--oc-teal-9);
+  font-size: 14px;
+  font-weight: 700;
+}
+.my-club-elo {
+  flex: none;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  b {
+    color: var(--ui-text);
+    font-size: 18px;
+  }
+  /* The number over its word: the club's line keeps its room. */
+  @media (--phone) {
+    text-align: right;
+    b {
+      display: block;
+      line-height: 1.1;
+    }
+  }
+}
+.my-club-go {
+  flex: none;
+  color: var(--oc-gray-5);
+}
+.my-club-pick {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+.my-club-plus {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--oc-gray-1);
+  color: var(--oc-teal-8);
+  font-size: 22px;
+}
