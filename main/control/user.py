@@ -12,6 +12,7 @@ import club_mail
 import clubs
 import countries
 import config
+import eggs
 import member_views
 import model
 import my_year
@@ -59,6 +60,7 @@ def user_list():
     tree_year=tree_year,
     tree_keys=players_of(tree_year),
     # And a compass next to whoever took the tour of the clubs (tour.py).
+    eggs=eggs,
     mark_tour=slam_store.today() <= tour.MARK_UNTIL,
   )
 
@@ -312,6 +314,7 @@ def user_update(user_id=0):
   return flask.render_template(
     'user/user_update.html',
     title=user_db.name or new_title(user_db),
+    eggs=eggs,
     html_class='user-update',
     form=form,
     user_db=user_db,

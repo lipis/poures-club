@@ -21,6 +21,7 @@ from .history import *
 from .tour import *
 from .summit import *
 from .legend import *
+from .egg import *
 from .records import *
 from .lang import *
 from .photo import *

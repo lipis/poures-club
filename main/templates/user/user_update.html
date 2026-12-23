@@ -60,6 +60,21 @@
               # endif
             </dd>
           </div>
+          # set found = eggs.found_by(user_db)
+          <div>
+            <dt>Easter eggs</dt>
+            <dd>
+              {{found|length}} of {{eggs.EGGS|length}}{% if user_db.eggs_all %} · <a href="{{url_for('egg_page')}}">all found {{user_db.eggs_all.strftime('%-d %b')}}</a>{% endif %}
+
+              # if found
+                <ul class="user-edit-auths user-edit-eggs">
+                  # for what, day in found
+                    <li><span>{{what}}</span> <small>{{day.strftime('%-d %b')}}</small></li>
+                  # endfor
+                </ul>
+              # endif
+            </dd>
+          </div>
         </dl>
       # endif
     </aside>

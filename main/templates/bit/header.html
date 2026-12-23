@@ -37,7 +37,8 @@
   # endif
 # endmacro
 
-<header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}">
+## data-eggs: the easter eggs are on for whoever is looking (eggs.py).
+<header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}"{{' data-eggs'|safe if eggs_on()}}>
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
       <img class="topbar-logo" src="{{logo_url()}}" alt="">

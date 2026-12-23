@@ -3,7 +3,7 @@
 //   asks for the password. On a keyboard a word works anywhere on the page.
 // - The bagel on a match (eggs.py) rolls away when it's tapped.
 // - The white rabbit runs across the Agents page on Wednesday nights.
-import {all} from '../common/dom';
+import {all, on} from '../common/dom';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
 
@@ -18,6 +18,29 @@ const CLAY = ['--oc-orange-7', '--oc-orange-8', '--oc-orange-9'];
 const GRASS = ['--oc-green-6', '--oc-green-8', '--oc-lime-6'];
 const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
+
+// Members only: what they find is kept (eggs.py). The answer to the last one
+// is the way into the hidden page.
+const LAST_EGG_MS = 3500;
+const found = (egg: string): void => {
+  if (!document.querySelector('.topbar-member')) return;
+  window
+    .fetch(`/profile/egg/${egg}/`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+    })
+    .then((response) => response.json())
+    .then((all: {url?: string; text?: string; button?: string}) => {
+      // Once the storm of this one has passed.
+      if (all.url) window.setTimeout(() => foundAll(all), LAST_EGG_MS);
+    })
+    .catch(() => {});
+};
+
+// The server says whether the eggs are there for whoever is looking.
+const eggsOn = (): boolean =>
+  document.querySelector('.topbar[data-eggs]') !== null;
 
 const still = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -132,9 +155,14 @@ const whosYourDaddy = (): void => {
   else void visit(WARCRAFT);
 };
 
-const RAFA = open('/rafa/', CLAY);
-const ROGER = open('/roger/', GRASS);
-const NOLE = open('/nole/', HARD);
+const word = (egg: string, run: () => void) => (): void => {
+  found(egg);
+  run();
+};
+
+const RAFA = word('vamos', open('/rafa/', CLAY));
+const ROGER = word('maestro', open('/roger/', GRASS));
+const NOLE = word('ajde', open('/nole/', HARD));
 const WORDS = new Map<string, () => void>([
   ['vamos', RAFA],
   ['βαμος', RAFA],
@@ -142,10 +170,10 @@ const WORDS = new Map<string, () => void>([
   ['μαεστρο', ROGER],
   ['ajde', NOLE],
   ['αιντε', NOLE],
-  ['2008', open('/fedal/', [...CLAY, ...GRASS])],
-  ['goat', open('/big3/', [...CLAY, ...GRASS, ...HARD])],
-  ['greedisgood', () => storm(GOLD, 'above')],
-  ['whosyourdaddy', whosYourDaddy],
+  ['2008', word('2008', open('/fedal/', [...CLAY, ...GRASS]))],
+  ['goat', word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]))],
+  ['greedisgood', word('greedisgood', () => storm(GOLD, 'above'))],
+  ['whosyourdaddy', word('whosyourdaddy', whosYourDaddy)],
 ]);
 
 // A Latin word typed with the keyboard left in Greek, and the plain word:
@@ -178,6 +206,7 @@ let typed = '';
 const listen = (event: KeyboardEvent): void => {
   const target = event.target as Element | null;
   if (
+    !eggsOn() ||
     event.ctrlKey ||
     event.metaKey ||
     event.altKey ||
@@ -209,17 +238,49 @@ const POTATO = `
 <g class="egg-shades" fill="var(--oc-gray-9)" stroke="var(--oc-gray-8)" stroke-width="1.6"><path d="M12.5 26.2l7 1.2M51.5 26.2l-7 1.2" stroke-width="2.4"/><path d="M29.5 28.5q2.5-1.5 5 0" fill="none" stroke-width="2.4"/><path d="M18.5 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5zM34 26h11.5v4.5a4.5 4.5 0 0 1-4.5 4.5h-2.5a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M21.5 31.5l3-3.5M37 31.5l3-3.5" stroke="var(--oc-white)" stroke-width="1.5" opacity=".8"/></g>
 </g></g></svg>`;
 
-const askPassword = (): void => {
-  if (document.querySelector('.egg-potato')) return;
+const potatoBox = (label: string): HTMLDialogElement => {
   const box = document.createElement('dialog');
   box.className = 'egg-potato';
-  box.setAttribute('aria-label', 'password?');
-  box.innerHTML = `${POTATO}<form><input type="text" name="word" placeholder="password?" aria-label="password?" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40"></form>`;
-  const input = box.querySelector('input') as HTMLInputElement;
+  box.setAttribute('aria-label', label);
+  box.innerHTML = POTATO;
   box.addEventListener('close', () => box.remove());
+  // A tap outside closes it, but not one tap too many on the logo.
+  const openedAt = performance.now();
   box.addEventListener('click', (event) => {
-    if (event.target === box) box.close();
+    if (event.target === box && event.timeStamp - openedAt > TAP_GAP_MS) {
+      box.close();
+    }
   });
+  return box;
+};
+
+const foundAll = (all: {url?: string; text?: string; button?: string}) => {
+  document.querySelector<HTMLDialogElement>('.egg-potato')?.close();
+  const box = potatoBox(all.text || '');
+  const text = document.createElement('p');
+  text.textContent = all.text || '';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = all.button || '';
+  button.addEventListener('click', () => {
+    box.close();
+    void visit(all.url || '/');
+  });
+  box.append(text, button);
+  document.documentElement.append(box);
+  box.showModal();
+  storm(GOLD, 'above');
+};
+
+const askPassword = (): void => {
+  if (document.querySelector('.egg-potato')) return;
+  found('potato');
+  const box = potatoBox('password?');
+  box.insertAdjacentHTML(
+    'beforeend',
+    `<form><input type="text" name="word" placeholder="password?" aria-label="password?" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40"></form>`,
+  );
+  const input = box.querySelector('input') as HTMLInputElement;
   box.addEventListener('submit', (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -248,6 +309,7 @@ let tapY = 0;
 const tapLogo = (event: MouseEvent): void => {
   const target = event.target as Element | null;
   if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!eggsOn()) return;
   const again = event.timeStamp - tappedAt < TAP_GAP_MS;
   // While the homepage fades in, a tap on the logo lands on <html>.
   const fading =
@@ -330,6 +392,7 @@ const initRabbit = (): void => {
     if (run) run.onfinish = null;
     run?.cancel();
     rabbit.hidden = true;
+    found('rabbit');
     shaman.showModal();
   });
   pageSignal().addEventListener('abort', () => run?.cancel());
@@ -342,6 +405,7 @@ export const initEggsPage = (): void => {
     bagel.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      found('bagel');
       rollAway(bagel);
     });
   }
@@ -353,4 +417,5 @@ export const initEggs = (): void => {
   // Before the page change that a tap on a link starts (nav.ts).
   window.addEventListener('click', tapLogo, {capture: true});
   document.addEventListener('keydown', listen);
+  on('click', '.tour-rival', () => found('tour'));
 };
