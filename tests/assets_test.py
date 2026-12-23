@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+# config reads this once, when it is first imported: see tests/app_test.py.
+os.environ['POURES_TESTING'] = '1'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
 import assets  # noqa: E402
