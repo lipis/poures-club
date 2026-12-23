@@ -30,6 +30,7 @@ import config
 import i18n
 from i18n import gettext as _
 import model
+import seasons
 import slam_notify
 import slam_race
 import slam_store
@@ -322,6 +323,13 @@ def slam_list():
 ###############################################################################
 # Create and edit (admins and the Tennis captain)
 ###############################################################################
+def needs_date(form, field):
+  if 'later' in form and form.later.data:
+    field.errors = []
+    raise wtforms.validators.StopValidation()
+  wtforms.validators.DataRequired()(form, field)
+
+
 class SlamForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
     'Όνομα',
@@ -345,11 +353,9 @@ class SlamForm(flask_wtf.FlaskForm):
     + [(fmt, slams.FORMAT_NAMES[fmt]) for fmt in slams.FORMATS[1:]],
     default='auto',
   )
-  draw_at = wtforms.DateTimeLocalField(
-    'Κλήρωση',
-    [wtforms.validators.DataRequired()],
-    format='%Y-%m-%dT%H:%M',
-  )
+  # No date for the draw yet: it is announced later (never the Finals).
+  later = wtforms.BooleanField('Θα ανακοινωθεί', false_values=('', 'false'))
+  draw_at = wtforms.DateTimeLocalField('Κλήρωση', [needs_date], format='%Y-%m-%dT%H:%M')
   # The Finals only: how many of the Race play them.
   places = wtforms.RadioField(
     'Πόσοι παίζουν',
@@ -360,14 +366,29 @@ class SlamForm(flask_wtf.FlaskForm):
   demo = wtforms.BooleanField('Demo')
 
 
-def suggested_name(year):
+def suggested_name(day):
+  """The season's own name for a Slam drawn on that day; the second one of
+  the same season gets a number."""
   taken = [slam_db.name for slam_db in slam_store.real_slams()]
-  name = '%s Open %d' % (config.BRAND_NAME.split()[0], year)
+  first = name = seasons.slam_name(day)
   number = 2
   while name in taken:
-    name = '%s Open %d #%d' % (config.BRAND_NAME.split()[0], year, number)
+    name = '%s #%d' % (first, number)
     number += 1
   return name
+
+
+def suggested_names(today):
+  """{'2027-01': name} of this month and the two years after it: the form
+  changes the name with the draw time (site/slam.ts)."""
+  months = [today.year * 12 + today.month - 1 + ahead for ahead in range(25)]
+  return dict(
+    (
+      '%d-%02d' % (month // 12, month % 12 + 1),
+      suggested_name(date(month // 12, month % 12 + 1, 1)),
+    )
+    for month in months
+  )
 
 
 def finals_draw_error(year, draw_at):
@@ -397,15 +418,13 @@ def slam_create():
   finals_open = is_finals and in_season and not finals_db
   field = len(slam_store.race_order(finals_year)) if is_finals else 0
   if is_finals:
-    del form.format  # always the groups
+    del form.format, form.later  # always the groups, on a set evening
   else:
     del form.places
   if flask.request.method == 'GET':
     # Next Saturday evening, a week ahead at least; named after its year.
-    local = slam_store.to_local(now) + timedelta(days=7)
-    local += timedelta(days=(5 - local.weekday()) % 7)
-    local = local.replace(hour=21, minute=0, second=0, microsecond=0, tzinfo=None)
-    form.name.data = suggested_name(local.year)
+    local = slam_store.suggested_draw(now)
+    form.name.data = suggested_name(local.date())
     form.demo.data = bool(flask.request.args.get('demo')) and user_db.admin
     if is_finals:
       # The evening the Finals start, when that is still to come.
@@ -415,13 +434,19 @@ def slam_create():
       form.name.data = slam_store.finals_name(finals_year)
       form.places.data = slam_race.suggested_places(field)
       form.demo.data = form.demo.data or (user_db.admin and not finals_open)
+    else:
+      # The same money as last time.
+      past = [slam_db for slam_db in slam_store.real_slams() if not slam_db.finals_year]
+      if past:
+        last_db = max(past, key=lambda slam_db: slam_db.draw_at or datetime.max)
+        form.fee.data, form.prize.data = last_db.fee or 0, last_db.prize or 'winner'
     form.draw_at.data = local
   on_db = slam_store.running()
   demo_db = slam_store.demo() if user_db.admin else None
 
   if form.validate_on_submit():
     is_demo = bool(form.demo.data) and user_db.admin
-    draw_at = slam_store.to_utc(form.draw_at.data)
+    draw_at = None if form.later and form.later.data else slam_store.to_utc(form.draw_at.data)
     if is_demo and demo_db:
       form.demo.errors.append(_('Υπάρχει ήδη ένα demo. Σβήσε το πρώτα.'))
     if not is_demo and not is_finals and on_db:
@@ -433,7 +458,7 @@ def slam_create():
         if finals_db
         else _('Τα Finals στήνονται από την 1η Νοεμβρίου ως το τέλος Ιανουαρίου.')
       )
-    if draw_at <= now:
+    if draw_at and draw_at <= now:
       form.draw_at.errors.append(_('Η κλήρωση πρέπει να είναι στο μέλλον.'))
     elif is_finals and not is_demo and finals_draw_error(finals_year, draw_at):
       form.draw_at.errors.append(finals_draw_error(finals_year, draw_at))
@@ -483,6 +508,7 @@ def slam_create():
     slam_db=None,
     on_db=on_db,
     demo_db=demo_db,
+    names=None if is_finals else suggested_names(today),
     can_demo=user_db.admin,
     finals=dict(
       year=finals_year,
@@ -508,23 +534,31 @@ def slam_update(ref):
   is_finals = bool(slam_db.finals_year)
   form = SlamForm(obj=slam_db)
   if flask.request.method == 'GET':
-    form.draw_at.data = slam_store.to_local(slam_db.draw_at).replace(tzinfo=None)
+    form.later.data = not slam_db.draw_at
+    form.draw_at.data = (
+      slam_store.to_local(slam_db.draw_at).replace(tzinfo=None)
+      if slam_db.draw_at
+      else slam_store.suggested_draw(now)
+    )
   if is_finals:
-    del form.format  # always the groups
+    del form.format, form.later  # always the groups, on a set evening
   if not is_open:
     # Once drawn only the name can change.
     del form.fee, form.prize, form.draw_at
     if not is_finals:
-      del form.format
+      del form.format, form.later
   if not is_finals or not is_open:
     del form.places
   del form.demo
 
   if form.validate_on_submit():
-    draw_at = slam_store.to_utc(form.draw_at.data) if is_open else slam_db.draw_at
+    draw_at = slam_db.draw_at
+    if is_open:
+      draw_at = None if form.later and form.later.data else slam_store.to_utc(form.draw_at.data)
     # The form speaks in minutes; a draw that was started "now" has seconds.
-    moved = is_open and draw_at != slam_db.draw_at.replace(second=0, microsecond=0)
-    if moved and draw_at <= now:
+    before = slam_db.draw_at and slam_db.draw_at.replace(second=0, microsecond=0)
+    moved = is_open and draw_at != before
+    if moved and draw_at and draw_at <= now:
       form.draw_at.errors.append(_('Η κλήρωση πρέπει να είναι στο μέλλον.'))
     elif (
       moved and is_finals and not slam_db.demo and finals_draw_error(slam_db.finals_year, draw_at)
@@ -556,6 +590,9 @@ def slam_update(ref):
       else:
         if moved:
           slam_store.schedule(fresh_db)
+          if not before:
+            # The date everyone was waiting for.
+            slam_notify.queue(fresh_db, 'dated', by=auth.current_user_id())
         if is_finals and is_open:
           # More places than before: whoever holds the new ones is called.
           slam_store.invite_defaults(fresh_db.key)
@@ -617,6 +654,7 @@ def slam_view(ref):
     if (
       not slam_db.demo
       and slam_db.status == 'open'
+      and slam_db.draw_at
       and now >= slam_db.draw_at - timedelta(seconds=slams.REMINDER)
     ):
       slam_db = slam_store.clock(slam_db, now) or slam_db
@@ -645,6 +683,10 @@ def slam_view(ref):
     local=slam_store.to_local,
     draw_local=slam_store.to_local(slam_db.draw_at),
     draw_stamp=slam_store.stamp(slam_db.draw_at),
+    # No date for the draw yet: what the page suggests to whoever can set it.
+    date_ahead=slam_store.suggested_draw(now)
+    if not slam_db.draw_at and slam_store.can_date(user_db, slam_db)
+    else None,
     prizes=slams.prizes(
       max(len(slam_db.entrants or slam_db.signed), slams.MIN_PLAYERS),
       slam_db.fee or 0,
@@ -770,6 +812,7 @@ def box_view(slot, me=None):
     candidates=[],
     can_score=False,
     can_log=False,
+    can_give=False,
     mine=me is not None and me in (slot['a'], slot['b']),
     # Also a place in a group whose player came after the draw, while the
     # replay is still before that.
@@ -910,10 +953,22 @@ def bracket_context(slam_db, user_db, manager, now):
       candidates=slam_store.candidates(slam_db, slot) if manager and is_open else [],
       can_score=slam_db.demo and is_open and (manager or me in (slot['a'], slot['b'])),
       can_log=not slam_db.demo and is_open and manager,
+      # Has a box that asks who won: the players open theirs from their card.
+      can_give=is_open and (manager or (me is not None and me in (slot['a'], slot['b']))),
     )
 
   my_slots, my_wait = my_place(slam_db, rounds, me, alive, people)
-  payments = slam_store.payments(slam_db)
+  # Mine first: what I pay and what I get.
+  payments = sorted(
+    slam_store.payments(slam_db), key=lambda row: me not in (row['payer'], row['receiver'])
+  )
+  open_dues = [row for row in payments if row['state'] != 'settled']
+  settling = slam_db.status == 'finished' and payments and user_db and user_db.is_club_member()
+  # Whoever runs it, with a drop-out and an alternate: the change to offer.
+  can_give = slam_store.can_give(slam_db, rounds) if manager and playing else []
+  spare_ids = [spare_db.key.id() for spare_db in spare_dbs]
+  coming = [user_id for user_id in alternates if user_id in spare_ids]
+  leaving = [user_id for user_id in can_give if str(user_id) in dropouts]
   champion_db = people.get(slam_db.champion_key.id()) if slam_db.champion_key else None
   runner_up_db = people.get(slam_db.runner_up_key.id()) if slam_db.runner_up_key else None
   return dict(
@@ -930,12 +985,17 @@ def bracket_context(slam_db, user_db, manager, now):
     can_drop=slam_db.status == 'playing' and me in alive,
     drop_in_group=me is not None and slams.group_open(rounds, me),
     payments=payments,
+    settling=bool(settling),
+    settle_first=any(
+      (row['payer'] == me and row['state'] == 'due') or row['receiver'] == me for row in open_dues
+    ),
+    my_dues=len([row for row in open_dues if row['receiver'] == me]),
     pot=len(slam_db.entrants) * (slam_db.fee or 0),
     champion_db=champion_db,
     runner_up_db=runner_up_db,
     final=slams.final(rounds),
-    scores=SCORES,
     surfaces=[(key, i18n.surface_name(key)) for key in SURFACES],
+    surface_names=dict((key, i18n.surface_name(key)) for key in SURFACES),
     last_surface=(user_db.last_surface if user_db else None) or 'hard',
     log_from=slam_store.first_day(slam_db).isoformat(),
     log_today=slam_store.today().isoformat(),
@@ -973,7 +1033,10 @@ def bracket_context(slam_db, user_db, manager, now):
     and me not in slam_db.everyone
     and me not in alternates,
     spare_dbs=spare_dbs,
-    can_give=slam_store.can_give(slam_db, rounds) if manager and playing else [],
+    can_give=can_give,
+    step_in=(coming[0], leaving[0]) if coming and leaving else None,
+    # Who can be put on the list of alternates: everyone not on it.
+    bench_dbs=[spare_db for spare_db in spare_dbs if spare_db.key.id() not in alternates],
     has_room=bool(manager and spare_dbs and slam_store.has_room(slam_db)),
   )
 
@@ -1092,9 +1155,6 @@ def slam_join(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if flask.request.form.get('wildcard'):
-    # The other button of the "add a player" box of whoever runs it.
-    return give_wildcard(slam_db, user_db)
   who_db = target_db(slam_db, user_db)
   if not slam_store.can_play(who_db):
     flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
@@ -1231,7 +1291,7 @@ def room_state(slam_db, user_db, here, now):
     count_from=slams.COUNTDOWN,
   )
   if slam_db.status == 'open':
-    if now < slam_db.draw_at:
+    if not slam_store.draw_time(slam_db, now):
       state['phase'] = 'before'
       return state
     room = lobby(slam_db)
@@ -1320,7 +1380,7 @@ def slam_draw(ref):
   here = slam_store.ping(slam_db, user_db.key.id())
   if (
     slam_db.status in ('open', 'draw')
-    and now >= slam_db.draw_at
+    and slam_store.draw_time(slam_db, now)
     and slam_store.may_press(slam_db, user_db, here)
   ):
     # A press must show at least what the last answer showed: a second tap
@@ -1331,6 +1391,35 @@ def slam_draw(ref):
   response = flask.jsonify(room_state(slam_db, user_db, here, now))
   response.headers['Cache-Control'] = 'no-store'
   return response
+
+
+@app.route('/slam/<ref>/date/', methods=['POST'])
+@auth.login_required
+def slam_date(ref):
+  """Sets the date of a draw that has none: any player who is in can."""
+  slam_db = get_slam(ref)
+  user_db = auth.current_user_db()
+  check_post()
+  if not slam_store.can_date(user_db, slam_db):
+    flask.abort(403)
+  try:
+    draw_at = slam_store.to_utc(
+      datetime.strptime(flask.request.form.get('draw_at') or '', '%Y-%m-%dT%H:%M')
+    )
+  except ValueError, OverflowError:
+    draw_at = None
+  if not draw_at:
+    flask.flash(_('Διάλεξε μέρα και ώρα.'), category='warning')
+  elif draw_at <= datetime.utcnow():
+    flask.flash(_('Η κλήρωση πρέπει να είναι στο μέλλον.'), category='warning')
+  elif not slam_store.set_date(slam_db.key, draw_at, user_db.key.id()):
+    # Someone else was quicker, or the draw started.
+    flask.flash(_('Η κλήρωση έχει ήδη ημερομηνία.'), category='warning')
+  elif slam_db.demo:
+    flask.flash(_('Η κλήρωση έχει ημερομηνία.'), category='success')
+  else:
+    flask.flash(_('Η κλήρωση έχει ημερομηνία. Οι παίχτες μόλις το έμαθαν.'), category='success')
+  return flask.redirect(slam_url(slam_db))
 
 
 @app.route('/slam/<ref>/start/', methods=['POST'])
@@ -1584,9 +1673,9 @@ def slam_result(ref):
 @auth.login_required
 def slam_log(ref):
   """A real result with one tap on the Slam's page: logs the match like the
-  match form does. The score is from the side of whoever is tapping when
-  they play in it (their own card), and in the order of the slot otherwise
-  or when the form says so (sides=slot: the box that asks who won)."""
+  match form does. The score is in the order of the slot (sides=slot: the
+  box that asks who won). Without that it is from the side of whoever is
+  tapping when they play in it: what a page opened before that box sends."""
   from control import match_my
 
   slam_db = get_slam(ref)
@@ -1792,6 +1881,13 @@ def slam_pay(ref):
   mark = flask.request.form.get('mark')
   manager = slam_store.can_manage(user_db, slam_db)
   me = user_db.key.id()
+  if mark == 'got_all':
+    # Everything that was still to come to whoever taps.
+    for row in slam_store.payments(slam_db):
+      if row['receiver'] == me and row['state'] != 'settled':
+        slam_store.mark_payment(slam_db.key, row['payer'], me, 'got', me)
+    flask.flash(_('Τακτοποιήθηκε.'), category='success')
+    return flask.redirect(slam_url(slam_db, 'settle'))
   allowed = manager or (mark == 'paid' and me == payer) or (mark == 'got' and me == receiver)
   if mark not in ('paid', 'got', 'undo') or not allowed or (mark == 'undo' and not manager):
     flask.abort(403)

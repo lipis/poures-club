@@ -26,7 +26,7 @@ interface Draw {
 interface RoomState extends Draw {
   phase: 'before' | 'short' | 'waiting' | 'live' | 'done';
   now?: string;
-  draw_at?: string;
+  draw_at?: string | null;
   starts_at: string;
   next_at: string;
   viewers?: number;
@@ -94,6 +94,8 @@ const LED_LIT = [
 
 // The match whose result was just given, and where its box was on the screen.
 let given: {id: string; top: number; path: string; at: number} | null = null;
+// The box a player was just picked in, and how far down its list was.
+let picked: {id: string; top: number; path: string; at: number} | null = null;
 
 export const initSlam = (): void => {
   const root = document.querySelector<HTMLElement>('[data-slam]');
@@ -411,11 +413,12 @@ export const initSlam = (): void => {
     const render = (): void => {
       if (!state) return;
       const phase = state.phase;
-      // The draw was moved, or whoever runs the Slam started it early: the
-      // fresh page has the new time everywhere.
+      // The draw was moved, got its date (NaN: none yet), or whoever runs the
+      // Slam started it early: the fresh page has the new time everywhere.
+      const planned = Date.parse(state.draw_at || '');
       if (
-        state.draw_at &&
-        Math.abs(Date.parse(state.draw_at) - drawAt) > 1000
+        Number.isNaN(planned) !== Number.isNaN(drawAt) ||
+        Math.abs(planned - drawAt) > 1000
       ) {
         reload(0);
         return;
@@ -538,7 +541,9 @@ export const initSlam = (): void => {
     // time or an early start: every ten seconds while it's fresh, down to
     // every two minutes once it has been open for an hour.
     const far = () =>
-      !!state && state.phase === 'before' && drawAt - now() > 90 * 1000;
+      !!state &&
+      state.phase === 'before' &&
+      (Number.isNaN(drawAt) || drawAt - now() > 90 * 1000);
 
     const wait = () => {
       if (reloading) return 0;
@@ -699,6 +704,34 @@ export const initSlam = (): void => {
           };
       }),
     );
+
+  // Players are put in one after the other: the box with their names comes
+  // back open, where it was, until it is closed.
+  const listOf = (box: Element) =>
+    box.querySelector<HTMLElement>('[data-pick-list]');
+  if (
+    picked &&
+    picked.path === location.pathname &&
+    Date.now() - picked.at < 15000
+  ) {
+    const box = document.getElementById(picked.id);
+    if (box instanceof HTMLDialogElement && !box.open) {
+      box.showModal();
+      const list = listOf(box);
+      if (list) list.scrollTop = picked.top;
+    }
+  }
+  picked = null;
+  root.querySelectorAll<HTMLFormElement>('form[data-again]').forEach((form) =>
+    form.addEventListener('submit', () => {
+      picked = {
+        id: form.dataset.again || '',
+        top: listOf(form)?.scrollTop || 0,
+        path: location.pathname,
+        at: Date.now(),
+      };
+    }),
+  );
 
   // Replay: the draw again, then the tournament match by match ----------------
   // The draw plays on the stage. Then the page asks for the story
@@ -920,8 +953,23 @@ export const initSlam = (): void => {
   }
 };
 
+// New Slam form: the season's name goes with the draw time, until somebody
+// types one of their own.
+const initSlamName = (): void => {
+  const form = document.querySelector<HTMLFormElement>('[data-slam-form]');
+  const name = form?.querySelector<HTMLInputElement>('input[name=name]');
+  const drawAt = form?.querySelector<HTMLInputElement>('input[name=draw_at]');
+  if (!form?.dataset.names || !name || !drawAt) return;
+  const names: Record<string, string> = JSON.parse(form.dataset.names);
+  drawAt.addEventListener('change', () => {
+    const next = names[drawAt.value.slice(0, 7)];
+    if (next && Object.values(names).includes(name.value)) name.value = next;
+  });
+};
+
 // New Slam form: the prize split only matters when there's an entry fee.
 export const initSlamForm = (): void => {
+  initSlamName();
   const prize = document.querySelector<HTMLElement>('[data-slam-prize]');
   const form = prize?.closest('form');
   if (!prize || !form) return;

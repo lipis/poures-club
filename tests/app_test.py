@@ -5573,6 +5573,131 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
 
+  def test_slam_is_named_after_its_season(self):
+    from unittest import mock
+    import seasons
+    import slam_store
+
+    names = [seasons.slam_name(date(2027, month, 15)) for month in (1, 2, 3, 5, 6, 8, 9, 11, 12)]
+    self.assertEqual(
+      names,
+      ['Pouralian Open 2027'] * 2
+      + ['Poures Garros 2027'] * 2
+      + ['Wimblemash 2027'] * 2
+      + ['Us Open 2027'] * 2
+      + ['Pouralian Open 2028'],
+    )
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    day = datetime.strptime(
+      re.search(r'name="draw_at".*?value="([^"]+)"', page).group(1)[:10], '%Y-%m-%d'
+    )
+    self.assertIn('value="%s"' % seasons.slam_name(day), page)
+    # Every month ahead has its name in the page, for when the draw moves;
+    # a second Slam of the same season gets a number.
+    names = json.loads(re.search(r"data-names='([^']+)'", page).group(1))
+    self.assertEqual((len(names), names[day.strftime('%Y-%m')]), (25, seasons.slam_name(day)))
+    with mock.patch.object(
+      slam_store,
+      'real_slams',
+      return_value=[self.model.Slam(name=seasons.slam_name(day), draw_at=day)],
+    ):
+      page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('value="%s #2"' % seasons.slam_name(day), page)
+
+  def test_slam_opens_without_a_date_and_whoever_is_in_sets_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    alice, bob, carol, dave = self.slam_players(4)
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    # No date only when it was asked for.
+    self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 200)
+    self.assertIsNone(slam_store.running())
+    response = self.client.post('/slam/new/', data=dict(data, later='1', draw_at=''))
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    slam_db = slam_store.running()
+    self.assertIsNone(slam_db.draw_at)
+    self.assertEqual((slam_store.is_open(slam_db), slam_store.due(slam_db)), (True, False))
+    bodies = ' '.join(message.body.decode() for message in self.sent_mail())
+    self.assertIn('Η κλήρωση θα ανακοινωθεί', bodies)
+    self.assertIn('Η ημερομηνία θα ανακοινωθεί', bodies)
+    url = '/slam/%s/' % slam_db.ref
+    # Everything that shows a Slam stands without a date.
+    self.login(self.admin)
+    for path in (url, url + 'edit/', '/slams/', '/', '/race/', '/slam/new/'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['draw_at']), ('before', None))
+    # Dave isn't in: he sees no date to set, and can't.
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=9)).strftime('%Y-%m-%dT%H:%M')
+    self.login(dave)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Θα ανακοινωθεί', page)
+    self.assertNotIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    self.assertEqual(self.client.post(url + 'date/', data={'draw_at': when}).status_code, 403)
+    # Carol is in: she can, for a time to come.
+    self.login(carol)
+    self.client.post(url + 'join/')
+    self.assertIn(url + 'date/', self.client.get(url).get_data(as_text=True))
+    for wrong in ('', 'soon', '2020-01-01T21:00', '0001-01-01T00:00'):
+      self.assertEqual(self.client.post(url + 'date/', data={'draw_at': wrong}).status_code, 302)
+      self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    before = len(self.sent_mail())
+    self.client.post(url + 'date/', data={'draw_at': when})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M'), when)
+    self.run_tasks()
+    # Everyone hears it but her, each with what is left for them to do.
+    told = dict(
+      (message.to.split('<')[1].rstrip('>'), message.body.decode())
+      for message in self.sent_mail()[before:]
+    )
+    self.assertNotIn('carol@example.com', told)
+    self.assertIn('Επιβεβαίωσε τη θέση σου ως τότε', told['alice@example.com'])
+    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε', told['dave@example.com'])
+    # It has its countdown, and the date is set once: the next one is too late.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    planned = slam_db.draw_at
+    self.client.post(
+      url + 'date/',
+      data={'draw_at': slam_store.to_local(planned + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M')},
+    )
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_at, planned)
+
+  def test_slam_without_a_date_can_start_now_or_get_one_in_the_form(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    players = self.slam_players(4)
+    slam_db = self.make_slam(players)
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    when = slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M')
+    # The form takes the date away, and gives one: then the players hear it.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    before = len(self.sent_mail())
+    self.client.post(url + 'edit/', data=dict(data, later='', draw_at=when))
+    self.assertTrue(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    told = [m for m in self.sent_mail()[before:] if ': κλήρωση ' in m.subject]
+    self.assertEqual(len(told), 4)
+    # With no date it can start right away too.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.client.post(url + 'start/')
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertFalse(slam_store.is_open(slam_db))
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
+
   def test_slam_countdown_is_in_words(self):
     slam_db = self.make_slam()
     for lang, words in (('el', ['μέρες', 'ώρες', 'λεπτά']), ('en', ['days', 'hours', 'minutes'])):
@@ -5686,7 +5811,11 @@ class AppTest(unittest.TestCase):
     bob.put()
     self.login(bob)
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('slam-add', page)
+    # A name for each player with no place: a tap puts them in, no list to
+    # open and no second button.
+    box = page.split('id="pick-in"')[1].split('</dialog>')[0]
+    self.assertIn('name="user_id" value="%d" class="pick-player"' % carol.key.id(), box)
+    self.assertNotIn('<select', box)
     self.client.post(url + 'join/', data={'user_id': alice.key.id()})
     self.client.post(url + 'join/', data={'user_id': carol.key.id()})
     self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id()])
@@ -6550,15 +6679,27 @@ class AppTest(unittest.TestCase):
     for key in ('0-0', '0-1'):
       self.assertIn('data-ask="result-%s"' % key, page)
       self.assertIn('id="result-%s"' % key, page)
-    self.assertNotIn('slam-log', page)
     for tools in page.split('<details class="bm-tools">')[1:]:
       self.assertNotIn('name="score"', tools.split('</details>')[0])
-    # A player has the scores on their own card, as before, and no button.
-    self.login(a)
-    page = self.client.get(url).get_data(as_text=True)
-    self.assertNotIn('bm-result', page)
-    self.assertNotIn('ask-result', page)
-    self.assertIn('slam-log', page)
+    # A player has one button, on their own card, and the box of their match
+    # with themselves first, whichever side of the match they are.
+    for user_db in (a, b):
+      self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn('bm-result', page)
+      self.assertEqual(page.count('data-ask="result-0-0"'), 1)
+      self.assertEqual(page.count('class="ask ask-result"'), 1)
+      box = page.split('id="result-0-0"')[1].split('</dialog>')[0]
+      scores = re.findall(r'name="score" value="(\d-\d)"', box)
+      mine_first = ['2-0', '2-1', '0-2', '1-2', '1-0', '1-1', '0-1']
+      if user_db is b:
+        mine_first = ['0-2', '1-2', '2-0', '2-1', '0-1', '1-1', '1-0']
+      self.assertEqual(scores, mine_first)
+      self.assertIn('Εσύ', box.split('result-win')[0])
+      # Today and the usual surface go along unless they are changed; any
+      # other score is on the match form.
+      self.assertIn('Σήμερα', box)
+      self.assertIn('/submit/?vs=', box)
     # The box sends the score in the order of the match, also when the one
     # who runs the Slam plays in it: here b gives a's 2-1.
     b.owns = ['tennis']
@@ -6575,7 +6716,7 @@ class AppTest(unittest.TestCase):
       (match_db.player1_key, match_db.player1_sets, match_db.player2_sets, match_db.user_key),
       (a.key, 2, 1, b.key),
     )
-    # From their own card the score is from their side: d gives 0-2, c wins.
+    # A page from before the box sends it from their side: d gives 0-2, c wins.
     self.login(d)
     self.client.post(url + 'log/', data={'slot': '0-1', 'score': '0-2'})
     self.run_tasks()
@@ -6676,9 +6817,7 @@ class AppTest(unittest.TestCase):
     # A knockout: the lines of the draw with its seeds, byes and wildcards.
     slam_db = self.make_slam(players[:4])
     self.login(self.admin)
-    self.client.post(
-      '/slam/%s/join/' % slam_db.ref, data={'user_id': players[4].key.id(), 'wildcard': '1'}
-    )
+    self.client.post('/slam/%s/wildcard/' % slam_db.ref, data={'user_id': players[4].key.id()})
     slam_db = self.draw_slam(slam_db)
     with self.app.test_request_context('/'):
       [(kind, tree)] = slam_pages.poster_parts(slam_db)
@@ -6769,17 +6908,16 @@ class AppTest(unittest.TestCase):
     wildcards = lambda: slam_db.key.get(use_cache=False).wildcards  # noqa: E731
     # Only whoever runs the Slam gives one.
     self.login(carol)
-    self.assertNotIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
-    for path, data in (('wildcard/', {}), ('join/', {'wildcard': '1'})):
-      response = self.client.post(url + path, data=dict(data, user_id=dave.key.id()))
-      self.assertEqual(response.status_code, 403)
+    self.assertNotIn('/wildcard/', self.client.get(url).get_data(as_text=True))
+    response = self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
+    self.assertEqual(response.status_code, 403)
     self.assertEqual(wildcards(), [])
     # The admin gives one from the box that adds a player.
     self.login(self.admin)
-    self.assertIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
+    self.assertIn('formaction="%swildcard/"' % url, self.client.get(url).get_data(as_text=True))
     self.run_tasks()  # the "new Slam" mail is out of the way
     before = len(self.sent_mail())
-    self.client.post(url + 'join/', data={'user_id': dave.key.id(), 'wildcard': '1'})
+    self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
     self.run_tasks()
     self.assertIn(dave.key.id(), slam_db.key.get(use_cache=False).signed)
     self.assertEqual(wildcards(), [dave.key.id()])
@@ -6988,6 +7126,64 @@ class AppTest(unittest.TestCase):
     self.assertEqual(sum(row['amount'] for row in rows), 3 * 20)
     self.login(b)
     self.assertIn('Ταμείο 80 €', self.client.get(url).get_data(as_text=True))
+
+  def test_slam_offers_the_first_alternate_in_one_tap(self):
+    players = self.slam_players(6)
+    slam_db = self.draw_slam(self.make_slam(players[:4]))
+    url = '/slam/%s/' % slam_db.ref
+    for user_db in players[4:]:
+      self.login(user_db)
+      self.client.post(url + 'alternate/')
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('slam-step-in', page)  # nobody is out
+    # Whoever runs it withdraws a player by picking why, like the player does.
+    box = page.split('id="out-%d"' % players[2].key.id())[1].split('</dialog>')[0]
+    self.assertIn('name="user_id" value="%d"' % players[2].key.id(), box)
+    self.assertIn('name="reason" value="injured"', box)
+    self.client.post(url + 'dropout/', data={'user_id': players[2].key.id(), 'reason': 'work'})
+    page = self.client.get(url).get_data(as_text=True)
+    form = page.split('class="slam-step-in"')[1].split('</form>')[0]
+    self.assertIn('name="user_id" value="%d"' % players[4].key.id(), form)
+    self.assertIn('name="out" value="%d"' % players[2].key.id(), form)
+    self.client.post(
+      url + 'takeover/', data={'user_id': players[4].key.id(), 'out': players[2].key.id()}
+    )
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertIn(players[4].key.id(), slam_db.entrants)
+    self.assertEqual(slam_db.changes[-1]['reason'], 'work')
+
+  def test_slam_champion_settles_everything_in_one_tap(self):
+    import slam_store
+
+    slam_db, players = self.playing_slam(4, fee=20)
+    slam_db = self.play_slam_out(slam_db)
+    url = '/slam/%s/' % slam_db.ref
+    champion_db = slam_db.champion_key.get()
+    loser_db = next(user_db for user_db in players if user_db.key != champion_db.key)
+    # Whoever has something to pay or to get finds it before the bracket.
+    for user_db in (champion_db, loser_db):
+      self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertLess(page.index('id="settle"'), page.index('id="bracket"'))
+      self.assertEqual('value="got_all"' in page, user_db is champion_db)
+    # It only settles what comes to whoever taps.
+    self.client.post(url + 'pay/', data={'mark': 'got_all'})
+    states = lambda: set(  # noqa: E731
+      row['state'] for row in slam_store.payments(slam_db.key.get(use_cache=False))
+    )
+    self.assertEqual(states(), {'due'})
+    self.login(champion_db)
+    self.client.post(url + 'pay/', data={'mark': 'got_all'})
+    self.assertEqual(states(), {'settled'})
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertGreater(page.index('id="settle"'), page.index('id="bracket"'))
+    self.assertNotIn('value="got_all"', page)
+    # The next Slam starts from the same money.
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('name="fee" value="20" checked', page)
+    self.assertIn('<details class="slam-fold slam-form-fold form-columns-all" >', page)
 
   def test_slam_alternate_steps_in_at_a_later_round(self):
     players = self.slam_players(6)

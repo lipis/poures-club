@@ -366,11 +366,18 @@ older thing.
   a Slam problem never breaks logging a match; opening the Slam page catches
   up with anything that changed behind its back (`catch_up`).
 - A result is given on the Slam page itself (`/slam/<id>/log/`, a real match
-  like the match form makes). The two players have the scores on their own
-  card. Whoever runs the Slam has a Result button on every open match: it
-  opens a box that asks who won (`result_box` in `slam/slam_view.html`),
-  a tap on a score is the answer, and the page comes back with that match
-  where it was on the screen. A demo gives its pretend results the same way.
+  like the match form makes). A Result button, on the two players' own card
+  and on every open match for whoever runs the Slam, opens a box that asks
+  who won (`result_box` in `slam/slam_view.html`): a tap on a score is the
+  answer, today's date and the usual surface go along unless they are
+  changed, and the page comes back with that match where it was on the
+  screen. A demo gives its pretend results the same way.
+- As few taps as it takes, phones first: what the site can work out is filled
+  in (the new Slam's name by season, `seasons.slam_name`, time, format and the money of the last one; the
+  alternate for a place that opened) and folded behind "Change"
+  (`.slam-fold`). Players are put in from a list of names that stays open
+  (`pick_box`, `data-again`), and picking a reason is the confirmation of a
+  withdrawal (`reasons_box`).
 - The poster of the draw (`/slam/<id>/poster.png`, `slam_poster.py`) is a
   picture to pass around: 1080x1350, drawn on request with Pillow like the
   share images. It shows the draw as it came out on draw night and nothing
@@ -431,6 +438,11 @@ older thing.
   (`slam_store.start_now`): the draw time becomes that moment, so the rest
   goes as on any draw night. The sign-up page asks for news now and then
   from the moment it's opened, which is how it notices.
+- A Slam can open with no date for its draw (`Slam.draw_at` is None; never
+  the Finals). Sign-ups stay open and there is no clock until somebody who
+  is in, or whoever runs it, sets the date on its page
+  (`slam_store.set_date`), which tells every player. Once set, only whoever
+  runs the Slam changes it.
 - The replay plays the draw again and carries on through the Slam:
   `/slam/<id>/story/` gives the boxes and group tables as they stood after
   the draw and after every match and drop-out (`slams.timeline`), and the

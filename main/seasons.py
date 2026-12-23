@@ -105,6 +105,24 @@ def tennis_season(today, only=None):
         return TennisSeason(key, TENNIS_NAMES[key], until)
 
 
+# What a Slam is called by the month of its draw: a wink at the real four,
+# one for each season of the year (Lipis picked them on a card, 2026-12-23).
+# In English in both languages, like the names they play on.
+SLAM_NAMES = {
+  'winter': 'Pouralian Open',
+  'spring': 'Poures Garros',
+  'summer': 'Wimblemash',
+  'autumn': 'Us Open',
+}
+
+
+def slam_name(day):
+  """The name of a Slam drawn on that day, with its year: December already
+  belongs to the winter, and the Slam, of the year after."""
+  season = ('winter', 'spring', 'summer', 'autumn')[day.month % 12 // 3]
+  return '%s %d' % (SLAM_NAMES[season], day.year + (day.month == 12))
+
+
 def tennis_look(endpoint, today, preview=None):
   """The season a page wears, None when it isn't a tennis page. preview
   (?season=clay) shows another season's look, to see them all on any day."""
