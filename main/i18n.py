@@ -989,6 +989,14 @@ EN = {
   'Αν δεχτεί, κανονίζετε μόνοι σας μέρα και γήπεδο.': 'If they accept, you two sort out a day and a court.',
   'Στείλε την πρόκληση': 'Send the challenge',
   'Άκυρο': 'Cancel',
+  # The invitation to sign in (club_mail.invitation_email, mail/invitation.html)
+  'Η θέση σου στο {brand} σε περιμένει': 'Your spot at {brand} is waiting',
+  'Πρόσκληση': 'Invitation',
+  'Έλα στην παρέα, {name}!': 'Come and join us, {name}!',
+  'Σου ανοίξαμε λογαριασμό στο {brand}. Εκεί είναι οι αγώνες, η βαθμολογία και ό,τι άλλο κάνουμε μαζί από το {year}.': "We've made you an account at {brand}. It has the matches, the ranking and everything else we've been up to together since {year}.",
+  'Μπες με τον λογαριασμό Google που έχει το {email}.': 'Use the Google account with {email}.',
+  'Μπες με Google': 'Sign in with Google',
+  'Μπες με Google και είσαι μέσα.': "Sign in with Google and you're in.",
   # The new members' welcome (club_mail.member_welcome_email, mail/welcome_member.html)
   'Καλώς ήρθες στο {brand}': 'Welcome to {brand}',
   'Βάλε το κινητό σου, για να σε βρίσκει η παρέα στο WhatsApp.': 'Add your mobile, so the crew can reach you on WhatsApp.',

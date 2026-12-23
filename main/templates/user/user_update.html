@@ -111,7 +111,7 @@
                 <label class="control-label" for="email">Email</label>
                 {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
                 {{forms.field_errors(form.email)}}
-                <p class="help-block">The Google account they'll sign in with. It locks once they do. No emails go out before that.</p>
+                <p class="help-block">The Google account they'll sign in with. It locks once they do. Only the invitation goes out before that.</p>
               </div>
             # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">
@@ -242,46 +242,50 @@
           # endif
         </fieldset>
 
-        # if not is_me
-          ## The new members' welcome (club_mail.py): where they stand, live as
-          ## the admin ticks, and the option to send it once they're in.
-          # set in_clubs = picked or owned
-          # set email_ok = (user_db.email and user_db.verified) if email_locked else form.email.data
-          # macro check(key, ok, yes, no)
-            <li data-check="{{key}}" {{'class=is-ok' if ok}}><span class="bi bi-check-lg"></span><span class="bi bi-x-lg"></span> <span class="yes">{{yes}}</span><span class="no">{{no}}</span></li>
-          # endmacro
-          <fieldset class="account-panel user-edit-welcome" id="welcome-box" data-tennis="{{'y' if user_db.is_player}}" {{'data-email-ok' if email_locked and email_ok}} {{'data-google-ok' if email_locked}}>
-            <legend>Welcome email</legend>
-            <div class="for-member">
-              <ul class="welcome-checks">
-                {{check('email', email_ok, 'Has an email', 'No email from Google yet' if email_locked else 'No email yet')}}
-                {{check('in', not form.prospect.data, 'Let in', 'Still a Prospect')}}
-                {{check('clubs', in_clubs, 'In a club', 'Not in a club yet')}}
-                {{check('active', form.active.data, 'Active', 'Not active')}}
-                {{check('google', email_locked, 'Signed in with Google', 'Hasn’t signed in with Google yet')}}
-              </ul>
-              # if user_db.club_welcomed
-                <p class="welcome-sent"><span class="bi bi-envelope-check"></span> Welcomed on {{user_db.club_welcomed.strftime('%-d %b %Y')}}</p>
-              # elif not mail_on
-                <p class="help-block">Emails are off. Set the admin email in <a href="{{url_for('admin_config')}}">Config</a> to send it.</p>
-              # else
-                <label class="account-switch">
-                  <input type="checkbox" name="send_welcome" value="y" {{'checked' if send_welcome}}>
-                  <span>Send the welcome <small>One email when you save, once per member: their clubs, the app and notifications.{{'' if email_locked else ' Opens after their first Google sign-in.'}}</small></span>
-                </label>
-                <p class="help-block"><a href="{{url_for('admin_emails', mail='welcome-' + (picked|first or 'tennis'))}}" target="_blank">See how it looks</a></p>
-              # endif
-            </div>
-          </fieldset>
-        # endif
-
         <div class="account-actions">
           <a class="btn btn-default" href="{{url_for('player_profile', username=user_db.username) if from_player else url_for('user_list')}}">Cancel</a>
           <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
             <span class="bi bi-check-lg"></span> {{'Save' if user_db.key else 'Create'}}
           </button>
         </div>
+
+        # if admin_mails and not is_me
+          ## Emails to send by hand: each button has its own form, under this one,
+          ## and goes by what is saved.
+          <section class="account-panel user-edit-mails" id="emails">
+            <h2>Emails</h2>
+            <p class="help-block">Each goes out once you press Send. Nothing else reaches them before their first Google sign-in.</p>
+            <ul>
+              # for mail in admin_mails
+                <li>
+                  <div>
+                    <b>{{mail.title}}</b> <a href="{{url_for('admin_emails', mail='invite' if mail.key == 'invite' else 'welcome-' + (user_db.club_tags_keys()|first or 'tennis'))}}" target="_blank">See how it looks</a>
+                    <small>{{mail.about}}</small>
+                    # if mail.sent
+                      <small class="is-sent"><span class="bi bi-envelope-check"></span> Sent on {{mail.sent.strftime('%-d %b %Y')}}</small>
+                    # endif
+                    # if mail.blocker
+                      <small class="is-blocked"><span class="bi bi-lock"></span> {{mail.blocker}}</small>
+                    # endif
+                  </div>
+                  <button type="submit" class="btn btn-default" form="mail-{{mail.key}}" {{'disabled' if mail.blocker}}><span class="bi bi-send"></span> {{'Send again' if mail.sent else 'Send'}}</button>
+                </li>
+              # endfor
+            </ul>
+            <p class="help-block" id="mails-unsaved" hidden>Save your changes first, then send.</p>
+          </section>
+        # endif
     </form>
+    # if admin_mails and not is_me
+      # for mail in admin_mails
+        <form id="mail-{{mail.key}}" method="POST" action="{{url_for('user_email', user_id=user_db.key.id(), kind=mail.key)}}" hidden>
+          {{form.csrf_token(id='csrf-' + mail.key) if form.csrf_token}}
+          # if from_player
+            <input type="hidden" name="back" value="player">
+          # endif
+        </form>
+      # endfor
+    # endif
   </div>
 # endblock
 
@@ -319,41 +323,17 @@
       if (!member.checked) owner.checked = false;
     });
   });
-  // The welcome email: tick by tick, are they ready for it?
-  var welcomeBox = document.getElementById('welcome-box');
-  if (welcomeBox) {
-    var form = welcomeBox.form;
-    var send = form.elements.send_welcome;
-    // Not on the form once it's locked.
-    var email = form.querySelector('input[name="email"]');
-    var ticked = function (name) {
-      var input = form.querySelector('input[name="' + name + '"]');
-      return !!input && input.checked;
-    };
-    var refresh = function () {
-      // A founder, or someone new in Tennis, stops being a Prospect on save.
-      var newPlayer = !welcomeBox.dataset.tennis && !!form.querySelector('input[name="clubs"][value="tennis"]:checked');
-      var checks = {
-        google: 'googleOk' in welcomeBox.dataset,
-        email: email ? !!email.value.trim() : 'emailOk' in welcomeBox.dataset,
-        in: !ticked('prospect') || ticked('founder') || newPlayer,
-        clubs: !!form.querySelector('input[name="clubs"]:checked'),
-        active: ticked('active')
-      };
-      var ready = true;
-      Object.keys(checks).forEach(function (key) {
-        welcomeBox.querySelector('[data-check="' + key + '"]').classList.toggle('is-ok', checks[key]);
-        ready = ready && checks[key];
+  // The emails go by what is saved, so they wait while there are changes.
+  var mails = document.getElementById('emails');
+  if (mails) {
+    var changed = function () {
+      document.getElementById('mails-unsaved').hidden = false;
+      mails.querySelectorAll('button').forEach(function (button) {
+        button.disabled = true;
       });
-      if (send) {
-        send.disabled = !ready;
-        if (send.disabled) send.checked = false;
-        send.closest('.account-switch').classList.toggle('is-locked', send.disabled);
-      }
     };
-    form.addEventListener('change', refresh);
-    form.addEventListener('input', refresh);
-    refresh();
+    mails.closest('form').addEventListener('input', changed);
+    mails.closest('form').addEventListener('change', changed);
   }
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {

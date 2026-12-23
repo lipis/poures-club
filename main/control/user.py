@@ -238,8 +238,6 @@ def user_update(user_id=0):
   for permission in user_db.permissions:
     form.permissions.choices.append((permission, permission))
   form.permissions.choices = sorted(set(form.permissions.choices))
-  # Not a field on the form object: populate_obj would put it on the member.
-  send_welcome = bool(flask.request.form.get('send_welcome'))
   if form.validate_on_submit():
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):
       form.birthday.errors.append('Check the date.')
@@ -263,6 +261,7 @@ def user_update(user_id=0):
     ):
       form.email.errors.append('Another member already has this email.')
     else:
+      is_new = not user_db.key
       was_player = user_db.is_player
       old_email = user_db.email
       form.populate_obj(user_db)
@@ -290,17 +289,16 @@ def user_update(user_id=0):
       take_clubs_off_others(user_db)
       if was_player != is_player:
         task.task_calculate_rank()
-      if send_welcome:
-        # After everything above, so it goes by what was just saved.
-        blocker = club_mail.queue_member_welcome(user_db)
-        who = user_db.nickname or user_db.name
-        if blocker:
-          flask.flash(
-            'Saved, but no welcome for %s: %s.' % (who, club_mail.WELCOME_BLOCKERS[blocker]),
-            category='warning',
-          )
-        else:
-          flask.flash('Welcome email on its way to %s.' % who, category='success')
+      if is_new:
+        # Their page has the invitation to send next.
+        flask.flash(
+          '%s is added. The invitation is at the bottom of this page.'
+          % (user_db.nickname or user_db.name),
+          category='success',
+        )
+        return flask.redirect(
+          flask.url_for('user_update', user_id=user_db.key.id(), _anchor='emails')
+        )
       # Opened from the player page: back there (under the new username if
       # it changed).
       if from_player:
@@ -320,8 +318,7 @@ def user_update(user_id=0):
     user_db=user_db,
     email_locked=email_locked,
     from_player=from_player,
-    send_welcome=send_welcome,
-    mail_on=bool(config.CONFIG_DB.feedback_email),
+    admin_mails=club_mail.admin_mails(user_db) if user_db.key else [],
     clubs=clubs.CLUBS,
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
@@ -334,6 +331,28 @@ def user_update(user_id=0):
     if user_db.key
     else '',
   )
+
+
+###############################################################################
+# Emails to a member, one button each (club_mail.ADMIN_MAILS)
+###############################################################################
+@app.route('/admin/user/<int:user_id>/email/<kind>/', methods=['POST'])
+@auth.admin_required
+def user_email(user_id, kind):
+  user_db = model.User.get_by_id(user_id)
+  titles = {key: title for key, title, _, _ in club_mail.ADMIN_MAILS}
+  if not user_db or kind not in titles:
+    flask.abort(404)
+  if not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  who = user_db.nickname or user_db.name
+  blocker = club_mail.queue_admin_mail(user_db, kind)
+  if blocker:
+    flask.flash('%s not sent to %s. %s' % (titles[kind], who, blocker), category='warning')
+  else:
+    flask.flash('%s on its way to %s.' % (titles[kind], user_db.email), category='success')
+  back = 'player' if flask.request.form.get('back') == 'player' else None
+  return flask.redirect(flask.url_for('user_update', user_id=user_id, back=back, _anchor='emails'))
 
 
 ###############################################################################

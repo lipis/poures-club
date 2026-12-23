@@ -111,10 +111,10 @@ def render(user_db, kind, template, **context):
     return context['subject'], html, text
 
 
-def send(user_db, subject, html, text):
+def send(user_db, subject, html, text, invitation=False):
   """Every email to a member goes through here, so this is where whoever hasn't
-  signed in with Google is left alone."""
-  if not user_db.can_email:
+  signed in with Google is left alone. Only the invitation passes."""
+  if not user_db.can_email and not invitation:
     logging.info('mail.skip user=%s reason=%s', user_db.key.id(), skip_reason(user_db, None))
     return
   task.send_mail_notification(
@@ -488,7 +488,7 @@ def new_captain_email(user_db, club_key, by_db):
 
 
 ###############################################################################
-# Welcome a new member to their clubs (Admin > Members > edit)
+# Emails an admin sends a member by hand (Admin > Members > edit)
 ###############################################################################
 # What the welcome says about each club: (emoji, page, what goes on there, the
 # profile field it needs, what to do about it while that's empty). Greek source
@@ -548,43 +548,94 @@ CLUB_WELCOME = {
   '3on3': ('🏀', None, '', None, ''),
 }
 
-# Why a member can't get the welcome now, for the admin (English).
-WELCOME_BLOCKERS = {
-  'mail_off': 'emails are off, set the admin email in Config',
-  'sent': 'they already got it',
-  'inactive': "they're not active",
-  'no_email': 'they have no email',
-  'no_google': "they haven't signed in with Google yet",
-  'unverified': "their email isn't the one from Google yet, it will be when they next sign in",
-  'prospect': "they're still a Prospect",
-  'no_clubs': "they're not in a club yet",
-}
+# The buttons on a member's page: (key, title, what it is, the User property
+# that keeps when it last went out). In English, like the rest of the admin.
+ADMIN_MAILS = (
+  (
+    'invite',
+    'Invitation',
+    'They have an account, their clubs and a "Sign in with Google" button. '
+    'The only email that goes out before they sign in.',
+    'invited',
+  ),
+  (
+    'welcome',
+    'Welcome',
+    'What goes on in their clubs, how to get the app and the notifications.',
+    'club_welcomed',
+  ),
+)
 
 
-def welcome_blocker(user_db):
-  """The WELCOME_BLOCKERS key that stops the welcome, '' if it can go out."""
-  checks = (
-    ('mail_off', not config.CONFIG_DB.feedback_email),
-    ('sent', user_db.club_welcomed),
-    ('inactive', not user_db.active),
-    ('no_email', not user_db.email),
-    ('no_google', not user_db.email_locked),
-    ('unverified', not user_db.verified),
-    ('prospect', user_db.prospect),
-    ('no_clubs', not user_db.club_tags_keys()),
-  )
-  return next((key for key, stops in checks if stops), '')
+def admin_mail_blocker(user_db, kind):
+  """Why an admin can't send this one to them now, '' if they can."""
+  checks = [
+    ('Emails are off: set the admin email in Config.', not config.CONFIG_DB.feedback_email),
+    ("They're not active.", not user_db.active),
+    ('They have no email.', not user_db.email),
+  ]
+  if kind == 'invite':
+    checks += [
+      ('They have already signed in.', user_db.email_locked),
+      ('Check their email and save this page first.', not user_db.verified),
+    ]
+  else:
+    checks += [
+      ("They haven't signed in with Google yet.", not user_db.email_locked),
+      (
+        "Their email isn't the one from Google yet, it will be when they next sign in.",
+        not user_db.verified,
+      ),
+      ("They're still a Prospect.", user_db.prospect),
+      ("They're not in a club yet.", not user_db.club_tags_keys()),
+    ]
+  return next((reason for reason, stops in checks if stops), '')
 
 
-def queue_member_welcome(user_db):
-  """The admin ticked "Send the welcome": it goes out once per member.
-  Returns the WELCOME_BLOCKERS key if it can't, '' when it's on its way."""
-  blocker = welcome_blocker(user_db)
+def admin_mails(user_db):
+  """The ADMIN_MAILS as dicts, with where this member stands on each."""
+  return [
+    dict(
+      key=key,
+      title=title,
+      about=about,
+      sent=getattr(user_db, field),
+      blocker=admin_mail_blocker(user_db, key),
+    )
+    for key, title, about, field in ADMIN_MAILS
+  ]
+
+
+def queue_admin_mail(user_db, kind):
+  """An admin pressed Send. Returns why it can't go out, '' when it's on its way."""
+  blocker = admin_mail_blocker(user_db, kind)
   if not blocker:
-    user_db.club_welcomed = datetime.utcnow()
+    field = next(field for key, _, _, field in ADMIN_MAILS if key == kind)
+    setattr(user_db, field, datetime.utcnow())
     user_db.put()
-    deferred.defer(member_welcome, user_db.key)
+    deferred.defer(invitation if kind == 'invite' else member_welcome, user_db.key)
   return blocker
+
+
+def invitation(user_key):
+  ensure_config()
+  user_db = user_key.get()
+  if not user_db or admin_mail_blocker(user_db, 'invite'):
+    logging.info('mail.skip kind=invite user=%s', user_key.id())
+    return
+  subject, html, text = invitation_email(user_db)
+  send(user_db, subject, html, text, invitation=True)
+
+
+def invitation_email(user_db):
+  """(subject, html, text): come and sign in, to someone the admin added."""
+  return render(
+    user_db,
+    None,
+    'invitation',
+    subject=lambda: i18n.gettext('Η θέση σου στο {brand} σε περιμένει', brand=config.BRAND_NAME),
+    clubs=user_db.club_tags,
+  )
 
 
 def member_welcome(user_key):
