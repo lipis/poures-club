@@ -4,6 +4,7 @@
 // 204 while nothing changed, or sends the live part again, which is swapped
 // in. Every tap posts its form with fetch and gets the live part back, so the
 // page never reloads. Without scripts the forms still post and come back.
+import {refresh} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 
 export const initPoker = (): void => {
@@ -121,6 +122,23 @@ export const initPoker = (): void => {
     form?.requestSubmit();
   });
 
+  // What is around the live part (the badge, the buy-in, the invite) goes by
+  // the night's status: when it starts, closes or opens again, the whole page
+  // is asked for once more, in place. Not while the QR code or a player's
+  // buttons are open: the next round tries again.
+  const catchUp = (): boolean => {
+    const now = live.querySelector<HTMLElement>('[data-poker-status]')?.dataset
+      .pokerStatus;
+    if (!now || !root.dataset.status || now === root.dataset.status) {
+      return false;
+    }
+    if (document.querySelector('dialog[open], .poker-row-act[open]')) {
+      return false;
+    }
+    void refresh();
+    return true;
+  };
+
   // Keep open what was open (a player's buttons), except the one just
   // tapped in: done for that player, it folds away (Lipis, 2026-12-20).
   const swap = (html: string, done = ''): void => {
@@ -136,6 +154,7 @@ export const initPoker = (): void => {
     if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
+    catchUp();
   };
 
   // How long the night has been on, counted up from its start: hours and
@@ -197,6 +216,7 @@ export const initPoker = (): void => {
     // code can stay open while people sit down.
     const asking = document.querySelector('dialog[open]:not(#poker-qr)');
     if (busy || asking || document.hidden || typing()) return;
+    if (catchUp()) return;
     busy = true;
     try {
       const url = root.dataset.live || '';
