@@ -132,18 +132,17 @@
 
       ## Small on purpose: a reminder, not the main thing (Lipis).
       # if legend.golds
-        <section class="legend-cabinet" data-cabinet>
+        <section class="legend-cabinet">
           <h2>{{_('Ακαδημαϊκά')}}</h2>
           <p>{{_('{count} πρωτιές, έτσι για την ιστορία. Τώρα πια το έχει ρίξει στα side quests.', count=legends.medals(legend))}}</p>
           # for group, look, events in legends.cabinet(legend)
-            <div class="legend-shelf legend-{{look}}" style="--shelf: {{loop.index0}}">
+            <div class="legend-shelf legend-{{look}}">
               <h3>{{_(group)}}</h3>
               <ul>
                 # for name, won in events
-                  # set at = loop.index0
                   <li title="{{_(name)}}: {{won|join(', ')}}">
                     # for year in won
-                      <i class="legend-medal" style="--n: {{at + loop.index0}}" aria-hidden="true"></i>
+                      <i class="legend-medal" aria-hidden="true"></i>
                     # endfor
                     <span>{{_(name)}}<span class="sr-only"> {{won|join(', ')}}</span></span>
                   </li>

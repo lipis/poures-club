@@ -2313,6 +2313,7 @@ EN = {
   'Επόμενη κίνηση': 'Next move',
   'Στο τέλος': 'To the end',
   'Δες την παρτίδα': 'Watch the game',
+  'Δες τη συνέχεια': 'See what happens next',
   'Καλύτερο': 'Best',
   'Τρεις εναντίον όλων των άλλων': 'Three against everyone else',
   '{won} από τα {played} μεγαλύτερα τρόπαια κατέληξαν σε τρία σπίτια. Όλοι οι υπόλοιποι μοιράστηκαν τα {left}.': '{won} of the {played} biggest trophies ended up in three homes. Everyone else shared the other {left}.',

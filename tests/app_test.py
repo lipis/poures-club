@@ -2190,6 +2190,8 @@ class AppTest(unittest.TestCase):
         positions = legends.replay(game)  # refuses a move that isn't legal
         self.assertEqual(sum(bool(one['text']) for one in positions), len(game.said))
         self.assertTrue(positions[legends.shown(game)]['text'])
+        # It opens with moves still to come: Play goes on from there.
+        self.assertLess(legends.shown(game), len(positions) - 1)
         self.assertEqual(sum(one['good'] for one in positions), len(game.brilliant))
         # Stockfish looked at all of them (bin/legend_evals.py), and he won.
         self.assertEqual(len(legends.evals()[game.key]), len(positions))

@@ -12,7 +12,7 @@
 //   once the app is installed or opened as an app, everything stops for good.
 // - New versions apply on their own, with no prompt: the next page load is the new
 //   version, and an app left open in the background reloads when it comes back,
-//   unless the player has started filling in a form.
+//   unless the player has started filling in a form or is watching a chess game.
 // Nothing install-related shows inside the installed app.
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -23,7 +23,13 @@ import {on} from '../common/dom';
 
 // Shows the right install buttons on a page that htmx just swapped in.
 let refreshInstall = (): void => {};
-export const installPage = (): void => refreshInstall();
+export const installPage = (): void => {
+  inUse = false;
+  refreshInstall();
+};
+
+// Something on this page would be lost with a reload.
+let inUse = false;
 
 // Runs once per visit: the sheet and the toast are kept across page swaps
 // (hx-preserve), and the buttons in the pages are handled by delegation.
@@ -74,15 +80,15 @@ export const initInstall = (): void => {
   // A new worker takes over by itself (sw.js). Links and the next app launch load
   // the new version anyway; here we only catch the page that stays open: when it
   // comes back to the screen after an update, reload it, unless the player has
-  // typed or picked something in a form on it (e.g. logging a match).
+  // typed or picked something in a form on it (e.g. logging a match) or moved a
+  // chess game along (site/replay.ts), which would start over.
   if ('serviceWorker' in nav) {
     let controlled = !!nav.serviceWorker.controller;
     let updated = false;
-    let editing = false;
-    // Typing, picking or tapping anything inside a form (the match form uses buttons).
+    // Typing, picking or tapping anything inside one (the match form uses buttons).
     const touched = (event: Event): void => {
       const target = event.target as Element | null;
-      if (target?.closest?.('form')) editing = true;
+      if (target?.closest?.('form, [data-replay]')) inUse = true;
     };
     ['input', 'change', 'click'].forEach((type) =>
       document.addEventListener(type, touched, true),
@@ -90,13 +96,13 @@ export const initInstall = (): void => {
     document.addEventListener(
       'submit',
       () => {
-        editing = false;
+        inUse = false;
       },
       true,
     );
     let returnedAt = 0;
     const reloadIfIdle = () => {
-      if (!editing) window.location.reload();
+      if (!inUse) window.location.reload();
     };
     nav.serviceWorker.addEventListener('controllerchange', () => {
       // The first install also claims the page: that is not an update.
