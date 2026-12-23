@@ -7,7 +7,7 @@ import flask_wtf
 
 import auth
 import challenges
-import club_mail
+import club_notify
 import i18n
 import match_cache
 import model
@@ -143,7 +143,7 @@ def challenge_create(username):
     flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
   else:
     challenge_db = challenges.create(me_db, user_db)
-    club_mail.queue_challenge(challenge_db)
+    club_notify.queue_challenge(challenge_db)
     flask.flash(_('Η πρόκληση για {name} στάλθηκε.', name=user_db.nickname), category='success')
   return _back()
 
@@ -166,7 +166,7 @@ def challenge_accept(challenge_id):
   challenge_db = _my_incoming(challenge_id)
   if challenge_db:
     challenges.answer(challenge_db, True)
-    club_mail.queue_challenge(challenge_db)
+    club_notify.queue_challenge(challenge_db)
     flask.flash(_('Τέλεια! Κανονίστε μέρα και γήπεδο.'), category='success')
   return _back()
 
@@ -180,7 +180,7 @@ def challenge_decline(challenge_id):
   challenge_db = _my_incoming(challenge_id)
   if challenge_db:
     challenges.answer(challenge_db, False, reason)
-    club_mail.queue_challenge(challenge_db)
+    club_notify.queue_challenge(challenge_db)
     flask.flash(_('Εντάξει, την επόμενη φορά.'), category='success')
   return _back()
 

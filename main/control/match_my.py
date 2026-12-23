@@ -8,7 +8,7 @@ import wtforms
 
 import auth
 import challenges
-import club_mail
+import club_notify
 import config
 import former
 from i18n import gettext as _
@@ -228,8 +228,6 @@ def match_submit(match_id=0):
       match_db.put()
       if not match_id:
         tell_match_logged(match_db)
-      else:
-        push.queue_match_changed(match_db, auth.current_user_key())
       task.task_calculate_day(match_db.date, old_date)
       flask.flash(
         _('Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.'),
@@ -243,7 +241,7 @@ def match_submit(match_id=0):
       else:
         counts = None if match_id else True
       in_slam = slam_store.safely(
-        slam_store.match_saved, match_db, counts, delay=club_mail.MATCH_DELAY, prefer=slam_id
+        slam_store.match_saved, match_db, counts, delay=club_notify.MATCH_DELAY, prefer=slam_id
       )
       if in_slam:
         flask.flash(slam_notify.saved_text(in_slam), category='info')
@@ -271,7 +269,7 @@ def match_submit(match_id=0):
 def tell_match_logged(match_db):
   """What follows a new match, from the form or from a Slam's page."""
   remember_surface(auth.current_user_key(), match_db.surface)
-  club_mail.queue_match_logged(match_db)
+  club_notify.queue_match_logged(match_db)
   push.queue_club_match(match_db)
   challenges.match_logged(match_db)
 
@@ -337,6 +335,6 @@ def match_delete(match_id):
     return flask.redirect(flask.url_for('welcome'))
   match_db.key.delete()
   task.task_calculate_day(match_db.date)
-  slam_store.safely(slam_store.match_deleted, match_id, delay=club_mail.MATCH_DELAY)
+  slam_store.safely(slam_store.match_deleted, match_id, delay=club_notify.MATCH_DELAY)
   flask.flash(_('Το ματς διαγράφτηκε.'), category='success')
   return flask.redirect(flask.url_for('welcome'))

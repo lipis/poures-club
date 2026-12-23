@@ -11,6 +11,7 @@ import struct
 import sys
 import unittest
 import warnings
+from collections import namedtuple
 from datetime import datetime
 from datetime import date
 from datetime import timedelta
@@ -29,6 +30,10 @@ def base64_decode(value):
   import base64
 
   return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
+
+
+# Who heard what on their phone (AppTest.heard).
+Heard = namedtuple('Heard', 'to title body url')
 
 
 class AppTest(unittest.TestCase):
@@ -73,6 +78,20 @@ class AppTest(unittest.TestCase):
     fetching = mock.patch.object(avatars, 'fetch', return_value=b'')
     self.fetch = fetching.start()
     self.addCleanup(fetching.stop)
+    # Every notification to a member, whether or not they have a device on.
+    import push
+
+    self.heard = []
+    real_send = push.send
+
+    def send(user_db, title, body='', url='/', tag=''):
+      if user_db and user_db.active:
+        self.heard.append(Heard(user_db.username, title, body, url))
+      return real_send(user_db, title, body, url, tag=tag)
+
+    sending = mock.patch.object(push, 'send', side_effect=send)
+    sending.start()
+    self.addCleanup(sending.stop)
 
     self.admin = self.make_user('admin', admin=True)
     self.alice = self.make_user('alice')
@@ -875,13 +894,6 @@ class AppTest(unittest.TestCase):
     del elos['bob']
     later = self.elos()
     self.assertEqual(later['carol'] - elos['carol'], -(later['alice'] - elos['alice']))
-    import club_mail
-
-    with self.app.test_request_context('/'):
-      subject, html, text = club_mail.weekly_email(
-        self.alice, date.today() - timedelta(days=14), date.today() + timedelta(days=1)
-      )
-    self.assertIn('Πρώην μέλος', text)
     for user_db in (None, self.alice, self.carol, self.admin):
       with self.client.session_transaction() as session:
         session.clear()
@@ -3103,44 +3115,6 @@ class AppTest(unittest.TestCase):
     self.assertTrue(response.headers['Location'].endswith('/alice.a/'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).nickname, 'Ali')
 
-  def test_email_switches_only_for_their_club(self):
-    # Ranked (tennis): the tennis emails show and save.
-    self.login(self.alice)
-    page = self.client.get('/profile/').get_data(as_text=True)
-    for field in ('email_match', 'email_weekly', 'email_challenge'):
-      self.assertIn('name="%s"' % field, page)
-    # Not in tennis (chess only): no tennis emails, and saving keeps them as they were.
-    dave = self.model.User(
-      name='Dave',
-      nickname='Dave',
-      username='dave',
-      email='dave@example.com',
-      active=True,
-      verified=True,
-      clubs=['chess'],
-      email_weekly=False,
-    )
-    dave.put()
-    self.login(dave)
-    page = self.client.get('/profile/').get_data(as_text=True)
-    self.assertNotIn('account-emails', page)
-    self.assertNotIn('name="email_match"', page)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Dave',
-        'name': 'Dave',
-        'email': 'dave@example.com',
-        'phone': '',
-        'username': 'dave',
-        'clubs': ['chess'],
-      },
-    )
-    dave = dave.key.get(use_cache=False, use_memcache=False)
-    self.assertTrue(dave.email_match)
-    self.assertFalse(dave.email_weekly)
-    self.assertTrue(dave.email_challenge)
-
   def test_club_tags_on_profile(self):
     self.login(self.alice)
     page = self.client.get('/profile/').get_data(as_text=True)
@@ -4069,7 +4043,7 @@ class AppTest(unittest.TestCase):
     )
 
   def test_birthday_reminder_a_week_ahead(self):
-    import club_mail
+    import club_notify
 
     monday = date(2027, 1, 4)
     # Alice (ranked, so tennis) has her birthday on Wednesday next week;
@@ -4084,14 +4058,14 @@ class AppTest(unittest.TestCase):
     erin.birthday = date(1990, 1, 12)
     erin.put()
     self.assertEqual(
-      [(d, u.username) for d, u in club_mail.birthdays_ahead(monday)],
+      [(d, u.username) for d, u in club_notify.birthdays_ahead(monday)],
       [(date(2027, 1, 13), 'alice')],
     )
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.admin, quiet=True)
     with self.app.test_request_context('/'):
-      self.assertEqual(club_mail.queue_birthdays(monday), 1)
+      self.assertEqual(club_notify.queue_birthdays(monday), 1)
     self.run_tasks()
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Birthday next week')
@@ -4652,13 +4626,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(payload['title'], 'Είσαι ο νέος πρόεδρος: Πόκερ')
     self.assertIn('Bob', payload['body'])
     self.assertEqual(payload['url'], '/clubs/poker/manage/')
-    self.assertEqual(self.sent_mail(), [])
 
-    # No phone on: the new captain gets an email.
     give('tennis', self.alice)
     self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertIn('alice@example.com', message.to)
+    self.assertEqual(self.heard[-1].to, 'alice')
     self.assertEqual(fresh(self.alice).owns, ['tennis'])
 
     # The admin moves it from whoever has it.
@@ -5229,85 +5200,65 @@ class AppTest(unittest.TestCase):
       with self.assertRaises(deferred.PermanentTaskFailure):
         task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
 
-  def test_match_logged_email_goes_to_the_opponent(self):
+  def test_no_emails_to_members_ever(self):
+    # Nobody has a device on: they hear nothing, there's no email instead.
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.submit(self.alice, self.alice, self.bob, 2, 1)
-    [message] = self.sent_mail()
-    self.assertIn('bob@example.com', message.to)
-    self.assertIn('Alice', message.subject)
-    self.assertFalse(message.subject.startswith('['))
-    html = message.html.decode()
-    self.assertIn('/match/', html)
-    self.assertIn('/email/off/%d/match/' % self.bob.key.id(), html)
-    self.assertIn('Elo', message.body.decode())
+    self.challenge(self.alice, self.carol)
+    self.slam_players(3)
+    self.make_slam()
+    self.run_tasks()
+    self.assertTrue({'bob', 'carol'} <= {heard.to for heard in self.heard})
+    self.assertEqual(self.sent_mail(), [])
+    self.login(self.alice)
+    self.assertNotIn('name="email_', self.client.get('/profile/').get_data(as_text=True))
+    self.login(self.admin)
+    for path in ('/admin/emails/', '/email/off/%d/slam/x/' % self.alice.key.id()):
+      self.assertEqual(self.client.get(path).status_code, 404, path)
 
-  def test_match_logged_email_in_english_and_can_be_turned_off(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+  def test_the_language_is_saved_on_the_profile(self):
     self.login(self.bob)
     self.client.get('/lang/en/')
     self.assertEqual(self.bob.key.get(use_cache=False, use_memcache=False).lang, 'en')
     # A new device without the cookie uses the language saved on the profile.
     self.client.delete_cookie('lang')
     self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
-    self.submit(self.alice, self.alice, self.bob, 1, 2)
-    [message] = self.sent_mail()
-    self.assertIn('Nice win!', message.html.decode())
-    off = re.search(r'/email/off/[^"]+', message.html.decode()).group(0)
-    self.client.get(off.replace('match', 'weekly'))  # someone else's signature does nothing
-    self.assertNotEqual(self.client.get(off.replace('match', 'weekly')).status_code, 302)
-    self.assertEqual(self.client.get(off).status_code, 302)
-    self.assertFalse(self.bob.key.get(use_cache=False, use_memcache=False).email_match)
-    self.submit(self.alice, self.alice, self.bob, 2, 0)
-    self.assertEqual(len(self.sent_mail()), 1)
 
-  def test_the_ranking_tries_the_phone_first(self):
-    import club_mail
+  def test_the_ranking_goes_to_whoever_has_a_device_on(self):
+    import club_notify
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    start, end = club_mail.week_dates()
+    start, end = club_notify.week_dates()
     dave = self.make_user('dave')
     self.submit(dave, dave, self.carol, 2, 0, day=start - timedelta(days=3))
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
-    mails = len(self.sent_mail())
     sent = self.mock_webpush()
     self.turn_on_push(dave, quiet=True)
-    # Dave's phone gets it, so only Carol gets the email.
-    self.assertEqual(club_mail.queue_weekly(force=True), 2)
+    # Carol didn't play either, but she has nothing on.
+    self.assertEqual(club_notify.queue_weekly(force=True), 1)
     self.run_tasks()
     [(_, payload, _)] = sent
     self.assertIn('1 αγώνας', payload['title'])
-    [message] = self.sent_mail()[mails:]
-    self.assertIn('carol@example.com', message.to)
-    # Turned off on the profile: neither.
-    dave = dave.key.get()
-    dave.email_weekly = False
-    dave.put()
-    self.assertEqual(club_mail.queue_weekly(force=True), 1)
 
-  def test_weekly_email(self):
-    import club_mail
+  def test_weekly_ranking(self):
+    import club_notify
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    start, end = club_mail.week_dates()
+    start, end = club_notify.week_dates()
     self.assertEqual(start.weekday(), 0)
     self.assertEqual((end - start).days, 13)
     self.assertLess(end, date.today())
     # Every other Monday only.
-    self.assertTrue(club_mail.is_send_monday(date(2026, 12, 21)))
-    self.assertFalse(club_mail.is_send_monday(date(2026, 12, 28)))
-    self.assertTrue(club_mail.is_send_monday(date(2027, 1, 4)))
-    self.assertFalse(club_mail.is_send_monday(date(2027, 1, 5)))
+    self.assertTrue(club_notify.is_send_monday(date(2026, 12, 21)))
+    self.assertFalse(club_notify.is_send_monday(date(2026, 12, 28)))
+    self.assertTrue(club_notify.is_send_monday(date(2027, 1, 4)))
+    self.assertFalse(club_notify.is_send_monday(date(2027, 1, 5)))
     self.login(self.admin)
     self.assertEqual(
       self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
       'cron.weekly ranking=0 birthdays=0',
     )
-    self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.alice, self.alice, self.bob, 2, 1, day=end)
     self.submit(self.carol, self.carol, self.bob, 2, 0, day=start)
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.carol.email_weekly = False
-    self.carol.put()
+    self.subscribe(self.alice, self.bob, self.carol, self.admin)
     self.login(self.admin)
     # Only active players who didn't play in the two weeks: Alice, Bob and
     # Carol played, the admin never did (not on the ranking).
@@ -5317,40 +5268,19 @@ class AppTest(unittest.TestCase):
     )
     dave = self.make_user('dave')
     self.submit(dave, dave, self.bob, 2, 0, day=start - timedelta(days=3))
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    sent_before = len(self.sent_mail())
+    self.subscribe(dave)
+    self.mock_webpush()
+    before = len(self.heard)
     self.login(self.admin)
     self.assertEqual(
       self.client.get('/admin/cron/weekly/?force=1').get_data(as_text=True),
       'cron.weekly ranking=1 birthdays=0',
     )
-    self.assertEqual(club_mail.queue_weekly(today=date(2026, 12, 28)), 0)
+    self.assertEqual(club_notify.queue_weekly(today=date(2026, 12, 28)), 0)
     self.run_tasks()
-    [message] = self.sent_mail()[sent_before:]
-    self.assertIn('dave@', message.to)
-    self.assertIn('2', message.subject)
-    html = message.html.decode()
-    self.assertIn('Bob', html)
-    self.assertIn('/email/off/%d/weekly/' % dave.key.id(), html)
-
-  def test_profile_email_switches(self):
-    self.login(self.alice)
-    page = self.client.get('/profile/').get_data(as_text=True)
-    self.assertIn('name="email_weekly"', page)
-    self.client.post(
-      '/profile/',
-      data={
-        'nickname': 'Alice',
-        'name': 'Alice',
-        'email': 'alice@example.com',
-        'phone': '',
-        'username': 'alice',
-        'email_match': 'y',
-      },
-    )
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    self.assertTrue(alice.email_match)
-    self.assertFalse(alice.email_weekly)
+    [heard] = self.heard[before:]
+    self.assertEqual((heard.to, heard.url), ('dave', '/'))
+    self.assertIn('2', heard.title)
 
   # Challenges -----------------------------------------------------------------
   def challenge(self, by, who):
@@ -5367,11 +5297,9 @@ class AppTest(unittest.TestCase):
     [challenge_db] = self.challenges()
     self.assertEqual(challenge_db.status, 'open')
     self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertIn('bob@example.com', message.to)
-    self.assertIn('Alice', message.subject)
-    self.assertIn('/challenges/', message.html.decode())
-    self.assertIn('/email/off/%d/challenge/' % self.bob.key.id(), message.html.decode())
+    [heard] = self.heard
+    self.assertEqual((heard.to, heard.url), ('bob', '/challenges/'))
+    self.assertIn('Alice', heard.title)
 
     # One per pair, either way round.
     self.challenge(self.bob, self.alice)
@@ -5390,7 +5318,7 @@ class AppTest(unittest.TestCase):
     self.client.post('/challenges/%d/accept/' % challenge_db.key.id(), data={'next': '/'})
     self.assertEqual(self.challenges()[0].status, 'accepted')
     self.run_tasks()
-    self.assertIn('alice@example.com', self.sent_mail()[-1].to)
+    self.assertEqual(self.heard[-1].to, 'alice')
 
     # The whole club sees it.
     self.login(self.carol)
@@ -5419,10 +5347,9 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Σε προκάλεσαν', home)
 
   def test_admin_deletes_a_challenge_silently(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.challenge(self.alice, self.bob)
     self.run_tasks()
-    sent_before = len(self.sent_mail())
+    sent_before = len(self.heard)
     [challenge_db] = self.challenges()
     url = '/challenges/%d/delete/' % challenge_db.key.id()
     # Players don't see the button and can't delete.
@@ -5438,7 +5365,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url, data={'next': '/challenges/'}).status_code, 302)
     self.assertEqual(self.challenges(), [])
     self.run_tasks()
-    self.assertEqual(len(self.sent_mail()), sent_before)
+    self.assertEqual(len(self.heard), sent_before)
     # Alice can challenge Bob again right away.
     self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
     self.assertEqual(len(self.challenges()), 1)
@@ -5525,8 +5452,7 @@ class AppTest(unittest.TestCase):
     self.turn_on_push(self.member_of('neo', 'agents'))
     self.assertEqual(sent[0][1]['body'], 'Θα μαθαίνεις εδώ τα νέα των club.')
 
-  def test_challenge_push_instead_of_email(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+  def test_challenge_push(self):
     sent = self.mock_webpush()
     self.turn_on_push(self.bob)
     self.challenge(self.alice, self.bob)
@@ -5534,25 +5460,8 @@ class AppTest(unittest.TestCase):
     payload = sent[-1][1]
     self.assertIn('Alice', payload['title'])
     self.assertEqual(payload['url'], '/challenges/')
-    self.assertEqual(self.sent_mail(), [])  # the phone got it: no email
-    # Alice has no phone on: her answer still comes by email.
-    [challenge_db] = self.challenges()
-    self.login(self.bob)
-    self.client.post('/challenges/%d/decline/' % challenge_db.key.id(), data={'reason': 'chicken'})
-    self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertIn('alice@example.com', message.to)
 
-  def test_challenge_push_works_with_email_off(self):
-    self.config.CONFIG_DB.feedback_email = ''
-    sent = self.mock_webpush()
-    self.turn_on_push(self.bob)
-    self.challenge(self.alice, self.bob)
-    self.run_tasks()
-    self.assertIn('Alice', sent[-1][1]['title'])
-
-  def test_gone_device_is_deleted_and_the_email_goes(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+  def test_gone_device_is_deleted(self):
     import push
 
     push.subscribe(self.bob, self.SUBSCRIPTION)
@@ -5560,8 +5469,6 @@ class AppTest(unittest.TestCase):
     self.challenge(self.alice, self.bob)
     self.run_tasks()
     self.assertEqual(self.model.PushSubscription.query().count(), 0)
-    [message] = self.sent_mail()
-    self.assertIn('bob@example.com', message.to)
 
   def test_match_logged_push_in_english(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -5576,7 +5483,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(payload['title'], 'Alice logged your match')
     self.assertTrue(payload['body'].startswith('Bob 1-2 Alice'))
     self.assertRegex(payload['url'], r'/match/\d+/$')
-    self.assertEqual([m for m in self.sent_mail() if 'bob@example.com' in m.to], [])
 
   def subscribe(self, *user_dbs):
     import push
@@ -5604,28 +5510,23 @@ class AppTest(unittest.TestCase):
     self.assertIn('Alice', bob['title'])
     self.assertEqual(self.pushes(sent, 'alice'), [])  # she logged it
 
-  def test_edited_match_push_but_not_right_after_logging_or_on_delete(self):
+  def test_no_push_for_an_edited_or_deleted_match(self):
     sent = self.mock_webpush()
     self.subscribe(self.bob)
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     [match_db] = self.model.Match.query().fetch()
-    self.submit(self.alice, self.alice, self.bob, 2, 0, match_id=match_db.key.id())
-    self.assertEqual(len(self.pushes(sent, 'bob')), 1)  # only the "logged" one
+    self.assertEqual(len(self.pushes(sent, 'bob')), 1)
     match_db = self.fresh(match_db)
     match_db.created -= timedelta(hours=1)
     match_db.put()
     self.submit(self.alice, self.alice, self.bob, 1, 2, match_id=match_db.key.id())
-    last = self.pushes(sent, 'bob')[-1]
-    self.assertIn('Alice', last['title'])
-    self.assertNotIn('Alice 2-1', last['body'])
-    self.assertTrue(last['body'].startswith('Bob 2-1 Alice'))
-    count = len(sent)
+    self.submit(self.admin, self.alice, self.bob, 2, 0, match_id=match_db.key.id())
     self.login(self.alice)
     self.client.post('/%d/delete/' % match_db.key.id())
     self.run_tasks()
-    self.assertEqual(len(sent), count)  # no notifications for deletions
+    self.assertEqual(len(sent), 1)
 
-  def test_admin_logged_match_push_both_players_no_email(self):
+  def test_admin_logged_match_push_both_players(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.subscribe(self.alice, self.bob)
@@ -5763,29 +5664,6 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('ch-nudge', self.client.get('/').get_data(as_text=True))
     self.assertIn('/challenges/carol/', self.client.get('/carol/').get_data(as_text=True))
 
-  def test_profile_challenge_email_switch(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.bob.email_challenge = False
-    self.bob.put()
-    self.challenge(self.alice, self.bob)
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-
-  def test_no_emails_for_admin_work_or_self_typed_addresses(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    # An admin logs a match for two others: nobody is emailed.
-    self.submit(self.admin, self.alice, self.bob, 2, 1)
-    self.assertEqual(self.sent_mail(), [])
-    # Bob typed his email himself, back when members could: no club emails.
-    self.bob.verified = False
-    self.bob.put()
-    self.submit(self.alice, self.alice, self.bob, 2, 0)
-    self.assertEqual(self.sent_mail(), [])
-    import club_mail
-
-    self.assertFalse(club_mail.wants(self.bob, 'challenge'))
-    self.assertTrue(club_mail.wants(self.carol, 'challenge'))
-
   def stored(self, user_db):
     return user_db.key.get(use_cache=False, use_memcache=False)
 
@@ -5886,59 +5764,6 @@ class AppTest(unittest.TestCase):
     # The one turned off no longer takes part in sign-ins.
     self.assertEqual([u.key for u in self.model.User.with_email('carol@example.com')], [bob.key])
 
-  def test_admin_email_previews(self):
-    self.config.CONFIG_DB.feedback_email = ''
-    self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.login(self.bob)
-    self.assertNotEqual(self.client.get('/admin/emails/').status_code, 200)
-    self.login(self.admin)
-    for lang, word in (('el', 'κατέγραψε'), ('en', 'logged your match')):
-      page = self.client.get('/admin/emails/?lang=%s&device=phone' % lang).get_data(as_text=True)
-      for key in (
-        'match',
-        'weekly',
-        'challenge-open',
-        'challenge-accepted',
-        'challenge-declined',
-        'captain',
-        'feedback',
-        'test',
-      ):
-        self.assertIn('id="mail-%s"' % key, page)
-      self.assertIn(word, page)
-      self.assertIn('gmail-phone', page)
-    # Nothing sent, nothing saved.
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-    self.assertEqual(self.model.Challenge.query().count(), 0)
-
-  def test_admin_sends_a_preview_to_themselves(self):
-    self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.login(self.bob)
-    self.assertNotEqual(
-      self.client.post('/admin/emails/send/', data={'key': 'weekly'}).status_code, 302
-    )
-    self.login(self.admin)
-    self.config.CONFIG_DB.feedback_email = ''
-    self.client.post('/admin/emails/send/', data={'key': 'weekly', 'lang': 'en'})
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.assertIn('Send to me', self.client.get('/admin/emails/').get_data(as_text=True))
-    for key in ('match', 'weekly', 'challenge-open', 'captain', 'feedback'):
-      response = self.client.post(
-        '/admin/emails/send/', data={'key': key, 'lang': 'en', 'device': 'phone'}
-      )
-      self.assertEqual(response.status_code, 302)
-      self.assertIn('#mail-%s' % key, response.headers['Location'])
-      self.assertIn('mail=%s' % key, response.headers['Location'])
-    self.run_tasks()
-    messages = self.sent_mail()
-    self.assertEqual(len(messages), 5)
-    self.assertTrue(all('admin@example.com' in m.to for m in messages))
-    self.assertIn('logged your match', messages[0].subject)
-    self.assertEqual(self.client.post('/admin/emails/send/', data={'key': 'nope'}).status_code, 404)
-
   def test_founders_have_no_special_treatment_in_the_admin(self):
     self.alice.founder, self.alice.auth_ids, self.alice.phone = True, ['google_2'], ''
     self.alice.put()
@@ -5947,7 +5772,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/history/?welcome=1').status_code, 200)
     self.login(self.admin)
     self.assertNotIn('Welcome the founders', self.client.get('/admin/').get_data(as_text=True))
-    self.assertNotIn('founder-welcome', self.client.get('/admin/emails/').get_data(as_text=True))
     page = self.client.get('/admin/user/%d/update/' % self.alice.key.id()).get_data(as_text=True)
     self.assertNotIn('Founders have their own welcome', page)
 
@@ -5962,49 +5786,6 @@ class AppTest(unittest.TestCase):
     )
     self.assertFalse(response.headers['Location'].startswith('//'))
 
-  def test_no_email_of_any_kind_before_google_sign_in(self):
-    import club_mail
-    import slam_notify
-
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.submit(self.alice, self.alice, self.bob, 2, 1)
-    match_db = self.model.Match.query().get()
-    self.run_tasks()
-    self.assertEqual([m.to for m in self.sent_mail()], ['Bob <bob@example.com>'])
-    sent = len(self.sent_mail())
-    self.bob.owns = ['tennis']
-    slam_db = self.model.Slam(name='Cup', user_key=self.alice.key, draw_at=datetime.utcnow())
-    slam_db.put()
-
-    def everything():
-      challenge_db = self.model.Challenge(
-        challenger_key=self.alice.key, challenged_key=self.bob.key, status='open'
-      )
-      challenge_db.put()
-      club_mail.match_logged(match_db.key)
-      club_mail.challenge(challenge_db.key)
-      club_mail.new_captain(self.bob.key, 'tennis', self.alice.key)
-      slam_notify.send_setup(self.bob.key.id(), 2026)
-      # Whatever comes next goes out this way too.
-      club_mail.send(self.bob, 'Anything', '<p>Hi</p>', 'Hi')
-      self.run_tasks()
-
-    # Never signed in, or only with Facebook, which is gone.
-    for auth_ids in ([], ['facebook_1']):
-      self.bob.auth_ids = auth_ids
-      self.bob.put()
-      for kind in club_mail.KINDS:
-        self.assertFalse(club_mail.wants(self.bob, kind))
-      everything()
-      self.assertEqual(len(self.sent_mail()), sent)
-    # Signed in with Google (new or old way): all of them go out.
-    for auth_ids in (['google_7'], ['federated_7']):
-      self.bob.auth_ids = auth_ids
-      self.bob.put()
-      before = len(self.sent_mail())
-      everything()
-      self.assertEqual(len(self.sent_mail()), before + 5)
-
   def test_admins_have_no_emails_to_send_by_hand(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.admin)
@@ -6016,24 +5797,6 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True)
     self.assertNotIn('Welcome email', page)
     self.assertNotIn('bi-send', page)
-
-  def test_admin_emails_list_in_groups_and_one_open(self):
-    self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.login(self.admin)
-    page = self.client.get('/admin/emails/').get_data(as_text=True)
-    # Groups on the left, in order: Tennis, Members, Admin.
-    self.assertLess(page.index('<h3>Tennis'), page.index('<h3>Members'))
-    self.assertLess(page.index('<h3>Members'), page.index('<h3>Admin'))
-    # The first email is open, the rest wait.
-    self.assertIn('class="mail-item active" data-mail="match"', page)
-    self.assertIn('id="mail-match" data-mail="match">', page)
-    self.assertIn('id="mail-weekly" data-mail="weekly" hidden>', page)
-    # ?mail= opens another one; an unknown key falls back to the first.
-    page = self.client.get('/admin/emails/?mail=captain').get_data(as_text=True)
-    self.assertIn('id="mail-captain" data-mail="captain">', page)
-    self.assertIn('id="mail-match" data-mail="match" hidden>', page)
-    page = self.client.get('/admin/emails/?mail=nope').get_data(as_text=True)
-    self.assertIn('id="mail-match" data-mail="match">', page)
 
   def test_tennis_leads_the_club_lists(self):
     import clubs
@@ -6062,7 +5825,7 @@ class AppTest(unittest.TestCase):
 
     # The live Config still holds the settings that are gone, with old values.
     config_db = self.model.Config.get_master_db()
-    secret, salt = config_db.flask_secret_key, config_db.salt
+    secret = config_db.flask_secret_key
     for name, value in (('k', 30), ('main_club', 'chess'), ('announcement_html', 'Hi')):
       prop = ndb.GenericProperty(name)
       config_db._clone_properties()
@@ -6079,7 +5842,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     # Saving the page leaves the hidden secrets alone.
     config_db = self.model.Config.get_master_db()
-    self.assertEqual((config_db.flask_secret_key, config_db.salt), (secret, salt))
+    self.assertEqual(config_db.flask_secret_key, secret)
 
   def test_poures_logo_links_carry_the_version(self):
     version = self.config.CURRENT_VERSION_ID
@@ -6310,7 +6073,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('value="%s #2"' % seasons.slam_name(day), page)
 
   def test_slam_opens_without_a_date_and_whoever_is_in_sets_it(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
 
     alice, bob, carol, dave = self.slam_players(4)
@@ -6325,7 +6087,7 @@ class AppTest(unittest.TestCase):
     slam_db = slam_store.running()
     self.assertIsNone(slam_db.draw_at)
     self.assertEqual((slam_store.is_open(slam_db), slam_store.due(slam_db)), (True, False))
-    bodies = ' '.join(message.body.decode() for message in self.sent_mail())
+    bodies = ' '.join(message.body for message in self.heard)
     self.assertIn('Η κλήρωση θα ανακοινωθεί', bodies)
     self.assertIn('Η ημερομηνία θα ανακοινωθεί', bodies)
     url = '/slam/%s/' % slam_db.ref
@@ -6350,19 +6112,16 @@ class AppTest(unittest.TestCase):
     for wrong in ('', 'soon', '2020-01-01T21:00', '0001-01-01T00:00'):
       self.assertEqual(self.client.post(url + 'date/', data={'draw_at': wrong}).status_code, 302)
       self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'date/', data={'draw_at': when})
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M'), when)
     self.run_tasks()
     # Everyone hears it but her, each with what is left for them to do.
-    told = dict(
-      (message.to.split('<')[1].rstrip('>'), message.body.decode())
-      for message in self.sent_mail()[before:]
-    )
-    self.assertNotIn('carol@example.com', told)
-    self.assertIn('Επιβεβαίωσε τη θέση σου ως τότε', told['alice@example.com'])
-    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε', told['dave@example.com'])
+    told = dict((message.to, message.body) for message in self.heard[before:])
+    self.assertNotIn('carol', told)
+    self.assertIn('Επιβεβαίωσε τη θέση σου ως τότε', told['alice'])
+    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε', told['dave'])
     # It has its countdown, and the date is set once: the next one is too late.
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('data-countdown', page)
@@ -6375,7 +6134,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_db.key.get(use_cache=False).draw_at, planned)
 
   def test_slam_without_a_date_can_start_now_or_get_one_in_the_form(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
 
     players = self.slam_players(4)
@@ -6389,11 +6147,11 @@ class AppTest(unittest.TestCase):
     self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
     self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
     self.run_tasks()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'edit/', data=dict(data, later='', draw_at=when))
     self.assertTrue(slam_db.key.get(use_cache=False).draw_at)
     self.run_tasks()
-    told = [m for m in self.sent_mail()[before:] if ': κλήρωση ' in m.subject]
+    told = [m for m in self.heard[before:] if ': κλήρωση ' in m.title]
     self.assertEqual(len(told), 4)
     # With no date it can start right away too.
     self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
@@ -6411,20 +6169,17 @@ class AppTest(unittest.TestCase):
       self.assertEqual([many for _, many in units][:3], words)
 
   def test_slam_signups_and_default_places(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave = self.slam_players(4)
     slam_db = self.make_slam()
     self.run_tasks()
     # The top two of the ranking have a place by default and must confirm it;
     # everyone else hears that sign-ups are open.
     self.assertEqual(slam_db.invited, [alice.key.id(), bob.key.id()])
-    subjects = dict(
-      (message.to.split('<')[1].rstrip('>'), message.subject) for message in self.sent_mail()
-    )
-    self.assertIn('έχεις θέση λόγω κατάταξης', subjects['alice@example.com'])
-    self.assertIn('έχεις θέση λόγω κατάταξης', subjects['bob@example.com'])
-    self.assertIn('Νέο Slam: Poures Open', subjects['carol@example.com'])
-    self.assertIn('Νέο Slam: Poures Open', subjects['dave@example.com'])
+    subjects = dict((message.to, message.title) for message in self.heard)
+    self.assertIn('έχεις θέση λόγω κατάταξης', subjects['alice'])
+    self.assertIn('έχεις θέση λόγω κατάταξης', subjects['bob'])
+    self.assertIn('Νέο Slam: Poures Open', subjects['carol'])
+    self.assertIn('Νέο Slam: Poures Open', subjects['dave'])
     url = '/slam/%s/' % slam_db.ref
     self.login(alice)
     page = self.client.get(url).get_data(as_text=True)
@@ -6439,8 +6194,8 @@ class AppTest(unittest.TestCase):
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.signed, slam_db.declined), ([alice.key.id()], [bob.key.id()]))
     self.assertEqual(slam_db.invited, [alice.key.id(), bob.key.id(), carol.key.id()])
-    self.assertIn('έχεις θέση λόγω κατάταξης', self.sent_mail()[-1].subject)
-    self.assertIn('carol@example.com', self.sent_mail()[-1].to)
+    self.assertIn('έχεις θέση λόγω κατάταξης', self.heard[-1].title)
+    self.assertEqual(self.heard[-1].to, 'carol')
     # Anyone on the ranking signs up, and pulls out freely before the draw.
     self.login(dave)
     self.assertIn('Δηλώνω συμμετοχή', self.client.get(url).get_data(as_text=True))
@@ -6527,7 +6282,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id()])
 
   def test_slam_draw_night(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
     import slams
 
@@ -6538,16 +6292,16 @@ class AppTest(unittest.TestCase):
     self.login(carol)
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'before')
     self.assertEqual(self.client.post(url + 'draw/').get_json()['status'], 'open')  # too early
-    before = len(self.sent_mail())
+    before = len(self.heard)
     slam_db = self.draw_time(slam_db)
     # The page says the draw is on (and tells everyone, once).
     self.assertEqual(self.client.get(url).status_code, 200)
     self.client.get(url)
     self.run_tasks()
-    called = self.sent_mail()[before:]
+    called = self.heard[before:]
     self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
     self.assertEqual(
-      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1
+      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.title]), 1
     )
     # Carol is here, but the button is for the top seed when she shows up.
     state = self.client.get(url + 'state/').get_json()
@@ -6621,12 +6375,12 @@ class AppTest(unittest.TestCase):
       ('playing', alice.key, [u.key.id() for u in (alice, bob, carol, dave, eve)]),
     )
     # Everyone hears who they play; the replay stays on the page.
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.run_tasks()
-    drawn_mail = self.sent_mail()[before:]
+    drawn_mail = self.heard[before:]
     self.assertEqual(len(drawn_mail), 5)
-    self.assertEqual(len([m for m in drawn_mail if 'παίζεις με' in m.subject]), 4)
-    self.assertEqual(len([m for m in drawn_mail if 'περνάς χωρίς αγώνα' in m.subject]), 1)
+    self.assertEqual(len([m for m in drawn_mail if 'παίζεις με' in m.title]), 4)
+    self.assertEqual(len([m for m in drawn_mail if 'περνάς χωρίς αγώνα' in m.title]), 1)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('id="slam-replay"', page)
     self.assertIn('data-replay-open', page)
@@ -6811,13 +6565,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'done')
 
   def test_slam_needs_three_players_for_a_draw(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
 
     alice, bob = self.slam_players(2)
     slam_db = self.make_slam([alice, bob])
     self.run_tasks()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     slam_db = self.draw_time(slam_db, 20)
     url = '/slam/%s/' % slam_db.ref
     self.login(alice)
@@ -6828,9 +6581,9 @@ class AppTest(unittest.TestCase):
     # Whoever runs the Slams is told, once, to set a new time.
     self.client.get(url)
     self.run_tasks()
-    [message] = self.sent_mail()[before:]
-    self.assertIn('admin@example.com', message.to)
-    self.assertIn('δεν έγινε η κλήρωση', message.subject)
+    [message] = self.heard[before:]
+    self.assertEqual(message.to, 'admin')
+    self.assertIn('δεν έγινε η κλήρωση', message.title)
     # A new time opens the sign-ups again.
     self.login(self.admin)
     self.client.post(
@@ -6842,7 +6595,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual((slam_db.reminded, slam_db.called), (None, None))
 
   def test_slam_draw_starts_now_for_whoever_runs_it(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
     import slams
 
@@ -6879,7 +6631,7 @@ class AppTest(unittest.TestCase):
     )  # asked, and said
     # She starts the draw days before its time: it's draw time from now on.
     self.flashes()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(self.client.post(url + 'start/').status_code, 302)
     self.assertIn('Ήρθε η ώρα της κλήρωσης', self.flashes()[-1])
     slam_db = slam_db.key.get(use_cache=False)
@@ -6890,12 +6642,12 @@ class AppTest(unittest.TestCase):
     page = self.client.get(url).get_data(as_text=True)
     self.assertNotIn('slam-start', page)
     self.run_tasks()
-    called = self.sent_mail()[before:]
+    called = self.heard[before:]
     self.assertEqual(len(called), 6)  # the five and the admin, who plays tennis too
     self.assertEqual(
-      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.subject]), 1
+      len([m for m in called if 'το κουμπί της κλήρωσης είναι δικό σου' in m.title]), 1
     )
-    self.assertEqual(len([m for m in called if 'η κλήρωση ξεκινά' in m.subject]), 5)
+    self.assertEqual(len([m for m in called if 'η κλήρωση ξεκινά' in m.title]), 5)
     # Sign-ups are closed, and the ten minutes of the draw run from now: with
     # nobody at the button the site starts it ten seconds before they end.
     self.login(eve)
@@ -6944,11 +6696,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'start/').status_code, 403)
 
   def test_slam_demo_draw_starts_now_and_tells_nobody(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave = self.slam_players(4)
     demo_db = self.make_slam([alice, bob, carol, dave], demo=True, name='Demo Open')
     self.run_tasks()
-    mail = len(self.sent_mail())
+    told = len(self.heard)
     url = '/slam/demo-%s/' % demo_db.token
     planned = demo_db.draw_at
     # A demo is the admins' alone: the captain has no button there.
@@ -6972,16 +6723,15 @@ class AppTest(unittest.TestCase):
     self.assertEqual((state['phase'], state['mine'], state['count']), ('waiting', True, 4))
     self.assertEqual(self.client.post(url + 'draw/').get_json()['phase'], 'live')
     self.run_tasks()
-    self.assertEqual(len(self.sent_mail()), mail)
+    self.assertEqual(len(self.heard), told)
 
   def test_slam_reminder_goes_out_once(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     import slam_store
 
     alice, bob, carol = self.slam_players(3)
     slam_db = self.make_slam([alice])
     self.run_tasks()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     from datetime import datetime
 
     slam_db = slam_db.key.get(use_cache=False)
@@ -6990,18 +6740,14 @@ class AppTest(unittest.TestCase):
     slam_store.clock(slam_db)
     slam_store.clock(slam_db.key.get(use_cache=False))
     self.run_tasks()
-    reminders = dict(
-      (m.to.split('<')[1].rstrip('>'), m.body.decode()) for m in self.sent_mail()[before:]
-    )
+    reminders = dict((m.to, m.body) for m in self.heard[before:])
     self.assertEqual(
       sorted(reminders),
-      ['admin@example.com', 'alice@example.com', 'bob@example.com', 'carol@example.com'],
+      ['admin', 'alice', 'bob', 'carol'],
     )
-    self.assertIn('ζωντανά στη σελίδα του Slam', reminders['alice@example.com'])
-    self.assertIn(
-      'Επιβεβαίωσε τη θέση σου', reminders['bob@example.com']
-    )  # default place, not confirmed
-    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή', reminders['carol@example.com'])
+    self.assertIn('ζωντανά στη σελίδα του Slam', reminders['alice'])
+    self.assertIn('Επιβεβαίωσε τη θέση σου', reminders['bob'])  # default place, not confirmed
+    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή', reminders['carol'])
 
   def test_slam_matches_count_by_themselves(self):
     slam_db, players = self.playing_slam(4)
@@ -7206,7 +6952,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.slam_slots(slam_db)[1]['0-0']['state'], 'pending')
 
   def test_slam_dropout_gives_a_walkover(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     slam_db, players = self.playing_slam(4)
     a, b = self.slam_pair(slam_db, '0-0')
     c, d = self.slam_pair(slam_db, '0-1')
@@ -7218,7 +6963,7 @@ class AppTest(unittest.TestCase):
     # A reason is a must, one of the club's own.
     self.client.post(url + 'dropout/', data={'reason': 'bored'})
     self.assertEqual(slam_db.key.get(use_cache=False).dropouts, None)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'dropout/', data={'reason': 'chicken'})
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
@@ -7227,9 +6972,9 @@ class AppTest(unittest.TestCase):
     # No match was logged, so no Elo moved; the opponent is told.
     self.assertEqual(self.model.Match.query().count(), 0)
     self.assertEqual(self.elos(), elos)
-    [message] = self.sent_mail()[before:]
-    self.assertIn('%s@example.com' % b.username, message.to)
-    self.assertIn('%s αποσύρθηκε' % a.nickname, message.subject)
+    [message] = self.heard[before:]
+    self.assertEqual(message.to, b.username)
+    self.assertIn('%s αποσύρθηκε' % a.nickname, message.title)
     # The whole club sees it on the bracket.
     self.client.get('/signout/')
     page = self.client.get(url).get_data(as_text=True)
@@ -7280,10 +7025,9 @@ class AppTest(unittest.TestCase):
     return slam_db.key.get(use_cache=False)
 
   def test_slam_champion_trophy_and_settling_up(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     slam_db, players = self.playing_slam(8, fee=20, prize='split')
     alice, bob = players[0], players[1]
-    before = len(self.sent_mail())
+    before = len(self.heard)
     slam_db = self.play_slam_out(slam_db)
     self.assertEqual(
       (slam_db.status, slam_db.champion_key, slam_db.runner_up_key),
@@ -7291,19 +7035,17 @@ class AppTest(unittest.TestCase):
     )
     url = '/slam/%s/' % slam_db.ref
     # Everyone hears who won, and what they owe or get.
-    mail = self.sent_mail()[before:]
+    told = self.heard[before:]
     self.assertEqual(
-      len([m for m in mail if 'Alice πήρε το Poures Open!' in m.subject]), 8
+      len([m for m in told if 'Alice πήρε το Poures Open!' in m.title]), 8
     )  # the admin too
-    self.assertEqual(len([m for m in mail if 'Πήρες το Poures Open!' in m.subject]), 1)
+    self.assertEqual(len([m for m in told if 'Πήρες το Poures Open!' in m.title]), 1)
     self.assertEqual(
-      len([m for m in mail if 'περιμένει' in m.subject and '€ από σένα' in m.subject]), 5
+      len([m for m in told if 'περιμένει' in m.title and '€ από σένα' in m.title]), 5
     )
-    self.assertEqual(
-      len([m for m in mail if 'χρωστάς 10 € (Bob) και 10 € (Alice)' in m.subject]), 1
-    )
-    self.assertEqual(len([m for m in mail if 'παίρνεις 90 €' in m.subject]), 1)
-    self.assertEqual(len([m for m in mail if 'παίρνεις 30 €' in m.subject]), 1)
+    self.assertEqual(len([m for m in told if 'χρωστάς 10 € (Bob) και 10 € (Alice)' in m.title]), 1)
+    self.assertEqual(len([m for m in told if 'παίρνεις 90 €' in m.title]), 1)
+    self.assertEqual(len([m for m in told if 'παίρνεις 30 €' in m.title]), 1)
     # The plan's example: 8 x 20 = 160, the runner-up's 30% to the ten is 50.
     import slam_store
 
@@ -7334,12 +7076,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='paid')).status_code, 403)
     self.login(players[2])
     self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='got')).status_code, 403)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(self.client.post(url + 'pay/', data=dict(data, mark='paid')).status_code, 302)
     self.run_tasks()
-    [message] = self.sent_mail()[before:]
-    self.assertIn(receiver.email, message.to)
-    self.assertIn('Carol λέει ότι σου έδωσε 20 €', message.subject)
+    [message] = self.heard[before:]
+    self.assertEqual(message.to, receiver.username)
+    self.assertIn('Carol λέει ότι σου έδωσε 20 €', message.title)
     state = lambda: [
       r['state']
       for r in slam_store.payments(slam_db.key.get(use_cache=False))
@@ -7600,12 +7342,11 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(demo_db.token, seen[0])
     self.assertIn('private', response.headers['Cache-Control'])
 
-  def slam_mail(self, since):
-    """{who it went to: the subject} of the mail sent after the first `since`."""
-    return dict((message.to, message.subject) for message in self.sent_mail()[since:])
+  def slam_heard(self, since):
+    """{who it went to: the title} of what was sent after the first `since`."""
+    return dict((message.to, message.title) for message in self.heard[since:])
 
   def test_slam_wildcard_before_the_draw(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.make_slam([alice, bob, carol])
     url = '/slam/%s/' % slam_db.ref
@@ -7619,14 +7360,14 @@ class AppTest(unittest.TestCase):
     # The admin gives one from the box that adds a player.
     self.login(self.admin)
     self.assertIn('formaction="%swildcard/"' % url, self.client.get(url).get_data(as_text=True))
-    self.run_tasks()  # the "new Slam" mail is out of the way
-    before = len(self.sent_mail())
+    self.run_tasks()  # the "new Slam" notification is out of the way
+    before = len(self.heard)
     self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
     self.run_tasks()
     self.assertIn(dave.key.id(), slam_db.key.get(use_cache=False).signed)
     self.assertEqual(wildcards(), [dave.key.id()])
-    [(to, subject)] = self.slam_mail(before).items()
-    self.assertIn('dave@example.com', to)
+    [(to, subject)] = self.slam_heard(before).items()
+    self.assertEqual(to, 'dave')
     self.assertIn('πήρες wildcard', subject)
     # The Tennis captain as well.
     bob.owns = ['tennis']
@@ -7652,7 +7393,6 @@ class AppTest(unittest.TestCase):
   def test_slam_wildcard_after_the_draw_takes_a_free_place(self):
     import slam_store
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave, eve = self.slam_players(5)
     slam_db = self.draw_slam(self.make_slam([alice, bob, carol], fee=10))
     self.run_tasks()
@@ -7669,7 +7409,7 @@ class AppTest(unittest.TestCase):
     # A late entry: the admin gives Dave the free line, so Alice has a match.
     self.login(self.admin)
     self.assertIn('slam-bench-run', self.client.get(url).get_data(as_text=True))
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
@@ -7678,10 +7418,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       (slot['state'], {slot['a'], slot['b']}), ('pending', {alice.key.id(), dave.key.id()})
     )
-    mail = self.slam_mail(before)
-    self.assertEqual(len(mail), 2)
-    self.assertIn('πήρες wildcard', [s for to, s in mail.items() if 'dave@' in to][0])
-    self.assertIn('επόμενος αντίπαλος Dave', [s for to, s in mail.items() if 'alice@' in to][0])
+    told = self.slam_heard(before)
+    self.assertEqual(len(told), 2)
+    self.assertIn('πήρες wildcard', [s for to, s in told.items() if to == 'dave'][0])
+    self.assertIn('επόμενος αντίπαλος Dave', [s for to, s in told.items() if to == 'alice'][0])
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('title="Wildcard">WC</span>', page)
     self.assertIn('wildcard μετά την κλήρωση', page)
@@ -7741,7 +7481,6 @@ class AppTest(unittest.TestCase):
   def test_slam_alternate_takes_over_and_pays(self):
     import slam_store
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     players = self.slam_players(6)
     eve, frank = players[4:]
     slam_db = self.draw_slam(self.make_slam(players[:4], fee=20))
@@ -7779,7 +7518,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((slots['0-0']['state'], slots['0-0']['winner']), ('walkover', b.key.id()))
     # The admin lets Eve take the place over: the walkover is a match again.
     self.login(self.admin)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'takeover/', data={'user_id': eve.key.id(), 'out': a.key.id()})
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
@@ -7793,9 +7532,9 @@ class AppTest(unittest.TestCase):
     )
     self.assertEqual(slam_db.changes[0]['reason'], 'injured')  # why the place was free
     self.assertEqual(slam_db.marks, {eve.key.id(): 'alt'})
-    mail = self.slam_mail(before)
-    self.assertEqual(len(mail), 3)
-    subject = lambda user_db: [s for to, s in mail.items() if user_db.email in to][0]  # noqa: E731
+    told = self.slam_heard(before)
+    self.assertEqual(len(told), 3)
+    subject = lambda user_db: [s for to, s in told.items() if user_db.username == to][0]  # noqa: E731
     self.assertIn('μπαίνεις στη θέση του %s' % a.nickname, subject(eve))
     self.assertIn('Eve παίζει στη θέση σου', subject(a))
     self.assertIn('επόμενος αντίπαλος Eve', subject(b))
@@ -7957,7 +7696,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('Poures Open', self.client.get('/slams/').get_data(as_text=True))
 
   def test_slam_demo_is_hidden_and_tells_nobody(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     import slam_store
 
@@ -7966,7 +7704,7 @@ class AppTest(unittest.TestCase):
     pushes = len(sent)
     real_db = self.make_slam([alice, bob, carol, dave], name='Real Open')
     self.run_tasks()
-    mail, pushes = len(self.sent_mail()), len(sent)
+    heard, pushes = len(self.heard), len(sent)
     # A demo beside the real Slam: its own hard-to-guess address.
     demo_db = self.make_slam([alice, bob, carol, dave], demo=True, name='Demo Open')
     self.assertTrue(demo_db.demo)
@@ -8027,7 +7765,7 @@ class AppTest(unittest.TestCase):
     # Nothing real was touched and nobody heard a thing.
     self.run_tasks()
     self.assertEqual(self.model.Match.query().count(), 0)
-    self.assertEqual((len(self.sent_mail()), len(sent)), (mail, pushes))
+    self.assertEqual((len(self.heard), len(sent)), (heard, pushes))
     self.assertEqual(slam_store.titles(a.key), [])
     self.assertNotIn('player-trophy', self.client.get('/%s/' % a.username).get_data(as_text=True))
     # Nothing on the site points to it, except for the admins on /slams/.
@@ -8046,54 +7784,32 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(slam_store.demo())
     self.assertEqual(slam_store.running().key, real_db.key)
 
-  def test_slam_notifications_prefer_the_phone(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+  def test_slam_notifications_go_to_the_phone(self):
     sent = self.mock_webpush()
     alice, bob, carol = self.slam_players(3)
     self.turn_on_push(bob)
-    carol.email_slam = False
-    carol.put()
-    self.admin.clubs = []
-    self.admin.put()
     del sent[:]
     slam_db = self.make_slam()
     self.run_tasks()
-    # Bob's phone took it, Carol turned the Slam emails off: only Alice is emailed.
     [(endpoint, payload, kwargs)] = sent
     self.assertIn('έχεις θέση λόγω κατάταξης', payload['title'])
     self.assertEqual(payload['url'], '/slam/%s/' % slam_db.ref)
-    [message] = self.sent_mail()
-    self.assertIn('alice@example.com', message.to)
-    self.assertIn('/slam/%s/' % slam_db.ref, message.body.decode())
-    self.assertIn('/email/off/%d/slam/' % alice.key.id(), message.body.decode())
-    # The link at the bottom turns them off; the switch is on the profile.
-    path = re.search(r'(/email/off/\d+/slam/\w+/)', message.body.decode()).group(1)
-    self.assertEqual(self.client.get(path).status_code, 302)
-    self.assertFalse(alice.key.get(use_cache=False).email_slam)
-    self.login(bob)
-    self.assertIn('name="email_slam"', self.client.get('/profile/').get_data(as_text=True))
-
-  def test_slam_admin_emails_preview(self):
-    self.login(self.admin)
-    page = self.client.get('/admin/emails/').get_data(as_text=True)
-    self.assertIn('Slam', page)
 
   def test_slam_deleted_member(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave = self.slam_players(4)
     slam_db = self.make_slam([alice, bob, dave], fee=10)
     self.run_tasks()
     url = '/slam/%s/' % slam_db.ref
     # Before the draw: simply out of it, and the default place passes on.
-    before = len(self.sent_mail())
+    before = len(self.heard)
     bob.key.delete()
     self.run_tasks()
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual(slam_db.signed, [alice.key.id(), dave.key.id()])
     self.assertEqual(slam_db.invited, [alice.key.id(), carol.key.id()])
-    [message] = self.sent_mail()[before:]
-    self.assertIn('carol@example.com', message.to)
-    self.assertIn('έχεις θέση λόγω κατάταξης', message.subject)
+    [message] = self.heard[before:]
+    self.assertEqual(message.to, 'carol')
+    self.assertIn('έχεις θέση λόγω κατάταξης', message.title)
     self.login(carol)
     self.client.post(url + 'join/')
     page = self.client.get(url).get_data(as_text=True)
@@ -8103,7 +7819,7 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     c, d = self.slam_pair(slam_db, '0-1')
     self.assertEqual({c.key, d.key}, {carol.key, dave.key})
-    before = len(self.sent_mail())
+    before = len(self.heard)
     dave.key.delete()
     # The page copes even before the clean-up ran, and does it itself.
     page = self.client.get(url).get_data(as_text=True)
@@ -8117,8 +7833,8 @@ class AppTest(unittest.TestCase):
       (slots['0-1']['state'], slots['0-1']['winner'], slots['1-0']['state']),
       ('walkover', carol.key.id(), 'pending'),
     )
-    told = [m for m in self.sent_mail()[before:] if 'carol@example.com' in m.to]
-    self.assertEqual(len([m for m in told if 'Πρώην μέλος αποσύρθηκε' in m.subject]), 1)
+    told = [m for m in self.heard[before:] if m.to == 'carol']
+    self.assertEqual(len([m for m in told if 'Πρώην μέλος αποσύρθηκε' in m.title]), 1)
     # They were in at the draw, so their fee still counts.
     self.submit(alice, alice, carol, 2, 0)
     slam_db = slam_db.key.get(use_cache=False)
@@ -8297,7 +8013,6 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.post('/slam/%s/delete/' % slam_db.ref).status_code, 302)
 
   def test_slam_group_draw_night(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     players = self.slam_players(7)
     alice, bob = players[0], players[1]
     slam_db = self.draw_time(self.make_slam(players, game='auto'))
@@ -8313,21 +8028,21 @@ class AppTest(unittest.TestCase):
       ([4, 3], ['Sampras Group', 'Agassi Group'], []),
     )
     self.assertEqual(state['steps'], [[[0, alice.key.id()], [4, bob.key.id()]]])
-    before = len(self.sent_mail())
+    before = len(self.heard)
     slam_db = self.draw_slam(slam_db, by=alice)
     self.run_tasks()
     # Everyone hears who is in their group, best seed first.
-    drawn = [m for m in self.sent_mail()[before:] if 'βγήκαν τα Groups' in m.subject]
+    drawn = [m for m in self.heard[before:] if 'βγήκαν τα Groups' in m.title]
     self.assertEqual(len(drawn), 7)
     group_a, group_b = self.slam_groups(slam_db)
     self.assertEqual(
       (len(group_a), len(group_b), group_a[0].key, group_b[0].key), (4, 3, alice.key, bob.key)
     )
-    [message] = [m for m in drawn if 'bob@example.com' in m.to]
+    [message] = [m for m in drawn if m.to == 'bob']
     others = sorted(group_b[1:], key=lambda user_db: user_db.rank)
     self.assertIn(
       'Agassi Group: παίζεις με %s και %s.' % (others[0].nickname, others[1].nickname),
-      message.body.decode(),
+      message.body,
     )
     # The page: two tables, every match of the groups, and the semi-finals to come.
     page = self.client.get(url).get_data(as_text=True)
@@ -8349,7 +8064,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('"groups": [4, 3]', page)
 
   def test_slam_one_group_then_a_final(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave = self.slam_players(4)
     slam_db, _ = self.playing_slam(4, game='groups', fee=10, prize='split')
     self.assertEqual((slam_db.game, slam_db.draw['groups']), ('groups', [4]))
@@ -8384,7 +8098,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Τα έπαιξες όλα στο Group. Περιμένεις να τελειώσουν και οι άλλοι.', page)
     self.assertNotIn('gt-mark-through', page)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.submit(carol, carol, dave, 2, 0)
     # The table is final: the top two play the final, and they are told.
     self.assertEqual(self.slam_table(slam_db), [u.key.id() for u in (alice, carol, bob, dave)])
@@ -8393,18 +8107,12 @@ class AppTest(unittest.TestCase):
       (slots['F']['state'], slots['F']['a'], slots['F']['b']),
       ('pending', alice.key.id(), carol.key.id()),
     )
-    mail = self.sent_mail()[before:]
+    told = self.heard[before:]
     self.assertEqual(
-      sorted(
-        m.to[0] if isinstance(m.to, list) else m.to
-        for m in mail
-        if 'επόμενος αντίπαλος' in m.subject
-      ),
-      sorted(
-        m.to[0] if isinstance(m.to, list) else m.to for m in mail if 'Final' in m.body.decode()
-      ),
+      sorted(m.to for m in told if 'επόμενος αντίπαλος' in m.title),
+      sorted(m.to for m in told if 'Final' in m.body),
     )
-    self.assertEqual(len([m for m in mail if 'επόμενος αντίπαλος' in m.subject]), 2)
+    self.assertEqual(len([m for m in told if 'επόμενος αντίπαλος' in m.title]), 2)
     page = self.client.get(url).get_data(as_text=True)
     self.assertEqual(page.count('gt-mark-through'), 2)
     self.assertEqual(page.count('class="gt-through'), 2)
@@ -8429,7 +8137,6 @@ class AppTest(unittest.TestCase):
     )
 
   def test_slam_group_order_and_dropouts(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     slam_db, players = self.playing_slam(6, game='groups')
     alice, bob = players[0], players[1]
     (a1, a2, a3), (b1, b2, b3) = self.slam_groups(slam_db)
@@ -8440,7 +8147,7 @@ class AppTest(unittest.TestCase):
     self.login(a2)
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Όσα έπαιξες στο Group μένουν', page)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.client.post(url + 'dropout/', data={'reason': 'work'})
     self.run_tasks()
     slam_db, slots = self.slam_slots(slam_db)
@@ -8450,9 +8157,9 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       (slots['G0-0-1']['state'], slots['G0-0-1']['winner']), ('walkover', alice.key.id())
     )
-    [message] = self.sent_mail()[before:]
-    self.assertIn('alice@example.com', message.to)
-    self.assertIn('Το ματς σας στο Group μετράει για νίκη σου.', message.body.decode())
+    [message] = self.heard[before:]
+    self.assertEqual(message.to, 'alice')
+    self.assertIn('Το ματς σας στο Group μετράει για νίκη σου.', message.body)
     # a3 beats Alice: level on wins, so the match between them decides. The
     # one who left has a win too, but can't go through.
     self.submit(a3, a3, alice, 2, 1)
@@ -8928,18 +8635,14 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.post('/slam/%s/join/' % finals_db.ref).status_code, 302)
     return finals_db.key.get(use_cache=False)
 
-  def mail_since(self, before):
+  def heard_since(self, before):
     """[(who, subject)] of the emails sent after the first `before`."""
-    return [
-      (message.to.split('<')[1].split('@')[0], message.subject)
-      for message in self.sent_mail()[before:]
-    ]
+    return [(message.to, message.title) for message in self.heard[before:]]
 
   def test_finals_are_set_up_in_the_run_up(self):
     from datetime import datetime
     import slam_store
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave, eve = players = self.slam_players(5)
     captain = self.make_user('zoe')
     captain.owns = ['tennis']
@@ -9001,7 +8704,7 @@ class AppTest(unittest.TestCase):
       # A Slam that is on doesn't stand in their way.
       slam_db = self.make_slam([alice, bob, carol])
       self.run_tasks()
-      before = len(self.sent_mail())
+      before = len(self.heard)
       finals_db = self.make_finals(4, by=captain)
       self.run_tasks()
       self.assertIn('Το Poures Finals 2024 στήθηκε. Οι παίχτες μόλις το έμαθαν.', self.flashes())
@@ -9013,10 +8716,10 @@ class AppTest(unittest.TestCase):
         (slam_store.running().key, slam_store.running_finals().key), (slam_db.key, finals_db.key)
       )
       # Everyone hears that they are coming; nobody is called for a place while the Race is on.
-      told = dict(self.mail_since(before))
+      told = dict(self.heard_since(before))
       self.assertEqual(set(told.values()), {'Έρχεται το Poures Finals 2024'})
       self.assertTrue({'alice', 'bob', 'carol', 'dave', 'eve'} <= set(told))
-      self.assertIn('Παίζουν οι 4 πρώτοι του Race.', self.sent_mail()[-1].body.decode())
+      self.assertIn('Παίζουν οι 4 πρώτοι του Race.', self.heard[-1].body)
       self.assertEqual(finals_db.invited, [])
       # Once a year.
       response = self.client.post('/slam/new/', data=data)
@@ -9077,7 +8780,6 @@ class AppTest(unittest.TestCase):
     from datetime import datetime
     import slam_store
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     alice, bob, carol, dave, eve, frank = players = self.slam_players(6)
     table = self.fix_race(2024, players)
 
@@ -9141,7 +8843,7 @@ class AppTest(unittest.TestCase):
 
     # December 1: the Race is closed, and whoever holds a place is called to confirm it.
     with self.on_day(date(2024, 12, 1)):
-      before = len(self.sent_mail())
+      before = len(self.heard)
       self.login(self.admin)
       self.assertEqual(
         self.client.get('/admin/cron/slam/').get_data(as_text=True),
@@ -9149,7 +8851,7 @@ class AppTest(unittest.TestCase):
       )
       self.run_tasks()
       self.assertEqual(
-        sorted(self.mail_since(before)),
+        sorted(self.heard_since(before)),
         [(name, 'Poures Finals 2024: προκρίθηκες!') for name in ('bob', 'carol', 'eve')],
       )
       self.assertEqual(
@@ -9165,7 +8867,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('<span class="tabbar-label">Finals</span>', home)
       self.assertTrue(self.client.get('/slam/').headers['Location'].endswith(url))
       # Bob says no: his place goes down the Race to Dave, who is told.
-      before = len(self.sent_mail())
+      before = len(self.heard)
       self.login(bob)
       page = self.client.get(url).get_data(as_text=True)
       self.assertIn('Προκρίθηκες: τελείωσες στη θέση 2 του Race.', page)
@@ -9176,7 +8878,7 @@ class AppTest(unittest.TestCase):
         ['Εντάξει, δεν παίζεις στο Poures Finals 2024. Η θέση σου πάει στον επόμενο του Race.'],
       )
       self.run_tasks()
-      self.assertEqual(self.mail_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')])
+      self.assertEqual(self.heard_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')])
       finals_db = finals_db.key.get(use_cache=False)
       self.assertEqual(slam_store.holders(finals_db), ids(alice, carol, eve, dave))
       # A "no" is for good: he can't take the place back himself.
@@ -9215,7 +8917,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(finals_db.signed, ids(alice, carol, dave))
       self.assertIn('3 από 4 επιβεβαίωσαν', self.client.get(url).get_data(as_text=True))
       self.assertEqual(
-        self.mail_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')]
+        self.heard_since(before), [('dave', 'Poures Finals 2024: προκρίθηκες!')]
       )  # nobody was called twice
       # The Race is closed and three are in: whoever runs the Finals can start the draw.
       self.login(self.admin)
@@ -9375,7 +9077,6 @@ class AppTest(unittest.TestCase):
     from datetime import datetime
     import slam_store
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     players = self.slam_players(5)
     self.fix_race(2024, players)
     ids = [user_db.key.id() for user_db in players]
@@ -9402,7 +9103,7 @@ class AppTest(unittest.TestCase):
     with self.on_day(date(2024, 11, 10)):
       demo_db = self.make_finals(4, demo=True)
       self.run_tasks()
-      self.assertEqual(self.sent_mail(), [])
+      self.assertEqual(self.heard, [])
       self.assertEqual((demo_db.demo, demo_db.finals_year, demo_db.format), (True, 2024, 'groups'))
       self.assertEqual(
         (slam_store.finals(2024), slam_store.finals(2024, demo=True).key), (None, demo_db.key)
@@ -9428,14 +9129,13 @@ class AppTest(unittest.TestCase):
       demo_db = self.draw_slam(demo_db)
       self.run_tasks()
       self.assertEqual(demo_db.entrants, ids[:3])
-      self.assertEqual(self.sent_mail(), [])
+      self.assertEqual(self.heard, [])
       # The real ones are still there to set up.
       self.assertIn('/slam/new/?finals=1', self.client.get('/slams/').get_data(as_text=True))
       finals_db = self.make_finals(4)
       self.assertEqual((finals_db.demo, finals_db.finals_year), (False, 2024))
 
   def test_slam_speed_up_before_the_finals(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     slam_db, players = self.playing_slam(4)
     self.run_tasks()
 
@@ -9446,51 +9146,48 @@ class AppTest(unittest.TestCase):
         self.run_tasks()
       return line
 
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(cron(date(2024, 10, 31)), 'cron.slam nudged=0 called=0 asked=0')
-    self.assertEqual(self.mail_since(before), [])
+    self.assertEqual(self.heard_since(before), [])
     # November 1: whoever has a Slam match to play hears that the Finals are coming. Once that day.
     self.assertEqual(cron(date(2024, 11, 1)), 'cron.slam nudged=4 called=0 asked=0')
     self.assertEqual(
-      sorted(self.mail_since(before)),
+      sorted(self.heard_since(before)),
       [(name, 'Poures Open: τα Finals πλησιάζουν') for name in ('alice', 'bob', 'carol', 'dave')],
     )
     first, second = self.slam_pair(slam_db, '0-0')
-    body = next(
-      message for message in self.sent_mail()[before:] if first.email in message.to
-    ).body.decode()
+    body = next(message for message in self.heard[before:] if first.username == message.to).body
     self.assertIn('Σου μένει ο αγώνας με %s (Semi-final).' % second.nickname, body)
     self.assertIn('Παίξτε τον πριν την 1η Δεκεμβρίου, που ξεκινούν τα Poures Finals.', body)
     self.assertEqual(cron(date(2024, 11, 1)), 'cron.slam nudged=0 called=0 asked=0')
     # Once a week, and only to those who still have a match they can play.
     self.assertEqual(cron(date(2024, 11, 5)), 'cron.slam nudged=0 called=0 asked=0')
     self.submit(first, first, second, 2, 0)
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(cron(date(2024, 11, 8)), 'cron.slam nudged=2 called=0 asked=0')
     other = sorted(user_db.username for user_db in self.slam_pair(slam_db, '0-1'))
-    self.assertEqual(sorted(name for name, _ in self.mail_since(before)), other)
+    self.assertEqual(sorted(name for name, _ in self.heard_since(before)), other)
     # A week before the Finals nobody has set them up: whoever runs the Slams is asked to. Once that day.
     captain = players[3]
     captain.owns = ['tennis']
     captain.put()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(cron(date(2024, 11, 24)), 'cron.slam nudged=0 called=0 asked=2')
     self.assertEqual(
-      sorted(self.mail_since(before)),
+      sorted(self.heard_since(before)),
       [(name, 'Ώρα να στηθούν τα Finals του Race 2024') for name in ('admin', captain.username)],
     )
-    self.assertIn('/slam/new/?finals=1', self.sent_mail()[-1].body.decode())
-    self.assertIn('Στήσε τα Finals', self.sent_mail()[-1].html.decode())
+    self.assertEqual(self.heard[-1].url, '/slam/new/?finals=1')
     self.assertEqual(cron(date(2024, 11, 24)), 'cron.slam nudged=0 called=0 asked=0')
     # Set up: nobody is asked again. And from December nobody is hurried: the Slam carries on beside the Finals.
     with self.on_day(date(2024, 11, 25)):
       self.make_finals(4)
     self.run_tasks()
-    before = len(self.sent_mail())
+    before = len(self.heard)
     self.assertEqual(cron(date(2024, 11, 29)), 'cron.slam nudged=2 called=0 asked=0')
     self.assertEqual(cron(date(2024, 12, 1)), 'cron.slam nudged=0 called=0 asked=0')
     self.assertEqual(cron(date(2024, 12, 6)), 'cron.slam nudged=0 called=0 asked=0')
-    self.assertEqual(len(self.mail_since(before)), 2)
+    self.assertEqual(len(self.heard_since(before)), 2)
     # Only whoever is signed in as an admin can stand in for the cron.
     self.login(players[0])
     self.assertEqual(self.client.get('/admin/cron/slam/').status_code, 403)

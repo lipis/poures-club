@@ -1,4 +1,4 @@
-// /profile/: what changes with a tap (clubs, country, race, email switches)
+// /profile/: what changes with a tap (clubs, country, race)
 // saves itself and says so. What is typed waits for the Save button.
 import {later} from '../common/page';
 
