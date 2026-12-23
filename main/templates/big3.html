@@ -182,7 +182,7 @@
         <h3 class="b3-rest-title">{{_('Τρεις πήραν {won} Grand Slam. Τα άλλα {left} τα μοιράστηκαν {count}:', won=big3.SLAMS_WON, left=big3.OTHERS|length, count=big3.THE_REST|length)}}</h3>
         <ul class="b3-rest">
           # for who, count in big3.THE_REST
-            <li>{{who}} <b>{{count}}</b></li>
+            <li><span class="fi fi-{{big3.OTHER_FLAGS[who]}} b3-flag" aria-hidden="true"></span> {{who}} <b>{{count}}</b></li>
           # endfor
         </ul>
       </section>

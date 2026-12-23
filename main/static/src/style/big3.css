@@ -547,7 +547,7 @@
   .b3-rest {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -595,4 +595,12 @@
       margin: 0;
     }
   }
+}
+
+/* Flags of the other Slam winners that no other page has. */
+.fi-ar {
+  background-image: url('~/flag-icons/flags/4x3/ar.svg');
+}
+.fi-ru {
+  background-image: url('~/flag-icons/flags/4x3/ru.svg');
 }

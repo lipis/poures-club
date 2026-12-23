@@ -265,6 +265,18 @@ OTHERS = {
   (2022, 'US Open'): 'Alcaraz',
   (2023, 'Wimbledon'): 'Alcaraz',
 }
+OTHER_FLAGS = {
+  'Roddick': 'us',
+  'Gaudio': 'ar',
+  'Safin': 'ru',
+  'del Potro': 'ar',
+  'Murray': 'gb',
+  'Wawrinka': 'ch',
+  'Čilić': 'hr',
+  'Thiem': 'at',
+  'Medvedev': 'ru',
+  'Alcaraz': 'es',
+}
 _SLAM_WINNERS = {
   (year, event): one.key
   for one in legends.PLAYERS

@@ -2050,6 +2050,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((big3.TROPHIES, big3.TROPHIES_PLAYED), (183, 288))
     self.assertEqual((len(big3.THE_REST), sum(count for _, count in big3.THE_REST)), (10, 15))
     self.assertLessEqual(set(big3.WITHOUT_THEM), set(big3.OTHERS))
+    self.assertEqual(set(big3.OTHER_FLAGS), set(big3.OTHERS.values()))
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/big3/')
@@ -2060,7 +2061,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Andy Murray', page)
       self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
       self.assertIn('data-b3-quiz', page)
-      for flag in big3.FLAGS.values():
+      for flag in (*big3.FLAGS.values(), *big3.OTHER_FLAGS.values()):
         self.assertIn('fi-%s ' % flag, page)
       if lang == 'en':
         main = page[page.index('class="row legend') : page.index('class="footer"')]
