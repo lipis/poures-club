@@ -2052,6 +2052,9 @@ class AppTest(unittest.TestCase):
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.png' % key, page)
+    # The 418 and the page of the easter eggs have no share image.
+    self.assertIn('href="/teapot/"', page)
+    self.assertIn('href="/potato/"', page)
     # One quiet link at the end of the admin home, none in the menu.
     self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 

@@ -173,8 +173,8 @@ def admin_check():
 ###############################################################################
 def hidden_pages():
   """The pages that only whoever knows the address finds: a list of (name,
-  endpoint, its arguments, the endpoint of its share image, how to get in).
-  A new hidden page goes here too."""
+  endpoint, its arguments, the endpoint of its share image or None, how to get
+  in). A new hidden page goes here too."""
   in_tour = set(RIVAL_PAGES.values())
   pages = []
   for key, one in legends.ALL.items():
@@ -185,6 +185,17 @@ def hidden_pages():
     pages.append((one.name, 'legend', args, 'og_legend', ', '.join(ways)))
   pages.append(('Magnus × Garry', 'legend_crossover', {}, 'og_crossover', ''))
   pages.append(('Big 3', 'legend_big3', {}, 'og_big3', ''))
+  teapot = 'its other address /coffee/, the easter egg words 418 and coffee'
+  pages.append(('418, I’m a teapot', 'teapot', {}, None, teapot))
+  pages.append(
+    (
+      'Easter eggs',
+      'egg_page',
+      {},
+      None,
+      'the badge of whoever found every easter egg. Only they and the admins get in',
+    )
+  )
   return pages
 
 

@@ -254,7 +254,8 @@ tell the careers of the legends in plain data (`legends.py`,
   share image, is his side of `kasparov-1.jpg`.
 - The admins have all of these at `/admin/hidden/`, behind one quiet link at the
   end of the admin home. A new hidden page goes in `hidden_pages()` in
-  `control/admin.py`.
+  `control/admin.py`. The 418 and the page of the easter eggs are there too,
+  with the potato in place of a share image.
 - Carlsen's page ends with a small medal for everything he won (`golds`), kept
   quiet on purpose. It takes a look too after he wins something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
