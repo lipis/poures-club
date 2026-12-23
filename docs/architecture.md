@@ -244,8 +244,8 @@ tell the careers of the legends in plain data (`legends.py`,
   evaluation bar comes from `chess/legend_evals.json`: run
   `bin/legend_evals.py` (needs Stockfish) after changing a game. The opponent
   is named on the board and nowhere else.
-- Carlsen's page ends with a cabinet, a gold medal for each of his titles and
-  his other big firsts (`golds`).
+- Carlsen's page ends with a small medal for everything he won (`golds`), kept
+  quiet on purpose. It takes a look too after he wins something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
   the World Rapid and Blitz, every end of December.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update

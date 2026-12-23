@@ -1841,7 +1841,7 @@ class AppTest(unittest.TestCase):
 
     self.assertEqual(legends.titles(legends.MAGNUS), 21)
     page = self.client.get('/magnus/').get_data(as_text=True)
-    self.assertEqual(page.count('"legend-medal"'), 39)
+    self.assertEqual(page.count('"legend-medal"'), legends.medals(legends.MAGNUS))
     self.assertNotIn('legend-medal', self.client.get('/kasparov/').get_data(as_text=True))
     ends = {}
     for legend in legends.CHESS:

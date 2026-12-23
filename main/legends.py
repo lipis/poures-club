@@ -38,7 +38,8 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 # separator). moments: (year, heading, text).
 # lessons: (icon, heading, text), under the heading learn. until: the year for
 # the note. titles: the heading over the slams. games: chess games to replay.
-# golds: the rest of his firsts, like slams, for the cabinet at the end of the page.
+# golds: everything else he won, shared firsts too, for the cabinet at the end of
+# the page: (group, look, ((event, years), ...)).
 Legend = collections.namedtuple(
   'Legend',
   'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
@@ -510,13 +511,86 @@ MAGNUS = Legend(
     ),
   ),
   play='Αρκετά διάβασες. Βρες αντίπαλο και μην του δώσεις ισοπαλία, σαν τον Magnus.',
-  note='Παίζει ακόμα. Οι αριθμοί είναι πριν από το παγκόσμιο rapid και blitz του Δεκεμβρίου {year}. Τον τίτλο blitz του 2024 τον μοιράστηκε.',
+  note='Παίζει ακόμα. Οι αριθμοί είναι πριν από το παγκόσμιο rapid και blitz του Δεκεμβρίου {year}. Τον τίτλο blitz του 2024 τον μοιράστηκε, όπως και μερικές από τις πρωτιές του.',
   until=MAGNUS_UNTIL,
   golds=(
-    ('Παγκόσμιο Κύπελλο', 'crown', (2023,)),
-    ('Wijk aan Zee', 'gold', (2008, 2010, 2013, 2015, 2016, 2018, 2019, 2022)),
-    ('Norway Chess', 'red', (2016, 2019, 2020, 2021, 2022, 2024, 2025)),
-    ('Esports World Cup', 'esports', (2025, 2026)),
+    (
+      'Τα σοβαρά',
+      'gold',
+      (
+        ('Wijk aan Zee', (2008, 2010, 2013, 2015, 2016, 2018, 2019, 2022)),
+        ('Norway Chess', (2016, 2019, 2020, 2021, 2022, 2024, 2025)),
+        ('London Chess Classic', (2009, 2010, 2012, 2015)),
+        ('Shamkir', (2014, 2015, 2018, 2019)),
+        ('Bilbao', (2011, 2012, 2016)),
+        ('Παγκόσμιο Κύπελλο', (2023,)),
+        ('Candidates', (2013,)),
+        ('Sinquefield Cup', (2013, 2018)),
+        ('Tal Memorial', (2011, 2012)),
+        ('Pearl Spring', (2009, 2010)),
+        ('Bazna Kings', (2010, 2011)),
+        ('Biel', (2007, 2011)),
+        ('Grenke', (2015, 2019)),
+        ('Zagreb', (2019,)),
+        ('Isle of Man', (2017,)),
+        ('Qatar Masters', (2015,)),
+        ('Zurich', (2014,)),
+        ('Grand Prix Baku', (2008,)),
+        ('Aerosvit', (2008,)),
+        ('TePe Sigeman', (2026,)),
+        ('Sarajevo', (2006,)),
+        ('Πρωτάθλημα Νορβηγίας', (2006,)),
+        ('Wijk aan Zee B', (2006,)),
+        ('Gausdal', (2005,)),
+        ('Wijk aan Zee C', (2004,)),
+      ),
+    ),
+    (
+      'Τα γρήγορα',
+      'rapid',
+      (
+        ('Grand Chess Tour', (2015, 2017)),
+        ('SuperUnited Croatia', (2022, 2023, 2025)),
+        ('Superbet Poland', (2023, 2024)),
+        ('Leuven', (2016, 2017)),
+        ('Paris', (2017,)),
+        ('Abidjan', (2019,)),
+        ('Kolkata', (2019,)),
+        ('Lindores Abbey', (2019,)),
+        ('Clutch Champions Showdown', (2025,)),
+        ('Tal Memorial Blitz', (2012,)),
+        ('UNAM', (2012,)),
+        ('Amber', (2010,)),
+        ('Kristiansund', (2010,)),
+        ('Glitnir Blitz', (2006,)),
+      ),
+    ),
+    (
+      'Side quests',
+      'esports',
+      (
+        ('Esports World Cup', (2025, 2026)),
+        ('Freestyle Tour', (2025,)),
+        ('Freestyle Paris', (2025,)),
+        ('Grenke Freestyle', (2025,)),
+        ('Freestyle G.O.A.T. Challenge', (2024,)),
+        ('Casablanca Chess', (2024,)),
+        ('Speed Chess Championship', (2016, 2017, 2023, 2024, 2025)),
+        ('Champions Chess Tour', (2021, 2022, 2023, 2024)),
+        ('Magnus Carlsen Tour', (2020,)),
+        ('Magnus Carlsen Invitational', (2020,)),
+        ('Legends of Chess', (2020,)),
+        ('Chessable Masters', (2020, 2024, 2025)),
+        ('Julius Baer Generation Cup', (2022, 2023, 2024)),
+        ('FTX Crypto Cup', (2021, 2022)),
+        ('Airthings Masters', (2022, 2023)),
+        ('Aimchess Rapid', (2021, 2023)),
+        ('Charity Cup', (2022,)),
+        ('New In Chess Classic', (2021,)),
+        ('Chess.com Classic', (2025,)),
+        ('Chess.com Open', (2026,)),
+      ),
+    ),
   ),
 )
 
@@ -667,9 +741,17 @@ def titles(legend):
 
 
 def cabinet(legend):
-  """Everything in his cabinet: the slams and then the other golds; empty for
-  who has no other golds."""
-  return (*legend.slams, *legend.golds) if legend.golds else ()
+  """Everything he won, for the small medals at the end of his page: the slams
+  and then the golds, each (group, look, ((event, years), ...)); empty for who
+  has no golds."""
+  if not legend.golds:
+    return ()
+  slams = tuple((name, years) for name, _, years in legend.slams)
+  return (('Τα παγκόσμια', 'crown', slams), *legend.golds)
+
+
+def medals(legend):
+  return sum(len(years) for _, _, events in cabinet(legend) for _, years in events)
 
 
 @functools.cache

@@ -151,25 +151,27 @@
         </section>
       </div>
 
-      # set cabinet = legends.cabinet(legend)
-      # if cabinet
+      ## Small on purpose: a reminder, not the main thing (Lipis).
+      # if legend.golds
         <section class="legend-cabinet" data-cabinet>
-          <header>
-            <h2>{{_('Η βιτρίνα')}}</h2>
-            <p>{{_('{count} χρυσά. Και είναι μόνο τα μεγάλα.', count=cabinet|sum(attribute='2', start=())|length)}}</p>
-          </header>
-          <div class="legend-shelves">
-            # for name, look, won in cabinet
-              <section class="legend-shelf legend-{{look}}" style="--medals: {{won|length}}; --shelf: {{loop.index0}}">
-                <h3>{{_(name)}} <b>×{{won|length}}</b></h3>
-                <ol>
-                  # for year in won
-                    <li style="--n: {{loop.index0}}"><span class="legend-medal"><span class="bi bi-trophy-fill"></span>{{year}}</span></li>
-                  # endfor
-                </ol>
-              </section>
-            # endfor
-          </div>
+          <h2>{{_('Ακαδημαϊκά')}}</h2>
+          <p>{{_('{count} πρωτιές, έτσι για την ιστορία. Τώρα πια το έχει ρίξει στα side quests.', count=legends.medals(legend))}}</p>
+          # for group, look, events in legends.cabinet(legend)
+            <div class="legend-shelf legend-{{look}}" style="--shelf: {{loop.index0}}">
+              <h3>{{_(group)}}</h3>
+              <ul>
+                # for name, won in events
+                  # set at = loop.index0
+                  <li title="{{_(name)}}: {{won|join(', ')}}">
+                    # for year in won
+                      <i class="legend-medal" style="--n: {{at + loop.index0}}" aria-hidden="true"></i>
+                    # endfor
+                    <span>{{_(name)}}<span class="sr-only"> {{won|join(', ')}}</span></span>
+                  </li>
+                # endfor
+              </ul>
+            </div>
+          # endfor
         </section>
       # endif
 
