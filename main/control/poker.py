@@ -182,17 +182,6 @@ class NightActionForm(flask_wtf.FlaskForm):
 ###############################################################################
 # Setting a night up
 ###############################################################################
-def addon_asked(_form, field):
-  """The add-on is always the host's own number: another stack empties it
-  (poker.ts) and an empty one doesn't pass. 0 is a night without add-on."""
-  if not field.raw_data or not str(field.raw_data[0]).strip():
-    field.errors[:] = []
-    raise wtforms.validators.StopValidation(_('Γράψε πόσες μάρκες δίνει το add-on.'))
-
-
-addon_asked.field_flags = {'required': True}
-
-
 class NightForm(flask_wtf.FlaskForm):
   starts_at = wtforms.DateTimeLocalField(
     'Πότε',
@@ -234,12 +223,7 @@ class NightForm(flask_wtf.FlaskForm):
   )
   addon = wtforms.IntegerField(
     'Add-on (μάρκες)',
-    [addon_asked, wtforms.validators.NumberRange(min=0, max=100000)],
-  )
-  tables = wtforms.IntegerField(
-    'Τραπέζια',
-    [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=10)],
-    default=1,
+    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=100000)],
   )
   levels = wtforms.TextAreaField('Levels', [wtforms.validators.DataRequired()])
   demo = wtforms.BooleanField('Demo')
@@ -249,7 +233,7 @@ class NightForm(flask_wtf.FlaskForm):
       raise wtforms.ValidationError(_('Γράψε τα levels σαν 25/50, 50/100, 75/150.'))
 
 
-TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'addon', 'tables', 'levels']
+TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'addon', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
@@ -278,6 +262,8 @@ def setup_from(form, kind, old=None):
       setup[name] = poker_tour.parse_levels(field.data) if name == 'levels' else field.data
   if kind == 'freezeout':
     setup['addon'] = 0
+  elif setup['addon'] is None and setup['stack']:
+    setup['addon'] = poker_tour.addon_for(setup['stack'])
   setup['kind'] = kind
   return setup
 
@@ -319,6 +305,9 @@ def poker_new():
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
+      if form.addon:
+        # Worked out from the stack: one night's own number stays with it.
+        form.addon.data = poker_tour.addon_for(form.stack.data)
     if form.demo is not None:
       form.demo.data = bool(flask.request.args.get('demo'))
   if form.validate_on_submit():
@@ -351,6 +340,8 @@ def poker_new():
     break_minutes=poker_tour.BREAK,
     field=FORM_FIELD,
     addon_chips=poker_tour.ADDON_CHIPS,
+    stacks=poker_tour.STACKS.get(kind),
+    deepstack=poker_tour.DEEPSTACK,
   )
 
 
@@ -398,6 +389,8 @@ def poker_edit(ref):
     break_minutes=poker_tour.BREAK,
     field=FORM_FIELD,
     addon_chips=poker_tour.ADDON_CHIPS,
+    stacks=poker_tour.STACKS.get(kind),
+    deepstack=poker_tour.DEEPSTACK,
   )
 
 
@@ -1111,7 +1104,9 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       db.clock = poker_tour.start(db.clock, db.setup, now)
       db.status = 'live'
       if not any(p.get('seat') for p in db.players):
-        poker_tour.deal_tables(db.players, db.setup.get('tables') or 1, random.Random())
+        # As many tables as the players need; the host can deal them again.
+        db.setup = dict(db.setup, tables=poker_tour.tables_for(len(db.players)))
+        poker_tour.deal_tables(db.players, db.setup['tables'], random.Random())
 
     return poker_store.change(night_db, go)[1]
 
@@ -1119,9 +1114,9 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     tables = form.get('tables', type=int)
 
     def deal_seats(db):
-      if tables and 1 <= tables <= 10:
-        db.setup = dict(db.setup, tables=tables)
-      poker_tour.deal_tables(db.players, db.setup.get('tables') or 1, random.Random())
+      count = tables if tables and 1 <= tables <= 10 else poker_tour.tables_for(len(db.players))
+      db.setup = dict(db.setup, tables=count)
+      poker_tour.deal_tables(db.players, count, random.Random())
 
     return poker_store.change(night_db, deal_seats)[1]
 

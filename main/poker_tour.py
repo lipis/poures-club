@@ -44,6 +44,9 @@ DEFAULTS = {
   'freezeout': {'buy_in': 20, 'stack': 3000, 'late': 2, 'minutes': 20},
 }
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
+# The starting stacks to pick from (Lipis, 2026-12-23); any other is typed.
+DEEPSTACK = 3000
+STACKS = {'rebuy': [1500, 2000], 'freezeout': [1500, 2000, DEEPSTACK]}
 BREAK_EVERY = 4  # levels between breaks (Lipis, 2026-12-21)
 BREAK = 10  # minutes: then the next level starts by itself
 MORE = '+5'  # the clock's "five minutes more" button
@@ -74,13 +77,14 @@ def default_setup(kind):
   setup = dict(DEFAULTS[kind])
   setup['levels'] = [list(level) for level in LEVELS]
   setup['addon'] = ADDON_CHIPS.get(setup['stack'], setup['stack']) if kind == 'rebuy' else 0
-  setup['tables'] = 1
+  setup['tables'] = 0  # as many as the players need, once the seats are dealt
   return setup
 
 
 def addon_for(stack):
-  """The add-on's chips for a stack: the plan's numbers, else 5 to 3."""
-  return ADDON_CHIPS.get(stack) or int(round(stack * 5 / 3 / 100.0)) * 100
+  """The add-on's chips for a stack: the plan's numbers, else 5 to 3, in 500s
+  so it's few chips to hand out (poker.ts does the same sum)."""
+  return ADDON_CHIPS.get(stack) or max(1, int(stack / 300.0 + 0.5)) * 500
 
 
 def parse_levels(text):

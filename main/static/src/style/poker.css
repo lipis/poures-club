@@ -992,18 +992,38 @@
     color: var(--oc-white);
   }
 }
-.poker-addon-ask {
+.poker-stack-pick {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--oc-yellow-1);
-  color: var(--oc-gray-9);
-  &[hidden] {
+  gap: 8px 12px;
+  .form-control {
+    width: 130px;
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+.poker-addon-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 34px;
+  margin-top: 6px;
+  color: var(--ui-subtle);
+  b {
+    color: var(--ui-text);
+  }
+  .form-control {
+    width: 100px;
+  }
+  [hidden] {
     display: none;
+  }
+  .help-block {
+    flex-basis: 100%;
+    margin: 0;
   }
 }
 .poker-form-grid {
@@ -1018,6 +1038,10 @@
     > .control-label {
       margin-top: auto;
     }
+  }
+  /* Two boxes a row on the smallest phone too. */
+  @media (--phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1381,29 +1405,24 @@
 }
 
 /* The host's box: the tables and the seats on one line, then the start. */
-.poker-seats-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  label {
-    flex: 1 1 130px;
-    margin: 0;
-    font-weight: 700;
-  }
-  small {
-    display: block;
+.poker-tables-pick {
+  margin-top: 4px;
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
     color: var(--ui-subtle);
-    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
   }
-  .form-control {
-    width: 72px;
-    text-align: center;
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  @media (--phone) {
-    .btn {
-      width: 100%;
-    }
+  .btn {
+    min-width: 52px;
   }
 }
 .poker-start-form {
@@ -1909,4 +1928,79 @@
   border-color: var(--oc-green-8);
   background: var(--oc-green-8);
   color: var(--oc-white);
+}
+
+/* Thumbs first (Lipis, 2026-12-23): on a phone everything to tap on a poker
+   night is at least 44px, and boxes to type in don't make the phone zoom. */
+@media (--phone) {
+  .poker-night {
+    .btn,
+    .form-control,
+    .slam-seg span,
+    .slam-seg a,
+    .input-group-addon,
+    details > summary {
+      min-height: 44px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      gap: 6px;
+    }
+    .btn[hidden] {
+      display: none;
+    }
+    .btn-block {
+      display: flex;
+    }
+    .poker-buy {
+      display: block;
+    }
+    .form-control {
+      font-size: 16px;
+    }
+    .slam-seg a,
+    .slam-seg span {
+      display: flex;
+      align-items: center;
+    }
+    details > summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    /* Once it's on, the clock comes first: the header's buttons are one row
+       and the big invite goes (Share next to it does WhatsApp too). */
+    .poker-head.is-live {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      > * {
+        margin: 0;
+      }
+      .poker-head-top,
+      h1,
+      .poker-facts {
+        flex: 0 0 100%;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      .poker-invite,
+      .poker-head-tools {
+        display: contents;
+      }
+      .poker-invite .btn {
+        flex: 0 0 auto;
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+      .poker-invite .btn-primary {
+        display: none;
+      }
+    }
+  }
 }

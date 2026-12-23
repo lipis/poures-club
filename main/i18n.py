@@ -1710,7 +1710,9 @@ EN = {
   'Όσοι μένουν μοιράζονται {total}. Στο Elo είναι ισοπαλία.': 'The players left share {total}. In the Elo it’s a tie.',
   'Ξεκίνα το ρολόι': 'Start the clock',
   'Ξεκινάει με δύο buy-in και πάνω.': 'It starts with two buy-ins or more.',
-  'Τραπέζια': 'Tables',
+  '1 τραπέζι': '1 table',
+  '{n} τραπέζια': '{n} tables',
+  'Άλλα τραπέζια': 'Another number of tables',
   'Ως 9 σε κάθε τραπέζι.': 'Up to 9 at each table.',
   'βγήκε': 'went out',
   'Είδος': 'Kind',
@@ -1727,13 +1729,7 @@ EN = {
   'Μάρκες για ένα buy-in': 'Chips for one buy-in',
   'Λεπτά ανά level': 'Minutes a level',
   'Add-on (μάρκες)': 'Add-on (chips)',
-  'Γράψε πόσες μάρκες δίνει το add-on.': 'Type how many chips the add-on gives.',
-  'Άλλαξες το stack. Πόσες μάρκες δίνει το add-on;': (
-    'You changed the stack. How many chips is the add-on?'
-  ),
-  'Ή γράψε άλλο νούμερο. Με 0 η βραδιά δεν έχει add-on.': (
-    'Or type another number. 0 is a night without an add-on.'
-  ),
+  'Άλλο': 'Other',
   'Κλείνει όταν μείνει ένας ή γίνει μοιρασιά.': 'It closes when one is left or after a deal.',
   'Το ρολόι δεν ξεκίνησε ακόμα.': 'The clock hasn’t started yet.',
   'Οι πληρωμές αλλάζουν όταν κλείσει το late registration.': 'Payouts change once late registration closes.',

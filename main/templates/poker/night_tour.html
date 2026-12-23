@@ -268,16 +268,6 @@
   </div>
 # endif
 
-## Every level, with the one being played marked.
-# if not closed and not done
-  <details class="poker-panel poker-levels-panel" id="poker-levels">
-    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
-      # include 'poker/levels.html'
-    # endwith
-  </details>
-# endif
-
 # if error
   <div class="alert alert-danger poker-error" role="alert"><span class="bi bi-exclamation-triangle"></span> {{error}}</div>
 # endif
@@ -374,6 +364,14 @@
       # endif
     </section>
   # endif
+
+  ## Every level, with the one being played marked.
+  <details class="poker-panel poker-levels-panel" id="poker-levels">
+    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
+      # include 'poker/levels.html'
+    # endwith
+  </details>
 
   ## The field.
   <section class="poker-panel poker-players">
@@ -475,9 +473,19 @@
       <h2><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}</h2>
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-seats-form">
         {{hidden('seats')}}
-        <label for="poker-tables">{{_('Τραπέζια')}} <small>{{_('Ως 9 σε κάθε τραπέζι.')}}</small></label>
-        <input type="number" id="poker-tables" name="tables" class="form-control" min="1" max="10" inputmode="numeric" value="{{tables if dealt else suggested_tables}}">
-        <button type="submit" class="btn btn-default" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
+        ## The tables follow the players, nine at each; another number only for
+        ## who wants it, one tap too (Lipis, 2026-12-23).
+        <button type="submit" name="tables" value="{{suggested_tables}}" class="btn btn-default btn-block" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}} · {{_('1 τραπέζι') if suggested_tables == 1 else _('{n} τραπέζια', n=suggested_tables)}}</button>
+        # if players|length > 3
+          <details class="poker-tables-pick" id="poker-tables-pick">
+            <summary>{{_('Άλλα τραπέζια')}} <span class="bi bi-chevron-down poker-act-chevron" aria-hidden="true"></span></summary>
+            <div>
+              # for n in range(1, [suggested_tables + 2, 10]|min + 1) if n != suggested_tables
+                <button type="submit" name="tables" value="{{n}}" class="btn btn-default">{{n}}</button>
+              # endfor
+            </div>
+          </details>
+        # endif
       </form>
       # if not clock.started
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-start-form">

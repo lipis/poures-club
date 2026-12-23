@@ -8859,34 +8859,30 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
-  def test_poker_another_stack_asks_for_its_add_on(self):
+  def test_poker_the_stack_brings_its_add_on(self):
     self.poker_players()
     self.login(self.alice)
-    self.assertIn(
-      'data-addon-ask', self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
-    )
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'value="1500" data-stack-pick checked')
+    self.assertNotIn('Deepstack', page)
+    self.assertIn('data-addon-edit', page)
     page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
-    self.assertNotIn('data-addon-ask', page)
-    # Empty doesn't pass, and says what is missing.
-    form = {
-      'kind': 'rebuy',
-      'starts_at': '2026-12-26T21:00',
-      'buy_in': '10',
-      'stack': '4000',
-      'late': '4',
-      'minutes': '15',
-      'addon': '',
-      'tables': '1',
-      'levels': '25/50, 50/100',
-    }
-    response = self.client.post('/poker/new/?kind=rebuy', data=form)
-    self.assertEqual(response.status_code, 200)
-    page = response.get_data(as_text=True)
-    self.assertEqual(page.count('Γράψε πόσες μάρκες δίνει το add-on.'), 1)
-    self.assertNotIn('Not a valid integer', page)
-    # Any number does, 0 too: a night without add-on.
-    self.assertEqual(self.new_tournament(stack='4000', addon='7000').setup['addon'], 7000)
-    self.assertEqual(self.new_tournament(stack='4000', addon='0').setup['addon'], 0)
+    self.assertRegex(page, r'value="3000" data-stack-pick checked')
+    self.assertIn('Deepstack 3.000', page)
+    self.assertNotIn('data-addon-edit', page)
+    # Left empty it is worked out; any number of the host's stands, 0 too.
+    for stack, addon, expected in (
+      ('2000', '', 3000),
+      ('4000', '', 6500),
+      ('4000', '9000', 9000),
+      ('4000', '0', 0),
+    ):
+      self.assertEqual(self.new_tournament(stack=stack, addon=addon).setup['addon'], expected)
+    # The next night starts from that stack, with the worked out add-on.
+    self.new_tournament(stack='4000', addon='9000', starts_at='2026-12-27T21:00')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertIn('value="4000"', page)
+    self.assertIn('value="6500"', page)
 
   def test_poker_seats_over_two_tables(self):
     self.poker_players()
@@ -8905,6 +8901,14 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Χωρίς θέση ακόμα', page)
     self.assertIn('Χωρίς θέση ακόμα', self.act(url, do='guest', name='Late'))
     self.assertNotIn('Τραπέζι 2', self.act(url, do='seats', tables='1'))
+    # Left alone, the tables follow the players: nine at each.
+    for n in range(6):
+      self.act(url, do='guest', name='Guest %d' % n)
+      self.act(url, do='buy', player='g%d' % (n + 1), times='1')
+    page = self.act(url)
+    self.assertIn('2 τραπέζια', page)
+    self.assertIn('Τραπέζι 2', self.act(url, do='seats'))
+    self.assertEqual(night_db.key.get(use_cache=False).setup['tables'], 2)
 
   def test_poker_rebuy_tournament(self):
     self.poker_players()

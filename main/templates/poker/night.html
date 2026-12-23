@@ -18,7 +18,7 @@
     # if night_db.demo
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}</div>
     # endif
-    <header class="poker-head">
+    <header class="poker-head {{'is-live' if night_db.status == 'live'}}">
       <div class="poker-head-top">
         <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{kind_name}}</span>
         # if night_db.status == 'live'

@@ -277,38 +277,60 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
-// The set-up form: another starting stack empties the add-on and asks for it,
-// with the usual one for that stack a tap away (poker_tour.addon_for). The
-// form doesn't pass with it empty.
+// The set-up form's starting stack: the usual ones to tap, "Other" opens the
+// box. The add-on follows the stack by itself (poker_tour.addon_for); its
+// Edit opens a box for the night that wants another. A freezeout has none.
 export const initPokerForm = (): void => {
-  const ask = document.querySelector<HTMLElement>('[data-addon-ask]');
   const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
-  const addon = document.querySelector<HTMLInputElement>('[data-night-addon]');
-  const button = ask?.querySelector<HTMLElement>('[data-addon-usual]');
-  const chips = ask?.querySelector<HTMLElement>('[data-addon-chips]');
-  if (!ask || !stack || !addon || !button || !chips) return;
-  const known = JSON.parse(ask.dataset.addonAsk || '{}') as Record<
+  if (!stack) return;
+  const picks = [
+    ...document.querySelectorAll<HTMLInputElement>('[data-stack-pick]'),
+  ];
+  const line = document.querySelector<HTMLElement>('[data-night-addon-line]');
+  const addon = line?.querySelector<HTMLInputElement>('[data-night-addon]');
+  const text = line?.querySelector<HTMLElement>('[data-addon-text]');
+  const edit = line?.querySelector<HTMLElement>('[data-addon-edit]');
+  const known = JSON.parse(line?.dataset.addonChips || '{}') as Record<
     string,
     number
   >;
-  const usual = (): number => {
+  const usual = (): string => {
     const size = Number(stack.value) || 0;
-    return known[size] || Math.round((size * 5) / 3 / 100) * 100;
+    if (!size) return '';
+    return String(
+      known[size] || Math.max(1, Math.floor(size / 300 + 0.5)) * 500,
+    );
   };
+  // Open from the start when the night has its own number.
+  let own = addon ? addon.value !== usual() : false;
   const show = (): void => {
-    ask.hidden = addon.value !== '';
-    button.hidden = !usual();
-    chips.textContent = usual().toLocaleString(document.documentElement.lang);
+    stack.hidden = !picks.some((pick) => pick.checked && !pick.value);
+    if (!line || !addon || !text || !edit) return;
+    line.hidden = !own && !addon.value;
+    addon.hidden = !own;
+    text.hidden = own;
+    edit.hidden = own;
+    text.textContent = Number(addon.value).toLocaleString(
+      document.documentElement.lang,
+    );
   };
-  stack.addEventListener('change', () => {
-    // Back to the stack it came with: its add-on too.
-    addon.value = stack.value === stack.defaultValue ? addon.defaultValue : '';
+  const changed = (): void => {
+    own = false;
+    if (addon) addon.value = usual();
     show();
-  });
-  addon.addEventListener('change', show);
-  button.addEventListener('click', () => {
-    addon.value = String(usual());
+  };
+  for (const pick of picks) {
+    pick.addEventListener('change', () => {
+      stack.value = pick.value;
+      changed();
+      if (!pick.value) stack.focus();
+    });
+  }
+  stack.addEventListener('input', changed);
+  edit?.addEventListener('click', () => {
+    own = true;
     show();
+    addon?.select();
   });
   show();
 };
