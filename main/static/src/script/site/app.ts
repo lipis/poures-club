@@ -6,6 +6,7 @@ import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initBig3} from './big3';
+import {initReplay} from './replay';
 import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
@@ -76,6 +77,7 @@ export const initPage = (): void => {
   if (html.contains('user-list')) initUserList();
   if (html.contains('user-merge')) initUserMerge();
   initBig3();
+  initReplay();
   initEggsPage();
   initH2hPick();
   initHomeFab();
