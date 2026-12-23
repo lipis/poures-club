@@ -146,7 +146,6 @@ EN = {
   # Changing the poker rules (rule_changes.py)
   'Θες να αλλάξει κάτι;': 'Want something changed?',
   'Ρώτα το συμβούλιο': 'Ask the board',
-  'Το συμβούλιο': 'The board',
   'Συμβούλιο': 'Board',
   'Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.': 'Put your idea here, one rule at a time. After that you can only edit it.',
   'Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.': 'Someone from the board answers first. Then the others can too, one comment each.',

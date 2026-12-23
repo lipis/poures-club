@@ -150,9 +150,6 @@
           <li>{{_('Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.')}}</li>
           <li>{{_('Την τελική απόφαση την παίρνουν οι admins. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
         </ol>
-        # if changes.board
-          <p class="rc-note"><b>{{_('Το συμβούλιο')}}:</b> {% for user_db in changes.board %}{{', ' if not loop.first}}{{user_db.nickname}}{{' ' if user_db.active and user_db.admin}}{{shield(user_db)|trim}}{% endfor %}</p>
-        # endif
         # if changes.can_add
           <form class="rc-add" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_add')}}">
             {{form.csrf_token}}

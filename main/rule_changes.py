@@ -12,8 +12,8 @@ discussion.
 - Everyone sees it all, visitors too.
 - Under an idea show the founder's answer, the member's own comment and the
   best liked ones; the rest are folded away.
-- The page calls the founders the board, with their names, and
-  admins carry a small shield (Lipis, 2026-12-23).
+- The page calls the founders the board, without listing who they are: only
+  their own comments say it. Admins carry a small shield (Lipis, 2026-12-23).
 - The admins decide, and that closes it: no more edits, comments or votes. It
   stays there with the outcome until the rules change, and then it is deleted
   with everything under it (EDITION). Ideas nobody has decided on stay.
@@ -46,12 +46,6 @@ YES, NO = 1, -1
 ###############################################################################
 def is_founder(user_db):
   return bool(user_db and user_db.active and user_db.founder)
-
-
-def board():
-  """The founders, by username like on the History page."""
-  founder_dbs = model.User.query(model.User.founder == True).fetch()  # noqa: E712
-  return sorted((db for db in founder_dbs if db.active), key=lambda db: db.username)
 
 
 def is_admin(user_db):
@@ -172,7 +166,6 @@ def for_page(user_db):
     'rows': rows,
     'step': step(change_dbs),
     'shown': SHOWN,
-    'board': board(),
     'can_join': can,
     'can_add': can and not any(row['is_mine'] and row['is_open'] for row in rows),
     'can_decide': is_admin(user_db),

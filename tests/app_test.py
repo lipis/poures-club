@@ -397,7 +397,7 @@ class AppTest(unittest.TestCase):
 
     # Visitors read, but have nothing to press.
     self.assertIn('Ask the board', page())
-    self.assertIn('<b>The board:</b> Founder<', page())
+    self.assertNotIn('The board:', page())  # nobody is listed
     self.assertNotIn('founders', page().split('id="changes"')[1].split('</section>')[0])
     self.assertNotIn('action="' + url, page())
     post(text='No')  # to the sign-in page
