@@ -3484,17 +3484,17 @@ class AppTest(unittest.TestCase):
 
     meeting_db, _new = meetings.ask('agents', self.alice, now)
     self.assertTrue(sign())
-    # A calendar while he is not in, the club's icon once he is, and back.
+    # The rain falls while he is not in, stops once he is, and back.
     page = self.client.get('/rules/').text
     self.assertIn('στις 22:00. Είσαι μέσα;" aria-label="Agents Meeting: ', page)
-    self.assertIn('bi-calendar-event', page)
+    self.assertIn('/clubs/agents-rain.svg', page)
     self.assertNotIn('meeting-sign-in', page)
     going = '/clubs/agents/meetings/%s/going/' % meetings.day_of(meeting_db.starts_at)
     self.client.post(going, data={'going': '1'})
     page = self.client.get('/rules/').text
     self.assertIn('στις 22:00" aria-label="Agents Meeting: ', page)
     self.assertIn('meeting-sign-in', page)
-    self.assertNotIn('bi-calendar-event', page)
+    self.assertNotIn('/clubs/agents-rain.svg', page)
     self.client.post(going)
     self.assertNotIn('meeting-sign-in', self.client.get('/rules/').text)
     # Nobody but the club: not a member of other clubs, not an admin, not a visitor.

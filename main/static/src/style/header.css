@@ -112,25 +112,13 @@ body {
   margin-left: auto;
 }
 
-/* The Agents have a meeting coming: a dark tile with a calendar until the */
-/* member says "I'm in", then the club's icon with a green mark on it. */
+/* The Agents have a meeting coming: the club's icon, its rain falling until */
+/* the member says "I'm in" (agents-rain.svg), then still with a green mark. */
 .meeting-sign {
   position: relative;
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: var(--oc-gray-9);
-  color: var(--oc-green-4);
-  font-size: 15px;
-  &:hover,
-  &:focus {
-    color: var(--oc-green-3);
-    text-decoration: none;
-  }
   img {
     display: block;
     width: 100%;
