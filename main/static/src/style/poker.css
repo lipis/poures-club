@@ -1193,7 +1193,7 @@
   summary {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     min-height: 34px;
     color: var(--ui-subtle);
     cursor: pointer;
@@ -1205,13 +1205,6 @@
       color: var(--ui-text);
     }
   }
-  .poker-fold-edit {
-    margin-left: 4px;
-    white-space: nowrap;
-    color: var(--oc-blue-7);
-    font-size: 13px;
-    font-weight: 700;
-  }
   @media (--phone) {
     b {
       font-size: 14px;
@@ -1219,19 +1212,42 @@
     .bi-clock {
       display: none;
     }
-    .poker-fold-edit {
-      margin-left: auto;
-    }
   }
-  &[open] .poker-fold-edit {
+  &[open] .poker-pencil {
     display: none;
   }
+}
+/* The pencil right after what it changes, the same everywhere on the form. */
+.poker-pencil {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--oc-blue-7);
+  font-size: 16px;
+  @media (--phone) {
+    width: 44px;
+    height: 44px;
+  }
+  @media (hover: hover) {
+    summary:hover &,
+    &:hover {
+      background: var(--oc-blue-0);
+    }
+  }
+}
+.poker-pencil-btn {
+  padding: 0;
+  border: 0;
 }
 .poker-addon-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px;
   min-height: 34px;
   margin-top: 6px;
   color: var(--ui-subtle);

@@ -652,6 +652,9 @@ Step 3, the Poker page (`/clubs/poker/`):
   Poker members who are no longer Prospects, and admins
   (`poker_store.sees_money_page`). The nights to come stay for members.
 - Until the first real night closes the page stays the coming soon page.
+  The sneak peek stays after it too, for visitors and whoever is not in the
+  club; the club's members and admins lose it with the first night they know
+  of, played or to come (demos and other people's invitations don't count).
   The poker Elo rules are on `/rules/#elo-poker`.
 - All December every poker page wears Christmas trees and lights:
   `seasons.py` says when and where, `bit/christmas.html` and

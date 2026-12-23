@@ -20,6 +20,12 @@
   </div>
 # endmacro
 
+## Change this: only the pencil, the word is for screen readers and the
+## mouse (Lipis, 2026-12-23: "just keep the pencil").
+# macro pencil()
+  <span class="poker-pencil" title="{{_('Αλλαγή')}}"><span class="bi bi-pencil" aria-hidden="true"></span><span class="sr-only">{{_('Αλλαγή')}}</span></span>
+# endmacro
+
 ## One choice a line, its name beside it, and next to them what the choices
 ## make: the levels and the length (Lipis, 2026-12-23: "seems messy rethink").
 # block content
@@ -42,7 +48,7 @@
             </nav>
           </div>
         # endif
-        ## The day is a tap, at eight; Change opens the box for the rest (poker.ts).
+        ## The day is a tap, at eight; the pencil opens the box for the rest (poker.ts).
         <div class="form-group {{'has-error' if form.starts_at.errors}}" data-start>
           <label class="control-label" for="starts_at">{{_(form.starts_at.label.text)}}</label>
           <div class="poker-set-control">
@@ -55,7 +61,7 @@
               # endfor
             </div>
             <details class="poker-fold" {{'open' if form.starts_at.errors}}>
-              <summary><b data-start-text>{{start_text(form.starts_at.data)}}</b> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+              <summary><b data-start-text>{{start_text(form.starts_at.data)}}</b> {{pencil()}}</summary>
               {{form.starts_at(class='form-control', type='datetime-local')}}
               <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
             </details>
@@ -110,26 +116,26 @@
                 {{form.stack(class='form-control', type='number', min=100, step=100, inputmode='numeric', data_night_stack='', aria_label=_(form.stack.label.text))}}
               </div>
               {{forms.field_errors(form.stack)}}
-              ## The add-on is worked out from the stack; Edit opens its box
+              ## The add-on is worked out from the stack; the pencil opens its box
               ## (Lipis, 2026-12-23: "only if we want to", and it may go).
               # if form.addon
                 <div class="poker-addon-line {{'has-error' if form.addon.errors}}" data-night-addon-line data-addon-chips="{{addon_chips|tojson|forceescape}}">
                   <span>Add-on</span>
                   <b data-addon-text>{{(form.addon.data or 0)|num}}</b>
                   {{form.addon(class='form-control input-sm', type='number', min=0, step=100, inputmode='numeric', data_night_addon='', aria_label=_(form.addon.label.text))}}
-                  <button type="button" class="btn btn-link btn-xs" data-addon-edit><span class="bi bi-pencil"></span> {{_('Αλλαγή')}}</button>
+                  <button type="button" class="btn btn-link poker-pencil-btn" data-addon-edit>{{pencil()}}</button>
                   {{forms.field_errors(form.addon)}}
                 </div>
               # endif
             </div>
           </div>
           {{pick(form.minutes, minute_picks, '′')}}
-          ## Four levels, unless someone opens Change (Lipis, 2026-12-23).
+          ## Four levels, unless someone taps the pencil (Lipis, 2026-12-23).
           # set late_now = form.late.data if form.late.data is not none else late_levels
           <div class="form-group {{'has-error' if form.late.errors}}">
             <span class="control-label">{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}</span>
             <details class="poker-fold" id="poker-late" {{'open' if late_now != late_levels}}>
-              <summary><b><span data-late-text>{{late_now}}</span> levels</b> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+              <summary><b><span data-late-text>{{late_now}}</span> levels</b> {{pencil()}}</summary>
               <div class="slam-seg" role="radiogroup" aria-label="{{_(form.late.label.text)}}">
                 # for value in (late_choices if late_now in late_choices else [late_now] + late_choices)
                   <label>
