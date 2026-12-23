@@ -21,8 +21,10 @@ Match = collections.namedtuple('Match', 'year event surface round winner loser s
 
 SLAMS = ('Australian Open', 'Roland Garros', 'Wimbledon', 'US Open')
 SHORT = dict(zip(SLAMS, ('AO', 'RG', 'Wim', 'USO'), strict=True))  # on phones
-NAMES = {'rafa': 'Rafa', 'roger': 'Roger', 'nole': 'Nole'}
-PAIRS = (('rafa', 'nole'), ('nole', 'roger'), ('rafa', 'roger'))
+# The three in the order the page has them: whoever won the most Slams first.
+NAMES = {'nole': 'Nole', 'rafa': 'Rafa', 'roger': 'Roger'}
+FLAGS = {'rafa': 'es', 'roger': 'ch', 'nole': 'rs', 'murray': 'gb'}
+PAIRS = (('nole', 'rafa'), ('nole', 'roger'), ('rafa', 'roger'))
 ROUNDS = {
   'final': 'Τελικός',
   'semi': 'Ημιτελικός',
@@ -190,12 +192,28 @@ MATCHES = tuple(Match(*row) for row in (
 ))
 # fmt: on
 
+# The hero: the four of them at Nadal's farewell, Roland Garros, May 2025. Not
+# a free photo, so it's Getty's own embed (free for sites that sell nothing):
+# the values of the code Lipis copied there. Another photo needs a new code.
+# Their terms don't let us crop it or hide their line and credit; caption is
+# their own switch for the text over the photo.
+PHOTO = {
+  'id': 'YhPY8A4VRkRkK5KQBv77sQ',
+  'sig': 'sfaaFGdIcdA25v4SC8zXu6OgXr4UMxNBZgHCXTVI3K0=',
+  'w': '594px',
+  'h': '370px',
+  'items': '2216995818',
+  'caption': False,
+  'tld': 'com',
+  'is360': False,
+}
+
 YEARS = tuple(range(MATCHES[0].year, MATCHES[-1].year + 1))
 
 
 def table(matches=MATCHES):
-  """The all vs all: a row for each of the three, best share of wins first,
-  with (wins, losses) against each of the others (None against himself)."""
+  """The all vs all: a row for each of the three, in the order of
+  NAMES, with (wins, losses) against each of the others (None against himself)."""
   won = collections.Counter((match.winner, match.loser) for match in matches)
   rows = []
   for key in NAMES:
@@ -203,7 +221,6 @@ def table(matches=MATCHES):
     losses = sum(won[other, key] for other in NAMES)
     share = 100 * wins / (wins + losses) if wins + losses else 0
     rows.append({'key': key, 'wins': wins, 'losses': losses, 'share': share})
-  rows.sort(key=lambda row: -row['share'])
   for row in rows:
     row['cells'] = [
       None
@@ -248,6 +265,18 @@ OTHERS = {
   (2022, 'US Open'): 'Alcaraz',
   (2023, 'Wimbledon'): 'Alcaraz',
 }
+OTHER_FLAGS = {
+  'Roddick': 'us',
+  'Gaudio': 'ar',
+  'Safin': 'ru',
+  'del Potro': 'ar',
+  'Murray': 'gb',
+  'Wawrinka': 'ch',
+  'Čilić': 'hr',
+  'Thiem': 'at',
+  'Medvedev': 'ru',
+  'Alcaraz': 'es',
+}
 _SLAM_WINNERS = {
   (year, event): one.key
   for one in legends.PLAYERS
@@ -286,18 +315,52 @@ def longest_run():
   return best
 
 
+# Slam finals of those years with none of the three in them.
+WITHOUT_THEM = (
+  (2003, 'US Open'),  # Roddick-Ferrero
+  (2004, 'Roland Garros'),  # Gaudio-Coria
+  (2005, 'Australian Open'),  # Safin-Hewitt
+  (2014, 'US Open'),  # Čilić-Nishikori
+  (2016, 'Wimbledon'),  # Murray-Raonic
+  (2020, 'US Open'),  # Thiem-Zverev
+  (2022, 'US Open'),  # Alcaraz-Ruud
+)
+
+# How the big trophies were split: (what, from when to when, wins of each of
+# the three, all of them). Each runs from the first one to the last one so far
+# that one of the three won, except No. 1, which has the years 2004 to 2023.
+SHARES = (
+  ('Grand Slam', '2003–2023', dict(legends.SLAM_TITLES), SLAMS_PLAYED),
+  ('Masters 1000', '2002–2023', {'rafa': 36, 'roger': 28, 'nole': 40}, 186),
+  ('ATP Finals', '2003–2023', {'rafa': 0, 'roger': 6, 'nole': 7}, 21),
+  ('No. 1 στο τέλος της χρονιάς', '2004–2023', {'rafa': 5, 'roger': 5, 'nole': 8}, 20),
+)
+# The trophies proper: No. 1 is a place, not a cup.
+TROPHIES = sum(sum(won.values()) for _, _, won, _ in SHARES[:3])
+TROPHIES_PLAYED = sum(played for *_, played in SHARES[:3])
+# Everyone else who won a Slam in those years: (name, how many), most first.
+THE_REST = tuple(
+  sorted(collections.Counter(OTHERS.values()).items(), key=lambda one: (-one[1], one[0]))
+)
+
 NUMBERS = (
   (longest_run(), 'Grand Slam στη σειρά μόνο οι τρεις τους'),
   (CLEAN_YEARS, 'χρονιές που δεν άφησαν ούτε ένα Grand Slam σε άλλον'),
+  (
+    sum(any(key for key, _ in row) for _, row in WALL),
+    'χρονιές σερί με ένα τουλάχιστον Grand Slam δικό τους',
+  ),
+  (
+    SLAMS_PLAYED - len(WITHOUT_THEM),
+    'από τους 81 τελικούς Grand Slam είχαν μέσα έναν τουλάχιστον από τους τρεις',
+  ),
   (
     sum(match.event in SLAMS and match.round == 'final' for match in MATCHES),
     'τελικοί Grand Slam μεταξύ τους',
   ),
   (947, 'εβδομάδες στο No. 1'),
-  (18, 'χρονιές που έκλεισε No. 1 ένας από τους τρεις'),
-  (104, 'Masters 1000'),
   (297, 'τίτλοι'),
-  (13, 'ATP Finals'),
+  (14, 'του Sampras ήταν το ρεκόρ στα Grand Slam. Το πέρασαν και οι τρεις.'),
 )
 
 # (year, who won it or None, heading, text)
@@ -360,7 +423,7 @@ MOMENTS = (
 )
 
 # Murray: his wins and losses against each of the three.
-MURRAY = (('roger', 11, 14), ('rafa', 7, 17), ('nole', 11, 25))
+MURRAY = (('nole', 11, 25), ('rafa', 7, 17), ('roger', 11, 14))
 MURRAY_WHY = (
   (5, 'χρονιές σερί, 2008 με 2012, οι τέσσερίς τους έκλεισαν στο Top 4'),
   (4, 'Grand Slam με τους τέσσερις στα ημιτελικά'),

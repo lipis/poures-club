@@ -2026,6 +2026,28 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
     self.assertEqual(ends['Το χταπόδι']['move'], '40... Re1+')
 
+  def test_big3_our_two_of_the_year(self):
+    from unittest import mock
+    import slam_store
+
+    with mock.patch.object(slam_store, 'today', return_value=date(2024, 6, 1)):
+      page = self.client.get('/big3/').get_data(as_text=True)
+      self.assertIn('Η σειρά σας', page)
+      self.assertNotIn('b3-ours', page)
+      # Last year's sets don't count, and the order of the match doesn't matter.
+      self.submit(self.alice, self.alice, self.bob, 5, 0, day=date(2023, 3, 1))
+      self.submit(self.alice, self.alice, self.bob, 3, 1, day=date(2024, 3, 1))
+      self.submit(self.bob, self.bob, self.alice, 2, 1, day=date(2024, 3, 2))
+      self.submit(self.bob, self.bob, self.carol, 1, 0, day=date(2024, 3, 3))
+      two = [entry['player'].id() for entry in slam_store.race(2024)][:2]
+      self.assertEqual(set(two), {self.alice.key.id(), self.bob.key.id()})
+      page = self.client.get('/big3/').get_data(as_text=True)
+      self.assertIn('Big\u00a02 του 2024', page)
+      self.assertIn('<b>4–3</b>', page)
+      # Whoever is ahead comes first.
+      self.submit(self.bob, self.bob, self.alice, 2, 0, day=date(2024, 3, 4))
+      self.assertIn('<b>5–4</b>', self.client.get('/big3/').get_data(as_text=True))
+
   def test_crossover(self):
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
@@ -2080,9 +2102,14 @@ class AppTest(unittest.TestCase):
       if 'RET' not in match.score:
         sets = [[int(games) for games in one.split('-')] for one in match.score.split()]
         self.assertGreater(sum(a > b for a, b in sets), len(sets) / 2, match)
-    self.assertEqual([row['key'] for row in big3.table()], ['rafa', 'nole', 'roger'])
+    self.assertEqual([row['key'] for row in big3.table()], ['nole', 'rafa', 'roger'])
     self.assertEqual((big3.SLAMS_WON, big3.SLAMS_PLAYED), (66, 81))
     self.assertEqual((big3.longest_run(), big3.CLEAN_YEARS), (18, 8))
+    self.assertEqual([sum(won.values()) for _, _, won, _ in big3.SHARES], [66, 104, 13, 18])
+    self.assertEqual((big3.TROPHIES, big3.TROPHIES_PLAYED), (183, 288))
+    self.assertEqual((len(big3.THE_REST), sum(count for _, count in big3.THE_REST)), (10, 15))
+    self.assertLessEqual(set(big3.WITHOUT_THEM), set(big3.OTHERS))
+    self.assertEqual(set(big3.OTHER_FLAGS), set(big3.OTHERS.values()))
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/big3/')
@@ -2091,6 +2118,10 @@ class AppTest(unittest.TestCase):
       self.assertIn('content="noindex, nofollow"', page)
       self.assertEqual(page.count('class="b3-tile'), 150)
       self.assertIn('Andy Murray', page)
+      self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
+      self.assertIn('data-b3-quiz', page)
+      for flag in (*big3.FLAGS.values(), *big3.OTHER_FLAGS.values()):
+        self.assertIn('fi-%s ' % flag, page)
       if lang == 'en':
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         self.assertNotRegex(main, '[α-ωά-ώ]')
