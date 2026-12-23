@@ -1,16 +1,22 @@
 ## Ideas for changing the poker rules, the last part of /rules/poker/
 ## (rule_changes.py). changes comes from rule_changes.for_page().
 
-## One badge at most: an admin's, else the board's.
+## A small shield for the admins, next to the board's label or alone.
+# macro shield(user_db)
+  # if user_db.active and user_db.admin
+    <span class="bi bi-shield-lock-fill rc-admin" role="img" title="Super board" aria-label="Super board"></span>
+  # endif
+# endmacro
+
+
 # macro who(author, edited)
   <span class="rc-who">
     {% call founder_avatar(author) %}<img src="{{author.avatar_url_size(48)}}" alt="">{% endcall %}
     <b>{{founder_name(author, author.nickname or author.name)}}</b>
-    # if author.active and author.admin
-      <span class="rc-badge rc-admin"><span class="bi bi-shield-lock-fill" aria-hidden="true"></span> Admin</span>
-    # elif author.active and author.founder
+    # if author.active and author.founder
       <span class="rc-badge">{{_('Συμβούλιο')}}</span>
     # endif
+    {{shield(author)}}
     # if edited
       <small>{{_('διορθώθηκε')}}</small>
     # endif
@@ -145,7 +151,7 @@
           <li>{{_('Την τελική απόφαση την παίρνουν οι admins. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
         </ol>
         # if changes.board
-          <p class="rc-note"><b>{{_('Το συμβούλιο')}}:</b> {{changes.board|map(attribute='nickname')|join(', ')}}</p>
+          <p class="rc-note"><b>{{_('Το συμβούλιο')}}:</b> {% for user_db in changes.board %}{{', ' if not loop.first}}{{user_db.nickname}}{{' ' if user_db.active and user_db.admin}}{{shield(user_db)|trim}}{% endfor %}</p>
         # endif
         # if changes.can_add
           <form class="rc-add" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_add')}}">

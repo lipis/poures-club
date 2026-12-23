@@ -13,7 +13,7 @@ discussion.
 - Under an idea show the founder's answer, the member's own comment and the
   best liked ones; the rest are folded away.
 - The page calls the founders the board, with their names, and
-  admins carry a badge (Lipis, 2026-12-23).
+  admins carry a small shield (Lipis, 2026-12-23).
 - The admins decide, and that closes it: no more edits, comments or votes. It
   stays there with the outcome until the rules change, and then it is deleted
   with everything under it (EDITION). Ideas nobody has decided on stay.

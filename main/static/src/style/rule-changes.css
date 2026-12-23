@@ -63,16 +63,13 @@
     }
   }
   .rc-badge {
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--oc-teal-0);
-    color: var(--oc-teal-9);
+    color: var(--oc-gray-6);
     font-size: 12px;
-    font-weight: 700;
-    &.rc-admin {
-      background: var(--oc-blue-8);
-      color: var(--oc-white);
-    }
+    font-weight: 600;
+  }
+  .rc-admin {
+    color: var(--oc-gray-6);
+    font-size: 12px;
   }
   .rc-text {
     margin: 8px 0 10px;
