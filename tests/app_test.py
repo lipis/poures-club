@@ -438,7 +438,7 @@ class AppTest(unittest.TestCase):
     self.login(founder)
     post(ref + 'comment/', text='Why?')
 
-    self.assertIn('<span class="rc-badge">Board</span>', page())
+    self.assertIn('<span class="rc-board">Board</span>', page())
 
     self.assertNotIn('rc-admin', page())
     self.login(self.admin)

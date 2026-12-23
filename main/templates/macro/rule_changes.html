@@ -10,11 +10,11 @@
 
 
 # macro who(author, edited)
-  <span class="rc-who">
+  <span class="rc-author">
     {% call founder_avatar(author) %}<img src="{{author.avatar_url_size(48)}}" alt="">{% endcall %}
     <b>{{founder_name(author, author.nickname or author.name)}}</b>
     # if author.active and author.founder
-      <span class="rc-badge">{{_('Συμβούλιο')}}</span>
+      <span class="rc-board">{{_('Συμβούλιο')}}</span>
     # endif
     {{shield(author)}}
     # if edited
@@ -127,7 +127,7 @@
   # for row in changes.rows
     {{change(row, changes, form)}}
   # else
-    <p class="rc-empty">{{_('Καμία πρόταση τώρα. Οι κανόνες ισχύουν όπως είναι.')}}</p>
+    <p class="rc-none">{{_('Καμία πρόταση τώρα. Οι κανόνες ισχύουν όπως είναι.')}}</p>
   # endfor
 # endmacro
 
