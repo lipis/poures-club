@@ -45,6 +45,13 @@ def can_take_part(user_db):
   return bool(user_db and user_db.active and user_db.is_player)
 
 
+def can_see(user_db):
+  """Challenges are for tennis people (Lipis, 2026-12-23): a member whose clubs
+  are not tennis gets no sign of them. Visitors see tennis as it is, and an
+  admin always gets to one to delete it."""
+  return bool(not user_db or user_db.tennis_first or user_db.admin)
+
+
 def is_expired(challenge_db, now=None):
   now = now or datetime.utcnow()
   if challenge_db.status == 'declined':

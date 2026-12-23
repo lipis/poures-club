@@ -21,7 +21,9 @@
       </span>
     </p>
     <p class="footer-challenges">
-      <a href="{{url_for('challenge_list')}}"><span class="bi bi-fw bi-lightning-charge"></span> {{_('Προκλήσεις')}}</a>
+      # if show_challenges()
+        <a href="{{url_for('challenge_list')}}"><span class="bi bi-fw bi-lightning-charge"></span> {{_('Προκλήσεις')}}</a>
+      # endif
       <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
       <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>

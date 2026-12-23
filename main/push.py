@@ -470,9 +470,14 @@ def to_admins(title, body, url, tag, skip=None):
 
 def test(user_db):
   """Right after turning them on, so the member sees that it works."""
+  import challenges
+
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('Οι ειδοποιήσεις άνοιξαν')
-    body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες.')
+    if challenges.can_see(user_db):
+      body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες.')
+    else:
+      body = _('Θα μαθαίνεις εδώ τα νέα των club.')
     url = flask.url_for('profile')
   return send(user_db, title, body, url, tag='push-on')
