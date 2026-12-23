@@ -22,6 +22,7 @@ Match = collections.namedtuple('Match', 'year event surface round winner loser s
 SLAMS = ('Australian Open', 'Roland Garros', 'Wimbledon', 'US Open')
 SHORT = dict(zip(SLAMS, ('AO', 'RG', 'Wim', 'USO'), strict=True))  # on phones
 NAMES = {'rafa': 'Rafa', 'roger': 'Roger', 'nole': 'Nole'}
+FLAGS = {'rafa': 'es', 'roger': 'ch', 'nole': 'rs', 'murray': 'gb'}
 PAIRS = (('rafa', 'nole'), ('nole', 'roger'), ('rafa', 'roger'))
 ROUNDS = {
   'final': 'Τελικός',
@@ -193,13 +194,15 @@ MATCHES = tuple(Match(*row) for row in (
 # The hero: the four of them at Nadal's farewell, Roland Garros, May 2025. Not
 # a free photo, so it's Getty's own embed (free for sites that sell nothing):
 # the values of the code Lipis copied there. Another photo needs a new code.
+# Their terms don't let us crop it or hide their line and credit; caption is
+# their own switch for the text over the photo.
 PHOTO = {
   'id': 'YhPY8A4VRkRkK5KQBv77sQ',
   'sig': 'sfaaFGdIcdA25v4SC8zXu6OgXr4UMxNBZgHCXTVI3K0=',
   'w': '594px',
   'h': '370px',
   'items': '2216995818',
-  'caption': True,
+  'caption': False,
   'tld': 'com',
   'is360': False,
 }

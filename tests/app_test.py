@@ -2055,6 +2055,9 @@ class AppTest(unittest.TestCase):
       self.assertEqual(page.count('class="b3-tile'), 150)
       self.assertIn('Andy Murray', page)
       self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
+      self.assertIn('data-b3-quiz', page)
+      for flag in big3.FLAGS.values():
+        self.assertIn('fi-%s ' % flag, page)
       if lang == 'en':
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         self.assertNotRegex(main, '[α-ωά-ώ]')

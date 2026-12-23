@@ -33,6 +33,95 @@ const loadGetty = (link: HTMLElement): void => {
   page.gie(() => page.gie?.widgets?.load(options));
 };
 
+/** One of the three with his flag and colour, as in the table. */
+const nameTag = (root: HTMLElement, key: string): Node =>
+  root.querySelector(`tbody th .b3-${key}`)?.cloneNode(true) || new Text(key);
+
+// "Who won it?": a Grand Slam match or a final of theirs, two names, a streak.
+const BEST = 'big3-best';
+const initQuiz = (root: HTMLElement, tiles: HTMLElement[]): void => {
+  const quiz = root.querySelector<HTMLElement>('[data-b3-quiz]');
+  const get = (name: string): HTMLElement | null =>
+    quiz?.querySelector<HTMLElement>(`[data-b3-${name}]`) || null;
+  const next = get('quiz-next') as HTMLButtonElement | null;
+  const result = get('quiz-result');
+  const [year, what, streakText, bestText] = [
+    'quiz-year',
+    'quiz-what',
+    'streak',
+    'best',
+  ].map(get);
+  if (!quiz || !next || !result) return;
+  const picks = all<HTMLButtonElement>('[data-b3-pick]', quiz);
+  const start = result.textContent || '';
+  let left: HTMLElement[] = [];
+  let match: HTMLElement | undefined;
+  let streak = 0;
+  let best = 0;
+  try {
+    best = Number(localStorage.getItem(BEST)) || 0;
+  } catch (_e) {
+    /* private mode */
+  }
+
+  const show = (): void => {
+    if (streakText) streakText.textContent = String(streak);
+    if (bestText) bestText.textContent = String(best);
+  };
+
+  const ask = (): void => {
+    // Every match once before any comes again.
+    if (!left.length) left = tiles.filter((tile) => tile.dataset.stage?.trim());
+    [match] = left.splice(Math.floor(Math.random() * left.length), 1);
+    const {winner = '', loser = ''} = match.dataset;
+    if (year) year.textContent = match.dataset.year || '';
+    if (what) what.textContent = match.dataset.what || '';
+    // In the alphabet's order, so the place gives nothing away.
+    [winner, loser].sort().forEach((key, index) => {
+      picks[index].dataset.b3Pick = key;
+      picks[index].className = `b3-${key}`;
+      picks[index].disabled = false;
+      picks[index].replaceChildren(nameTag(root, key));
+    });
+    result.textContent = start;
+    next.disabled = true;
+  };
+
+  for (const pick of picks) {
+    pick.addEventListener('click', () => {
+      if (!match) return;
+      const {winner = '', score = ''} = match.dataset;
+      const right = pick.dataset.b3Pick === winner;
+      for (const other of picks) {
+        other.disabled = true;
+        other.classList.add(
+          other.dataset.b3Pick === winner ? 'is-winner' : 'is-loser',
+        );
+      }
+      const word = document.createElement('b');
+      word.textContent =
+        (right ? result.dataset.right : result.dataset.wrong) || '';
+      result.replaceChildren(word, ' ', nameTag(root, winner), ` ${score}`);
+      streak = right ? streak + 1 : 0;
+      if (streak > best) {
+        best = streak;
+        try {
+          localStorage.setItem(BEST, String(best));
+        } catch (_e) {
+          /* private mode */
+        }
+      }
+      show();
+      next.disabled = false;
+      next.focus({preventScroll: true});
+    });
+  }
+  next.addEventListener('click', ask);
+  show();
+  ask();
+  quiz.hidden = false;
+};
+
 export const initBig3 = (): void => {
   const root = document.querySelector<HTMLElement>('[data-big3]');
   if (!root) return;
@@ -46,9 +135,10 @@ export const initBig3 = (): void => {
   const names = new Map(
     all('tbody th .b3-name', root).map((name) => [
       name.classList[1].replace('b3-', ''),
-      name.textContent || '',
+      name.textContent?.trim() || '',
     ]),
   );
+  initQuiz(root, tiles);
   const play = find('play');
   const playText = play?.querySelector<HTMLElement>('span:last-child');
   const playIcon = play?.querySelector<HTMLElement>('.bi');
@@ -116,10 +206,10 @@ export const initBig3 = (): void => {
     }
     const {winner = '', loser = '', score = ''} = tile.dataset;
     year.textContent = tile.dataset.year || '';
-    const name = document.createElement('span');
-    name.className = `b3-name b3-${winner}`;
-    name.textContent = names.get(winner) || '';
-    who.replaceChildren(name, ` – ${names.get(loser)} ${score}`);
+    who.replaceChildren(
+      nameTag(root, winner),
+      ` – ${names.get(loser)} ${score}`,
+    );
     what.textContent = tile.dataset.what || '';
   };
 

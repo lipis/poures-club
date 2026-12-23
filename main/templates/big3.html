@@ -7,8 +7,12 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
+# macro flag(key)
+  <span class="fi fi-{{big3.FLAGS[key]}} b3-flag" aria-hidden="true"></span>
+# endmacro
+
 # macro name(key)
-  <span class="b3-name b3-{{key}}">{{big3.NAMES[key]}}</span>
+  <span class="b3-name b3-{{key}}">{{flag(key)}}{{big3.NAMES[key]}}</span>
 # endmacro
 
 # macro seg(id, label, options)
@@ -25,9 +29,9 @@
     <div class="col-xs-12">
       <header class="legend-hero b3-hero">
         <div class="legend-hero-text">
-          <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Rafa, Roger και Nole')}}</div>
+          <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Η μεγαλύτερη εποχή του τένις')}}</div>
           <h1>Big 3</h1>
-          <p>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
+          <p>{{flag('rafa')}}Rafa, {{flag('roger')}}Roger, {{flag('nole')}}Nole.<br>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
           <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους')}}</span></div>
         </div>
         ## Getty's embed (big3.PHOTO): site/big3.ts turns the link into the photo.
@@ -111,6 +115,26 @@
         <p class="b3-note">{{_('Κάθε τετράγωνο είναι ένας αγώνας, στο χρώμα αυτού που τον κέρδισε. Με κίτρινο στη μέση οι τελικοί των Grand Slam.')}}</p>
       </section>
 
+      ## The game: site/big3.ts asks about the matches above, one at a time.
+      <section class="legend-slams b3-quiz" data-b3-quiz hidden>
+        <div class="b3-quiz-top">
+          <h2>{{_('Ποιος το πήρε;')}}</h2>
+          <div class="b3-quiz-score">
+            <span>{{_('Σερί')}} <b data-b3-streak>0</b></span>
+            <span>{{_('Καλύτερο')}} <b data-b3-best>0</b></span>
+          </div>
+        </div>
+        <div class="b3-quiz-match"><b data-b3-quiz-year></b><span data-b3-quiz-what></span></div>
+        <div class="b3-quiz-picks">
+          <button type="button" data-b3-pick></button>
+          <button type="button" data-b3-pick></button>
+        </div>
+        <div class="b3-quiz-end">
+          <p data-b3-quiz-result data-right="{{_('Σωστό!')}}" data-wrong="{{_('Άουτ!')}}" role="status">{{_('Διάλεξε νικητή.')}}</p>
+          <button type="button" class="btn legend-play-btn" data-b3-quiz-next disabled>{{_('Επόμενο')}} <span class="bi bi-chevron-right"></span></button>
+        </div>
+      </section>
+
       <section class="legend-slams">
         <h2>{{_('{won} από τα {played} Grand Slam', won=big3.SLAMS_WON, played=big3.SLAMS_PLAYED)}}</h2>
         <p class="b3-note">{{_('Από το πρώτο του Roger, Wimbledon {first}, ως το τελευταίο του Nole, US Open {last}.', first=big3.WALL[0][0], last=big3.WALL[-1][0])}}</p>
@@ -155,12 +179,12 @@
       </section>
 
       <section class="b3-fourth">
-        <h2>{{_('Και ο τέταρτος: Andy Murray')}}</h2>
+        <h2>{{_('Και ο τέταρτος: Andy Murray')}} {{flag('murray')}}</h2>
         <p class="b3-lead">{{_('Τους έλεγαν Big 4 επειδή για χρόνια στα ημιτελικά ήταν οι ίδιοι τέσσερις, και ο Murray τους κέρδιζε όλους.')}}</p>
         <div class="legend-surfaces">
           # for key, wins, losses in big3.MURRAY
             <div class="legend-slam b3-{{key}}">
-              <div class="legend-duel"><span>Murray</span><b>{{wins}}-{{losses}}</b><span>{{big3.NAMES[key]}}</span></div>
+              <div class="legend-duel"><span>{{flag('murray')}}Murray</span><b>{{wins}}-{{losses}}</b><span>{{flag(key)}}{{big3.NAMES[key]}}</span></div>
             </div>
           # endfor
         </div>

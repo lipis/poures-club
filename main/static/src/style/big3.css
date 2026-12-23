@@ -24,8 +24,19 @@
     color: var(--tile);
   }
 
+  /* From the dark of their suits to the clay and the crowd of the photo. */
   .b3-hero {
+    --clay: color-mix(in srgb, var(--oc-orange-9) 78%, var(--oc-gray-9));
     justify-content: space-between;
+    background: radial-gradient(
+      120% 150% at 82% 45%,
+      var(--clay) 25%,
+      color-mix(in srgb, var(--clay) 45%, var(--oc-gray-9)) 55%,
+      var(--oc-gray-9) 85%
+    );
+    @media (--phone) {
+      background: linear-gradient(to bottom, var(--oc-gray-9) 15%, var(--clay) 75%);
+    }
     @media (--tablet-up) {
       min-height: 260px;
     }
@@ -47,20 +58,131 @@
     max-width: 6em;
     line-height: 1.2;
   }
-  /* Getty's frame, in its own size (594px and a caption) or narrower. */
+  /* Getty's embed (594px wide, or narrower). Their line and credit stay
+     readable: only the white behind the line goes. */
   .b3-photo {
     flex: 0 1 594px;
     min-width: 0;
+    line-height: 0;
     margin: 28px clamp(24px, 4vw, 64px) 40px 0;
     @media (--phone) {
       flex: none;
       margin: 0 22px 36px;
     }
-    .gie-single {
-      color: var(--oc-gray-5);
+    .getty {
+      background: none !important; /* over their inline style */
+    }
+    a {
+      color: var(--oc-gray-2) !important;
+      font-size: 11px;
+      line-height: 22px;
     }
     iframe {
       max-width: 100%;
+    }
+  }
+
+  .b3-flag {
+    margin-right: 0.1em;
+    border-radius: 3px;
+    font-size: 0.85em;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+  }
+  /* Over the name, where the two don't fit on a line. */
+  .b3-table .b3-flag {
+    @media (--phone) {
+      display: block;
+      width: 1.4em;
+      margin: 0 auto 2px;
+    }
+  }
+  .b3-table tbody .b3-flag {
+    @media (--phone) {
+      margin-left: 0;
+    }
+  }
+  h2 .b3-flag {
+    margin: 0 0 0 0.2em;
+  }
+
+  .b3-quiz {
+    margin: 26px 0;
+    padding: clamp(18px, 2.4vw, 32px);
+    border-radius: 18px;
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    &[hidden] {
+      display: none;
+    }
+    h2 {
+      margin: 0;
+      color: var(--oc-yellow-4);
+    }
+  }
+  .b3-quiz-top,
+  .b3-quiz-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .b3-quiz-end {
+    min-height: 46px;
+    p {
+      flex: 1 1 200px;
+      font-size: 17px;
+      /* His colour is too dark on this. */
+      .b3-name {
+        color: inherit;
+        font-weight: 700;
+      }
+    }
+  }
+  .b3-quiz-score {
+    display: flex;
+    gap: 18px;
+    b {
+      color: var(--oc-yellow-4);
+      font-size: 22px;
+    }
+  }
+  .b3-quiz-match {
+    margin: 14px 0;
+    font-size: 17px;
+    b {
+      display: block;
+      font-size: clamp(40px, 4.4vw, 64px);
+      line-height: 1.1;
+    }
+  }
+  .b3-quiz-picks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+    button {
+      padding: clamp(18px, 2.4vw, 30px) 8px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--tile);
+      color: var(--oc-white);
+      font-size: clamp(22px, 2.6vw, 34px);
+      font-weight: 800;
+      transition: opacity 0.2s;
+      &:hover:enabled {
+        filter: brightness(1.12);
+      }
+      &:focus-visible,
+      &.is-winner {
+        outline: 4px solid var(--oc-yellow-4);
+      }
+      &.is-loser {
+        opacity: 0.35;
+      }
+      .b3-name {
+        color: inherit;
+      }
     }
   }
 
