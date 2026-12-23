@@ -34,8 +34,8 @@ class User(model.Base):
   # gae-init's permission strings. There's no 'player' one any more: the
   # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)
-  # The email came from their Google account or the admin, so it's safe to send
-  # to and to join a Google sign-in with. Never shown or asked for: it's only
+  # The email came from their Google account or the admin, so it's safe to join
+  # a Google sign-in with. Never shown or asked for: it's only
   # False for an address a member once typed themselves, until their next
   # Google sign-in puts Google's in its place (take_google_email).
   verified = ndb.BooleanProperty(default=False)
@@ -105,15 +105,8 @@ class User(model.Base):
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
-  # Emails (club_mail.py): the language they last picked, and the club
-  # emails they can turn off.
+  # The language they last picked, for their notifications (push.in_lang).
   lang = ndb.StringProperty(default='el')
-  email_match = ndb.BooleanProperty(default=True, verbose_name='Όταν κάποιος καταγράφει αγώνα μου')
-  email_weekly = ndb.BooleanProperty(default=True, verbose_name='Η βαθμολογία κάθε δύο εβδομάδες')
-  email_challenge = ndb.BooleanProperty(default=True, verbose_name='Προκλήσεις για αγώνα')
-  email_slam = ndb.BooleanProperty(
-    default=True, verbose_name='Slam: κλήρωση, αντίπαλοι, αποτελέσματα'
-  )
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions
@@ -241,12 +234,6 @@ class User(model.Base):
     """They have signed in with Google: nobody changes the email any more, not
     even the admin (Lipis, 2026-12-22)."""
     return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
-
-  @property
-  def can_email(self):
-    """The site emails nobody before their first Google sign-in, whatever the
-    email is about (Lipis, 2026-12-23), nor an address they typed themselves."""
-    return bool(self.active and self.email and self.verified and self.email_locked)
 
   @property
   def lost_sign_in(self):

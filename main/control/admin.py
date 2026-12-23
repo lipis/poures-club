@@ -12,7 +12,6 @@ import activity
 import auth
 import birthdays
 import config
-import i18n
 import integrity
 import legends
 import match_cache
@@ -229,7 +228,7 @@ class ConfigUpdateForm(flask_wtf.FlaskForm):
     model.Config.feedback_email._verbose_name,
     [wtforms.validators.Optional(), wtforms.validators.Email()],
     filters=[util.email_filter],
-    description='Feedback lands here. Leave it empty and the site sends no emails.',
+    description="Feedback lands here. It's the only email the site sends.",
   )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
 
@@ -255,72 +254,6 @@ def admin_config():
     api_url=flask.url_for('api.admin.config'),
     mail_sender=task.mail_sender(),
   )
-
-
-@app.route('/admin/emails/')
-@auth.admin_required
-def admin_emails():
-  """Every email the site sends, as it would look in Gmail, with real data."""
-  import mail_preview
-
-  lang = flask.request.args.get('lang')
-  lang = lang if lang in i18n.LANGUAGES else 'el'
-  device = 'phone' if flask.request.args.get('device') == 'phone' else 'desktop'
-  previews = mail_preview.previews(auth.current_user_db(), lang)
-  keys = [p['key'] for p in previews]
-  current = flask.request.args.get('mail')
-  return flask.render_template(
-    'admin/admin_emails.html',
-    title='Emails',
-    html_class='admin-emails',
-    previews=previews,
-    groups=mail_preview.GROUPS,
-    current=current if current in keys else (keys[0] if keys else None),
-    lang=lang,
-    device=device,
-    sender=task.mail_sender(),
-    form=flask_wtf.FlaskForm(),
-    me_db=auth.current_user_db(),
-  )
-
-
-@app.route('/admin/emails/send/', methods=['POST'])
-@auth.admin_required
-def admin_emails_send():
-  """Send one previewed email to the signed-in admin, exactly as rendered."""
-  import mail_preview
-
-  if not flask_wtf.FlaskForm().validate_on_submit():
-    flask.abort(400)
-  form = flask.request.form
-  lang = form.get('lang') if form.get('lang') in i18n.LANGUAGES else 'el'
-  device = 'phone' if form.get('device') == 'phone' else 'desktop'
-  key = form.get('key', '')
-  back = flask.url_for('admin_emails', lang=lang, device=device, mail=key, _anchor='mail-%s' % key)
-  me_db = auth.current_user_db()
-  if not config.CONFIG_DB.feedback_email:
-    flask.flash(
-      'Emails are off: set the feedback email in Admin > Config first.', category='danger'
-    )
-    return flask.redirect(back)
-  if not me_db.email:
-    flask.flash('Your account has no email.', category='danger')
-    return flask.redirect(back)
-  preview = next((p for p in mail_preview.previews(me_db, lang) if p['key'] == key), None)
-  if not preview:
-    flask.abort(404)
-  kwargs = {'html': preview['html']} if preview['html'] else {}
-  task.send_mail_notification(
-    preview['subject'],
-    preview['text'],
-    '%s <%s>' % (me_db.name, me_db.email),
-    brand_prefix=False,
-    **kwargs,
-  )
-  flask.flash(
-    'Sent "%s" to %s. Check spam too.' % (preview['title'], me_db.email), category='success'
-  )
-  return flask.redirect(back)
 
 
 @app.route('/admin/mail/test/', methods=['POST'])
@@ -410,11 +343,11 @@ def admin_rank():
 def admin_cron_weekly():
   """Every Monday morning: the admins hear about next week's birthdays (tennis
   members); on every other Monday, the two-week ranking to every active player
-  who didn't play in them, phone first. ?force=1 sends the ranking on any day (admins)."""
-  import club_mail
+  who didn't play in them. ?force=1 sends the ranking on any day (admins)."""
+  import club_notify
 
-  birthdays = club_mail.queue_birthdays()
-  ranking = club_mail.queue_weekly(force=bool(flask.request.args.get('force')))
+  birthdays = club_notify.queue_birthdays()
+  ranking = club_notify.queue_weekly(force=bool(flask.request.args.get('force')))
   line = 'cron.weekly ranking=%d birthdays=%d' % (ranking, birthdays)
   logging.info(line)
   return line

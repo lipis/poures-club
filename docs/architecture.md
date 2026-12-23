@@ -128,8 +128,6 @@ every request made pages slow.
   `main/clubs.py`); `tennis` without `player` means "wants to play".
 - `User.founder` is set only by the admin, on the member's edit page. Never
   put emails in code.
-- Admins can't email a member by hand (Lipis, 2026-12-23): the welcome and its
-  options are gone.
 - Google is the only sign-in (`auth/google.py`; `auth/gae.py` stands in until
   its keys are set in Admin > Sign-in). A Google account joins the member with
   the same email. Members who only used Facebook or GitHub, before
@@ -139,11 +137,13 @@ every request made pages slow.
   only for someone who hasn't signed in yet, so their Google account finds
   them. There's no "confirm your email". `User.verified` stays as a quiet
   guard: it's false only for an address a member once typed themselves, which
-  gets no emails, no Founder tag and no one else's sign-in, until their next
+  gets no Founder tag and no one else's sign-in, until their next
   Google sign-in replaces it (`User.take_google_email`).
-- Nobody gets an email before their first Google sign-in (`User.can_email`).
-  Every email to a member goes out through `club_mail.send`, which checks it:
-  don't send around it.
+- Members never get an email, about anything (Lipis, 2026-12-23: "people don't
+  read emails anymore"). The club tells them things by phone notification
+  (`club_notify.py`, `slam_notify.py`, `push.py`), and whoever has none on
+  finds it on the site. The only emails are the feedback form and the test
+  email, both to the admin address (`admin_mail.py`).
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
@@ -208,16 +208,14 @@ every request made pages slow.
 - Phone notifications (`push.py`): players turn them on per device on
   `/profile/` (`site/push.ts`, `POST /app/push/`, `model.PushSubscription`);
   `sw.js` shows them. The VAPID key pair is made on first use and kept in the
-  Config, so there's nothing to set up. Challenges and match-logged messages
-  try the phone first, and the email only goes when no device took it.
+  Config, so there's nothing to set up.
   iPhones get them only from the Home Screen app (iOS 16.4+).
-- The two-week ranking (`club_mail.weekly`) goes the same way: phone first,
-  email for whoever has no device on.
+- An edited or deleted match tells nobody (Lipis, 2026-12-23).
 - The admins hear by notification only when someone joins, every time a member
   signs in, and about next week's birthdays (`push.queue_admins`). It goes to
   the devices where they turned notifications on: the Admin home says so when
   the one in their hand is off. Without a device on, both are on the
-  Admin home. Feedback and the test email stay emails (`admin_mail.py`).
+  Admin home.
 
 ## The tour of the clubs
 
@@ -401,7 +399,7 @@ older thing.
   in, so pages, links and notifications never ask which format it is; a
   new format is a new plan.
 - `slam_store.py` is the datastore side (`model.Slam`), `slam_notify.py` the
-  notifications (phone first, then email, like challenges), and
+  notifications, and
   `control/slam.py` the pages: `/slams/`, `/slam/<id>/`, `/slam/new/`.
   Admins and the Tennis captain (the club's owner) run Slams and can do
   anything a player could do for themselves.
@@ -437,7 +435,7 @@ older thing.
   Slam's address) and Download: a picture box (`.picture-box` in `ask.css`,
   `common/share.ts`), the same one as a match's story.
 - The stages of a Slam and its types keep their English names in both
-  languages, wherever they are named (pages, the poster, emails and phone
+  languages, wherever they are named (pages, the poster, phone
   notifications): Final, Semi-finals, Quarter-finals, Round of 16, Group,
   Knockout stage, Main bracket, Second chance; Knockout, Double elimination,
   Groups then knockout. The names live in `slams.py` (`ROUND_NAMES`,
@@ -759,7 +757,7 @@ chat apps fetch the new one.
   version so phones fetch a new one after a deploy.
 - The pictures made from it, to render again whenever it changes (a headless
   browser screenshot of the SVG works): `logo-192.png` and `logo-512.png`
-  (the tile with see-through corners, for the manifest and the emails),
+  (the tile with see-through corners, for the manifest and the feedback email),
   `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (a full lime
   square with the potato at 92%, so a phone's mask never cuts it),
   `favicon.ico` (16, 32 and 48 px, the potato a tenth bigger at 16 and 32)

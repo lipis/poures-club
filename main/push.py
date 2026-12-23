@@ -5,10 +5,7 @@ phone or computer is a model.PushSubscription. Android and computers get them
 in the browser; an iPhone gets them once the site is on its Home Screen
 (iOS 16.4 and later). No app store and no outside service: the browsers'
 own push services carry them, signed with the club's VAPID key pair, which is
-made on the first use and kept in the Config.
-
-When a notification reaches at least one of a member's devices, club_mail.py
-skips the email about the same thing."""
+made on the first use and kept in the Config."""
 
 import base64
 from datetime import datetime
@@ -125,7 +122,7 @@ def send(user_db, title, body='', url='/', tag=''):
         logging.info('push.gone user=%s status=%s', user_db.key.id(), status)
       else:
         logging.warning('push.failed user=%s status=%s error=%r', user_db.key.id(), status, error)
-    except Exception as error:  # a push service that's down mustn't stop the email
+    except Exception as error:  # a push service that's down mustn't stop the rest
       logging.warning('push.failed user=%s error=%r', user_db.key.id(), error)
   return delivered
 
@@ -208,82 +205,21 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
 
 
 ###############################################################################
-# A match edited by a player or the admin: a notification only, no email.
-# Deletions send nothing (Lipis).
-###############################################################################
-CHANGE_DELAY = 2 * 60  # time for the Elo of the day to be recalculated
-
-
-def queue_match_changed(match_db, by_key):
-  """The players who didn't make the change hear about it. A match edited
-  within club_mail.MATCH_DELAY of being logged needs nothing: its "logged"
-  notification hasn't gone out yet and shows how it ends up."""
-  import club_mail
-
-  if match_db.created and match_db.created > datetime.utcnow() - timedelta(
-    seconds=club_mail.MATCH_DELAY
-  ):
-    return
-  before = [match_db.player1_key, match_db.player2_key]
-  deferred.defer(match_changed, match_db.key, by_key, before, _countdown=CHANGE_DELAY)
-
-
-def match_changed(match_key, by_key, before):
-  import club_mail
-
-  club_mail.ensure_config()
-  _ = i18n.gettext
-  match_db = match_key.get()
-  if not match_db:
-    return  # deleted in the meantime
-  # Players swapped out in the edit hear about it too.
-  player_keys = {match_db.player1_key, match_db.player2_key, *before}
-  user_dbs = [u for u in ndb.get_multi(list(player_keys | {by_key})) if u]
-  names = {u.key: u.nickname or u.name for u in user_dbs}
-  by_name = names.get(by_key) or config.BRAND_NAME
-  for user_db in user_dbs:
-    if user_db.key == by_key or user_db.key not in player_keys:
-      continue
-    mine = user_db.key != match_db.player2_key
-    a_key, b_key = (
-      (match_db.player1_key, match_db.player2_key)
-      if mine
-      else (match_db.player2_key, match_db.player1_key)
-    )
-    a_sets, b_sets = (
-      (match_db.player1_sets, match_db.player2_sets)
-      if mine
-      else (match_db.player2_sets, match_db.player1_sets)
-    )
-    with in_lang(user_db):
-      title = _('{name} άλλαξε τον αγώνα σας', name=by_name)
-      body = '%s %s-%s %s · %s' % (
-        names.get(a_key, ''),
-        a_sets,
-        b_sets,
-        names.get(b_key, ''),
-        i18n.format_date(match_db.date, 'short'),
-      )
-      url = flask.url_for('match_view', match_id=match_db.key.id())
-    send(user_db, title, body, url, tag='match-%s' % match_db.key.id())
-
-
-###############################################################################
 # Every club match, to everyone with notifications on (one switch, Lipis)
 ###############################################################################
 def queue_club_match(match_db):
-  """A new match: after club_mail.MATCH_DELAY (typo fixes, Elo of the day),
+  """A new match: after club_notify.MATCH_DELAY (typo fixes, Elo of the day),
   every active member with a device on hears about it, except its players
-  (they get their own one from club_mail.match_logged)."""
-  import club_mail
+  (they get their own one from club_notify.match_logged)."""
+  import club_notify
 
-  deferred.defer(club_match, match_db.key, _countdown=club_mail.MATCH_DELAY)
+  deferred.defer(club_match, match_db.key, _countdown=club_notify.MATCH_DELAY)
 
 
 def club_match(match_key):
-  import club_mail
+  import club_notify
 
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
   if not match_db:
@@ -479,7 +415,7 @@ def year_ready(today=None):
 
 ###############################################################################
 # To the admins: someone joined or signed in, next week's birthdays. In English,
-# like the admin pages, and never an email (Lipis): whoever has no device on
+# like the admin pages: whoever has no device on
 # finds the same things on the Admin home.
 ###############################################################################
 def queue_admins(title, body, url, tag, skip=None):
@@ -488,9 +424,9 @@ def queue_admins(title, body, url, tag, skip=None):
 
 def to_admins(title, body, url, tag, skip=None):
   """Returns how many admins heard. skip: the id of the member it's about."""
-  import club_mail
+  import club_notify
 
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
   return sum(
     send(user_db, title, body, url, tag=tag) for user_db in admin_dbs if user_db.key.id() != skip
@@ -502,6 +438,6 @@ def test(user_db):
   _ = i18n.gettext
   with in_lang(user_db):
     title = _('Οι ειδοποιήσεις άνοιξαν')
-    body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες, αντί για email.')
+    body = _('Θα μαθαίνεις εδώ για προκλήσεις και αγώνες.')
     url = flask.url_for('profile')
   return send(user_db, title, body, url, tag='push-on')
