@@ -11,7 +11,7 @@ import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
 import {initMatches} from './matches';
-import {initPoker} from './poker';
+import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
 import {initPush} from './push';
 import {initSlam, initSlamForm} from './slam';
@@ -87,6 +87,7 @@ export const initPage = (): void => {
   initProfile();
   initPush();
   initPoker();
+  initPokerForm();
   initSlam();
   initSlamForm();
   initSummits();

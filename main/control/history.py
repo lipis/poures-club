@@ -3,6 +3,7 @@ from datetime import datetime
 import time
 
 import flask
+import flask_wtf
 from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
@@ -395,10 +396,12 @@ def club_poker():
   if poker_store.is_member(me):
     can_demo = poker_store.can_demo(me)
     nights = {
-      'upcoming': poker_store.upcoming(),
+      'upcoming': [n for n in poker_store.upcoming() if poker_store.knows(me, n)],
       'demo': poker_store.demo() if can_demo else None,
       'can_demo': can_demo,
       'can_host': poker_store.can_host(me),
+      'new_year': poker_store.new_year_start(me),
+      'form': flask_wtf.FlaskForm(),
     }
   ratings, per_night = poker_store.elo(played)
   user_ids = set(p['user'] for night_db in played for p in night_db.players or [] if p['user'])
@@ -424,7 +427,10 @@ def club_poker():
   if money:
     records += [r for r in found['money'] if r['user'] is None or r['user'] in users]
   past = []
-  for night_db in reversed(played[-PAST:]):
+  # Invitation only nights are in no table and no total: whoever was asked
+  # still finds them in the list.
+  shown = sorted(played + poker_store.known_past(me), key=lambda n: n.starts_at)
+  for night_db in reversed(shown[-PAST:]):
     summary = poker_stats.summary(night_db)
     summary['seconds'] = poker_stats.seconds(night_db)
     summary['first'] = [
@@ -454,6 +460,8 @@ def club_poker():
     },
     first_year=poker_store.to_local(played[0].starts_at).year if played else None,
     poker_when=poker_store.when_text,
+    poker_name=poker_store.name_text,
+    poker_place=poker_store.place_text,
     html_class='clubs-page',
     title='Πόκερ',
     share_title=i18n.gettext('Πόκερ | {brand}', brand=brand)

@@ -21,8 +21,16 @@ class PokerNight(model.Base):
   user_key = ndb.KeyProperty(kind=model.User)  # the host
   starts_at = ndb.DateTimeProperty(required=True)  # UTC
   place = ndb.StringProperty(default='')
+  # Invitation only: {member id: 'asked' or 'no'}; who said yes is among the
+  # players. Nobody else is told, or finds, that the night exists.
+  private = ndb.BooleanProperty(default=False)
+  invited = ndb.JsonProperty(default={})
+  # A night of its own that comes back every year (poker_store.SPECIALS).
+  special = ndb.StringProperty(default='')
   blinds = ndb.StringProperty(default=poker.BLINDS[0], choices=poker.BLINDS)
   max_buy_in = ndb.IntegerProperty(default=poker.MAX_BUY_IN)  # euros, per buy-in or top-up
+  # The max once LATER hours are played (poker.max_now()); 0: it never moves.
+  later_max = ndb.IntegerProperty(default=0)
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
   closed = ndb.DateTimeProperty()

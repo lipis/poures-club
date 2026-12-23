@@ -1,10 +1,27 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 
+## A number with few real answers: one tap each, no typing. A night that has
+## another one keeps it as a choice of its own.
+# macro pick(field, values, suffix='')
+  <div class="form-group {{'has-error' if field.errors}}">
+    <span class="control-label">{{_(field.label.text)}}</span>
+    <div class="slam-seg" role="radiogroup" aria-label="{{_(field.label.text)}}">
+      # for value in (values if field.data is none or field.data in values else (values + [field.data])|sort)
+        <label>
+          <input type="radio" name="{{field.name}}" value="{{value}}" {{'checked' if value == field.data}}>
+          <span>{{value}}{{suffix}}</span>
+        </label>
+      # endfor
+    </div>
+    {{forms.field_errors(field)}}
+  </div>
+# endmacro
+
 # block content
   <div class="poker-night poker-edit">
     <div class="poker-panel">
-      <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'}}</span>
+      <span class="poker-kicker"><span class="bi bi-{{kind|poker_icon}}" aria-hidden="true"></span> {{'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'}}</span>
       # if night_db
         <h1>{{_('Αλλαγές στη βραδιά')}}</h1>
       # else
@@ -13,18 +30,30 @@
         ## The kind: each one opens its own form with the last night's settings.
         <nav class="slam-seg poker-kinds" aria-label="{{_('Είδος')}}">
           # for value in kinds
-            <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}">{{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
+            <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}"><i class="bi bi-{{value|poker_icon}}" aria-hidden="true"></i> {{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
           # endfor
         </nav>
       # endif
       <form class="form-columns" method="POST" action="." novalidate>
         {{form.csrf_token}}
         <input type="hidden" name="kind" value="{{kind}}">
-        <div class="form-group {{'has-error' if form.starts_at.errors}}">
-          {{form.starts_at.label(_(form.starts_at.label.text), class='control-label')}}
-          {{form.starts_at(class='form-control', type='datetime-local')}}
+        ## The day is a tap, at eight; Change opens the box for the rest (poker.ts).
+        <div class="form-group {{'has-error' if form.starts_at.errors}}" data-start>
+          <label class="control-label" for="starts_at">{{_(form.starts_at.label.text)}}</label>
+          <div class="slam-seg" role="radiogroup" aria-label="{{_(form.starts_at.label.text)}}">
+            # for label, value in start_picks
+              <label>
+                <input type="radio" name="start_pick" value="{{value.strftime('%Y-%m-%dT%H:%M')}}" data-text="{{start_text(value)}}" {{'checked' if form.starts_at.data == value}}>
+                <span>{{_(label)}}</span>
+              </label>
+            # endfor
+          </div>
+          <details class="poker-fold" {{'open' if form.starts_at.errors}}>
+            <summary><span class="bi bi-clock" aria-hidden="true"></span> <b data-start-text>{{start_text(form.starts_at.data)}}</b> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+            {{form.starts_at(class='form-control', type='datetime-local')}}
+            <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
+          </details>
           {{forms.field_errors(form.starts_at)}}
-          <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
         </div>
         {{forms.text_field(form.place, maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
 
@@ -53,21 +82,59 @@
         </div>
 
         # else
-          <div class="poker-form-grid form-columns-all">
-            {{forms.number_field(form.buy_in, min=1, max=500, step=1, inputmode='numeric', suffix='€')}}
-            {{forms.number_field(form.stack, min=100, step=100, inputmode='numeric')}}
-            {{forms.number_field(form.minutes, min=1, max=120, step=1, inputmode='numeric')}}
-            {{forms.number_field(form.late, min=0, max=20, step=1, inputmode='numeric')}}
+          ## The stack: the usual ones to tap, Other opens the box (poker.ts).
+          <div class="form-group form-columns-all {{'has-error' if form.stack.errors}}">
+            <span class="control-label">{{_(form.stack.label.text)}}</span>
+            <div class="poker-stack-pick">
+              <div class="slam-seg" role="radiogroup" aria-label="{{_(form.stack.label.text)}}">
+                # for value in stacks
+                  <label>
+                    <input type="radio" name="stack_pick" value="{{value}}" data-stack-pick {{'checked' if form.stack.data == value}}>
+                    <span>{{'Deepstack ' if value == deepstack}}{{value|num}}</span>
+                  </label>
+                # endfor
+                <label>
+                  <input type="radio" name="stack_pick" value="" data-stack-pick {{'checked' if form.stack.data not in stacks}}>
+                  <span>{{_('Άλλο')}}</span>
+                </label>
+              </div>
+              {{form.stack(class='form-control', type='number', min=100, step=100, inputmode='numeric', data_night_stack='', aria_label=_(form.stack.label.text))}}
+            </div>
+            {{forms.field_errors(form.stack)}}
+            ## The add-on is worked out from the stack; Edit opens its box
+            ## (Lipis, 2026-12-23: "only if we want to", and it may go).
             # if form.addon
-              {{forms.number_field(form.addon, min=0, step=100, inputmode='numeric')}}
+              <div class="poker-addon-line {{'has-error' if form.addon.errors}}" data-night-addon-line data-addon-chips="{{addon_chips|tojson|forceescape}}">
+                <span><span class="bi bi-plus-circle" aria-hidden="true"></span> Add-on</span>
+                <b data-addon-text>{{(form.addon.data or 0)|num}}</b>
+                {{form.addon(class='form-control input-sm', type='number', min=0, step=100, inputmode='numeric', data_night_addon='', aria_label=_(form.addon.label.text))}}
+                <span>{{_('μάρκες')}}</span>
+                <button type="button" class="btn btn-link btn-xs" data-addon-edit><span class="bi bi-pencil"></span> {{_('Αλλαγή')}}</button>
+                {{forms.field_errors(form.addon)}}
+              </div>
             # endif
-            {{forms.number_field(form.tables, min=1, max=10, step=1, inputmode='numeric')}}
           </div>
+          {{pick(form.buy_in, buy_in_picks, ' €')}}
+          {{pick(form.minutes, minute_picks, '′')}}
+          ## Four levels, unless someone opens Change (Lipis, 2026-12-23).
+          # set late_now = form.late.data if form.late.data is not none else late_levels
+          <details class="poker-fold form-columns-all {{'has-error' if form.late.errors}}" id="poker-late" {{'open' if late_now != late_levels}}>
+            <summary><span class="bi bi-door-open" aria-hidden="true"></span> <span>{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}: <b><span data-late-text>{{late_now}}</span> levels</b></span> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+            <div class="slam-seg" role="radiogroup" aria-label="{{_(form.late.label.text)}}">
+              # for value in (late_choices if late_now in late_choices else [late_now] + late_choices)
+                <label>
+                  <input type="radio" name="late" value="{{value}}" {{'checked' if value == late_now}}>
+                  <span>{{value}}</span>
+                </label>
+              # endfor
+            </div>
+            {{forms.field_errors(form.late)}}
+          </details>
           <p class="help-block">
             # if kind == 'rebuy'
-              {{_('Rebuy και late registration για όσα levels γράφεις. Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}
+              {{_('Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}
             # else
-              {{_('Χωρίς rebuy και add-on. Late registration για όσα levels γράφεις.')}}
+              {{_('Χωρίς rebuy και add-on.')}}
             # endif
             {{_('Ως 9 σε κάθε τραπέζι.')}}
           </p>
@@ -75,14 +142,10 @@
             ## The club's levels: shown, not edited (Lipis, 2026-12-21).
             <span class="control-label">{{form.levels.label.text}}</span>
             <input type="hidden" name="levels" value="{{form.levels.data or ''}}">
-            # with levels = form.levels.data|poker_levels or [], now = 0, late = 0
-              # include 'poker/levels.html'
-            # endwith
+            <div data-form-levels="{{url_for('poker_levels')}}">
+              # include 'poker/form_levels.html'
+            </div>
             {{forms.field_errors(form.levels)}}
-            # if length
-              <p class="help-block poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=field, length=length)}}</p>
-            # endif
-            <p class="help-block">{{_('Small / big blind κάθε level, με τη σειρά.')}}{{(' ' + _('{n} λεπτά το level', n=form.minutes.data) + '.') if form.minutes.data}}</p>
           </div>
         # endif
 

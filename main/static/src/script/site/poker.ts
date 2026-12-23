@@ -277,6 +277,128 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
+// The set-up form's starting stack: the usual ones to tap, "Other" opens the
+// box. The add-on follows the stack by itself (poker_tour.addon_for); its
+// Edit opens a box for the night that wants another. A freezeout has none.
+export const initPokerForm = (): void => {
+  // When: a day to tap fills the box in; one typed there lets go of the days.
+  const start = document.querySelector<HTMLElement>('[data-start]');
+  const when = start?.querySelector<HTMLInputElement>('[name="starts_at"]');
+  const days = [
+    ...(start?.querySelectorAll<HTMLInputElement>('[name="start_pick"]') || []),
+  ];
+  const day = start?.querySelector<HTMLElement>('[data-start-text]');
+  const showDay = (): void => {
+    const picked = days.find((pick) => pick.checked);
+    if (!day || !when) return;
+    // The box has Greek time in it, shown as it is.
+    day.textContent =
+      picked?.dataset.text ||
+      (when.value &&
+        new Date(when.value).toLocaleString(document.documentElement.lang, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }));
+  };
+  for (const pick of days) {
+    pick.addEventListener('change', () => {
+      if (when) when.value = pick.value;
+      showDay();
+    });
+  }
+  when?.addEventListener('input', () => {
+    for (const pick of days) pick.checked = pick.value === when.value;
+    showDay();
+  });
+  const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
+  if (!stack) return;
+  // Late registration: the line says what is picked under it.
+  const late = document.querySelector<HTMLElement>('[data-late-text]');
+  late?.closest('details')?.addEventListener('change', (event: Event) => {
+    if (event.target instanceof HTMLInputElement) {
+      late.textContent = event.target.value;
+    }
+  });
+  const picks = [
+    ...document.querySelectorAll<HTMLInputElement>('[data-stack-pick]'),
+  ];
+  const line = document.querySelector<HTMLElement>('[data-night-addon-line]');
+  const addon = line?.querySelector<HTMLInputElement>('[data-night-addon]');
+  const text = line?.querySelector<HTMLElement>('[data-addon-text]');
+  const edit = line?.querySelector<HTMLElement>('[data-addon-edit]');
+  const known = JSON.parse(line?.dataset.addonChips || '{}') as Record<
+    string,
+    number
+  >;
+  const usual = (): string => {
+    const size = Number(stack.value) || 0;
+    if (!size) return '';
+    return String(
+      known[size] || Math.max(1, Math.floor(size / 300 + 0.5)) * 500,
+    );
+  };
+  // Open from the start when the night has its own number.
+  let own = addon ? addon.value !== usual() : false;
+  const show = (): void => {
+    stack.hidden = !picks.some((pick) => pick.checked && !pick.value);
+    if (!line || !addon || !text || !edit) return;
+    line.hidden = !own && !addon.value;
+    addon.hidden = !own;
+    text.hidden = own;
+    edit.hidden = own;
+    text.textContent = Number(addon.value).toLocaleString(
+      document.documentElement.lang,
+    );
+  };
+  const changed = (): void => {
+    own = false;
+    if (addon) addon.value = usual();
+    show();
+  };
+  for (const pick of picks) {
+    pick.addEventListener('change', () => {
+      stack.value = pick.value;
+      changed();
+      if (!pick.value) stack.focus();
+    });
+  }
+  stack.addEventListener('input', changed);
+  // The levels and the length under the form follow what is picked.
+  const levels = document.querySelector<HTMLElement>('[data-form-levels]');
+  let asked = 0;
+  stack.form?.addEventListener('change', async () => {
+    if (!levels || !stack.form) return;
+    asked += 1;
+    const mine = asked;
+    const query = new URLSearchParams();
+    for (const [name, value] of new FormData(stack.form)) {
+      if (typeof value === 'string' && name !== 'csrf_token') {
+        query.append(name, value);
+      }
+    }
+    try {
+      const response = await fetch(`${levels.dataset.formLevels}?${query}`, {
+        credentials: 'same-origin',
+      });
+      if (response.ok && mine === asked) {
+        levels.innerHTML = await response.text();
+      }
+    } catch {
+      // Offline for a moment: the old ones stay.
+    }
+  });
+  edit?.addEventListener('click', () => {
+    own = true;
+    show();
+    addon?.select();
+  });
+  show();
+};
+
 // The chip helper: an amount (chips, or euros on a cash night) into chips
 // of each value. Same split as poker_tour.chips_for().
 const CHIPS = [25, 100, 500, 1000];

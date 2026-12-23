@@ -45,6 +45,16 @@
   # endif
 # endmacro
 
+## The most in one go: a double rebuy and the add-on. Small, and it asks.
+# macro max_form(p)
+  # set cents, chips = max_cost
+  # set what = _('Διπλό rebuy και add-on: {total} για {chips} μάρκες;', total=cents|poker_money, chips=chips|num)
+  <form method="POST" action="{{act_url}}" data-poker-form class="poker-max">
+    {{hidden('max', p)}}
+    <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{what if p.mine else p.name ~ '. ' ~ what}}" data-yes="Max · {{cents|poker_money}}"><b>Max · {{cents|poker_money}}</b> <small>{{_('διπλό rebuy + add-on')}}</small></button>
+  </form>
+# endmacro
+
 ## Buy-in or rebuy (single or double), the add-on and out, for one player.
 # macro tour_forms(p)
   # if p.can_buy or p.can_addon or p.can_bust
@@ -67,6 +77,10 @@
           <span class="poker-money-label">Add-on</span>
           <div class="poker-buys"><button type="submit" class="btn btn-default poker-buy"><b>{{setup.buy_in}}&nbsp;€</b> <small>{{setup.addon|num}} {{_('μάρκες')}}</small></button></div>
         </form>
+      # endif
+      ## Mine is on top, under the add-on button, while I'm still in.
+      # if p.can_max and not (p.mine and p.can_addon)
+        {{max_form(p)}}
       # endif
       # if p.can_bust
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-out">
@@ -132,6 +146,9 @@
     {{hidden('addon', me)}}
     <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="bi bi-plus-circle-fill"></span> {{_('Πάρε add-on')}} · {{setup.buy_in}}&nbsp;€</button>
   </form>
+  # if me.can_max
+    {{max_form(me)}}
+  # endif
 # endif
 
 ## The clock, on felt. The countdown runs in the browser between answers.
@@ -187,8 +204,16 @@
   </ul>
   ## The total time, very quietly, once the add-on break is over (Lipis,
   ## 2026-12-22): the clock is the star.
-  # if timer and shows_timer
-    <span class="poker-tour-timer" title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
+  ## Next to it, as quietly, about when it ends (Lipis, 2026-12-23).
+  # if (timer and shows_timer) or eta
+    <span class="poker-tour-timer">
+      # if timer and shows_timer
+        <span title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
+      # endif
+      # if eta
+        <span class="poker-eta" title="{{_('Περίπου πότε τελειώνει')}}">ETA {{eta}}</span>
+      # endif
+    </span>
   # endif
   # if not closed and not done
     <p class="poker-clock-note">
@@ -241,16 +266,6 @@
       # endif
     </div>
   </div>
-# endif
-
-## Every level, with the one being played marked.
-# if not closed and not done
-  <details class="poker-panel poker-levels-panel" id="poker-levels">
-    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
-      # include 'poker/levels.html'
-    # endwith
-  </details>
 # endif
 
 # if error
@@ -349,6 +364,14 @@
       # endif
     </section>
   # endif
+
+  ## Every level, with the one being played marked.
+  <details class="poker-panel poker-levels-panel" id="poker-levels">
+    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
+      # include 'poker/levels.html'
+    # endwith
+  </details>
 
   ## The field.
   <section class="poker-panel poker-players">
@@ -450,9 +473,19 @@
       <h2><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}</h2>
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-seats-form">
         {{hidden('seats')}}
-        <label for="poker-tables">{{_('Τραπέζια')}} <small>{{_('Ως 9 σε κάθε τραπέζι.')}}</small></label>
-        <input type="number" id="poker-tables" name="tables" class="form-control" min="1" max="10" inputmode="numeric" value="{{tables if dealt else suggested_tables}}">
-        <button type="submit" class="btn btn-default" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
+        ## The tables follow the players, nine at each; another number only for
+        ## who wants it, one tap too (Lipis, 2026-12-23).
+        <button type="submit" name="tables" value="{{suggested_tables}}" class="btn btn-default btn-block" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}} · {{_('1 τραπέζι') if suggested_tables == 1 else _('{n} τραπέζια', n=suggested_tables)}}</button>
+        # if players|length > 3
+          <details class="poker-tables-pick" id="poker-tables-pick">
+            <summary>{{_('Άλλα τραπέζια')}} <span class="bi bi-chevron-down poker-act-chevron" aria-hidden="true"></span></summary>
+            <div>
+              # for n in range(1, [suggested_tables + 2, 10]|min + 1) if n != suggested_tables
+                <button type="submit" name="tables" value="{{n}}" class="btn btn-default">{{n}}</button>
+              # endfor
+            </div>
+          </details>
+        # endif
       </form>
       # if not clock.started
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-start-form">

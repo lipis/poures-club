@@ -1,0 +1,9 @@
+## The levels a night will play, and about how long: the set-up form asks
+## again for them as its choices change (poker.ts).
+# with levels = form.levels.data|poker_levels or [], now = 0, late = 0
+  # include 'poker/levels.html'
+# endwith
+# if length
+  <p class="help-block poker-length"><span class="bi bi-hourglass-split"></span> {{_('Με {n} παίχτες κρατάει {length}.', n=field, length=length)}}</p>
+# endif
+<p class="help-block">{{_('Small / big blind κάθε level, με τη σειρά.')}}{{(' ' + _('{n} λεπτά το level', n=form.minutes.data) + '.') if form.minutes.data}}</p>

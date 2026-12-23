@@ -16,6 +16,12 @@ cron:
     url: /admin/cron/year/
     schedule: every day 12:00
     timezone: Europe/Athens
+  # The New Year's poker night: its host is asked for the place two days
+  # before (poker_store.places_due), quiet otherwise.
+  - description: poker-place
+    url: /admin/cron/poker/
+    schedule: every day 10:30
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

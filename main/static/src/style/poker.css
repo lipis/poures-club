@@ -293,6 +293,40 @@
   justify-content: space-between;
   gap: 8px;
 }
+.poker-private {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+.poker-invited {
+  h2 small {
+    margin-left: 4px;
+  }
+  .poker-said {
+    display: block;
+    color: var(--ui-subtle);
+    font-weight: 600;
+    &.is-in {
+      color: var(--oc-green-8);
+    }
+    &.is-no {
+      color: var(--oc-red-8);
+    }
+  }
+  .poker-add {
+    margin-top: 10px;
+  }
+}
+.poker-asked form + form {
+  margin-top: 8px;
+}
+.poker-new-year {
+  margin: 8px 0 12px;
+  .btn {
+    border-radius: 12px;
+    font-weight: 800;
+    white-space: normal;
+  }
+}
 .poker-facts {
   display: flex;
   flex-wrap: wrap;
@@ -370,6 +404,13 @@
   color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 55%, transparent);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+.poker-eta {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.poker-tour-timer * + .poker-eta {
+  margin-left: 8px;
 }
 
 .poker-error {
@@ -984,22 +1025,100 @@
     background: var(--oc-green-8);
     color: var(--oc-white);
   }
-}
-.poker-form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0 14px;
-  /* A label that wraps to two lines pushes its box down: keep the boxes of
-     a row level by putting each label at the bottom of its cell. */
-  > .form-group {
-    display: flex;
-    flex-direction: column;
-    > .control-label {
-      margin-top: auto;
+  /* Phones: three in a row, the icon over the name. */
+  &.slam-seg {
+    @media (--phone) {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        text-align: center;
+        padding: 8px 2px;
+      }
+      .bi {
+        font-size: 22px;
+      }
     }
   }
 }
-
+.poker-stack-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  .form-control {
+    width: 130px;
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+.poker-fold {
+  &.form-columns-all {
+    margin-bottom: 12px;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    color: var(--ui-subtle);
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    b {
+      color: var(--ui-text);
+    }
+  }
+  .poker-fold-edit {
+    margin-left: 4px;
+    white-space: nowrap;
+    color: var(--oc-blue-7);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  @media (--phone) {
+    b {
+      font-size: 14px;
+    }
+    .bi-clock {
+      display: none;
+    }
+    .poker-fold-edit {
+      margin-left: auto;
+    }
+  }
+  &[open] .poker-fold-edit {
+    display: none;
+  }
+}
+.poker-addon-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 34px;
+  margin-top: 6px;
+  color: var(--ui-subtle);
+  b {
+    color: var(--ui-text);
+  }
+  .form-control {
+    width: 100px;
+  }
+  [hidden] {
+    display: none;
+  }
+  .help-block {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
 /* The blind levels, shown, not edited: a box for each stretch between breaks,
    a line for each level that never wraps (Lipis, 2026-12-22). */
 .poker-levels {
@@ -1350,32 +1469,34 @@
 }
 .poker-addon-take {
   margin-bottom: 14px;
+  &:has(+ .poker-max) {
+    margin-bottom: 8px;
+  }
+}
+.poker-addon-take + .poker-max {
+  margin-bottom: 14px;
+  text-align: center;
 }
 
 /* The host's box: the tables and the seats on one line, then the start. */
-.poker-seats-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  label {
-    flex: 1 1 130px;
-    margin: 0;
-    font-weight: 700;
-  }
-  small {
-    display: block;
+.poker-tables-pick {
+  margin-top: 4px;
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
     color: var(--ui-subtle);
-    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
   }
-  .form-control {
-    width: 72px;
-    text-align: center;
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  @media (--phone) {
-    .btn {
-      width: 100%;
-    }
+  .btn {
+    min-width: 52px;
   }
 }
 .poker-start-form {
@@ -1881,4 +2002,79 @@
   border-color: var(--oc-green-8);
   background: var(--oc-green-8);
   color: var(--oc-white);
+}
+
+/* Thumbs first (Lipis, 2026-12-23): on a phone everything to tap on a poker
+   night is at least 44px, and boxes to type in don't make the phone zoom. */
+@media (--phone) {
+  .poker-night {
+    .btn,
+    .form-control,
+    .slam-seg span,
+    .slam-seg a,
+    .input-group-addon,
+    details > summary {
+      min-height: 44px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      gap: 6px;
+    }
+    .btn[hidden] {
+      display: none;
+    }
+    .btn-block {
+      display: flex;
+    }
+    .poker-buy {
+      display: block;
+    }
+    .form-control {
+      font-size: 16px;
+    }
+    .slam-seg a,
+    .slam-seg span {
+      display: flex;
+      align-items: center;
+    }
+    details > summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    /* Once it's on, the clock comes first: the header's buttons are one row
+       and the big invite goes (Share next to it does WhatsApp too). */
+    .poker-head.is-live {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      > * {
+        margin: 0;
+      }
+      .poker-head-top,
+      h1,
+      .poker-facts {
+        flex: 0 0 100%;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      .poker-invite,
+      .poker-head-tools {
+        display: contents;
+      }
+      .poker-invite .btn {
+        flex: 0 0 auto;
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+      .poker-invite .btn-primary {
+        display: none;
+      }
+    }
+  }
 }
