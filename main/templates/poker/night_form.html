@@ -21,7 +21,7 @@
 # block content
   <div class="poker-night poker-edit">
     <div class="poker-panel">
-      <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'}}</span>
+      <span class="poker-kicker"><span class="bi bi-{{kind|poker_icon}}" aria-hidden="true"></span> {{'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'}}</span>
       # if night_db
         <h1>{{_('Αλλαγές στη βραδιά')}}</h1>
       # else
@@ -30,18 +30,30 @@
         ## The kind: each one opens its own form with the last night's settings.
         <nav class="slam-seg poker-kinds" aria-label="{{_('Είδος')}}">
           # for value in kinds
-            <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}">{{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
+            <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}"><i class="bi bi-{{value|poker_icon}}" aria-hidden="true"></i> {{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
           # endfor
         </nav>
       # endif
       <form class="form-columns" method="POST" action="." novalidate>
         {{form.csrf_token}}
         <input type="hidden" name="kind" value="{{kind}}">
-        <div class="form-group {{'has-error' if form.starts_at.errors}}">
-          {{form.starts_at.label(_(form.starts_at.label.text), class='control-label')}}
-          {{form.starts_at(class='form-control', type='datetime-local')}}
+        ## The day is a tap, at eight; Change opens the box for the rest (poker.ts).
+        <div class="form-group {{'has-error' if form.starts_at.errors}}" data-start>
+          <label class="control-label" for="starts_at">{{_(form.starts_at.label.text)}}</label>
+          <div class="slam-seg" role="radiogroup" aria-label="{{_(form.starts_at.label.text)}}">
+            # for label, value in start_picks
+              <label>
+                <input type="radio" name="start_pick" value="{{value.strftime('%Y-%m-%dT%H:%M')}}" data-text="{{start_text(value)}}" {{'checked' if form.starts_at.data == value}}>
+                <span>{{_(label)}}</span>
+              </label>
+            # endfor
+          </div>
+          <details class="poker-fold" {{'open' if form.starts_at.errors}}>
+            <summary><span class="bi bi-clock" aria-hidden="true"></span> <b data-start-text>{{start_text(form.starts_at.data)}}</b> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+            {{form.starts_at(class='form-control', type='datetime-local')}}
+            <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
+          </details>
           {{forms.field_errors(form.starts_at)}}
-          <p class="help-block">{{_('Ώρα Ελλάδας.')}}</p>
         </div>
         {{forms.text_field(form.place, maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
 
@@ -106,8 +118,8 @@
           {{pick(form.minutes, minute_picks, '′')}}
           ## Four levels, unless someone opens Change (Lipis, 2026-12-23).
           # set late_now = form.late.data if form.late.data is not none else late_levels
-          <details class="poker-late form-columns-all {{'has-error' if form.late.errors}}" id="poker-late" {{'open' if late_now != late_levels}}>
-            <summary><span class="bi bi-door-open" aria-hidden="true"></span> <span>{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}: <b><span data-late-text>{{late_now}}</span> levels</b></span> <span class="poker-late-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+          <details class="poker-fold form-columns-all {{'has-error' if form.late.errors}}" id="poker-late" {{'open' if late_now != late_levels}}>
+            <summary><span class="bi bi-door-open" aria-hidden="true"></span> <span>{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}: <b><span data-late-text>{{late_now}}</span> levels</b></span> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
             <div class="slam-seg" role="radiogroup" aria-label="{{_(form.late.label.text)}}">
               # for value in (late_choices if late_now in late_choices else [late_now] + late_choices)
                 <label>

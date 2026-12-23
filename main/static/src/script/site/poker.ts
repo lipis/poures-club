@@ -281,6 +281,39 @@ export const initPoker = (): void => {
 // box. The add-on follows the stack by itself (poker_tour.addon_for); its
 // Edit opens a box for the night that wants another. A freezeout has none.
 export const initPokerForm = (): void => {
+  // When: a day to tap fills the box in; one typed there lets go of the days.
+  const start = document.querySelector<HTMLElement>('[data-start]');
+  const when = start?.querySelector<HTMLInputElement>('[name="starts_at"]');
+  const days = [
+    ...(start?.querySelectorAll<HTMLInputElement>('[name="start_pick"]') || []),
+  ];
+  const day = start?.querySelector<HTMLElement>('[data-start-text]');
+  const showDay = (): void => {
+    const picked = days.find((pick) => pick.checked);
+    if (!day || !when) return;
+    // The box has Greek time in it, shown as it is.
+    day.textContent =
+      picked?.dataset.text ||
+      (when.value &&
+        new Date(when.value).toLocaleString(document.documentElement.lang, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }));
+  };
+  for (const pick of days) {
+    pick.addEventListener('change', () => {
+      if (when) when.value = pick.value;
+      showDay();
+    });
+  }
+  when?.addEventListener('input', () => {
+    for (const pick of days) pick.checked = pick.value === when.value;
+    showDay();
+  });
   const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
   if (!stack) return;
   // Late registration: the line says what is picked under it.

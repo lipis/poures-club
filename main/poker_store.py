@@ -289,8 +289,11 @@ def user_dbs(night_db):
 
 
 def when_text(night_db):
+  return local_text(to_local(night_db.starts_at))
+
+
+def local_text(local):
   """'Σάββατο 26 Δεκ, 21:00', in the reader's language."""
-  local = to_local(night_db.starts_at)
   return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), local.strftime('%H:%M'))
 
 

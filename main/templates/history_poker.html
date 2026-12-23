@@ -38,7 +38,7 @@
               # for night in nights.upcoming
                 <li>
                   <a href="{{url_for('poker_night', ref=night.ref)}}">
-                    <span class="poker-night-kind">{{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
+                    <span class="poker-night-kind"><span class="bi bi-{{night.kind|poker_icon}}" aria-hidden="true"></span> {{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
                     <span class="poker-night-when">{{poker_when(night)}}
                       <small>{{night.place ~ ' · ' if night.place}}{{('Buy-in %d €' % night.setup.buy_in) if night.tournament else 'Blinds ' ~ night.blinds.replace('/', ' / ') ~ ' €'}} · {{night.players|length}} {{_('μέσα')}}</small>
                     </span>
@@ -180,7 +180,7 @@
             # for night, sum in past
               <li>
                 <a href="{{url_for('poker_night', ref=night.ref)}}">
-                  <span class="poker-night-kind">{{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
+                  <span class="poker-night-kind"><span class="bi bi-{{night.kind|poker_icon}}" aria-hidden="true"></span> {{'Cash' if night.kind == 'cash' else 'Rebuy' if night.kind == 'rebuy' else 'Freezeout'}}</span>
                   <span class="poker-night-when">{{poker_when(night)}}
                     <small>
                       # if sum.first

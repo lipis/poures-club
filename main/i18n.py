@@ -607,6 +607,7 @@ EN = {
   # Birthdays coming up (birthdays.py, bit/birthdays.html)
   'Έρχονται γενέθλια': 'Birthdays coming up',
   'Αύριο': 'Tomorrow',
+  'Σάββατο': 'Saturday',
   'Χρόνια πολλά!': 'Happy birthday!',
   'Ευχές': 'Wishes',
   'Όνομα στο chess.com': 'chess.com username',

@@ -9117,6 +9117,34 @@ class AppTest(unittest.TestCase):
     night_db.put()
     return night_db
 
+  def test_poker_a_new_night_is_today_tomorrow_or_saturday_at_eight(self):
+    from datetime import datetime
+    from importlib import import_module
+
+    poker = import_module('control.poker')
+
+    def picks(*args):  # UTC, two hours behind Athens in December
+      found = poker.start_picks(datetime(2026, 12, *args))
+      return [(label, value.strftime('%d %H:%M')) for label, value in found]
+
+    self.assertEqual(
+      picks(23, 1, 40),
+      [('Σήμερα', '23 20:00'), ('Αύριο', '24 20:00'), ('Σάββατο', '26 20:00')],
+    )
+    # Already past eight: the next quarter of an hour.
+    self.assertEqual(picks(23, 18, 20)[0], ('Σήμερα', '23 20:30'))
+    # Saturday is said once, as tomorrow or today.
+    self.assertEqual(picks(25, 10), [('Σήμερα', '25 20:00'), ('Αύριο', '26 20:00')])
+    self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
+
+  def test_poker_each_kind_has_its_icon(self):
+    self.poker_players()
+    self.login(self.alice)
+    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'arrow-repeat')):
+      page = self.client.get('/poker/new/?kind=' + kind).get_data(as_text=True)
+      self.assertEqual(page.count('bi-%s"' % icon), 2)  # over the title, on its button
+      self.assertIn('name="start_pick"', page)
+
   def test_poker_page(self):
     from datetime import datetime
 

@@ -991,6 +991,24 @@
     background: var(--oc-green-8);
     color: var(--oc-white);
   }
+  /* Phones: three in a row, the icon over the name. */
+  &.slam-seg {
+    @media (--phone) {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        text-align: center;
+        padding: 8px 2px;
+      }
+      .bi {
+        font-size: 22px;
+      }
+    }
+  }
 }
 .poker-stack-pick {
   display: flex;
@@ -1004,8 +1022,10 @@
     }
   }
 }
-.poker-late {
-  margin-bottom: 12px;
+.poker-fold {
+  &.form-columns-all {
+    margin-bottom: 12px;
+  }
   summary {
     display: flex;
     align-items: center;
@@ -1021,14 +1041,25 @@
       color: var(--ui-text);
     }
   }
-  .poker-late-edit {
+  .poker-fold-edit {
     margin-left: 4px;
     white-space: nowrap;
     color: var(--oc-blue-7);
     font-size: 13px;
     font-weight: 700;
   }
-  &[open] .poker-late-edit {
+  @media (--phone) {
+    b {
+      font-size: 14px;
+    }
+    .bi-clock {
+      display: none;
+    }
+    .poker-fold-edit {
+      margin-left: auto;
+    }
+  }
+  &[open] .poker-fold-edit {
     display: none;
   }
 }

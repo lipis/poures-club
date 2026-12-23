@@ -35,6 +35,10 @@ from main import app
 
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
+# Each kind has its own icon wherever it shows, so they are learned (Lipis,
+# 2026-12-23). Don't use these for anything else on the poker pages.
+KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'arrow-repeat'}
+
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
   poker.NO_AMOUNT: 'Γράψε ένα ποσό.',
@@ -155,6 +159,7 @@ def form_length(form, kind):
 
 app.jinja_env.filters['poker_euros'] = poker.euros
 app.jinja_env.filters['poker_time'] = poker.time_text
+app.jinja_env.filters['poker_icon'] = KIND_ICONS.get
 app.jinja_env.filters['poker_levels'] = poker_tour.parse_levels
 
 
@@ -272,14 +277,33 @@ def kind_of(value):
   return value if value in poker.KINDS else 'cash'
 
 
+START_HOUR = 20  # "usually it's around that time" (Lipis, 2026-12-23)
+SATURDAY = 5
+
+
 def suggested_start(now):
-  """Tonight at nine; already past eight, the next quarter of an hour."""
+  """Today at eight; already past it, the next quarter of an hour."""
   local = poker_store.to_local(now).replace(tzinfo=None)
-  nine = local.replace(hour=21, minute=0, second=0, microsecond=0)
-  if local.hour < 20:
-    return nine
+  if local.hour < START_HOUR:
+    return local.replace(hour=START_HOUR, minute=0, second=0, microsecond=0)
   local += timedelta(minutes=15 - local.minute % 15)
   return local.replace(second=0, microsecond=0)
+
+
+def start_picks(now):
+  """The days to tap: today, tomorrow and Saturday, when it is neither."""
+  today = poker_store.to_local(now).replace(
+    hour=START_HOUR, minute=0, second=0, microsecond=0, tzinfo=None
+  )
+  picks = [('Σήμερα', suggested_start(now)), ('Αύριο', today + timedelta(days=1))]
+  days = (SATURDAY - today.weekday()) % 7
+  if days > 1:
+    picks.append(('Σάββατο', today + timedelta(days=days)))
+  return picks
+
+
+def start_text(value):
+  return poker_store.local_text(value) if value else ''
 
 
 @app.route('/poker/new/', methods=['GET', 'POST'])
@@ -339,6 +363,8 @@ def poker_new():
     length=form_length(form, kind),
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
+    start_picks=start_picks(datetime.utcnow()),
+    start_text=start_text,
     field=FORM_FIELD,
     addon_chips=poker_tour.ADDON_CHIPS,
     stacks=poker_tour.STACKS.get(kind),
@@ -417,6 +443,8 @@ def poker_edit(ref):
     length=form_length(form, kind),
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
+    start_picks=start_picks(datetime.utcnow()),
+    start_text=start_text,
     field=FORM_FIELD,
     addon_chips=poker_tour.ADDON_CHIPS,
     stacks=poker_tour.STACKS.get(kind),

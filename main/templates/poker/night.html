@@ -20,7 +20,7 @@
     # endif
     <header class="poker-head {{'is-live' if night_db.status == 'live'}}">
       <div class="poker-head-top">
-        <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{kind_name}}</span>
+        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</span>
         # if night_db.status == 'live'
           <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
         # elif night_db.status == 'closed'
