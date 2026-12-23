@@ -148,6 +148,20 @@ every request made pages slow.
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
   captain and the admins.
+- Where the site opens (`User.tennis_first`, `control/club_home.py`):
+  visitors and tennis players get the ranking, and so does anyone who ever
+  was one (a set played, or an Elo that has moved from the starting one),
+  whatever they do later on. A Prospect gets it until they pick another
+  club. For everybody else `/` is about their clubs: with one club, that
+  club's page with the homepage's cards around it; with more of them, or
+  none with a page, a list of their clubs with what is on in each. Their
+  menu is that club (or Home), History, Clubs, and Tennis, which opens the
+  ranking at `/clubs/tennis/`.
+  - Nothing of tennis is hidden from anyone: only the menu and the landing
+    differ.
+  - A link that means the ranking takes `ranking_url()`, not
+    `url_for('welcome')`.
+  - A club that gets a page of its own needs its icon in `club_home.ICONS`.
 - A club can have a second name (`clubs.SECOND_NAMES`): the Agents are also
   the Dead Pixel Society. It shows on the club's own page and share image
   only; every list keeps the first.

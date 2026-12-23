@@ -137,7 +137,10 @@ export const initTour = (): void => {
   initCard();
   const tour = document.querySelector<HTMLElement>('[data-tour]');
   if (!tour) {
-    fromHome = location.pathname === '/';
+    // The card is only on homepages, and a club's page can be one.
+    fromHome =
+      location.pathname === '/' ||
+      Boolean(document.querySelector('[data-tour-card]'));
     return;
   }
 

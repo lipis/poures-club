@@ -1,0 +1,156 @@
+"""Where the site opens for the members whose clubs are not tennis (Lipis,
+2026-12-23): only the menu and the landing change, all of tennis stays open
+to everyone.
+
+A member of one club lands on that club's page. With more of them, or none
+with a page yet, the homepage lists their clubs and what is on in each.
+User.tennis_first says who still opens on the ranking."""
+
+import collections
+from datetime import datetime
+
+import flask
+
+import auth
+import birthdays
+import club_elo
+import clubs
+from i18n import gettext as _
+import meetings
+import model
+import poker_store
+import slam_store
+
+from main import app
+
+# The Bootstrap icon of each club that has a page, for the phones' tab bar.
+ICONS = {
+  clubs.POKER: 'suit-spade-fill',
+  clubs.CHESS: 'grid-3x3',
+  clubs.AGENTS: 'terminal',
+  clubs.MARATHON: 'stopwatch',
+  clubs.CYCLING: 'bicycle',
+  clubs.WARCRAFT: 'controller',
+}
+ENDPOINTS = {key: 'club_%s' % key for key in ICONS}
+ENDPOINTS[clubs.WARCRAFT] = 'club_warcraft'
+
+# The first place in the menu: a member's only club, or their homepage.
+Tab = collections.namedtuple('Tab', 'endpoint name icon')
+HOME = Tab('welcome', 'Αρχική', 'house')
+
+
+def is_theirs(user_db):
+  """Whether this member's homepage is about their clubs, not the ranking."""
+  return bool(user_db) and not user_db.tennis_first
+
+
+def go(endpoint):
+  """Redirects there with the query it came with: ?all=1, or the installed
+  app's ?utm_source."""
+  query = flask.request.query_string.decode(errors='replace')
+  return flask.redirect(flask.url_for(endpoint) + ('?' + query if query else ''))
+
+
+def home_club(user_db):
+  """The key of the club whose page is this member's homepage, or None."""
+  keys = user_db.club_tags_keys()
+  return keys[0] if len(keys) == 1 and keys[0] in ENDPOINTS else None
+
+
+def tab():
+  """The first place in the menu for whoever is looking, None when theirs is
+  the usual menu with the ranking first."""
+  user_db = auth.current_user_db()
+  if not is_theirs(user_db):
+    return None
+  key = home_club(user_db)
+  if not key:
+    return HOME
+  return Tab(ENDPOINTS[key], next(name for k, _icon, name in clubs.CLUBS if k == key), ICONS[key])
+
+
+def ranking_url():
+  """The ranking and the matches: the homepage, or their own page for the
+  members whose homepage is another club's."""
+  return flask.url_for('club_tennis' if tab() else 'welcome')
+
+
+def birthday_rows(user_db):
+  """Birthdays coming up: for anyone signed in, never for visitors."""
+  if not user_db:
+    return []
+  return birthdays.upcoming(
+    model.User.query(model.User.active == True),  # noqa: E712
+    slam_store.today(),
+  )
+
+
+def cards():
+  """The homepage's own cards, for the page of a member's only club. None on
+  every other page."""
+  user_db = auth.current_user_db()
+  if not is_theirs(user_db):
+    return None
+  key = home_club(user_db)
+  if not key or flask.request.endpoint != ENDPOINTS[key]:
+    return None
+  return {'viewer_db': user_db, 'birthday_rows': birthday_rows(user_db)}
+
+
+def whats_on(user_db, key):
+  """(what, when) of the next thing in one of the member's clubs, or None
+  for a club that has no calendar."""
+  if key in meetings.CLUBS:
+    start, meeting_db = meetings.next_up(key, datetime.utcnow())
+    if not meeting_db:
+      return (_('Κανένα Meeting ακόμα'), '')
+    return (meeting_db.topic or 'Meeting', poker_store.local_text(meetings.to_local(start)))
+  if key == clubs.POKER:
+    night_db = next((n for n in poker_store.upcoming() if poker_store.knows(user_db, n)), None)
+    if not night_db:
+      return (_('Καμία βραδιά ακόμα'), '')
+    if night_db.status == 'live':
+      return (poker_store.name_text(night_db) or _('Βραδιά πόκερ'), _('Παίζεται τώρα'))
+    return (
+      poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
+      poker_store.when_text(night_db),
+    )
+  return None
+
+
+def show(user_db):
+  """The homepage of a member whose clubs are not tennis."""
+  key = home_club(user_db)
+  if key:
+    return go(ENDPOINTS[key])
+  from .history import CLUBS  # it imports this module
+
+  details = {icon: detail for icon, _name, detail, _url in CLUBS}
+  elos = club_elo.of(user_db)
+  mine = [
+    {
+      'icon': icon,
+      'name': name,
+      'url': flask.url_for(ENDPOINTS[club]) if club in ENDPOINTS else None,
+      'detail': details.get(icon, ''),
+      'on': whats_on(user_db, club),
+      'elo': elos.get(club),
+    }
+    for club, icon, name in user_db.club_tags
+  ]
+  return flask.render_template(
+    'club_home.html',
+    html_class='club-home',
+    title='Αρχική',
+    mine=mine,
+    viewer_db=user_db,
+    birthday_rows=birthday_rows(user_db),
+  )
+
+
+app.jinja_env.globals.update(
+  club_home_tab=tab,
+  club_home_cards=cards,
+  ranking_url=ranking_url,
+)

@@ -7,7 +7,6 @@ import flask_wtf
 from google.appengine.ext import ndb
 
 import auth
-import birthdays
 import challenges
 import chess_club
 import clubs
@@ -20,6 +19,7 @@ import rating
 import rule_changes
 
 from main import app
+from . import club_home
 
 RECENT_MATCHES = 30
 CHALLENGE_PICKS = 3
@@ -62,6 +62,25 @@ def rank_moves(player_dbs, history, since=None):
 ###############################################################################
 @app.route('/')
 def welcome():
+  user_db = auth.current_user_db()
+  if club_home.is_theirs(user_db):
+    return club_home.show(user_db)
+  return tennis_home(user_db)
+
+
+@app.route('/clubs/tennis/')
+def club_tennis():
+  """The same ranking and matches, for the members whose homepage is another
+  club's. For everybody else that is the homepage."""
+  user_db = auth.current_user_db()
+  if club_home.is_theirs(user_db):
+    return tennis_home(user_db, own_home=False)
+  return club_home.go('welcome')
+
+
+def tennis_home(user_db, own_home=True):
+  """The ranking and the matches. own_home: it is the homepage of whoever is
+  looking, so it has the cards that are only for them too."""
   show_all = bool(flask.request.args.get('all'))
   # Newest first, from the shared copy of every match.
   batches = match_batches(reversed(match_cache.matches()))
@@ -107,7 +126,6 @@ def welcome():
   moves = rank_moves(ranked_player_dbs, history)
 
   me_db = None
-  user_db = auth.current_user_db()
   if user_db and (user_db.admin or user_db.is_player):
     me_db = user_db
   days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
@@ -128,20 +146,10 @@ def welcome():
         :CHALLENGE_PICKS
       ]
 
-  # Birthdays coming up: for anyone signed in, never for visitors.
-  birthday_rows = []
-  if user_db:
-    import slam_store
-
-    birthday_rows = birthdays.upcoming(
-      model.User.query(model.User.active == True),  # noqa: E712
-      slam_store.today(),
-    )
-
   return flask.render_template(
     'welcome.html',
     html_class='welcome',
-    birthday_rows=birthday_rows,
+    birthday_rows=club_home.birthday_rows(user_db) if own_home else [],
     viewer_db=user_db,
     share_title=i18n.gettext(
       '{brand}, est. {year}: τένις με Elo',
@@ -157,6 +165,7 @@ def welcome():
       brand=config.BRAND_NAME,
     ),
     og_image=flask.url_for('og_home', v='court-%d' % len(match_dbs)),
+    own_home=own_home,
     match_dbs=match_dbs,
     match_batches=batches,
     has_more=has_more,

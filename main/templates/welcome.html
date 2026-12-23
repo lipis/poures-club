@@ -47,7 +47,7 @@
   ## Everything that's only for you. On wide screens it gets its own column
   ## next to the ranking and the matches (theme.css, .home-layout).
   # set side
-  # if me_db
+  # if own_home and me_db
     # if birthday_rows
       # include 'bit/birthdays.html'
     # endif
@@ -140,7 +140,7 @@
         </ul>
       </section>
     # endif
-  # else
+  # elif own_home
     # if birthday_rows
       # include 'bit/birthdays.html'
     # endif
@@ -182,7 +182,7 @@
       ## The rest of the matches load here on their own once you scroll this
       ## far (site/matches.ts); the link is for when they can't.
       # if has_more
-        <a class="btn btn-default btn-block home-more" href="{{url_for('welcome', all=1)}}" data-matches-more><span class="bi bi-arrow-repeat bi-spin" aria-hidden="true"></span> {{_('Δες όλους τους αγώνες')}}</a>
+        <a class="btn btn-default btn-block home-more" href="{{url_for(request.endpoint, all=1)}}" data-matches-more><span class="bi bi-arrow-repeat bi-spin" aria-hidden="true"></span> {{_('Δες όλους τους αγώνες')}}</a>
       # elif match_dbs
         <div class="home-end" data-matches-end>
           <b>{{_('Αυτοί ήταν όλοι')}}</b>

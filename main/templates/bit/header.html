@@ -15,6 +15,20 @@
 {%- else -%}
   {%- set sections = sections[:1] + [('race', page == 'race-page', 'Race', 'flag')] + sections[1:] -%}
 {%- endif -%}
+## A member whose clubs are not tennis has them first and all of tennis last
+## (control/club_home.py). The Race, the Slams and the rules light up Tennis
+## and have their links in the footer.
+# set home_tab = club_home_tab()
+# if home_tab
+  # set on_home = request.endpoint == home_tab.endpoint
+  # set on_tennis = request.endpoint == 'club_tennis' or sections[1][1] or sections[4][1]
+  # set sections = [
+    (home_tab.endpoint, on_home, home_tab.name, home_tab.icon),
+    sections[2],
+    (sections[3][0], sections[3][1] and not on_home, sections[3][2], sections[3][3]),
+    ('club_tennis', on_tennis, 'Τένις', 'trophy'),
+  ]
+# endif
 # set signed_in = current_user.id > 0
 
 # macro lang_switch(extra_class='')

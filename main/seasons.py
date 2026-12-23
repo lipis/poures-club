@@ -65,6 +65,7 @@ TENNIS_NAMES = {
 # Race. The other clubs' pages stay as they are.
 TENNIS_PAGES = (
   'welcome',
+  'club_tennis',
   'match_list',
   'match_view',
   'match_submit',

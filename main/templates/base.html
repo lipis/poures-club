@@ -39,8 +39,23 @@
     # endblock
     <div class="{% block container_class %}container{% endblock %}">
       # include 'bit/notifications.html'
+      ## The page of a member's only club is their homepage: birthdays on top,
+      ## the rest of the homepage's cards under it.
+      # set home_cards = club_home_cards()
+      # if home_cards and home_cards.birthday_rows
+        <aside class="club-home-cards">
+          # with birthday_rows = home_cards.birthday_rows, viewer_db = home_cards.viewer_db
+            # include 'bit/birthdays.html'
+          # endwith
+        </aside>
+      # endif
       # block content
       # endblock
+      # if home_cards
+        # with viewer_db = home_cards.viewer_db
+          # include 'bit/club_home_cards.html'
+        # endwith
+      # endif
     </div>
     # include 'bit/footer.html'
     # include 'bit/install.html'

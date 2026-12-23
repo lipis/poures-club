@@ -250,7 +250,7 @@
       </div>
       <div class="club-tour-grid">
         # for endpoint, icon, label, text in tour
-          <a class="club-tour-tile" href="{{url_for(endpoint)}}">
+          <a class="club-tour-tile" href="{{ranking_url() if endpoint == 'welcome' else url_for(endpoint)}}">
             <span class="bi bi-{{icon}}"></span>
             <span class="club-tour-text">
               <b>{{_(label)}}</b>

@@ -1,0 +1,15 @@
+## The homepage's cards that are only for you, for the members whose homepage
+## is about their clubs. Needs viewer_db.
+# set nudge_db = viewer_db
+# set nudge_missing = profile_nudge(nudge_db)
+# set own_cards
+  # include 'bit/year_card.html'
+  # include 'bit/tour_card.html'
+  # include 'bit/install_card.html'
+  # if nudge_missing
+    # include 'bit/profile_nudge.html'
+  # endif
+# endset
+# if own_cards|trim
+  <aside class="club-home-cards">{{own_cards}}</aside>
+# endif

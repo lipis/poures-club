@@ -103,6 +103,127 @@ class AppTest(unittest.TestCase):
       user_db.auth_ids = []
       user_db.put()
 
+  def member_of(self, username, *club_keys, **values):
+    """An active member with these clubs who has never played tennis."""
+    user_db = self.make_user(username)
+    user_db.clubs = list(club_keys)
+    user_db.elo = float(self.config.START_ELO)
+    for name, value in values.items():
+      setattr(user_db, name, value)
+    user_db.put()
+    return user_db
+
+  def test_tennis_first(self):
+    first = lambda *club_keys, **values: self.member_of('neo', *club_keys, **values).tennis_first
+    self.assertTrue(self.alice.tennis_first)
+    self.assertFalse(first('agents'))
+    self.assertFalse(first())
+    # Once a tennis player, always one: a set, or an Elo that has moved.
+    self.assertTrue(first('agents', sets_lost=1))
+    self.assertTrue(first('agents', elo=1488.0))
+    self.assertFalse(first('agents', elo=0.0))
+    # A Prospect is one for tennis until they pick another club.
+    self.assertTrue(first(prospect=True))
+    self.assertFalse(first('agents', prospect=True))
+
+  def menu(self, html):
+    nav = html[html.index('class="tabbar"') :]
+    return re.findall(r'href="([^"]+)"', nav[: nav.index('</nav>')])
+
+  def test_the_only_club_is_the_homepage(self):
+    neo = self.member_of('neo', 'agents')
+    self.alice.birthday = date.today()
+    self.alice.put()
+    self.login(neo)
+    response = self.client.get('/')
+    self.assertEqual(response.status_code, 302)
+    self.assertEqual(response.location, '/clubs/agents/')
+    # The installed app says where the visit came from.
+    response = self.client.get('/?utm_source=app')
+    self.assertEqual(response.location, '/clubs/agents/?utm_source=app')
+    html = self.client.get('/clubs/agents/').get_data(as_text=True)
+    self.assertEqual(self.menu(html), ['/clubs/agents/', '/history/', '/clubs/', '/clubs/tennis/'])
+    self.assertIn('bday-card', html)
+    self.assertIn('data-tour-card', html)
+    # Those cards are on their homepage only.
+    self.assertNotIn('bday-card', self.client.get('/clubs/chess/').get_data(as_text=True))
+    # Every club with a page of its own can be the homepage.
+    import importlib
+
+    pages = [url for _, _, _, url in importlib.import_module('control.history').CLUBS if url]
+    keys = [url.split('/')[2] for url in pages if url.startswith('/clubs/')]
+    self.assertEqual(len(keys), 6)
+    for key in keys:
+      neo.clubs = [key]
+      neo.put()
+      response = self.client.get('/', follow_redirects=True)
+      self.assertEqual(response.status_code, 200)
+      self.assertEqual(response.request.path, '/clubs/%s/' % key)
+
+  def test_home_of_more_clubs(self):
+    neo = self.member_of('neo', 'agents', 'poker', 'padel')
+    self.login(neo)
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(self.menu(html), ['/', '/history/', '/clubs/', '/clubs/tennis/'])
+    self.assertIn('Κανένα Meeting ακόμα', html)
+    self.assertIn('Καμία βραδιά ακόμα', html)
+    self.assertIn('Padel', html)
+    self.assertNotIn('class="season ', html)
+    self.client.post('/clubs/agents/meetings/ask/', data={'topic': 'Red pills'})
+    self.assertIn('Red pills', self.client.get('/').get_data(as_text=True))
+    # The next poker night, but never one that isn't theirs to know about.
+    night = dict(user_key=self.alice.key, starts_at=datetime.utcnow() + timedelta(days=2))
+    self.model.PokerNight(private=True, **night).put()
+    self.assertIn('Καμία βραδιά ακόμα', self.client.get('/').get_data(as_text=True))
+    self.model.PokerNight(**night).put()
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertNotIn('Καμία βραδιά ακόμα', html)
+    self.assertIn('Βραδιά πόκερ', html)
+    # One club with no page yet, or no club at all: the same homepage.
+    neo.clubs = ['padel']
+    neo.put()
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertIn('Σύντομα', html)
+    self.assertNotIn('my-club-pick', html)
+    neo.clubs = []
+    neo.put()
+    self.assertIn('my-club-pick', self.client.get('/').get_data(as_text=True))
+
+  def test_tennis_stays_open_to_every_club(self):
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    neo = self.member_of('neo', 'agents')
+    self.login(neo)
+    html = self.client.get('/clubs/tennis/').get_data(as_text=True)
+    self.assertIn('home-ranking', html)
+    self.assertIn('/alice/', html)
+    self.assertIn('/slam', html)  # the footer keeps every link
+    for path in ('/alice/', '/alice/bob/', '/records/', '/rules/', '/history/', '/race/'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    # One place of the menu is lit: Tennis on its pages, and theirs at home.
+    for path, lit in (
+      ('/clubs/tennis/', '/clubs/tennis/'),
+      ('/race/', '/clubs/tennis/'),
+      ('/rules/', '/clubs/tennis/'),
+      ('/clubs/agents/', '/clubs/agents/'),
+      ('/clubs/chess/', '/clubs/'),
+      ('/history/', '/history/'),
+    ):
+      html = self.client.get(path).get_data(as_text=True)
+      nav = html[html.index('class="tabbar"') :]
+      found = re.findall(r'<a class="active" href="([^"]+)"', nav[: nav.index('</nav>')])
+      self.assertEqual(found, [lit], path)
+    self.assertIn('/clubs/tennis/', self.client.get('/clubs/').get_data(as_text=True))
+    # Players and visitors keep the homepage and the menu they had.
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/clubs/tennis/').location, '/')
+    self.assertEqual(self.client.get('/clubs/tennis/?all=1').location, '/?all=1')
+    self.assertEqual(self.menu(self.client.get('/').get_data(as_text=True))[0], '/')
+    self.assertIn('/rules/', self.menu(self.client.get('/').get_data(as_text=True)))
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertEqual(self.client.get('/clubs/tennis/').location, '/')
+    self.assertIn('home-ranking', self.client.get('/').get_data(as_text=True))
+
   def test_admin_home_warns_about_a_lone_admin(self):
     self.login(self.admin)
     self.assertIn('only admin', self.client.get('/admin/').get_data(as_text=True))
