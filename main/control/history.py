@@ -24,6 +24,7 @@ import poker_club
 import poker_stats
 import poker_store
 import races
+import rule_changes
 
 from main import app
 
@@ -444,6 +445,7 @@ def club_poker():
   brand = config.BRAND_NAME
   return flask.render_template(
     'history_poker.html',
+    rule_ideas=rule_changes.waiting(me),
     nights=nights,
     launched=launched,
     elo_rows=elo_rows,

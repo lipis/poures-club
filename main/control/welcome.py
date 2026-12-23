@@ -3,6 +3,7 @@ from datetime import timedelta
 import importlib
 
 import flask
+import flask_wtf
 from google.appengine.ext import ndb
 
 import auth
@@ -16,6 +17,7 @@ import match_cache
 import model
 import poker_tour
 import rating
+import rule_changes
 
 from main import app
 
@@ -237,6 +239,8 @@ def rules_poker():
       'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.',
       brand=config.BRAND_NAME,
     ),
+    changes=rule_changes.for_page(auth.current_user_db()),
+    form=flask_wtf.FlaskForm(),
     **poker_elo(),
   )
 

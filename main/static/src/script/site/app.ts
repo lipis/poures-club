@@ -14,6 +14,7 @@ import {initMatches} from './matches';
 import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
 import {initPush} from './push';
+import {initRuleChanges} from './rule-changes';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
 import {initTour} from './tour';
@@ -88,6 +89,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initRuleChanges();
   initSlam();
   initSlamForm();
   initSummits();
