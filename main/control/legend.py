@@ -1,4 +1,5 @@
-"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ (legends.py), and
+"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ and, for chess,
+/magnus/ and /kasparov/ (legends.py), and
 /big3/, the three against each other (big3.py). Nothing on the site links to
 them but the players' photos in the tour, and search engines are told to leave
 them out."""
@@ -15,12 +16,23 @@ from main import app
 from .og import png
 
 
+def translated(positions):
+  """The positions of a game for the page, their texts in its language."""
+  return [{**one, 'text': i18n.gettext(one['text']) if one['text'] else ''} for one in positions]
+
+
 @app.route('/rafa/', defaults={'key': 'rafa'})
 @app.route('/roger/', defaults={'key': 'roger'})
 @app.route('/nole/', defaults={'key': 'nole'})
 @app.route('/fedal/', defaults={'key': 'fedal'})
+@app.route('/magnus/', defaults={'key': 'magnus'})
+@app.route('/kasparov/', defaults={'key': 'kasparov'})
 def legend(key):
   one = legends.ALL[key]
+  crossover = legends.crossover(one)
+  photos = list(one.photos)  # all that the page shows, for their credits
+  if crossover:
+    photos += [legends.ALL[k].photos[1] for k, _, _ in legends.CROSSOVER.sides if k != key]
   response = flask.make_response(
     flask.render_template(
       'legend.html',
@@ -29,7 +41,10 @@ def legend(key):
       description=i18n.gettext(one.line),
       og_image=flask.url_for('og_legend', key=key),
       legend=one,
+      crossover=crossover,
+      photos=photos,
       legends=legends,
+      translated=translated,
     )
   )
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
@@ -42,7 +57,17 @@ def legend_novak():
   return flask.redirect(flask.url_for('legend', key='nole'))
 
 
-@app.route('/og/legend/<any(rafa, roger, nole, fedal):key>.png')
+@app.route('/carlsen/')
+def legend_carlsen():
+  return flask.redirect(flask.url_for('legend', key='magnus'))
+
+
+@app.route('/garry/')
+def legend_garry():
+  return flask.redirect(flask.url_for('legend', key='kasparov'))
+
+
+@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov):key>.png')
 def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE

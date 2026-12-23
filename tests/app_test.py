@@ -1802,6 +1802,8 @@ class AppTest(unittest.TestCase):
       'rafa': ('nadal', 'rafa', 'ναδάλ'),
       'roger': ('federer', 'roger', 'φέντερερ'),
       'nole': ('djokovic', 'nole', 'τζόκοβιτς'),
+      'magnus': ('carlsen', 'magnus', 'κάρλσεν'),
+      'kasparov': ('kasparov', 'garry', 'κασπάροφ'),
     }
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
@@ -1820,16 +1822,67 @@ class AppTest(unittest.TestCase):
           self.assertTrue(os.path.exists(path), path)
         # A player's page is his own story (Lipis).
         for other in names:
-          if key != 'fedal' and other != key:
+          both = {key, other} == {'magnus', 'kasparov'}  # these two may (Lipis)
+          if key != 'fedal' and other != key and not both:
             for name in names[other]:
               self.assertNotIn(name, page.lower(), '%s on /%s/' % (name, key))
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         if lang == 'en':
           self.assertNotRegex(main, '[α-ωά-ώ]')  # all of it has its English
     self.assertIn('undisputed GOAT', self.client.get('/nole/').get_data(as_text=True))
+    self.assertIn('undisputed GOAT', self.client.get('/magnus/').get_data(as_text=True))
+    self.assertTrue(self.client.get('/carlsen/').headers['Location'].endswith('/magnus/'))
+    self.assertTrue(self.client.get('/garry/').headers['Location'].endswith('/kasparov/'))
     self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
     for key in legends.ALL:
       self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
+
+  def test_legend_games(self):
+    import legends
+
+    self.assertEqual(legends.titles(legends.MAGNUS), 21)
+    page = self.client.get('/magnus/').get_data(as_text=True)
+    self.assertEqual(page.count('"legend-medal"'), legends.medals(legends.MAGNUS))
+    self.assertNotIn('legend-medal', self.client.get('/kasparov/').get_data(as_text=True))
+    ends = {}
+    for legend in legends.CHESS:
+      self.assertEqual(len(legend.games), 2)
+      page = self.client.get('/%s/' % legend.key).get_data(as_text=True)
+      boards = 3 + bool(legend.trolling)  # with the one of the crossover
+      self.assertEqual(page.count('data-replay data-at'), boards)
+      self.assertIn('href="/clubs/chess/"', page)
+      # What the two did together, with the way to the other and his photo.
+      other = legends.KASPAROV if legend is legends.MAGNUS else legends.MAGNUS
+      self.assertIn('href="/%s/"' % other.key, page)
+      self.assertNotIn('href="/%s/"' % legend.key, page)
+      self.assertIn(other.photos[1].author, page)
+      king = 'K' if legend is legends.MAGNUS else 'k'
+      start = legends.replay(legends.crossover(legend))[0]['board']
+      self.assertGreaterEqual(start.index(king), 56)
+      for game in legend.games:
+        self.assertIn(legend.name, (game.white, game.black))
+        positions = legends.replay(game)  # refuses a move that isn't legal
+        self.assertEqual(sum(bool(one['text']) for one in positions), len(game.said))
+        self.assertTrue(positions[legends.shown(game)]['text'])
+        self.assertEqual(sum(one['good'] for one in positions), len(game.brilliant))
+        # Stockfish looked at all of them (bin/legend_evals.py), and he won.
+        self.assertEqual(len(legends.evals()[game.key]), len(positions))
+        share = positions[-1]['white']
+        self.assertGreater(share if game.side == 'w' else 100 - share, 80)
+        ends[game.name] = positions[-1]
+        # His own king starts at the bottom.
+        king = 'K' if game.side == 'w' else 'k'
+        self.assertGreaterEqual(positions[0]['board'].index(king), 56)
+    for game in (legends.CROSSOVER.game, legends.MAGNUS.trolling.game):
+      positions = legends.replay(game)
+      self.assertEqual(len(legends.evals()[game.key]), len(positions))
+      self.assertEqual(sum(bool(one['text']) for one in positions), len(game.said))
+      self.assertIsNone(positions[-1]['fell'])  # nobody lost
+      self.assertTrue(35 < positions[-1]['white'] < 65)
+    self.assertEqual(ends['Το δώρο γενεθλίων']['move'], '50. Qh6+')
+    self.assertEqual(ends['Στα 13 του']['move'], '29. Qd7#')
+    self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
+    self.assertEqual(ends['Το χταπόδι']['move'], '40... Re1+')
 
   def test_big3(self):
     import collections
@@ -1873,9 +1926,18 @@ class AppTest(unittest.TestCase):
   def test_legends_are_hidden(self):
     import legends
 
-    for path in ('/', '/whats-new/', '/history/', '/clubs/', '/rules/', '/sitemap.xml', '/rafa/'):
+    for path in (
+      '/',
+      '/whats-new/',
+      '/history/',
+      '/clubs/',
+      '/clubs/chess/',
+      '/rules/',
+      '/sitemap.xml',
+      '/rafa/',
+    ):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (*legends.ALL, 'novak', 'big3', 'big-3'):
+      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'big3', 'big-3'):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
@@ -2061,7 +2123,12 @@ class AppTest(unittest.TestCase):
 
   def test_tour_photos_open_the_legends(self):
     page = self.client.get('/tour/').get_data(as_text=True)
-    for name, key in (('Nadal', 'rafa'), ('Federer', 'roger'), ('Djokovic', 'nole')):
+    for name, key in (
+      ('Nadal', 'rafa'),
+      ('Federer', 'roger'),
+      ('Djokovic', 'nole'),
+      ('Magnus', 'magnus'),
+    ):
       self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
 
   def test_my_year_before_christmas(self):

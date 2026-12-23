@@ -229,16 +229,29 @@ started and what a founder has.
 
 ## The hidden tributes
 
-`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`
+`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`,
+and for chess `/magnus/` (`/carlsen/`) and `/kasparov/` (`/garry/`),
 tell the careers of the legends in plain data (`legends.py`,
 `templates/legend.html`, `style/legends.css`).
 
 - They are hidden: no page links to them, they're not in the sitemap and they
-  ask search engines to stay out. Tests guard that. The one way in is the
-  tour, where the players' photos quietly open their pages (`RIVAL_PAGES` in
-  `control/tour.py`).
-- A player's page is his own story: his rivals are never named and nothing is
+  ask search engines to stay out. Tests guard that. The ways in are the tour,
+  where the players' photos quietly open their pages (`RIVAL_PAGES` in
+  `control/tour.py`), and the two chess pages, which link to each other.
+- A tennis player's page is his own story: his rivals are never named and nothing is
   a comparison or a "most ever". Fedal is the one page about two of them.
+- The chess pages have famous games to replay: `Game` in `legends.py` holds the
+  moves as in a PGN and what to say about some of them, `legends.replay` makes
+  the positions with python-chess and `site/replay.ts` plays them. The
+  evaluation bar comes from `chess/legend_evals.json`: run
+  `bin/legend_evals.py` (needs Stockfish) with its key after changing a game.
+- The two chess pages may talk about each other: `CROSSOVER` is what they did
+  together, the same on both, with their 2004 game seen from his side. Carlsen's
+  also has his jokes and his manners (`trolling`).
+- Carlsen's page ends with a small medal for everything he won (`golds`), kept
+  quiet on purpose. It takes a look too after he wins something.
+- Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
+  the World Rapid and Blitz, every end of December.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
   both together.
 - `/big3/` (`big3.py`, `templates/big3.html`, `site/big3.ts`,
