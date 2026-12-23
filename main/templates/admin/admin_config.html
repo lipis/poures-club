@@ -7,11 +7,10 @@
     <section class="admin-card">
       <header>
         <h2><span class="bi bi-fw bi-envelope"></span> Sign-up &amp; email</h2>
-        <a href="{{url_for('admin_emails')}}"><span class="bi bi-envelope-paper"></span> Preview emails</a>
       </header>
       {{forms.email_field(form.feedback_email)}}
       {{forms.checkbox_field(form.notify_on_new_user)}}
-      <p class="help-block">Every email is sent from <code>{{mail_sender}}</code>.</p>
+      <p class="help-block">It's sent from <code>{{mail_sender}}</code>.</p>
       # if config_db.feedback_email
         <button type="submit" class="btn btn-default btn-sm" formaction="{{url_for('admin_mail_test')}}" formnovalidate>
           <span class="bi bi-fw bi-send"></span> Send a test email

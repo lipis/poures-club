@@ -666,9 +666,9 @@ def replan(slam_key, mark, planned):
 def tick(slam_key, mark):
   """One beat of the draw night's clock. A beat of a draw time that was
   changed since does nothing."""
-  import club_mail
+  import club_notify
 
-  club_mail.ensure_config()
+  club_notify.ensure_config()
   slam_db = slam_key.get()
   if not slam_db or slam_db.demo or not slam_db.draw_at or slam_db.draw_at.isoformat() != mark:
     return

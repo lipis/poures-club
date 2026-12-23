@@ -25,7 +25,7 @@ import wtforms
 import auth
 import avatars
 import challenges
-import club_mail
+import club_notify
 import config
 import i18n
 from i18n import gettext as _
@@ -1722,7 +1722,7 @@ def slam_log(ref):
     slam_store.match_saved,
     match_db,
     True,
-    delay=club_mail.MATCH_DELAY,
+    delay=club_notify.MATCH_DELAY,
     prefer=slam_db.key.id(),
   )
   flask.flash(

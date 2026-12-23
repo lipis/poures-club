@@ -80,10 +80,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     choices=races.choices(),
     validate_choice=False,
   )
-  email_match = wtforms.BooleanField(model.User.email_match._verbose_name)
-  email_weekly = wtforms.BooleanField(model.User.email_weekly._verbose_name)
-  email_challenge = wtforms.BooleanField(model.User.email_challenge._verbose_name)
-  email_slam = wtforms.BooleanField(model.User.email_slam._verbose_name)
 
 
 def check_chess(name, user_db):
@@ -142,12 +138,7 @@ def profile():
     if not form.errors:
       was_player = user_db.is_player
       was_in = user_db.club_tags_keys()
-      # Switches of clubs they're not in aren't on the form: keep them as is.
-      hidden = [f for f, _ in clubs.EMAILS if f not in clubs.emails_for(user_db.club_tags_keys())]
-      kept = dict((f, getattr(user_db, f)) for f in hidden)
       form.populate_obj(user_db)
-      for field, value in kept.items():
-        setattr(user_db, field, value)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it.
       keys = [c for c in user_db.clubs if c != clubs.TENNIS] + (
@@ -180,7 +171,6 @@ def profile():
     races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),
-    email_fields=[form[f] for f in clubs.emails_for(user_db.club_tags_keys())],
     # Phone notifications: every active member (club matches for all, challenges
     # and Slams for the players).
     push_key=push.public_key() if user_db.active else '',
@@ -194,8 +184,8 @@ class ProfileAutoForm(flask_wtf.FlaskForm):
 @app.route('/profile/auto/', methods=['POST'])
 @auth.login_required
 def profile_auto():
-  """One tap on the profile page, saved at once: a club, the country, the
-  Warcraft race or an email switch."""
+  """One tap on the profile page, saved at once: a club, the country or
+  the Warcraft race."""
   if not ProfileAutoForm().validate_on_submit():
     flask.abort(400)
   name = flask.request.form.get('name')
@@ -226,8 +216,6 @@ def save_tap(user_key, name, value, on):
     user_db.country = countries.clean(value)
   elif name == 'race':
     user_db.race = races.clean(value, races.can_have(user_db.clubs))
-  elif name in clubs.emails_for(user_db.club_tags_keys()):
-    setattr(user_db, name, on)
   else:
     return False
   user_db.put()
@@ -241,29 +229,3 @@ def profile_update():
   if flask.request.method == 'POST':
     return profile()
   return flask.redirect(flask.url_for('profile'))
-
-
-###############################################################################
-# Email off: the link at the bottom of the club emails, no sign-in needed
-###############################################################################
-@app.route('/email/off/<int:user_id>/<kind>/<signature>/')
-def email_off(user_id, kind, signature):
-  import club_mail
-  import hmac
-
-  if kind not in club_mail.KINDS or not hmac.compare_digest(
-    signature, club_mail.off_signature(user_id, kind)
-  ):
-    flask.abort(404)
-  user_db = model.User.get_by_id(user_id)
-  if not user_db:
-    flask.abort(404)
-  setattr(user_db, 'email_%s' % kind, False)
-  user_db.put()
-  flask.flash(
-    i18n.gettext(
-      'Έγινε. Δεν θα σου ξαναστείλουμε αυτό το email. Το αλλάζεις όποτε θες στο προφίλ σου.'
-    ),
-    category='success',
-  )
-  return flask.redirect(flask.url_for('welcome'))

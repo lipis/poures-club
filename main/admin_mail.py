@@ -1,5 +1,5 @@
-"""Emails only the admins get (Config.feedback_email): feedback and the test
-email. Someone joining and birthdays are phone notifications (push.py).
+"""The only emails the site sends, both to the admins (Config.feedback_email):
+feedback and the test email. Everything else is a phone notification (push.py).
 Nerdy but modern: a clean card with key/value facts in monospace, the payload
 in a dark code block and deep links into Admin. Always in English, like the
 admin pages."""
@@ -123,7 +123,7 @@ def link(endpoint, **values):
 
 def send(rendered, **kwargs):
   subject, html, text = rendered
-  task.send_mail_notification(subject, text, brand_prefix=False, html=html, **kwargs)
+  task.send_mail_notification(subject, text, html=html, **kwargs)
 
 
 ###############################################################################
@@ -165,5 +165,5 @@ def test(user_db=None):
     'it works',
     fields,
     payload='200 OK\nIf you can read this, emails work.',
-    links=[('admin/config', link('admin_config')), ('admin/emails', link('admin_emails'))],
+    links=[('admin/config', link('admin_config'))],
   )

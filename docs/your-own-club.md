@@ -13,7 +13,7 @@ MIT licensed.
   matches, so nobody can fudge their way up the ladder
 - A quick, phone-first match form (players, sets, surface)
 - Player pages, head-to-heads, records, achievements and a yearly review
-- Challenges between players, email notifications, photos, share images
+- Challenges between players, phone notifications, photos, share images
 - An admin area to manage players and matches
 
 ## What to change

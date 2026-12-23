@@ -1,8 +1,0 @@
-{{title}}
-{{body}}
-
-{{abs_url(url)}}
-
---
-{{_('Poures, η παρέα από το {year}. Παίζουμε για την πλάκα, με fair play.', year=founded)}}
-{{_('Δεν θέλω αυτό το email')}}: {{off_url}}
