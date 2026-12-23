@@ -443,6 +443,10 @@ def club_poker():
     summary['names'] = [player_name(player, users) for player in summary['players']]
     past.append((night_db, summary))
   launched = bool(played)
+  # The sneak peek is for whoever is not in the club; its members (and the
+  # admins) have it only until the first night they know of, played or to
+  # come (Lipis, 2026-12-23).
+  peek = None if nights and (past or nights['upcoming']) else poker_club.PEEK
   brand = config.BRAND_NAME
   return flask.render_template(
     'history_poker.html',
@@ -479,7 +483,7 @@ def club_poker():
     ),
     og_image=flask.url_for('og_poker', v='table-%d' % len(played)),
     og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
-    peek=poker_club.PEEK,
+    peek=peek,
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_members(), [row['user'] for row in elo_rows]),
     owner=owner,

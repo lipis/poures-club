@@ -3200,6 +3200,46 @@ class AppTest(unittest.TestCase):
     self.assertIn('Three kinds of night', page)
     self.assertIn('Who&#39;s in', page)
 
+  def test_poker_sneak_peek_until_there_are_nights(self):
+    """Whoever isn't in the club always gets it, its members only until the
+    first night they know of. Neither a demo nor somebody else's invitation
+    is one."""
+
+    def peek():
+      return 'id="peek"' in self.client.get('/clubs/poker/').get_data(as_text=True)
+
+    def seen_by(*user_dbs):
+      found = []
+      for user_db in user_dbs:
+        self.login(user_db)
+        found.append(peek())
+      return found
+
+    self.poker_players()
+    everyone = (self.alice, self.bob, self.carol)
+    self.assertEqual(seen_by(*everyone), [True, True, True])
+    demo_db = self.new_night(self.admin, demo='y')
+    self.assertTrue(demo_db.demo)
+    self.assertEqual(seen_by(self.admin, *everyone), [True, True, True, True])
+    # By invitation only: gone for the host, and nothing tells the others.
+    night_db = self.new_night()
+    night_db.private = True
+    night_db.put()
+    self.assertEqual(seen_by(*everyone), [False, True, True])
+    # A night for the whole club, to come and then played.
+    night_db.private = False
+    night_db.put()
+    self.assertEqual(seen_by(*everyone), [False, False, True])
+    night_db.status = 'closed'
+    night_db.put()
+    self.assertEqual(seen_by(*everyone), [False, False, True])
+    self.assertNotIn(
+      'Τίποτα δεν έχει παιχτεί ακόμα', self.client.get('/clubs/poker/').get_data(as_text=True)
+    )
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertTrue(peek())
+
   def test_poker_club_seats_and_who_sees(self):
     import poker_club
 
@@ -10183,7 +10223,7 @@ class AppTest(unittest.TestCase):
     # Everyone: the Elo ranking and the nights played, no money.
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertNotIn('Έρχεται σύντομα', page)
-    self.assertNotIn('class="poker-card"', page)
+    self.assertEqual(page.count('class="poker-card"'), 5)  # still new to them
     self.assertIn('id="elo"', page)
     self.assertLess(page.index('href="/alice/"'), page.index('href="/bob/"'))
     self.assertIn('/rules/poker/#elo', page)
@@ -10200,6 +10240,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('id="money"', page)
+    self.assertNotIn('class="poker-card"', page)
     money = page[page.index('id="money"') : page.index('id="past"')]
     year_part = money[
       money.index('class="poker-money-year"') : money.index('class="poker-money-all"')

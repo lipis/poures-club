@@ -223,7 +223,8 @@
         </section>
       # endif
 
-      # if not launched
+      ## For who isn't in the club; its members have it only until there are nights.
+      # if peek
       <section class="poker-board" id="peek">
         <h2>{{_('Μια πρώτη ματιά')}}</h2>
         <ol class="poker-cards">
@@ -237,7 +238,9 @@
             </li>
           # endfor
         </ol>
-        <p class="poker-note">{{_('Τίποτα δεν έχει παιχτεί ακόμα. Το Elo και οι βραδιές θα φαίνονται εδώ μετά την πρώτη.')}}</p>
+        # if not launched
+          <p class="poker-note">{{_('Τίποτα δεν έχει παιχτεί ακόμα. Το Elo και οι βραδιές θα φαίνονται εδώ μετά την πρώτη.')}}</p>
+        # endif
       </section>
       # endif
 
