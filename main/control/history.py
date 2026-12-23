@@ -368,7 +368,7 @@ def club_agents():
     mentor_link=mentors.LINK,
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
-    rabbit=eggs.rabbit_is_out(now),
+    rabbit=eggs.is_on(viewer()) and eggs.rabbit_is_out(now),
     shaman_says=eggs.shaman_says(now) if meetings.is_member(viewer(), club_keys.AGENTS) else None,
   )
 

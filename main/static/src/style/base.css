@@ -47,6 +47,7 @@ table a:not(.btn):hover,
     margin: 0 0 22px;
     color: var(--ui-subtle);
     font-size: 16px;
+    text-wrap: balance;
   }
 }
 .error-actions {
@@ -54,6 +55,102 @@ table a:not(.btn):hover,
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+/* The 418: the potato as a teapot (bit/teapot.html). Tapped, it pours
+   (eggs.ts). */
+.teapot {
+  display: block;
+  width: min(300px, 88%);
+  margin: -46px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  .teapot-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .teapot-pot {
+    transform-origin: 49px 78px;
+    transition: transform 0.4s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .teapot-steam {
+    transition: opacity 0.2s;
+    path {
+      animation: teapot-steam 2.6s ease-in-out infinite;
+    }
+    path + path {
+      animation-delay: -1.3s;
+    }
+  }
+  .teapot-served,
+  .teapot-tea {
+    opacity: 0;
+  }
+  .teapot-tea {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+  /* Three pours to the brim. */
+  .teapot-level {
+    transform: translateY(calc((3 - var(--tea, 0)) * 6px + 2px));
+    transition: transform 0.55s ease-out 0.45s;
+  }
+  &.is-pouring {
+    .teapot-pot {
+      transform: translate(10px, -22px) rotate(32deg);
+    }
+    .teapot-pot .teapot-steam {
+      opacity: 0;
+    }
+    .teapot-tea {
+      animation: teapot-pour 0.85s ease-in 0.3s both;
+    }
+  }
+  &.is-served .teapot-served {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .teapot-pot,
+    .teapot-level {
+      transition: none;
+    }
+    .teapot-steam path {
+      animation: none;
+    }
+  }
+}
+button.teapot {
+  cursor: pointer;
+}
+@keyframes teapot-steam {
+  0%,
+  100% {
+    transform: translateY(1px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.9;
+  }
+}
+/* The tea leaves the spout, and its tail follows it into the glass. */
+@keyframes teapot-pour {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  45%,
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 1;
+  }
 }
 
 .anchor {

@@ -2,10 +2,21 @@
 
 # block content
   <section class="error-card">
-    <img src="/p/img/clubs/tennis.svg" alt="" width="72" height="72">
+    # if code == 418 and eggs_on()
+      ## The egg (eggs.ts): three taps pour the tea.
+      <button class="teapot" type="button" data-teapot data-served="{{_('Το τσάι σερβιρίστηκε. Καφέ, πάλι όχι.')}}" aria-label="{{_('Τσαγιέρα')}}">
+        # include 'bit/teapot.html'
+      </button>
+    # elif code == 418
+      <span class="teapot">
+        # include 'bit/teapot.html'
+      </span>
+    # else
+      <img src="/p/img/clubs/tennis.svg" alt="" width="72" height="72">
+    # endif
     <span class="error-code">{{code}}</span>
     <h1>{{_(texts[0])}}</h1>
-    <p>{{_(texts[1])}}</p>
+    <p data-error-says>{{_(texts[1])}}</p>
     <div class="error-actions">
       # if code == 401
         <a class="btn btn-primary btn-lg" href="{{url_for('signin')}}">{{_('Είσοδος')}}</a>

@@ -59,6 +59,23 @@
       outline-offset: 2px;
     }
   }
+  p {
+    margin: 0 0 14px;
+    color: var(--oc-gray-9);
+    font-size: 20px;
+    font-weight: 800;
+    text-align: center;
+  }
+  button {
+    width: 100%;
+    height: 46px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--oc-gray-9);
+    color: var(--oc-lime-3);
+    font-size: 16px;
+    font-weight: 700;
+  }
   .egg-shades {
     transform: translateY(-11px) rotate(-4deg);
     transform-origin: 32px 28px;
@@ -216,5 +233,124 @@
 @keyframes egg-god {
   to {
     box-shadow: 0 0 0 3px var(--oc-yellow-2), 0 0 60px color-mix(in srgb, var(--oc-yellow-4) 90%, transparent);
+  }
+}
+
+/* Admin > Members: how many a member has found. */
+.ul-tree.ul-eggs {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.user-edit-eggs small {
+  color: var(--ui-muted);
+}
+
+/* Found them all: the badge and the hidden page (templates/potato.html). */
+.user-tags .tag-egg {
+  background: var(--oc-lime-3);
+  &:hover {
+    background: var(--oc-lime-4);
+  }
+  a {
+    color: var(--oc-gray-9);
+  }
+}
+.egg-page {
+  .egg-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 32px;
+    background: var(--oc-lime-4);
+    color: var(--oc-gray-9);
+    .history-kicker {
+      background: var(--oc-gray-9);
+      color: var(--oc-lime-3);
+    }
+    h1,
+    p {
+      color: var(--oc-gray-9);
+    }
+    p {
+      margin: 0;
+    }
+    img {
+      flex: none;
+      width: 190px;
+      @media (--phone) {
+        width: 100px;
+      }
+    }
+    @media (--phone) {
+      gap: 10px;
+    }
+  }
+  .egg-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 0 0 28px;
+    padding: 0;
+    list-style: none;
+    a,
+    li > span {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 100%;
+      padding: 16px 18px;
+      border: 2px dashed var(--oc-gray-4);
+      border-radius: 16px;
+      color: var(--oc-gray-8);
+      text-decoration: none;
+    }
+    b {
+      font-size: 18px;
+    }
+    small {
+      margin-top: auto;
+      padding-top: 6px;
+      color: var(--ui-muted);
+    }
+    .is-found a {
+      border: 2px solid var(--oc-lime-5);
+      background: var(--oc-white);
+    }
+    a:hover {
+      border-color: var(--oc-lime-7);
+    }
+  }
+  .egg-finders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--oc-gray-9);
+      text-decoration: none;
+    }
+    .founder-avatar,
+    img {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+    }
+    .egg-place {
+      min-width: 18px;
+      color: var(--ui-muted);
+      font-weight: 800;
+    }
+    small {
+      display: block;
+      color: var(--ui-muted);
+    }
   }
 }

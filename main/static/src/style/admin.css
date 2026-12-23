@@ -279,6 +279,16 @@
     gap: 4px;
     padding: 12px 14px;
   }
+  /* As big as a share image. */
+  > .hidden-page-potato {
+    place-items: center;
+    aspect-ratio: 1200 / 630;
+    padding: 0;
+    background: var(--oc-lime-4);
+    img {
+      width: 38%;
+    }
+  }
 }
 .hidden-more {
   margin-top: 20px;

@@ -122,6 +122,11 @@
                 # if mark_tour and user_db.tour_seen
                   <span class="ul-tree" role="img" title="Saw the tour of the clubs" aria-label="Saw the tour of the clubs">🧭</span>
                 # endif
+                # set found = eggs.found_by(user_db)
+                # if found
+                  # set found_label = 'Easter eggs found: ' ~ found|map(attribute=0)|join(', ')
+                  <span class="ul-tree ul-eggs" role="img" title="{{found_label}}" aria-label="{{found_label}}">🥚 {{found|length}}</span>
+                # endif
                 # if user_db.founder
                   <span class="ul-badge founder" title="Founder"><img class="club-svg" src="/p/img/clubs/everything.svg" alt=""> Founder</span>
                 # endif

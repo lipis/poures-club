@@ -254,7 +254,8 @@ tell the careers of the legends in plain data (`legends.py`,
   share image, is his side of `kasparov-1.jpg`.
 - The admins have all of these at `/admin/hidden/`, behind one quiet link at the
   end of the admin home. A new hidden page goes in `hidden_pages()` in
-  `control/admin.py`.
+  `control/admin.py`. The 418 and the page of the easter eggs are there too,
+  with the potato in place of a share image.
 - Carlsen's page ends with a small medal for everything he won (`golds`), kept
   quiet on purpose. It takes a look too after he wins something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
@@ -279,11 +280,28 @@ copy.
 - `site/eggs.ts` has the potato (seven quick taps on the logo open a box that
   asks for a password) and `WORDS`, what each password does. On a keyboard the
   words work typed anywhere outside a field, also with the keyboard left in
-  Greek. A new hidden page needs only its word there.
+  Greek. A new hidden page needs its word there and in `eggs.EGGS`.
 - `eggs.py` decides who takes a bagel on the match page (three sets to nothing
   or more, as the site keeps no games, or a comment that says 6-0) and when the
   white rabbit is out on the Agents page: Wednesdays from 22:00, the hours of
   their meeting. The shaman's words go only to that club's members.
+- The 418 page (`/coffee/` and `/teapot/`, `control/error.py`) is an error page
+  like the rest, there for anyone who types the address: the potato as a teapot
+  (`bit/teapot.html`). Its egg is the tea: three taps on the teapot fill the
+  glass. The words `418`, `coffee` and `καφές` lead there.
+- For now they are for the admins only: `eggs.ADMINS_ONLY`. The server puts
+  `data-eggs` on the header when they are on for whoever is looking
+  (`eggs.is_on`), and the script, the bagel and the rabbit go by it. Set it to
+  `False` to open them to everyone, visitors too. The photos in the tour are
+  not behind it.
+- What a signed-in member finds is kept on `User.eggs` with the day, and only
+  the admins see it: the 🥚 count in Admin > Members and the list on the
+  member's edit page. Visitors are not kept.
+- Whoever finds them all (`User.eggs_all`) gets a potato that says so, a badge
+  that only they see on their own pages, and through it the page `/potato/`
+  (`control/egg.py`, `templates/potato.html`): the eggs and who else found them
+  all. For everybody else that page is a 404 and nothing links to it. An admin
+  opens it too, by its address, with what they haven't found kept secret.
 
 ## A member's own year
 

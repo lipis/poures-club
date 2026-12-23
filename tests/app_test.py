@@ -2052,6 +2052,9 @@ class AppTest(unittest.TestCase):
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.png' % key, page)
+    # The 418 and the page of the easter eggs have no share image.
+    self.assertIn('href="/teapot/"', page)
+    self.assertIn('href="/potato/"', page)
     # One quiet link at the end of the admin home, none in the menu.
     self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 
@@ -2112,6 +2115,156 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
+  def eggs_for_all(self):
+    """The easter eggs as they are once they open to everyone."""
+    from unittest import mock
+
+    import eggs
+
+    opened = mock.patch.object(eggs, 'ADMINS_ONLY', False)
+    opened.start()
+    self.addCleanup(opened.stop)
+
+  def test_eggs_are_for_the_admins_only_for_now(self):
+    from unittest import mock
+
+    import eggs
+
+    self.assertTrue(eggs.ADMINS_ONLY)
+    self.submit(self.admin, self.alice, self.bob, 3, 0)
+    match_db = self.model.Match.query().get()
+    self.join_agents(self.alice)
+    pages = ('/', '/match/%d/' % match_db.key.id(), '/clubs/agents/')
+    with mock.patch.object(eggs, 'rabbit_is_out', return_value=True):
+      for user_db in (None, self.alice):
+        if user_db:
+          self.login(user_db)
+        else:
+          self.client.get('/signout/')
+        for path in pages:
+          page = self.client.get(path).get_data(as_text=True)
+          for mark in ('data-eggs', 'data-bagel', 'data-rabbit'):
+            self.assertNotIn(mark, page, '%s on %s' % (mark, path))
+        self.assertEqual(self.client.get('/potato/').status_code, 404)
+      self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 404)
+      # The photos in the tour are everybody's.
+      self.assertEqual(self.client.post('/profile/egg/tour/').status_code, 200)
+      self.login(self.admin)
+      found = ''.join(self.client.get(path).get_data(as_text=True) for path in pages)
+      for mark in ('data-eggs', 'data-bagel', 'data-rabbit'):
+        self.assertIn(mark, found)
+      self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 200)
+      self.assertEqual(self.client.get('/potato/').status_code, 200)
+
+  def test_a_teapot_does_not_brew_coffee(self):
+    # The 418 is there for everyone who asks. No page links to it.
+    for path in ('/coffee/', '/teapot/'):
+      response = self.client.get(path)
+      self.assertEqual(response.status_code, 418, path)
+      page = response.get_data(as_text=True)
+      self.assertIn('class="teapot"', page)
+      self.assertIn('Είμαι τσαγιέρα', page)
+    with self.app.test_request_context('/'):
+      self.assertTrue(self.model.User.is_username_reserved('coffee'))
+      self.assertTrue(self.model.User.is_username_reserved('teapot'))
+    for path in ('/', '/clubs/', '/rules/', '/tour/', '/sitemap.xml', '/robots.txt'):
+      listed = self.client.get(path).get_data(as_text=True)
+      self.assertNotIn('coffee', listed, path)
+      self.assertNotIn('teapot', listed, path)
+    # Its egg, the tea it pours, goes by the rule of all the eggs.
+    self.login(self.alice)
+    self.assertNotIn('data-teapot', self.client.get('/coffee/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/profile/egg/teapot/').status_code, 404)
+    self.login(self.admin)
+    self.assertIn('data-teapot', self.client.get('/coffee/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/profile/egg/teapot/').get_json(), {})
+    self.assertIn('teapot', self.admin.key.get().eggs)
+
+  def test_eggs_found_show_only_in_the_admin(self):
+    self.eggs_for_all()
+    self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 302)  # a visitor
+    self.login(self.alice)
+    for egg in ('potato', '2008', 'potato'):
+      self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
+    self.assertEqual(self.client.post('/profile/egg/nothing/').status_code, 404)
+    self.assertEqual(self.client.get('/profile/egg/potato/').status_code, 405)
+    alice = self.alice.key.get()
+    self.assertEqual(set(alice.eggs), {'potato', '2008'})
+    self.assertEqual(self.bob.key.get().eggs, {})
+    for path in ('/profile/', '/alice/'):
+      page = self.client.get(path).get_data(as_text=True)
+      self.assertNotIn('🥚', page)
+      self.assertNotIn('tag-egg', page)
+    self.login(self.admin)
+    page = self.client.get('/admin/user/').get_data(as_text=True)
+    self.assertEqual(page.count('🥚 2'), 1)
+    self.assertEqual(page.count('🥚'), 1)
+    page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
+    self.assertIn('2 of 14', ' '.join(page.split()))
+    self.assertIn('The potato', page)
+
+  def test_finding_every_egg_opens_the_hidden_page(self):
+    import eggs
+    import i18n
+
+    self.eggs_for_all()
+    for egg in eggs.EGGS.values():
+      self.assertIn(egg.how, i18n.EN)
+    self.client.get('/lang/en/')
+    self.login(self.alice)
+    names = list(eggs.EGGS)
+    for egg in names[:-1]:
+      self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
+    # Not yet: no page, no badge.
+    self.assertEqual(self.client.get('/potato/').status_code, 404)
+    self.assertNotIn('tag-egg', self.client.get('/profile/').get_data(as_text=True))
+    last = self.client.post('/profile/egg/%s/' % names[-1]).get_json()
+    self.assertEqual(last['url'], '/potato/')
+    self.assertEqual(last['text'], 'You found them all.')
+    self.assertEqual(self.client.post('/profile/egg/%s/' % names[-1]).get_json(), {})  # once
+    response = self.client.get('/potato/')
+    self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+    page = response.get_data(as_text=True)
+    self.assertIn('The first one to do it.', page)
+    self.assertEqual(page.count('class="is-found"'), len(names))
+    main = page[page.index('class="row history-page egg-page"') : page.index('class="footer"')]
+    self.assertNotRegex(main, '[α-ωά-ώ]')
+    # The badge is on their own pages, and only they see it.
+    for path in ('/profile/', '/alice/'):
+      self.assertIn(
+        'class="tag-egg"><a href="/potato/"', self.client.get(path).get_data(as_text=True)
+      )
+    for user_db in (self.bob, None):
+      if user_db:
+        self.login(user_db)
+      else:
+        self.client.get('/signout/')
+      self.assertNotIn('tag-egg', self.client.get('/alice/').get_data(as_text=True))
+      self.assertEqual(self.client.get('/potato/').status_code, 404)
+      for path in ('/', '/clubs/', '/whats-new/', '/sitemap.xml', '/alice/'):
+        self.assertNotIn('/potato/', self.client.get(path).get_data(as_text=True), path)
+    # The second one to find them all is number 2, and an admin who hasn't
+    # sees the page with what is still missing kept secret.
+    self.login(self.bob)
+    for egg in names:
+      self.client.post('/profile/egg/%s/' % egg)
+    self.assertIn('Number 2 to do it.', self.client.get('/potato/').get_data(as_text=True))
+    self.login(self.admin)
+    self.client.post('/profile/egg/potato/')
+    page = self.client.get('/potato/').get_data(as_text=True)
+    self.assertIn('You have found 1 of 14.', page)
+    self.assertEqual(page.count('class="is-found"'), 1)
+    self.assertNotIn('greedisgood', page)
+
+  def test_every_egg_is_one_the_script_reports(self):
+    import eggs
+
+    path = os.path.join(os.path.dirname(eggs.__file__), 'static/src/script/site/eggs.ts')
+    with open(path, encoding='utf-8') as script:
+      source = script.read()
+    names = re.findall(r"(?:found|word)\(\s*'(\w+)'", source)
+    self.assertEqual(set(names), set(eggs.EGGS))
+
   def test_bagel_for_a_heavy_loss(self):
     import eggs
 
@@ -2151,6 +2304,7 @@ class AppTest(unittest.TestCase):
     for text in eggs.SHAMAN_SAYS:
       self.assertIn(text, i18n.EN)
     self.join_agents(self.alice)
+    self.eggs_for_all()
     self.client.get('/lang/en/')
     with mock.patch.object(eggs, 'rabbit_is_out', return_value=False):
       self.assertNotIn('data-rabbit', self.client.get('/clubs/agents/').get_data(as_text=True))
