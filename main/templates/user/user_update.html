@@ -102,7 +102,7 @@
                   # if user_db.email and user_db.verified
                     Locked: they have signed in with Google.
                   # else
-                    Locked. It becomes their Google email when they next sign in, and no club emails go out until then.
+                    Locked. It becomes their Google email when they next sign in.
                   # endif
                 </p>
               </div>
@@ -111,7 +111,7 @@
                 <label class="control-label" for="email">Email</label>
                 {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
                 {{forms.field_errors(form.email)}}
-                <p class="help-block">The Google account they'll sign in with. It locks once they do. No emails go out before that.</p>
+                <p class="help-block">The Google account they'll sign in with. It locks once they do.</p>
               </div>
             # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">

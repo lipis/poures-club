@@ -2,7 +2,7 @@ cron:
   - description: calculate-rank
     url: /admin/cron/rank/
     schedule: every day 01:00
-  - description: weekly-ranking-email
+  - description: weekly-ranking
     url: /admin/cron/weekly/
     schedule: every monday 09:00
     timezone: Europe/Athens

@@ -1,7 +1,0 @@
-{% set title, body, url = note() %}{{title}}
-{{body}}
-
-{{abs_url(url)}}
-
---
-{{_('Poures, η παρέα από το {year}. Παίζουμε για την πλάκα, με fair play.', year=founded)}}

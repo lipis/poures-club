@@ -35,19 +35,16 @@ def mail_sender():
   )
 
 
-def send_mail_notification(subject, body, to=None, brand_prefix=True, **kwargs):
-  """Email someone, or the admin address (Config.feedback_email) when to is None.
+def send_mail_notification(subject, body, **kwargs):
+  """Email the admin address (Config.feedback_email).
 
   Nothing is sent while Config.feedback_email is empty: it is the on switch."""
   if not config.CONFIG_DB.feedback_email:
     logging.info('mail.off subject=%r (Config.feedback_email is empty)', subject)
     return
-  brand_name = config.BRAND_NAME
   sender = mail_sender()
-  to = to or config.CONFIG_DB.feedback_email
+  to = config.CONFIG_DB.feedback_email
   # A subject is one line.
-  if brand_prefix:
-    subject = '[%s] %s' % (brand_name, subject)
   subject = ' '.join(subject.split())
   logging.info('mail.queued to=%s subject=%r html=%s', to, subject, 'html' in kwargs)
   if config.DEVELOPMENT:

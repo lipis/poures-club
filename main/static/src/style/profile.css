@@ -550,28 +550,6 @@
   }
 }
 
-.account-emails {
-  legend {
-    margin-bottom: 8px;
-    border: 0;
-    font-size: inherit;
-  }
-  .account-switch {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 6px;
-    font-weight: 500;
-    cursor: pointer;
-    input {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: var(--oc-teal-7);
-    }
-  }
-}
-
 .account-pill {
   display: inline-block;
   margin-left: 6px;
