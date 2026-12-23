@@ -45,6 +45,40 @@ export const initRuleChanges = (): void => {
     }
   };
 
+  // A vote turns at the tap instead of when the server answers. The step is
+  // emptied, so if the vote never made it the next round brings the true state.
+  const press = (button: HTMLElement, on: boolean): void => {
+    if ((button.getAttribute('aria-pressed') === 'true') === on) return;
+    button.setAttribute('aria-pressed', String(on));
+    const icon = button.querySelector('.bi');
+    for (const name of ['bi-hand-thumbs-up', 'bi-hand-thumbs-down']) {
+      if (icon?.classList.contains(on ? name : `${name}-fill`)) {
+        icon.classList.replace(
+          on ? name : `${name}-fill`,
+          on ? `${name}-fill` : name,
+        );
+      }
+    }
+    const count = button.querySelector('b');
+    if (count)
+      count.textContent = String(Number(count.textContent) + (on ? 1 : -1));
+  };
+  list.addEventListener(
+    'submit',
+    (event) => {
+      const {submitter, target} = event;
+      if (!submitter?.matches('.rc-vote') || !(target instanceof Element))
+        return;
+      const on = submitter.getAttribute('aria-pressed') !== 'true';
+      for (const button of target.querySelectorAll<HTMLElement>('.rc-vote')) {
+        press(button, on && button === submitter);
+      }
+      const mark = list.querySelector<HTMLElement>('[data-step]');
+      if (mark) mark.dataset.step = '';
+    },
+    {signal},
+  );
+
   every(() => void refresh(), 4000);
   document.addEventListener('visibilitychange', () => void refresh(), {signal});
 };
