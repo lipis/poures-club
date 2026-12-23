@@ -95,12 +95,6 @@ def _wrap(draw, text, font, max_width):
 
 
 # Club icons (main/static/img/clubs/*.svg rendered to PNG in main/og/clubs/).
-MATRIX_BLACK = (33, 37, 41)  # oc-gray-9
-MATRIX_GREEN = (81, 207, 102)  # oc-green-4
-MATRIX_DARK = (43, 138, 62)  # oc-green-9
-MATRIX_MUTED = (178, 242, 187)  # oc-green-2
-
-
 @functools.cache
 def club_icon(icon, size):
   path = os.path.join(ASSETS, 'clubs', '%s.png' % icon)
@@ -137,55 +131,47 @@ def _icon_grid(img, icons):
     _framed_icon(img, icon, size, x, y)
 
 
-@functools.lru_cache(maxsize=1)
-def _matrix_background():
-  """Dark screen with faint columns of green code, brighter at the bottom of each drop."""
-  import random
+CLUB_TILES = 580, 100, 136, 12  # left, top, a small tile, gap
 
-  rng = random.Random(2002)
-  img = Image.new('RGBA', (WIDTH, HEIGHT), MATRIX_BLACK + (255,))
-  overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
-  draw = ImageDraw.Draw(overlay)
-  font = _font('medium', 22)
-  glyphs = '01ΠΟΥΡΕΣΑΒΓΔΖΘΛΞΣΦΨΩ<>/{}=+*'
-  for x in range(10, WIDTH, 30):
-    length = rng.randint(6, 18)
-    start = rng.randint(-8, 20)
-    for i in range(length):
-      y = (start + i) * 28
-      if y < 0 or y > HEIGHT:
-        continue
-      alpha = 25 + int(110 * (i + 1) / length)
-      color = MATRIX_MUTED + (min(255, alpha + 60),) if i == length - 1 else MATRIX_GREEN + (alpha,)
-      draw.text((x, y), rng.choice(glyphs), font=font, fill=color)
-  img.alpha_composite(overlay)
-  # Dim the left side so the text reads.
-  shade = Image.linear_gradient('L').rotate(-90).resize((WIDTH, HEIGHT))
-  dark = Image.new('RGBA', (WIDTH, HEIGHT), MATRIX_BLACK + (0,))
-  dark.putalpha(shade.point(lambda v: int(60 + v * 0.7)))
-  img.alpha_composite(dark)
-  return img
+
+def _club_tiles(img, keys):
+  """A piece of each club's scene, the first one (tennis) twice the size with
+  four next to it. The rest share the row under them, up to four."""
+  left, top, size, gap = CLUB_TILES
+  step = size + gap
+  tiles = [(keys[0], left, top, size * 2 + gap, size * 2 + gap)]
+  for index, key in enumerate(keys[1:5]):
+    tiles.append((key, left + (2 + index % 2) * step, top + index // 2 * step, size, size))
+  under = keys[5:9]
+  for index, key in enumerate(under):
+    wide = (step * 4 - gap * len(under)) // len(under)
+    tiles.append((key, left + index * (wide + gap), top + 2 * step, wide, size))
+  shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  draw = ImageDraw.Draw(shadow)
+  for _, x, y, wide, tall in tiles:
+    draw.rounded_rectangle([x, y + 8, x + wide, y + tall + 8], radius=22, fill=(0, 0, 0, 90))
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(9)))
+  for key, x, y, wide, tall in tiles:
+    mask = Image.new('L', (wide * 4, tall * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, wide * 4 - 1, tall * 4 - 1], 88, fill=255)
+    img.paste(og_scenes.tile(key, wide, tall), (x, y), mask.resize((wide, tall), Image.LANCZOS))
 
 
 # The colours of the words on a card: the kicker pill and its text, the title
 # and the quieter lines.
 Palette = collections.namedtuple('Palette', 'accent accent_text title muted')
 COURT = Palette(BALL, COURT_DARK, WHITE, MUTED)
-MATRIX = Palette(MATRIX_GREEN, MATRIX_DARK, MATRIX_GREEN, MATRIX_MUTED)
-MATRIX_THEMES = ('matrix', 'agents')
-SCENE_TEXT = 540  # how wide the words may run next to a club's scene
+SCENE_TEXT = 520  # how wide the words may run next to a club's scene
 
 
 def has_look(theme):
-  """Does this club have a look of its own, or the tennis court like the rest?"""
-  return theme in MATRIX_THEMES or theme in og_scenes.LOOKS
+  """Does this club have a look of its own, or the plain court like the rest?"""
+  return theme in og_scenes.LOOKS
 
 
 def _look(theme, quiet=False):
-  """(a background to draw on, its Palette): the Agents' Matrix screen, a
-  club's own scene (quiet keeps only a hint of its art), or the tennis court."""
-  if theme in MATRIX_THEMES:
-    return _matrix_background().copy(), MATRIX
+  """(a background to draw on, its Palette): a club's own scene (quiet keeps
+  only a hint of its art), or the plain court."""
   if theme in og_scenes.LOOKS:
     look = og_scenes.LOOKS[theme]
     palette = Palette(look.accent, look.accent_text, look.title, look.muted)
@@ -194,15 +180,23 @@ def _look(theme, quiet=False):
 
 
 def render(
-  title, kicker='', subtitle='', stats=None, brand='Poures Club', icon=None, icons=None, theme=None
+  title,
+  kicker='',
+  subtitle='',
+  stats=None,
+  brand='Poures Club',
+  icon=None,
+  icons=None,
+  theme=None,
+  tiles=None,
 ):
   """Returns PNG bytes. stats is a list of (label, value) pairs.
 
   icon: a club icon name (main/og/clubs/<icon>.png) drawn big on the right
   instead of the logo; icons: several, drawn as a grid there (first one is
-  the main one). theme: 'matrix' is the Agents club look, dark with green
-  code, and a club key with a scene (og_scenes.LOOKS) puts that scene on the
-  right in place of any icon.
+  the main one). theme: a club key with a scene (og_scenes.LOOKS) puts that
+  scene on the right in place of any icon. tiles: club keys, a piece of each
+  one's scene together on the right.
   """
   scene = theme in og_scenes.LOOKS
   img, (accent, accent_text, title_color, muted) = _look(theme)
@@ -211,6 +205,8 @@ def render(
 
   if scene:
     pass
+  elif tiles:
+    _club_tiles(img, tiles)
   elif icons:
     _icon_grid(img, icons)
   elif icon:
@@ -223,6 +219,8 @@ def render(
 
   if scene:
     text_width = SCENE_TEXT
+  elif tiles:
+    text_width = CLUB_TILES[0] - PAD - 40
   elif icons:
     cols, size, gap = ICON_GRID
     text_width = WIDTH - PAD * 2 - (cols * (size + gap) - gap) - 40

@@ -156,7 +156,7 @@ def welcome():
       'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.',
       brand=config.BRAND_NAME,
     ),
-    og_image=flask.url_for('og_home', v='est-%d' % len(match_dbs)),
+    og_image=flask.url_for('og_home', v='court-%d' % len(match_dbs)),
     match_dbs=match_dbs,
     match_batches=batches,
     has_more=has_more,

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the backgrounds of the tour of the clubs (/tour/): the scenes of the
 share images (main/og_scenes.py) with no words on them, as JPEGs in
-main/static/img/tour/. Run it again after changing a scene:
+main/static/img/tour/. Tennis and Agents have covers of their own there. Run it
+again after changing a scene:
 
   temp/venv/bin/python bin/tour_scenes.py
 """
@@ -19,6 +20,8 @@ import og_scenes  # noqa: E402
 WIDTH, HEIGHT = 1800, 945
 
 for key, look in og_scenes.LOOKS.items():
+  if key in ('tennis', 'agents'):
+    continue
   size = og_scenes.WIDTH * og_scenes.S, og_scenes.HEIGHT * og_scenes.S
   scene = look.base(size).convert('RGBA')
   layer = Image.new('RGBA', size, (0, 0, 0, 0))

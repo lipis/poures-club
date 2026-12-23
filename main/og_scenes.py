@@ -1,9 +1,11 @@
 """The look of each club's share images: a scene drawn with Pillow and the
 colours that go with it (og_image.py puts the words and the photos on top).
 
-Poker is a felt table with a hand of Texas Hold'em, Warcraft III a night
-sky with the banners of its four races, the Marathon a bend of the track,
-Cycling a mountain stage and Chess a board with a few pieces. Every scene is
+Tennis is a hard court with a racket and a ball on its way, Poker a felt
+table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
+of its four races, the Marathon a bend of the track, Cycling a mountain stage,
+Chess a board with a few pieces and Agents a screen with a potato in dark
+glasses and one dead pixel. Every scene is
 drawn once per instance, at twice the size and scaled down so its edges come
 out smooth, with the art on the right and the left kept calm for the text. A
 member's card uses the scene of their first club, faded.
@@ -21,6 +23,7 @@ WIDTH, HEIGHT = 1200, 630
 S = 2  # scenes are drawn at this many times their size
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'og')
 QUIET = 0.3  # how much of the art a member's card keeps
+QUIETER = {'agents': 0.14}  # bright pixels right behind the name
 
 WHITE = (255, 255, 255)  # oc-white
 GRAY_0 = (248, 249, 250)  # oc-gray-0
@@ -34,6 +37,12 @@ GRAY_9 = (33, 37, 41)  # oc-gray-9
 RED_7 = (240, 62, 62)  # oc-red-7
 RED_9 = (201, 42, 42)  # oc-red-9
 GRAPE_7 = (174, 62, 201)  # oc-grape-7
+TEAL_7 = (12, 166, 120)  # oc-teal-7
+TEAL_9 = (8, 127, 91)  # oc-teal-9
+TEAL_1 = (195, 250, 232)  # oc-teal-1
+LIME_2 = (216, 245, 162)  # oc-lime-2
+LIME_4 = (169, 227, 75)  # oc-lime-4
+LIME_7 = (116, 184, 22)  # oc-lime-7
 INDIGO_1 = (219, 228, 255)  # oc-indigo-1
 INDIGO_7 = (66, 99, 235)  # oc-indigo-7
 INDIGO_9 = (54, 79, 199)  # oc-indigo-9
@@ -41,6 +50,8 @@ BLUE_1 = (208, 235, 255)  # oc-blue-1
 BLUE_5 = (51, 154, 240)  # oc-blue-5
 BLUE_7 = (28, 126, 214)  # oc-blue-7
 GREEN_1 = (211, 249, 216)  # oc-green-1
+GREEN_2 = (178, 242, 187)  # oc-green-2
+GREEN_4 = (81, 207, 102)  # oc-green-4
 GREEN_7 = (55, 178, 77)  # oc-green-7
 GREEN_8 = (47, 158, 68)  # oc-green-8
 GREEN_9 = (43, 138, 62)  # oc-green-9
@@ -49,6 +60,7 @@ YELLOW_4 = (255, 212, 59)  # oc-yellow-4
 YELLOW_5 = (252, 196, 25)  # oc-yellow-5
 ORANGE_1 = (255, 232, 204)  # oc-orange-1
 ORANGE_7 = (247, 103, 7)  # oc-orange-7
+BLUE_9 = (24, 100, 171)  # oc-blue-9
 
 # base(size) paints the plain background, art(layer, draw) the scene on a
 # see-through layer S times the card; then the colours of the words, and how
@@ -105,6 +117,268 @@ def _shadow(layer, shape, offset=(6, 10), blur=10, alpha=90):
   shade = Image.new('RGBA', layer.size, (0, 0, 0, 0))
   shape(ImageDraw.Draw(shade), (0, 0, 0, alpha), offset[0], offset[1])
   layer.alpha_composite(_soft(shade, blur))
+
+
+###############################################################################
+# Tennis: a hard court from the stands, a racket and a ball on its way
+###############################################################################
+COURT_WIDE, COURT_LONG = 10.97, 23.77  # metres, doubles
+SINGLES = 1.37  # from the doubles line to the singles line
+SERVICE = 6.40  # from the net to the service line
+CAMERA = -7.6, -9.5, 8.2  # where we look from, the court's near corner is 0, 0
+TURN, TILT, ZOOM = 33.0, 25.0, 930.0
+AIM = 905, 270  # what is straight ahead of the camera, on the card
+
+
+def _seen(x, y, z=0.0):
+  """A point of the court (metres) on the card."""
+  x, y, z = x - CAMERA[0], y - CAMERA[1], z - CAMERA[2]
+  turn, tilt = math.radians(TURN), math.radians(TILT)
+  x, y = x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)
+  depth = y * math.cos(tilt) - z * math.sin(tilt)
+  up = y * math.sin(tilt) + z * math.cos(tilt)
+  return AIM[0] + ZOOM * x / depth, AIM[1] - ZOOM * up / depth
+
+
+def _racket(width):
+  """A racket standing up, its head width card pixels wide."""
+  wide, tall = int(width * 1.1), int(width * 2.75)
+  racket = Image.new('RGBA', (wide * S, tall * S), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(racket)
+  cx, rim = wide / 2.0, width * 0.075
+  head = (cx - width / 2, 4, cx + width / 2, 4 + width * 1.28)
+  # Strings, only inside the head.
+  strings = Image.new('RGBA', racket.size, (0, 0, 0, 0))
+  lines = ImageDraw.Draw(strings)
+  gap = width / 13.0
+  for index in range(-7, 8):
+    x = cx + index * gap
+    lines.line(px(x, 0, x, head[3]), fill=GRAY_0 + (225,), width=int(1.6 * S))
+  for index in range(20):
+    y = head[1] + index * gap
+    lines.line(px(0, y, wide, y), fill=GRAY_0 + (225,), width=int(1.6 * S))
+  inside = Image.new('L', racket.size, 0)
+  ImageDraw.Draw(inside).ellipse(px(*head), fill=255)
+  racket.paste(strings, (0, 0), ImageChops.multiply(inside, strings.getchannel('A')))
+  # The throat, then the head over it, then the handle.
+  neck = head[3] + width * 0.42
+  for side in (-1, 1):
+    draw.line(
+      px(cx + side * width * 0.31, head[3] - width * 0.17, cx + side * rim * 0.6, neck),
+      fill=GRAY_9 + (255,),
+      width=int(rim * S),
+    )
+  draw.ellipse(px(*head), outline=GRAY_9 + (255,), width=int(rim * S))
+  draw.arc(px(*head), 200, 340, fill=LIME_4 + (255,), width=int(rim * S))
+  draw.rounded_rectangle(
+    px(cx - rim * 1.1, neck - rim, cx + rim * 1.1, tall - 4), radius=6 * S, fill=GRAY_9 + (255,)
+  )
+  draw.rounded_rectangle(
+    px(cx - rim * 1.35, neck + width * 0.22, cx + rim * 1.35, tall - 4),
+    radius=7 * S,
+    fill=GRAY_0 + (255,),
+  )
+  y = neck + width * 0.32
+  while y < tall - 14:
+    draw.line(
+      px(cx - rim * 1.35, y + 7, cx + rim * 1.35, y), fill=GRAY_4 + (255,), width=int(2 * S)
+    )
+    y += width * 0.1
+  return racket
+
+
+def _ball(radius):
+  size = int(radius * 2 * S)
+  shade = _radial((size, size), LIME_2, mix(LIME_4, LIME_7, 0.75), center=(0.36, 0.3))
+  ball = shade.convert('RGBA')
+  draw = ImageDraw.Draw(ball)
+  for cx in (-0.42, 1.42):
+    draw.ellipse(
+      [(cx - 0.62) * size, -0.12 * size, (cx + 0.62) * size, 1.12 * size],
+      outline=GRAY_0 + (255,),
+      width=max(1, int(size * 0.045)),
+    )
+  mask = Image.new('L', (size, size), 0)
+  ImageDraw.Draw(mask).ellipse([0, 0, size - 1, size - 1], fill=255)
+  ball.putalpha(mask)
+  return ball.rotate(-28, resample=Image.BICUBIC)
+
+
+def _tennis_base(size):
+  return _linear(size, TEAL_7, TEAL_9, diagonal=True)
+
+
+def _tennis_art(layer, draw):
+  net = COURT_LONG / 2
+
+  def flat(x0, y0, x1, y1, fill):
+    draw.polygon(px([_seen(x0, y0), _seen(x1, y0), _seen(x1, y1), _seen(x0, y1)]), fill=fill)
+
+  flat(0, 0, COURT_WIDE, COURT_LONG, BLUE_7 + (255,))
+  half = 0.05
+  white = GRAY_0 + (255,)
+  for x in (0, SINGLES, COURT_WIDE - SINGLES, COURT_WIDE):
+    flat(x - half, 0, x + half, COURT_LONG, white)
+  flat(COURT_WIDE / 2 - half, net - SERVICE, COURT_WIDE / 2 + half, net + SERVICE, white)
+  for y in (0, COURT_LONG):
+    flat(0, y - half, COURT_WIDE, y + half, white)
+  for y in (net - SERVICE, net + SERVICE):
+    flat(SINGLES, y - half, COURT_WIDE - SINGLES, y + half, white)
+  # The net and its shadow.
+  flat(-0.9, net, COURT_WIDE + 0.9, net + 1.1, GRAY_9 + (60,))
+  ends = -0.9, COURT_WIDE + 0.9
+  mesh = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  lines = ImageDraw.Draw(mesh)
+  tall = 1.0
+  lines.polygon(
+    px([_seen(ends[0], net), _seen(ends[1], net), _seen(ends[1], net, tall)])
+    + px([_seen(ends[0], net, tall)]),
+    fill=GRAY_9 + (90,),
+  )
+  for index in range(65):
+    x = ends[0] + (ends[1] - ends[0]) * index / 64.0
+    lines.line(px([_seen(x, net), _seen(x, net, tall)]), fill=GRAY_9 + (150,), width=S)
+  for index in range(6):
+    z = tall * index / 6.0
+    lines.line(px([_seen(ends[0], net, z), _seen(ends[1], net, z)]), fill=GRAY_9 + (150,), width=S)
+  layer.alpha_composite(mesh)
+  draw.line(
+    px([_seen(ends[0], net, tall), _seen(ends[1], net, tall)]), fill=white, width=int(6 * S)
+  )
+  for x in ends:
+    draw.line(px([_seen(x, net), _seen(x, net, tall + 0.08)]), fill=GRAY_9 + (255,), width=5 * S)
+
+  racket = _racket(196).rotate(-34, resample=Image.BICUBIC, expand=True)
+  spot = int(1010 * S - racket.width / 2), int(452 * S - racket.height / 2)
+  shade = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  shade.paste((0, 0, 0, 120), (spot[0] - 14 * S, spot[1] + 22 * S), racket)
+  layer.alpha_composite(_soft(shade, 9))
+  layer.alpha_composite(racket, spot)
+
+  # The ball, with the air behind it.
+  x, y, radius = 800, 236, 46
+  for index in range(26, 0, -1):
+    share = index / 26.0
+    trail = radius * (1 - share * 0.75)
+    air = Image.new('L', (int(trail * 2 * S),) * 2, 0)
+    ImageDraw.Draw(air).ellipse([0, 0, air.width - 1, air.height - 1], fill=int(26 * (1 - share)))
+    at = int((x - share * 150 - trail) * S), int((y - share * 84 - trail) * S)
+    layer.paste(Image.new('RGBA', air.size, LIME_2 + (255,)), at, air)
+  ball = _ball(radius)
+  layer.alpha_composite(ball, (int((x - radius) * S), int((y - radius) * S)))
+
+
+###############################################################################
+# Agents: a wall of green code and a screen with a potato in dark glasses
+###############################################################################
+GLYPHS = '01ΠΟΥΡΕΣΑΒΓΔΖΘΛΞΣΦΨΩ<>/{}=+*'
+
+
+def _agents_base(size):
+  """Dark screen with faint columns of green code, brighter at the bottom of
+  each drop and dimmer on the left, where the words go."""
+  rng = random.Random(2002)
+  scale = size[0] / float(WIDTH)
+  img = Image.new('RGBA', size, GRAY_9 + (255,))
+  overlay = Image.new('RGBA', size, (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  font = ImageFont.truetype(os.path.join(ASSETS, 'Inter-Medium.ttf'), int(22 * scale))
+  for x in range(10, WIDTH, 30):
+    length = rng.randint(6, 18)
+    start = rng.randint(-8, 20)
+    for index in range(length):
+      y = (start + index) * 28
+      if y < 0 or y > HEIGHT:
+        continue
+      alpha = 25 + int(110 * (index + 1) / length)
+      last = index == length - 1
+      fill = GREEN_2 + (min(255, alpha + 60),) if last else GREEN_4 + (alpha,)
+      draw.text((x * scale, y * scale), rng.choice(GLYPHS), font=font, fill=fill)
+  img.alpha_composite(overlay)
+  dark = Image.new('RGBA', size, GRAY_9 + (0,))
+  shade = Image.linear_gradient('L').rotate(-90).resize(size)
+  dark.putalpha(shade.point(lambda value: int(60 + value * 0.7)))
+  img.alpha_composite(dark)
+  return img.convert('RGB')
+
+
+# The potato of the logo, undercover: o skin, g glasses, w their shine, m the
+# mouth, e the earpiece, s the suit, t the shirt, k the tie. The x never lights.
+POTATO = [
+  '......................',
+  '......oooooooooo......',
+  '....oooooooooooooo....',
+  '...ooooooooooooxooo...',
+  '..oooooooooooooooooo..',
+  '..oooooooooooooooooo..',
+  '..oggggggggggggggggo..',
+  '..oogwwgggoogwwgggoe..',
+  '..oogwggggoogwggggoe..',
+  '..ooogggoooooogggooe..',
+  '..ooooooooooooooooeo..',
+  '...ooooooooooooooooe..',
+  '...oooommmmmmmoooeo...',
+  '....oooooooooooooe....',
+  '......oooooooooo.e....',
+  '.....sssttkkttsss.....',
+  '..ssssssttkkttssssss..',
+  '.sssssssstkktssssssss.',
+  '.ssssssssskksssssssss.',
+]
+PIXELS = {
+  'o': GREEN_4,
+  'g': (0, 0, 0),
+  'w': GRAY_0,
+  'm': GREEN_9,
+  'e': GRAY_0,
+  's': GRAY_6,
+  't': GRAY_0,
+  'k': GREEN_7,
+  'x': (0, 0, 0),
+}
+
+
+def _agents_art(layer, draw):
+  pixel, gap = 18, 4
+  step = pixel + gap
+  wide = len(POTATO[0]) * step - gap
+  tall = len(POTATO) * step - gap
+  left, top, edge = 662, 74, 22
+  box = left - edge, top - edge, left + wide + edge, top + tall + edge
+  # The light of the screen on what is around it.
+  light = Image.new('L', layer.size, 0)
+  ImageDraw.Draw(light).rounded_rectangle(px(*box), radius=30 * S, fill=110)
+  halo = Image.new('RGBA', layer.size, GREEN_7 + (0,))
+  halo.putalpha(_soft(light, 34))
+  layer.alpha_composite(halo)
+  middle = (box[0] + box[2]) / 2
+  draw.polygon(
+    px(
+      [
+        (middle - 52, box[3]),
+        (middle + 52, box[3]),
+        (middle + 70, box[3] + 46),
+        (middle - 70, box[3] + 46),
+      ]
+    ),
+    fill=GRAY_8 + (255,),
+  )
+  draw.rounded_rectangle(
+    px(middle - 130, box[3] + 42, middle + 130, box[3] + 58), radius=8 * S, fill=GRAY_7 + (255,)
+  )
+  draw.rounded_rectangle(px(*box), radius=30 * S, fill=GRAY_7 + (255,))
+  draw.rounded_rectangle(
+    px(box[0] + 8, box[1] + 8, box[2] - 8, box[3] - 8),
+    radius=22 * S,
+    fill=mix(GRAY_9, (0, 0, 0), 0.45) + (255,),
+  )
+  off = mix(GRAY_9, GREEN_9, 0.28)
+  for row, line in enumerate(POTATO):
+    for column, kind in enumerate(line):
+      x, y = left + column * step, top + row * step
+      draw.rounded_rectangle(
+        px(x, y, x + pixel, y + pixel), radius=4 * S, fill=PIXELS.get(kind, off) + (255,)
+      )
 
 
 ###############################################################################
@@ -299,9 +573,11 @@ def _warcraft_art(layer, draw):
   for _ in range(170):
     x, y = rng.uniform(0, WIDTH), rng.uniform(0, HEIGHT * 0.8)
     radius = rng.choice([0.8, 1, 1, 1.4, 2])
-    draw.ellipse(
-      px(x - radius, y - radius, x + radius, y + radius), fill=WHITE + (rng.randint(50, 210),)
-    )
+    light = rng.randint(50, 210)
+    # None behind the words: a star there reads as a dot on a letter.
+    if x < 660 and y > 150:
+      continue
+    draw.ellipse(px(x - radius, y - radius, x + radius, y + radius), fill=WHITE + (light,))
   # Hills on the horizon, darker than the sky.
   ridge = [(0, HEIGHT)]
   x = 0
@@ -461,9 +737,11 @@ def _cycling_base(size):
 def _cycling_art(layer, draw):
   rng = random.Random(1903)
   # The sun low over the far range, with its glow.
-  glow = Image.new('RGBA', layer.size, (0, 0, 0, 0))
-  ImageDraw.Draw(glow).ellipse(px(700, 190, 880, 370), fill=YELLOW_3 + (120,))
-  layer.alpha_composite(_soft(glow, 40))
+  light = Image.new('L', layer.size, 0)
+  ImageDraw.Draw(light).ellipse(px(700, 190, 880, 370), fill=120)
+  glow = Image.new('RGBA', layer.size, YELLOW_3 + (0,))
+  glow.putalpha(_soft(light, 40))
+  layer.alpha_composite(glow)
   draw = ImageDraw.Draw(layer)
   draw.ellipse(px(748, 238, 832, 322), fill=YELLOW_3 + (255,))
   ranges = [
@@ -610,6 +888,8 @@ def _chess_art(layer, draw):
 
 
 LOOKS = {
+  'tennis': Look(_tennis_base, _tennis_art, LIME_4, TEAL_9, WHITE, TEAL_1, 650),
+  'agents': Look(_agents_base, _agents_art, GREEN_4, GRAY_9, GREEN_4, GREEN_2, 626),
   'poker': Look(_poker_base, _poker_art, YELLOW_4, mix(GREEN_9, GRAY_9, 0.55), WHITE, GREEN_1, 600),
   'warcraft3': Look(_warcraft_base, _warcraft_art, YELLOW_5, GRAY_9, YELLOW_3, INDIGO_1, 660),
   'marathon': Look(_marathon_base, _marathon_art, YELLOW_4, RED_9, WHITE, ORANGE_1, 716),
@@ -638,4 +918,27 @@ def background(key, quiet=False):
   if not quiet:
     return scene.copy()
   plain = LOOKS[key].base((WIDTH, HEIGHT)).convert('RGBA')
-  return Image.blend(plain, scene, QUIET)
+  return Image.blend(plain, scene, QUIETER.get(key, QUIET))
+
+
+# The part of each scene that says which club it is, for the picture of all of
+# them together: its middle and its height on the card.
+TILES = {
+  'tennis': (955, 380, 440),
+  'poker': (788, 456, 280),
+  'chess': (950, 360, 300),
+  'agents': (902, 308, 484),
+  'marathon': (935, 465, 330),
+  'cycling': (930, 260, 260),
+  'warcraft3': (915, 165, 250),
+}
+
+
+def tile(key, wide, tall):
+  """The club's scene as a picture wide by tall pixels."""
+  x, y, height = TILES[key]
+  width = height * wide / tall
+  left = min(max(x - width / 2, 0), WIDTH - width)
+  top = min(max(y - height / 2, 0), HEIGHT - height)
+  box = left, top, left + width, top + height
+  return _scene(key).resize((wide, tall), Image.LANCZOS, box=box)

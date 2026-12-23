@@ -3,6 +3,7 @@
 import collections
 from datetime import date
 import importlib
+from urllib.parse import urlsplit
 
 import flask
 from google.appengine.ext import ndb
@@ -27,9 +28,19 @@ from main import app
 SURFACES = {'clay': 'Χώμα', 'hard': 'Σκληρό', 'grass': 'Γρασίδι'}
 
 # html_class -> (title, kicker, subtitle); None title means the brand name.
+# A page of one club goes on the club's scene, see PAGE_CLUBS.
 PAGES = {
   'rules': ('Κανόνες', 'Τένις · Elo', 'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
   'progress-page': ('Εξέλιξη', 'Τένις · Elo', 'Το Elo κάθε παίκτη στον χρόνο, από την πρώτη μέρα.'),
+  'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
+  'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
+  'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
+  'poker-rules-page': (
+    'Κανόνες',
+    'Πόκερ',
+    'Τουρνουά, cash game και τρόποι στο τραπέζι.',
+  ),
+  'poker-night-page': ('Βραδιά πόκερ', 'Πόκερ', 'Home games με την παρέα.'),
   'history-page': (
     'Ιστορία',
     'Από το {year}',
@@ -50,6 +61,31 @@ PAGES = {
   'app-page': ('Εφαρμογή', 'Στο κινητό', 'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
   'default': (None, 'Τένις · Elo', 'Βαθμολογία Elo, αγώνες και κανόνες. Poures, est. {year}.'),
 }
+
+
+# The page's club, for its scene.
+PAGE_CLUBS = {
+  'rules': club_keys.TENNIS,
+  'progress-page': club_keys.TENNIS,
+  'challenges': club_keys.TENNIS,
+  'slam-list': club_keys.TENNIS,
+  'slam-view': club_keys.TENNIS,
+  'race-page': club_keys.TENNIS,
+  'poker-rules-page': club_keys.POKER,
+  'poker-night-page': club_keys.POKER,
+}
+# Goes up when these pictures change, so chat apps fetch the new ones.
+PAGES_VERSION = 2
+
+
+@app.template_global()
+def og_page_url(html_class, next_url=None):
+  """The picture of a page with none of its own. The link of a poker night
+  takes a chat app to the sign-in page, which then shows the night's picture."""
+  if html_class == 'auth' and urlsplit(next_url or '').path.startswith('/poker/'):
+    html_class = 'poker-night-page'
+  name = html_class if html_class in PAGES else 'default'
+  return flask.url_for('og_page', name=name, v=PAGES_VERSION)
 
 
 def png(data, max_age):
@@ -88,7 +124,10 @@ def og_page(name):
       kicker=kicker.format(year=year),
       subtitle=subtitle.format(year=year),
       brand=brand(),
-      icon='tennis' if name in ('rules', 'challenges') else None,
+      theme=PAGE_CLUBS.get(name),
+      tiles=[key for key in club_keys.KEYS if og_image.has_look(key)]
+      if name == 'clubs-page'
+      else None,
     ),
     86400,
   )
@@ -96,16 +135,38 @@ def og_page(name):
 
 @app.route('/og/home.png')
 def og_home():
-  player_dbs = model.User.ranked(10)
-  top = [p for p in player_dbs if p.elo > 0 and p.active][:3]
-  stats = [('#%d · %s' % (p.rank, number(p.elo)), p.nickname) for p in top]
+  """The top three of the ranking on the tennis court."""
+  top = [p for p in model.User.ranked(10) if p.elo > 0 and p.active][:3]
+  photos = avatars.many(top)
+  podium = [
+    dict(name=p.nickname or p.name, photo=face(photos, p), line='Elo %s' % number(p.elo))
+    for p in top
+  ]
+  subtitle = 'Elo σε κάθε σετ, από το %s. Poures, est. %s.' % (tennis_year(), config.FOUNDED_YEAR)
+  if not podium:
+    return png(
+      og_image.render(
+        'Τένις',
+        kicker='Βαθμολογία',
+        subtitle=subtitle,
+        brand=brand(),
+        theme=club_keys.TENNIS,
+      ),
+      3600,
+    )
+  rows = match_cache.rows()
   return png(
-    og_image.render(
-      brand(),
+    og_image.podium_card(
+      'Τένις',
+      podium,
+      stats=[
+        ('Αγώνες', number(len(rows))),
+        ('Σετ', number(sum((row[3] or 0) + (row[4] or 0) for row in rows))),
+      ],
+      subtitle=subtitle,
       kicker='Βαθμολογία',
-      subtitle='Τένις με Elo από το %s. Poures, est. %s.' % (tennis_year(), config.FOUNDED_YEAR),
-      stats=stats,
       brand=brand(),
+      theme=club_keys.TENNIS,
     ),
     3600,
   )
@@ -392,8 +453,7 @@ def og_agents():
       kicker='Club · %s' % club_keys.SECOND_NAMES[club_keys.AGENTS],
       subtitle='Αν πληρώνεις για AI agent, είσαι μέσα.',
       stats=[('Μέλη', number(len(members)))] if members else None,
-      icon='agents',
-      theme='matrix',
+      theme=club_keys.AGENTS,
       brand=brand(),
     ),
     3600,
