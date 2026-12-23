@@ -10,6 +10,12 @@
   }
 }
 
+.admin-push {
+  margin: 0 0 16px;
+  &[data-state='on'] {
+    display: none;
+  }
+}
 .admin-note {
   display: flex;
   align-items: center;

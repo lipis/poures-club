@@ -21,6 +21,22 @@
     </div>
   # endif
 
+  ## Only shows while this device is off (site/push.ts, admin.css).
+  <div class="account-push admin-push" id="push" data-key="{{push_key}}" data-state="on" hidden>
+    <div class="push-row">
+      <span class="push-icon" aria-hidden="true"><span class="bi bi-bell push-bell-off"></span></span>
+      <div class="push-text">
+        <b>Notifications are off on this device</b>
+        <small class="push-off">Turn them on to hear when someone joins or signs in.</small>
+        <small class="push-ios">On an iPhone they only come from the Home Screen app. <a href="{{url_for('pwa_install_page')}}">Add it</a></small>
+        <small class="push-denied">They're blocked for this site in the browser's settings. Allow them there.</small>
+      </div>
+      <button type="button" class="btn btn-sm push-toggle" data-push-toggle>
+        <span class="push-off">Turn on</span><span class="push-busy"><span class="bi bi-hourglass-split"></span></span>
+      </button>
+    </div>
+  </div>
+
   <div class="admin-stats">
     {{stat('Tennis players', stats.players, '%d active in the last %d days' % (stats.active_players, config.ACTIVE_DAYS), url_for('user_list', view='tennis'), 'people')}}
     {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}

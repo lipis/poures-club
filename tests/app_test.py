@@ -4867,6 +4867,41 @@ class AppTest(unittest.TestCase):
       auth.create_user_db('google_g2', 'Gina', 'gina', 'gina@example.com', verified=True)
     self.assertEqual(gina.get().connected, first)
 
+  def test_admins_hear_about_every_sign_in_but_their_own(self):
+    import auth
+
+    sent = self.mock_webpush()
+    self.subscribe(self.admin)
+    claims = {'sub': '77', 'email': 'zoe@example.com', 'email_verified': True, 'name': 'Zoe'}
+
+    def sign_in(user_db=None):
+      with self.app.test_request_context('/'):
+        auth.signin_user_db(user_db or auth.retrieve_user_from_google(claims))
+      self.run_tasks()
+
+    sign_in()  # brand new: "joined" and nothing more
+    self.assertEqual([p['title'] for p in self.pushes(sent, 'admin')], ['Zoe joined'])
+    sign_in()
+    last = self.pushes(sent, 'admin')[-1]
+    self.assertEqual(last['title'], 'Zoe signed in')
+    self.assertIn('/admin/user/', last['url'])
+    # With another Google account for the same email: a sign-in, not a new member.
+    claims['sub'] = '78'
+    sign_in()
+    self.assertEqual(self.pushes(sent, 'admin')[-1]['title'], 'Zoe signed in')
+    self.assertEqual(len(sent), 3)
+    sign_in(self.fresh(self.admin))
+    self.assertEqual(len(sent), 3)
+    self.config.CONFIG_DB.notify_on_new_user = False
+    sign_in()
+    self.assertEqual(len(sent), 3)
+
+  def test_admin_home_has_the_notifications_switch(self):
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('id="push"', page)
+    self.assertIn('data-push-toggle', page)
+
   def test_admin_sends_a_test_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.alice)

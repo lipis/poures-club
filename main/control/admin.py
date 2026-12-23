@@ -19,6 +19,7 @@ import match_cache
 import match_split
 import model
 import poker_store
+import push
 import slam_store
 import util
 import task
@@ -136,6 +137,7 @@ def admin():
     wants_dbs=wants_dbs,
     birthday_dbs=birthday_dbs,
     lone_admin=lone_admin,
+    push_key=push.public_key(),
   )
 
 
