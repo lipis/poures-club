@@ -22,6 +22,7 @@ import flask
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
+import captains
 import clubs
 import config
 import i18n
@@ -172,9 +173,9 @@ def new_captain_text(club_key, by_db):
   _ = i18n.gettext
   name = next(name for key, _icon, name in clubs.CLUBS if key == club_key)
   return (
-    _('Είσαι ο νέος αρχηγός: {club}', club=_(name)),
+    _('Είσαι {new}: {club}', club=_(name), **captains.words(club_key)),
     _(
-      'Η αρχηγία ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
+      'Το club ήρθε σε σένα από: {name}. Από εδώ και πέρα εσύ βάζεις και βγάζεις μέλη.',
       name=by_db.nickname or by_db.name,
     ),
     flask.url_for('club_manage', key=club_key),

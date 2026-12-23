@@ -1032,7 +1032,7 @@ canvas.tour-scene {
 .tour-ls b {
   color: var(--oc-white);
 }
-.tour-ls-captain {
+.tour-ls-root {
   color: var(--oc-violet-3);
 }
 .tour-ls-founders {

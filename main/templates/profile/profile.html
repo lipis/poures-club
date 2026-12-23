@@ -49,7 +49,7 @@
         # for key, icon, name in clubs
           # set owned = key in (user_db.owns or [])
           # set locked = key == tennis or owned
-          <label class="club-pick" {% if owned %}title="{{_('Είσαι ο αρχηγός: μένεις πάντα στο club σου.')}}"{% endif %}>
+          <label class="club-pick" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% endif %}>
             <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if owned or (ranked if key == tennis else key in picked)}} {{'disabled' if locked}}>
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
               # if owned
@@ -111,7 +111,7 @@
       <p class="help-block">
         {{_('Διάλεξε όσα παίζεις με την παρέα.')}}
         # if user_db.owns
-          {{_('Είσαι ο αρχηγός: μένεις πάντα στο club σου.')}}
+          {{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}
         # endif
         # if ranked
           {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}

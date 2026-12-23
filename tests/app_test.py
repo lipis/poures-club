@@ -3262,7 +3262,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(clubs.ls_group(mentor, 'agents'), 'mentor')
     self.assertEqual(clubs.ls_group(mentor, 'poker'), 'mentor')  # a mentor in general
     mentor.owns = ['agents']
-    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'captain')
+    self.assertEqual(clubs.ls_group(mentor, 'agents'), 'root')
 
   def test_agents_meetings_are_for_the_members_only(self):
     from datetime import datetime, timedelta
@@ -4455,6 +4455,11 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
     self.assertIn('value="captain"', page)
     self.assertIn('btn-confirm', page)
+    # Each club has its own title for its captain.
+    self.assertIn('Όρισε πρόεδρο', page)
+    self.assertIn('Ο νέος πρόεδρος στο club Πόκερ', page)
+    self.assertNotIn('αρχηγό', page)
+    self.assertIn('Όρισε αρχηγό', self.client.get('/clubs/tennis/manage/').get_data(as_text=True))
     # Only to someone in the club, and not to themselves.
     give('poker', dave)
     give('poker', self.bob)
@@ -4473,7 +4478,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(give('poker', self.alice).status_code, 403)
     self.run_tasks()
     [(_, payload, _)] = sent
-    self.assertIn('Πόκερ', payload['title'])
+    self.assertEqual(payload['title'], 'Είσαι ο νέος πρόεδρος: Πόκερ')
     self.assertIn('Bob', payload['body'])
     self.assertEqual(payload['url'], '/clubs/poker/manage/')
     self.assertEqual(self.sent_mail(), [])
@@ -4490,6 +4495,29 @@ class AppTest(unittest.TestCase):
     give('tennis', self.bob)
     self.assertEqual(fresh(self.alice).owns, [])
     self.assertEqual(fresh(self.bob).owns, ['tennis'])
+
+  def test_every_club_names_its_captain(self):
+    import captains
+    import clubs
+    import i18n
+    import push
+
+    def titles(lang):
+      with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
+        self.assertEqual(i18n.get_lang(), lang)
+        return {key: push.new_captain_text(key, self.bob)[0] for key in clubs.KEYS}
+
+    greek, english = titles('el'), titles('en')
+    self.assertEqual(greek['tennis'], 'Είσαι ο νέος αρχηγός: Τένις')
+    self.assertEqual(greek['chess'], 'Είσαι η νέα πρώτη σκακιέρα: Σκάκι')
+    self.assertEqual(greek['agents'], 'Είσαι ο νέος root: Agents')
+    self.assertEqual(english['tennis'], "You're the new Tennis captain")
+    self.assertEqual(english['poker'], "You're the new Poker chairman")
+    self.assertEqual(english['cycling'], "You're the new Cycling road captain")
+    self.assertEqual(english['padel'], "You're the new Padel captain")
+    # Every title has its English.
+    for title, _new, _whom in captains.TITLES.values():
+      self.assertTrue(title.isascii() or title in i18n.EN, title)
 
   def test_tennis_is_the_ranking(self):
     self.login(self.admin)

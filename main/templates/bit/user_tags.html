@@ -41,7 +41,7 @@
       <li class="tag-prospect"><a href="{{url_for('player_profile', username=user_db.username)}}#prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</a></li>
     # endif
     # for key, icon, name in owned_clubs
-      <li class="tag-owner" title="{{_('Ο αρχηγός του club')}}"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{_('Αρχηγός')}}</span></a></li>
+      <li class="tag-owner"><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}} <span class="tag-owner-word"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}</span></a></li>
     # endfor
     # for key, icon, name in club_tags if key not in owned_keys
       <li><a href="{{club_links.get(key, url_for('clubs'))}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{{tag_elo(elos, key)}}</a></li>
