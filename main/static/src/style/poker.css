@@ -1004,6 +1004,34 @@
     }
   }
 }
+.poker-late {
+  margin-bottom: 12px;
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    color: var(--ui-subtle);
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    b {
+      color: var(--ui-text);
+    }
+  }
+  .poker-late-edit {
+    margin-left: 4px;
+    white-space: nowrap;
+    color: var(--oc-blue-7);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  &[open] .poker-late-edit {
+    display: none;
+  }
+}
 .poker-addon-line {
   display: flex;
   flex-wrap: wrap;
@@ -1026,25 +1054,6 @@
     margin: 0;
   }
 }
-.poker-form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0 14px;
-  /* A label that wraps to two lines pushes its box down: keep the boxes of
-     a row level by putting each label at the bottom of its cell. */
-  > .form-group {
-    display: flex;
-    flex-direction: column;
-    > .control-label {
-      margin-top: auto;
-    }
-  }
-  /* Two boxes a row on the smallest phone too. */
-  @media (--phone) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* The blind levels, shown, not edited: a box for each stretch between breaks,
    a line for each level that never wraps (Lipis, 2026-12-22). */
 .poker-levels {

@@ -283,6 +283,13 @@ export const initPoker = (): void => {
 export const initPokerForm = (): void => {
   const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
   if (!stack) return;
+  // Late registration: the line says what is picked under it.
+  const late = document.querySelector<HTMLElement>('[data-late-text]');
+  late?.closest('details')?.addEventListener('change', (event: Event) => {
+    if (event.target instanceof HTMLInputElement) {
+      late.textContent = event.target.value;
+    }
+  });
   const picks = [
     ...document.querySelectorAll<HTMLInputElement>('[data-stack-pick]'),
   ];
@@ -327,6 +334,30 @@ export const initPokerForm = (): void => {
     });
   }
   stack.addEventListener('input', changed);
+  // The levels and the length under the form follow what is picked.
+  const levels = document.querySelector<HTMLElement>('[data-form-levels]');
+  let asked = 0;
+  stack.form?.addEventListener('change', async () => {
+    if (!levels || !stack.form) return;
+    asked += 1;
+    const mine = asked;
+    const query = new URLSearchParams();
+    for (const [name, value] of new FormData(stack.form)) {
+      if (typeof value === 'string' && name !== 'csrf_token') {
+        query.append(name, value);
+      }
+    }
+    try {
+      const response = await fetch(`${levels.dataset.formLevels}?${query}`, {
+        credentials: 'same-origin',
+      });
+      if (response.ok && mine === asked) {
+        levels.innerHTML = await response.text();
+      }
+    } catch {
+      // Offline for a moment: the old ones stay.
+    }
+  });
   edit?.addEventListener('click', () => {
     own = true;
     show();

@@ -8875,6 +8875,26 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'value="3000" data-stack-pick checked')
     self.assertIn('Deepstack 3.000', page)
     self.assertNotIn('data-addon-edit', page)
+    # Minutes and buy-in are a tap too; the levels under the form follow.
+    self.assertRegex(page, r'name="minutes" value="20" checked')
+    self.assertRegex(page, r'name="buy_in" value="20" checked')
+    query = '/poker/levels/?kind=rebuy&stack=1500&addon=2500&late=6&levels=25/50,50/100,75/150,'
+    query += '100/200,150/300,200/400,300/600,400/800,500/1000&minutes='
+    part = self.client.get(query + '25').get_data(as_text=True)
+    self.assertIn('25 λεπτά το level', part)
+    self.assertEqual(part.count('Διάλειμμα 10′'), 3)  # after 4, 6 and 8
+    self.assertNotEqual(part, self.client.get(query + '15').get_data(as_text=True))
+    self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
+    self.assertEqual(self.client.get('/poker/levels/?kind=rebuy').status_code, 400)
+    # Late registration is four levels, folded until someone wants another.
+    self.assertRegex(page, r'name="late" value="4" checked')
+    self.assertNotRegex(page, r'id="poker-late" open')
+    night_db = self.new_tournament(late='6')
+    page = self.client.get('/poker/%d/edit/' % night_db.key.id()).get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="6" checked')
+    self.assertRegex(page, r'id="poker-late" open')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="4" checked')
     # Left empty it is worked out; any number of the host's stands, 0 too.
     for stack, addon, expected in (
       ('2000', '', 3000),

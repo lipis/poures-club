@@ -305,6 +305,7 @@ def poker_new():
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
+      form.late.data = poker_tour.LATE_LEVELS
       if form.addon:
         # Worked out from the stack: one night's own number stays with it.
         form.addon.data = poker_tour.addon_for(form.stack.data)
@@ -342,7 +343,36 @@ def poker_new():
     addon_chips=poker_tour.ADDON_CHIPS,
     stacks=poker_tour.STACKS.get(kind),
     deepstack=poker_tour.DEEPSTACK,
+    late_choices=poker_tour.LATE_CHOICES,
+    late_levels=poker_tour.LATE_LEVELS,
+    minute_picks=poker_tour.MINUTE_PICKS,
+    buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
+
+
+@app.route('/poker/levels/')
+@auth.login_required
+def poker_levels():
+  """The set-up form's levels and length for what is picked now (poker.ts)."""
+  kind = kind_of(flask.request.args.get('kind'))
+  if kind == 'cash':
+    flask.abort(404)
+  form = night_form(kind)
+  form.process(flask.request.args)
+  if not form.levels.data or not form.minutes.data or not form.stack.data:
+    flask.abort(400)
+  response = flask.make_response(
+    flask.render_template(
+      'poker/form_levels.html',
+      form=form,
+      length=form_length(form, kind),
+      breaks=form_breaks(form, kind),
+      break_minutes=poker_tour.BREAK,
+      field=FORM_FIELD,
+    )
+  )
+  response.headers['Cache-Control'] = 'no-store'
+  return response
 
 
 @app.route('/poker/<ref>/edit/', methods=['GET', 'POST'])
@@ -391,6 +421,10 @@ def poker_edit(ref):
     addon_chips=poker_tour.ADDON_CHIPS,
     stacks=poker_tour.STACKS.get(kind),
     deepstack=poker_tour.DEEPSTACK,
+    late_choices=poker_tour.LATE_CHOICES,
+    late_levels=poker_tour.LATE_LEVELS,
+    minute_picks=poker_tour.MINUTE_PICKS,
+    buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
 
 

@@ -38,10 +38,17 @@ LEVELS = [
   [1500, 3000],
   [2000, 4000],
 ]
+# How many levels late registration (and rebuys) stay open: four, unless the
+# host changes it (Lipis, 2026-12-23).
+LATE_LEVELS = 4
+LATE_CHOICES = [4, 6, 8]
+# A few taps instead of typing: "in real life we won't have many choices".
+MINUTE_PICKS = [15, 20, 25]
+BUY_IN_PICKS = [10, 20, 30, 50]
 # The defaults of each kind (the plan's table); the host changes any of it.
 DEFAULTS = {
-  'rebuy': {'buy_in': 10, 'stack': 1500, 'late': 4, 'minutes': 15},
-  'freezeout': {'buy_in': 20, 'stack': 3000, 'late': 2, 'minutes': 20},
+  'rebuy': {'buy_in': 10, 'stack': 1500, 'late': LATE_LEVELS, 'minutes': 15},
+  'freezeout': {'buy_in': 20, 'stack': 3000, 'late': LATE_LEVELS, 'minutes': 20},
 }
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
 # The starting stacks to pick from (Lipis, 2026-12-23); any other is typed.
