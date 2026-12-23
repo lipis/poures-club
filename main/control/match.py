@@ -11,6 +11,7 @@ import auth
 import challenges
 import club_mail
 import config
+import eggs
 import former
 import i18n
 import match_cache
@@ -95,6 +96,7 @@ def match_view(match_id):
     ),
     og_image_alt=title,
     match_db=match_db,
+    has_bagel=eggs.bagel(match_db),
     player1_db=player1_db,
     player2_db=player2_db,
     logger_db=logger_db
