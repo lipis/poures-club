@@ -84,10 +84,10 @@ class AppTest(unittest.TestCase):
     self.heard = []
     real_send = push.send
 
-    def send(user_db, title, body='', url='/', tag=''):
+    def send(user_db, title, body='', url='/', **how):
       if user_db and user_db.active:
         self.heard.append(Heard(user_db.username, title, body, url))
-      return real_send(user_db, title, body, url, tag=tag)
+      return real_send(user_db, title, body, url, **how)
 
     sending = mock.patch.object(push, 'send', side_effect=send)
     sending.start()
@@ -3657,6 +3657,10 @@ class AppTest(unittest.TestCase):
     soon = self.pushes(sent, 'bob')[-1]
     self.assertEqual(soon['title'], 'Dead Pixel Society στις 22:00')
     self.assertEqual(soon['body'], 'Skills and hooks')
+    # It rings though the ping may still be on the phone, and a phone that
+    # can't take it within half an hour of the start never shows it.
+    self.assertEqual((ping['tag'], ping['again'], soon['again']), (soon['tag'], False, True))
+    self.assertEqual(sent[-1][2]['ttl'], 3600)
     self.assertEqual(len(self.pushes(sent, 'alice')), 1)
     self.assertEqual(self.pushes(sent, 'carol'), [])
     self.assertEqual(self.client.get('/admin/cron/meetings/').status_code, 403)
@@ -3664,8 +3668,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('schedule: every wednesday 21:30\n    timezone: Europe/Athens', cron.read())
 
     # Once it's over it moves under the earlier ones, and the next Wednesday
-    # is free for anyone to ask for.
-    before = start - timedelta(days=7)
+    # is free for anyone to ask for. Two weeks back: on a Wednesday night the
+    # next slot is a week away and today's is still on.
+    before = start - timedelta(days=14)
     model.Meeting(
       id=meetings.key_name('agents', before),
       club='agents',
@@ -5667,6 +5672,19 @@ class AppTest(unittest.TestCase):
     payload = sent[-1][1]
     self.assertIn('Alice', payload['title'])
     self.assertEqual(payload['url'], '/challenges/')
+
+  def test_a_push_is_kept_as_long_as_it_is_news(self):
+    from datetime import datetime, timedelta
+
+    import push
+
+    now = datetime(2026, 12, 23, 19, 30)
+    for left, ttl in (
+      (timedelta(minutes=30), 1800),
+      (timedelta(days=3), push.TTL),
+      (timedelta(minutes=-1), 0),
+    ):
+      self.assertEqual(push.ttl_until(now + left, now), ttl)
 
   def test_gone_device_is_deleted(self):
     import push
