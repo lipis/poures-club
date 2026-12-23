@@ -99,8 +99,15 @@
               </p>
             # endfor
           </div>
-          <p class="flow-noon">{{_('Η ώρα δεν είναι στο προφίλ, οπότε μετράμε από το μεσημέρι.')}}</p>
         # endif
+        <div class="flow-foot">
+          # if start is not none
+            <span>{{_('Η ώρα δεν είναι στο προφίλ, οπότε μετράμε από το μεσημέρι.')}}</span>
+          # endif
+          ## Lipis's own, where all this comes from. Quiet, like lipis/privent
+          ## on the summits.
+          <a href="https://github.com/lipis/time-flies" target="_blank" rel="noopener"><span class="bi bi-github" aria-hidden="true"></span> lipis/time-flies</a>
+        </div>
       </header>
 
       # if worlds

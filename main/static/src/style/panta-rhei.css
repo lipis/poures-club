@@ -247,9 +247,23 @@
     bottom: 0;
     left: 0;
   }
-  .flow-clock > .flow-noon {
-    margin: 12px 0 0;
+  .flow-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 20px;
+    margin-top: 12px;
     font-size: 12px;
+    a {
+      color: color-mix(in srgb, currentcolor 70%, transparent);
+      font-size: 14px;
+      font-weight: 600;
+      &:hover,
+      &:focus-visible {
+        color: inherit;
+      }
+    }
   }
 
   /* The worlds ---------------------------------------------------------------- */
