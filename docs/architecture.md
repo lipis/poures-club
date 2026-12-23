@@ -248,6 +248,13 @@ tell the careers of the legends in plain data (`legends.py`,
 - The two chess pages may talk about each other: `CROSSOVER` is what they did
   together, the same on both, with their 2004 game seen from his side. Carlsen's
   also has his jokes and his manners (`trolling`).
+- `/crossover/` (`templates/crossover.html`) is the two of them together: the
+  same story with both games of 2004 and their numbers face to face. Nothing
+  links to it, not even their own pages. `og/legends/garry.jpg`, his half of its
+  share image, is his side of `kasparov-1.jpg`.
+- The admins have all of these at `/admin/hidden/`, behind one quiet link at the
+  end of the admin home. A new hidden page goes in `hidden_pages()` in
+  `control/admin.py`.
 - Carlsen's page ends with a small medal for everything he won (`golds`), kept
   quiet on purpose. It takes a look too after he wins something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after

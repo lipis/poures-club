@@ -1,5 +1,5 @@
 """The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ and, for chess,
-/magnus/ and /kasparov/ (legends.py), and
+/magnus/, /kasparov/ and /crossover/, the two together (legends.py), and
 /big3/, the three against each other (big3.py). Nothing on the site links to
 them but the players' photos in the tour, and search engines are told to leave
 them out."""
@@ -72,6 +72,31 @@ def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE
   return png(og_image.legend_card(key, one.name, shout, one.look, config.BRAND_NAME), 86400)
+
+
+@app.route('/crossover/')
+def legend_crossover():
+  response = flask.make_response(
+    flask.render_template(
+      'crossover.html',
+      html_class='legend-page',
+      title='Magnus × Garry',
+      description=i18n.gettext(legends.CROSSOVER.line),
+      og_image=flask.url_for('og_crossover'),
+      legends=legends,
+      photos=[legends.ALL[key].photos[1] for key, _, _ in legends.CROSSOVER.sides],
+      translated=translated,
+    )
+  )
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  return response
+
+
+@app.route('/og/legend/crossover.png')
+def og_crossover():
+  # Garry's is his page's photo, only his side of it.
+  names = [('magnus.jpg', 'night', 'Magnus'), ('garry.jpg', 'red', 'Garry')]
+  return png(og_image.crossover_card(names, config.BRAND_NAME), 86400)
 
 
 @app.route('/big3/')
