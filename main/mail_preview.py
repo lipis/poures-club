@@ -9,7 +9,6 @@ from google.appengine.ext import ndb
 import club_mail
 import clubs
 import config
-import i18n
 import match_cache
 import model
 
@@ -20,7 +19,7 @@ def _players():
 
 
 # The groups on the left of Admin > Emails, in order.
-GROUPS = ('Tennis', 'Members', 'Welcome by club', 'Admin')
+GROUPS = ('Tennis', 'Members', 'Admin')
 
 
 def _club(key, title, when, to_db, rendered, note='', group='Tennis'):
@@ -160,36 +159,6 @@ def _previews(viewer_db):
       group='Members',
     )
   )
-
-  # The invitation to sign in, to someone who hasn't yet.
-  member_dbs = [db for db in model.User.query().fetch() if db.active]
-  invited_db = next((db for db in member_dbs if db.email and not db.email_locked), me)
-  out.append(
-    _club(
-      'invite',
-      'Invitation',
-      "When an admin sends it from a member's page, before their first sign-in",
-      invited_db,
-      club_mail.invitation_email(invited_db),
-      note='The only email that goes to someone who has never signed in.',
-      group='Members',
-    )
-  )
-
-  # A new member's welcome, one per club, to someone who is in it.
-  for club_key, _, name in clubs.CLUBS:
-    member_db = next((db for db in member_dbs if club_key in db.club_tags_keys()), me)
-    out.append(
-      _club(
-        'welcome-' + club_key,
-        'Welcome to ' + i18n.EN.get(name, name),
-        "When an admin sends it from a member's page, after their first sign-in",
-        member_db,
-        club_mail.member_welcome_email(member_db, [club_key]),
-        note='A member in more clubs gets one email with all of them.',
-        group='Welcome by club',
-      )
-    )
 
   # Emails to the admins (Config.feedback_email), in English.
   import admin_mail

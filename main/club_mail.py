@@ -12,7 +12,6 @@ import hashlib
 import hmac
 import logging
 from datetime import date
-from datetime import datetime
 from datetime import timedelta
 
 import flask
@@ -111,10 +110,10 @@ def render(user_db, kind, template, **context):
     return context['subject'], html, text
 
 
-def send(user_db, subject, html, text, invitation=False):
+def send(user_db, subject, html, text):
   """Every email to a member goes through here, so this is where whoever hasn't
-  signed in with Google is left alone. Only the invitation passes."""
-  if not user_db.can_email and not invitation:
+  signed in with Google is left alone."""
+  if not user_db.can_email:
     logging.info('mail.skip user=%s reason=%s', user_db.key.id(), skip_reason(user_db, None))
     return
   task.send_mail_notification(
@@ -484,191 +483,4 @@ def new_captain_email(user_db, club_key, by_db):
     'captain',
     subject=lambda: push.new_captain_text(club_key, by_db)[0],
     note=lambda: push.new_captain_text(club_key, by_db),
-  )
-
-
-###############################################################################
-# Emails an admin sends a member by hand (Admin > Members > edit)
-###############################################################################
-# What the welcome says about each club: (emoji, page, what goes on there, the
-# profile field it needs, what to do about it while that's empty). Greek source
-# text with English in i18n.EN. Clubs with no page yet only say "coming soon".
-CLUB_WELCOME = {
-  clubs.TENNIS: (
-    '🎾',
-    '/',
-    'Είσαι στη βαθμολογία με Elo. Γράφεις τους αγώνες σου, προκαλείς όποιον θέλεις και παίζεις στα Slam.',
-    None,
-    '',
-  ),
-  clubs.POKER: (
-    '🃏',
-    '/clubs/poker/',
-    'Home games και τουρνουά, ζωντανά στο κινητό: θέσεις, μάρκες, ρολόι και ποιος κέρδισε.',
-    None,
-    '',
-  ),
-  clubs.CHESS: (
-    '♟️',
-    '/clubs/chess/',
-    'Όλες οι παρτίδες μας στο chess.com, με δικό τους Elo.',
-    'chess',
-    'Γράψε στο προφίλ σου το όνομά σου στο chess.com, για να μπουν και οι δικές σου.',
-  ),
-  clubs.AGENTS: (
-    '🤖',
-    '/clubs/agents/',
-    'Αν πληρώνεις για AI agent, είσαι μέσα.',
-    None,
-    '',
-  ),
-  clubs.MARATHON: (
-    '🏃',
-    '/clubs/marathon/',
-    'Τα ρεκόρ μας στο τρέξιμο, σε κάθε απόσταση.',
-    'garmin',
-    'Βάλε το Garmin σου στο προφίλ σου, για να μπεις στην κατάταξη.',
-  ),
-  clubs.CYCLING: (
-    '🚴',
-    '/clubs/cycling/',
-    'Τα ρεκόρ μας στο ποδήλατο.',
-    'garmin',
-    'Βάλε το Garmin σου στο προφίλ σου, για να μπεις στην κατάταξη.',
-  ),
-  clubs.WARCRAFT: (
-    '⚔️',
-    '/clubs/warcraft3/',
-    'Εκεί που ξεκίνησαν όλα, το {year}.',
-    'race',
-    'Διάλεξε τη φυλή σου στο προφίλ σου.',
-  ),
-  'padel': ('🎾', None, '', None, ''),
-  'beach-volley': ('🏐', None, '', None, ''),
-  '3on3': ('🏀', None, '', None, ''),
-}
-
-# The buttons on a member's page: (key, title, what it is, the User property
-# that keeps when it last went out). In English, like the rest of the admin.
-ADMIN_MAILS = (
-  (
-    'invite',
-    'Invitation',
-    'They have an account, their clubs and a "Sign in with Google" button. '
-    'The only email that goes out before they sign in.',
-    'invited',
-  ),
-  (
-    'welcome',
-    'Welcome',
-    'What goes on in their clubs, how to get the app and the notifications.',
-    'club_welcomed',
-  ),
-)
-
-
-def admin_mail_blocker(user_db, kind):
-  """Why an admin can't send this one to them now, '' if they can."""
-  checks = [
-    ('Emails are off: set the admin email in Config.', not config.CONFIG_DB.feedback_email),
-    ("They're not active.", not user_db.active),
-    ('They have no email.', not user_db.email),
-  ]
-  if kind == 'invite':
-    checks += [
-      ('They have already signed in.', user_db.email_locked),
-      ('Check their email and save this page first.', not user_db.verified),
-    ]
-  else:
-    checks += [
-      ("They haven't signed in with Google yet.", not user_db.email_locked),
-      (
-        "Their email isn't the one from Google yet, it will be when they next sign in.",
-        not user_db.verified,
-      ),
-      ("They're still a Prospect.", user_db.prospect),
-      ("They're not in a club yet.", not user_db.club_tags_keys()),
-    ]
-  return next((reason for reason, stops in checks if stops), '')
-
-
-def admin_mails(user_db):
-  """The ADMIN_MAILS as dicts, with where this member stands on each."""
-  return [
-    dict(
-      key=key,
-      title=title,
-      about=about,
-      sent=getattr(user_db, field),
-      blocker=admin_mail_blocker(user_db, key),
-    )
-    for key, title, about, field in ADMIN_MAILS
-  ]
-
-
-def queue_admin_mail(user_db, kind):
-  """An admin pressed Send. Returns why it can't go out, '' when it's on its way."""
-  blocker = admin_mail_blocker(user_db, kind)
-  if not blocker:
-    field = next(field for key, _, _, field in ADMIN_MAILS if key == kind)
-    setattr(user_db, field, datetime.utcnow())
-    user_db.put()
-    deferred.defer(invitation if kind == 'invite' else member_welcome, user_db.key)
-  return blocker
-
-
-def invitation(user_key):
-  ensure_config()
-  user_db = user_key.get()
-  if not user_db or admin_mail_blocker(user_db, 'invite'):
-    logging.info('mail.skip kind=invite user=%s', user_key.id())
-    return
-  subject, html, text = invitation_email(user_db)
-  send(user_db, subject, html, text, invitation=True)
-
-
-def invitation_email(user_db):
-  """(subject, html, text): come and sign in, to someone the admin added."""
-  return render(
-    user_db,
-    None,
-    'invitation',
-    subject=lambda: i18n.gettext('Η θέση σου στο {brand} σε περιμένει', brand=config.BRAND_NAME),
-    clubs=user_db.club_tags,
-  )
-
-
-def member_welcome(user_key):
-  ensure_config()
-  user_db = user_key.get()
-  if not user_db or not user_db.can_email:
-    logging.info('mail.skip kind=member_welcome user=%s', user_key.id())
-    return
-  subject, html, text = member_welcome_email(user_db)
-  send(user_db, subject, html, text)
-
-
-def member_welcome_email(user_db, club_keys=None):
-  """(subject, html, text) of a new member's welcome: a part for each of their
-  clubs, then the app and the notifications. club_keys: other clubs than
-  theirs, for the previews."""
-  keys = user_db.club_tags_keys() if club_keys is None else club_keys
-  parts, asked = [], set()
-  for key, _, name in clubs.CLUBS:
-    if key not in keys:
-      continue
-    emoji, path, about, field, todo = CLUB_WELCOME[key]
-    # Marathon and Cycling share the Garmin: ask for it once.
-    ask = bool(field) and field not in asked and not getattr(user_db, field)
-    if ask:
-      asked.add(field)
-    parts.append(
-      dict(emoji=emoji, name=name, path=path, about=about, todo=todo if ask else ''),
-    )
-  return render(
-    user_db,
-    None,
-    'welcome_member',
-    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.BRAND_NAME),
-    clubs=parts,
   )

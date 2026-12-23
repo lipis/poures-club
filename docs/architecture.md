@@ -128,12 +128,8 @@ every request made pages slow.
   `main/clubs.py`); `tennis` without `player` means "wants to play".
 - `User.founder` is set only by the admin, on the member's edit page. Never
   put emails in code.
-- An admin emails a member by hand with the buttons at the bottom of
-  Admin > Members > edit (`club_mail.ADMIN_MAILS`), one email each: the
-  invitation, before their first Google sign-in, and the welcome, after it,
-  once they're no longer a Prospect and they're in a club. The welcome has a
-  part for each of their clubs (`club_mail.CLUB_WELCOME`; a new club needs its
-  line there), the app and the notifications. Both can go out again.
+- Admins can't email a member by hand (Lipis, 2026-12-23): the welcome and its
+  options are gone.
 - Google is the only sign-in (`auth/google.py`; `auth/gae.py` stands in until
   its keys are set in Admin > Sign-in). A Google account joins the member with
   the same email. Members who only used Facebook or GitHub, before
@@ -145,9 +141,9 @@ every request made pages slow.
   guard: it's false only for an address a member once typed themselves, which
   gets no emails, no Founder tag and no one else's sign-in, until their next
   Google sign-in replaces it (`User.take_google_email`).
-- Nobody gets an email before their first Google sign-in (`User.can_email`)
-  except the invitation. Every email to a member goes out
-  through `club_mail.send`, which checks it: don't send around it.
+- Nobody gets an email before their first Google sign-in (`User.can_email`).
+  Every email to a member goes out through `club_mail.send`, which checks it:
+  don't send around it.
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its

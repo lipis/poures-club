@@ -111,7 +111,7 @@
                 <label class="control-label" for="email">Email</label>
                 {{form.email(class='form-control', type='email', autocomplete='off', inputmode='email')}}
                 {{forms.field_errors(form.email)}}
-                <p class="help-block">The Google account they'll sign in with. It locks once they do. Only the invitation goes out before that.</p>
+                <p class="help-block">The Google account they'll sign in with. It locks once they do. No emails go out before that.</p>
               </div>
             # endif
             <div class="form-group {{'has-error' if form.phone.errors}}">
@@ -248,44 +248,7 @@
             <span class="bi bi-check-lg"></span> {{'Save' if user_db.key else 'Create'}}
           </button>
         </div>
-
-        # if admin_mails and not is_me
-          ## Emails to send by hand: each button has its own form, under this one,
-          ## and goes by what is saved.
-          <section class="account-panel user-edit-mails" id="emails">
-            <h2>Emails</h2>
-            <p class="help-block">Each goes out once you press Send. Nothing else reaches them before their first Google sign-in.</p>
-            <ul>
-              # for mail in admin_mails
-                <li>
-                  <div>
-                    <b>{{mail.title}}</b> <a href="{{url_for('admin_emails', mail='invite' if mail.key == 'invite' else 'welcome-' + (user_db.club_tags_keys()|first or 'tennis'))}}" target="_blank">See how it looks</a>
-                    <small>{{mail.about}}</small>
-                    # if mail.sent
-                      <small class="is-sent"><span class="bi bi-envelope-check"></span> Sent on {{mail.sent.strftime('%-d %b %Y')}}</small>
-                    # endif
-                    # if mail.blocker
-                      <small class="is-blocked"><span class="bi bi-lock"></span> {{mail.blocker}}</small>
-                    # endif
-                  </div>
-                  <button type="submit" class="btn btn-default" form="mail-{{mail.key}}" {{'disabled' if mail.blocker}}><span class="bi bi-send"></span> {{'Send again' if mail.sent else 'Send'}}</button>
-                </li>
-              # endfor
-            </ul>
-            <p class="help-block" id="mails-unsaved" hidden>Save your changes first, then send.</p>
-          </section>
-        # endif
     </form>
-    # if admin_mails and not is_me
-      # for mail in admin_mails
-        <form id="mail-{{mail.key}}" method="POST" action="{{url_for('user_email', user_id=user_db.key.id(), kind=mail.key)}}" hidden>
-          {{form.csrf_token(id='csrf-' + mail.key) if form.csrf_token}}
-          # if from_player
-            <input type="hidden" name="back" value="player">
-          # endif
-        </form>
-      # endfor
-    # endif
   </div>
 # endblock
 
@@ -323,18 +286,6 @@
       if (!member.checked) owner.checked = false;
     });
   });
-  // The emails go by what is saved, so they wait while there are changes.
-  var mails = document.getElementById('emails');
-  if (mails) {
-    var changed = function () {
-      document.getElementById('mails-unsaved').hidden = false;
-      mails.querySelectorAll('button').forEach(function (button) {
-        button.disabled = true;
-      });
-    };
-    mails.closest('form').addEventListener('input', changed);
-    mails.closest('form').addEventListener('change', changed);
-  }
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {
     var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');

@@ -230,66 +230,6 @@
     }
   }
 
-  /* Emails to send by hand: what each is and where it stands, then its button. */
-  .user-edit-mails {
-    h2 {
-      margin: 0 0 8px;
-      color: var(--oc-gray-6);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-align: left;
-      text-transform: uppercase;
-    }
-    .help-block {
-      margin: 0 0 12px;
-      &[hidden] {
-        display: none;
-      }
-    }
-    ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 0;
-      border-top: 1px solid var(--oc-gray-2);
-      > div {
-        flex: 1;
-        min-width: 0;
-      }
-      .btn {
-        flex: none;
-      }
-      a {
-        margin-left: 6px;
-        font-size: 13px;
-      }
-      small {
-        display: block;
-        margin-top: 2px;
-        color: var(--oc-gray-7);
-        font-size: 13px;
-      }
-      .is-sent {
-        color: var(--oc-teal-9);
-        font-weight: 600;
-      }
-      .is-blocked {
-        font-weight: 600;
-      }
-      @media (--phone) {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
-      }
-    }
-  }
-
   .account-actions {
     gap: 8px;
     .btn-default {

@@ -5554,7 +5554,6 @@ class AppTest(unittest.TestCase):
         'challenge-accepted',
         'challenge-declined',
         'captain',
-        'invite',
         'feedback',
         'test',
       ):
@@ -5616,37 +5615,6 @@ class AppTest(unittest.TestCase):
     )
     self.assertFalse(response.headers['Location'].startswith('//'))
 
-  def new_member(self, signed_in=True, **data):
-    """The admin's "New member" form, then their first Google sign-in; the
-    member as stored."""
-    username = data.get('username', 'eve')
-    form = {
-      'name': 'Eve Long',
-      'nickname': 'Eve',
-      'username': username,
-      'email': '%s@example.com' % username,
-      'active': 'y',
-      'clubs': ['poker', 'chess', 'padel'],
-    }
-    form.update(data)
-    form = {k: v for k, v in form.items() if v is not None}
-    response = self.client.post('/admin/user/create/', data=form)
-    query = self.model.User.query(self.model.User.username == username)
-    member = query.get()
-    # On to their page, where the invitation is.
-    self.assertIn('/admin/user/%d/update/' % member.key.id(), response.headers['Location'])
-    if signed_in:
-      member.auth_ids = ['google_%s' % username]
-      member.put()
-    return member
-
-  def press_send(self, member, kind):
-    """An admin presses Send on the member's page; what the page says next."""
-    url = '/admin/user/%d/email/%s/' % (member.key.id(), kind)
-    page = self.client.post(url, follow_redirects=True).get_data(as_text=True)
-    self.run_tasks()
-    return page
-
   def test_no_email_of_any_kind_before_google_sign_in(self):
     import club_mail
     import slam_notify
@@ -5669,7 +5637,6 @@ class AppTest(unittest.TestCase):
       club_mail.match_logged(match_db.key)
       club_mail.challenge(challenge_db.key)
       club_mail.new_captain(self.bob.key, 'tennis', self.alice.key)
-      club_mail.member_welcome(self.bob.key)
       slam_notify.send_setup(self.bob.key.id(), 2026)
       # Whatever comes next goes out this way too.
       club_mail.send(self.bob, 'Anything', '<p>Hi</p>', 'Hi')
@@ -5689,121 +5656,19 @@ class AppTest(unittest.TestCase):
       self.bob.put()
       before = len(self.sent_mail())
       everything()
-      self.assertEqual(len(self.sent_mail()), before + 6)
+      self.assertEqual(len(self.sent_mail()), before + 5)
 
-  def test_admin_invites_a_new_member_before_they_sign_in(self):
+  def test_admins_have_no_emails_to_send_by_hand(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.admin)
-    eve = self.new_member(signed_in=False, clubs=['poker', 'tennis'])
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])  # adding them sends nothing
-    # The welcome waits for their sign-in.
-    self.assertIn('Welcome not sent to Eve', self.press_send(eve, 'welcome'))
-    self.assertEqual(self.sent_mail(), [])
-
-    page = self.press_send(eve, 'invite')
-    self.assertIn('Invitation on its way to eve@example.com', page)
-    self.assertIn('Sent on', page)
-    (message,) = self.sent_mail()
-    self.assertIn('eve@example.com', message.to)
-    for body in (message.html.decode(), message.body.decode()):
-      self.assertIn('Έλα στην παρέα, Eve!', body)
-      self.assertIn('Τένις, Πόκερ', body)
-      self.assertIn('λογαριασμό Google που έχει το eve@example.com', body)
-      self.assertIn('/signin/', body)
-    # Again if they missed it, never once they're in.
-    self.assertIn('Send again', page)
-    self.press_send(eve, 'invite')
-    self.assertEqual(len(self.sent_mail()), 2)
-    eve = self.stored(eve)
-    eve.auth_ids = ['google_eve']
-    eve.put()
-    self.assertIn('They have already signed in.', self.press_send(eve, 'invite'))
-    self.assertEqual(len(self.sent_mail()), 2)
-
-  def test_invitation_needs_an_active_member_with_a_good_email(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.login(self.admin)
-    for i, data in enumerate(({'email': ''}, {'active': None})):
-      member = self.new_member(username='new%d' % i, signed_in=False, **data)
-      self.press_send(member, 'invite')
-      self.assertIsNone(self.stored(member).invited, data)
-    # Typed by the member themselves, before the admin looked at it.
-    typed = self.new_member(username='typed', signed_in=False)
-    typed.verified = False
-    typed.put()
-    self.assertIn('save this page first', self.press_send(typed, 'invite'))
-    self.config.CONFIG_DB.feedback_email = ''
-    self.assertIn('Emails are off', self.press_send(self.new_member(signed_in=False), 'invite'))
-    self.assertEqual(self.sent_mail(), [])
-
-  def test_only_admins_send_emails_by_hand(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.not_signed_in(self.bob)
-    url = '/admin/user/%d/email/invite/' % self.bob.key.id()
-    self.alice.founder = True
-    self.alice.put()
-    self.login(self.alice)
-    self.client.post(url)
+    form = {'name': 'Eve', 'nickname': 'Eve', 'username': 'eve', 'email': 'eve@example.com'}
+    form.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
+    self.assertEqual(self.client.post('/admin/user/create/', data=form).status_code, 302)
     self.run_tasks()
     self.assertEqual(self.sent_mail(), [])
-    self.login(self.admin)
-    self.assertEqual(self.client.get(url).status_code, 405)
-    self.assertEqual(self.client.post(url.replace('invite', 'nope')).status_code, 404)
-
-  def test_admin_welcomes_a_new_member_to_their_clubs(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.login(self.admin)
-    eve = self.new_member()
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])  # only when the admin sends it
-    page = self.press_send(eve, 'welcome')
-    self.assertIn('Welcome on its way to eve@example.com', page)
-    self.assertTrue(self.stored(eve).club_welcomed)
-    (message,) = self.sent_mail()
-    self.assertIn('eve@example.com', message.to)
-    self.assertIn('Καλώς ήρθες στο', message.subject)
-    for body in (message.html.decode(), message.body.decode()):
-      self.assertIn('Καλώς ήρθες στην παρέα, Eve!', body)
-      self.assertIn('/clubs/poker/', body)
-      self.assertIn('/clubs/chess/', body)
-      self.assertIn('το όνομά σου στο chess.com', body)  # not on their profile yet
-      self.assertIn('Έρχεται σύντομα', body)  # Padel has no page yet
-      self.assertNotIn('Slam', body)  # not in Tennis
-      self.assertNotIn('/signin/', body)  # they already have
-      self.assertIn('/app/', body)
-      self.assertIn('ειδοποιήσεις', body)
-
-  def test_member_welcome_waits_until_they_are_in(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.login(self.admin)
-    for i, data in enumerate(
-      (
-        {'prospect': 'y'},
-        {'clubs': None},
-        {'email': ''},
-        {'active': None},
-      )
-    ):
-      member = self.new_member(username='new%d' % i, **data)
-      self.press_send(member, 'welcome')
-      self.assertIsNone(self.stored(member).club_welcomed, data)
-    self.config.CONFIG_DB.feedback_email = ''
-    self.assertIn('Emails are off', self.press_send(self.new_member(username='off'), 'welcome'))
-    self.assertEqual(self.sent_mail(), [])
-
-  def test_member_welcome_preview_for_every_club(self):
-    import clubs
-    import club_mail
-
-    self.assertEqual(sorted(club_mail.CLUB_WELCOME), sorted(clubs.KEYS))
-    self.login(self.admin)
-    page = self.client.get('/admin/emails/?lang=en').get_data(as_text=True)
-    self.assertIn('Welcome by club', page)
-    self.assertIn('Welcome on board, ', page)
-    for key in clubs.KEYS:
-      self.assertIn('id="mail-welcome-%s"' % key, page)
-    self.assertEqual(self.sent_mail(), [])
+    page = self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True)
+    self.assertNotIn('Welcome email', page)
+    self.assertNotIn('bi-send', page)
 
   def test_admin_emails_list_in_groups_and_one_open(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
