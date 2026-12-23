@@ -325,7 +325,8 @@ def create_user_db(auth_id, name, username, email='', verified=False, **props):
       user_db.auth_ids.append(auth_id)
       user_db.verified = True
       user_db.put()
-      task.new_user_notification(user_db, connected=connected)
+      if connected:  # another Google account later is a sign-in like any other
+        task.new_user_notification(user_db, connected=True)
       return user_db
 
   if isinstance(username, bytes):
@@ -381,6 +382,7 @@ def signin_user_db(user_db):
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     user_db.put_async()
+    task.sign_in_notification(user_db)
     if is_new:
       next_url = flask.url_for('player_profile', username=user_db.username)
     else:

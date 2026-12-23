@@ -10,7 +10,9 @@ import big3
 import config
 import i18n
 import legends
+import match_cache
 import og_image
+import slam_store
 
 from main import app
 from .og import png
@@ -74,6 +76,30 @@ def og_legend(key):
   return png(og_image.legend_card(key, one.name, shout, one.look, config.BRAND_NAME), 86400)
 
 
+def our_big2():
+  """The Poures' own two of the year: the first two of its Race who are still
+  on the ranking, and their sets against each other this year, whoever won
+  more first. None before two of them have played."""
+  year = slam_store.today().year
+  table = slam_store.race(year)
+  people = slam_store.people([entry['player'].id() for entry in table])
+  two = [
+    people[entry['player'].id()]
+    for entry in table
+    if slam_store.can_play(people[entry['player'].id()])
+  ][:2]
+  if len(two) < 2:
+    return None
+  one, other = (player.key for player in two)
+  sets = {one: 0, other: 0}
+  for day, player1, player2, sets1, sets2, *_ in match_cache.rows():
+    if day.year == year and {player1, player2} == {one, other}:
+      sets[player1] += sets1
+      sets[player2] += sets2
+  two.sort(key=lambda player: -sets[player.key])
+  return {'year': year, 'players': two, 'sets': [sets[player.key] for player in two]}
+
+
 @app.route('/crossover/')
 def legend_crossover():
   response = flask.make_response(
@@ -106,10 +132,11 @@ def legend_big3():
       'big3.html',
       html_class='legend-page',
       title='Big 3',
-      description=i18n.gettext('Rafa, Roger και Nole, όλοι εναντίον όλων.'),
+      description=i18n.gettext('Nole, Rafa και Roger, όλοι εναντίον όλων.'),
       og_image=flask.url_for('og_big3'),
       big3=big3,
       legends=legends,
+      ours=our_big2(),
     )
   )
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'

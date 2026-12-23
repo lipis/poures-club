@@ -24,8 +24,19 @@
     color: var(--tile);
   }
 
+  /* From the dark of their suits to the clay and the crowd of the photo. */
   .b3-hero {
+    --clay: color-mix(in srgb, var(--oc-orange-9) 78%, var(--oc-gray-9));
     justify-content: space-between;
+    background: radial-gradient(
+      120% 150% at 82% 45%,
+      var(--clay) 25%,
+      color-mix(in srgb, var(--clay) 45%, var(--oc-gray-9)) 55%,
+      var(--oc-gray-9) 85%
+    );
+    @media (--phone) {
+      background: linear-gradient(to bottom, var(--oc-gray-9) 15%, var(--clay) 75%);
+    }
     @media (--tablet-up) {
       min-height: 260px;
     }
@@ -37,21 +48,141 @@
       height: 12px;
       background: linear-gradient(
         to right,
-        var(--oc-orange-7) 33.3%,
-        var(--oc-green-7) 33.3% 66.6%,
-        var(--oc-blue-6) 66.6%
+        var(--oc-blue-6) 33.3%,
+        var(--oc-orange-7) 33.3% 66.6%,
+        var(--oc-green-7) 66.6%
       );
     }
   }
-  .b3-slams {
-    margin: 0;
-    padding: 0 clamp(24px, 4vw, 64px);
+  .b3-slams span {
+    max-width: 6em;
+    line-height: 1.2;
+  }
+  /* Getty's embed (594px wide, or narrower). Their line and credit stay
+     readable: only the white behind the line goes. */
+  .b3-photo {
+    flex: 0 1 594px;
+    min-width: 0;
+    line-height: 0;
+    margin: 28px clamp(24px, 4vw, 64px) 40px 0;
     @media (--phone) {
-      padding: 0 22px 36px;
+      flex: none;
+      margin: 0 22px 36px;
     }
-    span {
-      max-width: 6em;
-      line-height: 1.2;
+    .getty {
+      background: none !important; /* over their inline style */
+    }
+    a {
+      color: var(--oc-gray-2) !important;
+      font-size: 11px;
+      line-height: 22px;
+    }
+    iframe {
+      max-width: 100%;
+    }
+  }
+
+  .b3-flag {
+    margin-right: 0.1em;
+    border-radius: 3px;
+    font-size: 0.85em;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 12%, transparent);
+  }
+  /* Over the name, where the two don't fit on a line. */
+  .b3-table .b3-flag {
+    @media (--phone) {
+      display: block;
+      width: 1.4em;
+      margin: 0 auto 2px;
+    }
+  }
+  .b3-table tbody .b3-flag {
+    @media (--phone) {
+      margin-left: 0;
+    }
+  }
+  h2 .b3-flag {
+    margin: 0 0 0 0.2em;
+  }
+
+  .b3-quiz {
+    margin: 26px 0;
+    padding: clamp(18px, 2.4vw, 32px);
+    border-radius: 18px;
+    background: var(--oc-gray-9);
+    color: var(--oc-white);
+    &[hidden] {
+      display: none;
+    }
+    h2 {
+      margin: 0;
+      color: var(--oc-yellow-4);
+    }
+  }
+  .b3-quiz-top,
+  .b3-quiz-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .b3-quiz-end {
+    min-height: 46px;
+    p {
+      flex: 1 1 200px;
+      font-size: 17px;
+      /* His colour is too dark on this. */
+      .b3-name {
+        color: inherit;
+        font-weight: 700;
+      }
+    }
+  }
+  .b3-quiz-score {
+    display: flex;
+    gap: 18px;
+    b {
+      color: var(--oc-yellow-4);
+      font-size: 22px;
+    }
+  }
+  .b3-quiz-match {
+    margin: 14px 0;
+    font-size: 17px;
+    b {
+      display: block;
+      font-size: clamp(40px, 4.4vw, 64px);
+      line-height: 1.1;
+    }
+  }
+  .b3-quiz-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+    button {
+      padding: clamp(18px, 2.4vw, 30px) 8px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--tile);
+      color: var(--oc-white);
+      font-size: clamp(22px, 2.6vw, 34px);
+      font-weight: 800;
+      transition: opacity 0.2s;
+      &:hover:enabled {
+        filter: brightness(1.12);
+      }
+      &:focus-visible,
+      &.is-winner {
+        outline: 4px solid var(--oc-yellow-4);
+      }
+      &.is-loser {
+        opacity: 0.35;
+      }
+    }
+    .b3-name {
+      color: inherit;
     }
   }
 
@@ -174,11 +305,15 @@
   }
   .b3-play {
     flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
     min-height: 46px;
     font-size: 17px;
   }
   .b3-step {
-    min-width: 46px;
+    flex: none;
+    width: 46px;
+    padding-inline: 0;
     border: 1px solid var(--oc-gray-3);
     border-radius: 12px;
     background: var(--oc-white);
@@ -345,6 +480,144 @@
     }
   }
 
+  .b3-shares {
+    margin: 32px 0;
+  }
+  .b3-share {
+    margin-bottom: 14px;
+    h3 {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 17px;
+      small {
+        color: var(--oc-gray-6);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      b {
+        margin-left: auto;
+        font-size: 22px;
+      }
+    }
+  }
+  .b3-bar {
+    display: flex;
+    gap: 3px;
+    height: 46px;
+    > span {
+      display: flex;
+      flex: 1 1 0;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+      border-radius: 9px;
+      background: var(--tile);
+      color: var(--oc-white);
+      font-size: 17px;
+      white-space: nowrap;
+    }
+    .b3-flag {
+      margin: 0;
+      font-size: 14px;
+      @media (--phone) {
+        display: none;
+      }
+    }
+    .b3-others {
+      background: var(--oc-gray-3);
+      color: var(--oc-gray-8);
+      i {
+        font-size: 13px;
+        font-style: normal;
+        @media (--phone) {
+          display: none;
+        }
+      }
+    }
+  }
+  .b3-ours {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--oc-white);
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+    @media (--phone) {
+      flex: 1 1 100%;
+      gap: 8px;
+      font-size: 15px;
+    }
+    img {
+      flex: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      object-fit: cover;
+      @media (--phone) {
+        width: 56px;
+        height: 56px;
+        border-radius: 11px;
+      }
+    }
+    b {
+      flex: none;
+      color: var(--oc-yellow-4);
+      font-size: 38px;
+      white-space: nowrap;
+      @media (--phone) {
+        font-size: 34px;
+      }
+    }
+  }
+  .b3-our {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    &:last-child {
+      flex-direction: row-reverse;
+    }
+    @media (--phone) {
+      &,
+      &:last-child {
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+      }
+    }
+  }
+  .b3-rest-title {
+    margin: 22px 0 10px;
+    font-size: 17px;
+  }
+  .b3-rest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--oc-gray-3);
+      color: var(--oc-gray-8);
+      b {
+        color: var(--oc-gray-9);
+      }
+    }
+  }
+
   .b3-moments {
     @media (--tablet-up) {
       grid-template-columns: 1fr 1fr;
@@ -378,4 +651,12 @@
       margin: 0;
     }
   }
+}
+
+/* Flags of the other Slam winners that no other page has. */
+.fi-ar {
+  background-image: url('~/flag-icons/flags/4x3/ar.svg');
+}
+.fi-ru {
+  background-image: url('~/flag-icons/flags/4x3/ru.svg');
 }

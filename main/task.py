@@ -76,6 +76,8 @@ def new_user_notification(user_db, connected=False):
     return
   import push
 
+  # signin_user_db runs next, in the same request: one notification is enough.
+  flask.g.admins_told = True
   push.queue_admins(
     ('%s signed in for the first time' if connected else '%s joined') % user_db.name,
     'Their account is now connected to their Google sign-in.'
@@ -83,6 +85,23 @@ def new_user_notification(user_db, connected=False):
     else 'Open their page to see their clubs and add them to Tennis.',
     flask.url_for('user_update', user_id=user_db.key.id()),
     tag='signup-%s' % user_db.key.id(),
+    skip=user_db.key.id(),
+  )
+
+
+def sign_in_notification(user_db):
+  """Every later sign-in. A new one replaces the member's last one, if it's
+  still on the screen. Admins don't hear about their own."""
+  if not config.CONFIG_DB.notify_on_new_user or flask.g.get('admins_told'):
+    return
+  import push
+
+  push.queue_admins(
+    '%s signed in' % user_db.name,
+    '@%s is back on the site.' % user_db.username,
+    flask.url_for('user_update', user_id=user_db.key.id()),
+    tag='signin-%s' % user_db.key.id(),
+    skip=user_db.key.id(),
   )
 
 
