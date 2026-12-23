@@ -509,6 +509,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/rules/poker/').get_data(as_text=True)
     self.assertIn('Κανόνες πόκερ', page)
     self.assertIn('Bounty στο 7-2', page)
+    self.assertIn('Rebuy μόνο αν οι μάρκες σου είναι κάτω από το big blind', page)
     self.assertIn('Show one, show all, στα τουρνουά', page)
     self.assertIn('+16', page)  # the Elo example: 8 equal players, the winner
     self.assertIn('href="/rules/poker/"', self.client.get('/rules/').get_data(as_text=True))
@@ -516,6 +517,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/rules/poker/').get_data(as_text=True)
     self.assertIn('Poker rules', page)
     self.assertIn('Run it up to 3 times', page)
+    self.assertIn('only rebuy with fewer chips than the big blind', page)
     self.assertIn('Like gentlemen (mostly)', page)
 
   def test_poker_rules_are_only_for_the_club(self):
