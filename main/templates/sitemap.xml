@@ -29,12 +29,6 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>{{root}}{{url_for('summit_list')}}</loc>
-    <lastmod>{{lastmod}}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
     <loc>{{root}}{{url_for('clubs')}}</loc>
     <lastmod>{{lastmod}}</lastmod>
     <changefreq>monthly</changefreq>

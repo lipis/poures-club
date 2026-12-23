@@ -25,105 +25,90 @@
         </div>
       </header>
 
-      # if can_edit
-        <div class="summit-tools">
-          <a class="btn btn-default btn-sm" href="{{url_for('summit_edit', ref=row.id)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγές')}}</a>
-        </div>
-      # endif
+      <section class="story-card">
+        <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
+        # if row.people
+          <div class="summit-people">
+            # for person in row.people
+              <a class="summit-person"{{player_href(person)}}>
+                <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
+                <span>{{person.nickname or person.name}}</span>
+              </a>
+            # endfor
+          </div>
+        # else
+          <p class="muted">{{_('Δεν έχουν μπει ακόμα.')}}</p>
+        # endif
+      </section>
 
-      # if not member
-        <section class="story-card summit-locked">
-          <h2><span class="bi bi-lock-fill"></span> {{_('Τα υπόλοιπα είναι για τα μέλη')}}</h2>
-          <p>{{_('Ποιοι ήταν εκεί και οι φωτογραφίες φαίνονται μόνο στα μέλη των Πουρέδων.')}}</p>
-          <a class="btn btn-primary" href="{{url_for('signin', next=request.path)}}" hx-boost="false">{{_('Είσοδος')}}</a>
-        </section>
-      # else
-        <section class="story-card">
-          <h2>{{_('Ποιοι ήταν εκεί')}}</h2>
-          # if row.people
-            <div class="summit-people">
-              # for person in row.people
-                <a class="summit-person"{{player_href(person)}}>
-                  <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
-                  <span>{{person.nickname or person.name}}</span>
-                </a>
+      # if photos or can_add
+        <section class="story-card" id="photos">
+          <h2>{{_('Φωτογραφίες')}}</h2>
+          # if can_add
+            <p class="muted">{{_('Τις βάζουν και τις βγάζουν όσοι ήταν εκεί. Τις βλέπουν όσοι έχουν πάει έστω σε ένα summit.')}}</p>
+            # if photos|length < most_photos
+              <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
+                {{form.csrf_token}}
+                <label class="btn btn-primary">
+                  <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
+                  <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+                </label>
+                <noscript><button class="btn btn-default">{{_('Αποθήκευση')}}</button></noscript>
+              </form>
+            # endif
+          # endif
+          # if photos
+            <div class="summit-photos">
+              # for photo_db in photos
+                # set photo_id = photo_db.key.id()
+                <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
+                  <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo>
+                    <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=loop.index)}}" loading="lazy">
+                  </a>
+                  # if can_cover or can_add
+                    <figcaption>
+                      # if can_cover
+                      <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
+                        {{form.csrf_token}}
+                        # if photo_id == db.cover
+                          <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
+                        # else
+                          <button class="btn btn-default btn-xs" name="cover" value="1"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
+                        # endif
+                      </form>
+                      # endif
+                      # if can_add
+                      <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
+                        {{form.csrf_token}}
+                        <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
+                      </form>
+                      # endif
+                    </figcaption>
+                  # endif
+                </figure>
               # endfor
             </div>
-          # else
-            <p class="muted">{{_('Δεν έχουν μπει ακόμα.')}}</p>
+            <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
+              <img alt="">
+              <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
+              <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
+              <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
+            </dialog>
           # endif
         </section>
-
-        # if photos or can_add
-          <section class="story-card" id="photos">
-            <h2>{{_('Φωτογραφίες')}}</h2>
-            # if can_add
-              <p class="muted">{{_('Τις βάζουν και τις βγάζουν όσοι ήταν εκεί. Τις βλέπουν μόνο τα μέλη, και το εξώφυλλο όλοι.')}}</p>
-              # if photos|length < most_photos
-                <form class="summit-upload" method="POST" action="{{url_for('summit_photo_add', ref=row.id)}}" enctype="multipart/form-data" hx-boost="false" data-summit-upload>
-                  {{form.csrf_token}}
-                  <label class="btn btn-primary">
-                    <span class="bi bi-images"></span> <span data-summit-label data-busy="{{_('Ανεβαίνουν')}}" data-failed="{{_('Κάποιες δεν ανέβηκαν. Δοκίμασε ξανά.')}}">{{_('Πρόσθεσε φωτογραφίες')}}</span>
-                    <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-                  </label>
-                  <noscript><button class="btn btn-default">{{_('Αποθήκευση')}}</button></noscript>
-                </form>
-              # endif
-            # endif
-            # if photos
-              <div class="summit-photos">
-                # for photo_db in photos
-                  # set photo_id = photo_db.key.id()
-                  <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
-                    <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo>
-                      <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=loop.index)}}" loading="lazy">
-                    </a>
-                    # if can_edit or can_add
-                      <figcaption>
-                        # if can_edit
-                        <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
-                          {{form.csrf_token}}
-                          # if photo_id == db.cover
-                            <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
-                          # else
-                            <button class="btn btn-default btn-xs btn-confirm" name="cover" value="1" data-message="{{_('Να γίνει το εξώφυλλο; Θα τη βλέπουν όλοι, και όσοι δεν είναι μέλη.')}}" data-yes="{{_('Ναι')}}"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
-                          # endif
-                        </form>
-                        # endif
-                        # if can_add
-                        <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
-                          {{form.csrf_token}}
-                          <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
-                        </form>
-                        # endif
-                      </figcaption>
-                    # endif
-                  </figure>
-                # endfor
-              </div>
-              <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
-                <img alt="">
-                <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
-                <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
-                <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
-              </dialog>
-            # endif
-          </section>
-        # endif
       # endif
 
-      # if member and others
+      # if others
         <section class="story-card">
           <h2>{{_('Οι άλλες φορές')}}</h2>
           <div class="summit-cards">
             # for other in others
-              {{cards.card(other, member)}}
+              {{cards.card(other)}}
             # endfor
           </div>
         </section>
       # endif
 
-      # if member
       <nav class="summit-steps">
         # if before
           {{step(before, 'left', _('Το προηγούμενο'))}}
@@ -132,7 +117,6 @@
           {{step(after, 'right', _('Το επόμενο'))}}
         # endif
       </nav>
-      # endif
     </div>
   </div>
 # endblock

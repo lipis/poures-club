@@ -294,6 +294,7 @@
     </section>
     <section class="admin-group">
       <h3>Club &amp; setup</h3>
+      {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
       {{admin_link('Emails', 'envelope-paper', url_for('admin_emails'), 'Preview and send')}}
       {{admin_link('Config', 'sliders', url_for('admin_config'), 'Admin email')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}

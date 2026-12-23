@@ -1,0 +1,44 @@
+# extends 'admin/admin_base.html'
+# import 'macro/summits.html' as cards with context
+
+# block admin_actions
+  <a class="btn btn-primary btn-sm" href="{{url_for('admin_summit_new')}}"><span class="bi bi-plus-lg"></span> New summit</a>
+# endblock
+
+# block admin_header
+  <p class="text-muted">Only whoever has been to one sees <a href="{{url_for('summit_list')}}">the summits</a>, plus the founders and the admins: {{seen_by}} {{'member' if seen_by == 1 else 'members'}} now. For everyone else they don't exist.</p>
+# endblock
+
+# block admin_content
+  <div class="summits">
+    <section class="admin-card">
+      # for row in rows
+        <a class="admin-summit-row" href="{{url_for('admin_summit_update', ref=row.id)}}">
+          <span class="admin-summit-name"><b>{{cards.flag(row)}} {{row.name}}</b> <small class="text-muted">{{row.when}}</small></span>
+          # if row.people
+            {{cards.faces(row, 12)}}
+          # else
+            <span class="admin-pill warn">Nobody yet</span>
+          # endif
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+      # else
+        <p class="text-muted empty">None yet.</p>
+      # endfor
+    </section>
+
+    # if out_dbs
+      <h2 class="admin-section">Not in any summit <small>{{out_dbs|length}} members who see nothing of them</small></h2>
+      <section class="admin-card">
+        <div class="summit-people">
+          # for db in out_dbs
+            <span class="summit-person">
+              <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="" loading="lazy">
+              <span>{{db.nickname or db.name}}</span>
+            </span>
+          # endfor
+        </div>
+      </section>
+    # endif
+  </div>
+# endblock

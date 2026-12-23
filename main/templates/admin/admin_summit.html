@@ -1,0 +1,50 @@
+# extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms with context
+
+# block admin_content
+  <div class="summits">
+    <section class="admin-card summit-form">
+      <form method="POST" action="{{request.path}}" novalidate>
+        {{form.csrf_token}}
+        <div class="form-columns">
+          {{forms.text_field(form.name, label='Name', maxlength=60, autocomplete='off', placeholder='e.g. Lisbon')}}
+          {{forms.text_field(form.place, label='Place', maxlength=100, autocomplete='off', placeholder='If the name doesn’t say it')}}
+          {{forms.select_field(form.country, label='Country')}}
+          {{forms.number_field(form.year, label='Year', inputmode='numeric')}}
+          {{forms.select_field(form.period, label='Month or season')}}
+          {{forms.number_field(form.year_end, label='Until', inputmode='numeric', placeholder='Only if it went on for years')}}
+          {{forms.text_field(form.lat, label='Latitude', inputmode='text', autocomplete='off', placeholder='38.7223')}}
+          {{forms.text_field(form.lon, label='Longitude', inputmode='text', autocomplete='off', placeholder='-9.1393')}}
+        </div>
+        {{forms.checkbox_field(form.ongoing)}}
+        <p class="help-block">Latitude and longitude put the summit on the map. In Google Maps, right-click the spot or press and hold it to get them.</p>
+        {{forms.text_field(form.tagline, label='Tagline', maxlength=80, autocomplete='off', placeholder='What it was about, in one line')}}
+
+        <fieldset class="summit-pick">
+          <legend>Who was there</legend>
+          <p class="help-block">Whoever you tick sees all the summits, and adds and removes the photos of this one.</p>
+          <div class="summit-pick-list">
+            # for db in user_dbs
+              <label class="summit-person">
+                <input type="checkbox" name="user_keys" value="{{db.key.id()}}" {{'checked' if db.key.id() in (form.user_keys.data or [])}}>
+                <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="" loading="lazy">
+                <span>{{db.nickname or db.name}}</span>
+              </label>
+            # endfor
+          </div>
+          {{forms.field_errors(form.user_keys)}}
+        </fieldset>
+        <div class="summit-buttons">
+          <button class="btn btn-primary"><span class="bi bi-check-lg"></span> Save</button>
+          <a class="btn btn-default" href="{{url_for('admin_summit_list')}}">Cancel</a>
+        </div>
+      </form>
+      # if summit_db
+        <form class="summit-delete" method="POST" action="{{url_for('admin_summit_delete', ref=summit_db.key.id())}}">
+          {{tap.csrf_token}}
+          <button class="btn btn-danger btn-sm btn-confirm" data-message="Delete the summit with all its photos?" data-yes="Delete"><span class="bi bi-trash"></span> Delete summit</button>
+        </form>
+      # endif
+    </section>
+  </div>
+# endblock

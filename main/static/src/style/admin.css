@@ -861,3 +861,34 @@
     resize: vertical;
   }
 }
+
+/* Summits: one line each, with who was there. */
+.admin-summit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 0;
+  color: var(--oc-gray-9);
+  + .admin-summit-row {
+    border-top: 1px solid var(--ui-border);
+  }
+  &:hover,
+  &:focus {
+    color: var(--oc-blue-7);
+    text-decoration: none;
+  }
+  .summits & .summit-faces {
+    margin: 0;
+    padding: 0;
+    @media (--phone) {
+      grid-area: 2 / 1;
+    }
+  }
+  .bi-chevron-right {
+    grid-column: 3;
+    @media (--phone) {
+      grid-row: 1;
+    }
+  }
+}

@@ -1,9 +1,8 @@
 """The summits of the Poures (/summits/, issue 234): the trips of the crew,
 never called trips (Lipis: "use the word summit everywhere").
 
-Everyone sees where and in which year, and the one photo a founder made the
-cover. The month, who was there, the story and the other photos are for
-signed-in members (control/summit.py).
+Only whoever has been to one sees them, with the founders and the admins
+(control/summit.py).
 
 Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
