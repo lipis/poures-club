@@ -9,7 +9,8 @@ discussion.
 - Instead of answering back, members vote yes or no on the idea and on each
   comment: one vote each, never on their own words. New words start from zero
   votes.
-- Everyone sees it all, visitors too.
+- Only whoever has a say sees any of it, and the rules above it (Lipis,
+  2026-12-23).
 - Under an idea show the founder's answer, the member's own comment and the
   best liked ones; the rest are folded away.
 - The page calls the founders the board, without listing who they are: only
@@ -54,8 +55,8 @@ def is_admin(user_db):
 
 
 def can_join(user_db):
-  """Who puts ideas, comments and votes: every Poker member, Prospects too
-  (Lipis, 2026-12-23), the founders and the admins."""
+  """Who sees the poker rules and puts ideas, comments and votes: every Poker
+  member, Prospects too (Lipis, 2026-12-23), the founders and the admins."""
   return bool(poker_store.is_member(user_db) or is_founder(user_db))
 
 
@@ -95,12 +96,12 @@ def mine(user_db):
 
 
 def tally(votes, user_db, author_id, is_open):
-  user_id = user_db.key.id() if user_db else None
+  user_id = user_db.key.id()
   return {
     'yes': sum(1 for vote in votes.values() if vote == YES),
     'no': sum(1 for vote in votes.values() if vote == NO),
     'mine': votes.get(str(user_id), 0),
-    'can': is_open and can_join(user_db) and user_id != author_id,
+    'can': is_open and user_id != author_id,
   }
 
 
@@ -131,13 +132,13 @@ def waiting(user_db):
 
 
 def for_page(user_db):
-  """What the rules page shows to this member, or to a visitor (None)."""
+  """What the rules page shows to this member, one who can_join()."""
   change_dbs = current()
   ids = {db.user_key.id() for db in change_dbs}
   ids.update(comment['user'] for db in change_dbs for comment in db.comments)
   keys = [ndb.Key(model.User, user_id) for user_id in ids]
   people = {key.id(): db for key, db in zip(keys, former.members(keys))}
-  me = user_db.key.id() if user_db else None
+  me = user_db.key.id()
   rows = []
   for db in change_dbs:
     author_id = db.user_key.id()
@@ -162,13 +163,11 @@ def for_page(user_db):
         'can_comment': can_comment(user_db, db) and not find_comment(db, me),
       }
     )
-  can = can_join(user_db)
   return {
     'rows': rows,
     'step': step(change_dbs),
     'shown': SHOWN,
-    'can_join': can,
-    'can_add': can and not any(row['is_mine'] and row['is_open'] for row in rows),
+    'can_add': not any(row['is_mine'] and row['is_open'] for row in rows),
     'can_decide': is_admin(user_db),
     'max_text': MAX_TEXT,
     'max_comment': MAX_COMMENT,

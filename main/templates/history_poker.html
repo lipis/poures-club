@@ -25,7 +25,9 @@
         # endif
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
-          <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+          # if show_poker_rules()
+            <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+          # endif
         </nav>
       </header>
 
@@ -102,7 +104,9 @@
             # endfor
           </ol>
           <p class="poker-rank-note">{{_('Κάθε τουρνουά μετράει σαν μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games και τα λεφτά δεν μετράνε.')}}</p>
-          <a class="elo-rules-link" href="{{url_for('rules_poker')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
+          # if show_poker_rules()
+            <a class="elo-rules-link" href="{{url_for('rules_poker')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
+          # endif
         </section>
       # endif
 

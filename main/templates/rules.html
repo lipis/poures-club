@@ -195,16 +195,19 @@
         <li>{{_('Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Νίκη και ήττα αθροίζουν πάντα {k} πόντους και η ισοπαλία είναι μισή νίκη.', k=chess_k)}}</li>
       </ul>
 
-      <h3 class="rules-sub" id="elo-poker"><span class="bi bi-suit-spade-fill"></span> {{_('Πόκερ')}}</h3>
-      <ul class="rule-list">
-        <li>{{_('Μετράνε μόνο τα τουρνουά (freezeout και rebuy). Τα cash games δεν μετράνε.')}}</li>
-        <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=poker_start)}}</li>
-        <li>{{_('Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι: κερδίζεις όσους βγήκαν πριν από σένα και χάνεις από όσους βγήκαν μετά. Όσο πιο ψηλά είναι το Elo τους, τόσο περισσότερα κερδίζεις.')}}</li>
-        <li>{{_('Όσοι κι αν παίξουν, ένα τουρνουά μετράει όσο μία παρτίδα σκάκι ({k} πόντοι). Με 8 παίχτες ίδιου Elo ο νικητής παίρνει {first}, ο δεύτερος {second} και ο πρώτος που βγαίνει {last}.', k=poker_k, first='%+d' % poker_example[0], second='%+d' % poker_example[1], last='%+d' % poker_example[-1])}}</li>
-        <li>{{_('Τα λεφτά δεν μετράνε: buy-in, rebuys, add-on και έπαθλα δεν αλλάζουν το Elo.')}}</li>
-        <li>{{_('Σε deal, όσοι ήταν ακόμα μέσα μοιράζονται τη θέση τους σαν ισοπαλία. Οι καλεσμένοι μετράνε σαν παίχτες {start} και δεν κρατάνε Elo.', start=poker_start)}}</li>
-      </ul>
-      <p class="rules-text"><a href="{{url_for('rules_poker')}}">{{_('Όλοι οι κανόνες του πόκερ')}} &rarr;</a></p>
+      ## Part of the poker rules, so only for whoever sees those.
+      # if show_poker_rules()
+        <h3 class="rules-sub" id="elo-poker"><span class="bi bi-suit-spade-fill"></span> {{_('Πόκερ')}}</h3>
+        <ul class="rule-list">
+          <li>{{_('Μετράνε μόνο τα τουρνουά (freezeout και rebuy). Τα cash games δεν μετράνε.')}}</li>
+          <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=poker_start)}}</li>
+          <li>{{_('Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι: κερδίζεις όσους έχασαν πριν από σένα και χάνεις από όσους έχασαν μετά. Όσο πιο ψηλά είναι το Elo τους, τόσο περισσότερα κερδίζεις.')}}</li>
+          <li>{{_('Όσοι κι αν παίξουν, ένα τουρνουά μετράει όσο μία παρτίδα σκάκι ({k} πόντοι). Με 8 παίχτες ίδιου Elo ο νικητής παίρνει {first}, ο δεύτερος {second} και ο πρώτος που χάνει {last}.', k=poker_k, first='%+d' % poker_example[0], second='%+d' % poker_example[1], last='%+d' % poker_example[-1])}}</li>
+          <li>{{_('Τα λεφτά δεν μετράνε: buy-in, rebuys, add-on και έπαθλα δεν αλλάζουν το Elo.')}}</li>
+          <li>{{_('Σε deal, όσοι ήταν ακόμα μέσα μοιράζονται τη θέση τους σαν ισοπαλία. Οι καλεσμένοι μετράνε σαν παίχτες {start} και δεν κρατάνε Elo.', start=poker_start)}}</li>
+        </ul>
+        <p class="rules-text"><a href="{{url_for('rules_poker')}}">{{_('Όλοι οι κανόνες του πόκερ')}} &rarr;</a></p>
+      # endif
 
       </section>
       </div>

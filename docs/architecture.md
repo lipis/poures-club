@@ -614,14 +614,19 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   Poker club and the admins, so a guest sees the money of their own night
   while it is on and not after. A Prospect sees the money of the closed
   nights they played or have the link of.
-- Changing the rules: under `/rules/poker/` a member puts an idea for one
-  rule (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board (the founders)
-  comments first, then every member gets one comment, and all of them vote
-  yes or no on each. An open page asks for them
+- The house rules (`/rules/poker/`) are only for the Poker club, with the
+  founders and the admins (`rule_changes.can_join()`). Signed out goes to the
+  sign-in page, any other member gets a 404. Every link to them, and the
+  poker Elo rules on `/rules/`, asks `show_poker_rules()` first; they are not
+  in the sitemap and have no share picture.
+- Changing the rules: under them a member puts an idea for one rule
+  (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board
+  (the founders) comments first, then every member gets one comment, and all
+  of them vote yes or no on each. An open page asks for them
   again every few seconds (`site/rule-changes.ts`); nobody gets a
   notification or an email. Admins decide, which closes it. A pull request that
-  changes `rules_poker.html` adds one to `rule_changes.EDITION`, which
-  deletes the decided ideas once it is live.
+  changes a rule in `rules_poker.html` adds one to `rule_changes.EDITION`,
+  which deletes the decided ideas once it is live.
 - A demo night (the Poker captain and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one replaces the old one.
@@ -660,7 +665,8 @@ Step 3, the Poker page (`/clubs/poker/`):
   The sneak peek stays after it too, for visitors and whoever is not in the
   club; the club's members and admins lose it with the first night they know
   of, played or to come (demos and other people's invitations don't count).
-  The poker Elo rules are on `/rules/#elo-poker`.
+  The poker Elo rules are on `/rules/#elo-poker`, for whoever sees the
+  house rules.
 - All December every poker page wears Christmas trees and lights:
   `seasons.py` says when and where, `bit/christmas.html` and
   `christmas.css` draw them. A look only.
@@ -734,8 +740,8 @@ chat apps fetch the new one.
   with small icons of their other clubs next to the kicker. Anyone else gets
   the look of the first of their clubs in club order, faded behind the photo,
   with icons for the rest; a club without a scene stays on the court.
-- The other pages of a club (its rules, the Slams, the Race, a poker night)
-  show its scene too: `PAGES` and `PAGE_CLUBS` in `control/og.py`, by the
+- The other pages of a club (the tennis rules, the Slams, the Race, a poker
+  night) show its scene too: `PAGES` and `PAGE_CLUBS` in `control/og.py`, by the
   page's `html_class`. A chat app that opens the link of a poker night lands
   on the sign-in page, so that page shows the poker picture and nothing about
   the night. Raise `PAGES_VERSION` when these pictures change.
