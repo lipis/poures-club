@@ -111,44 +111,67 @@
     border-radius: 18px;
     background: var(--oc-gray-9);
     color: var(--oc-white);
+    text-align: center;
     &[hidden] {
       display: none;
     }
+    /* One column in the middle, so the eye stays in one place. */
+    > * {
+      max-width: 640px;
+      margin-inline: auto;
+    }
     h2 {
-      margin: 0;
+      margin-block: 0;
       color: var(--oc-yellow-4);
+      text-align: center;
     }
   }
-  .b3-quiz-top,
   .b3-quiz-end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .b3-quiz-end {
-    min-height: 46px;
     p {
-      flex: 1 1 200px;
+      margin-bottom: 12px;
       font-size: 17px;
+      @media (--phone) {
+        /* A long score takes a second line: nothing moves when it comes. */
+        min-height: 3em;
+      }
+      .b3-quiz-sets {
+        display: inline-block;
+      }
       /* His colour is too dark on this. */
       .b3-name {
         color: inherit;
         font-weight: 700;
       }
     }
+    /* The time to the next match. */
+    .is-filling {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--oc-yellow-2);
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--oc-yellow-5);
+        transform-origin: left;
+        animation: b3-fill 10s linear both;
+      }
+    }
   }
   .b3-quiz-score {
     display: flex;
+    justify-content: center;
     gap: 18px;
+    margin-top: 12px;
     b {
       color: var(--oc-yellow-4);
       font-size: 22px;
     }
   }
   .b3-quiz-match {
-    margin: 14px 0;
+    margin-block: 10px 16px;
     font-size: 17px;
     b {
       display: block;
@@ -692,4 +715,10 @@
 }
 .fi-ru {
   background-image: url('~/flag-icons/flags/4x3/ru.svg');
+}
+
+@keyframes b3-fill {
+  from {
+    transform: scaleX(0);
+  }
 }
