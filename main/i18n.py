@@ -398,6 +398,7 @@ EN = {
   'Αρχηγός': 'Captain',
   'Ο αρχηγός του club': 'Runs this club',
   'Διαχείριση: {club}': 'Manage: {club}',
+  'Διαχείριση club': 'Manage clubs',
   'Παράδωσε την αρχηγία': 'Hand over the captaincy',
   'Άλλαξε αρχηγό': 'Change the captain',
   'Διάλεξε ποιος από το club παίρνει τη θέση σου. Θα λάβει ειδοποίηση.': 'Pick who in the club takes over from you. They get a notification.',

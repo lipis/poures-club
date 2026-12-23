@@ -253,6 +253,11 @@ body {
 
 .account-menu {
   min-width: 270px;
+  /* Never taller than the screen: it scrolls, so its end can be reached. */
+  max-height: calc(100vh - var(--topbar-height) - env(safe-area-inset-top) - 16px);
+  max-height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-top: 8px;
   padding: 6px;
   border: 1px solid var(--oc-gray-3);
@@ -329,6 +334,28 @@ body {
   }
 }
 
+/* The clubs someone manages, when they are more than two. */
+.account-fold {
+  > summary {
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  > a {
+    margin-left: 18px;
+  }
+  .account-fold-caret {
+    margin-left: auto;
+    font-size: 12px;
+    transition: transform 0.15s;
+  }
+  &[open] .account-fold-caret {
+    transform: rotate(180deg);
+  }
+}
+
 .account-row {
   display: flex;
   align-items: center;
@@ -370,6 +397,15 @@ body {
     left: 10px;
     right: 10px;
     min-width: 0;
+    /* It ends above the tab bar, which would cover the last rows. */
+    max-height: calc(
+      100vh - var(--topbar-height) - var(--tabbar-height) - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom) - 12px
+    );
+    max-height: calc(
+      100dvh - var(--topbar-height) - var(--tabbar-height) - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom) - 12px
+    );
     margin-top: 4px;
   }
 }
