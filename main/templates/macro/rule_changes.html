@@ -104,10 +104,10 @@
       <p class="rc-waiting"><span class="bi bi-hourglass-split"></span> {{_('Περιμένει το συμβούλιο.')}}</p>
     # endif
     # if row.can_comment
+      ## No button: Enter sends it (site/rule-changes.ts).
       <form class="rc-comment" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_comment', change_id=row.id)}}">
         {{form.csrf_token}}
-        <textarea class="form-control" name="text" rows="2" maxlength="{{changes.max_comment}}" required placeholder="{{_('Το σχόλιό σου, ένα και σύντομο')}}" aria-label="{{_('Το σχόλιό σου, ένα και σύντομο')}}"></textarea>
-        <button class="btn btn-default btn-sm">{{_('Σχολίασε')}}</button>
+        <textarea class="form-control" name="text" rows="1" maxlength="{{changes.max_comment}}" required enterkeyhint="send" placeholder="{{_('Ένα σύντομο σχόλιο και Enter')}}" aria-label="{{_('Ένα σύντομο σχόλιο και Enter')}}"></textarea>
       </form>
     # endif
     # if changes.can_decide and row.is_open
@@ -148,7 +148,7 @@
           <li>{{_('Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.')}}</li>
           <li>{{_('Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.')}}</li>
           <li>{{_('Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.')}}</li>
-          <li>{{_('Την τελική απόφαση την παίρνουν οι admins. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
+          <li>{{_('Την τελική απόφαση την παίρνει το συμβούλιο. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
         </ol>
         # if changes.can_add
           <form class="rc-add" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_add')}}">

@@ -14,9 +14,10 @@ discussion.
   best liked ones; the rest are folded away.
 - The page calls the founders the board, without listing who they are: only
   their own comments say it. Admins carry a small shield (Lipis, 2026-12-23).
-- The admins decide, and that closes it: no more edits, comments or votes. It
-  stays there with the outcome until the rules change, and then it is deleted
-  with everything under it (EDITION). Ideas nobody has decided on stay.
+- The admins decide (the page says the board), and that closes it: no more
+  edits, comments or votes. It stays there with the outcome until the rules
+  change, and then it is deleted with everything under it (EDITION). Ideas
+  nobody has decided on stay.
 """
 
 from datetime import datetime

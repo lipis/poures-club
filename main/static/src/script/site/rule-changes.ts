@@ -79,6 +79,26 @@ export const initRuleChanges = (): void => {
     {signal},
   );
 
+  // Enter sends a comment, there is no button. A new line rather than the key,
+  // which phone keyboards don't always name.
+  list.addEventListener(
+    'beforeinput',
+    (event) => {
+      const {target, inputType} = event;
+      if (!(target instanceof HTMLTextAreaElement)) return;
+      if (inputType !== 'insertLineBreak' && inputType !== 'insertParagraph') {
+        return;
+      }
+      const form = target.closest<HTMLFormElement>('.rc-comment');
+      if (!form) return;
+      event.preventDefault();
+      if (!target.value.trim() || form.classList.contains('htmx-request'))
+        return;
+      form.requestSubmit();
+    },
+    {signal},
+  );
+
   every(() => void refresh(), 4000);
   document.addEventListener('visibilitychange', () => void refresh(), {signal});
 };

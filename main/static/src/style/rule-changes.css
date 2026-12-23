@@ -160,8 +160,10 @@
   }
   .rc-comment {
     margin-top: 14px;
-    .btn {
-      margin-top: 8px;
+    textarea {
+      min-height: 44px;
+      resize: none;
+      field-sizing: content;
     }
   }
   .rc-decide {
