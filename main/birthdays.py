@@ -1,5 +1,6 @@
-"""Upcoming birthdays (Lipis, 2026-12-22, issue 245): a card on the homepage
-for every signed-in member, never for visitors.
+"""The members' birthdays: a card on the homepage with the ones coming up
+(Lipis, 2026-12-22, issue 245) and /birthdays/ with everyone's, month by month
+(Lipis, 2026-12-23). For every signed-in member, never for visitors.
 
 Day and month only. The year a member was born, and so their age, never
 leaves their own profile and the admin's edit page: nothing here returns it,
@@ -11,6 +12,10 @@ DAYS = 14
 MOST = 6
 
 
+def _name(user_db):
+  return (user_db.nickname or user_db.name or '').lower()
+
+
 def upcoming(user_dbs, today, days=DAYS, most=MOST):
   """[(day, days away, member)] for the active members with a birthday in
   the next `days` days (today counts), soonest first."""
@@ -19,5 +24,19 @@ def upcoming(user_dbs, today, days=DAYS, most=MOST):
     day = user_db.next_birthday(today) if user_db.active else None
     if day and (day - today).days <= days:
       found.append((day, (day - today).days, user_db))
-  found.sort(key=lambda row: (row[0], (row[2].nickname or row[2].name or '').lower()))
+  found.sort(key=lambda row: (row[0], _name(row[2])))
   return found[:most] if most else found
+
+
+def by_month(user_dbs, today):
+  """[(month, [(days away, member)])] for every active member
+  with a birthday. This month comes first and the year goes round from there;
+  months without a birthday are left out."""
+  months = {}
+  for user_db in user_dbs:
+    if user_db.active and user_db.birthday:
+      away = (user_db.next_birthday(today) - today).days
+      months.setdefault(user_db.birthday.month, []).append((away, user_db))
+  for rows in months.values():
+    rows.sort(key=lambda row: (row[1].birthday.day, _name(row[1])))
+  return sorted(months.items(), key=lambda item: (item[0] - today.month) % 12)
