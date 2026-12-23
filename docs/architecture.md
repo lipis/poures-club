@@ -360,18 +360,18 @@ lists show the latest first.
   cropped to the pins and which side of its pin each name goes to. A summit
   that is off the drawing gets an arrow with its name. The drawing comes from
   `bin/summits_map.mjs`; both hold the same edges.
-- `model.Summit` holds one. All of them are added and changed on the site;
-  none is in the code. The tests make up their own (`tests/summit_samples.py`).
-- Visitors see the name, the place, the year and the cover, the one photo that
-  was made public by hand. The month, who was there, the tagline and the other
-  photos are for signed-in members (`show` in `control/summit.py` leaves them
-  out for everyone else, and `summit_photo` checks every image). For visitors
-  the cards, the pins and the names on History are no links; the page itself
-  still opens, with a sign-in.
-- Who does what: founders and admins write every summit and pick the covers.
-  Only admins say who was there. Whoever was there adds and removes the
-  photos of that summit (admins too), and whoever has been to any summit
-  adds new ones and writes those.
+- `model.Summit` holds one. None is in the code. The tests make up their own (`tests/summit_samples.py`).
+- They are personal (Lipis, 2026-12-23): whoever has been to at least one sees
+  them all, and so do the founders and the admins (`can_read` in
+  `control/summit.py`). For any other member every address under `/summits/`
+  is a 404, the same as one that never was, and whoever is signed out goes to
+  sign in. History's part and the What's new card show to the same people, and
+  the sitemap and the share images leave the summits out. Anything new that
+  names a summit has to ask `can_read` first.
+- Summits are added, changed and deleted only in Admin > Summits, by the
+  admins, who also say there who was where. The page lists the members who are
+  in none, so nobody is left out by mistake. On a summit's own page whoever was
+  there adds and removes its photos, and the admins pick the cover.
 - A photo is made smaller on the phone (`site/summits.ts`) and again on the
   server (`photo.full_and_thumb`), which also leaves out what the camera wrote
   in it, the place included. `SummitPhoto` lists the photos and `SummitImage`

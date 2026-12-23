@@ -1,15 +1,7 @@
 /* The summits (/summits/): the map beside the cards, one page for each, and
-   the form founders fill in. */
+   the form in the Admin. */
 
 .summits {
-  .summits-members {
-    margin: -10px 0 18px;
-    color: var(--oc-gray-7);
-    font-size: 15px;
-    a {
-      font-weight: 700;
-    }
-  }
   .summits-layout {
     display: grid;
     gap: 18px;
@@ -105,8 +97,8 @@
     &.summit-pin-founding i {
       background: var(--oc-orange-6);
     }
-    &[href]:hover,
-    &[href]:focus-visible {
+    &:hover,
+    &:focus-visible {
       z-index: 2;
       text-decoration: none;
       i {
@@ -135,8 +127,8 @@
       color: var(--oc-gray-9);
       font-size: 13px;
       font-weight: 700;
-      &[href]:hover,
-      &[href]:focus {
+      &:hover,
+      &:focus {
         color: var(--oc-blue-8);
         text-decoration: none;
       }
@@ -163,8 +155,8 @@
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
     color: var(--oc-gray-9);
     scroll-margin-top: 80px;
-    &[href]:hover,
-    &[href]:focus {
+    &:hover,
+    &:focus {
       border-color: var(--oc-teal-6);
       text-decoration: none;
     }
@@ -393,11 +385,6 @@
       color: var(--oc-lime-3);
     }
   }
-  .summit-tools {
-    display: flex;
-    justify-content: flex-end;
-    margin: -4px 0 14px;
-  }
   .summit-people,
   .summit-pick-list {
     display: grid;
@@ -513,6 +500,9 @@
   .summit-form-back {
     font-weight: 700;
   }
+  .summit-pick-list {
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  }
   .summit-pick {
     margin: 18px 0 14px;
     legend {
@@ -609,8 +599,8 @@
     color: var(--oc-gray-9);
     font-size: 14px;
     font-weight: 700;
-    &[href]:hover,
-    &[href]:focus {
+    &:hover,
+    &:focus {
       border-color: var(--oc-teal-6);
       text-decoration: none;
     }

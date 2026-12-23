@@ -31,7 +31,9 @@
           <a href="#start">{{_('Πώς ξεκίνησαν όλα')}}</a>
           <a href="#founders">{{_('Οι ιδρυτές')}}</a>
           <a href="#clubs">{{_('Τα club μας')}}</a>
-          <a href="#summits">Summits</a>
+          # if summit_rows
+            <a href="#summits">Summits</a>
+          # endif
           <a href="#tennis"><img class="club-svg" src="/p/img/clubs/tennis.svg" alt=""> {{_('Τένις')}}</a>
           <a href="{{url_for('records')}}">🏅 {{_('Ρεκόρ')}}</a>
         </nav>
@@ -96,7 +98,7 @@
           <p>{{_('{n} summit στον χάρτη. Ανάμεσά τους και η Αράχωβα, εκεί που έγινε το Poures Club.', n=summit_rows|length)}}</p>
           <div class="summit-chips">
             # for row in summit_rows
-              <a {{summit_cards.href(row.id, summit_links)}}>{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>
+              <a href="{{url_for('summit_view', ref=row.id)}}">{{summit_cards.flag(row)}} {{row.name}} <small>{{row.when}}</small></a>
             # endfor
           </div>
           <a class="clubs-more" href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}} <span class="bi bi-chevron-right"></span></a>
