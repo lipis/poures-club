@@ -335,6 +335,28 @@ export const initPokerForm = (): void => {
     for (const pick of days) pick.checked = pick.value === when.value;
     showDay();
   });
+  // Demo or real: the button says which one it makes, and another kind keeps it.
+  const demo = document.querySelector<HTMLInputElement>(
+    '.poker-set-demo [name="demo"]',
+  );
+  const showDemo = (): void => {
+    if (!demo) return;
+    for (const label of document.querySelectorAll<HTMLElement>(
+      '[data-makes]',
+    )) {
+      label.hidden = (label.dataset.makes === 'demo') !== demo.checked;
+    }
+    for (const kind of document.querySelectorAll<HTMLAnchorElement>(
+      '[data-poker-kinds] a',
+    )) {
+      const url = new URL(kind.href);
+      if (demo.checked) url.searchParams.set('demo', '1');
+      else url.searchParams.delete('demo');
+      kind.href = url.href;
+    }
+  };
+  demo?.addEventListener('change', showDemo);
+  showDemo(); // a page gone back to may have the switch as it was left
   const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
   if (!stack) return;
   // Late registration: the line says what is picked under it.

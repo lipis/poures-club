@@ -9768,6 +9768,27 @@ class AppTest(unittest.TestCase):
     # No demo left: the Demo button makes one.
     self.assertIn('/poker/new/?demo=1', self.client.get('/clubs/poker/').get_data(as_text=True))
 
+  def test_poker_set_up_says_demo_or_real(self):
+    self.poker_players()
+    # A member who can't make a demo has nothing to mix up.
+    self.login(self.alice)
+    page = self.client.get('/poker/new/').get_data(as_text=True)
+    self.assertIn('Στήσε τη βραδιά', page)
+    self.assertNotIn('Στήσε το demo', page)
+    self.login(self.admin)
+    page = self.client.get('/poker/new/').get_data(as_text=True)
+    self.assertIn('data-makes="demo" hidden', page)
+    self.assertNotIn('data-makes="night" hidden', page)
+    self.assertNotIn('demo=1', page)
+    page = self.client.get('/poker/new/?demo=1').get_data(as_text=True)
+    self.assertIn('data-makes="night" hidden', page)
+    self.assertNotIn('data-makes="demo" hidden', page)
+    self.assertIn('/poker/new/?kind=rebuy&amp;demo=1', page)
+    # Sent back with a mistake in it, it is still a demo.
+    page = self.client.post('/poker/new/', data={'demo': 'y'}).get_data(as_text=True)
+    self.assertIn('data-makes="night" hidden', page)
+    self.assertIn('/poker/new/?kind=rebuy&amp;demo=1', page)
+
   def test_poker_captain_runs_the_one_demo(self):
     import poker_store
 

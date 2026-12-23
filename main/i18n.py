@@ -1726,6 +1726,8 @@ EN = {
   'Straddle επιτρέπεται, ως 4 σε κάθε χέρι. Παίζεται στο τραπέζι και δεν μπαίνει στο site.': 'Straddles are allowed, up to 4 a hand. They are played at the table and stay off the site.',
   'Για κάθε buy-in και top up, ανά 10 €. Ο οικοδεσπότης το αλλάζει όποτε συμφωνήσει το τραπέζι.': 'For every buy-in and top up, in tens. The host changes it whenever the table agrees.',
   'Στήσε τη βραδιά': 'Set up the night',
+  'Στήσε κανονική βραδιά': 'Set up a real night',
+  'Στήσε το demo': 'Set up the demo',
   'Βραδιές': 'Nights',
   'Καμία βραδιά στον ορίζοντα.': 'No night on the horizon.',
   'Νέα βραδιά': 'New night',

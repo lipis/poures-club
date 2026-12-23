@@ -29,6 +29,7 @@
 ## One choice a line, its name beside it, and next to them what the choices
 ## make: the levels and the length (Lipis, 2026-12-23: "seems messy rethink").
 # block content
+  # set as_demo = form.demo and form.demo.data
   # set kind_name = 'Cash game' if kind == 'cash' else 'Freezeout' if kind == 'freezeout' else 'Rebuy'
   <div class="poker-night poker-edit">
     <div class="poker-panel">
@@ -38,12 +39,13 @@
         <input type="hidden" name="kind" value="{{kind}}">
         <div class="poker-set-main">
         # if not night_db
-          ## The kind: each one opens its own form with the last night's settings.
+          ## The kind: each one opens its own form with the last night's settings,
+          ## still a demo if the switch is on (poker.ts).
           <div class="form-group">
             <span class="control-label">{{_('Είδος')}}</span>
-            <nav class="slam-seg poker-kinds" aria-label="{{_('Είδος')}}">
+            <nav class="slam-seg poker-kinds" data-poker-kinds aria-label="{{_('Είδος')}}">
               # for value in kinds
-                <a href="{{url_for('poker_new', kind=value, demo=request.args.get('demo'))}}" class="{{'active' if value == kind}}"><i class="bi bi-{{value|poker_icon}}" aria-hidden="true"></i> {{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
+                <a href="{{url_for('poker_new', kind=value, demo=1 if as_demo else none)}}" class="{{'active' if value == kind}}"><i class="bi bi-{{value|poker_icon}}" aria-hidden="true"></i> {{'Cash game' if value == 'cash' else 'Freezeout' if value == 'freezeout' else 'Rebuy'}}</a>
               # endfor
             </nav>
           </div>
@@ -168,6 +170,11 @@
             <button type="submit" class="btn btn-primary btn-lg">
               # if night_db
                 <span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}
+              # elif form.demo
+                ## The button says which one it makes, a real night or the demo
+                ## (Lipis made a real one by accident, 2026-12-24).
+                <span data-makes="night" {{'hidden' if as_demo}}><span class="bi bi-suit-spade-fill"></span> {{_('Στήσε κανονική βραδιά')}}</span>
+                <span data-makes="demo" {{'hidden' if not as_demo}}><span class="bi bi-cone-striped"></span> {{_('Στήσε το demo')}}</span>
               # else
                 <span class="bi bi-suit-spade-fill"></span> {{_('Στήσε τη βραδιά')}}
               # endif
