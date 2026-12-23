@@ -239,6 +239,12 @@ tell the careers of the legends in plain data (`legends.py`,
   a comparison or a "most ever". Fedal is the one page about two of them.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
   both together.
+- `/big3/` (`big3.py`, `templates/big3.html`, `site/big3.ts`,
+  `style/big3.css`) is the three against each other: every match in the order
+  it was played, the all vs all table that counts them by surface and stage,
+  a fast replay, the Grand Slams of their years, and Murray at the end. The
+  table, the timeline and most of the numbers are counted from the matches
+  and from `legends.py`. It's as hidden as the rest.
 - A photo needs its credit in `legends.py` (the page shows it) and in
   `static/img/legends/README.md`. The first one is the hero's; a copy in
   `og/legends/<key>.jpg` goes on the share image.

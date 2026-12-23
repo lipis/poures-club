@@ -120,6 +120,37 @@ class AppTest(unittest.TestCase):
     self.assertEqual([[m.date for m in b] for b in batches], [[5, 5, 4, 4, 4], [3, 2, 1]])
     self.assertEqual(match_batches([]), [])
 
+  def test_homepage_puts_each_day_under_its_own_header(self):
+    for day in (date(2024, 5, 1), date(2024, 5, 1), date(2024, 5, 3)):
+      self.model.Match(
+        user_key=self.alice.key,
+        player1_key=self.alice.key,
+        player2_key=self.bob.key,
+        player1_sets=2,
+        player2_sets=1,
+        surface='hard',
+        date=day,
+      ).put()
+    page = self.client.get('/').get_data(as_text=True)
+    days = page.split('<section class="match-day">')[1:]
+    self.assertEqual([d.split('</section>')[0].count('class="score-h2h"') for d in days], [1, 2])
+
+  def test_player_results_group_long_streaks(self):
+    from control.player import row_groups
+
+    streaks = {2: {'count': 7}, 9: {'count': 8}}
+    groups = [(bool(run), rows) for run, rows in row_groups(list(range(20)), streaks)]
+    self.assertEqual(
+      groups,
+      [
+        (False, [0, 1]),
+        (True, list(range(2, 9))),
+        (True, list(range(9, 17))),
+        (False, [17, 18, 19]),
+      ],
+    )
+    self.assertEqual(row_groups([], {}), [])
+
   def test_homepage_loads_the_rest_and_marks_the_end(self):
     start = date(2024, 5, 1)
     for n in range(70):
@@ -1800,12 +1831,51 @@ class AppTest(unittest.TestCase):
     for key in legends.ALL:
       self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
 
+  def test_big3(self):
+    import collections
+
+    import big3
+    import legends
+
+    self.assertEqual(len(big3.MATCHES), 150)
+    self.assertEqual(
+      [match.year for match in big3.MATCHES], sorted(match.year for match in big3.MATCHES)
+    )
+    won = collections.Counter((match.winner, match.loser) for match in big3.MATCHES)
+    self.assertEqual((won['rafa', 'nole'], won['nole', 'rafa']), (29, 31))
+    self.assertEqual((won['nole', 'roger'], won['roger', 'nole']), (27, 23))
+    self.assertEqual((won['rafa', 'roger'], won['roger', 'rafa']), legends.FEDAL_SCORE)
+    for _, surface, rafa, roger in legends.FEDAL_SURFACES:
+      on = [m for m in big3.MATCHES if m.surface == surface and 'nole' not in (m.winner, m.loser)]
+      wins = sum(match.winner == 'rafa' for match in on)
+      self.assertEqual((wins, len(on) - wins), (rafa, roger))
+    for match in big3.MATCHES:
+      if 'RET' not in match.score:
+        sets = [[int(games) for games in one.split('-')] for one in match.score.split()]
+        self.assertGreater(sum(a > b for a, b in sets), len(sets) / 2, match)
+    self.assertEqual([row['key'] for row in big3.table()], ['rafa', 'nole', 'roger'])
+    self.assertEqual((big3.SLAMS_WON, big3.SLAMS_PLAYED), (66, 81))
+    self.assertEqual((big3.longest_run(), big3.CLEAN_YEARS), (18, 8))
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/big3/')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      page = response.get_data(as_text=True)
+      self.assertIn('content="noindex, nofollow"', page)
+      self.assertEqual(page.count('class="b3-tile'), 150)
+      self.assertIn('Andy Murray', page)
+      if lang == 'en':
+        main = page[page.index('class="row legend') : page.index('class="footer"')]
+        self.assertNotRegex(main, '[α-ωά-ώ]')
+    self.assertTrue(self.client.get('/big-3/').headers['Location'].endswith('/big3/'))
+    self.assertEqual(self.client.get('/og/legend/big3.png').mimetype, 'image/png')
+
   def test_legends_are_hidden(self):
     import legends
 
     for path in ('/', '/whats-new/', '/history/', '/clubs/', '/rules/', '/sitemap.xml', '/rafa/'):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (*legends.ALL, 'novak'):
+      for key in (*legends.ALL, 'novak', 'big3', 'big-3'):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
@@ -3632,6 +3702,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('href="/clubs/poker/manage/"', page)
     self.assertIn('Διαχείριση: Πόκερ', page)
+    self.assertNotIn('account-fold', page)
     self.assertNotIn('href="/clubs/tennis/manage/"', page)
 
     # The admin walks the same flow for the clubs they are in.
@@ -3640,6 +3711,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/clubs/tennis/manage/"', page)
     self.assertIn('href="/clubs/chess/manage/"', page)
     self.assertNotIn('href="/clubs/poker/manage/"', page)
+
+    # More than two fold into one row, and Admin comes before everything else.
+    self.assertIn('account-fold', page)  # two clubs and the Slams
+    menu = page[page.index('account-menu') :]
+    self.assertLess(menu.index('</span> Admin</a>'), menu.index('Η σελίδα μου'))
 
     # Plain members get none.
     self.login(self.alice)
