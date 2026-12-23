@@ -7,6 +7,11 @@ import {initSeg} from './elo-chart';
 // A match in the run, and a longer look at a Grand Slam final.
 const STEP_MS = 60;
 const BIG_MS = 350;
+// How a number that just changed jumps.
+const JUMP = [{transform: 'scale(1.4)'}, {transform: 'none'}];
+
+const calm = (): boolean =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Getty = {
   (run: () => void): void;
@@ -154,48 +159,76 @@ export const initBig3 = (): void => {
   let run = 0;
   let running = false;
 
+  // Every score of the board: a cell or a lane is one of them against
+  // another, a total is one against everybody (no second name).
+  const scores = all(
+    '[data-b3-cell], [data-b3-lane], [data-b3-total]',
+    root,
+  ).map((element) => {
+    const {b3Cell, b3Lane, b3Total = ''} = element.dataset;
+    const [one, two = ''] = (b3Cell || b3Lane || b3Total).split('-');
+    return {element, one, two, numbers: all('.b3-score', element)};
+  });
+
   const count = (): void => {
     const won = new Map<string, number>();
     const add = (key: string) => won.set(key, (won.get(key) || 0) + 1);
     for (const tile of shown.slice(0, played)) {
       const {winner = '', loser = ''} = tile.dataset;
       add(`${winner}-${loser}`);
-      add(`${winner}+`);
-      add(`${loser}-`);
+      add(`${winner}-`);
+      add(`-${loser}`);
     }
-    const get = (key: string): number => won.get(key) || 0;
-    const score = (key: string): [number, number] => [
-      get(key),
-      get(key.split('-').reverse().join('-')),
-    ];
-    for (const cell of all('[data-b3-cell]', root)) {
-      const [wins, losses] = score(cell.dataset.b3Cell || '');
-      cell.textContent = `${wins}–${losses}`;
-      cell.classList.toggle('up', wins > losses);
-      cell.classList.toggle('down', wins < losses);
-      cell.classList.toggle('even', wins === losses);
-    }
-    for (const lane of all('[data-b3-lane]', root)) {
-      lane.textContent = score(lane.dataset.b3Lane || '').join('–');
-    }
-    for (const key of names.keys()) {
-      const wins = get(`${key}+`);
-      const losses = get(`${key}-`);
-      const total = find(`total="${key}"`);
-      const share = find(`share="${key}"`);
-      if (total) total.textContent = `${wins}–${losses}`;
+    for (const {element, one, two, numbers} of scores) {
+      const wins = won.get(`${one}-${two}`) || 0;
+      const losses = won.get(`${two}-${one}`) || 0;
+      numbers[0].textContent = String(wins);
+      numbers[1].textContent = String(losses);
+      if (element.dataset.b3Cell) {
+        element.classList.toggle('up', wins > losses);
+        element.classList.toggle('down', wins < losses);
+        element.classList.toggle('even', wins === losses);
+      }
+      const share = two ? null : find(`share="${one}"`);
       if (share) {
         const value = wins + losses ? (100 * wins) / (wins + losses) : 0;
         share.textContent = `${value.toLocaleString(
           document.documentElement.lang || 'el',
-          {maximumFractionDigits: 1},
+          {minimumFractionDigits: 1, maximumFractionDigits: 1},
         )}%`;
       }
     }
   };
 
+  // Shows on the board what the match did, in the colour of who won it: his
+  // cell against the other lights up and, when it's the last match counted,
+  // so does every number it moved.
+  const light = (tile?: HTMLElement): void => {
+    const {winner, loser} = tile?.dataset || {};
+    const last = tile === shown[played - 1];
+    if (tile) {
+      const colour = getComputedStyle(tile).getPropertyValue('--tile');
+      root.style.setProperty('--won', colour);
+    }
+    for (const {element, one, two, numbers} of scores) {
+      const moved = [
+        one === winner && (!two || two === loser),
+        one === loser && (!two || two === winner),
+      ];
+      element.classList.toggle('is-won', moved[0]);
+      numbers.forEach((number, side) => {
+        number.classList.toggle('is-moved', last && moved[side]);
+        // Two in a row for the same score: the jump tells them apart.
+        if (last && moved[side] && !running && !calm()) {
+          number.animate(JUMP, 300);
+        }
+      });
+    }
+  };
+
   const describe = (tile?: HTMLElement): void => {
     for (const other of tiles) other.classList.toggle('is-now', other === tile);
+    light(tile);
     const [year, who, what] = ['year', 'who', 'what'].map(find);
     if (!year || !who || !what) return;
     if (!tile) {

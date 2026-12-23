@@ -15,6 +15,11 @@
   <span class="b3-name b3-{{key}}">{{flag(key)}}{{big3.NAMES[key]}}</span>
 # endmacro
 
+## Its two numbers apart, for site/big3.ts to light up the one that changed.
+# macro score(wins, losses)
+  <span class="b3-score">{{wins}}</span>–<span class="b3-score">{{losses}}</span>
+# endmacro
+
 # macro seg(id, label, options)
   <div class="seg" data-b3-filter="{{id}}" role="group" aria-label="{{label}}">
     # for value, text in options
@@ -63,12 +68,12 @@
                   <th scope="row">{{name(row.key)}}</th>
                   # for cell in row.cells
                     # if cell
-                      <td class="b3-cell {{'up' if cell[1] > cell[2] else 'down' if cell[1] < cell[2] else 'even'}}" data-b3-cell="{{row.key}}-{{cell[0]}}">{{cell[1]}}–{{cell[2]}}</td>
+                      <td class="b3-cell {{'up' if cell[1] > cell[2] else 'down' if cell[1] < cell[2] else 'even'}}" data-b3-cell="{{row.key}}-{{cell[0]}}">{{score(cell[1], cell[2])}}</td>
                     # else
                       <td class="b3-cell self"></td>
                     # endif
                   # endfor
-                  <td class="b3-total"><b data-b3-total="{{row.key}}">{{row.wins}}–{{row.losses}}</b> <span data-b3-share="{{row.key}}">{{row.share|num(1)}}%</span></td>
+                  <td class="b3-total"><b data-b3-total="{{row.key}}">{{score(row.wins, row.losses)}}</b> <span data-b3-share="{{row.key}}">{{row.share|num(1)}}%</span></td>
                 </tr>
               # endfor
             </tbody>
@@ -93,7 +98,7 @@
         <div class="b3-lanes" style="--years: {{big3.YEARS|length}}">
           # for one, two, wins, losses, years in big3.timeline()
             <div class="b3-lane">
-              <h3>{{name(one)}} <b data-b3-lane="{{one}}-{{two}}">{{wins}}–{{losses}}</b> {{name(two)}}</h3>
+              <h3>{{name(one)}} <b data-b3-lane="{{one}}-{{two}}">{{score(wins, losses)}}</b> {{name(two)}}</h3>
               <div class="b3-years">
                 # for year, matches in years.items()
                   <div class="b3-year">
