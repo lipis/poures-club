@@ -11,9 +11,17 @@
   # endif
 # endmacro
 
-## Who you play in the examples: real photos (static/img/tour/players/).
+## Who you play in the examples: real photos (static/img/tour/players/). The
+## photo of whoever has a hidden page (legends.py) quietly opens it.
 # macro rival(name)
-  <img class="tour-face" src="/p/img/tour/players/{{name|lower}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="">
+  # set photo
+    <img class="tour-face" src="/p/img/tour/players/{{name|lower}}.jpg?{{config.CURRENT_VERSION_ID}}" alt="">
+  # endset
+  # if name in rival_pages
+    <a class="tour-rival" href="{{url_for('legend', key=rival_pages[name])}}" aria-label="{{name}}">{{photo}}</a>
+  # else
+    {{photo}}
+  # endif
 # endmacro
 
 # macro example()
