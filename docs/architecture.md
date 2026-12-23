@@ -126,6 +126,12 @@ every request made pages slow.
 - A player is a `User` with the `player` permission: they are on the ranking.
 - `User.clubs` are clubs a member picks for themselves (keys in
   `main/clubs.py`); `tennis` without `player` means "wants to play".
+- Joining is one tap on the club's own page (`control/club_join.py`,
+  `macro/club_join.html`), at the end of the tour or on the profile, which is
+  also where a member leaves. The Chess page then asks for the chess.com
+  username, and Marathon and Cycling for the Garmin profile. The club's
+  captain gets a phone notification two minutes later, if the member is still
+  in (`push.queue_joined`). Nobody puts themselves in Tennis.
 - `User.founder` is set only by the admin, on the member's edit page. Never
   put emails in code.
 - Admins can't email a member by hand (Lipis, 2026-12-23): the welcome and its
@@ -229,6 +235,8 @@ started and what a founder has.
   `tests/tour_test.py`), `templates/tour.html` draws each one's picture,
   `script/site/tour.ts` does the tapping. A club with a page of its own needs
   its stop in `tour.STOPS`, opening with a `cover`.
+- It ends with all the clubs: a member taps one to join it, and again to take
+  it back (`/profile/auto/`, as on the profile).
 - Someone's first sign-in opens the tour (`auth.signin_user_db`); closing it
   goes on to where they were headed, a new member's own page.
 - A slide moves on by itself after 5 to 9 seconds, by how many words it has;

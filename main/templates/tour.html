@@ -278,15 +278,36 @@
   # elif slide.art == 'end'
     <div class="tour-tiles">
       # for key, icon, name in all_clubs
-        <span class="tour-tile {{'soon' if key not in links}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
-          # if key in mine
-            <small><span class="bi bi-check-lg"></span> <span class="tour-in">{{_('Είσαι μέσα')}}</span></small>
-          # elif key not in links
-            <small>{{_('Σύντομα')}}</small>
-          # endif
-        </span>
+        # if me and key != 'tennis' and key not in (me.owns or [])
+          ## One tap and they are in; another one takes it back.
+          <button type="button" class="tour-tile" data-tour-join="{{key}}" aria-pressed="{{'true' if key in mine else 'false'}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
+            <small class="tour-tile-in"><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
+            <small class="tour-tile-out"><span class="bi bi-plus-lg"></span> {{_('Μπες')}}</small>
+          </button>
+        # else
+          <span class="tour-tile {{'soon' if key not in links}}"><img src="/p/img/clubs/{{icon}}.svg" alt=""><span>{{_(name)}}</span>
+            # if key in mine
+              <small><span class="bi bi-check-lg"></span> {{_('Μέσα')}}</small>
+            # elif key not in links
+              <small>{{_('Σύντομα')}}</small>
+            # endif
+          </span>
+        # endif
       # endfor
     </div>
+    # if me
+      <div class="tour-needs" data-tour-picks="{{url_for('profile_auto')}}">
+        {{club_tap_form().csrf_token}}
+        <p data-tour-failed role="alert" hidden>{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}</p>
+        # if not me.chess
+          <a class="tour-open" href="{{url_for('club_chess')}}" data-tour-needs="chess" {{'hidden' if 'chess' not in mine}}>{{_('Βάλε το όνομά σου στο chess.com')}} <span class="bi bi-arrow-right"></span></a>
+        # endif
+        # if not me.garmin
+          <a class="tour-open" href="{{url_for('club_cycling' if 'cycling' in mine and 'marathon' not in mine else 'club_marathon')}}" data-tour-needs="marathon cycling" {{'hidden' if 'marathon' not in mine and 'cycling' not in mine}}>{{_('Βάλε το Garmin σου')}} <span class="bi bi-arrow-right"></span></a>
+        # endif
+        <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
+      </div>
+    # endif
   # endif
 # endmacro
 
@@ -337,14 +358,12 @@
               <button type="button" class="tour-open" data-tour-resume hidden>{{_('Συνέχισε από εκεί που ήσουν')}}: <span data-tour-resume-name></span> <span class="bi bi-arrow-right"></span></button>
               <p class="tour-hint">{{_('Προχωράει μόνη της. Πάτα δεξιά για το επόμενο, αριστερά για το προηγούμενο, ή κράτα πατημένο για να σταματήσει.')}}</p>
             # elif loop.last
-              <div class="tour-actions">
-                # if me
-                  <a class="tour-open" href="{{url_for('profile')}}#clubs"><span class="bi bi-plus-lg"></span> {{_('Διάλεξε τα club σου')}}</a>
-                # else
-                  <a class="tour-open" href="{{url_for('signin', next=url_for('profile', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
-                # endif
-                <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
-              </div>
+              # if not me
+                <div class="tour-actions">
+                  <a class="tour-open" href="{{url_for('signin', next=url_for('club_tour', _anchor='clubs'))}}" hx-boost="false"><span class="bi bi-box-arrow-in-right"></span> {{_('Είσοδος')}}</a>
+                  <button type="button" class="tour-open tour-again" data-tour-again><span class="bi bi-arrow-counterclockwise"></span> {{_('Ξανά από την αρχή')}}</button>
+                </div>
+              # endif
             # endif
           </div>
           <div class="tour-art">{{picture(slide, club)}}</div>

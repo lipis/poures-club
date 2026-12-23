@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/club_join.html' as joining
 
 # block content
   <div class="row history-page warcraft-page">
@@ -13,6 +14,7 @@
         </nav>
       </header>
 
+      # set me = current_user.user_db
       # if cards
         <div class="wc-cards" id="races">
           # for member, race in cards
@@ -43,6 +45,12 @@
         <section class="story-card">
           <p class="soon">{{_('Κανείς ακόμα. Οι ιδρυτές έρχονται σύντομα.')}}</p>
         </section>
+      # endif
+
+      # if not (me and 'warcraft3' in me.club_tags_keys())
+        <div class="wc-join">
+          {% call joining.join_button('warcraft3', me) %}<img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_('Μπες στο club')}}{% endcall %}
+        </div>
       # endif
     </div>
   </div>

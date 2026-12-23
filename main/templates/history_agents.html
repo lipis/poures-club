@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/club_join.html' as joining
 
 ## One meeting of the club, as its members see it. The coming one is on, with
 ## the way into its call; an older one keeps no link, the call is over.
@@ -194,10 +195,8 @@
           </ol>
         </div>
 
-        # if not me
-          <a class="agents-pill" href="{{url_for('signin', next=request.path)}}"><span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}</a>
-        # elif not joined
-          <a class="agents-pill" href="{{url_for('profile')}}#clubs"><span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}</a>
+        # if not joined
+          {% call joining.join_button('agents', me, 'agents-pill') %}<span class="bi bi-capsule"></span> {{_('Πάρε το κόκκινο χάπι')}}{% endcall %}
         # endif
       </section>
 

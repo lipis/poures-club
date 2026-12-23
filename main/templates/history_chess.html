@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/club_join.html' as joining
 
 # macro chess_name(name, member)
   {{_(name) if name else member.nickname}}
@@ -92,6 +93,35 @@
 
       # set me = current_user.user_db
       # set my_chess = (me.chess or '').lower() if me and 'chess' in me.club_tags_keys() else ''
+      # set joined = me and 'chess' in me.club_tags_keys()
+      # set answer = connect_answer('chess') if joined else {}
+      # if not joined or not me.chess or answer.done
+        <section class="story-card club-invite" id="join">
+          # if answer.done
+            <span class="club-invite-icon bi bi-check-square-fill" aria-hidden="true"></span>
+            <div class="club-invite-text" role="status">
+              <h2>{{_('Είσαι κι εσύ στη σκακιέρα')}}</h2>
+              <p>{{_('Οι παλιές σου παρτίδες με την παρέα μπαίνουν με την επόμενη εβδομαδιαία ενημέρωση.')}}</p>
+            </div>
+          # elif joined
+            <img class="club-invite-icon" src="/p/img/clubs/chess.svg" alt="">
+            <div class="club-invite-text">
+              <h2>{{_('Βάλε το όνομά σου στο chess.com')}}</h2>
+              <p>{{_('Έτσι μπαίνουν εδώ κι οι δικές σου παρτίδες.')}} {{_('Αν δεν το έχεις πρόχειρο, το βάζεις κι αργότερα.')}}</p>
+            </div>
+            <div class="club-invite-more">
+              {{joining.connect_form('chess', answer, _('Βάλε το όνομά σου στο chess.com'), 'chess.com/member/', _('το όνομά σου'))}}
+            </div>
+          # else
+            <img class="club-invite-icon" src="/p/img/clubs/chess.svg" alt="">
+            <div class="club-invite-text">
+              <h2>{{_('Παίζεις στο chess.com; Μπες στο club!')}}</h2>
+              <p>{{_('Οι παρτίδες σου με την παρέα μετράνε στο Elo της λέσχης.')}}</p>
+            </div>
+            {% call joining.join_button('chess', me) %}{{_('Μπες στο club')}}{% endcall %}
+          # endif
+        </section>
+      # endif
       ## Laptops and up: the ranking next to the boards (history.css).
       <div class="chess-top">
       # if elo_rows
@@ -224,11 +254,6 @@
             </a>
           # endfor
         </div>
-        # if me and 'chess' in me.club_tags_keys() and not me.chess
-          <p class="chess-ask"><span class="bi bi-person-plus"></span>
-            <a href="{{url_for('profile')}}#chess">{{_('Βάλε το όνομά σου στο chess.com στο προφίλ σου')}}</a>
-            {{_('και θα μπουν κι οι δικές σου παρτίδες.')}}</p>
-        # endif
         <a class="chess-pgn" href="{{url_for('club_chess_pgn')}}" download="poures.pgn" hx-boost="false"><span class="bi bi-download"></span> {{_('Όλες οι παρτίδες σε PGN')}}</a>
       </section>
     </div>

@@ -517,8 +517,34 @@ canvas.tour-scene {
     font-size: 12px;
     font-weight: 600;
   }
-  .tour-in {
-    @media (--phone) {
+  &:is(button) {
+    border: 0;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    @media (--tablet-up) {
+      font-size: 14px;
+    }
+    small {
+      color: var(--oc-white);
+    }
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--oc-white) 22%, transparent);
+    }
+    .tour-tile-in {
+      display: none;
+    }
+  }
+  &[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px var(--oc-lime-4);
+    small {
+      color: var(--oc-lime-3);
+    }
+    .tour-tile-in {
+      display: inline;
+    }
+    .tour-tile-out {
       display: none;
     }
   }
@@ -528,6 +554,29 @@ canvas.tour-scene {
       color: var(--oc-white);
     }
   }
+}
+
+/* The end, for a member: all the clubs on a small screen, without scrolling. */
+.tour-art-end .tour-tile {
+  @media (--phone) {
+    gap: 4px;
+    padding: 8px 2px;
+    font-size: 11px;
+    img {
+      width: 34px;
+      height: 34px;
+    }
+    small {
+      font-size: 11px;
+    }
+  }
+}
+/* What a club just joined still needs. */
+.tour-needs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
 }
 
 /* Founders: polaroids from the café, and what a founder has. --------------- */
