@@ -1990,8 +1990,9 @@ class AppTest(unittest.TestCase):
       page = response.get_data(as_text=True)
       self.assertIn('class="teapot"', page)
       self.assertIn('Είμαι τσαγιέρα', page)
-    self.assertTrue(self.model.User.is_username_reserved('coffee'))
-    self.assertTrue(self.model.User.is_username_reserved('teapot'))
+    with self.app.test_request_context('/'):
+      self.assertTrue(self.model.User.is_username_reserved('coffee'))
+      self.assertTrue(self.model.User.is_username_reserved('teapot'))
     for path in ('/', '/clubs/', '/rules/', '/tour/', '/sitemap.xml', '/robots.txt'):
       listed = self.client.get(path).get_data(as_text=True)
       self.assertNotIn('coffee', listed, path)
