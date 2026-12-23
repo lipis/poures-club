@@ -1393,6 +1393,37 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
+  /* What each one does: 1′ sets the time and has the last minute's yellow,
+     +5′ adds to it and stays white, the whole level again is an outline. */
+  .poker-time-set {
+    border-color: var(--oc-yellow-6);
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus,
+    &:active {
+      border-color: var(--oc-yellow-6);
+      background: var(--oc-yellow-5);
+    }
+    /* The break's felt is that yellow already. */
+    .is-break & {
+      border-color: var(--oc-yellow-9);
+      background: var(--oc-yellow-2);
+    }
+  }
+  .poker-time-reset {
+    &,
+    &:hover,
+    &:focus,
+    &:active {
+      border-color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 50%, transparent);
+      background: transparent;
+      color: var(--felt-ink, var(--oc-white));
+    }
+    &:hover {
+      background: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 12%, transparent);
+    }
+  }
 }
 .poker-warning {
   display: none;

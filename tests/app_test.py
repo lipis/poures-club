@@ -9909,6 +9909,9 @@ class AppTest(unittest.TestCase):
     # A tap on the time offers a few choices; only to who plays (or hosts).
     page = self.act(url)
     self.assertIn('id="poker-time-pick"', page)
+    # One sets it, one adds to it, one starts over: each looks different.
+    for does in ('set', 'add', 'reset'):
+      self.assertEqual(page.count('poker-time-' + does), 1, does)
     self.assertIn('data-left="600"', self.act(url, do='minutes', minutes='+5'))
     dave = self.make_user('dave')  # in the club, not playing
     dave.clubs = ['poker']
