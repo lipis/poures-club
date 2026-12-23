@@ -1,6 +1,8 @@
 # extends 'base.html'
+# import 'macro/rule_changes.html' as rc with context
 ## The poker house rules, numbered like the tennis rules on /rules/. Lipis
 ## settled them in the "Discuss the poker rules" thread (2026-12-21).
+## Changing a rule here? Add one to EDITION in rule_changes.py.
 # set brand = config.BRAND_NAME
 # block content
   <div class="row rules-page poker-rules">
@@ -17,6 +19,7 @@
           <a href="#manners">🤝 {{_('Τρόποι')}}</a>
           <a href="#phone">📱 {{_('Κινητό')}}</a>
           <a href="#elo">📈 Elo</a>
+          <a href="#changes">✍️ {{_('Αλλαγές')}}</a>
         </nav>
       </header>
 
@@ -37,7 +40,7 @@
         <li>Strictly <strong>Texas Hold'em</strong>. Nothing else gets dealt at a {{brand}} night.</li>
         <li>The app deals random seats. It's only a suggestion: the table can move around in real life.</li>
         <li>Chips are 25, 100, 500 and 1000.</li>
-        <li>The pot is <strong>real cash</strong>. Every buy-in, rebuy, add-on and top-up goes on the table the moment you tap it. No IOUs, founders included.</li>
+        <li>The pot is <strong>real cash</strong>. Every buy-in, rebuy, add-on and top-up goes on the table the moment you tap it. No IOUs.</li>
         <li>Money and the order people go out are strict. Everything else is relaxed, and the table decides.</li>
       </ol>
       # else
@@ -45,7 +48,7 @@
         <li>Μόνο <strong>Texas Hold'em</strong>. Τίποτα άλλο δεν μοιράζεται σε βραδιά των {{brand}}.</li>
         <li>Τις θέσεις τις βγάζει τυχαία το app. Είναι μόνο πρόταση: στην πράξη το τραπέζι κάθεται όπως θέλει.</li>
         <li>Μάρκες των 25, 100, 500 και 1000.</li>
-        <li>Το pot είναι <strong>αληθινά λεφτά</strong>. Κάθε buy-in, rebuy, add-on και top-up μπαίνει στο τραπέζι μόλις το πατήσεις. Χωρίς χρωστούμενα, ούτε για τους ιδρυτές.</li>
+        <li>Το pot είναι <strong>αληθινά λεφτά</strong>. Κάθε buy-in, rebuy, add-on και top-up μπαίνει στο τραπέζι μόλις το πατήσεις. Χωρίς χρωστούμενα.</li>
         <li>Τα λεφτά και η σειρά που βγαίνει ο καθένας είναι αυστηρά. Όλα τα άλλα είναι χαλαρά και τα αποφασίζει το τραπέζι.</li>
       </ol>
       # endif
@@ -63,22 +66,22 @@
       # if get_lang() == 'en'
       <ol class="rule-list">
         <li><strong>Freezeout</strong> or <strong>rebuy</strong>. Stacks are usually 1500 (sometimes 2000), or 3000 in a freezeout.</li>
-        <li>Levels last 15 minutes in a rebuy and 20 in a freezeout. Blinds start at <strong>25/50</strong>, never 25/25.</li>
+        <li>Levels usually last 15 minutes in a rebuy and 20 in a freezeout, 25 at most. Blinds start at <strong>25/50</strong>, never 25/25.</li>
         <li>One clock, on every phone. Anyone playing can pause it or fix the minutes. A one minute warning, then the next level starts by itself.</li>
         <li>A <strong>10 minute break</strong> every four levels, then the game goes on by itself.</li>
-        <li>Rebuys single or double, with no cap in the rebuy period. Late registration for the first few levels.</li>
-        <li>The <strong>add-on</strong> costs the same as a buy-in and gives more chips (2k → 3k, 3k → 5k). You take it on the break after the rebuy period, and the next level closes rebuys, add-ons and late registration.</li>
+        <li>Rebuys single or double, with no cap in the rebuy period. Late registration for the first four levels in both kinds, unless the host sets more.</li>
+        <li>The <strong>add-on</strong> costs the same as a buy-in and gives more chips (1500 → 2500, 2000 → 3000). You take it on the break after the rebuy period, and the next level closes rebuys, add-ons and late registration. <strong>Max</strong> on that break is a double rebuy and the add-on in one go.</li>
         <li>Payouts: up to 4 players the winner takes all, 5–6 get 65/35, 7–9 get 50/30/20, 10+ get 40/25/20/15. Rounded to 5 €, and first place takes the rest.</li>
         <li><strong>Deals</strong> are fine. The host edits the payouts so they add up to the pot.</li>
       </ol>
       # else
       <ol class="rule-list">
         <li><strong>Freezeout</strong> ή <strong>rebuy</strong>. Stack συνήθως 1500 (καμιά φορά 2000), ή 3000 στο freezeout.</li>
-        <li>Τα levels κρατάνε 15 λεπτά στο rebuy και 20 στο freezeout. Τα blinds ξεκινάνε από <strong>25/50</strong>, ποτέ 25/25.</li>
+        <li>Τα levels κρατάνε συνήθως 15 λεπτά στο rebuy και 20 στο freezeout, το πολύ 25. Τα blinds ξεκινάνε από <strong>25/50</strong>, ποτέ 25/25.</li>
         <li>Ένα ρολόι, σε όλα τα κινητά. Όποιος παίζει μπορεί να το σταματήσει ή να διορθώσει τα λεπτά. Ένα λεπτό πριν το τέλος έρχεται προειδοποίηση και μετά το επόμενο level ξεκινάει μόνο του.</li>
         <li><strong>Διάλειμμα 10 λεπτών</strong> κάθε τέσσερα levels, και μετά το παιχνίδι συνεχίζει μόνο του.</li>
-        <li>Rebuy μονό ή διπλό, χωρίς όριο όσο κρατάνε τα rebuys. Late registration για τα πρώτα levels.</li>
-        <li>Το <strong>add-on</strong> κοστίζει όσο ένα buy-in και δίνει περισσότερες μάρκες (2k → 3k, 3k → 5k). Το παίρνεις στο διάλειμμα μετά τα rebuys, και το επόμενο level κλείνει rebuys, add-ons και late registration.</li>
+        <li>Rebuy μονό ή διπλό, χωρίς όριο όσο κρατάνε τα rebuys. Late registration για τα πρώτα τέσσερα levels και στα δύο είδη, εκτός αν ο host βάλει περισσότερα.</li>
+        <li>Το <strong>add-on</strong> κοστίζει όσο ένα buy-in και δίνει περισσότερες μάρκες (1500 → 2500, 2000 → 3000). Το παίρνεις στο διάλειμμα μετά τα rebuys, και το επόμενο level κλείνει rebuys, add-ons και late registration. Το <strong>Max</strong> σε εκείνο το διάλειμμα είναι διπλό rebuy και add-on μαζί.</li>
         <li>Έπαθλα: μέχρι 4 παίχτες τα παίρνει όλα ο νικητής, 5–6 παίρνουν 65/35, 7–9 50/30/20 και 10+ 40/25/20/15. Στρογγυλεμένα στα 5 €, και ο πρώτος παίρνει ό,τι μείνει.</li>
         <li>Τα <strong>deals</strong> επιτρέπονται. Ο host αλλάζει τα έπαθλα ώστε να βγαίνουν όσο το pot.</li>
       </ol>
@@ -142,7 +145,9 @@
         <li><strong>Show one, show all, in tournaments.</strong> In a cash game you show whoever you like.</li>
         <li><strong>Cards speak.</strong> Both cards face up at showdown, and a wrong call doesn't change the hand.</li>
         <li><strong>Chips stay in sight</strong>, stacked and on the table.</li>
-        <li><strong>Mistakes get fixed, not argued.</strong> Misdeal: redeal. Exposed card: burned. If in doubt, the host decides.</li>
+        <li><strong>Mistakes get fixed, not argued.</strong> If in doubt, the host decides.</li>
+        <li><strong>One card exposed in the deal? The deal goes on.</strong> That player gets the card that would have been burned, and the exposed one becomes the burn. Redeal only if it's one of the first two cards dealt, or if two or more are exposed.</li>
+        <li><strong>Everyone plays their own hand.</strong> No coaching, no judging, and no "are you sure?" when the bet is against you. No going easy on anyone, and no sharing chips.</li>
         <li><strong>Phones down during a hand</strong>, except to tap in the app.</li>
         <li><strong>No peeking at what would have come.</strong> Once the hand is over, the deck stays closed.</li>
       </ol>
@@ -154,7 +159,9 @@
         <li><strong>Show one, show all, στα τουρνουά.</strong> Στο cash game δείχνεις σε όποιον θες.</li>
         <li><strong>Τα φύλλα μιλάνε.</strong> Στο showdown και τα δύο φύλλα ανοιχτά, και μια λάθος ανακοίνωση δεν αλλάζει το χέρι.</li>
         <li><strong>Οι μάρκες φαίνονται</strong>, σε στοίβες πάνω στο τραπέζι.</li>
-        <li><strong>Τα λάθη διορθώνονται, δεν συζητιούνται.</strong> Misdeal: ξαναμοίρασμα. Φύλλο που άνοιξε: καίγεται. Στην αμφιβολία αποφασίζει ο host.</li>
+        <li><strong>Τα λάθη διορθώνονται, δεν συζητιούνται.</strong> Στην αμφιβολία αποφασίζει ο host.</li>
+        <li><strong>Άνοιξε ένα φύλλο στο μοίρασμα; Συνεχίζουμε.</strong> Ο παίχτης παίρνει το φύλλο που θα καιγόταν, και καίγεται αυτό που άνοιξε. Ξαναμοιράζουμε μόνο αν ήταν ένα από τα δύο πρώτα φύλλα της μοιρασιάς ή αν άνοιξαν δύο ή περισσότερα.</li>
+        <li><strong>Ο καθένας παίζει το χέρι του.</strong> Όχι μαθήματα, όχι κριτική, και όχι «σίγουρα;» όταν το ποντάρισμα είναι εναντίον σου. Δεν χαριζόμαστε σε κανέναν και δεν μοιραζόμαστε μάρκες.</li>
         <li><strong>Κινητά κάτω όσο παίζεται το χέρι</strong>, εκτός από τα πατήματα στο app.</li>
         <li><strong>Δεν ανοίγουμε τι θα ερχόταν.</strong> Όταν τελειώσει το χέρι, η τράπουλα μένει κλειστή.</li>
       </ol>
@@ -207,6 +214,8 @@
       <p class="rules-text"><a href="{{url_for('club_poker')}}">{{_('Η κατάταξη και οι βραδιές')}} &rarr;</a></p>
       </section>
       </div>
+
+      {{rc.changes_section(changes, form)}}
     </div>
   </div>
 # endblock

@@ -13,6 +13,7 @@ from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight
 from .meeting import Meeting
+from .rule_change import RuleChange
 from .summit import Summit
 from .summit import SummitPhoto
 from .summit import SummitImage
