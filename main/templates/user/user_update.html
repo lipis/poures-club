@@ -87,7 +87,7 @@
 
         <fieldset class="account-panel">
           <legend>Member</legend>
-          <div class="account-pair account-pair-names">
+          <div class="account-pair">
             {{forms.text_field(form.nickname, autocomplete='off', autofocus=not user_db.key, **{'data-preview-input': 'nickname'})}}
             {{forms.text_field(form.name, autocomplete='off', **{'data-preview-input': 'name'})}}
           </div>

@@ -617,18 +617,13 @@
   }
 }
 
-/* Two fields side by side on wider screens. */
+/* Two fields side by side on wider screens, one column on phones. */
 .account-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
-    /* Nickname and name are short: they stay side by side on phones too. */
-    &.account-pair-names {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 10px;
-    }
   }
 }
 
