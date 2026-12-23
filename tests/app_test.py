@@ -1594,6 +1594,7 @@ class AppTest(unittest.TestCase):
 
     for page, image in [
       ('/clubs/poker/', '/og/poker.png'),
+      ('/clubs/agents/', '/og/agents.png'),
       ('/clubs/warcraft3/', '/og/warcraft3.png'),
       ('/clubs/marathon/', '/og/marathon.png'),
       ('/clubs/cycling/', '/og/cycling.png'),
@@ -1612,6 +1613,54 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(og_image, 'podium_card', wraps=og_image.podium_card) as card:
       self.client.get('/og/chess.png')
     self.assertEqual(card.call_args.kwargs['theme'], 'chess')
+
+  def test_a_page_of_a_club_shares_the_scene_of_the_club(self):
+    from unittest import mock
+
+    import og_image
+
+    def shared(page):
+      html = self.client.get(page).get_data(as_text=True)
+      return re.search(r'<meta property="og:image" content="([^"]*)"', html).group(1)
+
+    for page, name, club in [
+      ('/rules/', 'rules', 'tennis'),
+      ('/slams/', 'slam-list', 'tennis'),
+      ('/race/', 'race-page', 'tennis'),
+      ('/rules/poker/', 'poker-rules-page', 'poker'),
+      # The link of a poker night, for whoever isn't signed in.
+      ('/signin/?next=/poker/123/', 'poker-night-page', 'poker'),
+      ('/signin/', 'default', None),
+    ]:
+      response = self.client.get(page)
+      if response.status_code == 302:
+        page = response.headers['Location']
+      self.assertIn('/og/page/%s.png?v=' % name, shared(page), page)
+      with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+        self.assertEqual(self.client.get('/og/page/%s.png' % name).status_code, 200)
+      self.assertEqual(render.call_args.kwargs['theme'], club, page)
+    # The Clubs page has a piece of every scene, tennis first.
+    with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+      self.client.get('/og/page/clubs-page.png')
+    self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
+    self.assertEqual(len(render.call_args.kwargs['tiles']), 7)
+
+  def test_home_share_image_is_the_top_three_on_the_court(self):
+    from unittest import mock
+
+    import og_image
+
+    with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+      self.assertEqual(self.client.get('/og/home.png').status_code, 200)
+    self.assertEqual(render.call_args.kwargs['theme'], 'tennis')
+    for rank, (name, elo) in enumerate([('Alice', 1600.0), ('Bob', 1500.0)], 1):
+      user_db = self.make_user(name.lower())
+      user_db.populate(clubs=['tennis'], elo=elo, rank=rank)
+      user_db.put()
+    with mock.patch.object(og_image, 'podium_card', wraps=og_image.podium_card) as card:
+      self.assertEqual(self.client.get('/og/home.png').status_code, 200)
+    self.assertEqual([p['name'] for p in card.call_args.args[1]], ['Alice', 'Bob'])
+    self.assertEqual(card.call_args.kwargs['theme'], 'tennis')
 
   def test_warcraft_share_image_counts_the_races(self):
     from unittest import mock

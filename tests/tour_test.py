@@ -52,7 +52,8 @@ class TourTest(unittest.TestCase):
             self.assertTrue(text in i18n.EN, text)
 
   def test_every_scene_has_its_picture(self):
-    for key in og_scenes.LOOKS:
+    # Tennis has a drawing of its own and Agents moving code.
+    for key in set(og_scenes.LOOKS) - {'tennis', 'agents'}:
       path = os.path.join(MAIN, 'static', 'img', 'tour', '%s.jpg' % key)
       self.assertTrue(os.path.exists(path), path)
 

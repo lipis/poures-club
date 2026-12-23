@@ -122,6 +122,7 @@ def clubs():
       'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
       year=config.FOUNDED_YEAR,
     ),
+    og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Poures, με το τένις πιο μεγάλο.'),
     founded=config.FOUNDED_YEAR,
     clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
     owners=club_owners(),
@@ -331,7 +332,7 @@ def club_warcraft():
     ),
     og_image=flask.url_for(
       'og_warcraft',
-      v='%d-%s' % (len(member_dbs), ''.join(race[0][0] if race else '-' for _, race in cards)),
+      v='%d-%s-2' % (len(member_dbs), ''.join(race[0][0] if race else '-' for _, race in cards)),
     ),
     og_image_alt=i18n.gettext(
       'Το Warcraft III των Poures: τα λάβαρα των τεσσάρων φυλών σε νυχτερινό ουρανό.'
@@ -356,8 +357,10 @@ def club_agents():
     description=i18n.gettext(
       'Το club των agents στους Poures, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.'
     ),
-    og_image=flask.url_for('og_agents', v='%d-dps' % len(member_dbs)),
-    og_image_alt=i18n.gettext('Το club των Agents στους Poures, σε στυλ Matrix.'),
+    og_image=flask.url_for('og_agents', v='%d-pixels' % len(member_dbs)),
+    og_image_alt=i18n.gettext(
+      'Το club των Agents στους Poures: μια πατάτα με μαύρα γυαλιά σε οθόνη με ένα καμένο pixel.'
+    ),
     members=member_dbs,
     rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
     second_name=club_keys.SECOND_NAMES.get(club_keys.AGENTS),
@@ -476,8 +479,8 @@ def club_poker():
     else i18n.gettext(
       'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
     ),
-    og_image=flask.url_for('og_poker', v='holdem-%d' % len(played)),
-    og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, χαρτιά που γράφουν POURES και μάρκες.'),
+    og_image=flask.url_for('og_poker', v='table-%d' % len(played)),
+    og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
     peek=poker_club.PEEK,
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_members(), [row['user'] for row in elo_rows]),
@@ -542,7 +545,8 @@ def club_garmin(club):
     share_title=i18n.gettext(page['share'], brand=config.BRAND_NAME),
     description=i18n.gettext(page['intro']),
     og_image=flask.url_for(
-      'og_%s' % club, v='%s-%d' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards))
+      'og_%s' % club,
+      v='%s-%d-2' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards)),
     ),
     og_image_alt=i18n.gettext(page['picture']),
     boards=boards,

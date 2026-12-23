@@ -670,17 +670,20 @@ Pillow (`og_image.py`, served by `control/og.py`), 1200x630, in Greek, from
 live data. The address carries a `v` that changes when the picture would, so
 chat apps fetch the new one.
 
-- The tennis court is the look of the site: the home page, players,
-  head-to-heads, matches, the year and the records.
+- The plain court is the look of the site: players, head-to-heads, matches,
+  the year and the records. The home page is the top three of the ranking on
+  the Tennis club's own scene.
 - Members show with the picture the site has for them (`avatars.py`): the
   uploaded photo, else Google's, else Gravatar or its robot. The last two are
   fetched from there and kept in memcache for a day; if that fails, the image
   draws the member's initials.
 - A club with a page has a scene of its own (`og_scenes.py`), drawn by code
-  and not from a file: Poker is a felt table with a hand that spells POURES,
+  and not from a file: Tennis is a hard court with a racket and a ball on its
+  way, Poker a felt table with a hand of Texas Hold'em,
   Warcraft III a night sky with the banners of the four races, the Marathon
   the bend of a track, Cycling a mountain stage, Chess a board with a few
-  pieces, and Agents the Matrix screen. A scene is drawn once per instance at
+  pieces, and Agents a screen with a potato in dark glasses and one dead
+  pixel, in front of the Matrix code. A scene is drawn once per instance at
   twice the size, with its art on the right and the left kept for the words;
   `Look.room` says how far the row of numbers may run.
 - What goes on a scene is live: the nights and players of Poker (nothing
@@ -690,8 +693,15 @@ chat apps fetch the new one.
   with small icons of their other clubs next to the kicker. Anyone else gets
   the look of the first of their clubs in club order, faded behind the photo,
   with icons for the rest; a club without a scene stays on the court.
-- To give a club a scene: add a `Look` to `og_scenes.LOOKS` under the club's
-  key, a route in `control/og.py` and `og_image=` on its page.
+- The other pages of a club (its rules, the Slams, the Race, a poker night)
+  show its scene too: `PAGES` and `PAGE_CLUBS` in `control/og.py`, by the
+  page's `html_class`. A chat app that opens the link of a poker night lands
+  on the sign-in page, so that page shows the poker picture and nothing about
+  the night. Raise `PAGES_VERSION` when these pictures change.
+- The Clubs page is a piece of every scene (`og_scenes.TILES`), tennis the
+  biggest.
+- To give a club a scene: add a `Look` to `og_scenes.LOOKS` and its part to
+  `og_scenes.TILES` under the club's key, a route in `control/og.py` and `og_image=` on its page.
 - The install dialog's pictures (`/og/install/narrow.png` for phones,
   `wide.png` for computers, in `control/pwa.py`) show the whole club: the
   logo, the name and every club out of `clubs.CLUBS`, tennis first and big.

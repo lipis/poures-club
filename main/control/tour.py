@@ -22,6 +22,7 @@ from .history import chess_members
 from .history import founder_members
 from .history import open_clubs
 from .history import viewer
+from .og import og_page_url
 from .welcome import poker_elo
 
 # The opponent in the made-up examples, and their Elo.
@@ -68,7 +69,7 @@ def club_tour():
     description=i18n.gettext(
       'Μια γρήγορη βόλτα στα club των Poures: τι παίζεται στο καθένα, σαν να είσαι μέλος.'
     ),
-    og_image=flask.url_for('og_page', name='clubs-page'),
+    og_image=og_page_url('clubs-page'),
     slides=slides,
     close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],

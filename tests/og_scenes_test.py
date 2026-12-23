@@ -35,12 +35,17 @@ class ScenesTest(unittest.TestCase):
       self.assertEqual(scene.getchannel('A').getextrema(), (255, 255), key)
 
   def test_the_clubs_with_a_page_have_a_look(self):
-    for key in (clubs.POKER, clubs.CHESS, clubs.MARATHON, clubs.CYCLING, clubs.WARCRAFT):
+    for key in (
+      clubs.TENNIS,
+      clubs.POKER,
+      clubs.CHESS,
+      clubs.AGENTS,
+      clubs.MARATHON,
+      clubs.CYCLING,
+      clubs.WARCRAFT,
+    ):
       self.assertIn(key, og_scenes.LOOKS)
       self.assertTrue(og_image.has_look(key), key)
-    self.assertTrue(og_image.has_look(clubs.AGENTS))
-    # Tennis is the court every other card already has.
-    self.assertFalse(og_image.has_look(clubs.TENNIS))
     self.assertFalse(og_image.has_look('padel'))
     self.assertFalse(og_image.has_look(None))
     for key in og_scenes.LOOKS:
@@ -80,6 +85,16 @@ class ScenesTest(unittest.TestCase):
         key,
       )
 
+  def test_every_scene_has_its_tile_inside_the_card(self):
+    self.assertEqual(set(og_scenes.TILES), set(og_scenes.LOOKS))
+    for key in og_scenes.LOOKS:
+      for wide in (136, 284):
+        self.assertEqual(og_scenes.tile(key, wide, 136).size, (wide, 136), key)
+
+  def test_the_agents_potato_is_whole_and_has_one_dead_pixel(self):
+    self.assertEqual(len({len(row) for row in og_scenes.POTATO}), 1)
+    self.assertEqual(''.join(og_scenes.POTATO).count('x'), 1)
+
   def test_every_race_on_a_banner_has_its_icon(self):
     for key, _colour in og_scenes.BANNERS:
       self.assertIsNotNone(races.get(key), key)
@@ -96,6 +111,13 @@ class CardsTest(unittest.TestCase):
       self.assertEqual(card.size, (og_image.WIDTH, og_image.HEIGHT), key)
       self.assertGreater(distance(card, court), 5, key)
 
+  def test_all_the_clubs_on_one_card(self):
+    plain = opened(og_image.render('Club'))
+    for count in (5, 7, 9):
+      keys = (list(og_scenes.LOOKS) * 2)[:count]
+      card = opened(og_image.render('Club', tiles=keys))
+      self.assertGreater(distance(card, plain), 5, count)
+
   def test_the_numbers_stop_where_the_art_starts(self):
     many = [('Ημιμαραθώνιος', '1:34:07')] * 6
     for key, look in og_scenes.LOOKS.items():
@@ -107,7 +129,7 @@ class CardsTest(unittest.TestCase):
 
   def test_a_member_card_takes_the_look_of_a_club(self):
     court = opened(og_image.player_card('Dora Georgiou', kicker='Μέλος', icons=['chess']))
-    for key in list(og_scenes.LOOKS) + ['agents']:
+    for key in og_scenes.LOOKS:
       card = opened(
         og_image.player_card('Dora Georgiou', kicker='Club', icons=['chess'], theme=key)
       )
