@@ -1,6 +1,9 @@
-"""The summits of the Poures: /summits/ and one page for each (summits.py says
-what shows to whom). Founders and admins write them, whoever has been to one
-adds new ones, and the photos belong to whoever was there."""
+"""The summits of the Poures: /summits/ and one page for each. They are
+personal (Lipis, 2026-12-23), so only whoever has been to one, the founders
+and the admins see any of it. Admin > Summits is where they are written, and
+the photos belong to whoever was there."""
+
+import functools
 
 import flask
 import flask_wtf
@@ -9,7 +12,6 @@ from unidecode import unidecode
 import wtforms
 
 import auth
-import config
 import i18n
 from i18n import gettext as _
 import model
@@ -18,33 +20,23 @@ import summits
 import util
 
 from main import app
-from .history import viewer
 
 MOST_PHOTOS = 60  # of one summit
 SIZES = ('full', 'thumb')
 
 
-def is_editor(user_db):
-  """Founders and admins write every summit (Lipis, 2026-12-22)."""
-  return bool(user_db and user_db.active and (user_db.admin or user_db.founder))
-
-
-def can_edit(user_db, summit_db):
-  """And whoever added a summit writes that one."""
-  return is_editor(user_db) or bool(
-    user_db and user_db.active and summit_db.user_key == user_db.key
-  )
-
-
 def has_been(user_db):
-  """Is in a summit already. Only an admin puts a member in one (Lipis,
-  2026-12-22): there is nothing about it on the profile."""
+  """Is in a summit. Only an admin puts a member in one (Lipis, 2026-12-22):
+  there is nothing about it on the profile."""
   return bool(model.Summit.query(model.Summit.user_keys == user_db.key).get(keys_only=True))
 
 
-def can_create(user_db):
-  """Whoever has been to a summit adds new ones."""
-  return is_editor(user_db) or bool(user_db and user_db.active and has_been(user_db))
+def can_read(user_db):
+  """Whoever has been to at least one sees them all, and so do the founders
+  and the admins."""
+  return bool(
+    user_db and user_db.active and (user_db.admin or user_db.founder or has_been(user_db))
+  )
 
 
 def can_add_photos(user_db, summit_db):
@@ -53,9 +45,17 @@ def can_add_photos(user_db, summit_db):
   return bool(user_db and user_db.active and (user_db.admin or user_db.key in summit_db.user_keys))
 
 
-def can_read(user_db):
-  """Who was there, the month, the tagline and the photos: signed-in members."""
-  return bool(user_db and user_db.active)
+def readers_only(f):
+  """Anyone signed out goes to sign in, whatever the address, and for a member
+  who can't see the summits every address here is a page that doesn't exist."""
+
+  @functools.wraps(f)
+  def decorated_function(*args, **kwargs):
+    if not can_read(auth.current_user_db()):
+      flask.abort(404)
+    return f(*args, **kwargs)
+
+  return auth.login_required(decorated_function)
 
 
 def all_summits():
@@ -73,22 +73,18 @@ def people(user_dbs):
   return [db for db in user_dbs if db and not (db.username or '').startswith('_')]
 
 
-def show(summit_db, member, user_dbs=None):
-  """A summit as the pages show it. What visitors don't see isn't in it."""
-  row = {
+def show(summit_db, user_dbs=None):
+  """A summit as the pages show it."""
+  by_key = user_dbs or {}
+  return {
     'db': summit_db,
     'id': summit_db.key.id(),
     'name': summit_db.name,
     'place': summit_db.place or '',
-    'when': summits.when(summit_db, _) if member else summits.years(summit_db, _),
-    'people': [],
-    'tagline': '',
+    'when': summits.when(summit_db, _),
+    'people': people([by_key.get(key) for key in summit_db.user_keys]),
+    'tagline': summit_db.tagline or '',
   }
-  if member:
-    by_key = user_dbs or {}
-    row['people'] = people([by_key.get(key) for key in summit_db.user_keys])
-    row['tagline'] = summit_db.tagline or ''
-  return row
 
 
 def users_of(summit_dbs):
@@ -110,64 +106,45 @@ def there_or_403(summit_db):
   return user_db
 
 
-def editor_or_403(summit_db):
-  user_db = auth.current_user_db()
-  if not can_edit(user_db, summit_db):
-    flask.abort(403)
-  return user_db
-
-
 @app.route('/summits/')
+@readers_only
 def summit_list():
-  me = viewer()
-  member = can_read(me)
   summit_dbs = all_summits()
-  users = users_of(summit_dbs) if member else {}
-  rows = [show(db, member, users) for db in summit_dbs]
+  users = users_of(summit_dbs)
+  rows = [show(db, users) for db in summit_dbs]
   return flask.render_template(
     'summits.html',
     html_class='summits-page',
     title='Summits',
-    share_title=i18n.gettext('Τα summit των Πουρέδων | {brand}', brand=config.BRAND_NAME),
-    description=i18n.gettext('Τα summit των Πουρέδων στον χάρτη: πού έχει πάει η παρέα.'),
     rows=rows[::-1],  # the latest first
     chart=summits.chart(summit_dbs, [row['name'] for row in rows]),
-    member=member,
-    can_create=can_create(me),
   )
 
 
 @app.route('/summits/<ref>/')
+@readers_only
 def summit_view(ref):
   summit_db = get_summit(ref)
-  me = viewer()
-  member = can_read(me)
-  row = show(summit_db, member, users_of([summit_db]) if member else {})
+  me = auth.current_user_db()
   summit_dbs = all_summits()
   ids = [db.key.id() for db in summit_dbs]
   at = ids.index(ref) if ref in ids else 0
+  # Support Greece is held again and again: the others under the same name.
+  other_dbs = [
+    db for db in reversed(summit_dbs) if db.name == summit_db.name and db.key != summit_db.key
+  ]
+  users = users_of([summit_db] + other_dbs)
+  row = show(summit_db, users)
   return flask.render_template(
     'summit.html',
     html_class='summits-page',
     title=row['name'],
-    share_title='%s, %s | %s' % (row['name'], summits.years(summit_db, _), config.BRAND_NAME),
-    description=i18n.gettext(
-      'Το summit των Πουρέδων: {name}, {when}.',
-      name=row['name'],
-      when=summits.years(summit_db, _),
-    ),
     row=row,
-    photos=photos_of(summit_db) if member else [],
-    # Support Greece is held again and again: the others under the same name.
-    others=[
-      show(db, member)
-      for db in reversed(summit_dbs)
-      if db.name == summit_db.name and db.key != summit_db.key
-    ],
-    before=show(summit_dbs[at - 1], member) if at > 0 else None,
-    after=show(summit_dbs[at + 1], member) if at + 1 < len(summit_dbs) else None,
-    member=member,
-    can_edit=can_edit(me, summit_db),
+    photos=photos_of(summit_db),
+    others=[show(db, users) for db in other_dbs],
+    before=show(summit_dbs[at - 1]) if at > 0 else None,
+    after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,
+    can_cover=me.admin,
     can_add=can_add_photos(me, summit_db),
     form=SummitTapForm(),
     most_photos=MOST_PHOTOS,
@@ -175,7 +152,7 @@ def summit_view(ref):
 
 
 ###############################################################################
-# Adding and changing one
+# Admin > Summits: the only place where they are written (Lipis, 2026-12-23)
 ###############################################################################
 def whole(low, high):
   return wtforms.validators.NumberRange(min=low, max=high)
@@ -187,42 +164,42 @@ class SummitTapForm(flask_wtf.FlaskForm):
 
 class SummitForm(flask_wtf.FlaskForm):
   name = wtforms.StringField(
-    'Όνομα',
+    'Name',
     [wtforms.validators.DataRequired(), wtforms.validators.Length(max=60)],
     filters=[util.strip_filter],
   )
   place = wtforms.StringField(
-    'Τοποθεσία',
+    'Place',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=100)],
     filters=[util.strip_filter],
   )
-  country = wtforms.SelectField('Χώρα', [wtforms.validators.Optional()], choices=[])
+  country = wtforms.SelectField('Country', [wtforms.validators.Optional()], choices=[])
   lat = wtforms.FloatField('Latitude', [wtforms.validators.Optional(), whole(-85, 85)])
   lon = wtforms.FloatField('Longitude', [wtforms.validators.Optional(), whole(-180, 180)])
-  year = wtforms.IntegerField('Χρονιά', [wtforms.validators.InputRequired(), whole(1980, 2100)])
-  period = wtforms.SelectField('Μήνας ή εποχή', [wtforms.validators.Optional()], choices=[])
-  year_end = wtforms.IntegerField('Μέχρι', [wtforms.validators.Optional(), whole(1980, 2100)])
-  ongoing = wtforms.BooleanField('Συνεχίζεται ακόμα')
+  year = wtforms.IntegerField('Year', [wtforms.validators.InputRequired(), whole(1980, 2100)])
+  period = wtforms.SelectField('Month or season', [wtforms.validators.Optional()], choices=[])
+  year_end = wtforms.IntegerField('Until', [wtforms.validators.Optional(), whole(1980, 2100)])
+  ongoing = wtforms.BooleanField('Still going on')
   user_keys = wtforms.SelectMultipleField(
-    'Ποιοι ήταν εκεί', choices=[], coerce=int, validate_choice=False
+    'Who was there', choices=[], coerce=int, validate_choice=False
   )
   tagline = wtforms.StringField(
-    'Με λίγα λόγια',
+    'Tagline',
     [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
     filters=[util.strip_filter],
   )
 
   def validate_lat(self, field):
     if self.lon.data is None:
-      raise wtforms.validators.ValidationError(_('Βάλε και τα δύο, ή κανένα.'))
+      raise wtforms.validators.ValidationError('Fill in both, or neither.')
 
   def validate_lon(self, field):
     if self.lat.data is None:
-      raise wtforms.validators.ValidationError(_('Βάλε και τα δύο, ή κανένα.'))
+      raise wtforms.validators.ValidationError('Fill in both, or neither.')
 
   def validate_year_end(self, field):
     if field.data and self.year.data and field.data < self.year.data:
-      raise wtforms.validators.ValidationError(_('Τελειώνει πριν αρχίσει.'))
+      raise wtforms.validators.ValidationError('It ends before it starts.')
 
 
 def member_choices(summit_db):
@@ -265,73 +242,80 @@ def form_data(summit_db):
   return data
 
 
-def summit_form(me, summit_db=None):
+def summit_form(summit_db=None):
   form = SummitForm(data=form_data(summit_db) if summit_db else None)
-  # Who was there is for the admins to say; nobody else gets the list.
-  user_dbs = member_choices(summit_db) if me.admin else []
+  user_dbs = member_choices(summit_db)
   form.country.choices = [('', '–')] + summits.COUNTRIES
-  form.period.choices = [('', '–')] + [(key, _(name)) for key, name in summits.PERIODS]
+  form.period.choices = [('', '–')] + [(key, i18n.EN[name]) for key, name in summits.PERIODS]
   form.user_keys.choices = [(db.key.id(), db.nickname or db.name) for db in user_dbs]
   if form.validate_on_submit():
-    new = summit_db is None
-    if new:
-      summit_db = model.Summit(id=new_id(form.name.data, form.year.data), user_key=me.key)
+    if not summit_db:
+      summit_db = model.Summit(
+        id=new_id(form.name.data, form.year.data), user_key=auth.current_user_key()
+      )
     for field in TEXTS:
       setattr(summit_db, field, form[field].data)
     summit_db.country = form.country.data or ''
     summit_db.period = form.period.data or ''
-    if me.admin:
-      known = {db.key for db in user_dbs}
-      picked = [ndb.Key(model.User, user_id) for user_id in form.user_keys.data]
-      summit_db.user_keys = [key for key in picked if key in known]
-    elif new and has_been(me):
-      summit_db.user_keys = [me.key]
+    known = {db.key for db in user_dbs}
+    picked = [ndb.Key(model.User, user_id) for user_id in form.user_keys.data]
+    summit_db.user_keys = [key for key in picked if key in known]
     summit_db.put()
-    flask.flash(_('Το summit μπήκε.') if new else _('Το summit άλλαξε.'), category='success')
-    return flask.redirect(flask.url_for('summit_view', ref=summit_db.key.id()))
+    flask.flash('%s is saved.' % summit_db.name, category='success')
+    return flask.redirect(flask.url_for('admin_summit_list'))
   return flask.render_template(
-    'summit_form.html',
-    html_class='summits-page',
-    title=_('Αλλαγές στο summit') if summit_db else _('Νέο summit'),
+    'admin/admin_summit.html',
+    html_class='admin-summit',
+    title=summit_db.name if summit_db else 'New summit',
+    back_url_for='admin_summit_list',
     form=form,
     tap=SummitTapForm(),
     summit_db=summit_db,
     user_dbs=user_dbs,
-    pick=me.admin,
-    back=flask.url_for('summit_view', ref=summit_db.key.id())
-    if summit_db
-    else flask.url_for('summit_list'),
   )
 
 
-@app.route('/summits/new/', methods=['GET', 'POST'])
-@auth.login_required
-def summit_new():
-  user_db = auth.current_user_db()
-  if not can_create(user_db):
-    flask.abort(403)
-  return summit_form(user_db)
+@app.route('/admin/summits/')
+@auth.admin_required
+def admin_summit_list():
+  summit_dbs = all_summits()
+  user_dbs = {db.key: db for db in member_choices(None)}
+  been = {key for db in summit_dbs for key in db.user_keys}
+  return flask.render_template(
+    'admin/admin_summits.html',
+    html_class='admin-summits',
+    title='Summits',
+    back_url_for='admin',
+    rows=[show(db, users_of([db])) for db in reversed(summit_dbs)],
+    # Who a missing tick leaves out: the admin sees it here and not from them.
+    out_dbs=[db for db in user_dbs.values() if not (db.admin or db.founder or db.key in been)],
+    seen_by=sum(1 for db in user_dbs.values() if db.admin or db.founder or db.key in been),
+  )
 
 
-@app.route('/summits/<ref>/edit/', methods=['GET', 'POST'])
-@auth.login_required
-def summit_edit(ref):
+@app.route('/admin/summits/new/', methods=['GET', 'POST'])
+@auth.admin_required
+def admin_summit_new():
+  return summit_form()
+
+
+@app.route('/admin/summits/<ref>/', methods=['GET', 'POST'])
+@auth.admin_required
+def admin_summit_update(ref):
+  return summit_form(get_summit(ref))
+
+
+@app.route('/admin/summits/<ref>/delete/', methods=['POST'])
+@auth.admin_required
+def admin_summit_delete(ref):
   summit_db = get_summit(ref)
-  return summit_form(editor_or_403(summit_db), summit_db)
-
-
-@app.route('/summits/<ref>/delete/', methods=['POST'])
-@auth.login_required
-def summit_delete(ref):
-  summit_db = get_summit(ref)
-  editor_or_403(summit_db)
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   for photo_db in photos_of(summit_db):
     drop_photo(photo_db)
   summit_db.key.delete()
-  flask.flash(_('Το summit διαγράφηκε.'), category='success')
-  return flask.redirect(flask.url_for('summit_list'))
+  flask.flash('%s is deleted.' % summit_db.name, category='success')
+  return flask.redirect(flask.url_for('admin_summit_list'))
 
 
 ###############################################################################
@@ -346,7 +330,7 @@ def drop_photo(photo_db):
 
 
 @app.route('/summits/<ref>/photos/', methods=['POST'])
-@auth.login_required
+@readers_only
 def summit_photo_add(ref):
   """One or more photos. site/summits.ts sends them one by one, made smaller
   on the phone; without it the form sends the files as they are."""
@@ -392,17 +376,16 @@ def get_photo(ref, photo_id):
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/cover/', methods=['POST'])
-@auth.login_required
+@auth.admin_required
 def summit_photo_cover(ref, photo_id):
-  """Makes a photo the cover, for everyone to see, or takes it back."""
+  """Makes a photo the cover, or takes it back."""
   summit_db = get_summit(ref)
-  editor_or_403(summit_db)
   get_photo(ref, photo_id)
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   if flask.request.form.get('cover'):
     summit_db.cover = photo_id
-    flask.flash(_('Αυτό είναι τώρα το εξώφυλλο και το βλέπουν όλοι.'), category='success')
+    flask.flash(_('Αυτό είναι τώρα το εξώφυλλο.'), category='success')
   elif summit_db.cover == photo_id:
     summit_db.cover = None
     flask.flash(_('Το summit δεν έχει πια εξώφυλλο.'), category='success')
@@ -411,7 +394,7 @@ def summit_photo_cover(ref, photo_id):
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/delete/', methods=['POST'])
-@auth.login_required
+@readers_only
 def summit_photo_delete(ref, photo_id):
   summit_db = get_summit(ref)
   there_or_403(summit_db)
@@ -428,12 +411,8 @@ def summit_photo_delete(ref, photo_id):
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/<size>.jpg')
 def summit_photo(ref, photo_id, size):
-  """The cover is for everyone, any other photo for signed-in members."""
-  if size not in SIZES:
-    flask.abort(404)
-  summit_db = get_summit(ref)
-  public = summit_db.cover == photo_id
-  if not public and not can_read(viewer()):
+  me = auth.current_user_db() if auth.is_logged_in() else None
+  if size not in SIZES or not can_read(me):
     flask.abort(404)
   get_photo(ref, photo_id)
   image_db = image_key(photo_id, size).get()
@@ -441,7 +420,6 @@ def summit_photo(ref, photo_id, size):
     flask.abort(404)
   response = flask.make_response(image_db.data)
   response.headers['Content-Type'] = 'image/jpeg'
-  # Never kept by a shared cache: a cover can stop being one, and then only
-  # members may get it.
-  response.headers['Cache-Control'] = 'private, max-age=%d' % (3600 if public else 86400)
+  # Never kept by a shared cache.
+  response.headers['Cache-Control'] = 'private, max-age=86400'
   return response

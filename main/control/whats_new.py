@@ -48,6 +48,8 @@ def whats_new():
   if not pair and len(ranked) >= 2:
     pair = (ranked[0], ranked[1])
 
+  from . import summit
+
   return flask.render_template(
     'whats_new.html',
     html_class='whats-new',
@@ -57,6 +59,7 @@ def whats_new():
       brand=config.BRAND_NAME,
     ),
     latest_match=latest_match,
+    summits_open=summit.can_read(auth.current_user_db() if auth.is_logged_in() else None),
     share_player=me or (ranked[0] if ranked else None),
     pair=pair,
     # The Poker page opens for real with the first closed night.
