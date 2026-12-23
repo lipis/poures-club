@@ -26,7 +26,7 @@
               <span class="wc-who">
                 <span class="wc-name">{{member.nickname or member.name}}
                   # if owner and owner.key == member.key
-                    <span class="wc-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
+                    <span class="wc-owner" title="{{captain_title('warcraft3')}}"><span class="bi bi-lightning-charge-fill"></span></span>
                   # endif
                 </span>
                 # if race

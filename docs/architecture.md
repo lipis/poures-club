@@ -147,7 +147,8 @@ every request made pages slow.
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
-  captain and the admins.
+  captain and the admins. What each club calls its captain is in
+  `captains.py` (poker has a chairman); admin pages say Owner.
 - A club can have a second name (`clubs.SECOND_NAMES`): the Agents are also
   the Dead Pixel Society. It shows on the club's own page and share image
   only; every list keeps the first.

@@ -105,7 +105,7 @@
     .agents-mode {
       color: var(--oc-green-5);
     }
-    .agents-group-captain {
+    .agents-group-root {
       color: var(--oc-violet-3);
     }
     .agents-group-mentor {

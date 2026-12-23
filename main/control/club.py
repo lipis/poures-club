@@ -14,6 +14,7 @@ import wtforms
 
 import auth
 import club_mail
+import captains
 import clubs
 import config
 import i18n
@@ -110,9 +111,10 @@ def hand_over_page(me, club, to_key):
     club_mail.queue_new_captain(to_db, key, me)
   flask.flash(
     i18n.gettext(
-      'Νέος αρχηγός στο club {club}: {name}.',
+      '{New} στο club {club}: {name}.',
       club=i18n.gettext(name),
       name=to_db.nickname or to_db.name,
+      **captains.words(key),
     ),
     category='success',
   )

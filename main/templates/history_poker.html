@@ -263,7 +263,7 @@
                   {% call founder_avatar(member) %}<img class="poker-avatar" src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
                   <span class="poker-name">{{founder_name(member, member.nickname or member.name)}}</span>
                   # if owner and owner.key == member.key
-                    <span class="poker-owner" title="{{_('Ο αρχηγός του club')}}"><span class="bi bi-lightning-charge-fill"></span></span>
+                    <span class="poker-owner" title="{{captain_title('poker')}}"><span class="bi bi-lightning-charge-fill"></span></span>
                   # endif
                 </a>
               </li>

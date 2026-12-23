@@ -8,6 +8,7 @@ from google.appengine.api import memcache
 from google.appengine.ext import ndb
 
 import auth
+import captains
 import chess_club
 import club_elo
 import clubs as club_keys
@@ -125,6 +126,7 @@ def clubs():
     founded=config.FOUNDED_YEAR,
     clubs=open_clubs(viewer(), tennis=flask.url_for('welcome')),
     owners=club_owners(),
+    captain_titles={icon: captains.title(key) for key, icon, _ in club_keys.CLUBS},
     manage=manageable(viewer()),
   )
 

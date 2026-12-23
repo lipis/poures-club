@@ -107,7 +107,7 @@ SECOND_NAMES = {AGENTS: 'Dead Pixel Society'}
 # ls -l permissions on the Agents page (Lipis, 2026-12-22), by the member's
 # group there: who writes is who runs the club, see runs().
 LS_MODES = {
-  'captain': '-rwxrwxrwx',
+  'root': '-rwxrwxrwx',
   'mentor': '-rwxrwxr-x',
   'founders': '-rwxrwxr-x',
   'members': '-rwxr-xr-x',
@@ -116,9 +116,10 @@ LS_MODES = {
 
 
 def ls_group(user_db, club):
-  """A member's Unix-style group in a club, the same groups as member_order()."""
+  """A member's Unix-style group in a club, the same groups as member_order().
+  The captain of the Agents is their root (captains.py)."""
   if club in (user_db.owns or []):
-    return 'captain'
+    return 'root'
   if mentors.is_mentor(user_db):
     return 'mentor'
   if user_db.prospect:
