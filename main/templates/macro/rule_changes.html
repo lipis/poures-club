@@ -1,10 +1,16 @@
 ## Ideas for changing the poker rules, the last part of /rules/poker/
 ## (rule_changes.py). changes comes from rule_changes.for_page().
 
+## One badge at most: an admin's, else the board's.
 # macro who(author, edited)
   <span class="rc-who">
     {% call founder_avatar(author) %}<img src="{{author.avatar_url_size(48)}}" alt="">{% endcall %}
     <b>{{founder_name(author, author.nickname or author.name)}}</b>
+    # if author.active and author.admin
+      <span class="rc-badge rc-admin"><span class="bi bi-shield-lock-fill" aria-hidden="true"></span> Admin</span>
+    # elif author.active and author.founder
+      <span class="rc-badge">{{_('Συμβούλιο')}}</span>
+    # endif
     # if edited
       <small>{{_('διορθώθηκε')}}</small>
     # endif
@@ -89,7 +95,7 @@
     # elif row.db.status == 'declined'
       <p class="rc-decided"><span class="bi bi-x-lg"></span> {{_('Δεν πέρασε. Ο κανόνας μένει όπως είναι.')}}</p>
     # elif not row.db.opened
-      <p class="rc-waiting"><span class="bi bi-hourglass-split"></span> {{_('Περιμένει απάντηση από έναν ιδρυτή.')}}</p>
+      <p class="rc-waiting"><span class="bi bi-hourglass-split"></span> {{_('Περιμένει το συμβούλιο.')}}</p>
     # endif
     # if row.can_comment
       <form class="rc-comment" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_comment', change_id=row.id)}}">
@@ -127,17 +133,20 @@
       <span class="rules-icon">✍️</span>
       <div>
         <h2>{{_('Θες να αλλάξει κάτι;')}}</h2>
-        <p>{{_('Ρώτα τους ιδρυτές')}}</p>
+        <p>{{_('Ρώτα το συμβούλιο')}}</p>
       </div>
     </div>
     <div class="rc-columns">
       <div>
         <ol class="rule-list">
           <li>{{_('Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.')}}</li>
-          <li>{{_('Πρώτα απαντάει ένας ιδρυτής. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.')}}</li>
+          <li>{{_('Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.')}}</li>
           <li>{{_('Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.')}}</li>
           <li>{{_('Την τελική απόφαση την παίρνουν οι admins. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
         </ol>
+        # if changes.board
+          <p class="rc-note"><b>{{_('Το συμβούλιο')}}:</b> {{changes.board|map(attribute='nickname')|join(', ')}}</p>
+        # endif
         # if changes.can_add
           <form class="rc-add" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_add')}}">
             {{form.csrf_token}}
@@ -146,7 +155,7 @@
             <button class="btn btn-primary">{{_('Πρότεινε αλλαγή')}}</button>
           </form>
         # elif not changes.can_join
-          <p class="rc-note"><span class="bi bi-info-circle"></span> {{_('Προτείνουν, σχολιάζουν και ψηφίζουν τα μέλη του Poker club και οι ιδρυτές.')}}</p>
+          <p class="rc-note"><span class="bi bi-info-circle"></span> {{_('Προτείνουν, σχολιάζουν και ψηφίζουν τα μέλη του Poker club και το συμβούλιο.')}}</p>
         # endif
       </div>
       <div class="rc-list" data-rule-changes="{{url_for('rule_change_live')}}">

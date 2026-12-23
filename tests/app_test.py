@@ -395,7 +395,9 @@ class AppTest(unittest.TestCase):
       return dbs[0] if dbs else None
 
     # Visitors read, but have nothing to press.
-    self.assertIn('Ask the founders', page())
+    self.assertIn('Ask the board', page())
+    self.assertIn('<b>The board:</b> Founder<', page())
+    self.assertNotIn('founders', page().split('id="changes"')[1].split('</section>')[0])
     self.assertNotIn('action="' + url, page())
     post(text='No')  # to the sign-in page
     # Not in the club.
@@ -436,16 +438,23 @@ class AppTest(unittest.TestCase):
     self.login(founder)
     post(ref + 'comment/', text='Why?')
 
+    self.assertIn('<span class="rc-badge">Board</span>', page())
+
+    self.assertNotIn('rc-admin', page())
+    self.login(self.admin)
+    post(ref + 'comment/', text='Noted')
+    self.assertIn('rc-admin', page())
+
     # Now the others can, once each; a second time changes it.
     self.login(self.bob)
     self.assertIn('class="rc-comment"', page())
     post(ref + 'comment/', text='Four is fine')
     comments = post(ref + 'comment/', text='Four is <b>great</b>').comments
-    self.assertEqual([c['text'] for c in comments], ['Why?', 'Four is <b>great</b>'])
+    self.assertEqual([c['text'] for c in comments], ['Why?', 'Noted', 'Four is <b>great</b>'])
     self.assertIn('Four is &lt;b&gt;great', page())
     post(ref + 'vote/', vote='no', comment=self.bob.key.id())
     comments = post(ref + 'vote/', vote='no', comment=founder.key.id()).comments
-    self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}])
+    self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}, {}])
 
     # An open page hears only when something changed, visitors too.
     def live():

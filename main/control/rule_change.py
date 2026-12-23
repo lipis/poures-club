@@ -43,7 +43,7 @@ def rule_change_add():
   if not change_db:
     not_saved()
     return back()
-  flask.flash(_('Η πρότασή σου μπήκε. Τώρα περιμένει έναν ιδρυτή.'), category='success')
+  flask.flash(_('Η πρότασή σου μπήκε. Τώρα περιμένει το συμβούλιο.'), category='success')
   return back(change_db.key.id())
 
 

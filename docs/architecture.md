@@ -551,7 +551,7 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   shows to everyone; its money only to its players, the link holders, admins
   and Poker members who are not Prospects.
 - Changing the rules: under `/rules/poker/` a member puts an idea for one
-  rule (`rule_changes.py`, `model.RuleChange`). They only edit it, a founder
+  rule (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board (the founders)
   comments first, then every member gets one comment, and all of them vote
   yes or no on each. An open page asks for them
   again every few seconds (`site/rule-changes.ts`); nobody gets a
