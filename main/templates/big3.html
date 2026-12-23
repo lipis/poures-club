@@ -249,7 +249,9 @@
             <p>{{_('Αυτοί έπαιξαν {count} φορές. Εσείς;', count=big3.MATCHES|length)}}</p>
           </div>
         # endif
-        <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        # if show_challenges()
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        # endif
       </section>
 
       <p class="legend-credits">{{_('Ο Nole παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.', year=legends.NOLE_UNTIL)}}</p>

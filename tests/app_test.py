@@ -196,7 +196,7 @@ class AppTest(unittest.TestCase):
     html = self.client.get('/clubs/tennis/').get_data(as_text=True)
     self.assertIn('home-ranking', html)
     self.assertIn('/alice/', html)
-    self.assertIn('/slam', html)  # the footer keeps every link
+    self.assertIn('/slam', html)  # the footer keeps its links to tennis
     for path in ('/alice/', '/alice/bob/', '/records/', '/rules/', '/history/', '/race/'):
       self.assertEqual(self.client.get(path).status_code, 200, path)
     # One place of the menu is lit: Tennis on its pages, and theirs at home.
@@ -5497,6 +5497,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(endpoint, self.SUBSCRIPTION['endpoint'])
     self.assertIn('/profile/', payload['url'])
     self.assertEqual(kwargs['vapid_claims'], {'sub': self.config.CANONICAL_ROOT})
+    self.assertIn('προκλήσεις', payload['body'])
     self.turn_on_push(self.bob, quiet=True)  # the profile page re-saving it
     self.assertEqual(len(sent), 1)
     self.assertEqual(self.model.PushSubscription.query().count(), 1)
@@ -5518,6 +5519,11 @@ class AppTest(unittest.TestCase):
       ).status_code,
       400,
     )
+
+  def test_first_push_to_a_member_outside_tennis(self):
+    sent = self.mock_webpush()
+    self.turn_on_push(self.member_of('neo', 'agents'))
+    self.assertEqual(sent[0][1]['body'], 'Θα μαθαίνεις εδώ τα νέα των club.')
 
   def test_challenge_push_instead_of_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
@@ -5680,6 +5686,48 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(
       '/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0]
     )
+
+  def test_challenges_are_for_tennis_people(self):
+    def about_challenges(path):
+      return re.search(
+        '/challenges/|προκλήσεις', self.client.get(path).get_data(as_text=True), re.I
+      )
+
+    self.challenge(self.alice, self.bob)
+    neo = self.member_of('neo', 'agents')
+    self.login(neo)
+    pages = ['/clubs/agents/', '/clubs/tennis/', '/bob/', '/whats-new/', '/profile/', '/rafa/']
+    for path in pages + ['/big3/']:
+      self.assertIsNone(about_challenges(path), path)
+    # A link somebody sent them opens the ranking, which says why.
+    for path in ('/challenges/', '/challenges/bob/'):
+      self.assertEqual(self.client.get(path).location, '/clubs/tennis/', path)
+      self.assertEqual(
+        self.client.get('/clubs/tennis/').get_data(as_text=True).count('Προκλήσεις γίνονται μόνο'),
+        1,
+      )
+    # They can't send one, nor get one.
+    self.challenge(neo, self.bob)
+    self.challenge(self.alice, neo)
+    self.assertEqual(len(self.challenges()), 1)
+    # Once a tennis player, always one, and a Prospect is one for tennis.
+    for user_db in (
+      self.member_of('serena', 'agents', sets_won=2),
+      self.member_of('morpheus', prospect=True),
+    ):
+      self.login(user_db)
+      for path in ('/bob/', '/whats-new/', '/profile/', '/rafa/', '/big3/', '/challenges/'):
+        self.assertIsNotNone(about_challenges(path), path)
+    # An admin gets to them whatever their clubs, to delete one.
+    neo.admin = True
+    neo.put()
+    self.login(neo)
+    self.assertIn('/delete/', self.client.get('/challenges/').get_data(as_text=True))
+    # Visitors see tennis as it is.
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertIn('Bob', self.client.get('/challenges/').get_data(as_text=True))
+    self.assertIsNotNone(about_challenges('/'))
 
   def test_challenges_expire_and_leave_no_trace(self):
     from datetime import datetime

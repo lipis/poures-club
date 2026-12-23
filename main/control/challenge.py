@@ -13,6 +13,7 @@ import match_cache
 import model
 
 from main import app
+from .club_home import ranking_url
 
 _ = i18n.gettext
 
@@ -36,7 +37,14 @@ def challenge_state(viewer_db, user_db, challenge_dbs):
   return 'can'
 
 
+def show_challenges():
+  """Whether whoever is looking gets the links to the challenges and hears
+  about them."""
+  return challenges.can_see(auth.current_user_db())
+
+
 app.jinja_env.globals.update(
+  show_challenges=show_challenges,
   challenge_form=ChallengeForm,
   challenge_reasons=challenges.REASONS,
   challenge_reason=challenges.reason,
@@ -52,8 +60,16 @@ def _back():
   return flask.redirect(url)
 
 
+def _tennis_only():
+  """Where a member whose clubs are not tennis ends up from a challenge link."""
+  flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
+  return flask.redirect(ranking_url())
+
+
 @app.route('/challenges/')
 def challenge_list():
+  if not show_challenges():
+    return _tennis_only()
   challenge_dbs = challenges.all_challenges()
   me_db = auth.current_user_db()
   me_db = me_db if challenges.can_take_part(me_db) else None
@@ -84,6 +100,8 @@ def _safe_next(url):
 @auth.login_required
 def challenge_create(username):
   """GET: the confirmation step, with how a challenge works. POST: send it."""
+  if not show_challenges():
+    return _tennis_only()
   me_db = auth.current_user_db()
   user_db = model.User.get_by('username', username)
   if not user_db:

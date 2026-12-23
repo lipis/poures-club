@@ -158,8 +158,11 @@ every request made pages slow.
   none with a page, a list of their clubs with what is on in each. Their
   menu is that club (or Home), History, Clubs, and Tennis, which opens the
   ranking at `/clubs/tennis/`.
-  - Nothing of tennis is hidden from anyone: only the menu and the landing
-    differ.
+  - Nothing of tennis is hidden from anyone, only the menu and the landing
+    differ. The one exception is the challenges (Lipis, 2026-12-23): they are
+    for tennis people, so a member whose clubs are not tennis gets no link to
+    them and no mention (`challenges.can_see`, `show_challenges()` in the
+    templates). The tour still shows them, as part of what Tennis is.
   - A link that means the ranking takes `ranking_url()`, not
     `url_for('welcome')`.
   - A club that gets a page of its own needs its icon in `club_home.ICONS`.

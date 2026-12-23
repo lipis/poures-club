@@ -159,7 +159,9 @@
           <h2 lang="{{legend.lang or get_lang()}}">{{legend.shout or _('Και τώρα εσείς')}}</h2>
           <p>{{_(legend.play)}}</p>
         </div>
-        <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        # if legend.games or show_challenges()
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        # endif
       </section>
 
       <p class="legend-credits">

@@ -128,7 +128,7 @@
         <span class="push-icon" aria-hidden="true"><span class="bi bi-bell-fill push-bell-on"></span><span class="bi bi-bell push-bell-off"></span></span>
         <div class="push-text">
           <b class="push-on">{{_('Ανοιχτές σε αυτή τη συσκευή')}}</b>
-          <b class="push-off">{{_('Προκλήσεις και αγώνες στο κινητό')}}</b>
+          <b class="push-off">{{_('Προκλήσεις και αγώνες στο κινητό') if show_challenges() else _('Τα νέα των club στο κινητό')}}</b>
           <small class="push-off push-on">{{_('Αντί για email.')}}</small>
           <small class="push-ios">{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}} <a href="{{url_for('pwa_install_page')}}">{{_('Βάλ’ την εδώ')}}</a></small>
           <small class="push-denied">{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}</small>
