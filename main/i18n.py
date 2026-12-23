@@ -1044,6 +1044,8 @@ EN = {
   'Σκληρό γήπεδο, και ο Nole.': 'Hard court, and Nole.',
   'Εκείνος ο τελικός στο Wimbledon.': 'That Wimbledon final.',
   'Και οι τρεις μαζί. Η κουβέντα δεν έκλεισε.': 'All three together. It settles nothing.',
+  'Το τζιν που έγινε θέμα, και ο Magnus.': 'The jeans that made the news, and Magnus.',
+  'Το μηχάνημα του 1997, και ο Kasparov.': 'The machine of 1997, and Kasparov.',
   'Βρέχει χρυσάφι, χωρίς εργάτες.': 'It rains gold, no peons needed.',
   'Οι ιδρυτές σε god mode.': 'The founders in god mode.',
   'Δίπλα στο μηδέν, σε ένα 3-0.': 'Next to the zero, in a 3-0.',

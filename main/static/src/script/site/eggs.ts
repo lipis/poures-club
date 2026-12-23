@@ -17,6 +17,8 @@ const STORM_VISIT_MS = 550;
 const CLAY = ['--oc-orange-7', '--oc-orange-8', '--oc-orange-9'];
 const GRASS = ['--oc-green-6', '--oc-green-8', '--oc-lime-6'];
 const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
+// A chess board: the two squares and the pieces.
+const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
 
 // Members only: what they find is kept (eggs.py). The answer to the last one
@@ -172,6 +174,8 @@ const WORDS = new Map<string, () => void>([
   ['αιντε', NOLE],
   ['2008', word('2008', open('/fedal/', [...CLAY, ...GRASS]))],
   ['goat', word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]))],
+  ['jeans', word('jeans', open('/magnus/', BOARD))],
+  ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
   ['greedisgood', word('greedisgood', () => storm(GOLD, 'above'))],
   ['whosyourdaddy', word('whosyourdaddy', whosYourDaddy)],
 ]);

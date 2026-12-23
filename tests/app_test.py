@@ -2002,7 +2002,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 11', ' '.join(page.split()))
+    self.assertIn('2 of 13', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_every_egg_opens_the_hidden_page(self):
@@ -2054,7 +2054,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 11.', page)
+    self.assertIn('You have found 1 of 13.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 

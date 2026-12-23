@@ -31,6 +31,8 @@ EGGS = {
   'ajde': Egg('ajde', 'Σκληρό γήπεδο, και ο Nole.', '/nole/'),
   '2008': Egg('2008', 'Εκείνος ο τελικός στο Wimbledon.', '/fedal/'),
   'goat': Egg('goat', 'Και οι τρεις μαζί. Η κουβέντα δεν έκλεισε.', '/big3/'),
+  'jeans': Egg('jeans', 'Το τζιν που έγινε θέμα, και ο Magnus.', '/magnus/'),
+  'deepblue': Egg('deepblue', 'Το μηχάνημα του 1997, και ο Kasparov.', '/kasparov/'),
   'greedisgood': Egg('greedisgood', 'Βρέχει χρυσάφι, χωρίς εργάτες.', '/clubs/warcraft3/'),
   'whosyourdaddy': Egg('whosyourdaddy', 'Οι ιδρυτές σε god mode.', '/clubs/warcraft3/'),
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
