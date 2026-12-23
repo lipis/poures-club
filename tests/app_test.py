@@ -2046,6 +2046,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual([row['key'] for row in big3.table()], ['rafa', 'nole', 'roger'])
     self.assertEqual((big3.SLAMS_WON, big3.SLAMS_PLAYED), (66, 81))
     self.assertEqual((big3.longest_run(), big3.CLEAN_YEARS), (18, 8))
+    self.assertEqual([sum(won.values()) for _, _, won, _ in big3.SHARES], [66, 104, 13, 18])
+    self.assertEqual((big3.TROPHIES, big3.TROPHIES_PLAYED), (183, 288))
+    self.assertEqual((len(big3.THE_REST), sum(count for _, count in big3.THE_REST)), (10, 15))
+    self.assertLessEqual(set(big3.WITHOUT_THEM), set(big3.OTHERS))
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
       response = self.client.get('/big3/')

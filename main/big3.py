@@ -303,18 +303,52 @@ def longest_run():
   return best
 
 
+# Slam finals of those years with none of the three in them.
+WITHOUT_THEM = (
+  (2003, 'US Open'),  # Roddick-Ferrero
+  (2004, 'Roland Garros'),  # Gaudio-Coria
+  (2005, 'Australian Open'),  # Safin-Hewitt
+  (2014, 'US Open'),  # Čilić-Nishikori
+  (2016, 'Wimbledon'),  # Murray-Raonic
+  (2020, 'US Open'),  # Thiem-Zverev
+  (2022, 'US Open'),  # Alcaraz-Ruud
+)
+
+# How the big trophies were split: (what, from when to when, wins of each of
+# the three, all of them). Each runs from the first one to the last one so far
+# that one of the three won, except No. 1, which has the years 2004 to 2023.
+SHARES = (
+  ('Grand Slam', '2003–2023', dict(legends.SLAM_TITLES), SLAMS_PLAYED),
+  ('Masters 1000', '2002–2023', {'rafa': 36, 'roger': 28, 'nole': 40}, 186),
+  ('ATP Finals', '2003–2023', {'rafa': 0, 'roger': 6, 'nole': 7}, 21),
+  ('No. 1 στο τέλος της χρονιάς', '2004–2023', {'rafa': 5, 'roger': 5, 'nole': 8}, 20),
+)
+# The trophies proper: No. 1 is a place, not a cup.
+TROPHIES = sum(sum(won.values()) for _, _, won, _ in SHARES[:3])
+TROPHIES_PLAYED = sum(played for *_, played in SHARES[:3])
+# Everyone else who won a Slam in those years: (name, how many), most first.
+THE_REST = tuple(
+  sorted(collections.Counter(OTHERS.values()).items(), key=lambda one: (-one[1], one[0]))
+)
+
 NUMBERS = (
   (longest_run(), 'Grand Slam στη σειρά μόνο οι τρεις τους'),
   (CLEAN_YEARS, 'χρονιές που δεν άφησαν ούτε ένα Grand Slam σε άλλον'),
+  (
+    sum(any(key for key, _ in row) for _, row in WALL),
+    'χρονιές σερί με ένα τουλάχιστον Grand Slam δικό τους',
+  ),
+  (
+    SLAMS_PLAYED - len(WITHOUT_THEM),
+    'από τους 81 τελικούς Grand Slam είχαν μέσα έναν τουλάχιστον από τους τρεις',
+  ),
   (
     sum(match.event in SLAMS and match.round == 'final' for match in MATCHES),
     'τελικοί Grand Slam μεταξύ τους',
   ),
   (947, 'εβδομάδες στο No. 1'),
-  (18, 'χρονιές που έκλεισε No. 1 ένας από τους τρεις'),
-  (104, 'Masters 1000'),
   (297, 'τίτλοι'),
-  (13, 'ATP Finals'),
+  (14, 'του Sampras ήταν το ρεκόρ στα Grand Slam. Το πέρασαν και οι τρεις.'),
 )
 
 # (year, who won it or None, heading, text)

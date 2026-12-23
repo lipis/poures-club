@@ -162,6 +162,31 @@
         </div>
       </section>
 
+      <section class="legend-slams b3-shares">
+        <h2>{{_('Τρεις εναντίον όλων των άλλων')}}</h2>
+        <p class="b3-lead">{{_('{won} από τα {played} μεγαλύτερα τρόπαια κατέληξαν σε τρία σπίτια. Όλοι οι υπόλοιποι μοιράστηκαν τα {left}.', won=big3.TROPHIES, played=big3.TROPHIES_PLAYED, left=big3.TROPHIES_PLAYED - big3.TROPHIES)}}</p>
+        # for what, when, won, played in big3.SHARES
+          # set three = won.values()|sum
+          <div class="b3-share">
+            <h3>{{_(what)}} <small>{{when}}</small> <b>{{(100 * three / played)|num}}%</b></h3>
+            <div class="b3-bar">
+              # for key in ('rafa', 'nole', 'roger')
+                # if won[key]
+                  <span class="b3-{{key}}" style="flex-grow: {{won[key]}}" title="{{big3.NAMES[key]}}: {{won[key]}}">{{flag(key)}}<b>{{won[key]}}</b></span>
+                # endif
+              # endfor
+              <span class="b3-others" style="flex-grow: {{played - three}}"><i>{{_('Άλλοι')}}</i> <b>{{played - three}}</b></span>
+            </div>
+          </div>
+        # endfor
+        <h3 class="b3-rest-title">{{_('Τρεις πήραν {won} Grand Slam. Τα άλλα {left} τα μοιράστηκαν {count}:', won=big3.SLAMS_WON, left=big3.OTHERS|length, count=big3.THE_REST|length)}}</h3>
+        <ul class="b3-rest">
+          # for who, count in big3.THE_REST
+            <li>{{who}} <b>{{count}}</b></li>
+          # endfor
+        </ul>
+      </section>
+
       <h2>{{_('Και οι τρεις μαζί')}}</h2>
       <dl class="legend-numbers">
         # for value, label in big3.NUMBERS
