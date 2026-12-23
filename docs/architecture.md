@@ -229,7 +229,8 @@ started and what a founder has.
 
 ## The hidden tributes
 
-`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`
+`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`,
+and for chess `/magnus/` (`/carlsen/`) and `/kasparov/` (`/garry/`),
 tell the careers of the legends in plain data (`legends.py`,
 `templates/legend.html`, `style/legends.css`).
 
@@ -237,6 +238,12 @@ tell the careers of the legends in plain data (`legends.py`,
   ask search engines to stay out. Tests guard that.
 - A player's page is his own story: his rivals are never named and nothing is
   a comparison or a "most ever". Fedal is the one page about two of them.
+- The chess pages have famous games to replay: `Game` in `legends.py` holds the
+  moves as in a PGN and what to say about some of them, `legends.replay` makes
+  the positions with python-chess and `site/replay.ts` plays them. The opponent
+  is named on the board and nowhere else.
+- Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
+  the World Rapid and Blitz, every end of December.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
   both together.
 - `/big3/` (`big3.py`, `templates/big3.html`, `site/big3.ts`,

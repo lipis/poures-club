@@ -1,4 +1,4 @@
-/* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/): a hero in the
+/* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/, /magnus/, /kasparov/): a hero in the
    colour of his surface with his photo and a big word, his Slams by year, his
    numbers, and the way back on court. */
 
@@ -16,6 +16,15 @@
   --look-soft: var(--oc-blue-1);
 }
 
+.legend-look-night {
+  --look: var(--oc-indigo-9);
+  --look-soft: var(--oc-indigo-1);
+}
+.legend-look-red {
+  --look: var(--oc-red-9);
+  --look-soft: var(--oc-red-1);
+}
+
 /* Surfaces, on the cards and the tiles. */
 .legend-clay {
   --tile: var(--oc-orange-9);
@@ -25,6 +34,26 @@
 }
 .legend-hard {
   --tile: var(--oc-blue-7);
+}
+
+/* And the titles of the chess ones. */
+.legend-classical {
+  --tile: var(--oc-indigo-8);
+}
+.legend-rapid {
+  --tile: var(--oc-blue-7);
+}
+.legend-blitz {
+  --tile: var(--oc-indigo-9);
+}
+.legend-freestyle {
+  --tile: var(--oc-teal-8);
+}
+.legend-crown {
+  --tile: var(--oc-red-9);
+}
+.legend-gold {
+  --tile: var(--oc-yellow-9);
 }
 
 .legend {
@@ -259,6 +288,131 @@
     }
   }
 
+  /* The games: the board, who sits where, and the keys. */
+  .legend-games {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 32px;
+    @media (--laptop-up) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .legend-game {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 16px;
+    background: var(--oc-white);
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px 12px;
+      margin-bottom: 10px;
+      color: var(--oc-gray-7);
+      h3 {
+        color: var(--oc-gray-9);
+        font-size: 22px;
+      }
+    }
+    > * {
+      width: 100%;
+      max-width: min(620px, 74vh);
+      margin-inline: auto;
+      @media (--phone) {
+        max-width: none;
+      }
+    }
+  }
+  .legend-seat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    color: var(--oc-gray-7);
+    font-weight: 600;
+    img {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  .legend-seat-his {
+    color: var(--oc-gray-9);
+    font-weight: 800;
+  }
+  /* The green board of the chess page (history.css). */
+  .legend-board {
+    display: grid;
+    grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 6px;
+    > span {
+      min-width: 0;
+      min-height: 0;
+    }
+    .light {
+      background: #eeeed2;
+      &.moved {
+        background: #f5f682;
+      }
+    }
+    .dark {
+      background: #769656;
+      &.moved {
+        background: #b9ca43;
+      }
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  /* Room for the longest text, so the keys don't jump under the finger. */
+  .legend-said {
+    min-height: 3.2em;
+    b {
+      margin-right: 4px;
+      color: var(--look);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (--phone) {
+      min-height: 4.6em;
+    }
+  }
+  .legend-game-keys {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    @media (--phone) {
+      flex-wrap: wrap;
+    }
+    .btn {
+      flex: 0 0 auto;
+      @media (--phone) {
+        flex-grow: 1;
+      }
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--look-soft);
+      color: var(--look);
+    }
+    .legend-play-btn {
+      flex: 1 1 auto;
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+      @media (--phone) {
+        flex-basis: 100%;
+        order: -1;
+      }
+    }
+  }
+
   .legend-numbers {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -395,6 +549,20 @@
   from {
     opacity: 0;
     transform: rotate(-4deg) scale(0.6);
+  }
+}
+
+/* The words of chess are longer, and Kasparov sits on the left of his photo. */
+.legend-look-night,
+.legend-look-red {
+  .legend-shout {
+    font-size: clamp(40px, 6.4vw, 112px);
+  }
+}
+.legend-look-red .legend-hero-photo {
+  @media (--tablet-up) {
+    object-position: 0 40%;
+    mask-image: linear-gradient(to right, transparent, var(--oc-gray-9) 22%);
   }
 }
 

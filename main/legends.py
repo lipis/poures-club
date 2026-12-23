@@ -1,20 +1,28 @@
-"""Hidden tributes to the legends: /rafa/, /roger/, /nole/ and /fedal/.
+"""Hidden tributes to the legends: /rafa/, /roger/, /nole/ and /fedal/, and
+for chess /magnus/ and /kasparov/.
 
 Lipis, 2026-12-22: "in our hearts nadal is the goat", "for nole of course the
 undisputed goat", and "all hidden": no page links here and search engines
 don't list them. Whoever knows the address finds them.
 
 A player's page is his own story: his rivals are not named and nothing is a
-comparison or a "most ever". Fedal is the one page about two of them.
+comparison or a "most ever". Fedal is the one page about two of them. A chess
+game needs an opponent, so those are named on the boards, and only there.
 
 The Greek texts are translated on the page. The numbers come from
 rolandgarros.com, atptour.com, usopen.org and Wikipedia. Rafa and Roger have
 retired; Nole hasn't, so his are as of NOLE_UNTIL and need a look every year.
+So do Magnus's (MAGNUS_UNTIL), after the World Rapid and Blitz of late December.
+The chess ones come from Wikipedia, chess.com, chessgames.com and olimpbase.org.
 """
 
 import collections
+import functools
+
+import chess
 
 NOLE_UNTIL = 2026
+MAGNUS_UNTIL = 2026  # before that December's World Rapid and Blitz
 
 # file in static/img/legends, what it shows, its page on Wikimedia Commons,
 # the photographer and the licence (both must stay on the page).
@@ -22,16 +30,27 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 
 # look: the colours of the page. shout: the big word, in the language lang.
 # slams: (tournament, surface, the years he won it), the most won first.
-# numbers: (number, what it counts). moments: (year, heading, text).
-# lessons: (icon, heading, text), under the heading learn.
+# numbers: (number, what it counts), a string when it's an Elo (no thousands
+# separator). moments: (year, heading, text).
+# lessons: (icon, heading, text), under the heading learn. until: the year for
+# the note. titles: the heading over the slams. games: chess games to replay.
 Legend = collections.namedtuple(
   'Legend',
-  'key name look kicker line shout lang photos slams numbers moments learn lessons play note',
+  'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
+  ' until titles games',
+  defaults=(None, '{count} Grand Slam', ()),
 )
+
+# A famous game. side: his colour, the board is seen from there. moves: as in a
+# PGN, checked by the tests. said: {move: what to say about it}, the move as
+# '24w' or '16b'. shown: the move the board stands on before it's played.
+Game = collections.namedtuple('Game', 'name where white black side moves said shown')
+Game.__hash__ = lambda self: hash((self.name, self.moves))  # said is a dict
 
 LICENCES = {
   'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
   'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
+  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
 }
 
 RAFA = Legend(
@@ -277,6 +296,7 @@ NOLE = Legend(
   ),
   play='Αρκετά διάβασες. Βρες αντίπαλο και μην αφήσεις μπάλα να περάσει, σαν τον Nole.',
   note='Παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.',
+  until=NOLE_UNTIL,
 )
 
 PLAYERS = (RAFA, ROGER, NOLE)
@@ -356,4 +376,307 @@ FEDAL = Legend(
   note=None,
 )
 
-ALL = {one.key: one for one in (*PLAYERS, FEDAL)}
+MAGNUS = Legend(
+  key='magnus',
+  name='Magnus Carlsen',
+  look='night',
+  kicker='Φαν του από τότε που ήταν 14',
+  line='Ο αδιαμφισβήτητος GOAT.',
+  shout='Sjakk matt!',
+  lang='nb',
+  photos=(
+    Photo(
+      'magnus-1.jpg',
+      'Ο Magnus στο Wijk aan Zee, 2023',
+      'Magnus_Carlsen_in_2023_(52638329349).jpg',
+      'Frans Peeters',
+      'CC BY-SA 2.0',
+    ),
+    Photo(
+      'magnus-2.jpg',
+      'Ο Magnus στην Ολυμπιάδα του Μπακού, 2016',
+      'Carlsen_Magnus_(30238051906).jpg',
+      'Andreas Kontokanis',
+      'CC BY-SA 2.0',
+    ),
+  ),
+  titles='{count} παγκόσμιοι τίτλοι',
+  slams=(
+    ('Blitz', 'blitz', (2009, 2014, 2017, 2018, 2019, 2022, 2023, 2024, 2025)),
+    ('Rapid', 'rapid', (2014, 2015, 2019, 2022, 2023, 2025)),
+    ('Κλασικό', 'classical', (2013, 2014, 2016, 2018, 2021)),
+    ('Freestyle', 'freestyle', (2026,)),
+  ),
+  numbers=(
+    ('2882', 'το ψηλότερο Elo του'),
+    (125, 'κλασικές παρτίδες σερί χωρίς ήττα'),
+    (15, 'χρόνια σερί στο No. 1'),
+    (13, 'χρονών grandmaster'),
+    (8, 'φορές πρώτος στο Wijk aan Zee'),
+    (7, 'Norway Chess'),
+    (5, 'χρονιές με rapid και blitz μαζί'),
+    (1, 'Παγκόσμιο Κύπελλο'),
+  ),
+  games=(
+    Game(
+      'Το δώρο γενεθλίων',
+      'Νέα Υόρκη, 2016',
+      'Magnus Carlsen',
+      'Sergey Karjakin',
+      'w',
+      """1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. f3 e5 6. Nb3 Be7 7. c4 a5
+      8. Be3 a4 9. Nc1 O-O 10. Nc3 Qa5 11. Qd2 Na6 12. Be2 Nc5 13. O-O Bd7
+      14. Rb1 Rfc8 15. b4 axb3 16. axb3 Qd8 17. Nd3 Ne6 18. Nb4 Bc6 19. Rfd1 h5
+      20. Bf1 h4 21. Qf2 Nd7 22. g3 Ra3 23. Bh3 Rca8 24. Nc2 R3a6 25. Nb4 Ra5
+      26. Nc2 b6 27. Rd2 Qc7 28. Rbd1 Bf8 29. gxh4 Nf4 30. Bxf4 exf4 31. Bxd7 Qxd7
+      32. Nb4 Ra3 33. Nxc6 Qxc6 34. Nb5 Rxb3 35. Nd4 Qxc4 36. Nxb3 Qxb3 37. Qe2 Be7
+      38. Kg2 Qe6 39. h5 Ra3 40. Rd3 Ra2 41. R3d2 Ra3 42. Rd3 Ra7 43. Rd5 Rc7
+      44. Qd2 Qf6 45. Rf5 Qh4 46. Rc1 Ra7 47. Qxf4 Ra2+ 48. Kh1 Qf2 49. Rc8+ Kh7
+      50. Qh6+""",
+      {
+        '1w': 'Τελευταία παρτίδα rapid για τον παγκόσμιο τίτλο.',
+        '48b': 'Ο μαύρος απειλεί ματ. Δεν θα προλάβει.',
+        '50w': 'Χαρίζει τη βασίλισσα. Όπως και να την πάρεις, είναι ματ.',
+      },
+      '50w',
+    ),
+    Game(
+      'Στα 13 του',
+      'Wijk aan Zee, 2004',
+      'Magnus Carlsen',
+      'Sipke Ernst',
+      'w',
+      """1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7
+      8. h5 Bh7 9. Bd3 Bxd3 10. Qxd3 e6 11. Bf4 Ngf6 12. O-O-O Be7 13. Ne4 Qa5
+      14. Kb1 O-O 15. Nxf6+ Nxf6 16. Ne5 Rad8 17. Qe2 c5 18. Ng6 fxg6 19. Qxe6+ Kh8
+      20. hxg6 Ng8 21. Bxh6 gxh6 22. Rxh6+ Nxh6 23. Qxe7 Nf7 24. gxf7 Kg7
+      25. Rd3 Rd6 26. Rg3+ Rg6 27. Qe5+ Kxf7 28. Qf5+ Rf6 29. Qd7#""",
+      {
+        '18w': 'Αφήνει τον ίππο στο g6. Αν τον πάρεις, άνοιξες την πόρτα.',
+        '21w': 'Τώρα και ο αξιωματικός.',
+        '22w': 'Και ο πύργος. Ο βασιλιάς έμεινε μόνος.',
+        '29w': 'Ματ.',
+      },
+      '29w',
+    ),
+  ),
+  moments=(
+    (2004, 'Grandmaster', 'Στα 13 του. Τον έλεγαν ήδη Μότσαρτ του σκακιού.'),
+    (2013, 'Παγκόσμιος πρωταθλητής', 'Τσενάι, στα 22 του, χωρίς να χάσει παρτίδα.'),
+    (2014, 'Και τα τρία μαζί', 'Κλασικό, rapid και blitz. Τον Μάιο το Elo του έφτασε το 2882.'),
+    (2021, '136 κινήσεις', 'Μία παρτίδα στο Ντουμπάι, σχεδόν οκτώ ώρες. Την κέρδισε.'),
+    (
+      2023,
+      'Άφησε το στέμμα',
+      'Δεν είχε όρεξη για άλλο ματς. Το ίδιο καλοκαίρι πήρε το Παγκόσμιο Κύπελλο.',
+    ),
+    (2026, 'Ο 21ος τίτλος', 'Freestyle, με τα κομμάτια ανακατεμένα στη σειρά τους.'),
+  ),
+  learn='Τι μαθαίνουμε από τον Magnus',
+  lessons=(
+    (
+      'hourglass-split',
+      'Ισοπαλία; Όχι ακόμα',
+      'Παίζει και τα ήσυχα φινάλε μέχρι να κουραστεί ο άλλος.',
+    ),
+    (
+      'tag',
+      'Το τζιν δεν αλλάζει',
+      'Του είπαν να βάλει άλλο παντελόνι και έφυγε. Το τζιν πουλήθηκε 36.100 δολάρια, για καλό σκοπό.',
+    ),
+    (
+      'trophy',
+      'Ξέρει και από μπάλα',
+      'Τον Δεκέμβριο του 2019 ήταν πρώτος στο Fantasy Premier League, ανάμεσα σε εκατομμύρια.',
+    ),
+    (
+      'shuffle',
+      'Παίζει ό,τι άνοιγμα να ’ναι',
+      'Η παρτίδα κερδίζεται μετά. Μην κατηγορείς το άνοιγμα.',
+    ),
+  ),
+  play='Αρκετά διάβασες. Βρες αντίπαλο και μην του δώσεις ισοπαλία, σαν τον Magnus.',
+  note='Παίζει ακόμα. Οι αριθμοί είναι πριν από το παγκόσμιο rapid και blitz του Δεκεμβρίου {year}. Τον τίτλο blitz του 2024 τον μοιράστηκε.',
+  until=MAGNUS_UNTIL,
+)
+
+KASPAROV = Legend(
+  key='kasparov',
+  name='Garry Kasparov',
+  look='red',
+  kicker='Το αφεντικό',
+  line='Έπαιζε για να κερδίσει, και με τα μαύρα.',
+  shout='Shakh i mat!',
+  lang='ru-Latn',
+  photos=(
+    Photo(
+      'kasparov-1.jpg',
+      'Ο Kasparov στη στέγη του World Trade Center, 1995',
+      'Kasparov-10.jpg',
+      'Owen Williams, The Kasparov Agency',
+      'CC BY-SA 3.0',
+    ),
+    Photo(
+      'kasparov-2.jpg',
+      'Ο Kasparov με το στεφάνι του παγκόσμιου πρωταθλητή, Μόσχα 1985',
+      'Kasparov-1.jpg',
+      'Owen Williams, The Kasparov Agency',
+      'CC BY-SA 3.0',
+    ),
+  ),
+  titles='15 χρόνια παγκόσμιος πρωταθλητής',
+  slams=(
+    ('Ματς για τον τίτλο', 'crown', (1985, 1986, 1987, 1990, 1993, 1995)),
+    ('Linares', 'classical', (1990, 1992, 1993, 1997, 1999, 2000, 2001, 2002, 2005)),
+    ('Χρυσά σε Ολυμπιάδα', 'gold', (1980, 1982, 1986, 1988, 1992, 1994, 1996, 2002)),
+    ('Wijk aan Zee', 'rapid', (1999, 2000, 2001)),
+  ),
+  numbers=(
+    ('2851', 'το ψηλότερο Elo του'),
+    (255, 'μήνες στο No. 1'),
+    (15, 'τουρνουά σερί στην πρώτη θέση'),
+    (10, 'σούπερ τουρνουά σερί, ως το 2002'),
+    (11, 'Όσκαρ σκακιού'),
+    (7, 'ατομικά χρυσά σε Ολυμπιάδα'),
+    (17, 'χρονών grandmaster'),
+    (22, 'χρονών παγκόσμιος πρωταθλητής'),
+  ),
+  games=(
+    Game(
+      'Η αθάνατη',
+      'Wijk aan Zee, 1999',
+      'Garry Kasparov',
+      'Veselin Topalov',
+      'w',
+      """1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 Nbd7
+      8. Bh6 Bxh6 9. Qxh6 Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 O-O-O
+      14. Nb3 exd4 15. Rxd4 c5 16. Rd1 Nb6 17. g3 Kb8 18. Na5 Ba8 19. Bh3 d5
+      20. Qf4+ Ka7 21. Rhe1 d4 22. Nd5 Nbxd5 23. exd5 Qd6 24. Rxd4 cxd4
+      25. Re7+ Kb6 26. Qxd4+ Kxa5 27. b4+ Ka4 28. Qc3 Qxd5 29. Ra7 Bb7
+      30. Rxb7 Qc4 31. Qxf6 Kxa3 32. Qxa6+ Kxb4 33. c3+ Kxc3 34. Qa1+ Kd2
+      35. Qb2+ Kd1 36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3
+      40. Qa8 c3 41. Qa4+ Ke1 42. f4 f5 43. Kc1 Rd2 44. Qa7""",
+      {
+        '24w': 'Πύργος για ένα πιόνι. Από εδώ αρχίζει το κυνήγι.',
+        '25w': 'Και ο δεύτερος πύργος, μπροστά στη βασίλισσα.',
+        '36w': 'Μια ήσυχη κίνηση, και ο μαύρος βασιλιάς είναι ήδη στο d1.',
+        '44w': 'Ο μαύρος εγκαταλείπει. Ο βασιλιάς του περπάτησε από το b8 ως το e1.',
+      },
+      '24w',
+    ),
+    Game(
+      'Το χταπόδι',
+      'Μόσχα, 1985',
+      'Anatoly Karpov',
+      'Garry Kasparov',
+      'b',
+      """1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nb5 d6 6. c4 Nf6 7. N1c3 a6
+      8. Na3 d5 9. cxd5 exd5 10. exd5 Nb4 11. Be2 Bc5 12. O-O O-O 13. Bf3 Bf5
+      14. Bg5 Re8 15. Qd2 b5 16. Rad1 Nd3 17. Nab1 h6 18. Bh4 b4 19. Na4 Bd6
+      20. Bg3 Rc8 21. b3 g5 22. Bxd6 Qxd6 23. g3 Nd7 24. Bg2 Qf6 25. a3 a5
+      26. axb4 axb4 27. Qa2 Bg6 28. d6 g4 29. Qd2 Kg7 30. f3 Qxd6 31. fxg4 Qd4+
+      32. Kh1 Nf6 33. Rf4 Ne4 34. Qxd3 Nf2+ 35. Rxf2 Bxd3 36. Rfd2 Qe3
+      37. Rxd3 Rc1 38. Nb2 Qf2 39. Nd2 Rxd1+ 40. Nxd1 Re1+""",
+      {
+        '8b': 'Χαρίζει ένα πιόνι από το άνοιγμα.',
+        '16b': 'Ο ίππος κάθεται στο d3 και απλώνει τα πλοκάμια του. Κανείς δεν κουνιέται.',
+        '34w': 'Για να τον διώξει, ο λευκός δίνει τη βασίλισσα.',
+        '40b': 'Ο λευκός εγκαταλείπει. Λίγες εβδομάδες μετά ο Kasparov ήταν πρωταθλητής.',
+      },
+      '16b',
+    ),
+  ),
+  moments=(
+    (1985, 'Παγκόσμιος πρωταθλητής', 'Μόσχα, 9 Νοεμβρίου, στην τελευταία παρτίδα του ματς.'),
+    (
+      1987,
+      'Μόνο νίκη',
+      'Σεβίλλη. Έπρεπε να κερδίσει την 24η παρτίδα για να μείνει στον θρόνο. Την κέρδισε.',
+    ),
+    (1995, 'Πάνω από τη Νέα Υόρκη', 'Ματς για τον τίτλο στον 107ο όροφο του World Trade Center.'),
+    (
+      1996,
+      'Άνθρωπος 4, μηχανή 2',
+      'Έχασε την πρώτη από τον Deep Blue και γύρισε το ματς. Τον επόμενο χρόνο η μηχανή πήρε τη ρεβάνς.',
+    ),
+    (
+      1999,
+      'Ένας εναντίον όλων',
+      'Πάνω από 50.000 άνθρωποι ψήφιζαν μαζί την κάθε κίνηση. Τους κέρδισε σε 62.',
+    ),
+    (2005, 'Το αντίο', 'Πήρε το Linares και σταμάτησε. Ήταν ακόμα No. 1.'),
+  ),
+  learn='Τι μαθαίνουμε από τον Kasparov',
+  lessons=(
+    (
+      'smartwatch',
+      'Το ρολόι στο τραπέζι',
+      'Το έβγαζε στην αρχή. Όταν το ξαναφορούσε, ήξερες ότι τελείωσες.',
+    ),
+    (
+      'lightning-charge',
+      'Πρώτα η επίθεση',
+      'Το κομμάτι που δίνεις είναι επένδυση. Έτσι να το λες κι εσύ, όταν το χάνεις.',
+    ),
+    (
+      'house-check',
+      'Η δουλειά γίνεται στο σπίτι',
+      'Τα ανοίγματά του ήταν έτοιμα πριν κάτσει. Εσύ κάνε έστω προθέρμανση.',
+    ),
+    (
+      'emoji-angry',
+      'Τα έλεγε όλα με το πρόσωπο',
+      'Μια γκριμάτσα και ήξερες πώς πάει η παρτίδα. Στο πόκερ θα τον θέλαμε.',
+    ),
+  ),
+  play='Αρκετά διάβασες. Βρες αντίπαλο και κάνε επίθεση, σαν τον Kasparov.',
+  note='Το ματς του 1987 έληξε 12-12 και κράτησε τον τίτλο.',
+)
+
+CHESS = (MAGNUS, KASPAROV)
+ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS)}
+
+
+def titles(legend):
+  """How many the years on his page are, for the heading."""
+  return sum(len(years) for _, _, years in legend.slams)
+
+
+@functools.cache
+def replay(game):
+  """Every position of a game, the start first: a list of
+  board: 64 characters, his side of the board at the bottom ('.' is empty),
+  moved: the squares of the last move, as places in board,
+  move: that move, such as '24. Rxd4' or '16... Nd3',
+  text: what to say about it, in Greek ('' for most)."""
+  flip = 0 if game.side == 'b' else 56  # python-chess starts from a1
+  place = lambda square: square ^ (flip or 7)
+  board = chess.Board()
+
+  def position(moved=(), move='', text=''):
+    pieces = ['.'] * 64
+    for square, piece in board.piece_map().items():
+      pieces[place(square)] = piece.symbol()
+    return {
+      'board': ''.join(pieces),
+      'moved': [place(s) for s in moved],
+      'move': move,
+      'text': text,
+    }
+
+  positions = [position()]
+  for san in game.moves.split():
+    if san[0].isdigit():
+      continue
+    white = board.turn
+    name = '%d%s' % (board.fullmove_number, 'w' if white else 'b')
+    label = '%d%s %s' % (board.fullmove_number, '.' if white else '...', san)
+    move = board.push_san(san)
+    positions.append(position((move.from_square, move.to_square), label, game.said.get(name, '')))
+  return positions
+
+
+def shown(game):
+  """The position the board stands on before anyone plays it."""
+  number, side = int(game.shown[:-1]), game.shown[-1]
+  return number * 2 - (side == 'w')
