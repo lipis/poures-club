@@ -17,6 +17,15 @@ images.
   https://commons.wikimedia.org/wiki/File:Djokovic_trophy_pose_on_serve_(2)_(7861310456).jpg
 - fedal-1.jpg: Georgio, CC BY 2.0,
   https://commons.wikimedia.org/wiki/File:Roger_Federer_and_Rafael_Nadal_at_the_2006_Wimbledon_Championships.jpg
+- magnus-1.jpg: Frans Peeters, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_in_2023_(52638329349).jpg
+- magnus-2.jpg: Andreas Kontokanis, CC BY-SA 2.0,
+  https://commons.wikimedia.org/wiki/File:Carlsen_Magnus_(30238051906).jpg
+- kasparov-1.jpg: S.M.S.I., Inc., Owen Williams, The Kasparov Agency, CC BY-SA 3.0,
+  https://commons.wikimedia.org/wiki/File:Kasparov-10.jpg
+- kasparov-2.jpg: S.M.S.I., Inc., Owen Williams, The Kasparov Agency, CC BY-SA 3.0,
+  https://commons.wikimedia.org/wiki/File:Kasparov-1.jpg
 
+CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
