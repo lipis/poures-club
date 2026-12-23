@@ -1044,6 +1044,15 @@ EN = {
   'Σκληρό γήπεδο, και ο Nole.': 'Hard court, and Nole.',
   'Εκείνος ο τελικός στο Wimbledon.': 'That Wimbledon final.',
   'Και οι τρεις μαζί. Η κουβέντα δεν έκλεισε.': 'All three together. It settles nothing.',
+  'Είμαι τσαγιέρα': 'I’m a teapot',
+  'Ζήτησες καφέ από τσαγιέρα. Ούτε φρέντο, ούτε φραπέ. Μόνο τσάι.': (
+    'You asked a teapot for coffee. No freddo, no frappé. Only tea.'
+  ),
+  'Τσαγιέρα': 'Teapot',
+  'Το τσάι σερβιρίστηκε. Καφέ, πάλι όχι.': 'Tea is served. Coffee, still no.',
+  'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.': (
+    'The 418: three taps on the teapot fill the glass.'
+  ),
   'Το τζιν που έγινε θέμα, και ο Magnus.': 'The jeans that made the news, and Magnus.',
   'Το μηχάνημα του 1997, και ο Kasparov.': 'The machine of 1997, and Kasparov.',
   'Βρέχει χρυσάφι, χωρίς εργάτες.': 'It rains gold, no peons needed.',

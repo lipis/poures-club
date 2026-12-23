@@ -277,6 +277,10 @@ copy.
   or more, as the site keeps no games, or a comment that says 6-0) and when the
   white rabbit is out on the Agents page: Wednesdays from 22:00, the hours of
   their meeting. The shaman's words go only to that club's members.
+- The 418 page (`/coffee/` and `/teapot/`, `control/error.py`) is an error page
+  like the rest, there for anyone who types the address: the potato as a teapot
+  (`bit/teapot.html`). Its egg is the tea: three taps on the teapot fill the
+  glass. The words `418`, `coffee` and `καφές` lead there.
 - For now they are for the admins only: `eggs.ADMINS_ONLY`. The server puts
   `data-eggs` on the header when they are on for whoever is looking
   (`eggs.is_on`), and the script, the bagel and the rabbit go by it. Set it to

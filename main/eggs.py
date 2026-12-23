@@ -35,6 +35,9 @@ EGGS = {
   'deepblue': Egg('deepblue', 'Το μηχάνημα του 1997, και ο Kasparov.', '/kasparov/'),
   'greedisgood': Egg('greedisgood', 'Βρέχει χρυσάφι, χωρίς εργάτες.', '/clubs/warcraft3/'),
   'whosyourdaddy': Egg('whosyourdaddy', 'Οι ιδρυτές σε god mode.', '/clubs/warcraft3/'),
+  'teapot': Egg(
+    'The teapot', 'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.', '/teapot/'
+  ),
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }

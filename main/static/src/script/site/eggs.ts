@@ -3,6 +3,7 @@
 //   asks for the password. On a keyboard a word works anywhere on the page.
 // - The bagel on a match (eggs.py) rolls away when it's tapped.
 // - The white rabbit runs across the Agents page on Wednesday nights.
+// - The teapot of the 418 page (error.html) pours when it's tapped.
 import {all, on} from '../common/dom';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
@@ -19,6 +20,8 @@ const GRASS = ['--oc-green-6', '--oc-green-8', '--oc-lime-6'];
 const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
 // A chess board: the two squares and the pieces.
 const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
+// Tea leaves.
+const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
 
 // Members only: what they find is kept (eggs.py). The answer to the last one
@@ -165,6 +168,8 @@ const word = (egg: string, run: () => void) => (): void => {
 const RAFA = word('vamos', open('/rafa/', CLAY));
 const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
+// Three ways to ask the teapot for coffee. What counts is pouring its tea.
+const COFFEE = open('/coffee/', TEA);
 const WORDS = new Map<string, () => void>([
   ['vamos', RAFA],
   ['βαμος', RAFA],
@@ -176,6 +181,9 @@ const WORDS = new Map<string, () => void>([
   ['goat', word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]))],
   ['jeans', word('jeans', open('/magnus/', BOARD))],
   ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
+  ['418', COFFEE],
+  ['coffee', COFFEE],
+  ['καφες', COFFEE],
   ['greedisgood', word('greedisgood', () => storm(GOLD, 'above'))],
   ['whosyourdaddy', word('whosyourdaddy', whosYourDaddy)],
 ]);
@@ -403,6 +411,35 @@ const initRabbit = (): void => {
   later(cross, still() ? 0 : 4000);
 };
 
+// Three pours fill the glass.
+const POURS = 3;
+const POUR_MS = 1300;
+const initTeapot = (): void => {
+  const teapot = document.querySelector<HTMLElement>('[data-teapot]');
+  if (!teapot) return;
+  let pours = 0;
+  let pouring = false;
+  teapot.addEventListener('click', () => {
+    if (pouring || pours === POURS) return;
+    pouring = true;
+    pours += 1;
+    teapot.classList.add('is-pouring');
+    teapot.style.setProperty('--tea', String(pours));
+    later(
+      () => {
+        pouring = false;
+        teapot.classList.remove('is-pouring');
+        if (pours < POURS) return;
+        teapot.classList.add('is-served');
+        found('teapot');
+        const says = document.querySelector('[data-error-says]');
+        if (says) says.textContent = teapot.dataset.served || '';
+      },
+      still() ? 0 : POUR_MS,
+    );
+  });
+};
+
 export const initEggsPage = (): void => {
   for (const bagel of all('[data-bagel]')) {
     // It sits in the loser's row, which is a link.
@@ -414,6 +451,7 @@ export const initEggsPage = (): void => {
     });
   }
   initRabbit();
+  initTeapot();
   showGods();
 };
 

@@ -1982,6 +1982,29 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 200)
       self.assertEqual(self.client.get('/potato/').status_code, 200)
 
+  def test_a_teapot_does_not_brew_coffee(self):
+    # The 418 is there for everyone who asks. No page links to it.
+    for path in ('/coffee/', '/teapot/'):
+      response = self.client.get(path)
+      self.assertEqual(response.status_code, 418, path)
+      page = response.get_data(as_text=True)
+      self.assertIn('class="teapot"', page)
+      self.assertIn('Είμαι τσαγιέρα', page)
+    self.assertTrue(self.model.User.is_username_reserved('coffee'))
+    self.assertTrue(self.model.User.is_username_reserved('teapot'))
+    for path in ('/', '/clubs/', '/rules/', '/tour/', '/sitemap.xml', '/robots.txt'):
+      listed = self.client.get(path).get_data(as_text=True)
+      self.assertNotIn('coffee', listed, path)
+      self.assertNotIn('teapot', listed, path)
+    # Its egg, the tea it pours, goes by the rule of all the eggs.
+    self.login(self.alice)
+    self.assertNotIn('data-teapot', self.client.get('/coffee/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/profile/egg/teapot/').status_code, 404)
+    self.login(self.admin)
+    self.assertIn('data-teapot', self.client.get('/coffee/').get_data(as_text=True))
+    self.assertEqual(self.client.post('/profile/egg/teapot/').get_json(), {})
+    self.assertIn('teapot', self.admin.key.get().eggs)
+
   def test_eggs_found_show_only_in_the_admin(self):
     self.eggs_for_all()
     self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 302)  # a visitor
@@ -2002,7 +2025,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 13', ' '.join(page.split()))
+    self.assertIn('2 of 14', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_every_egg_opens_the_hidden_page(self):
@@ -2054,7 +2077,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 13.', page)
+    self.assertIn('You have found 1 of 14.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 

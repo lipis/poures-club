@@ -15,6 +15,7 @@ ERRORS = {
   401: ('Θέλει σύνδεση', 'Συνδέσου και δοκίμασε ξανά.'),
   403: ('Εκτός γηπέδου', 'Αυτή η σελίδα δεν είναι ανοιχτή για σένα.'),
   404: ('Άουτ!', 'Αυτή η σελίδα δεν υπάρχει, ή άλλαξε διεύθυνση.'),
+  418: ('Είμαι τσαγιέρα', 'Ζήτησες καφέ από τσαγιέρα. Ούτε φρέντο, ούτε φραπέ. Μόνο τσάι.'),
   500: ('Κόπηκε η χορδή', 'Το λάθος είναι δικό μας. Δοκίμασε ξανά σε λίγο.'),
 }
 
@@ -40,7 +41,7 @@ def error_handler(e):
     error_name,
     flask.request.headers.get('User-Agent', '')[:80],
   )
-  if code != 404:
+  if code not in (404, 418):
     logging.exception(e)
 
   if flask.request.path.startswith('/api/'):
@@ -53,6 +54,14 @@ def error_handler(e):
     code=code,
     texts=ERRORS.get(code, ERRORS[500] if code >= 500 else ERRORS[400]),
   ), code
+
+
+@app.route('/coffee/')
+@app.route('/teapot/')
+def teapot():
+  """The one error we love (RFC 2324): a teapot doesn't brew coffee. No page
+  links here."""
+  flask.abort(418)
 
 
 if config.PRODUCTION:
