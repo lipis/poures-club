@@ -745,6 +745,34 @@ def legend_card(key, name, shout, look, brand='Poures Club'):
   return _png(img)
 
 
+def crossover_card(sides, brand='Poures Club'):
+  """The share image of /crossover/: the two of them, half of it each.
+
+  sides: list of (photo in og/legends, look, name).
+  """
+  half = WIDTH // 2
+  img = Image.new('RGBA', (WIDTH, HEIGHT), LEGEND_LOOKS['big3'] + (255,))
+  for index, (file, look, _) in enumerate(sides):
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([index * half, 0, index * half + half, HEIGHT], fill=LEGEND_LOOKS[look])
+    path = os.path.join(ASSETS, 'legends', file)
+    if os.path.exists(path):
+      photo = ImageOps.fit(Image.open(path).convert('RGB'), (half, HEIGHT), Image.LANCZOS)
+      # It goes dark at the top for the club and at the bottom for the names.
+      fade = Image.linear_gradient('L').resize((half, HEIGHT))
+      photo.putalpha(fade.point(lambda v: max(0, 235 - int(abs(v - 105) * 1.7))))
+      img.alpha_composite(photo, (index * half, 0))
+  draw = ImageDraw.Draw(img)
+  _header(img, draw, brand)
+  for index, (_, _, name) in enumerate(sides):
+    center = index * half + half // 2
+    draw.text((center, 535), name, font=_font('bold', 104), fill=WHITE, anchor='mm')
+  box = [half - 52, 330 - 52, half + 52, 330 + 52]
+  draw.rounded_rectangle(box, radius=26, fill=SHOUT)
+  draw.text((half, 326), '×', font=_font('bold', 92), fill=TEXT, anchor='mm')
+  return _png(img)
+
+
 def big3_card(rows, brand='Poures Club'):
   """The share image of /big3/: the wins and losses of the three.
 

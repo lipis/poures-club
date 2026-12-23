@@ -96,7 +96,8 @@ def match_view(match_id):
     ),
     og_image_alt=title,
     match_db=match_db,
-    has_bagel=eggs.bagel(match_db),
+    has_bagel=eggs.is_on(auth.current_user_db() if auth.is_logged_in() else None)
+    and eggs.bagel(match_db),
     player1_db=player1_db,
     player2_db=player2_db,
     logger_db=logger_db

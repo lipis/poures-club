@@ -1,46 +1,63 @@
-## What happened, newest first (cash nights and tournaments).
+## What happened, newest first (cash nights and tournaments): the last six,
+## and the rest folded under them.
+# set shown = 6
+
+# macro log_row(a)
+  <li class="{{'is-undone' if a.undone}}">
+    <span class="poker-log-time">{{a.at.strftime('%H:%M')}}</span>
+    <span class="poker-log-what">
+      <b>{{a.player.name if a.player else '?'}}</b>
+      # if a.kind == 'in'
+        buy-in{{' ×2' if a.times == 2}}
+      # elif a.kind == 'top'
+        top up
+      # elif a.kind == 'rebuy'
+        rebuy{{' ×2' if a.times == 2}}
+      # elif a.kind == 'addon'
+        add-on
+      # elif a.kind == 'bust'
+        {{_('βγήκε')}}
+      # else
+        {{_('έξω με')}}
+      # endif
+      # if a.kind != 'bust'
+        <b>{{a.cents|poker_money}}</b>
+      # endif
+      # if a.by
+        <small>({{_('από {name}', name=a.by.name)}})</small>
+      # endif
+      # if a.undone
+        <small>{{_('πάρθηκε πίσω')}}</small>
+      # endif
+    </span>
+    # if a.undo
+      <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
+        {{action_form.csrf_token}}
+        <input type="hidden" name="do" value="undo">
+        <input type="hidden" name="n" value="{{a.n}}">
+        <button type="submit" class="btn btn-link btn-xs"><span class="bi bi-arrow-counterclockwise"></span> {{_('Πίσω')}}</button>
+      </form>
+    # endif
+  </li>
+# endmacro
+
 # if sees_money and actions
   <section class="poker-panel poker-log">
     <h2>{{_('Κινήσεις')}}</h2>
     <ol class="poker-log-list">
-      # for a in actions
-        <li class="{{'is-undone' if a.undone}}">
-          <span class="poker-log-time">{{a.at.strftime('%H:%M')}}</span>
-          <span class="poker-log-what">
-            <b>{{a.player.name if a.player else '?'}}</b>
-            # if a.kind == 'in'
-              buy-in{{' ×2' if a.times == 2}}
-            # elif a.kind == 'top'
-              top up
-            # elif a.kind == 'rebuy'
-              rebuy{{' ×2' if a.times == 2}}
-            # elif a.kind == 'addon'
-              add-on
-            # elif a.kind == 'bust'
-              {{_('βγήκε')}}
-            # else
-              {{_('έξω με')}}
-            # endif
-            # if a.kind != 'bust'
-              <b>{{a.cents|poker_money}}</b>
-            # endif
-            # if a.by
-              <small>({{_('από {name}', name=a.by.name)}})</small>
-            # endif
-            # if a.undone
-              <small>{{_('πάρθηκε πίσω')}}</small>
-            # endif
-          </span>
-          # if a.undo
-            <form method="POST" action="{{act_url}}" data-poker-form class="poker-inline">
-              {{action_form.csrf_token}}
-              <input type="hidden" name="do" value="undo">
-              <input type="hidden" name="n" value="{{a.n}}">
-              <button type="submit" class="btn btn-link btn-xs"><span class="bi bi-arrow-counterclockwise"></span> {{_('Πίσω')}}</button>
-            </form>
-          # endif
-        </li>
+      # for a in actions[:shown]
+        {{log_row(a)}}
       # endfor
     </ol>
+    # if actions|length > shown
+      <details class="poker-out-list" id="poker-log-rest">
+        <summary>{{_('Παλιότερες')}} <span class="poker-out-count">{{actions|length - shown}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+        <ol class="poker-log-list">
+          # for a in actions[shown:]
+            {{log_row(a)}}
+          # endfor
+        </ol>
+      </details>
+    # endif
   </section>
 # endif

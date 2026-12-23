@@ -55,6 +55,10 @@ class User(model.Base):
   # the homepage (control/tour.py). Up to PR 309 a no was a tour_seen too.
   tour_seen = ndb.DateProperty()
   tour_hidden = ndb.DateProperty()
+  # The easter eggs they have found (eggs.py): {egg: the day}. Admin only.
+  eggs = ndb.JsonProperty(default={}, indexed=False)
+  # When they found the last one: their badge and the hidden page.
+  eggs_all = ndb.DateTimeProperty()
   # Their own year in review (my_year.py), as years: the last one they looked
   # at, whose homepage card they closed, and that their phone was told about.
   year_seen = ndb.IntegerProperty(default=0, indexed=False)

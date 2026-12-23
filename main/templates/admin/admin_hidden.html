@@ -1,0 +1,36 @@
+# extends 'admin/admin_base.html'
+
+# block admin_header
+  <p class="text-muted">Nothing on the site mentions them and search engines stay out. Whoever has the address gets in.</p>
+# endblock
+
+# block admin_content
+  <div class="hidden-pages">
+    # for name, endpoint, args, image, ways in pages
+      <a class="hidden-page" href="{{url_for(endpoint, **args)}}">
+        # if image
+          <img src="{{url_for(image, **args)}}" alt="" width="1200" height="630" loading="lazy">
+        # else
+          ## No share image: the potato stands in.
+          <span class="hidden-page-potato"><img src="/p/img/potato-wink.svg" alt="" width="96" height="96"></span>
+        # endif
+        <span>
+          <b>{{name}}</b>
+          <code>{{url_for(endpoint, **args)}}</code>
+          <small class="text-muted">{{'Also from ' ~ ways if ways else 'Only by its address'}}</small>
+        </span>
+      </a>
+    # endfor
+  </div>
+
+  # if demos
+    <h2 class="admin-section">Demos</h2>
+    <div class="admin-cloud">
+      # for name, what, url in demos
+        <a class="admin-cloud-link" href="{{url}}"><span class="bi bi-eye-slash"></span> {{name}} <small class="text-muted">{{what}}</small></a>
+      # endfor
+    </div>
+  # endif
+
+  <p class="text-muted hidden-more">Every member's year in review is hidden too: its link is in <a href="{{url_for('user_list')}}">Members</a>.</p>
+# endblock

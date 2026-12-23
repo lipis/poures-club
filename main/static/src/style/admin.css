@@ -243,6 +243,57 @@
   }
 }
 
+.admin-hidden-link {
+  margin: 28px 0 0;
+  font-size: 13px;
+  a {
+    color: var(--ui-muted);
+  }
+}
+/* Every hidden page with its share image. */
+.hidden-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 16px;
+}
+.hidden-page {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus {
+    border-color: var(--oc-blue-3);
+    color: var(--oc-gray-9);
+    text-decoration: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  > span {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    padding: 12px 14px;
+  }
+  /* As big as a share image. */
+  > .hidden-page-potato {
+    place-items: center;
+    aspect-ratio: 1200 / 630;
+    padding: 0;
+    background: var(--oc-lime-4);
+    img {
+      width: 38%;
+    }
+  }
+}
+.hidden-more {
+  margin-top: 20px;
+}
+
 .admin-cloud {
   display: flex;
   flex-wrap: wrap;

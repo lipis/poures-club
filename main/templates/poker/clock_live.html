@@ -2,6 +2,7 @@
 ## seconds like the night's page; the countdown runs in the browser.
 # set closed = night_db.status == 'closed'
 <div class="poker-big-clock poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # if closed or done
     <span class="poker-big-level">{{_('Τέλος')}}</span>
     <span class="poker-big-blinds"><span class="bi bi-trophy-fill"></span></span>

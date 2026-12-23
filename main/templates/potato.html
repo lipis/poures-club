@@ -1,0 +1,64 @@
+# extends 'base.html'
+
+## The page of those who found every easter egg (eggs.py, control/egg.py). The
+## only way in is their badge; for everybody else it's a 404.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="row history-page egg-page">
+    <div class="col-xs-12">
+      <header class="history-hero egg-hero">
+        <div>
+          <div class="history-kicker">Easter eggs</div>
+          # if place
+            <h1>{{_('Τα βρήκες όλα')}}</h1>
+            <p>{{_('Ο πρώτος που τα βρήκε.') if place == 1 else _('Νούμερο {n} που τα βρήκε.', n=place)}} {{_('Η πατάτα υποκλίνεται. Μην το πεις πουθενά, άσε και τους άλλους να ψάξουν.')}}</p>
+          # else
+            <h1>{{_('Σχεδόν')}}</h1>
+            <p>{{_('Βλέπεις τη σελίδα γιατί είσαι admin. Έχεις βρει {n} από {total}.', n=days|length, total=eggs|length)}}</p>
+          # endif
+        </div>
+        <img src="/p/img/potato-wink.svg?{{config.CURRENT_VERSION_ID}}" alt="">
+      </header>
+
+      <ul class="egg-list">
+        # for key, egg in eggs.items()
+          ## One that isn't found yet stays a secret, for the admins too.
+          # if key in days
+            <li class="is-found">
+              <a href="{{egg.url}}">
+                <b>{{egg.name}}</b>
+                <span>{{_(egg.how)}}</span>
+                <small>{{days[key]|date_text}}</small>
+              </a>
+            </li>
+          # else
+            <li><span><b>?</b><small>{{_('Δεν το βρήκες ακόμα')}}</small></span></li>
+          # endif
+        # endfor
+      </ul>
+
+      <section class="story-card">
+        <h2>{{_('Όσοι τα βρήκαν όλα')}}</h2>
+        # if finders
+          <ol class="egg-finders">
+            # for member, day in finders
+              <li>
+                <a href="{{url_for('player_profile', username=member.username)}}">
+                  <span class="egg-place">{{loop.index}}</span>
+                  {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                  <span><b>{{founder_name(member, member.nickname or member.name)}}</b><small>{{day|date_text}}</small></span>
+                </a>
+              </li>
+            # endfor
+          </ol>
+        # else
+          <p class="soon">{{_('Κανείς ακόμα.')}}</p>
+        # endif
+      </section>
+    </div>
+  </div>
+# endblock
