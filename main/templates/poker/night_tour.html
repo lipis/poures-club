@@ -14,7 +14,8 @@
 # endmacro
 
 ## The time left. Whoever plays taps it to change it: one minute, five more
-## or from the start. Hidden until the tap (Lipis, 2026-12-22).
+## or from the start. Hidden until the tap (Lipis, 2026-12-22). Each looks
+## like what it does: one sets, one adds, one starts over (2026-12-23).
 # macro clock_time()
   # set left = '%d:%02d' % (clock_left // 60, clock_left % 60)
   # if is_playing
@@ -23,9 +24,10 @@
       <form method="POST" action="{{act_url}}" data-poker-form>
         {{hidden('minutes')}}
         # for minutes in minute_choices
+          # set does = 'set' if minutes == 1 else 'add' if minutes == '+5' else 'reset'
           # set title = _('Μένει 1 λεπτό') if minutes == 1 else _('5 λεπτά ακόμα') if minutes == '+5' else _('Από την αρχή')
-          <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default" title="{{title}}" aria-label="{{title}}">
-            # if loop.last and minutes != 1
+          <button type="submit" name="minutes" value="{{minutes}}" class="btn btn-default poker-time-{{does}}" title="{{title}}" aria-label="{{title}}">
+            # if does == 'reset'
               <span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span>
             # endif
             {{minutes}}′</button>
