@@ -29,6 +29,14 @@ import model
 TTL = 24 * 3600  # a notification nobody got within a day is stale
 
 
+def ttl_until(until, now=None):
+  """The seconds a notification is worth keeping for a phone that can't take
+  it yet (off, no signal, saving battery): until then, at most a day. The
+  push service drops it after that, instead of showing it late."""
+  left = (until - (now or datetime.utcnow())).total_seconds()
+  return max(0, min(TTL, int(left)))
+
+
 def _b64(data):
   return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
 
@@ -89,9 +97,12 @@ def has_devices(user_db):
   )
 
 
-def send(user_db, title, body='', url='/', tag=''):
-  """Sends to every device of user_db. True if at least one took it. Devices
-  the push service says are gone (404/410) are deleted."""
+def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False):
+  """Sends to every device of user_db. True if at least one took it: the push
+  service, that is, which keeps it for ttl seconds until the phone does.
+  Devices the push service says are gone (404/410) are deleted. A newer
+  notification takes the place of the one with the same tag without a sound;
+  with again the phone rings for it too."""
   if not user_db or not user_db.active:
     return False
   sub_dbs = model.PushSubscription.of(user_db.key)
@@ -100,7 +111,7 @@ def send(user_db, title, body='', url='/', tag=''):
   from pywebpush import WebPushException
   from pywebpush import webpush
 
-  payload = json.dumps({'title': title, 'body': body, 'url': url, 'tag': tag})
+  payload = json.dumps({'title': title, 'body': body, 'url': url, 'tag': tag, 'again': again})
   public_key()  # makes the keys if this is the very first notification
   delivered = False
   for sub_db in sub_dbs:
@@ -110,7 +121,7 @@ def send(user_db, title, body='', url='/', tag=''):
         payload,
         vapid_private_key=config.CONFIG_DB.push_private_key,
         vapid_claims={'sub': config.CANONICAL_ROOT},
-        ttl=TTL,
+        ttl=ttl,
         headers={'Urgency': 'high'},
         timeout=10,
       )
@@ -293,6 +304,7 @@ def club_match(match_key):
 # A club's meetings (meetings.py), to the club's members only
 ###############################################################################
 SOON = timedelta(hours=2)  # a meeting this close to its start is "about to begin"
+LATE = timedelta(minutes=30)  # this long after the start, the reminder is no use to anyone
 
 
 def meeting_text(meeting_db, asker_db=None):
@@ -339,14 +351,17 @@ def meeting_asked(meeting_key):
       continue
     with in_lang(user_db):
       title, body, url = meeting_text(meeting_db, asker_db)
-    sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id()))
+    ttl = ttl_until(meeting_db.starts_at)
+    sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id(), ttl=ttl))
   return sent
 
 
 def meetings_soon(now=None):
   """Half an hour before a club's slot (cron.yaml): when its meeting is on,
   the members hear that it is about to begin. A slot nobody asked for stays
-  quiet. Returns how many heard."""
+  quiet. It rings even over the news that somebody asked for the meeting, and
+  a phone that can't take it until well after the start never shows it
+  (Lipis got one at 23:35, 2026-12-23). Returns how many heard."""
   import meetings
 
   now = now or datetime.utcnow()
@@ -358,7 +373,9 @@ def meetings_soon(now=None):
     for user_db in meetings.members(club):
       with in_lang(user_db):
         title, body, url = meeting_text(meeting_db)
-      sent += bool(send(user_db, title, body, url, tag='meeting-%s' % meeting_db.key.id()))
+      tag = 'meeting-%s' % meeting_db.key.id()
+      ttl = ttl_until(start + LATE, now)
+      sent += bool(send(user_db, title, body, url, tag=tag, ttl=ttl, again=True))
   return sent
 
 

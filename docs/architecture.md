@@ -206,7 +206,9 @@ every request made pages slow.
   - Phone notifications (`push.py`): the other members hear when somebody
     asks for a meeting, and all of them half an hour before it begins
     (`/admin/cron/meetings/` in `cron.yaml`, quiet when no meeting is on).
-    Move the cron line together with `meetings.SLOTS`.
+    Move the cron line together with `meetings.SLOTS`. A phone that can't
+    take the reminder (off, no signal, saving battery) gets it up to half an
+    hour after the start (`push.LATE`) and never later.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage and everyone's, month by month, on `/birthdays/` (also in the
   account menu), day and month only. Nobody else sees the year or the age: they
@@ -218,7 +220,9 @@ every request made pages slow.
 - Phone notifications (`push.py`): players turn them on per device on
   `/profile/` (`site/push.ts`, `POST /app/push/`, `model.PushSubscription`);
   `sw.js` shows them. The VAPID key pair is made on first use and kept in the
-  Config, so there's nothing to set up.
+  Config, so there's nothing to set up. The push service keeps one for a
+  phone it can't reach for a day (`push.TTL`); news that is over sooner takes
+  its own `ttl` (`push.ttl_until`).
   iPhones get them only from the Home Screen app (iOS 16.4+).
 - An edited or deleted match tells nobody (Lipis, 2026-12-23).
 - The admins hear by notification only when someone joins, every time a member

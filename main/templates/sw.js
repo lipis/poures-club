@@ -52,8 +52,9 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Phone notifications (push.py): {"title", "body", "url", "tag"} from the server.
-// A newer one with the same tag replaces the old one.
+// Phone notifications (push.py): {"title", "body", "url", "tag", "again"} from the
+// server. A newer one with the same tag replaces the old one, silently unless
+// "again" is set (which needs a tag, or showNotification throws).
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -64,6 +65,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title || 'Poures Club', {
     body: data.body || '',
     tag: data.tag || undefined,
+    renotify: Boolean(data.tag && data.again),
     icon: {{logo_png|tojson}},
     data: {url: data.url || '/'},
   }));
