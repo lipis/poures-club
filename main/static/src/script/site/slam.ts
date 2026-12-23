@@ -94,6 +94,8 @@ const LED_LIT = [
 
 // The match whose result was just given, and where its box was on the screen.
 let given: {id: string; top: number; path: string; at: number} | null = null;
+// The box a player was just picked in, and how far down its list was.
+let picked: {id: string; top: number; path: string; at: number} | null = null;
 
 export const initSlam = (): void => {
   const root = document.querySelector<HTMLElement>('[data-slam]');
@@ -699,6 +701,34 @@ export const initSlam = (): void => {
           };
       }),
     );
+
+  // Players are put in one after the other: the box with their names comes
+  // back open, where it was, until it is closed.
+  const listOf = (box: Element) =>
+    box.querySelector<HTMLElement>('[data-pick-list]');
+  if (
+    picked &&
+    picked.path === location.pathname &&
+    Date.now() - picked.at < 15000
+  ) {
+    const box = document.getElementById(picked.id);
+    if (box instanceof HTMLDialogElement && !box.open) {
+      box.showModal();
+      const list = listOf(box);
+      if (list) list.scrollTop = picked.top;
+    }
+  }
+  picked = null;
+  root.querySelectorAll<HTMLFormElement>('form[data-again]').forEach((form) =>
+    form.addEventListener('submit', () => {
+      picked = {
+        id: form.dataset.again || '',
+        top: listOf(form)?.scrollTop || 0,
+        path: location.pathname,
+        at: Date.now(),
+      };
+    }),
+  );
 
   // Replay: the draw again, then the tournament match by match ----------------
   // The draw plays on the stage. Then the page asks for the story

@@ -415,6 +415,12 @@ def slam_create():
       form.name.data = slam_store.finals_name(finals_year)
       form.places.data = slam_race.suggested_places(field)
       form.demo.data = form.demo.data or (user_db.admin and not finals_open)
+    else:
+      # The same money as last time.
+      past = [slam_db for slam_db in slam_store.real_slams() if not slam_db.finals_year]
+      if past:
+        last_db = max(past, key=lambda slam_db: slam_db.draw_at)
+        form.fee.data, form.prize.data = last_db.fee or 0, last_db.prize or 'winner'
     form.draw_at.data = local
   on_db = slam_store.running()
   demo_db = slam_store.demo() if user_db.admin else None
@@ -770,6 +776,7 @@ def box_view(slot, me=None):
     candidates=[],
     can_score=False,
     can_log=False,
+    can_give=False,
     mine=me is not None and me in (slot['a'], slot['b']),
     # Also a place in a group whose player came after the draw, while the
     # replay is still before that.
@@ -910,10 +917,22 @@ def bracket_context(slam_db, user_db, manager, now):
       candidates=slam_store.candidates(slam_db, slot) if manager and is_open else [],
       can_score=slam_db.demo and is_open and (manager or me in (slot['a'], slot['b'])),
       can_log=not slam_db.demo and is_open and manager,
+      # Has a box that asks who won: the players open theirs from their card.
+      can_give=is_open and (manager or (me is not None and me in (slot['a'], slot['b']))),
     )
 
   my_slots, my_wait = my_place(slam_db, rounds, me, alive, people)
-  payments = slam_store.payments(slam_db)
+  # Mine first: what I pay and what I get.
+  payments = sorted(
+    slam_store.payments(slam_db), key=lambda row: me not in (row['payer'], row['receiver'])
+  )
+  open_dues = [row for row in payments if row['state'] != 'settled']
+  settling = slam_db.status == 'finished' and payments and user_db and user_db.is_club_member()
+  # Whoever runs it, with a drop-out and an alternate: the change to offer.
+  can_give = slam_store.can_give(slam_db, rounds) if manager and playing else []
+  spare_ids = [spare_db.key.id() for spare_db in spare_dbs]
+  coming = [user_id for user_id in alternates if user_id in spare_ids]
+  leaving = [user_id for user_id in can_give if str(user_id) in dropouts]
   champion_db = people.get(slam_db.champion_key.id()) if slam_db.champion_key else None
   runner_up_db = people.get(slam_db.runner_up_key.id()) if slam_db.runner_up_key else None
   return dict(
@@ -930,12 +949,17 @@ def bracket_context(slam_db, user_db, manager, now):
     can_drop=slam_db.status == 'playing' and me in alive,
     drop_in_group=me is not None and slams.group_open(rounds, me),
     payments=payments,
+    settling=bool(settling),
+    settle_first=any(
+      (row['payer'] == me and row['state'] == 'due') or row['receiver'] == me for row in open_dues
+    ),
+    my_dues=len([row for row in open_dues if row['receiver'] == me]),
     pot=len(slam_db.entrants) * (slam_db.fee or 0),
     champion_db=champion_db,
     runner_up_db=runner_up_db,
     final=slams.final(rounds),
-    scores=SCORES,
     surfaces=[(key, i18n.surface_name(key)) for key in SURFACES],
+    surface_names=dict((key, i18n.surface_name(key)) for key in SURFACES),
     last_surface=(user_db.last_surface if user_db else None) or 'hard',
     log_from=slam_store.first_day(slam_db).isoformat(),
     log_today=slam_store.today().isoformat(),
@@ -973,7 +997,10 @@ def bracket_context(slam_db, user_db, manager, now):
     and me not in slam_db.everyone
     and me not in alternates,
     spare_dbs=spare_dbs,
-    can_give=slam_store.can_give(slam_db, rounds) if manager and playing else [],
+    can_give=can_give,
+    step_in=(coming[0], leaving[0]) if coming and leaving else None,
+    # Who can be put on the list of alternates: everyone not on it.
+    bench_dbs=[spare_db for spare_db in spare_dbs if spare_db.key.id() not in alternates],
     has_room=bool(manager and spare_dbs and slam_store.has_room(slam_db)),
   )
 
@@ -1092,9 +1119,6 @@ def slam_join(ref):
   slam_db = get_slam(ref)
   user_db = auth.current_user_db()
   check_post()
-  if flask.request.form.get('wildcard'):
-    # The other button of the "add a player" box of whoever runs it.
-    return give_wildcard(slam_db, user_db)
   who_db = target_db(slam_db, user_db)
   if not slam_store.can_play(who_db):
     flask.flash(_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.'), category='warning')
@@ -1584,9 +1608,9 @@ def slam_result(ref):
 @auth.login_required
 def slam_log(ref):
   """A real result with one tap on the Slam's page: logs the match like the
-  match form does. The score is from the side of whoever is tapping when
-  they play in it (their own card), and in the order of the slot otherwise
-  or when the form says so (sides=slot: the box that asks who won)."""
+  match form does. The score is in the order of the slot (sides=slot: the
+  box that asks who won). Without that it is from the side of whoever is
+  tapping when they play in it: what a page opened before that box sends."""
   from control import match_my
 
   slam_db = get_slam(ref)
@@ -1792,6 +1816,13 @@ def slam_pay(ref):
   mark = flask.request.form.get('mark')
   manager = slam_store.can_manage(user_db, slam_db)
   me = user_db.key.id()
+  if mark == 'got_all':
+    # Everything that was still to come to whoever taps.
+    for row in slam_store.payments(slam_db):
+      if row['receiver'] == me and row['state'] != 'settled':
+        slam_store.mark_payment(slam_db.key, row['payer'], me, 'got', me)
+    flask.flash(_('Τακτοποιήθηκε.'), category='success')
+    return flask.redirect(slam_url(slam_db, 'settle'))
   allowed = manager or (mark == 'paid' and me == payer) or (mark == 'got' and me == receiver)
   if mark not in ('paid', 'got', 'undo') or not allowed or (mark == 'undo' and not manager):
     flask.abort(403)

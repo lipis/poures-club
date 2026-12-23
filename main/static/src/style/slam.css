@@ -7,6 +7,11 @@
   --slam-color: var(--oc-blue-7);
   --slam-dark: var(--oc-blue-9);
   --slam-gold: var(--oc-yellow-5);
+  /* How tall the button of an open match is, and how wide its dots are. */
+  --bm-act: 36px;
+  @media (--phone) {
+    --bm-act: 44px;
+  }
 }
 .slam {
   margin: 0;
@@ -452,17 +457,124 @@ a.slam-kicker:focus {
 
 .slam-add {
   display: flex;
-  gap: 8px;
   margin: 12px 0 0;
   padding-top: 12px;
   border-top: 1px dashed var(--ui-border-strong);
-  select {
-    flex: 1;
-    min-width: 0;
-  }
   .btn {
-    flex: none;
+    border-radius: 10px;
+    font-weight: 700;
   }
+}
+
+/* The players who have no place yet: a tap on a name puts them in. */
+.ask-pick {
+  max-height: calc(100dvh - 24px);
+}
+
+.pick-list {
+  max-height: min(420px, calc(100dvh - 260px));
+  margin: 0 -8px 14px;
+  padding: 0 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  li + li {
+    border-top: 1px solid var(--ui-border);
+  }
+}
+
+.pick-player {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--oc-gray-2);
+  }
+  .pick-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--ui-accent) 9%, transparent);
+  }
+}
+
+.pick-wild {
+  flex: none;
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--oc-violet-9);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* What is worked out already, in a line; a tap opens it to change it. */
+.slam-fold {
+  > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--ui-accent);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+
+.slam-form-fold {
+  margin: 0 0 16px;
+  > summary {
+    padding: 10px 14px;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: 12px;
+    color: var(--ui-text);
+    b,
+    small {
+      display: block;
+    }
+    small {
+      color: var(--ui-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+  &[open] > summary {
+    display: none;
+  }
+}
+
+.slam-fold-go {
+  flex: none;
+  color: var(--ui-accent);
 }
 
 /* Sign-ups: the countdown and the "I'm in" button --------------------------------- */
@@ -1295,10 +1407,6 @@ a.slam-kicker:focus {
     height: 44px;
     border-radius: 11px;
   }
-  .slam-mine-actions .btn {
-    padding: 6px 12px;
-    font-size: 13px;
-  }
 }
 
 .slam-mine-note {
@@ -1618,7 +1726,7 @@ a.slam-kicker:focus {
   border-radius: 0 0 11px 11px;
   background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-card));
   &:has(+ .bm-tools) {
-    padding-right: 38px;
+    padding-right: var(--bm-act);
   }
   &:has(+ .bm-tools[open]) {
     border-radius: 0;
@@ -1636,7 +1744,7 @@ a.slam-kicker:focus {
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  height: 36px;
+  height: var(--bm-act);
   padding: 0 10px;
   border: 0;
   border-radius: inherit;
@@ -1685,10 +1793,19 @@ a.slam-kicker:focus {
     padding: 8px 10px;
     border-top: 1px dashed var(--ui-border);
   }
-  select {
-    flex: 1;
-    min-width: 0;
-    width: auto;
+}
+
+.bm-withdraw {
+  display: block;
+  width: calc(100% - 16px);
+  min-height: 40px;
+  margin: 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: normal;
+  @media (--phone) {
+    min-height: 44px;
   }
 }
 
@@ -1714,11 +1831,11 @@ a.slam-kicker:focus {
   border-top: 0;
   summary {
     position: relative;
-    width: 38px;
-    margin: -36px 0 0 auto;
+    width: var(--bm-act);
+    margin: calc(-1 * var(--bm-act)) 0 0 auto;
     padding: 0;
     font-size: 15px;
-    line-height: 36px;
+    line-height: var(--bm-act);
     text-align: center;
   }
   &[open] form:first-of-type {
@@ -1848,17 +1965,48 @@ a.slam-kicker:focus {
   }
 }
 
+/* When and on what: today, on the surface of last time, until it's opened. */
 .result-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  margin: -8px 0 14px;
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--ui-muted);
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    b {
+      color: var(--ui-accent);
+    }
+  }
+  &[open] summary {
+    display: none;
+  }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .form-control {
     flex: 1 1 130px;
     min-width: 0;
-    height: 42px;
+    height: 44px;
     border-radius: 10px;
   }
+}
+
+.ask-result .result-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .ask-result .ask-actions {
@@ -2234,31 +2382,37 @@ a.gt-player:focus {
   flex-wrap: wrap;
   gap: 6px;
   margin-left: auto;
+  @media (--phone) {
+    width: 100%;
+    .slam-action {
+      flex: 1;
+    }
+    .btn {
+      width: 100%;
+    }
+  }
+}
+
+.settle-all {
+  margin: 0 0 8px;
+  .btn {
+    border-radius: 10px;
+    font-weight: 800;
+    @media (--phone) {
+      width: 100%;
+    }
+  }
 }
 
 /* Dropping out, and running the Slam. */
 .slam-drop {
-  summary {
-    color: var(--ui-muted);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  p {
-    margin: 10px 0;
-    color: var(--ui-muted);
-    font-size: 14px;
-  }
-}
-
-.slam-reasons {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  .btn {
-    border-radius: 9px;
-    font-weight: 600;
-  }
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: var(--ui-muted);
+  font-weight: 700;
 }
 
 /* Alternates: who stands by, who came in after the draw, and the tools of
@@ -2299,12 +2453,22 @@ a.gt-player:focus {
   .slam-field-title .bi {
     color: var(--oc-violet-7);
   }
-  .slam-add {
-    flex-wrap: wrap;
-    select {
-      flex: 1 1 160px;
-    }
+}
+
+.slam-step-in {
+  margin: 8px 0 0;
+  .btn {
+    width: 100%;
+    border-radius: 10px;
+    font-weight: 700;
+    white-space: normal;
   }
+}
+
+.slam-bench-add {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .slam-swap {
@@ -2885,42 +3049,106 @@ a.gt-player:focus {
   }
 }
 
-/* A result in one tap (slam_view.html quick_log). */
-.slam-log {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.slam-log-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--ui-muted);
-  font-size: 13px;
-}
-.slam-log-scores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  .btn {
-    flex: 1 0 52px;
-    max-width: 90px;
-    padding: 9px 6px;
-    border-radius: 10px;
-    font-weight: 800;
+/* Phones: whatever is there to tap is as tall as a finger. */
+@media (--phone) {
+  .slam {
+    .btn-sm,
+    .slam-new,
+    .slam-manage-actions .btn,
+    .slam-join-in .btn,
+    .slam-fold .form-control,
+    .form-control {
+      min-height: 44px;
+    }
+    .btn-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    /* Under 16px an iPhone zooms into the field. */
+    select,
+    input {
+      font-size: 16px;
+    }
   }
-  .slam-log-win {
-    border-color: var(--oc-teal-5);
-    background: var(--oc-teal-0);
-    color: var(--oc-teal-9);
+  .slam .slam-remove {
+    width: 44px;
+    padding: 0;
+    margin: -6px -10px -6px 0;
   }
-}
-.slam-log-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-  .form-control {
-    flex: 1 1 120px;
-    width: auto;
-    max-width: 170px;
+  .slam-field > li > .slam-action {
+    top: 8px;
+  }
+  .slam-seg span {
+    min-height: 44px;
+    padding: 11px 12px;
+    text-align: center;
+  }
+  .slam-seg label {
+    flex: 1 1 auto;
+  }
+  /* The amounts share one row, all as wide. */
+  .slam-seg:not(.slam-seg-wide) {
+    label {
+      flex: 1 1 0;
+    }
+    span {
+      padding-right: 2px;
+      padding-left: 2px;
+      white-space: nowrap;
+    }
+  }
+  .slam .slam-card-tools .btn-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .slam-manage-actions .btn,
+  .slam-add .btn {
+    flex: 1;
+  }
+  .slam-mine-actions .btn {
+    min-height: 48px;
+    padding: 12px;
+  }
+  .slam-withdraw {
+    min-height: 44px;
+  }
+  /* A name is a link: the whole line of it opens the player. */
+  .bm-player,
+  .group-matches .bm-player {
+    min-height: 40px;
+  }
+  .bm-side,
+  .group-matches .bm-side,
+  .group-matches .bm-side + .bm-side {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .gt .gt-who {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .gt-player {
+    min-height: 40px;
+  }
+  .bm-foot-links {
+    padding-top: 0;
+    padding-bottom: 0;
+    a {
+      padding: 9px 12px 9px 0;
+    }
+  }
+  .slam-who {
+    min-height: 40px;
+  }
+  .slam-people > li {
+    padding: 4px 0;
+  }
+  .slam-rules-link {
+    padding: 12px 0;
   }
 }

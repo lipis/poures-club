@@ -337,11 +337,18 @@ older thing.
   a Slam problem never breaks logging a match; opening the Slam page catches
   up with anything that changed behind its back (`catch_up`).
 - A result is given on the Slam page itself (`/slam/<id>/log/`, a real match
-  like the match form makes). The two players have the scores on their own
-  card. Whoever runs the Slam has a Result button on every open match: it
-  opens a box that asks who won (`result_box` in `slam/slam_view.html`),
-  a tap on a score is the answer, and the page comes back with that match
-  where it was on the screen. A demo gives its pretend results the same way.
+  like the match form makes). A Result button, on the two players' own card
+  and on every open match for whoever runs the Slam, opens a box that asks
+  who won (`result_box` in `slam/slam_view.html`): a tap on a score is the
+  answer, today's date and the usual surface go along unless they are
+  changed, and the page comes back with that match where it was on the
+  screen. A demo gives its pretend results the same way.
+- As few taps as it takes, phones first: what the site can work out is filled
+  in (the new Slam's name, time, format and the money of the last one; the
+  alternate for a place that opened) and folded behind "Change"
+  (`.slam-fold`). Players are put in from a list of names that stays open
+  (`pick_box`, `data-again`), and picking a reason is the confirmation of a
+  withdrawal (`reasons_box`).
 - The poster of the draw (`/slam/<id>/poster.png`, `slam_poster.py`) is a
   picture to pass around: 1080x1350, drawn on request with Pillow like the
   share images. It shows the draw as it came out on draw night and nothing
