@@ -168,6 +168,7 @@ const word = (egg: string, run: () => void) => (): void => {
 const RAFA = word('vamos', open('/rafa/', CLAY));
 const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
+const BIG3 = word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
 const COFFEE = open('/coffee/', TEA);
 const WORDS = new Map<string, () => void>([
@@ -178,7 +179,9 @@ const WORDS = new Map<string, () => void>([
   ['ajde', NOLE],
   ['αιντε', NOLE],
   ['2008', word('2008', open('/fedal/', [...CLAY, ...GRASS]))],
-  ['goat', word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]))],
+  ['goat', BIG3],
+  ['big3', BIG3],
+  ['bigthree', BIG3],
   ['jeans', word('jeans', open('/magnus/', BOARD))],
   ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
   ['418', COFFEE],
