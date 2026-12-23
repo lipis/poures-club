@@ -21,9 +21,22 @@ Match = collections.namedtuple('Match', 'year event surface round winner loser s
 
 SLAMS = ('Australian Open', 'Roland Garros', 'Wimbledon', 'US Open')
 SHORT = dict(zip(SLAMS, ('AO', 'RG', 'Wim', 'USO'), strict=True))  # on phones
-NAMES = {'rafa': 'Rafa', 'roger': 'Roger', 'nole': 'Nole'}
+# The three in the order the page has them: whoever won the most Slams first.
+NAMES = {'nole': 'Nole', 'rafa': 'Rafa', 'roger': 'Roger'}
 FLAGS = {'rafa': 'es', 'roger': 'ch', 'nole': 'rs', 'murray': 'gb'}
-PAIRS = (('rafa', 'nole'), ('nole', 'roger'), ('rafa', 'roger'))
+# Their faces on the buttons of the game: the tour's (static/img/tour/players/).
+FACES = {
+  'nole': legends.Photo(
+    'djokovic.jpg', '', 'Novak_Djokovic_(40021939483).jpg', 'Carine06', 'CC BY-SA 2.0'
+  ),
+  'rafa': legends.Photo(
+    'nadal.jpg', '', 'Rafael_Nadal_(16207904747).jpg', 'Tatiana', 'CC BY-SA 2.0'
+  ),
+  'roger': legends.Photo(
+    'federer.jpg', '', 'Roger_Federer_2015_(cropped).jpg', 'Tatiana', 'CC BY-SA 2.0'
+  ),
+}
+PAIRS = (('nole', 'rafa'), ('nole', 'roger'), ('rafa', 'roger'))
 ROUNDS = {
   'final': 'Τελικός',
   'semi': 'Ημιτελικός',
@@ -211,8 +224,8 @@ YEARS = tuple(range(MATCHES[0].year, MATCHES[-1].year + 1))
 
 
 def table(matches=MATCHES):
-  """The all vs all: a row for each of the three, best share of wins first,
-  with (wins, losses) against each of the others (None against himself)."""
+  """The all vs all: a row for each of the three, in the order of
+  NAMES, with (wins, losses) against each of the others (None against himself)."""
   won = collections.Counter((match.winner, match.loser) for match in matches)
   rows = []
   for key in NAMES:
@@ -220,7 +233,6 @@ def table(matches=MATCHES):
     losses = sum(won[other, key] for other in NAMES)
     share = 100 * wins / (wins + losses) if wins + losses else 0
     rows.append({'key': key, 'wins': wins, 'losses': losses, 'share': share})
-  rows.sort(key=lambda row: -row['share'])
   for row in rows:
     row['cells'] = [
       None
@@ -423,7 +435,7 @@ MOMENTS = (
 )
 
 # Murray: his wins and losses against each of the three.
-MURRAY = (('roger', 11, 14), ('rafa', 7, 17), ('nole', 11, 25))
+MURRAY = (('nole', 11, 25), ('rafa', 7, 17), ('roger', 11, 14))
 MURRAY_WHY = (
   (5, 'χρονιές σερί, 2008 με 2012, οι τέσσερίς τους έκλεισαν στο Top 4'),
   (4, 'Grand Slam με τους τέσσερις στα ημιτελικά'),

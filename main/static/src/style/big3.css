@@ -48,9 +48,9 @@
       height: 12px;
       background: linear-gradient(
         to right,
-        var(--oc-orange-7) 33.3%,
-        var(--oc-green-7) 33.3% 66.6%,
-        var(--oc-blue-6) 66.6%
+        var(--oc-blue-6) 33.3%,
+        var(--oc-orange-7) 33.3% 66.6%,
+        var(--oc-green-7) 66.6%
       );
     }
   }
@@ -158,16 +158,20 @@
   }
   .b3-quiz-picks {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 14px;
     button {
-      padding: clamp(18px, 2.4vw, 30px) 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(9px, 1.4vw, 18px);
+      padding: clamp(12px, 1.6vw, 20px) 8px;
       border: 0;
       border-radius: 14px;
       background: var(--tile);
       color: var(--oc-white);
-      font-size: clamp(22px, 2.6vw, 34px);
+      font-size: clamp(17px, 5.6vw, 34px);
       font-weight: 800;
       transition: opacity 0.2s;
       &:hover:enabled {
@@ -180,8 +184,22 @@
       &.is-loser {
         opacity: 0.35;
       }
-      .b3-name {
-        color: inherit;
+    }
+    .b3-face {
+      position: relative;
+      flex: none;
+      img {
+        display: block;
+        width: clamp(44px, 6vw, 84px);
+        height: auto;
+        border-radius: 14px;
+      }
+      .b3-flag {
+        position: absolute;
+        right: -5px;
+        bottom: -4px;
+        margin: 0;
+        font-size: clamp(14px, 1.8vw, 24px);
       }
     }
   }
@@ -537,6 +555,62 @@
         @media (--phone) {
           display: none;
         }
+      }
+    }
+  }
+  .b3-ours {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--oc-white);
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+    @media (--phone) {
+      flex: 1 1 100%;
+      gap: 8px;
+      font-size: 15px;
+    }
+    img {
+      flex: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      object-fit: cover;
+      @media (--phone) {
+        width: 56px;
+        height: 56px;
+        border-radius: 11px;
+      }
+    }
+    b {
+      flex: none;
+      color: var(--oc-yellow-4);
+      font-size: 38px;
+      white-space: nowrap;
+      @media (--phone) {
+        font-size: 34px;
+      }
+    }
+  }
+  .b3-our {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    &:last-child {
+      flex-direction: row-reverse;
+    }
+    @media (--phone) {
+      &,
+      &:last-child {
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
       }
     }
   }

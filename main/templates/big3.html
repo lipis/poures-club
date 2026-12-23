@@ -31,7 +31,7 @@
         <div class="legend-hero-text">
           <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Η μεγαλύτερη εποχή του τένις')}}</div>
           <h1>Big 3</h1>
-          <p>{{flag('rafa')}}Rafa, {{flag('roger')}}Roger, {{flag('nole')}}Nole.<br>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
+          <p>{{flag('nole')}}Nole, {{flag('rafa')}}Rafa, {{flag('roger')}}Roger.<br>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
           <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους')}}</span></div>
         </div>
         ## Getty's embed (big3.PHOTO): site/big3.ts turns the link into the photo.
@@ -125,6 +125,9 @@
           </div>
         </div>
         <div class="b3-quiz-match"><b data-b3-quiz-year></b><span data-b3-quiz-what></span></div>
+        # for key, face in big3.FACES.items()
+          <template data-b3-face="{{key}}"><span class="b3-face"><img src="/p/img/tour/players/{{face.file}}?{{config.CURRENT_VERSION_ID}}" alt="">{{flag(key)}}</span>{{big3.NAMES[key]}}</template>
+        # endfor
         <div class="b3-quiz-picks">
           <button type="button" data-b3-pick></button>
           <button type="button" data-b3-pick></button>
@@ -228,14 +231,37 @@
       </section>
 
       <section class="legend-play">
-        <div>
-          <h2>{{_('Η σειρά σας')}}</h2>
-          <p>{{_('Αυτοί έπαιξαν {count} φορές. Εσείς;', count=big3.MATCHES|length)}}</p>
-        </div>
+        # if ours
+          # set one, two = ours.players
+          <div>
+            <h2>{{_('Το δικό μας Big 2 του {year}', year=ours.year)|replace('Big 2', 'Big\u00a02')}}</h2>
+            # if ours.sets|sum
+              <p>{{_('Οι δύο πρώτοι του Race και τα σετ μεταξύ τους φέτος.')}}</p>
+            # else
+              <p>{{_('Οι δύο πρώτοι του Race. Φέτος δεν έχουν παίξει ακόμα μεταξύ τους.')}}</p>
+            # endif
+          </div>
+          <a class="b3-ours" href="{{url_for('h2h', username1=one.username, username2=two.username)}}">
+            <span class="b3-our"><img src="{{one.avatar_url_size(128)}}" alt=""> {{one.nickname or one.name}}</span>
+            <b>{{ours.sets[0]}}–{{ours.sets[1]}}</b>
+            <span class="b3-our"><img src="{{two.avatar_url_size(128)}}" alt=""> {{two.nickname or two.name}}</span>
+          </a>
+        # else
+          <div>
+            <h2>{{_('Η σειρά σας')}}</h2>
+            <p>{{_('Αυτοί έπαιξαν {count} φορές. Εσείς;', count=big3.MATCHES|length)}}</p>
+          </div>
+        # endif
         <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
       </section>
 
-      <p class="legend-credits">{{_('Ο Nole παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.', year=legends.NOLE_UNTIL)}}</p>
+      <p class="legend-credits">{{_('Ο Nole παίζει ακόμα. Οι αριθμοί είναι μέχρι το τέλος του {year}.', year=legends.NOLE_UNTIL)}}<br>
+        {{_('Φωτογραφίες')}}:
+        # for one in big3.FACES.values()
+          <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
+          <a href="{{legends.LICENCES[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
+        # endfor
+      </p>
     </div>
   </div>
 # endblock
