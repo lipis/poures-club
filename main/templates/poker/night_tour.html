@@ -153,6 +153,7 @@
 
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # if closed or done
     <span class="poker-pot-label">{{_('Τέλος')}}</span>
     <span class="poker-pot-value"><span class="bi bi-trophy-fill"></span></span>

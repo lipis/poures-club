@@ -112,6 +112,7 @@
 # endmacro
 
 <div class="poker-table">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <div class="poker-pot">
     # if sees_money and not closed
       <span class="poker-pot-label">Pot</span>

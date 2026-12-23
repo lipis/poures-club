@@ -9631,7 +9631,7 @@ class AppTest(unittest.TestCase):
   def test_poker_each_kind_has_its_icon(self):
     self.poker_players()
     self.login(self.alice)
-    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'arrow-repeat')):
+    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'fire')):
       page = self.client.get('/poker/new/?kind=' + kind).get_data(as_text=True)
       self.assertEqual(page.count('bi-%s"' % icon), 2)  # over the title, on its button
       self.assertIn('name="start_pick"', page)

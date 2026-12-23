@@ -82,8 +82,9 @@
         </div>
 
         # else
+          <div class="poker-picks form-columns-all">
           ## The stack: the usual ones to tap, Other opens the box (poker.ts).
-          <div class="form-group form-columns-all {{'has-error' if form.stack.errors}}">
+          <div class="form-group {{'has-error' if form.stack.errors}}">
             <span class="control-label">{{_(form.stack.label.text)}}</span>
             <div class="poker-stack-pick">
               <div class="slam-seg" role="radiogroup" aria-label="{{_(form.stack.label.text)}}">
@@ -118,18 +119,22 @@
           {{pick(form.minutes, minute_picks, '′')}}
           ## Four levels, unless someone opens Change (Lipis, 2026-12-23).
           # set late_now = form.late.data if form.late.data is not none else late_levels
-          <details class="poker-fold form-columns-all {{'has-error' if form.late.errors}}" id="poker-late" {{'open' if late_now != late_levels}}>
-            <summary><span class="bi bi-door-open" aria-hidden="true"></span> <span>{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}: <b><span data-late-text>{{late_now}}</span> levels</b></span> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
-            <div class="slam-seg" role="radiogroup" aria-label="{{_(form.late.label.text)}}">
-              # for value in (late_choices if late_now in late_choices else [late_now] + late_choices)
-                <label>
-                  <input type="radio" name="late" value="{{value}}" {{'checked' if value == late_now}}>
-                  <span>{{value}}</span>
-                </label>
-              # endfor
-            </div>
-            {{forms.field_errors(form.late)}}
-          </details>
+          <div class="form-group {{'has-error' if form.late.errors}}">
+            <span class="control-label">{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}</span>
+            <details class="poker-fold" id="poker-late" {{'open' if late_now != late_levels}}>
+              <summary><span class="bi bi-door-open" aria-hidden="true"></span> <b><span data-late-text>{{late_now}}</span> levels</b> <span class="poker-fold-edit"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Αλλαγή')}}</span></summary>
+              <div class="slam-seg" role="radiogroup" aria-label="{{_(form.late.label.text)}}">
+                # for value in (late_choices if late_now in late_choices else [late_now] + late_choices)
+                  <label>
+                    <input type="radio" name="late" value="{{value}}" {{'checked' if value == late_now}}>
+                    <span>{{value}}</span>
+                  </label>
+                # endfor
+              </div>
+              {{forms.field_errors(form.late)}}
+            </details>
+          </div>
+          </div>
           <p class="help-block">
             # if kind == 'rebuy'
               {{_('Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}

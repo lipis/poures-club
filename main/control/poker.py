@@ -36,8 +36,8 @@ from main import app
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
 # Each kind has its own icon wherever it shows, so they are learned (Lipis,
-# 2026-12-23). Don't use these for anything else on the poker pages.
-KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'arrow-repeat'}
+# 2026-12-23): ice and fire for the two tournaments. Don't use these for anything else on the poker pages.
+KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'fire'}
 
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',

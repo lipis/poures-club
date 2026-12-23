@@ -351,6 +351,27 @@
 }
 
 /* The pot, on felt. */
+.poker-table,
+.poker-big-clock {
+  position: relative;
+}
+/* What kind of night it is, in the corner of the felt. */
+.poker-felt-kind {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  color: color-mix(in srgb, var(--felt-ink, var(--oc-white)) 60%, transparent);
+  font-size: 30px;
+  line-height: 1;
+  @media (--phone) {
+    top: 10px;
+    left: 10px;
+    font-size: 20px;
+  }
+  .poker-big-clock & {
+    font-size: clamp(36px, 5vw, 72px);
+  }
+}
 .poker-table {
   margin-bottom: 14px;
   padding: 18px 16px;
@@ -938,6 +959,23 @@
     max-width: 160px;
   }
 }
+.poker-picks {
+  /* The picks of a tournament share the row on wide screens. */
+  @media (--laptop-up) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    > * {
+      flex: 1 1 auto;
+    }
+  }
+}
+/* The levels fill the row: no empty places after the last. */
+.poker-edit .poker-levels {
+  @media (--laptop-up) {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
 .poker-form-intro {
   color: var(--ui-subtle);
 }
@@ -1045,6 +1083,14 @@
   }
 }
 .poker-stack-pick {
+  @media (--phone) {
+    .slam-seg {
+      flex: 1 1 100%;
+    }
+    .slam-seg:not(.slam-seg-wide) label {
+      flex: 1 1 auto;
+    }
+  }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1057,9 +1103,6 @@
   }
 }
 .poker-fold {
-  &.form-columns-all {
-    margin-bottom: 12px;
-  }
   summary {
     display: flex;
     align-items: center;
@@ -2037,6 +2080,7 @@
     }
     .slam-seg a,
     .slam-seg span {
+      justify-content: center;
       display: flex;
       align-items: center;
     }
