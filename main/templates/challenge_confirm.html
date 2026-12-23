@@ -16,7 +16,7 @@
       <ol class="ch-steps">
         <li>
           <span class="ch-step-n">1</span>
-          <p>{{_('{name} παίρνει email και τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.', name=user_db.nickname or user_db.name)}}</p>
+          <p>{{_('{name} παίρνει email και τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.', name=user_db.nickname or user_db.name) if user_db.can_email else _('{name} τη βλέπει στην αρχική. Απαντά «Δέχομαι» ή όχι, με έναν από τους λόγους της παρέας. Ναι, το «🐔 Κότα» είναι ένας από αυτούς.', name=user_db.nickname or user_db.name)}}</p>
         </li>
         <li>
           <span class="ch-step-n">2</span>

@@ -4,7 +4,7 @@
 # block profile_content
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
-    <div class="account-pair account-pair-names">
+    <div class="account-pair">
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
       {{forms.text_field(form.nickname, autocomplete='nickname', **{'data-preview-input': 'nickname'})}}
     </div>

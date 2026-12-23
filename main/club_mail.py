@@ -12,7 +12,6 @@ import hashlib
 import hmac
 import logging
 from datetime import date
-from datetime import datetime
 from datetime import timedelta
 
 import flask
@@ -50,8 +49,7 @@ def off_signature(user_id, kind):
 
 
 def wants(user_db, kind):
-  # Never to an address the member typed themselves (User.verified).
-  if not user_db or not user_db.email or not user_db.verified or not user_db.active:
+  if not user_db or not user_db.can_email:
     return False
   if kind == 'match':
     return user_db.email_match is not False
@@ -72,6 +70,8 @@ def skip_reason(user_db, kind):
     return 'no_user'
   if not user_db.email:
     return 'no_email'
+  if not user_db.email_locked:
+    return 'no_google'
   if not user_db.verified:
     return 'unverified'
   if not user_db.active:
@@ -111,6 +111,11 @@ def render(user_db, kind, template, **context):
 
 
 def send(user_db, subject, html, text):
+  """Every email to a member goes through here, so this is where whoever hasn't
+  signed in with Google is left alone."""
+  if not user_db.can_email:
+    logging.info('mail.skip user=%s reason=%s', user_db.key.id(), skip_reason(user_db, None))
+    return
   task.send_mail_notification(
     subject,
     text,
@@ -461,7 +466,7 @@ def new_captain(user_key, club_key, by_key):
   if push.new_captain(user_db, club_key, by_db):
     logging.info('mail.skip kind=captain user=%s reason=push', user_key.id())
     return
-  if not user_db.email or not user_db.verified or not user_db.active:
+  if not user_db.can_email:
     logging.info(
       'mail.skip kind=captain user=%s reason=%s', user_key.id(), skip_reason(user_db, 'captain')
     )
@@ -478,139 +483,4 @@ def new_captain_email(user_db, club_key, by_db):
     'captain',
     subject=lambda: push.new_captain_text(club_key, by_db)[0],
     note=lambda: push.new_captain_text(club_key, by_db),
-  )
-
-
-###############################################################################
-# Welcome a new member to their clubs (Admin > Members > edit)
-###############################################################################
-# What the welcome says about each club: (emoji, page, what goes on there, the
-# profile field it needs, what to do about it while that's empty). Greek source
-# text with English in i18n.EN. Clubs with no page yet only say "coming soon".
-CLUB_WELCOME = {
-  clubs.TENNIS: (
-    '🎾',
-    '/',
-    'Είσαι στη βαθμολογία με Elo. Γράφεις τους αγώνες σου, προκαλείς όποιον θέλεις και παίζεις στα Slam.',
-    None,
-    '',
-  ),
-  clubs.POKER: (
-    '🃏',
-    '/clubs/poker/',
-    'Home games και τουρνουά, ζωντανά στο κινητό: θέσεις, μάρκες, ρολόι και ποιος κέρδισε.',
-    None,
-    '',
-  ),
-  clubs.CHESS: (
-    '♟️',
-    '/clubs/chess/',
-    'Όλες οι παρτίδες μας στο chess.com, με δικό τους Elo.',
-    'chess',
-    'Γράψε στο προφίλ σου το όνομά σου στο chess.com, για να μπουν και οι δικές σου.',
-  ),
-  clubs.AGENTS: (
-    '🤖',
-    '/clubs/agents/',
-    'Αν πληρώνεις για AI agent, είσαι μέσα.',
-    None,
-    '',
-  ),
-  clubs.MARATHON: (
-    '🏃',
-    '/clubs/marathon/',
-    'Τα ρεκόρ μας στο τρέξιμο, σε κάθε απόσταση.',
-    'garmin',
-    'Βάλε το Garmin σου στο προφίλ σου, για να μπεις στην κατάταξη.',
-  ),
-  clubs.CYCLING: (
-    '🚴',
-    '/clubs/cycling/',
-    'Τα ρεκόρ μας στο ποδήλατο.',
-    'garmin',
-    'Βάλε το Garmin σου στο προφίλ σου, για να μπεις στην κατάταξη.',
-  ),
-  clubs.WARCRAFT: (
-    '⚔️',
-    '/clubs/warcraft3/',
-    'Εκεί που ξεκίνησαν όλα, το {year}.',
-    'race',
-    'Διάλεξε τη φυλή σου στο προφίλ σου.',
-  ),
-  'padel': ('🎾', None, '', None, ''),
-  'beach-volley': ('🏐', None, '', None, ''),
-  '3on3': ('🏀', None, '', None, ''),
-}
-
-# Why a member can't get the welcome now, for the admin (English).
-WELCOME_BLOCKERS = {
-  'mail_off': 'emails are off, set the admin email in Config',
-  'sent': 'they already got it',
-  'inactive': "they're not active",
-  'no_email': 'they have no email',
-  'unverified': "their email isn't the one from Google yet, it will be when they next sign in",
-  'prospect': "they're still a Prospect",
-  'no_clubs': "they're not in a club yet",
-}
-
-
-def welcome_blocker(user_db):
-  """The WELCOME_BLOCKERS key that stops the welcome, '' if it can go out."""
-  checks = (
-    ('mail_off', not config.CONFIG_DB.feedback_email),
-    ('sent', user_db.club_welcomed),
-    ('inactive', not user_db.active),
-    ('no_email', not user_db.email),
-    ('unverified', not user_db.verified),
-    ('prospect', user_db.prospect),
-    ('no_clubs', not user_db.club_tags_keys()),
-  )
-  return next((key for key, stops in checks if stops), '')
-
-
-def queue_member_welcome(user_db):
-  """The admin ticked "Send the welcome": it goes out once per member.
-  Returns the WELCOME_BLOCKERS key if it can't, '' when it's on its way."""
-  blocker = welcome_blocker(user_db)
-  if not blocker:
-    user_db.club_welcomed = datetime.utcnow()
-    user_db.put()
-    deferred.defer(member_welcome, user_db.key)
-  return blocker
-
-
-def member_welcome(user_key):
-  ensure_config()
-  user_db = user_key.get()
-  if not user_db or not user_db.active or not user_db.email or not user_db.verified:
-    logging.info('mail.skip kind=member_welcome user=%s', user_key.id())
-    return
-  subject, html, text = member_welcome_email(user_db)
-  send(user_db, subject, html, text)
-
-
-def member_welcome_email(user_db, club_keys=None):
-  """(subject, html, text) of a new member's welcome: a part for each of their
-  clubs, then the app and the notifications. club_keys: other clubs than
-  theirs, for the previews."""
-  keys = user_db.club_tags_keys() if club_keys is None else club_keys
-  parts, asked = [], set()
-  for key, _, name in clubs.CLUBS:
-    if key not in keys:
-      continue
-    emoji, path, about, field, todo = CLUB_WELCOME[key]
-    # Marathon and Cycling share the Garmin: ask for it once.
-    ask = bool(field) and field not in asked and not getattr(user_db, field)
-    if ask:
-      asked.add(field)
-    parts.append(
-      dict(emoji=emoji, name=name, path=path, about=about, todo=todo if ask else ''),
-    )
-  return render(
-    user_db,
-    None,
-    'welcome_member',
-    subject=lambda: i18n.gettext('Καλώς ήρθες στο {brand}', brand=config.BRAND_NAME),
-    clubs=parts,
-    signed_in=bool(user_db.auth_ids) and not user_db.lost_sign_in,
   )
