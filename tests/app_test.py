@@ -2293,6 +2293,8 @@ class AppTest(unittest.TestCase):
       page = response.get_data(as_text=True)
       self.assertIn('content="noindex, nofollow"', page)
       self.assertEqual(page.count('class="b3-tile'), 150)
+      # Two numbers in each of the 6 cells, 3 totals and 3 lanes.
+      self.assertEqual(page.count('class="b3-score"'), 24)
       self.assertIn('Andy Murray', page)
       self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
       self.assertIn('data-b3-quiz', page)

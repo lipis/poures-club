@@ -247,6 +247,11 @@
       background: var(--oc-gray-1);
       color: var(--oc-gray-7);
     }
+    /* The match on show: who won it, against whom (site/big3.ts). */
+    &.is-won {
+      background: var(--won);
+      color: var(--oc-white);
+    }
     &.self {
       background: repeating-linear-gradient(135deg, var(--oc-gray-1) 0 6px, transparent 6px 12px);
     }
@@ -259,13 +264,37 @@
       display: block;
       line-height: 1;
     }
-    span {
+    > span {
       display: block;
       margin-top: 4px;
       color: var(--oc-yellow-4);
       font-size: 14px;
       font-weight: 700;
     }
+  }
+
+  /* Slow enough for the fast replay to shimmer and not to flash. */
+  .b3-cell,
+  .b3-score {
+    transition:
+      background-color 0.25s,
+      box-shadow 0.25s,
+      color 0.25s;
+  }
+  .b3-score {
+    display: inline-block;
+    margin-inline: 0.08em;
+    border-radius: 0.1em;
+    line-height: 1;
+    /* A number that the match on show changed. */
+    &.is-moved {
+      background: var(--won);
+      color: var(--oc-white);
+      box-shadow: 0 0 0 0.1em var(--won);
+    }
+  }
+  .b3-cell.is-won .is-moved {
+    color: var(--oc-yellow-4);
   }
 
   .b3-player {
@@ -309,6 +338,10 @@
     padding-inline: 8px;
     min-height: 46px;
     font-size: 17px;
+    @media (--phone) {
+      padding-inline: 4px;
+      font-size: clamp(14px, 4.6vw, 17px);
+    }
   }
   .b3-step {
     flex: none;

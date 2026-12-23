@@ -283,7 +283,8 @@ tell the careers of the legends in plain data (`legends.py`,
 - `/big3/` (`big3.py`, `templates/big3.html`, `site/big3.ts`,
   `style/big3.css`) is the three against each other: every match in the order
   it was played, the all vs all table that counts them by surface and stage,
-  a fast replay, a "who won it?" game, the Grand Slams of their years, and Murray at the end. The
+  a fast replay that lights up on the table who won and the numbers each match
+  changed, a "who won it?" game, the Grand Slams of their years, and Murray at the end. The
   table, the timeline and most of the numbers are counted from the matches
   and from `legends.py`. It's as hidden as the rest. Its photo is Getty's
   embed (`big3.PHOTO`), never a copy of the file: it isn't a free photo.
