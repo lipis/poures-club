@@ -504,18 +504,81 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.get(url).status_code, 200, url)
 
   def test_poker_rules_page(self):
+    self.poker_players()
+    self.login(self.alice)
     page = self.client.get('/rules/poker/').get_data(as_text=True)
     self.assertIn('Κανόνες πόκερ', page)
     self.assertIn('Bounty στο 7-2', page)
     self.assertIn('Show one, show all, στα τουρνουά', page)
     self.assertIn('+16', page)  # the Elo example: 8 equal players, the winner
     self.assertIn('href="/rules/poker/"', self.client.get('/rules/').get_data(as_text=True))
-    self.assertIn('/rules/poker/', self.client.get('/sitemap.xml').get_data(as_text=True))
     self.client.set_cookie('lang', 'en')
     page = self.client.get('/rules/poker/').get_data(as_text=True)
     self.assertIn('Poker rules', page)
     self.assertIn('Run it up to 3 times', page)
     self.assertIn('Like gentlemen (mostly)', page)
+
+  def test_poker_rules_are_only_for_the_club(self):
+    self.poker_players()
+    night_db = self.new_night()
+    night = '/poker/%d/' % night_db.key.id()
+    dave = self.make_user('dave')
+    founder = self.make_user('founder')
+    founder.founder = True
+    founder.put()
+    gone = self.make_user('gone')
+    gone.populate(clubs=['tennis', 'poker'], founder=True, active=False)
+    gone.put()
+    self.carol.populate(clubs=['tennis', 'poker'], prospect=True)
+    self.carol.put()
+    live = '/rules/poker/changes/live/'
+    pages = ['/', '/rules/', '/clubs/', '/clubs/poker/', '/whats-new/', '/tour/']
+
+    def visitor():
+      with self.client.session_transaction() as session:
+        session.clear()
+
+    def sees(*urls):
+      for url in urls:
+        text = self.client.get(url).get_data(as_text=True)
+        self.assertNotIn('/rules/poker/', text, url)
+        self.assertNotIn('id="elo-poker"', text, url)
+
+    # A visitor goes to sign in, and finds no trace of them anywhere.
+    visitor()
+    response = self.client.get('/rules/poker/')
+    self.assertEqual(response.status_code, 302)
+    self.assertIn('/signin/?next=', response.headers['Location'])
+    self.assertNotIn('7-2', self.client.get(response.headers['Location']).get_data(as_text=True))
+    self.assertEqual(self.client.get(live).status_code, 403)
+    self.assertEqual(self.client.get('/og/page/poker-rules-page.png').status_code, 404)
+    sees('/sitemap.xml', *pages)
+    # A guest with the table's link plays the night without them.
+    self.assertEqual(self.client.get('%s?k=%s' % (night, night_db.token)).status_code, 302)
+    self.assertIn('data-poker-live', self.client.get(night).get_data(as_text=True))
+    sees(night)
+
+    # For a member of other clubs the page doesn't exist.
+    self.login(dave)
+    self.assertEqual(self.client.get('/rules/poker/').status_code, 404)
+    self.assertEqual(self.client.get(live).status_code, 403)
+    self.assertEqual(self.client.get('%s?k=%s' % (night, night_db.token)).status_code, 302)
+    sees(night, *pages)
+    visitor()
+    self.login(gone)
+    self.assertNotEqual(self.client.get('/rules/poker/').status_code, 200)
+
+    # The club, its Prospects, the board and the admins have them, with the links.
+    for user_db in (self.alice, self.carol, founder, self.admin):
+      visitor()
+      self.login(user_db)
+      self.assertEqual(self.client.get('/rules/poker/').status_code, 200, user_db.username)
+      self.assertEqual(self.client.get(live).status_code, 200, user_db.username)
+      for url in ('/rules/', '/clubs/poker/'):
+        self.assertIn('href="/rules/poker/"', self.client.get(url).text, user_db.username)
+    self.login(self.alice)
+    self.assertIn('href="/rules/poker/"', self.client.get(night).get_data(as_text=True))
+    self.assertIn('id="elo-poker"', self.client.get('/rules/').get_data(as_text=True))
 
   def test_poker_rule_changes(self):
     from unittest import mock
@@ -542,11 +605,6 @@ class AppTest(unittest.TestCase):
       dbs = self.model.RuleChange.query().fetch()
       return dbs[0] if dbs else None
 
-    # Visitors read, but have nothing to press.
-    self.assertIn('Ask the board', page())
-    self.assertNotIn('The board:', page())  # nobody is listed
-    self.assertNotIn('founders', page().split('id="changes"')[1].split('</section>')[0])
-    self.assertNotIn('action="' + url, page())
     post(text='No')  # to the sign-in page
     # Not in the club.
     self.login(dave)
@@ -555,6 +613,9 @@ class AppTest(unittest.TestCase):
 
     # One idea a member; after that only edits.
     self.login(self.alice)
+    self.assertIn('Ask the board', page())
+    self.assertNotIn('The board:', page())  # nobody is listed
+    self.assertNotIn('founders', page().split('id="changes"')[1].split('</section>')[0])
     change_db = post(text='  Straddles up\n to 2 ')
     self.assertEqual(change_db.text, 'Straddles up to 2')
     post(text='Another')
@@ -604,9 +665,9 @@ class AppTest(unittest.TestCase):
     comments = post(ref + 'vote/', vote='no', comment=founder.key.id()).comments
     self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}, {}])
 
-    # An open page hears only when something changed, visitors too.
+    # An open page hears only when something changed.
     def live():
-      step = rule_changes.for_page(None)['step']
+      step = rule_changes.for_page(self.bob)['step']
       return lambda: self.client.get(url + 'live/?step=' + step)
 
     ask = live()
@@ -1766,7 +1827,6 @@ class AppTest(unittest.TestCase):
       ('/rules/', 'rules', 'tennis'),
       ('/slams/', 'slam-list', 'tennis'),
       ('/race/', 'race-page', 'tennis'),
-      ('/rules/poker/', 'poker-rules-page', 'poker'),
       # The link of a poker night, for whoever isn't signed in.
       ('/signin/?next=/poker/123/', 'poker-night-page', 'poker'),
       ('/signin/', 'default', None),
@@ -10306,7 +10366,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('class="poker-card"'), 5)  # still new to them
     self.assertIn('id="elo"', page)
     self.assertLess(page.index('href="/alice/"'), page.index('href="/bob/"'))
-    self.assertIn('/rules/poker/#elo', page)
+    self.assertNotIn('/rules/poker/', page)  # the rules are the club's
     self.assertIn('Nikos', page)
     self.assertNotIn('Demo guest', page)
     self.assertNotIn('id="money"', page)
@@ -10320,6 +10380,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('id="money"', page)
+    self.assertIn('/rules/poker/#elo', page)
     self.assertNotIn('class="poker-card"', page)
     money = page[page.index('id="money"') : page.index('id="past"')]
     year_part = money[

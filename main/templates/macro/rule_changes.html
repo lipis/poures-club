@@ -62,7 +62,7 @@
     {{who(comment.author, comment.edited)}}
     <p class="rc-text">{{comment.text}}</p>
     {{votes(comment.tally, row.id, form, comment=comment.user)}}
-    # if comment.is_mine and row.is_open and changes.can_join
+    # if comment.is_mine and row.is_open
       {{editor(url_for('rule_change_comment', change_id=row.id), comment.text, changes.max_comment, form)}}
     # endif
   </li>
@@ -74,7 +74,7 @@
     {{who(row.author, row.db.edited)}}
     <p class="rc-text">{{row.db.text}}</p>
     {{votes(row.votes, row.id, form)}}
-    # if row.is_mine and row.is_open and changes.can_join
+    # if row.is_mine and row.is_open
       {{editor(url_for('rule_change_edit', change_id=row.id), row.db.text, changes.max_text, form)}}
     # endif
 
@@ -157,8 +157,6 @@
             <textarea class="form-control" id="rc-new" name="text" rows="3" maxlength="{{changes.max_text}}" required placeholder="{{_('Ποιος κανόνας και πώς να γίνει;')}}"></textarea>
             <button class="btn btn-primary">{{_('Πρότεινε αλλαγή')}}</button>
           </form>
-        # elif not changes.can_join
-          <p class="rc-note"><span class="bi bi-info-circle"></span> {{_('Προτείνουν, σχολιάζουν και ψηφίζουν τα μέλη του Poker club και το συμβούλιο.')}}</p>
         # endif
       </div>
       <div class="rc-list" data-rule-changes="{{url_for('rule_change_live')}}">

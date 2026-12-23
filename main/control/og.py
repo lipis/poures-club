@@ -35,11 +35,6 @@ PAGES = {
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
-  'poker-rules-page': (
-    'Κανόνες',
-    'Πόκερ',
-    'Τουρνουά, cash game και τρόποι στο τραπέζι.',
-  ),
   'poker-night-page': ('Βραδιά πόκερ', 'Πόκερ', 'Home games με την παρέα.'),
   'history-page': (
     'Ιστορία',
@@ -66,7 +61,6 @@ PAGE_CLUBS = {
   'slam-list': club_keys.TENNIS,
   'slam-view': club_keys.TENNIS,
   'race-page': club_keys.TENNIS,
-  'poker-rules-page': club_keys.POKER,
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.

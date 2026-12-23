@@ -41,7 +41,7 @@
         <li>The app deals random seats. It's only a suggestion: the table can move around in real life.</li>
         <li>Chips are 25, 100, 500 and 1000.</li>
         <li>The pot is <strong>real cash</strong>. Every buy-in, rebuy, add-on and top-up goes on the table the moment you tap it. No IOUs.</li>
-        <li>Money and the order people go out are strict. Everything else is relaxed, and the table decides.</li>
+        <li>Money and the final standings are strict. Everything else is relaxed, and the table decides.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -49,7 +49,7 @@
         <li>Τις θέσεις τις βγάζει τυχαία το app. Είναι μόνο πρόταση: στην πράξη το τραπέζι κάθεται όπως θέλει.</li>
         <li>Μάρκες των 25, 100, 500 και 1000.</li>
         <li>Το pot είναι <strong>αληθινά λεφτά</strong>. Κάθε buy-in, rebuy, add-on και top-up μπαίνει στο τραπέζι μόλις το πατήσεις. Χωρίς χρωστούμενα.</li>
-        <li>Τα λεφτά και η σειρά που βγαίνει ο καθένας είναι αυστηρά. Όλα τα άλλα είναι χαλαρά και τα αποφασίζει το τραπέζι.</li>
+        <li>Τα λεφτά και η κατάταξη είναι αυστηρά. Όλα τα άλλα είναι χαλαρά και τα αποφασίζει το τραπέζι.</li>
       </ol>
       # endif
       </section>
@@ -206,8 +206,8 @@
       <ol class="rule-list">
         <li>{{_('Μετράνε μόνο τα τουρνουά (freezeout και rebuy). Τα cash games δεν μετράνε.')}}</li>
         <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=poker_start)}}</li>
-        <li>{{_('Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι: κερδίζεις όσους βγήκαν πριν από σένα και χάνεις από όσους βγήκαν μετά. Όσο πιο ψηλά είναι το Elo τους, τόσο περισσότερα κερδίζεις.')}}</li>
-        <li>{{_('Όσοι κι αν παίξουν, ένα τουρνουά μετράει όσο μία παρτίδα σκάκι ({k} πόντοι). Με 8 παίχτες ίδιου Elo ο νικητής παίρνει {first}, ο δεύτερος {second} και ο πρώτος που βγαίνει {last}.', k=poker_k, first='%+d' % poker_example[0], second='%+d' % poker_example[1], last='%+d' % poker_example[-1])}}</li>
+        <li>{{_('Κάθε τουρνουά είναι μία παρτίδα απέναντι σε όλο το τραπέζι: κερδίζεις όσους έχασαν πριν από σένα και χάνεις από όσους έχασαν μετά. Όσο πιο ψηλά είναι το Elo τους, τόσο περισσότερα κερδίζεις.')}}</li>
+        <li>{{_('Όσοι κι αν παίξουν, ένα τουρνουά μετράει όσο μία παρτίδα σκάκι ({k} πόντοι). Με 8 παίχτες ίδιου Elo ο νικητής παίρνει {first}, ο δεύτερος {second} και ο πρώτος που χάνει {last}.', k=poker_k, first='%+d' % poker_example[0], second='%+d' % poker_example[1], last='%+d' % poker_example[-1])}}</li>
         <li>{{_('Τα λεφτά δεν μετράνε: buy-in, rebuys, add-on και έπαθλα δεν αλλάζουν το Elo.')}}</li>
         <li>{{_('Σε deal, όσοι ήταν ακόμα μέσα μοιράζονται τη θέση τους σαν ισοπαλία. Οι καλεσμένοι μετράνε σαν παίχτες {start} και δεν κρατάνε Elo.', start=poker_start)}}</li>
       </ol>

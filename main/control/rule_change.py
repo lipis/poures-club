@@ -19,6 +19,14 @@ class RuleChangeForm(flask_wtf.FlaskForm):
   """Only for the CSRF token: the texts are cleaned in rule_changes.py."""
 
 
+def show_poker_rules():
+  """Whether whoever is looking gets the poker rules and the links to them."""
+  return rule_changes.can_join(auth.current_user_db())
+
+
+app.jinja_env.globals['show_poker_rules'] = show_poker_rules
+
+
 def back(change_id=None):
   anchor = 'change-%d' % change_id if change_id else 'changes'
   return flask.redirect(flask.url_for('rules_poker') + '#' + anchor)
@@ -93,7 +101,10 @@ def rule_change_decide(change_id):
 @app.route('/rules/poker/changes/live/')
 def rule_change_live():
   """The ideas as they are now; 204 when nothing changed since ?step=."""
-  changes = rule_changes.for_page(auth.current_user_db())
+  user_db = auth.current_user_db()
+  if not rule_changes.can_join(user_db):
+    flask.abort(403)
+  changes = rule_changes.for_page(user_db)
   if flask.request.args.get('step') == changes['step']:
     response = flask.make_response('', 204)
   else:

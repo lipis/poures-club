@@ -238,8 +238,14 @@ def poker_elo():
 
 
 @app.route('/rules/poker/')
+@auth.login_required
 def rules_poker():
-  """The poker house rules, numbered like the tennis ones (Lipis, 2026-12-21)."""
+  """The poker house rules, numbered like the tennis ones (Lipis, 2026-12-21).
+  Only for the club (Lipis, 2026-12-23): anyone signed out goes to sign in, and
+  for any other member the page doesn't exist."""
+  user_db = auth.current_user_db()
+  if not rule_changes.can_join(user_db):
+    flask.abort(404)
   return flask.render_template(
     'rules_poker.html',
     title='Κανόνες πόκερ',
@@ -248,7 +254,7 @@ def rules_poker():
       'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.',
       brand=config.BRAND_NAME,
     ),
-    changes=rule_changes.for_page(auth.current_user_db()),
+    changes=rule_changes.for_page(user_db),
     form=flask_wtf.FlaskForm(),
     **poker_elo(),
   )
