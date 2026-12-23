@@ -2054,6 +2054,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('content="noindex, nofollow"', page)
       self.assertEqual(page.count('class="b3-tile'), 150)
       self.assertIn('Andy Murray', page)
+      self.assertIn('id="%s" class="gie-single"' % big3.PHOTO['id'], page)
       if lang == 'en':
         main = page[page.index('class="row legend') : page.index('class="footer"')]
         self.assertNotRegex(main, '[α-ωά-ώ]')

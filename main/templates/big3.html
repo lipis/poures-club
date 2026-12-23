@@ -28,8 +28,12 @@
           <div class="legend-kicker"><span class="bi bi-heart-fill"></span> {{_('Rafa, Roger και Nole')}}</div>
           <h1>Big 3</h1>
           <p>{{_('Είκοσι χρόνια, {count} αγώνες μεταξύ τους.', count=big3.MATCHES|length)}}</p>
+          <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους')}}</span></div>
         </div>
-        <div class="legend-score b3-slams"><b>{{big3.SLAMS_WON}}</b><span>{{_('Grand Slam οι τρεις τους')}}</span></div>
+        ## Getty's embed (big3.PHOTO): site/big3.ts turns the link into the photo.
+        <div class="b3-photo">
+          <a id="{{big3.PHOTO.id}}" class="gie-single" href="https://www.gettyimages.com/detail/{{big3.PHOTO['items']}}" target="_blank" rel="noopener" data-b3-getty="{{big3.PHOTO|tojson|forceescape}}">Embed from Getty Images</a>
+        </div>
       </header>
 
       <section class="legend-slams">

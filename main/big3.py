@@ -190,6 +190,20 @@ MATCHES = tuple(Match(*row) for row in (
 ))
 # fmt: on
 
+# The hero: the four of them at Nadal's farewell, Roland Garros, May 2025. Not
+# a free photo, so it's Getty's own embed (free for sites that sell nothing):
+# the values of the code Lipis copied there. Another photo needs a new code.
+PHOTO = {
+  'id': 'YhPY8A4VRkRkK5KQBv77sQ',
+  'sig': 'sfaaFGdIcdA25v4SC8zXu6OgXr4UMxNBZgHCXTVI3K0=',
+  'w': '594px',
+  'h': '370px',
+  'items': '2216995818',
+  'caption': True,
+  'tld': 'com',
+  'is360': False,
+}
+
 YEARS = tuple(range(MATCHES[0].year, MATCHES[-1].year + 1))
 
 

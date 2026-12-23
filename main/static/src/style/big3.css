@@ -43,15 +43,24 @@
       );
     }
   }
-  .b3-slams {
-    margin: 0;
-    padding: 0 clamp(24px, 4vw, 64px);
+  .b3-slams span {
+    max-width: 6em;
+    line-height: 1.2;
+  }
+  /* Getty's frame, in its own size (594px and a caption) or narrower. */
+  .b3-photo {
+    flex: 0 1 594px;
+    min-width: 0;
+    margin: 28px clamp(24px, 4vw, 64px) 40px 0;
     @media (--phone) {
-      padding: 0 22px 36px;
+      flex: none;
+      margin: 0 22px 36px;
     }
-    span {
-      max-width: 6em;
-      line-height: 1.2;
+    .gie-single {
+      color: var(--oc-gray-5);
+    }
+    iframe {
+      max-width: 100%;
     }
   }
 
@@ -174,11 +183,15 @@
   }
   .b3-play {
     flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
     min-height: 46px;
     font-size: 17px;
   }
   .b3-step {
-    min-width: 46px;
+    flex: none;
+    width: 46px;
+    padding-inline: 0;
     border: 1px solid var(--oc-gray-3);
     border-radius: 12px;
     background: var(--oc-white);

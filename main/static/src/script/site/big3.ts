@@ -8,9 +8,36 @@ import {initSeg} from './elo-chart';
 const STEP_MS = 60;
 const BIG_MS = 350;
 
+type Getty = {
+  (run: () => void): void;
+  q?: (() => void)[];
+  widgets?: {load: (options: unknown) => void};
+};
+
+// The hero's photo: what Getty's embed code does, for a page that may come in
+// without a full reload.
+const loadGetty = (link: HTMLElement): void => {
+  const page = window as unknown as {gie?: Getty};
+  if (!page.gie) {
+    const queue: Getty = (run) => {
+      queue.q = queue.q || [];
+      queue.q.push(run);
+    };
+    page.gie = queue;
+    const script = document.createElement('script');
+    script.src = 'https://embed-cdn.gettyimages.com/widgets.js';
+    script.async = true;
+    document.head.append(script);
+  }
+  const options: unknown = JSON.parse(link.dataset.b3Getty || '{}');
+  page.gie(() => page.gie?.widgets?.load(options));
+};
+
 export const initBig3 = (): void => {
   const root = document.querySelector<HTMLElement>('[data-big3]');
   if (!root) return;
+  const photo = root.querySelector<HTMLElement>('[data-b3-getty]');
+  if (photo) loadGetty(photo);
   const find = (name: string): HTMLElement | null =>
     root.querySelector<HTMLElement>(`[data-b3-${name}]`);
   const tiles = all<HTMLButtonElement>('.b3-tile', root).sort(
