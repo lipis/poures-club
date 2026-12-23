@@ -369,6 +369,111 @@ class AppTest(unittest.TestCase):
     self.assertIn('Run it up to 3 times', page)
     self.assertIn('Like gentlemen (mostly)', page)
 
+  def test_poker_rule_changes(self):
+    from unittest import mock
+
+    import i18n
+    import push
+    import rule_changes
+
+    url = '/rules/poker/changes/'
+    dave = self.make_user('dave')
+    founder = self.make_user('founder')
+    founder.founder = True
+    founder.put()
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.prospect = user_db is self.carol
+      user_db.put()
+    self.client.set_cookie('lang', 'en')
+
+    def page():
+      return self.client.get('/rules/poker/').get_data(as_text=True)
+
+    def post(path='', status=302, **data):
+      self.assertEqual(self.client.post(url + path, data=data).status_code, status)
+      dbs = self.model.RuleChange.query().fetch()
+      return dbs[0] if dbs else None
+
+    # Visitors read, but have nothing to press.
+    self.assertIn('Ask the founders', page())
+    self.assertNotIn('action="' + url, page())
+    post(text='No')  # to the sign-in page
+    # Not in the club, or still a Prospect.
+    for user_db in (dave, self.carol):
+      self.login(user_db)
+      post(status=403, text='No')
+    self.assertIsNone(self.model.RuleChange.query().get())
+
+    # One idea a member; after that only edits.
+    self.login(self.alice)
+    with mock.patch.object(push, 'send', return_value=True) as send:
+      change_db = post(text='  Straddles up\n to 2 ')
+      self.run_tasks()
+    self.assertEqual(change_db.text, 'Straddles up to 2')
+    self.assertEqual({call.args[0].username for call in send.call_args_list}, {'admin', 'founder'})
+    post(text='Another')
+    self.assertEqual(self.model.RuleChange.query().count(), 1)
+    ref = '%d/' % change_db.key.id()
+    self.assertNotIn('id="rc-new"', page())
+    self.assertEqual(post(ref + 'comment/', text='Me again').comments, [])
+
+    # Before a founder answers, the others vote but don't comment.
+    self.login(self.bob)
+    self.assertNotIn('class="rc-comment"', page())
+    self.assertEqual(post(ref + 'comment/', text='No way').comments, [])
+    self.assertEqual(post(ref, text='Hacked').text, 'Straddles up to 2')
+    self.assertEqual(post(ref + 'vote/', vote='yes').votes, {str(self.bob.key.id()): 1})
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {str(self.bob.key.id()): -1})
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
+    post(ref + 'vote/', vote='yes')
+
+    # New words, new votes. Nobody votes for themselves.
+    self.login(self.alice)
+    self.assertEqual(post(ref + 'vote/', vote='yes').votes, {str(self.bob.key.id()): 1})
+    self.assertEqual(post(ref, text='Straddles up to 3').votes, {})
+
+    self.login(founder)
+    with mock.patch.object(push, 'send', return_value=True) as send:
+      post(ref + 'comment/', text='Why?')
+      self.run_tasks()
+    self.assertEqual([call.args[0].username for call in send.call_args_list], ['alice'])
+
+    # Now the others can, once each; a second time changes it.
+    self.login(self.bob)
+    self.assertIn('class="rc-comment"', page())
+    post(ref + 'comment/', text='Four is fine')
+    comments = post(ref + 'comment/', text='Four is <b>great</b>').comments
+    self.assertEqual([c['text'] for c in comments], ['Why?', 'Four is <b>great</b>'])
+    self.assertIn('Four is &lt;b&gt;great', page())
+    post(ref + 'vote/', vote='no', comment=self.bob.key.id())
+    comments = post(ref + 'vote/', vote='no', comment=founder.key.id()).comments
+    self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}])
+
+    # Only admins decide, and that closes it.
+    post(ref + 'decide/', status=403, decision='accept')
+    self.login(self.admin)
+    self.assertEqual(post(ref + 'decide/', decision='accept').status, 'accepted')
+    self.assertIn('It goes into the next change of the rules', page())
+    self.login(self.bob)
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
+    self.assertNotIn('class="rc-comment"', page())
+
+    # The next edition of the rules deletes it; an open idea stays.
+    self.login(self.alice)
+    post(text='Still open')
+    with mock.patch.object(rule_changes, 'EDITION', rule_changes.EDITION + 1):
+      self.assertNotIn('Straddles up to 3', page())
+      self.assertIn('Still open', page())
+    self.assertEqual(self.model.RuleChange.query().count(), 1)
+
+    # Every Greek text has its English.
+    root = os.path.join(os.path.dirname(__file__), '..', 'main')
+    for name in ('templates/macro/rule_changes.html', 'control/rule_change.py'):
+      with open(os.path.join(root, name), encoding='utf-8') as source:
+        for text in re.findall(r"_\('([^']+)'", source.read()):
+          self.assertIn(text, i18n.EN)
+
   def test_history_founders_by_username(self):
     for user_db in (self.carol, self.alice):
       user_db.founder = True

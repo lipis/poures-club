@@ -550,6 +550,12 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   adds them by name, or they add themselves from the link. A closed night
   shows to everyone; its money only to its players, the link holders, admins
   and Poker members who are not Prospects.
+- Changing the rules: under `/rules/poker/` a member puts an idea for one
+  rule (`rule_changes.py`, `model.RuleChange`). They only edit it, a founder
+  comments first, then every member gets one comment, and all of them vote
+  yes or no on each. Admins decide, which closes it. A pull request that
+  changes `rules_poker.html` adds one to `rule_changes.EDITION`, which
+  deletes the decided ideas once it is live.
 - A demo night (the Poker captain and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one replaces the old one.

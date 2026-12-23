@@ -437,6 +437,57 @@ def year_ready(today=None):
 
 
 ###############################################################################
+# Ideas for changing the poker rules (rule_changes.py)
+###############################################################################
+def queue_rule_change(change_db, what):
+  """what: 'new' tells the founders and the admins; 'answered' (a founder's
+  first comment) and 'decided' tell the member whose idea it is."""
+  deferred.defer(rule_change, change_db.key, what)
+
+
+def rule_change_text(change_db, what, author_db):
+  """(title, body, url), in the language of the moment."""
+  _ = i18n.gettext
+  url = flask.url_for('rules_poker') + '#changes'
+  if what == 'new':
+    title = _(
+      '{name} προτείνει αλλαγή στους κανόνες πόκερ', name=author_db.nickname or author_db.name
+    )
+  elif what == 'answered':
+    title = _('Ένας ιδρυτής απάντησε στην πρότασή σου')
+  elif change_db.status == 'accepted':
+    title = _('Η πρότασή σου για τους κανόνες εγκρίθηκε')
+  else:
+    title = _('Η πρότασή σου για τους κανόνες δεν πέρασε')
+  return title, change_db.text, url
+
+
+def rule_change(change_key, what):
+  """Returns how many heard."""
+  import club_mail
+
+  club_mail.ensure_config()
+  change_db = change_key.get()
+  author_db = change_db.user_key.get() if change_db else None
+  if not author_db:
+    return 0
+  if what == 'new':
+    found = {}
+    for query in (model.User.founder == True, model.User.admin == True):  # noqa: E712
+      found.update((db.key, db) for db in model.User.query(query))
+    found.pop(author_db.key, None)
+    user_dbs = list(found.values())
+  else:
+    user_dbs = [author_db]
+  sent = 0
+  for user_db in user_dbs:
+    with in_lang(user_db):
+      title, body, url = rule_change_text(change_db, what, author_db)
+    sent += bool(send(user_db, title, body, url, tag='rule-change-%s' % change_db.key.id()))
+  return sent
+
+
+###############################################################################
 # To the admins: someone joined, next week's birthdays. In English,
 # like the admin pages, and never an email (Lipis): whoever has no device on
 # finds the same things on the Admin home.

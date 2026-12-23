@@ -1,0 +1,136 @@
+/* Ideas for changing the poker rules, the last card of /rules/poker/. */
+.rule-changes {
+  .rc-columns {
+    display: grid;
+    gap: 24px;
+    @media (--laptop-up) {
+      margin-top: 32px;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 40px;
+    }
+  }
+  .rc-add {
+    margin-top: 20px;
+    .btn {
+      margin-top: 10px;
+    }
+  }
+  .rc-note,
+  .rc-empty,
+  .rc-waiting {
+    margin: 12px 0 0;
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  .rc-decided {
+    margin: 14px 0 0;
+    color: var(--oc-gray-7);
+    font-weight: 700;
+    &.rc-accepted {
+      color: var(--oc-teal-8);
+    }
+  }
+  .rc-list {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .rc-empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed var(--oc-gray-4);
+    border-radius: 12px;
+    text-align: center;
+  }
+  .rc-change {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 12px;
+    scroll-margin-top: 70px;
+  }
+  .rc-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    small {
+      color: var(--oc-gray-6);
+    }
+  }
+  .rc-text {
+    margin: 8px 0 10px;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .rc-votes {
+    display: flex;
+    gap: 8px;
+  }
+  .rc-vote {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 8px;
+    background: var(--oc-white);
+    color: var(--oc-gray-7);
+    font-size: 14px;
+  }
+  button.rc-vote {
+    &:hover {
+      border-color: var(--oc-gray-5);
+    }
+    &[aria-pressed='true'].rc-yes {
+      border-color: var(--oc-teal-7);
+      background: var(--oc-teal-0);
+      color: var(--oc-teal-9);
+    }
+    &[aria-pressed='true'].rc-no {
+      border-color: var(--oc-red-7);
+      background: var(--oc-red-0);
+      color: var(--oc-red-9);
+    }
+  }
+  .rc-comments {
+    display: grid;
+    gap: 16px;
+    margin: 16px 0 0;
+    padding: 0 0 0 14px;
+    border-left: 3px solid var(--oc-gray-2);
+    list-style: none;
+    .rc-text {
+      font-size: 15px;
+    }
+  }
+  .rc-edit {
+    margin-top: 10px;
+    padding: 0;
+    background: none;
+    summary {
+      padding: 6px 0;
+      font-size: 14px;
+    }
+  }
+  .rc-comment {
+    margin-top: 14px;
+    .btn {
+      margin-top: 8px;
+    }
+  }
+  .rc-decide {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--oc-gray-2);
+  }
+}
