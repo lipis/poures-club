@@ -18,8 +18,12 @@ The chess ones come from Wikipedia, chess.com, chessgames.com and olimpbase.org.
 
 import collections
 import functools
+import json
+import os
 
 import chess
+
+import chess_club
 
 NOLE_UNTIL = 2026
 MAGNUS_UNTIL = 2026  # before that December's World Rapid and Blitz
@@ -34,18 +38,24 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 # separator). moments: (year, heading, text).
 # lessons: (icon, heading, text), under the heading learn. until: the year for
 # the note. titles: the heading over the slams. games: chess games to replay.
+# golds: the rest of his firsts, like slams, for the cabinet at the end of the page.
 Legend = collections.namedtuple(
   'Legend',
   'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
-  ' until titles games',
-  defaults=(None, '{count} Grand Slam', ()),
+  ' until titles games golds',
+  defaults=(None, '{count} Grand Slam', (), ()),
 )
 
 # A famous game. side: his colour, the board is seen from there. moves: as in a
 # PGN, checked by the tests. said: {move: what to say about it}, the move as
 # '24w' or '16b'. shown: the move the board stands on before it's played.
-Game = collections.namedtuple('Game', 'name where white black side moves said shown')
-Game.__hash__ = lambda self: hash((self.name, self.moves))  # said is a dict
+# brilliant: the moves that get a !! on the board. The side with the other
+# colour lost, so its king falls at the end.
+Game = collections.namedtuple('Game', 'key name where white black side moves said shown brilliant')
+Game.__hash__ = lambda self: hash((self.key, self.moves))  # said is a dict
+
+# Stockfish's evaluation of every position (bin/legend_evals.py).
+EVALS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chess', 'legend_evals.json')
 
 LICENCES = {
   'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
@@ -419,6 +429,7 @@ MAGNUS = Legend(
   ),
   games=(
     Game(
+      'karjakin',
       'Το δώρο γενεθλίων',
       'Νέα Υόρκη, 2016',
       'Magnus Carlsen',
@@ -439,8 +450,10 @@ MAGNUS = Legend(
         '50w': 'Χαρίζει τη βασίλισσα. Όπως και να την πάρεις, είναι ματ.',
       },
       '50w',
+      ('50w',),
     ),
     Game(
+      'ernst',
       'Στα 13 του',
       'Wijk aan Zee, 2004',
       'Magnus Carlsen',
@@ -458,6 +471,7 @@ MAGNUS = Legend(
         '29w': 'Ματ.',
       },
       '29w',
+      ('18w',),
     ),
   ),
   moments=(
@@ -498,6 +512,12 @@ MAGNUS = Legend(
   play='Αρκετά διάβασες. Βρες αντίπαλο και μην του δώσεις ισοπαλία, σαν τον Magnus.',
   note='Παίζει ακόμα. Οι αριθμοί είναι πριν από το παγκόσμιο rapid και blitz του Δεκεμβρίου {year}. Τον τίτλο blitz του 2024 τον μοιράστηκε.',
   until=MAGNUS_UNTIL,
+  golds=(
+    ('Παγκόσμιο Κύπελλο', 'crown', (2023,)),
+    ('Wijk aan Zee', 'gold', (2008, 2010, 2013, 2015, 2016, 2018, 2019, 2022)),
+    ('Norway Chess', 'red', (2016, 2019, 2020, 2021, 2022, 2024, 2025)),
+    ('Esports World Cup', 'esports', (2025, 2026)),
+  ),
 )
 
 KASPAROV = Legend(
@@ -543,6 +563,7 @@ KASPAROV = Legend(
   ),
   games=(
     Game(
+      'topalov',
       'Η αθάνατη',
       'Wijk aan Zee, 1999',
       'Garry Kasparov',
@@ -563,8 +584,10 @@ KASPAROV = Legend(
         '44w': 'Ο μαύρος εγκαταλείπει. Ο βασιλιάς του περπάτησε από το b8 ως το e1.',
       },
       '24w',
+      ('24w', '36w'),
     ),
     Game(
+      'karpov',
       'Το χταπόδι',
       'Μόσχα, 1985',
       'Anatoly Karpov',
@@ -584,6 +607,7 @@ KASPAROV = Legend(
         '40b': 'Ο λευκός εγκαταλείπει. Λίγες εβδομάδες μετά ο Kasparov ήταν πρωταθλητής.',
       },
       '16b',
+      ('16b',),
     ),
   ),
   moments=(
@@ -642,37 +666,74 @@ def titles(legend):
   return sum(len(years) for _, _, years in legend.slams)
 
 
+def cabinet(legend):
+  """Everything in his cabinet: the slams and then the other golds; empty for
+  who has no other golds."""
+  return (*legend.slams, *legend.golds) if legend.golds else ()
+
+
+@functools.cache
+def evals():
+  try:
+    with open(EVALS_PATH, encoding='utf-8') as data:
+      return json.load(data)
+  except OSError:
+    return {}
+
+
+def sans(game):
+  """The moves of a game, without their numbers."""
+  return [word for word in game.moves.split() if not word[0].isdigit()]
+
+
 @functools.cache
 def replay(game):
   """Every position of a game, the start first: a list of
   board: 64 characters, his side of the board at the bottom ('.' is empty),
   moved: the squares of the last move, as places in board,
   move: that move, such as '24. Rxd4' or '16... Nd3',
-  text: what to say about it, in Greek ('' for most)."""
-  flip = 0 if game.side == 'b' else 56  # python-chess starts from a1
-  place = lambda square: square ^ (flip or 7)
+  text: what to say about it, in Greek ('' for most),
+  good: whether it gets a !!,
+  check: the square of a king in check, or None,
+  fell: the square of the loser's king once it's over, or None,
+  white, score: the evaluation bar (chess_club.eval_bar)."""
+  flip = 7 if game.side == 'b' else 56  # python-chess starts from a1
   board = chess.Board()
+  moves = sans(game)
+  scores = evals().get(game.key, [])
+  won = '1-0' if game.side == 'w' else '0-1'
+  loser = chess.BLACK if game.side == 'w' else chess.WHITE
+  positions = []
 
-  def position(moved=(), move='', text=''):
+  def add(moved=(), name='', label=''):
     pieces = ['.'] * 64
     for square, piece in board.piece_map().items():
-      pieces[place(square)] = piece.symbol()
-    return {
-      'board': ''.join(pieces),
-      'moved': [place(s) for s in moved],
-      'move': move,
-      'text': text,
-    }
+      pieces[square ^ flip] = piece.symbol()
+    at = len(positions)
+    score = chess_club.eval_bar(scores[at] if at < len(scores) else None, won)
+    positions.append(
+      {
+        'board': ''.join(pieces),
+        'moved': [square ^ flip for square in moved],
+        'move': label,
+        'text': game.said.get(name, ''),
+        'good': name in game.brilliant,
+        'check': board.king(board.turn) ^ flip if board.is_check() else None,
+        'fell': board.king(loser) ^ flip if at == len(moves) else None,
+        'white': score and score['white'],
+        'score': score and score['text'],
+      }
+    )
 
-  positions = [position()]
-  for san in game.moves.split():
-    if san[0].isdigit():
-      continue
-    white = board.turn
-    name = '%d%s' % (board.fullmove_number, 'w' if white else 'b')
-    label = '%d%s %s' % (board.fullmove_number, '.' if white else '...', san)
+  add()
+  for san in moves:
+    white, number = board.turn, board.fullmove_number
     move = board.push_san(san)
-    positions.append(position((move.from_square, move.to_square), label, game.said.get(name, '')))
+    add(
+      (move.from_square, move.to_square),
+      '%d%s' % (number, 'w' if white else 'b'),
+      '%d%s %s' % (number, '.' if white else '...', san),
+    )
   return positions
 
 

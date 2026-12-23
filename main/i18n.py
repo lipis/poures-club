@@ -2180,6 +2180,8 @@ EN = {
   'Μια γκριμάτσα και ήξερες πώς πάει η παρτίδα. Στο πόκερ θα τον θέλαμε.': 'One grimace and you knew how the game was going. We’d love him at our poker table.',
   'Αρκετά διάβασες. Βρες αντίπαλο και κάνε επίθεση, σαν τον Kasparov.': 'Enough reading. Find an opponent and attack, like Kasparov.',
   'Το ματς του 1987 έληξε 12-12 και κράτησε τον τίτλο.': 'The 1987 match ended 12-12 and he kept the title.',
+  'Η βιτρίνα': 'The trophy cabinet',
+  '{count} χρυσά. Και είναι μόνο τα μεγάλα.': '{count} golds. And these are only the big ones.',
   'Παρτίδες για κορνίζα': 'Games to frame',
   'Λευκά': 'White',
   'Μαύρα': 'Black',

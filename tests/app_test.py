@@ -1840,6 +1840,9 @@ class AppTest(unittest.TestCase):
     import legends
 
     self.assertEqual(legends.titles(legends.MAGNUS), 21)
+    page = self.client.get('/magnus/').get_data(as_text=True)
+    self.assertEqual(page.count('"legend-medal"'), 39)
+    self.assertNotIn('legend-medal', self.client.get('/kasparov/').get_data(as_text=True))
     ends = {}
     for legend in legends.CHESS:
       self.assertEqual(len(legend.games), 2)
@@ -1851,6 +1854,11 @@ class AppTest(unittest.TestCase):
         positions = legends.replay(game)  # refuses a move that isn't legal
         self.assertEqual(sum(bool(one['text']) for one in positions), len(game.said))
         self.assertTrue(positions[legends.shown(game)]['text'])
+        self.assertEqual(sum(one['good'] for one in positions), len(game.brilliant))
+        # Stockfish looked at all of them (bin/legend_evals.py), and he won.
+        self.assertEqual(len(legends.evals()[game.key]), len(positions))
+        share = positions[-1]['white']
+        self.assertGreater(share if game.side == 'w' else 100 - share, 80)
         ends[game.name] = positions[-1]
         # His own king starts at the bottom.
         king = 'K' if game.side == 'w' else 'k'

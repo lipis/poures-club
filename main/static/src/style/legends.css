@@ -55,6 +55,12 @@
 .legend-gold {
   --tile: var(--oc-yellow-9);
 }
+.legend-red {
+  --tile: var(--oc-pink-8);
+}
+.legend-esports {
+  --tile: var(--oc-grape-7);
+}
 
 .legend {
   --hero: color-mix(in srgb, var(--look) 72%, var(--oc-gray-8));
@@ -349,8 +355,39 @@
     overflow: hidden;
     border-radius: 6px;
     > span {
+      position: relative;
       min-width: 0;
       min-height: 0;
+      transition: background-color 0.2s;
+    }
+    /* The king in check, and the one that lost, lying on its side. */
+    .check {
+      box-shadow: inset 0 0 0 4px var(--oc-red-6);
+    }
+    .fell img {
+      rotate: 90deg;
+      transition: rotate 0.6s 0.35s cubic-bezier(0.5, 0, 0.3, 1.5);
+    }
+    /* A brilliant move, with the mark chess.com gives it. */
+    .good::after {
+      content: '!!';
+      position: absolute;
+      z-index: 3;
+      top: 3%;
+      right: 3%;
+      display: grid;
+      place-items: center;
+      width: 40%;
+      height: 40%;
+      border-radius: 22%;
+      background: var(--oc-teal-7);
+      color: var(--oc-white);
+      font-size: clamp(11px, 1.4vw, 18px);
+      font-weight: 800;
+      line-height: 1;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: legend-good 0.45s 0.25s cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
+      }
     }
     .light {
       background: #eeeed2;
@@ -365,10 +402,51 @@
       }
     }
     img {
+      position: relative;
+      z-index: 1;
       display: block;
       width: 100%;
       height: 100%;
     }
+    /* The one that was just taken, on its way out (replay.ts). */
+    .gone {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+    }
+  }
+  .legend-board-row {
+    display: flex;
+    gap: 6px;
+    .legend-board {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  /* Stockfish's evaluation, his side of the bar at the bottom. */
+  .legend-eval {
+    position: relative;
+    flex: 0 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--oc-gray-4);
+    border-radius: 4px;
+    background: var(--oc-gray-8);
+    span {
+      position: absolute;
+      inset: auto 0 0;
+      background: var(--oc-gray-0);
+      transition: height 0.5s ease-out;
+    }
+    &.legend-eval-flip span {
+      inset: 0 0 auto;
+    }
+  }
+  .legend-score-now {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--oc-gray-1);
+    font-variant-numeric: tabular-nums;
   }
   /* Room for the longest text, so the keys don't jump under the finger. */
   .legend-said {
@@ -509,6 +587,135 @@
     }
   }
 
+  /* The cabinet: a gold medal (no circles here) on its ribbon for every
+     title, on dark shelves as wide as what they hold. */
+  .legend-cabinet {
+    margin-top: 32px;
+    padding: 28px clamp(16px, 2.6vw, 36px) clamp(16px, 2.6vw, 36px);
+    border-radius: 22px;
+    background: linear-gradient(var(--oc-gray-8), var(--oc-gray-9));
+    color: var(--oc-gray-3);
+    > header {
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin-bottom: 2px;
+      color: var(--oc-yellow-4);
+      font-size: clamp(30px, 3.4vw, 46px);
+    }
+  }
+  .legend-shelves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .legend-shelf {
+    flex: var(--medals) 1 calc(var(--medals) * 74px + 32px);
+    min-width: min(100%, 180px);
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--oc-white) 6%, transparent);
+    h3 {
+      padding: 10px 16px;
+      border-top: 1px solid color-mix(in srgb, var(--oc-white) 12%, transparent);
+      color: var(--oc-white);
+      font-size: 16px;
+      b {
+        color: var(--oc-yellow-4);
+      }
+    }
+    /* The name is under the medals, like on a shelf. */
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    ol {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+      gap: 0 8px;
+      margin: 0;
+      padding: 0 14px 16px;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* The ribbon. */
+      &::before {
+        content: '';
+        width: 24px;
+        height: 40px;
+        background: linear-gradient(
+          to right,
+          var(--tile) 36%,
+          var(--oc-white) 36% 64%,
+          var(--tile) 64%
+        );
+      }
+    }
+  }
+  /* The medals drop in one after the other when the cabinet comes into view,
+     and swing on their ribbons (replay.ts sets the classes). */
+  @media (prefers-reduced-motion: no-preference) {
+    .legend-cabinet li {
+      transform-origin: 50% 0;
+      &:hover {
+        animation: legend-swing 1s ease-out;
+      }
+    }
+    .legend-cabinet.waiting li {
+      opacity: 0;
+    }
+    .legend-cabinet.opened li {
+      animation: legend-drop 1.3s calc(var(--shelf) * 140ms + var(--n) * 70ms) ease-out backwards;
+    }
+  }
+  .legend-medal {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    width: 58px;
+    padding: 9px 0 6px;
+    border: 2px solid var(--oc-yellow-3);
+    border-radius: 14px;
+    background: linear-gradient(
+      135deg,
+      var(--oc-yellow-2),
+      var(--oc-yellow-5) 45%,
+      var(--oc-yellow-7)
+    );
+    color: var(--oc-gray-9);
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    .bi {
+      color: var(--oc-orange-9);
+      font-size: 20px;
+      line-height: 1;
+    }
+    /* A shine that passes over the gold now and then. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 40%,
+        color-mix(in srgb, var(--oc-white) 75%, transparent) 50%,
+        transparent 60%
+      );
+      transform: translateX(-100%);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: legend-shine 5s ease-in-out infinite;
+      }
+    }
+  }
+
   .legend-play {
     display: flex;
     flex-wrap: wrap;
@@ -542,6 +749,47 @@
     margin-top: 16px;
     color: var(--oc-gray-6);
     font-size: 13px;
+  }
+}
+
+@keyframes legend-good {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+}
+@keyframes legend-swing {
+  20% {
+    transform: rotate(9deg);
+  }
+  45% {
+    transform: rotate(-6deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes legend-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-110%) rotate(14deg);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(-11deg);
+  }
+  55% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes legend-shine {
+  60%,
+  100% {
+    transform: translateX(100%);
   }
 }
 
