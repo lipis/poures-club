@@ -31,6 +31,7 @@ from .whats_new import *
 from .challenge import *
 from .club import *
 from .meeting import *
+from .rule_change import *
 from .slam import *
 from .race import *
 from .poker import *

@@ -248,6 +248,13 @@ tell the careers of the legends in plain data (`legends.py`,
 - The two chess pages may talk about each other: `CROSSOVER` is what they did
   together, the same on both, with their 2004 game seen from his side. Carlsen's
   also has his jokes and his manners (`trolling`).
+- `/crossover/` (`templates/crossover.html`) is the two of them together: the
+  same story with both games of 2004 and their numbers face to face. Nothing
+  links to it, not even their own pages. `og/legends/garry.jpg`, his half of its
+  share image, is his side of `kasparov-1.jpg`.
+- The admins have all of these at `/admin/hidden/`, behind one quiet link at the
+  end of the admin home. A new hidden page goes in `hidden_pages()` in
+  `control/admin.py`.
 - Carlsen's page ends with a small medal for everything he won (`golds`), kept
   quiet on purpose. It takes a look too after he wins something.
 - Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
@@ -383,11 +390,18 @@ older thing.
   a Slam problem never breaks logging a match; opening the Slam page catches
   up with anything that changed behind its back (`catch_up`).
 - A result is given on the Slam page itself (`/slam/<id>/log/`, a real match
-  like the match form makes). The two players have the scores on their own
-  card. Whoever runs the Slam has a Result button on every open match: it
-  opens a box that asks who won (`result_box` in `slam/slam_view.html`),
-  a tap on a score is the answer, and the page comes back with that match
-  where it was on the screen. A demo gives its pretend results the same way.
+  like the match form makes). A Result button, on the two players' own card
+  and on every open match for whoever runs the Slam, opens a box that asks
+  who won (`result_box` in `slam/slam_view.html`): a tap on a score is the
+  answer, today's date and the usual surface go along unless they are
+  changed, and the page comes back with that match where it was on the
+  screen. A demo gives its pretend results the same way.
+- As few taps as it takes, phones first: what the site can work out is filled
+  in (the new Slam's name by season, `seasons.slam_name`, time, format and the money of the last one; the
+  alternate for a place that opened) and folded behind "Change"
+  (`.slam-fold`). Players are put in from a list of names that stays open
+  (`pick_box`, `data-again`), and picking a reason is the confirmation of a
+  withdrawal (`reasons_box`).
 - The poster of the draw (`/slam/<id>/poster.png`, `slam_poster.py`) is a
   picture to pass around: 1080x1350, drawn on request with Pillow like the
   share images. It shows the draw as it came out on draw night and nothing
@@ -448,6 +462,11 @@ older thing.
   (`slam_store.start_now`): the draw time becomes that moment, so the rest
   goes as on any draw night. The sign-up page asks for news now and then
   from the moment it's opened, which is how it notices.
+- A Slam can open with no date for its draw (`Slam.draw_at` is None; never
+  the Finals). Sign-ups stay open and there is no clock until somebody who
+  is in, or whoever runs it, sets the date on its page
+  (`slam_store.set_date`), which tells every player. Once set, only whoever
+  runs the Slam changes it.
 - The replay plays the draw again and carries on through the Slam:
   `/slam/<id>/story/` gives the boxes and group tables as they stood after
   the draw and after every match and drop-out (`slams.timeline`), and the
@@ -555,6 +574,14 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   adds them by name, or they add themselves from the link. A closed night
   shows to everyone; its money only to its players, the link holders, admins
   and Poker members who are not Prospects.
+- Changing the rules: under `/rules/poker/` a member puts an idea for one
+  rule (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board (the founders)
+  comments first, then every member gets one comment, and all of them vote
+  yes or no on each. An open page asks for them
+  again every few seconds (`site/rule-changes.ts`); nobody gets a
+  notification or an email. Admins decide, which closes it. A pull request that
+  changes `rules_poker.html` adds one to `rule_changes.EDITION`, which
+  deletes the decided ideas once it is live.
 - A demo night (the Poker captain and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one replaces the old one.
@@ -613,6 +640,21 @@ Step 4, the extras:
   form, counting on 8 players, and the page before the start);
   `poker_tour.chips_for()` turns a stack or a buy-in into chips of each
   value (the same split is in `site/poker.ts` for a typed amount).
+- Η Πρωτοχρονιάτικη Πόκα (`PokerNight.special`): a cash game every
+  1 January at 02:00. From 20 December the captain, the founders and the
+  admins have a button for it on the Poker page (`poker_store.new_year_start()`), until one
+  of them presses it and hosts it: one a season, its id is its year. It opens with no place: the page says by
+  when it is confirmed, two days before, and that morning the host gets a
+  notification if it still has none (`/admin/cron/poker/`,
+  `push.poker_places()`). Its max buy-in is 50 €, and 100 € once it has been
+  on for three hours (`PokerNight.later_max`, `poker.max_now()`).
+  It is invitation only (`PokerNight.private`, `invited`): only the host,
+  whoever runs the club and the invited know it exists. For everyone else it
+  is a 404 (`poker_store.knows()`, asked in `control/poker.get_night()`), it
+  has no link or QR code, and it stays out of the tables, the records and the
+  admin's activity after it closes too. The invited get a notification
+  (`push.poker_invite()`) and answer; whoever runs the night can answer for
+  them.
 - `poker_stats.records()`: the poker records on the Poker page (wins, best
   Elo ever, biggest field won, nights; the money ones for members only).
 - An admin links a guest who made an account later (`/poker/<ref>/link/`,

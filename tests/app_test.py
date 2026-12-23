@@ -349,6 +349,7 @@ class AppTest(unittest.TestCase):
       '/admin/day/',
       '/admin/elo/',
       '/admin/check/',
+      '/admin/hidden/',
       '/api/v1/admin/match/?limit=-1',
       '/api/v1/admin/user/?limit=-1',
       '/submit/',
@@ -368,6 +369,143 @@ class AppTest(unittest.TestCase):
     self.assertIn('Poker rules', page)
     self.assertIn('Run it up to 3 times', page)
     self.assertIn('Like gentlemen (mostly)', page)
+
+  def test_poker_rule_changes(self):
+    from unittest import mock
+
+    import i18n
+    import rule_changes
+
+    url = '/rules/poker/changes/'
+    dave = self.make_user('dave')
+    founder = self.make_user('founder')
+    founder.founder = True
+    founder.put()
+    for user_db in (self.alice, self.bob, self.carol):
+      user_db.clubs = ['tennis', 'poker']
+      user_db.prospect = user_db is self.carol
+      user_db.put()
+    self.client.set_cookie('lang', 'en')
+
+    def page():
+      return self.client.get('/rules/poker/').get_data(as_text=True)
+
+    def post(path='', status=302, **data):
+      self.assertEqual(self.client.post(url + path, data=data).status_code, status)
+      dbs = self.model.RuleChange.query().fetch()
+      return dbs[0] if dbs else None
+
+    # Visitors read, but have nothing to press.
+    self.assertIn('Ask the board', page())
+    self.assertIn('<b>The board:</b> Founder<', page())
+    self.assertNotIn('founders', page().split('id="changes"')[1].split('</section>')[0])
+    self.assertNotIn('action="' + url, page())
+    post(text='No')  # to the sign-in page
+    # Not in the club.
+    self.login(dave)
+    post(status=403, text='No')
+    self.assertIsNone(self.model.RuleChange.query().get())
+
+    # One idea a member; after that only edits.
+    self.login(self.alice)
+    change_db = post(text='  Straddles up\n to 2 ')
+    self.assertEqual(change_db.text, 'Straddles up to 2')
+    post(text='Another')
+    self.assertEqual(self.model.RuleChange.query().count(), 1)
+    ref = '%d/' % change_db.key.id()
+    self.assertNotIn('id="rc-new"', page())
+    self.assertEqual(post(ref + 'comment/', text='Me again').comments, [])
+
+    # Before a founder answers, the others vote but don't comment.
+    self.login(self.bob)
+    self.assertNotIn('class="rc-comment"', page())
+    self.assertEqual(post(ref + 'comment/', text='No way').comments, [])
+    self.assertEqual(post(ref, text='Hacked').text, 'Straddles up to 2')
+    self.assertEqual(post(ref + 'vote/', vote='yes').votes, {str(self.bob.key.id()): 1})
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {str(self.bob.key.id()): -1})
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
+    post(ref + 'vote/', vote='yes')
+
+    # A Prospect of the club has a vote too.
+    self.login(self.carol)
+    self.assertEqual(len(post(ref + 'vote/', vote='yes').votes), 2)
+    self.assertEqual(len(post(ref + 'vote/', vote='yes').votes), 1)
+
+    # New words, new votes. Nobody votes for themselves.
+    self.login(self.alice)
+    self.assertEqual(post(ref + 'vote/', vote='yes').votes, {str(self.bob.key.id()): 1})
+    self.assertEqual(post(ref, text='Straddles up to 3').votes, {})
+
+    self.login(founder)
+    post(ref + 'comment/', text='Why?')
+
+    self.assertIn('<span class="rc-board">Board</span>', page())
+
+    self.assertNotIn('rc-admin', page())
+    self.login(self.admin)
+    post(ref + 'comment/', text='Noted')
+    self.assertIn('rc-admin', page())
+
+    # Now the others can, once each; a second time changes it.
+    self.login(self.bob)
+    self.assertIn('class="rc-comment"', page())
+    post(ref + 'comment/', text='Four is fine')
+    comments = post(ref + 'comment/', text='Four is <b>great</b>').comments
+    self.assertEqual([c['text'] for c in comments], ['Why?', 'Noted', 'Four is <b>great</b>'])
+    self.assertIn('Four is &lt;b&gt;great', page())
+    post(ref + 'vote/', vote='no', comment=self.bob.key.id())
+    comments = post(ref + 'vote/', vote='no', comment=founder.key.id()).comments
+    self.assertEqual([c['votes'] for c in comments], [{str(self.bob.key.id()): -1}, {}, {}])
+
+    # An open page hears only when something changed, visitors too.
+    def live():
+      step = rule_changes.for_page(None)['step']
+      return lambda: self.client.get(url + 'live/?step=' + step)
+
+    ask = live()
+    self.assertEqual(ask().status_code, 204)
+    post(ref + 'vote/', vote='yes')
+    self.assertIn('Four is &lt;b&gt;great', ask().get_data(as_text=True))
+    # Nobody is told: no emails and no notifications.
+    self.assertEqual(self.taskqueue.get_filtered_tasks(), [])
+
+    # The Poker page points members to it.
+    self.login(founder)
+    link = 'class="rule-changes-link"'
+    self.assertIn('1 idea for the rules is waiting', self.client.get('/clubs/poker/').text)
+    self.login(dave)
+    self.assertNotIn(link, self.client.get('/clubs/poker/').text)
+
+    # The best liked comments show, the rest are folded.
+    comments = [{'user': n, 'votes': {'1': v}} for n, v in [(1, -1), (2, 1), (3, 0), (4, 1)]]
+    order = [c['user'] for c in rule_changes.sort_comments(comments, 3)]
+    self.assertEqual(order, [1, 3, 2, 4])
+
+    # Only admins decide, and that closes it.
+    self.login(self.bob)
+    post(ref + 'vote/', vote='yes')  # taken back
+    post(ref + 'decide/', status=403, decision='accept')
+    self.login(self.admin)
+    self.assertEqual(post(ref + 'decide/', decision='accept').status, 'accepted')
+    self.assertIn('It goes into the next change of the rules', page())
+    self.login(self.bob)
+    self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
+    self.assertNotIn('class="rc-comment"', page())
+
+    # The next edition of the rules deletes it; an open idea stays.
+    self.login(self.alice)
+    post(text='Still open')
+    with mock.patch.object(rule_changes, 'EDITION', rule_changes.EDITION + 1):
+      self.assertNotIn('Straddles up to 3', page())
+      self.assertIn('Still open', page())
+    self.assertEqual(self.model.RuleChange.query().count(), 1)
+
+    # Every Greek text has its English.
+    root = os.path.join(os.path.dirname(__file__), '..', 'main')
+    for name in ('templates/macro/rule_changes.html', 'control/rule_change.py'):
+      with open(os.path.join(root, name), encoding='utf-8') as source:
+        for text in re.findall(r"_\('([^']+)'", source.read()):
+          self.assertIn(text, i18n.EN)
 
   def test_history_founders_by_username(self):
     for user_db in (self.carol, self.alice):
@@ -1873,6 +2011,10 @@ class AppTest(unittest.TestCase):
         # His own king starts at the bottom.
         king = 'K' if game.side == 'w' else 'k'
         self.assertGreaterEqual(positions[0]['board'].index(king), 56)
+    end = legends.replay(legends.CROSSOVER.revenge)[-1]
+    self.assertEqual(end['move'], '32. Re3')
+    self.assertIsNotNone(end['fell'])
+    self.assertGreater(end['white'], 70)
     for game in (legends.CROSSOVER.game, legends.MAGNUS.trolling.game):
       positions = legends.replay(game)
       self.assertEqual(len(legends.evals()[game.key]), len(positions))
@@ -1883,6 +2025,35 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ends['Στα 13 του']['move'], '29. Qd7#')
     self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
     self.assertEqual(ends['Το χταπόδι']['move'], '40... Re1+')
+
+  def test_crossover(self):
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/crossover/')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      page = response.get_data(as_text=True)
+      self.assertIn('content="noindex, nofollow"', page)
+      self.assertEqual(page.count('data-replay data-at'), 2)
+      main = page[page.index('class="row legend') : page.index('class="footer"')]
+      self.assertNotIn('href="/', main)  # no way out either
+      if lang == 'en':
+        self.assertNotRegex(main, '[α-ωά-ώ]')
+    self.assertEqual(self.client.get('/og/legend/crossover.png').mimetype, 'image/png')
+    for path in ('/magnus/', '/kasparov/', '/tour/'):
+      self.assertNotIn('href="/crossover/', self.client.get(path).get_data(as_text=True))
+
+  def test_admin_hidden_pages(self):
+    import legends
+
+    self.login(self.alice)
+    self.assertNotEqual(self.client.get('/admin/hidden/').status_code, 200)
+    self.login(self.admin)
+    page = self.client.get('/admin/hidden/').get_data(as_text=True)
+    for key in (*legends.ALL, 'crossover', 'big3'):
+      self.assertIn('href="/%s/"' % key, page)
+      self.assertIn('/og/legend/%s.png' % key, page)
+    # One quiet link at the end of the admin home, none in the menu.
+    self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 
   def test_big3(self):
     import collections
@@ -1937,7 +2108,7 @@ class AppTest(unittest.TestCase):
       '/rafa/',
     ):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'big3', 'big-3'):
+      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'crossover', 'big3', 'big-3'):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
@@ -5724,6 +5895,131 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
 
+  def test_slam_is_named_after_its_season(self):
+    from unittest import mock
+    import seasons
+    import slam_store
+
+    names = [seasons.slam_name(date(2027, month, 15)) for month in (1, 2, 3, 5, 6, 8, 9, 11, 12)]
+    self.assertEqual(
+      names,
+      ['Pouralian Open 2027'] * 2
+      + ['Poures Garros 2027'] * 2
+      + ['Wimblemash 2027'] * 2
+      + ['Us Open 2027'] * 2
+      + ['Pouralian Open 2028'],
+    )
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    day = datetime.strptime(
+      re.search(r'name="draw_at".*?value="([^"]+)"', page).group(1)[:10], '%Y-%m-%d'
+    )
+    self.assertIn('value="%s"' % seasons.slam_name(day), page)
+    # Every month ahead has its name in the page, for when the draw moves;
+    # a second Slam of the same season gets a number.
+    names = json.loads(re.search(r"data-names='([^']+)'", page).group(1))
+    self.assertEqual((len(names), names[day.strftime('%Y-%m')]), (25, seasons.slam_name(day)))
+    with mock.patch.object(
+      slam_store,
+      'real_slams',
+      return_value=[self.model.Slam(name=seasons.slam_name(day), draw_at=day)],
+    ):
+      page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('value="%s #2"' % seasons.slam_name(day), page)
+
+  def test_slam_opens_without_a_date_and_whoever_is_in_sets_it(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    alice, bob, carol, dave = self.slam_players(4)
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    # No date only when it was asked for.
+    self.assertEqual(self.client.post('/slam/new/', data=data).status_code, 200)
+    self.assertIsNone(slam_store.running())
+    response = self.client.post('/slam/new/', data=dict(data, later='1', draw_at=''))
+    self.assertEqual(response.status_code, 302)
+    self.run_tasks()
+    slam_db = slam_store.running()
+    self.assertIsNone(slam_db.draw_at)
+    self.assertEqual((slam_store.is_open(slam_db), slam_store.due(slam_db)), (True, False))
+    bodies = ' '.join(message.body.decode() for message in self.sent_mail())
+    self.assertIn('Η κλήρωση θα ανακοινωθεί', bodies)
+    self.assertIn('Η ημερομηνία θα ανακοινωθεί', bodies)
+    url = '/slam/%s/' % slam_db.ref
+    # Everything that shows a Slam stands without a date.
+    self.login(self.admin)
+    for path in (url, url + 'edit/', '/slams/', '/', '/race/', '/slam/new/'):
+      self.assertEqual(self.client.get(path).status_code, 200, path)
+    state = self.client.get(url + 'state/').get_json()
+    self.assertEqual((state['phase'], state['draw_at']), ('before', None))
+    # Dave isn't in: he sees no date to set, and can't.
+    when = slam_store.to_local(datetime.utcnow() + timedelta(days=9)).strftime('%Y-%m-%dT%H:%M')
+    self.login(dave)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Θα ανακοινωθεί', page)
+    self.assertNotIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    self.assertEqual(self.client.post(url + 'date/', data={'draw_at': when}).status_code, 403)
+    # Carol is in: she can, for a time to come.
+    self.login(carol)
+    self.client.post(url + 'join/')
+    self.assertIn(url + 'date/', self.client.get(url).get_data(as_text=True))
+    for wrong in ('', 'soon', '2020-01-01T21:00', '0001-01-01T00:00'):
+      self.assertEqual(self.client.post(url + 'date/', data={'draw_at': wrong}).status_code, 302)
+      self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    before = len(self.sent_mail())
+    self.client.post(url + 'date/', data={'draw_at': when})
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertEqual(slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M'), when)
+    self.run_tasks()
+    # Everyone hears it but her, each with what is left for them to do.
+    told = dict(
+      (message.to.split('<')[1].rstrip('>'), message.body.decode())
+      for message in self.sent_mail()[before:]
+    )
+    self.assertNotIn('carol@example.com', told)
+    self.assertIn('Επιβεβαίωσε τη θέση σου ως τότε', told['alice@example.com'])
+    self.assertIn('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε', told['dave@example.com'])
+    # It has its countdown, and the date is set once: the next one is too late.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-countdown', page)
+    self.assertNotIn(url + 'date/', page)
+    planned = slam_db.draw_at
+    self.client.post(
+      url + 'date/',
+      data={'draw_at': slam_store.to_local(planned + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M')},
+    )
+    self.assertEqual(slam_db.key.get(use_cache=False).draw_at, planned)
+
+  def test_slam_without_a_date_can_start_now_or_get_one_in_the_form(self):
+    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
+    import slam_store
+
+    players = self.slam_players(4)
+    slam_db = self.make_slam(players)
+    self.run_tasks()
+    url = '/slam/%s/' % slam_db.ref
+    self.login(self.admin)
+    data = {'name': 'Poures Open', 'fee': '0', 'prize': 'winner', 'format': 'auto'}
+    when = slam_store.to_local(slam_db.draw_at).strftime('%Y-%m-%dT%H:%M')
+    # The form takes the date away, and gives one: then the players hear it.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.assertIsNone(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    before = len(self.sent_mail())
+    self.client.post(url + 'edit/', data=dict(data, later='', draw_at=when))
+    self.assertTrue(slam_db.key.get(use_cache=False).draw_at)
+    self.run_tasks()
+    told = [m for m in self.sent_mail()[before:] if ': κλήρωση ' in m.subject]
+    self.assertEqual(len(told), 4)
+    # With no date it can start right away too.
+    self.client.post(url + 'edit/', data=dict(data, later='1', draw_at=when))
+    self.client.post(url + 'start/')
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertFalse(slam_store.is_open(slam_db))
+    self.assertEqual(self.client.get(url + 'state/').get_json()['phase'], 'waiting')
+
   def test_slam_countdown_is_in_words(self):
     slam_db = self.make_slam()
     for lang, words in (('el', ['μέρες', 'ώρες', 'λεπτά']), ('en', ['days', 'hours', 'minutes'])):
@@ -5837,7 +6133,11 @@ class AppTest(unittest.TestCase):
     bob.put()
     self.login(bob)
     page = self.client.get(url).get_data(as_text=True)
-    self.assertIn('slam-add', page)
+    # A name for each player with no place: a tap puts them in, no list to
+    # open and no second button.
+    box = page.split('id="pick-in"')[1].split('</dialog>')[0]
+    self.assertIn('name="user_id" value="%d" class="pick-player"' % carol.key.id(), box)
+    self.assertNotIn('<select', box)
     self.client.post(url + 'join/', data={'user_id': alice.key.id()})
     self.client.post(url + 'join/', data={'user_id': carol.key.id()})
     self.assertEqual(slam_db.key.get(use_cache=False).signed, [alice.key.id(), carol.key.id()])
@@ -6701,15 +7001,27 @@ class AppTest(unittest.TestCase):
     for key in ('0-0', '0-1'):
       self.assertIn('data-ask="result-%s"' % key, page)
       self.assertIn('id="result-%s"' % key, page)
-    self.assertNotIn('slam-log', page)
     for tools in page.split('<details class="bm-tools">')[1:]:
       self.assertNotIn('name="score"', tools.split('</details>')[0])
-    # A player has the scores on their own card, as before, and no button.
-    self.login(a)
-    page = self.client.get(url).get_data(as_text=True)
-    self.assertNotIn('bm-result', page)
-    self.assertNotIn('ask-result', page)
-    self.assertIn('slam-log', page)
+    # A player has one button, on their own card, and the box of their match
+    # with themselves first, whichever side of the match they are.
+    for user_db in (a, b):
+      self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn('bm-result', page)
+      self.assertEqual(page.count('data-ask="result-0-0"'), 1)
+      self.assertEqual(page.count('class="ask ask-result"'), 1)
+      box = page.split('id="result-0-0"')[1].split('</dialog>')[0]
+      scores = re.findall(r'name="score" value="(\d-\d)"', box)
+      mine_first = ['2-0', '2-1', '0-2', '1-2', '1-0', '1-1', '0-1']
+      if user_db is b:
+        mine_first = ['0-2', '1-2', '2-0', '2-1', '0-1', '1-1', '1-0']
+      self.assertEqual(scores, mine_first)
+      self.assertIn('Εσύ', box.split('result-win')[0])
+      # Today and the usual surface go along unless they are changed; any
+      # other score is on the match form.
+      self.assertIn('Σήμερα', box)
+      self.assertIn('/submit/?vs=', box)
     # The box sends the score in the order of the match, also when the one
     # who runs the Slam plays in it: here b gives a's 2-1.
     b.owns = ['tennis']
@@ -6726,7 +7038,7 @@ class AppTest(unittest.TestCase):
       (match_db.player1_key, match_db.player1_sets, match_db.player2_sets, match_db.user_key),
       (a.key, 2, 1, b.key),
     )
-    # From their own card the score is from their side: d gives 0-2, c wins.
+    # A page from before the box sends it from their side: d gives 0-2, c wins.
     self.login(d)
     self.client.post(url + 'log/', data={'slot': '0-1', 'score': '0-2'})
     self.run_tasks()
@@ -6827,9 +7139,7 @@ class AppTest(unittest.TestCase):
     # A knockout: the lines of the draw with its seeds, byes and wildcards.
     slam_db = self.make_slam(players[:4])
     self.login(self.admin)
-    self.client.post(
-      '/slam/%s/join/' % slam_db.ref, data={'user_id': players[4].key.id(), 'wildcard': '1'}
-    )
+    self.client.post('/slam/%s/wildcard/' % slam_db.ref, data={'user_id': players[4].key.id()})
     slam_db = self.draw_slam(slam_db)
     with self.app.test_request_context('/'):
       [(kind, tree)] = slam_pages.poster_parts(slam_db)
@@ -6920,17 +7230,16 @@ class AppTest(unittest.TestCase):
     wildcards = lambda: slam_db.key.get(use_cache=False).wildcards  # noqa: E731
     # Only whoever runs the Slam gives one.
     self.login(carol)
-    self.assertNotIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
-    for path, data in (('wildcard/', {}), ('join/', {'wildcard': '1'})):
-      response = self.client.post(url + path, data=dict(data, user_id=dave.key.id()))
-      self.assertEqual(response.status_code, 403)
+    self.assertNotIn('/wildcard/', self.client.get(url).get_data(as_text=True))
+    response = self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
+    self.assertEqual(response.status_code, 403)
     self.assertEqual(wildcards(), [])
     # The admin gives one from the box that adds a player.
     self.login(self.admin)
-    self.assertIn('name="wildcard"', self.client.get(url).get_data(as_text=True))
+    self.assertIn('formaction="%swildcard/"' % url, self.client.get(url).get_data(as_text=True))
     self.run_tasks()  # the "new Slam" mail is out of the way
     before = len(self.sent_mail())
-    self.client.post(url + 'join/', data={'user_id': dave.key.id(), 'wildcard': '1'})
+    self.client.post(url + 'wildcard/', data={'user_id': dave.key.id()})
     self.run_tasks()
     self.assertIn(dave.key.id(), slam_db.key.get(use_cache=False).signed)
     self.assertEqual(wildcards(), [dave.key.id()])
@@ -7139,6 +7448,64 @@ class AppTest(unittest.TestCase):
     self.assertEqual(sum(row['amount'] for row in rows), 3 * 20)
     self.login(b)
     self.assertIn('Ταμείο 80 €', self.client.get(url).get_data(as_text=True))
+
+  def test_slam_offers_the_first_alternate_in_one_tap(self):
+    players = self.slam_players(6)
+    slam_db = self.draw_slam(self.make_slam(players[:4]))
+    url = '/slam/%s/' % slam_db.ref
+    for user_db in players[4:]:
+      self.login(user_db)
+      self.client.post(url + 'alternate/')
+    self.login(self.admin)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('slam-step-in', page)  # nobody is out
+    # Whoever runs it withdraws a player by picking why, like the player does.
+    box = page.split('id="out-%d"' % players[2].key.id())[1].split('</dialog>')[0]
+    self.assertIn('name="user_id" value="%d"' % players[2].key.id(), box)
+    self.assertIn('name="reason" value="injured"', box)
+    self.client.post(url + 'dropout/', data={'user_id': players[2].key.id(), 'reason': 'work'})
+    page = self.client.get(url).get_data(as_text=True)
+    form = page.split('class="slam-step-in"')[1].split('</form>')[0]
+    self.assertIn('name="user_id" value="%d"' % players[4].key.id(), form)
+    self.assertIn('name="out" value="%d"' % players[2].key.id(), form)
+    self.client.post(
+      url + 'takeover/', data={'user_id': players[4].key.id(), 'out': players[2].key.id()}
+    )
+    slam_db = slam_db.key.get(use_cache=False)
+    self.assertIn(players[4].key.id(), slam_db.entrants)
+    self.assertEqual(slam_db.changes[-1]['reason'], 'work')
+
+  def test_slam_champion_settles_everything_in_one_tap(self):
+    import slam_store
+
+    slam_db, players = self.playing_slam(4, fee=20)
+    slam_db = self.play_slam_out(slam_db)
+    url = '/slam/%s/' % slam_db.ref
+    champion_db = slam_db.champion_key.get()
+    loser_db = next(user_db for user_db in players if user_db.key != champion_db.key)
+    # Whoever has something to pay or to get finds it before the bracket.
+    for user_db in (champion_db, loser_db):
+      self.login(user_db)
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertLess(page.index('id="settle"'), page.index('id="bracket"'))
+      self.assertEqual('value="got_all"' in page, user_db is champion_db)
+    # It only settles what comes to whoever taps.
+    self.client.post(url + 'pay/', data={'mark': 'got_all'})
+    states = lambda: set(  # noqa: E731
+      row['state'] for row in slam_store.payments(slam_db.key.get(use_cache=False))
+    )
+    self.assertEqual(states(), {'due'})
+    self.login(champion_db)
+    self.client.post(url + 'pay/', data={'mark': 'got_all'})
+    self.assertEqual(states(), {'settled'})
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertGreater(page.index('id="settle"'), page.index('id="bracket"'))
+    self.assertNotIn('value="got_all"', page)
+    # The next Slam starts from the same money.
+    self.login(self.admin)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn('name="fee" value="20" checked', page)
+    self.assertIn('<details class="slam-fold slam-form-fold form-columns-all" >', page)
 
   def test_slam_alternate_steps_in_at_a_later_round(self):
     players = self.slam_players(6)
@@ -9135,6 +9502,51 @@ class AppTest(unittest.TestCase):
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
+  def test_poker_the_stack_brings_its_add_on(self):
+    self.poker_players()
+    self.login(self.alice)
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'value="1500" data-stack-pick checked')
+    self.assertNotIn('Deepstack', page)
+    self.assertIn('data-addon-edit', page)
+    page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
+    self.assertRegex(page, r'value="3000" data-stack-pick checked')
+    self.assertIn('Deepstack 3.000', page)
+    self.assertNotIn('data-addon-edit', page)
+    # Minutes and buy-in are a tap too; the levels under the form follow.
+    self.assertRegex(page, r'name="minutes" value="20" checked')
+    self.assertRegex(page, r'name="buy_in" value="20" checked')
+    query = '/poker/levels/?kind=rebuy&stack=1500&addon=2500&late=6&levels=25/50,50/100,75/150,'
+    query += '100/200,150/300,200/400,300/600,400/800,500/1000&minutes='
+    part = self.client.get(query + '25').get_data(as_text=True)
+    self.assertIn('Με 8 παίχτες κρατάει', part)
+    self.assertEqual(part.count('Διάλειμμα 10′'), 3)  # after 4, 6 and 8
+    self.assertNotEqual(part, self.client.get(query + '15').get_data(as_text=True))
+    self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
+    self.assertEqual(self.client.get('/poker/levels/?kind=rebuy').status_code, 400)
+    # Late registration is four levels, folded until someone wants another.
+    self.assertRegex(page, r'name="late" value="4" checked')
+    self.assertNotRegex(page, r'id="poker-late" open')
+    night_db = self.new_tournament(late='6')
+    page = self.client.get('/poker/%d/edit/' % night_db.key.id()).get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="6" checked')
+    self.assertRegex(page, r'id="poker-late" open')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertRegex(page, r'name="late" value="4" checked')
+    # Left empty it is worked out; any number of the host's stands, 0 too.
+    for stack, addon, expected in (
+      ('2000', '', 3000),
+      ('4000', '', 6500),
+      ('4000', '9000', 9000),
+      ('4000', '0', 0),
+    ):
+      self.assertEqual(self.new_tournament(stack=stack, addon=addon).setup['addon'], expected)
+    # The next night starts from that stack, with the worked out add-on.
+    self.new_tournament(stack='4000', addon='9000', starts_at='2026-12-27T21:00')
+    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
+    self.assertIn('value="4000"', page)
+    self.assertIn('value="6500"', page)
+
   def test_poker_seats_over_two_tables(self):
     self.poker_players()
     night_db = self.new_tournament()
@@ -9152,6 +9564,14 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Χωρίς θέση ακόμα', page)
     self.assertIn('Χωρίς θέση ακόμα', self.act(url, do='guest', name='Late'))
     self.assertNotIn('Τραπέζι 2', self.act(url, do='seats', tables='1'))
+    # Left alone, the tables follow the players: nine at each.
+    for n in range(6):
+      self.act(url, do='guest', name='Guest %d' % n)
+      self.act(url, do='buy', player='g%d' % (n + 1), times='1')
+    page = self.act(url)
+    self.assertIn('2 τραπέζια', page)
+    self.assertIn('Τραπέζι 2', self.act(url, do='seats'))
+    self.assertEqual(night_db.key.get(use_cache=False).setup['tables'], 2)
 
   def test_poker_rebuy_tournament(self):
     self.poker_players()
@@ -9171,8 +9591,11 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
     self.login(self.alice)
+    self.assertNotIn('ETA', self.act(url))
     page = self.act(url, do='start')
     self.assertIn('data-running="1"', page)
+    self.assertRegex(page, r'ETA \d\d:(00|15|30|45)<')
+    self.assertIn('ETA ', self.client.get(url + 'clock/').get_data(as_text=True))
     night_db = night_db.key.get(use_cache=False)
     self.assertTrue(all(p['seat'] for p in night_db.players))
     # Anyone playing pauses the clock or sets the minutes.
@@ -9209,6 +9632,19 @@ class AppTest(unittest.TestCase):
     self.assertIn('Τελευταία ευκαιρία για add-on', page)
     self.assertNotIn('Πάρε add-on', page)  # Alice has hers
     self.login(self.carol)
+    page = self.act(url)
+    self.assertIn('Πάρε add-on', page)
+    # The most in one go, small under it (and for the guest); it asks with the total.
+    self.assertEqual(page.count('value="max"'), 2)
+    self.assertIn('Διπλό rebuy και add-on: 30\u00a0€ για 5.500 μάρκες;', page)
+    page = self.act(url, do='max')
+    self.assertEqual(page.count('value="max"'), 1)
+    self.assertNotIn('Πάρε add-on', page)
+    # Taken back in two taps, the add-on first.
+    for _ in range(2):
+      taps = night_db.key.get(use_cache=False).actions
+      self.act(url, do='undo', n=max(a['n'] for a in taps if not a.get('undone')))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 4000 + 2000 + 1000 + 1000)
     self.assertIn('Πάρε add-on', self.act(url))
     self.assertNotIn('Πάρε add-on', self.act(url, do='addon'))
     self.act(url, do='next')
@@ -9222,6 +9658,7 @@ class AppTest(unittest.TestCase):
       self.act(url, do='bust', player=player)
     page = self.act(url)
     self.assertIn('Αποτελέσματα', page)
+    self.assertNotIn('ETA', page)
     self.assertIn('90\u00a0€', page)
     import poker_tour
 
@@ -9317,6 +9754,209 @@ class AppTest(unittest.TestCase):
     )
     night_db.put()
     return night_db
+
+  def test_poker_a_new_night_is_today_tomorrow_or_saturday_at_eight(self):
+    from datetime import datetime
+    from importlib import import_module
+
+    poker = import_module('control.poker')
+
+    def picks(*args):  # UTC, two hours behind Athens in December
+      found = poker.start_picks(datetime(2026, 12, *args))
+      return [(label, value.strftime('%d %H:%M')) for label, value in found]
+
+    self.assertEqual(
+      picks(23, 1, 40),
+      [('Σήμερα', '23 20:00'), ('Αύριο', '24 20:00'), ('Σάββατο', '26 20:00')],
+    )
+    # Already past eight: the next quarter of an hour.
+    self.assertEqual(picks(23, 18, 20)[0], ('Σήμερα', '23 20:30'))
+    # Saturday is said once, as tomorrow or today.
+    self.assertEqual(picks(25, 10), [('Σήμερα', '25 20:00'), ('Αύριο', '26 20:00')])
+    self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
+
+  def test_poker_the_new_year_night_is_opened_from_20_december(self):
+    from datetime import date
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+    import push
+    import slam_store
+
+    self.poker_players()
+    self.alice.owns = ['poker']
+    self.alice.put()
+    start = datetime(2027, 1, 1)  # 02:00 in Athens
+    opens = datetime(2026, 12, 19, 22)  # midnight in Athens
+    when = poker_store.new_year_start
+    self.assertIsNone(when(self.alice, opens - timedelta(minutes=1)))
+    self.assertEqual(when(self.alice, opens), start)
+    self.assertEqual(when(self.alice, start - timedelta(minutes=30)), start)
+    self.assertIsNone(when(self.alice, start))
+    self.assertIsNone(when(self.bob, opens))  # neither the captain nor an admin
+
+    button = 'action="/poker/new-year/"'
+    self.login(self.alice)
+    with mock.patch.object(poker_store, 'new_year_start', return_value=start):
+      self.assertIn(button, self.client.get('/clubs/poker/').get_data(as_text=True))
+      url = self.client.post('/poker/new-year/').headers['Location']
+    night_db = poker_store.by_ref(url.split('/')[-2])
+    self.assertEqual((night_db.kind, night_db.starts_at), ('cash', start))
+    self.assertEqual(night_db.user_key, self.alice.key)
+    self.assertIsNone(when(self.alice, opens))  # opened: the button is gone
+    # One a season, even when two press together.
+    self.assertEqual(poker_store.open_new_year(self.bob, start).user_key, self.alice.key)
+    self.assertEqual(url[-6:], '/2027/')
+    self.assertEqual(when(self.alice, datetime(2027, 12, 21)), datetime(2028, 1, 1))
+    with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
+      self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
+      self.assertIn('Το μέρος επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
+    # The next cash game doesn't start from it.
+    self.assertIsNone(poker_store.last_of_kind('cash'))
+
+    # Two days before, the host is asked where; once it has a place, nobody.
+    sent = []
+    with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
+      self.assertEqual(push.poker_places(date(2026, 12, 29)), 0)
+      self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
+      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
+      self.assertTrue(sent[0][3].endswith(url + 'edit/'))
+      night_db = night_db.key.get()
+      night_db.place = 'Kalamaria'
+      night_db.put()
+      self.assertEqual(push.poker_places(date(2026, 12, 30)), 0)
+    self.assertIn('Kalamaria', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.client.get('/admin/cron/poker/').status_code, 403)
+    self.login(self.bob)
+    self.assertEqual(self.client.post('/poker/new-year/').status_code, 403)
+
+    # The max is 50, and 100 once they have played for three hours.
+    self.login(self.alice)
+    me = 'u%d' % self.alice.key.id()
+    self.assertIn(
+      'Max buy-in 50 € · 100 € μετά από 3 ώρες', self.client.get(url).get_data(as_text=True)
+    )
+    self.assertIn('Πάνω από το max buy-in', self.act(url, do='buy', player=me, amount='60'))
+    self.act(url, do='buy', player=me, amount='50')
+    live_url = url + 'live/?step=%d'
+    step = night_db.key.get().step
+    self.assertEqual(self.client.get(live_url % step).status_code, 204)
+    night_db = night_db.key.get()
+    night_db.actions[0]['at'] = (datetime.utcnow() - timedelta(hours=3, minutes=1)).isoformat(
+      timespec='seconds'
+    )
+    night_db.put()
+    live = self.client.get(live_url % step)  # moves on without a tap
+    self.assertEqual(live.status_code, 200)
+    self.assertIn('Max buy-in 100 €<', live.get_data(as_text=True))
+    self.act(url, do='buy', player=me, amount='100')
+    self.assertEqual(night_db.key.get().pot, 15000)
+    # The host's own number replaces it.
+    self.act(url, do='max', max='70')
+    self.assertEqual(poker_store.max_now(night_db.key.get()), 70)
+
+  def test_poker_an_invitation_only_night_is_known_only_to_the_invited(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+    import push
+
+    carol = self.carol
+    dave = self.make_user('dave')
+    for user_db in (self.alice, self.bob, carol, dave):
+      user_db.clubs = ['poker']
+      user_db.put()
+    dave.founder = True
+    dave.put()
+    night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
+    url = '/poker/%s/' % night_db.ref
+    name = 'Η Πρωτοχρονιάτικη Πόκα'
+    state = lambda: night_db.key.get().invited  # noqa: E731
+
+    def sees(user_db):
+      self.login(user_db)
+      listed = name in self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertEqual(self.client.get(url).status_code, 200 if listed else 404)
+      return listed
+
+    # The host and whoever runs the club know; the rest of the club doesn't,
+    # not even with its token.
+    self.assertEqual(
+      [sees(u) for u in (self.alice, dave, self.bob, carol)], [True, True, False, False]
+    )
+    self.assertEqual(self.client.get(url + '?k=' + night_db.token).status_code, 404)
+    for path in ('live/', 'edit/', 'qr.svg'):
+      self.assertEqual(self.client.get(url + path).status_code, 404, path)
+    self.assertEqual(self.client.post(url + 'act/', data={'do': 'in'}).status_code, 404)
+    self.client.get('/signout/')
+    self.assertEqual(self.client.get(url).status_code, 404)
+
+    # The host asks bob: only he hears, and he isn't in until he says so.
+    self.login(self.alice)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn(night_db.token, page)
+    bob, carols = str(self.bob.key.id()), str(carol.key.id())
+    with mock.patch.object(push, 'queue_poker_invite') as told:
+      self.assertIn('δεν απάντησε ακόμα', self.act(url, do='guest', user=bob))
+      self.act(url, do='guest', user=bob)
+      self.assertEqual([call.args[1] for call in told.call_args_list], [self.bob.key.id()])
+    self.assertEqual(len(night_db.key.get().players), 1)
+    sent = []
+    with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
+      self.assertTrue(push.poker_invite(night_db.key, self.bob.key.id()))
+      self.assertFalse(push.poker_invite(night_db.key, carol.key.id()))
+    self.assertEqual((sent[0][0].key, sent[0][1]), (self.bob.key, name))
+    self.assertEqual([sees(u) for u in (self.bob, carol)], [True, False])
+
+    # Bob says no, then yes, then can't after all; he can't invite anyone or
+    # answer for others.
+    self.login(self.bob)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Έχεις πρόσκληση', page)
+    self.assertNotIn('poker-invited', page)
+    self.assertIn('Τελικά έρχομαι', self.act(url, do='no'))
+    self.assertEqual(state(), {bob: 'no'})
+    self.act(url, do='yes')
+    self.assertTrue(poker_store.at_table(self.bob, night_db.key.get()))
+    self.act(url, do='guest', user=carols)
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='yes', user=carols)
+    self.assertEqual(state(), {bob: 'asked'})
+    self.assertEqual(len(night_db.key.get().players), 2)
+    self.act(url, do='leave')
+    self.assertEqual(state(), {bob: 'no'})
+
+    # A founder answers for them, and takes an invitation back.
+    self.login(dave)
+    self.act(url, do='yes', user=bob)
+    self.assertTrue(poker_store.at_table(self.bob, night_db.key.get()))
+    with mock.patch.object(push, 'queue_poker_invite'):
+      self.act(url, do='guest', user=carols)
+    self.assertTrue(sees(carol))
+    self.login(dave)
+    self.act(url, do='forget', user=carols)
+    self.assertFalse(sees(carol))
+
+    # Closed, it is still only theirs.
+    night_db = night_db.key.get()
+    night_db.status = 'closed'
+    night_db.put()
+    self.assertEqual(poker_store.played(), [])
+    self.assertEqual([sees(u) for u in (self.alice, self.bob, carol)], [True, True, False])
+
+  def test_poker_each_kind_has_its_icon(self):
+    self.poker_players()
+    self.login(self.alice)
+    for kind, icon in (('cash', 'cash-coin'), ('freezeout', 'snow'), ('rebuy', 'fire')):
+      page = self.client.get('/poker/new/?kind=' + kind).get_data(as_text=True)
+      self.assertEqual(page.count('bi-%s"' % icon), 2)  # over the title, on its button
+      self.assertIn('name="start_pick"', page)
 
   def test_poker_page(self):
     from datetime import datetime

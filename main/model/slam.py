@@ -25,7 +25,9 @@ class Slam(model.Base):
   # 'auto' leaves it to the site, which picks by how many signed up; what a
   # draw got in the end is in draw['format'].
   format = ndb.StringProperty(default='auto', choices=slams.FORMATS)
-  draw_at = ndb.DateTimeProperty(required=True)  # UTC
+  # UTC. None: it is announced later (never the Finals), and whoever is in
+  # can set it (slam_store.set_date).
+  draw_at = ndb.DateTimeProperty()
   # open (sign-ups) -> draw (the show is on) -> playing -> finished
   status = ndb.StringProperty(default='open', choices=['open', 'draw', 'playing', 'finished'])
   # The Poures Finals of this year's Race (None: a Slam like any other), and

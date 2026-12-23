@@ -1,0 +1,172 @@
+## Ideas for changing the poker rules, the last part of /rules/poker/
+## (rule_changes.py). changes comes from rule_changes.for_page().
+
+## A small shield for the admins, next to the board's label or alone.
+# macro shield(user_db)
+  # if user_db.active and user_db.admin
+    <span class="bi bi-shield-lock-fill rc-admin" role="img" title="Super board" aria-label="Super board"></span>
+  # endif
+# endmacro
+
+
+# macro who(author, edited)
+  <span class="rc-author">
+    {% call founder_avatar(author) %}<img src="{{author.avatar_url_size(48)}}" alt="">{% endcall %}
+    <b>{{founder_name(author, author.nickname or author.name)}}</b>
+    # if author.active and author.founder
+      <span class="rc-board">{{_('Συμβούλιο')}}</span>
+    # endif
+    {{shield(author)}}
+    # if edited
+      <small>{{_('διορθώθηκε')}}</small>
+    # endif
+  </span>
+# endmacro
+
+
+## Yes and no with their counts. comment is the id of the member whose comment
+## this is about, none for the idea itself.
+# macro votes(tally, change_id, form, comment=none)
+  <form class="rc-votes" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_vote', change_id=change_id)}}">
+    {{form.csrf_token}}
+    # if comment
+      <input type="hidden" name="comment" value="{{comment}}">
+    # endif
+    # for value, icon, label, count, on in [('yes', 'hand-thumbs-up', _('Ναι'), tally.yes, tally.mine == 1), ('no', 'hand-thumbs-down', _('Όχι'), tally.no, tally.mine == -1)]
+      # if tally.can
+        <button class="rc-vote rc-{{value}}" name="vote" value="{{value}}" aria-pressed="{{'true' if on else 'false'}}"><span class="bi bi-{{icon}}{{'-fill' if on}}"></span> {{label}} <b>{{count}}</b></button>
+      # else
+        <span class="rc-vote rc-{{value}}"><span class="bi bi-{{icon}}"></span> {{label}} <b>{{count}}</b></span>
+      # endif
+    # endfor
+  </form>
+# endmacro
+
+
+# macro editor(action, text, limit, form)
+  <details class="rc-edit">
+    <summary><span class="bi bi-pencil"></span> {{_('Διόρθωση')}}</summary>
+    <form hx-swap="innerHTML show:none" method="POST" action="{{action}}">
+      {{form.csrf_token}}
+      <textarea class="form-control" name="text" rows="3" maxlength="{{limit}}" required aria-label="{{_('Διόρθωση')}}">{{text}}</textarea>
+      <p class="help-block">{{_('Αν αλλάξεις το κείμενο, οι ψήφοι του ξεκινάνε από το μηδέν.')}}</p>
+      <button class="btn btn-primary btn-sm">{{_('Αποθήκευση')}}</button>
+    </form>
+  </details>
+# endmacro
+
+
+## One comment under an idea.
+# macro comment_item(comment, row, changes, form)
+  <li>
+    {{who(comment.author, comment.edited)}}
+    <p class="rc-text">{{comment.text}}</p>
+    {{votes(comment.tally, row.id, form, comment=comment.user)}}
+    # if comment.is_mine and row.is_open and changes.can_join
+      {{editor(url_for('rule_change_comment', change_id=row.id), comment.text, changes.max_comment, form)}}
+    # endif
+  </li>
+# endmacro
+
+
+# macro change(row, changes, form)
+  <article class="rc-change" id="change-{{row.id}}">
+    {{who(row.author, row.db.edited)}}
+    <p class="rc-text">{{row.db.text}}</p>
+    {{votes(row.votes, row.id, form)}}
+    # if row.is_mine and row.is_open and changes.can_join
+      {{editor(url_for('rule_change_edit', change_id=row.id), row.db.text, changes.max_text, form)}}
+    # endif
+
+    # if row.comments
+      <ul class="rc-comments">
+        # for comment in row.comments[:changes.shown]
+          {{comment_item(comment, row, changes, form)}}
+        # endfor
+      </ul>
+      # set more = row.comments[changes.shown:]
+      # if more
+        <details class="rc-edit rc-more" id="more-{{row.id}}">
+          <summary>{{_('Ακόμα 1 σχόλιο') if more|length == 1 else _('Ακόμα {n} σχόλια', n=more|length)}}</summary>
+          <ul class="rc-comments">
+            # for comment in more
+              {{comment_item(comment, row, changes, form)}}
+            # endfor
+          </ul>
+        </details>
+      # endif
+    # endif
+    # if row.db.status == 'accepted'
+      <p class="rc-decided rc-accepted"><span class="bi bi-check-lg"></span> {{_('Εγκρίθηκε. Μπαίνει στην επόμενη αλλαγή των κανόνων.')}}</p>
+    # elif row.db.status == 'declined'
+      <p class="rc-decided"><span class="bi bi-x-lg"></span> {{_('Δεν πέρασε. Ο κανόνας μένει όπως είναι.')}}</p>
+    # elif not row.db.opened
+      <p class="rc-waiting"><span class="bi bi-hourglass-split"></span> {{_('Περιμένει το συμβούλιο.')}}</p>
+    # endif
+    # if row.can_comment
+      <form class="rc-comment" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_comment', change_id=row.id)}}">
+        {{form.csrf_token}}
+        <textarea class="form-control" name="text" rows="2" maxlength="{{changes.max_comment}}" required placeholder="{{_('Το σχόλιό σου, ένα και σύντομο')}}" aria-label="{{_('Το σχόλιό σου, ένα και σύντομο')}}"></textarea>
+        <button class="btn btn-default btn-sm">{{_('Σχολίασε')}}</button>
+      </form>
+    # endif
+    # if changes.can_decide and row.is_open
+      <form class="rc-decide" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_decide', change_id=row.id)}}">
+        {{form.csrf_token}}
+        <button class="btn btn-primary btn-sm btn-confirm" name="decision" value="accept" data-message="{{_('Να εγκριθεί; Κλείνει για ψήφους και σχόλια.')}}" data-yes="{{_('Εγκρίνεται')}}"><span class="bi bi-check-lg"></span> {{_('Εγκρίνεται')}}</button>
+        <button class="btn btn-danger btn-sm btn-confirm" name="decision" value="decline" data-message="{{_('Να απορριφθεί; Κλείνει για ψήφους και σχόλια.')}}" data-yes="{{_('Απορρίπτεται')}}"><span class="bi bi-x-lg"></span> {{_('Απορρίπτεται')}}</button>
+      </form>
+    # endif
+  </article>
+# endmacro
+
+
+## Every idea, and the mark of how they stand (site/rule-changes.ts).
+# macro changes_list(changes, form)
+  <span data-step="{{changes.step}}" hidden></span>
+  # for row in changes.rows
+    {{change(row, changes, form)}}
+  # else
+    <p class="rc-none">{{_('Καμία πρόταση τώρα. Οι κανόνες ισχύουν όπως είναι.')}}</p>
+  # endfor
+# endmacro
+
+
+# macro changes_section(changes, form)
+  <section class="rules-section rule-changes" id="changes">
+    <div class="rules-head">
+      <span class="rules-num">07</span>
+      <span class="rules-icon">✍️</span>
+      <div>
+        <h2>{{_('Θες να αλλάξει κάτι;')}}</h2>
+        <p>{{_('Ρώτα το συμβούλιο')}}</p>
+      </div>
+    </div>
+    <div class="rc-columns">
+      <div>
+        <ol class="rule-list">
+          <li>{{_('Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.')}}</li>
+          <li>{{_('Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.')}}</li>
+          <li>{{_('Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.')}}</li>
+          <li>{{_('Την τελική απόφαση την παίρνουν οι admins. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.')}}</li>
+        </ol>
+        # if changes.board
+          <p class="rc-note"><b>{{_('Το συμβούλιο')}}:</b> {% for user_db in changes.board %}{{', ' if not loop.first}}{{user_db.nickname}}{{' ' if user_db.active and user_db.admin}}{{shield(user_db)|trim}}{% endfor %}</p>
+        # endif
+        # if changes.can_add
+          <form class="rc-add" hx-swap="innerHTML show:none" method="POST" action="{{url_for('rule_change_add')}}">
+            {{form.csrf_token}}
+            <label class="control-label" for="rc-new">{{_('Η πρότασή σου')}}</label>
+            <textarea class="form-control" id="rc-new" name="text" rows="3" maxlength="{{changes.max_text}}" required placeholder="{{_('Ποιος κανόνας και πώς να γίνει;')}}"></textarea>
+            <button class="btn btn-primary">{{_('Πρότεινε αλλαγή')}}</button>
+          </form>
+        # elif not changes.can_join
+          <p class="rc-note"><span class="bi bi-info-circle"></span> {{_('Προτείνουν, σχολιάζουν και ψηφίζουν τα μέλη του Poker club και το συμβούλιο.')}}</p>
+        # endif
+      </div>
+      <div class="rc-list" data-rule-changes="{{url_for('rule_change_live')}}">
+        {{changes_list(changes, form)}}
+      </div>
+    </div>
+  </section>
+# endmacro

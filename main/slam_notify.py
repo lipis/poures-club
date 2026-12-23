@@ -213,7 +213,9 @@ def saved_text(found):
 
 
 def when(slam_db):
-  """(date, time) of the draw in Athens, as text."""
+  """(date, time) of the draw in Athens, as text; Nones with no date yet."""
+  if not slam_db.draw_at:
+    return None, None
   local = slam_store.to_local(slam_db.draw_at)
   return i18n.format_date(local.date()), local.strftime('%H:%M')
 
@@ -243,9 +245,22 @@ def build(slam_db, kind, user_db, data):
       )
     return (
       _('Νέο Slam: {name}', name=name),
-      _('Οι συμμετοχές άνοιξαν. Κλήρωση {date} στις {time}.', date=date_text, time=time_text),
+      _('Οι συμμετοχές άνοιξαν. Κλήρωση {date} στις {time}.', date=date_text, time=time_text)
+      if date_text
+      else _('Οι συμμετοχές άνοιξαν. Η κλήρωση θα ανακοινωθεί, ανάλογα με το ποιοι παίζουν.'),
       url,
     )
+
+  if kind == 'dated':
+    # The draw got its date: everyone hears it, but not who set it.
+    if slam_db.status != 'open' or not date_text or me == data.get('by'):
+      return None
+    title = _('{name}: κλήρωση {date} στις {time}', name=name, date=date_text, time=time_text)
+    if me in slam_db.signed:
+      return title, _('Ζωντανά στη σελίδα του Slam.'), url
+    if me in slam_store.holders(slam_db):
+      return title, _('Επιβεβαίωσε τη θέση σου ως τότε, αλλιώς μένεις εκτός.'), url
+    return title, _('Προλαβαίνεις να δηλώσεις συμμετοχή ως τότε.'), url
 
   if kind == 'default':
     if slam_db.status != 'open' or me in slam_db.signed or me in slam_db.declined:
@@ -268,7 +283,9 @@ def build(slam_db, kind, user_db, data):
         'Επιβεβαίωσέ τη πριν την κλήρωση ({date}, {time}), αλλιώς μένεις εκτός.',
         date=date_text,
         time=time_text,
-      ),
+      )
+      if date_text
+      else _('Επιβεβαίωσέ τη πριν την κλήρωση, αλλιώς μένεις εκτός. Η ημερομηνία θα ανακοινωθεί.'),
       url,
     )
 
@@ -316,7 +333,9 @@ def build(slam_db, kind, user_db, data):
       return None  # out again since
     return (
       _('{name}: πήρες wildcard', name=name),
-      _('Είσαι μέσα. Κλήρωση {date} στις {time}.', date=date_text, time=time_text),
+      _('Είσαι μέσα. Κλήρωση {date} στις {time}.', date=date_text, time=time_text)
+      if date_text
+      else _('Είσαι μέσα. Η ημερομηνία της κλήρωσης θα ανακοινωθεί.'),
       url,
     )
 

@@ -14,13 +14,17 @@ import birthdays
 import config
 import i18n
 import integrity
+import legends
 import match_cache
 import match_split
 import model
+import poker_store
+import slam_store
 import util
 import task
 
 from main import app
+from .tour import RIVAL_PAGES
 
 
 ###############################################################################
@@ -161,6 +165,46 @@ def admin_check():
     html_class='admin-elo-check',
     result=integrity.check(),
     config_db=model.Config.get_master_db(),
+  )
+
+
+###############################################################################
+# Hidden pages
+###############################################################################
+def hidden_pages():
+  """The pages that only whoever knows the address finds: a list of (name,
+  endpoint, its arguments, the endpoint of its share image, how to get in).
+  A new hidden page goes here too."""
+  in_tour = set(RIVAL_PAGES.values())
+  pages = []
+  for key, one in legends.ALL.items():
+    ways = ['the photo in the tour'] if key in in_tour else []
+    if one in legends.CHESS:
+      ways.append('the crossover on the other chess page')
+    args = {'key': key}
+    pages.append((one.name, 'legend', args, 'og_legend', ', '.join(ways)))
+  pages.append(('Magnus × Garry', 'legend_crossover', {}, 'og_crossover', ''))
+  pages.append(('Big 3', 'legend_big3', {}, 'og_big3', ''))
+  return pages
+
+
+@app.route('/admin/hidden/')
+@auth.admin_required
+def admin_hidden():
+  slam_db = slam_store.demo()
+  poker_db = poker_store.demo()
+  demos = []
+  if slam_db:
+    demos.append((slam_db.name, 'Demo tournament', flask.url_for('slam_view', ref=slam_db.ref)))
+  if poker_db:
+    demos.append(('Demo poker night', 'Poker', flask.url_for('poker_night', ref=poker_db.ref)))
+  return flask.render_template(
+    'admin/admin_hidden.html',
+    title='Hidden pages',
+    html_class='admin-hidden',
+    back_url_for='admin',
+    pages=hidden_pages(),
+    demos=demos,
   )
 
 
@@ -387,6 +431,19 @@ def admin_cron_meetings():
   import push
 
   line = 'cron.meetings sent=%d' % push.meetings_soon()
+  logging.info(line)
+  return line
+
+
+@app.route('/admin/cron/poker/')
+@auth.cron_required
+def admin_cron_poker():
+  """Every morning: two days before a special poker night (New Year's) its
+  host hears if it still has no place."""
+  import push
+  import slam_store
+
+  line = 'cron.poker asked=%d' % push.poker_places(slam_store.today())
   logging.info(line)
   return line
 

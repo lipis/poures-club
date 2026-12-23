@@ -314,7 +314,13 @@ def entrant_dbs(slam_db):
 # Signing up (until the draw time)
 ###############################################################################
 def is_open(slam_db, now=None):
-  return slam_db.status == 'open' and (now or datetime.utcnow()) < slam_db.draw_at
+  """Until the draw time; with no date for the draw yet, until it gets one."""
+  return slam_db.status == 'open' and not draw_time(slam_db, now)
+
+
+def draw_time(slam_db, now=None):
+  """True once the draw time has come."""
+  return bool(slam_db.draw_at) and (now or datetime.utcnow()) >= slam_db.draw_at
 
 
 def join(slam_key, user_id, now=None):
@@ -517,7 +523,7 @@ def advance(slam_key, now=None, press=None, seen=None):
   steps the presser's page showed: a press draws the name after those."""
   now = now or datetime.utcnow()
   slam_db = slam_key.get(use_cache=False)
-  if not slam_db or slam_db.status not in ('open', 'draw') or now < slam_db.draw_at:
+  if not slam_db or slam_db.status not in ('open', 'draw') or not draw_time(slam_db, now):
     return slam_db
   order = None
   start = now
@@ -612,7 +618,7 @@ def due(slam_db, now=None):
   """True when advance() has something to do right now."""
   now = now or datetime.utcnow()
   if slam_db.status == 'open':
-    return now >= start_alone_at(slam_db)
+    return draw_time(slam_db, now) and now >= start_alone_at(slam_db)
   if slam_db.status == 'draw':
     return now >= slams.next_reveal_at(
       slam_db.draw_at,
@@ -629,8 +635,8 @@ def schedule(slam_db, now=None):
   hour before, the draw time and the end of the draw, when the site has
   drawn whatever nobody did (also with nobody looking: the steps get the
   time they were due). A demo has no clock: it moves when someone looks at
-  it."""
-  if slam_db.demo or slam_db.status != 'open':
+  it, and neither has a Slam with no date yet."""
+  if slam_db.demo or slam_db.status != 'open' or not slam_db.draw_at:
     return
   now = now or datetime.utcnow()
   mark = slam_db.draw_at.isoformat()
@@ -650,6 +656,7 @@ def replan(slam_key, mark, planned):
   # Only when it really ran on its day (the tests run tasks at once).
   if (
     slam_db
+    and slam_db.draw_at
     and slam_db.draw_at.isoformat() == mark
     and datetime.utcnow() >= planned - timedelta(minutes=5)
   ):
@@ -663,7 +670,7 @@ def tick(slam_key, mark):
 
   club_mail.ensure_config()
   slam_db = slam_key.get()
-  if not slam_db or slam_db.demo or slam_db.draw_at.isoformat() != mark:
+  if not slam_db or slam_db.demo or not slam_db.draw_at or slam_db.draw_at.isoformat() != mark:
     return
   clock(slam_db)
 
@@ -674,7 +681,7 @@ def clock(slam_db, now=None):
   import slam_notify
 
   now = now or datetime.utcnow()
-  if slam_db.status == 'open' and not slam_db.demo:
+  if slam_db.status == 'open' and slam_db.draw_at and not slam_db.demo:
     reminder = slam_db.draw_at - timedelta(seconds=slams.REMINDER)
     if not slam_db.reminded and reminder <= now < slam_db.draw_at:
       if _mark_sent(slam_db.key, 'reminded', now):
@@ -698,6 +705,44 @@ def _mark_sent(slam_key, field, now):
     return True
 
   return ndb.transaction(txn)
+
+
+def can_date(user_db, slam_db):
+  """Who can set the date of a draw that has none: whoever is in, and
+  whoever runs the Slam."""
+  return bool(
+    can_manage(user_db, slam_db) or (can_play(user_db) and user_db.key.id() in slam_db.signed)
+  )
+
+
+def suggested_draw(now=None):
+  """A good evening for a draw, in Athens time as a form takes it: next
+  Saturday at nine, a week ahead at least."""
+  local = to_local(now or datetime.utcnow()) + timedelta(days=7)
+  local += timedelta(days=(5 - local.weekday()) % 7)
+  return local.replace(hour=21, minute=0, second=0, microsecond=0, tzinfo=None)
+
+
+def set_date(slam_key, draw_at, by_id, now=None):
+  """Sets the draw time of a Slam that has none, and tells the players.
+  None when it can't: somebody set one first, or it isn't open any more."""
+  import slam_notify
+
+  def txn():
+    slam_db = slam_key.get()
+    if not slam_db or slam_db.status != 'open' or slam_db.draw_at:
+      return None
+    slam_db.populate(draw_at=draw_at, reminded=None, called=None)
+    slam_db.put()
+    return slam_db
+
+  slam_db = ndb.transaction(txn)
+  forget()
+  if slam_db:
+    logging.info('slam.date slam=%s by=%s', slam_key.id(), by_id)
+    slam_notify.queue(slam_db, 'dated', by=by_id)
+    schedule(slam_db, now)
+  return slam_db
 
 
 def start_now(slam_key, now=None):

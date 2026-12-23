@@ -35,6 +35,10 @@ from main import app
 
 KIND_LABELS = {'cash': 'Cash game', 'freezeout': 'Freezeout', 'rebuy': 'Rebuy'}
 
+# Each kind has its own icon wherever it shows, so they are learned (Lipis,
+# 2026-12-23): ice and fire for the two tournaments. Don't use these for anything else on the poker pages.
+KIND_ICONS = {'cash': 'cash-coin', 'freezeout': 'snow', 'rebuy': 'fire'}
+
 ERRORS = {
   poker.NO_PLAYER: 'Δεν είναι στο τραπέζι.',
   poker.NO_AMOUNT: 'Γράψε ένα ποσό.',
@@ -75,7 +79,7 @@ def me_db():
 
 def get_night(ref):
   night_db = poker_store.by_ref(ref)
-  if not night_db:
+  if not night_db or not poker_store.knows(me_db(), night_db):
     flask.abort(404)
   return night_db
 
@@ -120,6 +124,15 @@ def length_text(estimate):
   return _('περίπου {a} με {b} ώρες', a=hours(soon), b=hours(late))
 
 
+def eta(night_db, clock, now):
+  """The time a tournament should end, to the nearest quarter: '01:30'."""
+  seconds = poker_tour.ends_in(night_db.actions, clock, night_db.setup)
+  if seconds is None:
+    return ''
+  end = poker_store.to_local(now + timedelta(seconds=seconds + 450))
+  return '%02d:%02d' % (end.hour, end.minute // 15 * 15)
+
+
 FORM_FIELD = 8  # the players the set-up form counts on for its estimate
 
 
@@ -146,6 +159,7 @@ def form_length(form, kind):
 
 app.jinja_env.filters['poker_euros'] = poker.euros
 app.jinja_env.filters['poker_time'] = poker.time_text
+app.jinja_env.filters['poker_icon'] = KIND_ICONS.get
 app.jinja_env.filters['poker_levels'] = poker_tour.parse_levels
 
 
@@ -214,12 +228,7 @@ class NightForm(flask_wtf.FlaskForm):
   )
   addon = wtforms.IntegerField(
     'Add-on (μάρκες)',
-    [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=100000)],
-  )
-  tables = wtforms.IntegerField(
-    'Τραπέζια',
-    [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=10)],
-    default=1,
+    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=100000)],
   )
   levels = wtforms.TextAreaField('Levels', [wtforms.validators.DataRequired()])
   demo = wtforms.BooleanField('Demo')
@@ -229,7 +238,7 @@ class NightForm(flask_wtf.FlaskForm):
       raise wtforms.ValidationError(_('Γράψε τα levels σαν 25/50, 50/100, 75/150.'))
 
 
-TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'addon', 'tables', 'levels']
+TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'addon', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
@@ -258,6 +267,8 @@ def setup_from(form, kind, old=None):
       setup[name] = poker_tour.parse_levels(field.data) if name == 'levels' else field.data
   if kind == 'freezeout':
     setup['addon'] = 0
+  elif setup['addon'] is None and setup['stack']:
+    setup['addon'] = poker_tour.addon_for(setup['stack'])
   setup['kind'] = kind
   return setup
 
@@ -266,14 +277,33 @@ def kind_of(value):
   return value if value in poker.KINDS else 'cash'
 
 
+START_HOUR = 20  # "usually it's around that time" (Lipis, 2026-12-23)
+SATURDAY = 5
+
+
 def suggested_start(now):
-  """Tonight at nine; already past eight, the next quarter of an hour."""
+  """Today at eight; already past it, the next quarter of an hour."""
   local = poker_store.to_local(now).replace(tzinfo=None)
-  nine = local.replace(hour=21, minute=0, second=0, microsecond=0)
-  if local.hour < 20:
-    return nine
+  if local.hour < START_HOUR:
+    return local.replace(hour=START_HOUR, minute=0, second=0, microsecond=0)
   local += timedelta(minutes=15 - local.minute % 15)
   return local.replace(second=0, microsecond=0)
+
+
+def start_picks(now):
+  """The days to tap: today, tomorrow and Saturday, when it is neither."""
+  today = poker_store.to_local(now).replace(
+    hour=START_HOUR, minute=0, second=0, microsecond=0, tzinfo=None
+  )
+  picks = [('Σήμερα', suggested_start(now)), ('Αύριο', today + timedelta(days=1))]
+  days = (SATURDAY - today.weekday()) % 7
+  if days > 1:
+    picks.append(('Σάββατο', today + timedelta(days=days)))
+  return picks
+
+
+def start_text(value):
+  return poker_store.local_text(value) if value else ''
 
 
 @app.route('/poker/new/', methods=['GET', 'POST'])
@@ -299,6 +329,10 @@ def poker_new():
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
+      form.late.data = poker_tour.LATE_LEVELS
+      if form.addon:
+        # Worked out from the stack: one night's own number stays with it.
+        form.addon.data = poker_tour.addon_for(form.stack.data)
     if form.demo is not None:
       form.demo.data = bool(flask.request.args.get('demo'))
   if form.validate_on_submit():
@@ -329,8 +363,57 @@ def poker_new():
     length=form_length(form, kind),
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
+    start_picks=start_picks(datetime.utcnow()),
+    start_text=start_text,
     field=FORM_FIELD,
+    addon_chips=poker_tour.ADDON_CHIPS,
+    stacks=poker_tour.STACKS.get(kind),
+    deepstack=poker_tour.DEEPSTACK,
+    late_choices=poker_tour.LATE_CHOICES,
+    late_levels=poker_tour.LATE_LEVELS,
+    minute_picks=poker_tour.MINUTE_PICKS,
+    buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
+
+
+@app.route('/poker/new-year/', methods=['POST'])
+@auth.login_required
+def poker_new_year():
+  """One press on the Poker page opens the New Year's night."""
+  user_db = auth.current_user_db()
+  if not poker_store.runs_club(user_db):
+    flask.abort(403)
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  start = poker_store.new_year_start(user_db)
+  if not start:  # someone was quicker, or it isn't time
+    return flask.redirect(flask.url_for('club_poker'))
+  return flask.redirect(night_url(poker_store.open_new_year(user_db, start)))
+
+
+@app.route('/poker/levels/')
+@auth.login_required
+def poker_levels():
+  """The set-up form's levels and length for what is picked now (poker.ts)."""
+  kind = kind_of(flask.request.args.get('kind'))
+  if kind == 'cash':
+    flask.abort(404)
+  form = night_form(kind)
+  form.process(flask.request.args)
+  if not form.levels.data or not form.minutes.data or not form.stack.data:
+    flask.abort(400)
+  response = flask.make_response(
+    flask.render_template(
+      'poker/form_levels.html',
+      form=form,
+      length=form_length(form, kind),
+      breaks=form_breaks(form, kind),
+      break_minutes=poker_tour.BREAK,
+      field=FORM_FIELD,
+    )
+  )
+  response.headers['Cache-Control'] = 'no-store'
+  return response
 
 
 @app.route('/poker/<ref>/edit/', methods=['GET', 'POST'])
@@ -345,6 +428,8 @@ def poker_edit(ref):
   del form.demo
   if flask.request.method == 'GET':
     form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
+    if kind == 'cash':
+      form.max_buy_in.data = poker_store.max_now(night_db)
     if kind != 'cash':
       fill_setup(form, night_db.setup)
   if form.validate_on_submit():
@@ -353,13 +438,15 @@ def poker_edit(ref):
       'place': form.place.data or '',
     }
     if kind == 'cash':
-      values.update(blinds=form.blinds.data, max_buy_in=poker.max_buy_in(form.max_buy_in.data))
+      values['blinds'] = form.blinds.data
     else:
       values['setup'] = setup_from(form, kind, night_db.setup)
 
     def edit(db):
       for name, value in values.items():
         setattr(db, name, value)
+      if kind == 'cash' and form.max_buy_in.data != poker_store.max_now(db):
+        poker_store.set_max(db, form.max_buy_in.data)
 
     poker_store.change(night_db, edit)
     return flask.redirect(night_url(night_db))
@@ -375,7 +462,16 @@ def poker_edit(ref):
     length=form_length(form, kind),
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
+    start_picks=start_picks(datetime.utcnow()),
+    start_text=start_text,
     field=FORM_FIELD,
+    addon_chips=poker_tour.ADDON_CHIPS,
+    stacks=poker_tour.STACKS.get(kind),
+    deepstack=poker_tour.DEEPSTACK,
+    late_choices=poker_tour.LATE_CHOICES,
+    late_levels=poker_tour.LATE_LEVELS,
+    minute_picks=poker_tour.MINUTE_PICKS,
+    buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
 
 
@@ -428,8 +524,11 @@ def step_of(night_db, now):
   """What the phones compare: the taps so far, and for a tournament the
   level or break too, which move on without a tap."""
   step = str(night_db.step or 0)
-  if not night_db.tournament or night_db.status == 'closed':
+  if night_db.status == 'closed':
     return step
+  if not night_db.tournament:
+    # The later max comes on without a tap.
+    return step + ('m' if poker_store.max_now(night_db, now) != night_db.max_buy_in else '')
   clock = poker_tour.normalize(night_db.clock, night_db.setup, now)
   return '%s-%d%s' % (step, clock['level'], 'b' if clock['break'] else '')
 
@@ -518,6 +617,7 @@ def live_context(night_db, user_db, error=None):
     me_text = None
   else:
     me_text = my_player['name'] if my_player else None
+  max_now = poker_store.max_now(night_db, now)
   context = {
     'night_db': night_db,
     'host': host,
@@ -532,13 +632,21 @@ def live_context(night_db, user_db, error=None):
     'guest_pick': (not user_db and open_night and [p for p in players if p['guest']]),
     'anonymous': not user_db,
     'members': poker_store.invitable(night_db) if host and open_night else [],
-    'add_guest': open_night and (host or poker_store.at_table(user_db, night_db)),
+    'add_guest': open_night
+    and (host or (not night_db.private and poker_store.at_table(user_db, night_db))),
+    'invited': poker_store.invited_rows(night_db) if night_db.private and host else [],
+    'my_invite': (night_db.invited or {}).get(str(user_db.key.id()))
+    if night_db.private and user_db
+    else None,
     'add_self': open_night and not user_db and not my_player,
     'can_close': host and open_night and poker.can_close(night_db.actions),
     'timer': night_timer(night_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
-    'choices': poker.buy_in_choices(night_db.max_buy_in),
+    'max_now': max_now,
+    'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
+    'later_hours': poker.LATER,
+    'choices': poker.buy_in_choices(max_now),
     'results': poker.results(night_db.players, night_db.actions),
     'dealt': dealt,
     'seat_tables': seat_tables,
@@ -547,7 +655,7 @@ def live_context(night_db, user_db, error=None):
     'suits': SUITS,
     'action_form': NightActionForm(),
     'stack_chips': poker_tour.chips_for(
-      night_db.setup['stack'] if night_db.tournament else night_db.max_buy_in * 100,
+      night_db.setup['stack'] if night_db.tournament else max_now * 100,
       black=night_db.tournament,
     ),
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
@@ -591,6 +699,10 @@ def tour_context(night_db, context, now):
     view['can_addon'] = (
       open_night and addon and view['acts'] and line['playing'] and not line['addon']
     )
+    # The most in one go, only in the add-on break; also for who went out.
+    view['can_max'] = (
+      view['can_buy'] and addon and clock['break'] and line['entries'] and not line['addon']
+    )
     view['can_bust'] = open_night and view['acts'] and line['playing'] and len(left) > 1
     view['can_swap'] = (
       open_night and context['host'] and view['id'] in out and view['id'] != out[-1]
@@ -617,8 +729,10 @@ def tour_context(night_db, context, now):
     'closes_field': clock['break'] and level + 1 == setup['late'],
     'clock_running': poker_tour.running(clock),
     'shows_timer': done or not open_night or poker_tour.shows_timer(clock, setup),
+    'eta': eta(night_db, clock, now) if open_night and not done else '',
     'late': late,
     'addon': addon,
+    'max_cost': poker_tour.max_cost(setup) if addon else None,
     # The add-on break: who is still in and hasn't taken theirs.
     'addon_left': [p for p in left if not p['line']['addon']]
     if addon and clock['break'] and open_night and not done
@@ -661,8 +775,12 @@ def poker_night(ref):
     flask.abort(403)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
-  shows_link = night_db.status != 'closed' and (
-    context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
+  shows_link = (
+    night_db.status != 'closed'
+    and not night_db.private
+    and (
+      context['host'] or poker_store.at_table(user_db, night_db) or poker_store.is_member(user_db)
+    )
   )
   # The admin links a guest who made an account later (plan point 10).
   link_guests = link_members = None
@@ -680,7 +798,8 @@ def poker_night(ref):
     if night_db.kind == 'rebuy' and night_db.setup.get('addon'):
       chips_help.append(('Add-on', night_db.setup['addon']))
   else:
-    chips_help = [('Max buy-in %s' % money(night_db.max_buy_in * 100), night_db.max_buy_in * 100)]
+    cents = context['max_now'] * 100
+    chips_help = [('Max buy-in %s' % money(cents), cents)]
   chips_help = [
     (label, amount, poker_tour.chips_for(amount, black=night_db.tournament))
     for label, amount in chips_help
@@ -692,9 +811,12 @@ def poker_night(ref):
     link_members=link_members,
     kind_name=KIND_LABELS[night_db.kind],
     html_class='poker-night-page',
-    title=_('Βραδιά πόκερ'),
+    title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     host_db=host_db,
     when=poker_store.when_text(night_db),
+    name=poker_store.name_text(night_db),
+    place=poker_store.place_text(night_db),
+    place_open=bool(poker_store.place_by(night_db)),
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
     **context,
@@ -788,7 +910,7 @@ def poker_qr(ref):
 
   night_db = get_night(ref)
   user_db = me_db()
-  if night_db.status == 'closed' or not poker_store.can_view(user_db, night_db):
+  if night_db.status == 'closed' or night_db.private or not poker_store.can_view(user_db, night_db):
     flask.abort(404)
   out = io.BytesIO()
   segno.make(table_link(night_db), error='m').save(
@@ -871,6 +993,17 @@ def tap(night_db, user_db, what, form, host, now):
   if not what:
     return None  # just the page again
 
+  if what in ('yes', 'no', 'forget'):
+    # An invitation: its own member answers, or whoever runs the night for them.
+    member_id = form.get('user', type=int) or (user_db.key.id() if user_db else 0)
+    if not night_db.private or not (host or (user_db and member_id == user_db.key.id())):
+      return 'not-yours'
+    if what == 'forget' and not host:
+      return 'not-host'
+    if night_db.status == 'closed':
+      return poker.CLOSED
+    return poker_store.answer(night_db, member_id, 'in' if what == 'yes' else what, now)
+
   if what == 'in':
     if not poker_store.can_sit(user_db, night_db):
       return 'not-yours'
@@ -884,6 +1017,15 @@ def tap(night_db, user_db, what, form, host, now):
     # The host or a member playing adds a guest by name; someone on the
     # table's link with no account adds themselves.
     member_id = form.get('user', type=int)
+    if member_id and night_db.private:
+      member_db = model.User.get_by_id(member_id)
+      if not host:
+        return 'not-host'
+      if night_db.status == 'closed':
+        return poker.CLOSED
+      if not member_db or not member_db.active:
+        return poker.NO_PLAYER
+      return poker_store.invite(night_db, member_id, user_db)
     if member_id:
       return seat_member(night_db, member_id, host, now)
     name = poker.guest_name(form.get('name'))
@@ -892,6 +1034,8 @@ def tap(night_db, user_db, what, form, host, now):
     adds_self = not user_db and not poker_store.guest_me(night_db)
     if night_db.status == 'closed':
       return poker.CLOSED
+    if night_db.private and not host:
+      return 'not-host'
     if not (host or poker_store.at_table(user_db, night_db) or adds_self):
       return 'not-yours'
     added = {}
@@ -916,6 +1060,8 @@ def tap(night_db, user_db, what, form, host, now):
       if not poker.can_leave(db.players, db.actions, player['id']):
         return 'has-money'
       db.players = poker.remove(db.players, player['id'])
+      if str(player['user']) in (db.invited or {}):
+        db.invited = dict(db.invited, **{str(player['user']): 'no'})
 
     return poker_store.change(night_db, stand_up)[1]
 
@@ -932,7 +1078,7 @@ def tap(night_db, user_db, what, form, host, now):
     def money_tap(db):
       if what == 'buy':
         _action, error = poker.add_money(
-          db.players, db.actions, player['id'], cents, db.max_buy_in, by, now
+          db.players, db.actions, player['id'], cents, poker_store.max_now(db, now), by, now
         )
       else:
         _action, error = poker.cash_out(db.players, db.actions, player['id'], cents, by, now)
@@ -969,7 +1115,7 @@ def tap(night_db, user_db, what, form, host, now):
       return poker.NO_AMOUNT
 
     def set_max(db):
-      db.max_buy_in = poker.max_buy_in(value)
+      poker_store.set_max(db, value, now)
 
     return poker_store.change(night_db, set_max)[1]
 
@@ -1001,7 +1147,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
   def broken(acts):
     return poker_tour.replay(acts)[3]
 
-  if what in ('buy', 'addon', 'bust'):
+  if what in ('buy', 'addon', 'max', 'bust'):
     player = poker.find(night_db.players, player_id)
     if not poker_store.can_act_for(user_db, night_db, player):
       return 'not-yours'
@@ -1018,6 +1164,10 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
         )
       elif what == 'addon':
         _action, error = poker_tour.add_on(
+          db.players, db.actions, db.setup, clock, player['id'], by, now
+        )
+      elif what == 'max':
+        _action, error = poker_tour.max_out(
           db.players, db.actions, db.setup, clock, player['id'], by, now
         )
       else:
@@ -1079,7 +1229,9 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       db.clock = poker_tour.start(db.clock, db.setup, now)
       db.status = 'live'
       if not any(p.get('seat') for p in db.players):
-        poker_tour.deal_tables(db.players, db.setup.get('tables') or 1, random.Random())
+        # As many tables as the players need; the host can deal them again.
+        db.setup = dict(db.setup, tables=poker_tour.tables_for(len(db.players)))
+        poker_tour.deal_tables(db.players, db.setup['tables'], random.Random())
 
     return poker_store.change(night_db, go)[1]
 
@@ -1087,9 +1239,9 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     tables = form.get('tables', type=int)
 
     def deal_seats(db):
-      if tables and 1 <= tables <= 10:
-        db.setup = dict(db.setup, tables=tables)
-      poker_tour.deal_tables(db.players, db.setup.get('tables') or 1, random.Random())
+      count = tables if tables and 1 <= tables <= 10 else poker_tour.tables_for(len(db.players))
+      db.setup = dict(db.setup, tables=count)
+      poker_tour.deal_tables(db.players, count, random.Random())
 
     return poker_store.change(night_db, deal_seats)[1]
 

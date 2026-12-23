@@ -2,6 +2,7 @@
 ## seconds like the night's page; the countdown runs in the browser.
 # set closed = night_db.status == 'closed'
 <div class="poker-big-clock poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
+  <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # if closed or done
     <span class="poker-big-level">{{_('Τέλος')}}</span>
     <span class="poker-big-blinds"><span class="bi bi-trophy-fill"></span></span>
@@ -55,6 +56,9 @@
         {{_('Rebuys και late registration ως το τέλος του level {n}.', n=setup.late) if setup.kind == 'rebuy' else _('Late registration ως το τέλος του level {n}.', n=setup.late)}}
       # else
         {{_('Το late registration έκλεισε.')}}
+      # endif
+      # if eta
+        <span class="poker-eta" title="{{_('Περίπου πότε τελειώνει')}}">ETA {{eta}}</span>
       # endif
     </p>
   # endif

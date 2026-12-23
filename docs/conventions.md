@@ -117,6 +117,8 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   - Timers and window/document listeners a page starts must stop when it's
     left: use `every()`, `later()` and `pageSignal()` from `common/page.ts`
     (`window.page.every` / `window.page.signal()` in inline scripts).
+  - A form that lands back on its own page (a vote) takes
+    `hx-swap="innerHTML show:none"`, so the page doesn't jump to the top.
   - Add `hx-boost="false"` to links and forms that must load the usual way
     (sign-in and sign-out, downloads) or that have their own script.
 - Surfaces show as a diagonal corner ribbon (`.surface-corner`) plus a soft

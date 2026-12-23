@@ -34,7 +34,7 @@
           <b>{{on_db.name}}</b>
           <small>
             # if on_db.status == 'open'
-              {{_('Κλήρωση')}}: {{draw_local.date()|date_text}}, {{draw_local.strftime('%H:%M')}} · {{_('{n} μέσα ως τώρα', n=on_db.signed|length)}}
+              {{_('Κλήρωση')}}: {{'%s, %s' % (draw_local.date()|date_text, draw_local.strftime('%H:%M')) if draw_local else _('θα ανακοινωθεί')}} · {{_('{n} μέσα ως τώρα', n=on_db.signed|length)}}
             # else
               {{_('{n} παίχτες', n=on_db.entrants|length)}}
             # endif

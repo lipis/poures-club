@@ -304,6 +304,9 @@
     {{cloud_link('Logs', 'megaphone', 'https://console.cloud.google.com/logs/query?project=%s' % config.APPLICATION_ID)}}
     {{cloud_link('Billing', 'credit-card', 'https://console.cloud.google.com/billing?project=%s' % config.APPLICATION_ID)}}
   </div>
+
+  ## Not for every day, so it's down here and not in the menu (Lipis).
+  <p class="admin-hidden-link"><a href="{{url_for('admin_hidden')}}"><span class="bi bi-eye-slash"></span> Hidden pages</a></p>
 # endblock
 
 

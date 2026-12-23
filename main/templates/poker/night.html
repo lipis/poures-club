@@ -18,9 +18,9 @@
     # if night_db.demo
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}</div>
     # endif
-    <header class="poker-head">
+    <header class="poker-head {{'is-live' if night_db.status == 'live'}}">
       <div class="poker-head-top">
-        <span class="poker-kicker"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{kind_name}}</span>
+        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</span>
         # if night_db.status == 'live'
           <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
         # elif night_db.status == 'closed'
@@ -29,10 +29,15 @@
           <span class="poker-status"><span class="bi bi-calendar-event"></span> {{_('Έρχεται')}}</span>
         # endif
       </div>
-      <h1>{{when}}</h1>
+      <h1>{{(name ~ '!') if name else when}}</h1>
       <ul class="poker-facts">
-        # if night_db.place
-          <li><span class="bi bi-geo-alt"></span> {{night_db.place}}</li>
+        # if name
+          <li><span class="bi bi-calendar-event"></span> <b>{{when}}</b></li>
+        # endif
+        # if place_open and host
+          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#place"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
+        # elif place
+          <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
         # if night_db.tournament
           <li><span class="bi bi-coin"></span> Buy-in {{night_db.setup.buy_in}} € · {{night_db.setup.stack|num}} {{_('μάρκες')}}</li>
@@ -42,19 +47,22 @@
           # endif
         # else
           <li><span class="bi bi-coin"></span> Blinds {{night_db.blinds.replace('/', ' / ')}} €</li>
-          <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{night_db.max_buy_in}} €</li>
+          <li><span class="bi bi-arrow-up-circle"></span> Max buy-in {{max_now}} €{{(' · ' + _('{max} € μετά από {n} ώρες', max=later_max, n=later_hours)) if later_max}}</li>
         # endif
         # if host_db
           <li><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}: {{host_db.nickname or host_db.name}}</li>
         # endif
       </ul>
+      # if night_db.private
+        <p class="poker-private"><span class="bi bi-lock-fill"></span> {{_('Μόνο με πρόσκληση')}}</p>
+      # endif
       ## The invite: straight to WhatsApp, or the phone's share sheet.
       # if table_link and not can_sit
-        # set invite = _('Πόκερ, {when}. Είσαι μέσα;', when=when)
+        # set invite = _('{name}: {when}. Είσαι μέσα;', name=name, when=when) if name else _('Πόκερ, {when}. Είσαι μέσα;', when=when)
         <div class="poker-invite">
           <a class="btn btn-primary" href="https://wa.me/?text={{(invite ~ ' ' ~ table_link)|urlencode}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> {{_('Κάλεσε την παρέα')}}</a>
-          <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-text="{{invite}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Πρόσκληση')}}</button>
-          <a class="btn btn-default" href="#link" title="{{_('QR code του τραπεζιού')}}" aria-label="{{_('QR code του τραπεζιού')}}"><span class="bi bi-qr-code"></span></a>
+          <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-text="{{invite}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-share"></span> {{_('Κοινοποίηση')}}</button>
+          <button type="button" class="btn btn-default" data-ask="poker-qr" title="{{_('QR code του τραπεζιού')}}"><span class="bi bi-qr-code"></span> QR</button>
         </div>
       # endif
       # if night_db.tournament and night_db.status != 'closed'
@@ -81,11 +89,11 @@
       # include 'poker/night_live.html'
     </div>
 
-    ## Beside the night on wide screens, under it on phones.
+    ## Under the night: the chip helper and, for admins, the guests.
     <aside class="poker-aside">
     # if chips_help
-      <details class="poker-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
-        <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}}</summary>
+      <details class="poker-panel poker-levels-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
+        <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}} <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
         <p>{{_('Πόσες μάρκες από την καθεμία, για ένα stack ή ένα ποσό.') if night_db.tournament else _('Πόσες μάρκες από την καθεμία για ένα ποσό: η μάρκα του 25 είναι 0,25 €, του 100 είναι 1 €.')}}</p>
         ## The club's chips, in their colours.
         <div class="poker-chips-row">
@@ -130,21 +138,23 @@
         # endfor
       </section>
     # endif
+    </aside>
 
+    ## The QR code, for whoever sits next to you: big, in its own box.
     # if table_link
-      <section class="poker-panel poker-share" id="link">
-        <h2><span class="bi bi-qr-code"></span> {{_('Το link του τραπεζιού')}}</h2>
-        <p>{{_('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
-        <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="200" height="200" loading="lazy">
-        <div class="input-group poker-link">
+      <dialog class="ask poker-qr-box" id="poker-qr" aria-labelledby="poker-qr-title" aria-describedby="poker-qr-note">
+        <p id="poker-qr-title">{{_('Το link του τραπεζιού')}}</p>
+        <p class="ask-note" id="poker-qr-note">{{_('Όποιος το ανοίξει βλέπει τη βραδιά και κάθεται στο τραπέζι, ακόμα και χωρίς λογαριασμό.')}}</p>
+        <img class="poker-qr" src="{{url_for('poker_qr', ref=night_db.ref)}}" alt="{{_('QR code του τραπεζιού')}}" width="280" height="280" loading="lazy">
+        <div class="input-group">
           <input type="text" class="form-control" value="{{table_link}}" readonly aria-label="{{_('Το link του τραπεζιού')}}">
           <span class="input-group-btn">
-            <button type="button" class="btn btn-default" data-poker-copy="{{table_link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
+            <button type="button" class="btn btn-default" autofocus data-poker-copy="{{table_link}}" data-done="{{_('Αντιγράφηκε')}}"><span class="bi bi-copy"></span> {{_('Αντιγραφή')}}</button>
           </span>
         </div>
-      </section>
+        <button type="button" class="btn btn-link picture-close" data-ask-close>{{_('Κλείσιμο')}}</button>
+      </dialog>
     # endif
-    </aside>
 
     <p class="poker-back-link"><a href="{{url_for('club_poker')}}">&larr; {{_('Πόκερ')}}</a></p>
   </div>

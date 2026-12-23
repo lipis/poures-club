@@ -1,0 +1,35 @@
+## Invitation only: who was asked and what they said. Whoever runs the night
+## answers for them too (Lipis, 2026-12-23).
+# macro answer(what, user_db, label, icon)
+  <form method="POST" action="{{act_url}}" data-poker-form>
+    {{action_form.csrf_token}}
+    <input type="hidden" name="do" value="{{what}}">
+    <input type="hidden" name="user" value="{{user_db.key.id()}}">
+    <button type="submit" class="btn btn-default btn-sm" title="{{label}}" aria-label="{{label}}: {{user_db.nickname or user_db.name}}"><span class="bi bi-{{icon}}"></span></button>
+  </form>
+# endmacro
+<section class="poker-panel poker-invited">
+  <h2><span class="bi bi-envelope-paper"></span> {{_('Προσκλήσεις')}} <small>{{_('μόνο όσοι καλέσεις το ξέρουν')}}</small></h2>
+  # if invited
+    <ol class="poker-rows">
+      # for row in invited
+        <li class="poker-row">
+          <img class="poker-avatar" src="{{row.user.avatar_url_size(96)}}" alt="" width="40" height="40" loading="lazy">
+          <span class="poker-row-name">{{row.user.nickname or row.user.name}}
+            <small class="poker-said is-{{row.state}}">{{_('έρχεται') if row.state == 'in' else _('δεν έρχεται') if row.state == 'no' else _('δεν απάντησε ακόμα')}}</small>
+          </span>
+          # if row.state != 'in'
+            {{answer('yes', row.user, _('Θα έρθει'), 'hand-thumbs-up')}}
+          # endif
+          # if row.state != 'no'
+            {{answer('no', row.user, _('Δεν θα έρθει'), 'hand-thumbs-down')}}
+          # endif
+          # if row.state != 'in'
+            {{answer('forget', row.user, _('Πάρε πίσω την πρόσκληση'), 'x-lg')}}
+          # endif
+        </li>
+      # endfor
+    </ol>
+  # endif
+  # include 'poker/night_add.html'
+</section>

@@ -42,20 +42,56 @@
   </div>
 # endmacro
 
-## Why they withdraw: picking a reason is the confirmation.
-# macro why_box()
-  <dialog class="ask" id="slam-why" aria-labelledby="slam-why-title" aria-describedby="slam-why-note">
-    <form method="POST" action="{{url_for('slam_leave', ref=slam_db.ref)}}">
+## Why somebody withdraws: picking a reason is the confirmation. user_id:
+## the player, when whoever runs the Slam withdraws them.
+# macro reasons_box(id, endpoint, title, note, stay, user_id=none)
+  <dialog class="ask" id="{{id}}" aria-labelledby="{{id}}-title" aria-describedby="{{id}}-note">
+    <form method="POST" action="{{url_for(endpoint, ref=slam_db.ref)}}">
       {{form.csrf_token}}
-      <p id="slam-why-title">{{_('Γιατί αποσύρεσαι;')}}</p>
-      <p class="ask-note" id="slam-why-note">{{_('Μόλις διαλέξεις, βγαίνεις. Τον λόγο τον βλέπει όλη η παρέα.')}} {{_('Η θέση σου πάει στον επόμενο του Race, και πίσω τη δίνει μόνο όποιος τρέχει το Slam.') if finals else _('Ξαναμπαίνεις όποτε θες ως την κλήρωση.')}}</p>
+      # if user_id is not none
+        <input type="hidden" name="user_id" value="{{user_id}}">
+      # endif
+      <p id="{{id}}-title">{{title}}</p>
+      <p class="ask-note" id="{{id}}-note">{{note}}</p>
       <div class="ask-choices">
         # for key, emoji, text in reasons
           <button type="submit" name="reason" value="{{key}}" class="btn btn-default"><span aria-hidden="true">{{emoji}}</span> {{_(text)}}</button>
         # endfor
       </div>
       <div class="ask-actions">
-        <button type="button" class="btn btn-primary" data-ask-close autofocus>{{_('Μένω μέσα')}}</button>
+        <button type="button" class="btn btn-primary" data-ask-close autofocus>{{stay}}</button>
+      </div>
+    </form>
+  </dialog>
+# endmacro
+
+## For whoever runs the Slam: every player who has no place in it, best
+## first. A tap on a name puts them in, and the box comes back open for the
+## next one (data-again, site/slam.ts).
+# macro pick_box(id, title, note, endpoint, user_dbs, wildcard)
+  <dialog class="ask ask-pick" id="{{id}}" aria-labelledby="{{id}}-title" aria-describedby="{{id}}-note">
+    <form method="POST" action="{{url_for(endpoint, ref=slam_db.ref)}}" hx-swap="show:none" data-again="{{id}}">
+      {{form.csrf_token}}
+      <p id="{{id}}-title">{{title}}</p>
+      <p class="ask-note" id="{{id}}-note">{{note}}</p>
+      <ul class="pick-list" data-pick-list>
+        # for user_db in user_dbs
+          <li>
+            <button type="submit" name="user_id" value="{{user_db.key.id()}}" class="pick-player">
+              <img src="{{user_db.avatar_url_size(64)}}" alt="" loading="lazy">
+              <span class="pick-name">{{user_db.nickname or user_db.name}}</span>
+              # if user_db.rank and user_db.rank < config.MAX_PLAYERS
+                <span class="slam-people-meta">#{{user_db.rank}}</span>
+              # endif
+            </button>
+            # if wildcard
+              <button type="submit" name="user_id" value="{{user_db.key.id()}}" formaction="{{url_for('slam_wildcard', ref=slam_db.ref)}}" class="btn btn-default pick-wild" aria-label="Wildcard: {{user_db.nickname or user_db.name}}" title="Wildcard"><span class="bi bi-ticket-perforated"></span> WC</button>
+            # endif
+          </li>
+        # endfor
+      </ul>
+      <div class="ask-actions">
+        <button type="button" class="btn btn-primary" data-ask-close autofocus>{{_('Κλείσιμο')}}</button>
       </div>
     </form>
   </dialog>
@@ -80,40 +116,21 @@
   </div>
 # endmacro
 
-## A real result in one tap: the scores from `first`'s side, today on the
-## surface they last played unless they change it.
-# macro quick_log(slot, first, second, mine=false)
-  # set first_name = _('Εσύ') if mine else (first.nickname or first.name)
-  # set second_name = second.nickname or second.name
-  <form class="slam-log" method="POST" action="{{url_for('slam_log', ref=slam_db.ref)}}">
-    {{form.csrf_token}}
-    <input type="hidden" name="slot" value="{{slot.key}}">
-    <span class="slam-log-label">{{_('Αποτέλεσμα')}}: <b>{{first_name}} – {{second_name}}</b></span>
-    <div class="slam-log-scores">
-      # for a, b in scores
-        <button type="submit" name="score" value="{{a}}-{{b}}" class="btn btn-default btn-confirm {{'slam-log-win' if a > b}}" data-message="{{_('Καταγραφή: {a} {score} {b};', a=first_name, score='%d–%d' % (a, b), b=second_name)}}">{{a}}–{{b}}</button>
-      # endfor
-    </div>
-    <div class="slam-log-more">
-      <input class="form-control input-sm" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
-      <select class="form-control input-sm" name="surface" aria-label="{{_('Επιφάνεια')}}">
-        # for key, name in surfaces
-          <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>
-        # endfor
-      </select>
-    </div>
-  </form>
-# endmacro
-
 ## Who won, for one open match: a row for each player with the scores of a
 ## win, then the ones of a match that stopped in the middle. A tap on a score
 ## is the answer. The scores go in the order of the slot (sides=slot). The
 ## page comes back with the match where it was on the screen (site/slam.ts),
-## so nothing else may scroll: hx-swap="show:none".
+## so nothing else may scroll: hx-swap="show:none". A real match is today's,
+## on the surface they last played, unless they open that line and change it.
+## Whoever plays in the match comes first in it.
 # macro result_box(box)
-  # set first, second = people[box.a], people[box.b]
-  # set first_name = first.nickname or first.name
-  # set second_name = second.nickname or second.name
+  # set mine = me is not none and me in (box.a, box.b)
+  # set first_name = _('Εσύ') if me == box.a else (people[box.a].nickname or people[box.a].name)
+  # set second_name = _('Εσύ') if me is not none and me == box.b else (people[box.b].nickname or people[box.b].name)
+  # set rows = [(people[box.a], first_name, ('2-0', '2-1'), '1-0'), (people[box.b], second_name, ('0-2', '1-2'), '0-1')]
+  # if me is not none and me == box.b
+    # set rows = rows|reverse|list
+  # endif
   <dialog class="ask ask-result" id="result-{{box.key}}" aria-labelledby="result-{{box.key}}-title" aria-describedby="result-{{box.key}}-note">
     <form method="POST" action="{{url_for('slam_result' if slam_db.demo else 'slam_log', ref=slam_db.ref)}}" hx-swap="show:none" data-box="m{{box.key}}">
       {{form.csrf_token}}
@@ -130,7 +147,20 @@
           {{_('Δοκιμαστικό αποτέλεσμα')}}.
         # endif
       </p>
-      # for user_db, name, wins in ((first, first_name, ('2-0', '2-1')), (second, second_name, ('0-2', '1-2')))
+      # if not slam_db.demo
+        <details class="result-more">
+          <summary><span>{{_('Σήμερα')}} · {{surface_names[last_surface]}}</span> <b>{{_('Αλλαγή')}}</b></summary>
+          <div>
+            <input class="form-control" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
+            <select class="form-control" name="surface" aria-label="{{_('Επιφάνεια')}}">
+              # for key, name in surfaces
+                <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>
+              # endfor
+            </select>
+          </div>
+        </details>
+      # endif
+      # for user_db, name, wins, _ahead in rows
         <div class="result-row">
           <span class="result-who"><img src="{{user_db.avatar_url_size(128)}}" alt=""><span>{{name}}</span></span>
           # for score in wins
@@ -140,19 +170,14 @@
       # endfor
       <div class="result-label">{{_('Έμεινε στη μέση')}}</div>
       <div class="result-mid">
-        <button type="submit" name="score" value="1-0" class="btn btn-default"><span>{{first_name}}</span> 1–0</button>
+        <button type="submit" name="score" value="{{rows[0][3]}}" class="btn btn-default"><span>{{rows[0][1]}}</span> 1–0</button>
         <button type="submit" name="score" value="1-1" class="btn btn-default">1–1</button>
-        <button type="submit" name="score" value="0-1" class="btn btn-default"><span>{{second_name}}</span> 1–0</button>
+        <button type="submit" name="score" value="{{rows[1][3]}}" class="btn btn-default"><span>{{rows[1][1]}}</span> 1–0</button>
       </div>
-      # if not slam_db.demo
-        <div class="result-more">
-          <input class="form-control" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
-          <select class="form-control" name="surface" aria-label="{{_('Επιφάνεια')}}">
-            # for key, name in surfaces
-              <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>
-            # endfor
-          </select>
-        </div>
+      # if mine and not slam_db.demo
+        ## Best of five, or a match of another day with more to it.
+        # set rival_id = box.b if me == box.a else box.a
+        <a class="btn btn-link result-full" href="{{url_for('match_submit', vs=rival_id, slam_id=slam_db.key.id())}}">{{_('Άλλο σκορ')}} <span class="bi bi-chevron-right"></span></a>
       # endif
       <div class="ask-actions">
         <button type="button" class="btn btn-default" data-ask-close autofocus>{{_('Άκυρο')}}</button>
@@ -185,12 +210,68 @@
   # for section in sections
     # for part in (section.groups if section.kind == 'groups' else section.columns)
       # for box in part.boxes
-        # if box.can_score or box.can_log
+        # if box.can_give
           {{result_box(box)}}
         # endif
       # endfor
     # endfor
   # endfor
+# endmacro
+
+## Who pays whom. It comes before the bracket while whoever looks has
+## something to pay or to get.
+# macro settle_card()
+  <section class="slam-card slam-settle" id="settle">
+  <div class="slam-card-head">
+    <h2>{{_('Λογαριασμός')}}</h2>
+    <span class="slam-hint">{{_('Μόνο τα μέλη το βλέπουν')}}</span>
+  </div>
+  <p class="slam-settle-sum">
+    {{_('Ταμείο {pot} €', pot=pot)}}:
+    # set first, second = prizes
+    {{_('{amount} € ο πρωταθλητής', amount=first)}}{{', ' + _('{amount} € ο φιναλίστ', amount=second) if second}}.
+    {{_('Κανείς δεν πλήρωσε μπροστά, οπότε ο λογαριασμός κλείνει με {n} πληρωμές.', n=payments|length) if payments|length != 1 else _('Κανείς δεν πλήρωσε μπροστά, οπότε ο λογαριασμός κλείνει με 1 πληρωμή.')}}
+  </p>
+  # if my_dues > 1
+    ## The champion's one tap, for when everybody has paid.
+    <form class="settle-all" method="POST" action="{{url_for('slam_pay', ref=slam_db.ref)}}">
+      {{form.csrf_token}}
+      <button type="submit" name="mark" value="got_all" class="btn btn-primary btn-confirm" data-message="{{_('Τα πήρες όλα; Κλείνουν και οι {n} πληρωμές προς εσένα.', n=my_dues)}}"><span class="bi bi-check-all"></span> {{_('Τα πήρα όλα')}}</button>
+    </form>
+  # endif
+  <ul class="settle-list">
+    # for row in payments
+      # set payer_db = people.get(row.payer)
+      # set receiver_db = people.get(row.receiver)
+      <li class="settle-row settle-{{row.state}} {{'settle-mine' if me in (row.payer, row.receiver)}}">
+        <div class="settle-who">
+          {{sl.who(payer_db)}}
+          <span class="settle-arrow"><span class="bi bi-arrow-right"></span></span>
+          {{sl.who(receiver_db)}}
+        </div>
+        <b class="settle-amount">{{row.amount}} €</b>
+        # if row.state == 'settled'
+          <span class="slam-chip slam-chip-ok"><span class="bi bi-check-lg"></span> {{_('Τακτοποιήθηκε')}}</span>
+        # elif row.state == 'paid'
+          <span class="slam-chip slam-chip-mid">{{_('Πληρώθηκε, περιμένει επιβεβαίωση')}}</span>
+        # else
+          <span class="slam-chip">{{_('Εκκρεμεί')}}</span>
+        # endif
+        <div class="settle-actions">
+          # if row.state == 'due' and (me == row.payer or manager)
+            {{action('slam_pay', _('Πλήρωσα') if me == row.payer else _('Πλήρωσε'), 'cash', 'default btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'paid'})}}
+          # endif
+          # if row.state != 'settled' and (me == row.receiver or manager)
+            {{action('slam_pay', _('Τα πήρα') if me == row.receiver else _('Τα πήρε'), 'check-lg', 'primary btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'got'})}}
+          # endif
+          # if row.state != 'due' and manager
+            {{action('slam_pay', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'undo'})}}
+          # endif
+        </div>
+      </li>
+    # endfor
+  </ul>
+  </section>
 # endmacro
 
 ## What can be done with a match, on its box. The result is a button of its
@@ -228,17 +309,7 @@
       # if manager
         # for user_id in (box.a, box.b)
           # if user_id in alive
-            <form method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
-              {{form.csrf_token}}
-              <input type="hidden" name="user_id" value="{{user_id}}">
-              <span class="bm-tools-label">{{_('Απόσυρση: {name}', name=people[user_id].nickname)}}</span>
-              <select class="form-control input-sm" name="reason" aria-label="{{_('Λόγος')}}">
-                # for key, emoji, text in reasons
-                  <option value="{{key}}">{{emoji}} {{_(text)}}</option>
-                # endfor
-              </select>
-              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Σίγουρα;')}}">{{_('Απόσυρση')}}</button>
-            </form>
+            <button type="button" class="btn btn-default bm-withdraw" data-ask="out-{{user_id}}" aria-haspopup="dialog"><span class="bi bi-box-arrow-right"></span> {{_('Απόσυρση: {name}', name=people[user_id].nickname or people[user_id].name)}}</button>
           # endif
         # endfor
       # endif
@@ -295,7 +366,7 @@
         <p class="slam-hero-note">{{_('Τελείωσε χωρίς πρωταθλητή: αποσύρθηκαν όλοι.')}}</p>
       # endif
       <ul class="slam-facts">
-        <li><span class="bi bi-calendar-event"></span> {{_('Κλήρωση')}}: {{draw_local.date()|date_text}}, {{draw_local.strftime('%H:%M')}}</li>
+        <li><span class="bi bi-calendar-event"></span> {{_('Κλήρωση')}}: {{'%s, %s' % (draw_local.date()|date_text, draw_local.strftime('%H:%M')) if draw_local else _('θα ανακοινωθεί')}}</li>
         <li><span class="bi bi-people"></span>
           # if drawn or slam_db.status == 'draw'
             {{_('{n} παίχτες', n=slam_db.entrants|length)}}
@@ -330,7 +401,7 @@
         data-room
         data-state-url="{{url_for('slam_state', ref=slam_db.ref)}}"
         data-press-url="{{url_for('slam_draw', ref=slam_db.ref)}}"
-        data-draw-at="{{draw_stamp}}"
+        data-draw-at="{{draw_stamp or ''}}"
         data-signed-in="{{'1' if me_db else ''}}">
         {{form.csrf_token}}
         <div class="room-wait" data-room-wait>
@@ -389,17 +460,23 @@
         # else
           <section class="slam-card slam-countdown">
             <div class="slam-countdown-text">
-              <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
-              ## An LED clock (slam.ts): only the days, then hours, minutes and
-              ## seconds on the last day. [one, many] of each, in words.
-              # set units = [
-                [_('μέρα'), _('μέρες')],
-                [_('ώρα'), _('ώρες')],
-                [_('λεπτό'), _('λεπτά')],
-                [_('δεύτερο'), _('δεύτερα')],
-              ]
-              <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
-              <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
+              # if draw_local
+                <span class="slam-card-kicker">{{_('Κλήρωση σε')}}</span>
+                ## An LED clock (slam.ts): only the days, then hours, minutes and
+                ## seconds on the last day. [one, many] of each, in words.
+                # set units = [
+                  [_('μέρα'), _('μέρες')],
+                  [_('ώρα'), _('ώρες')],
+                  [_('λεπτό'), _('λεπτά')],
+                  [_('δεύτερο'), _('δεύτερα')],
+                ]
+                <div class="slam-countdown-clock" data-countdown="{{draw_stamp}}" data-units='{{units|tojson}}'>{{draw_local.date()|date_text}}</div>
+                <p>{{_('{date} στις {time}, ζωντανά σε αυτή τη σελίδα.', date=draw_local.date()|date_text, time=draw_local.strftime('%H:%M'))}}</p>
+              # else
+                <span class="slam-card-kicker">{{_('Κλήρωση')}}</span>
+                <h2>{{_('Θα ανακοινωθεί')}}</h2>
+                <p>{{_('Όποιος είναι μέσα μπορεί να ορίσει μέρα και ώρα, και τότε ειδοποιούνται όλοι.')}}</p>
+              # endif
             </div>
             <div class="slam-join">
               # if finals
@@ -455,6 +532,15 @@
                 <p class="slam-join-hint">{{_('Στα Slam παίζουν μόνο οι παίχτες της κατάταξης.')}}</p>
               # endif
             </div>
+            # if date_ahead
+              ## Filled in with a good evening: one tap sets it.
+              <form class="slam-date" method="POST" action="{{url_for('slam_date', ref=slam_db.ref)}}">
+                {{form.csrf_token}}
+                <label for="slam-date">{{_('Πότε γίνεται η κλήρωση;')}} <small>{{_('Ώρα Ελλάδας')}}</small></label>
+                <input class="form-control" id="slam-date" type="datetime-local" name="draw_at" value="{{date_ahead.strftime('%Y-%m-%dT%H:%M')}}" required>
+                <button type="submit" class="btn btn-default"><span class="bi bi-calendar-check"></span> {{_('Όρισε την κλήρωση')}}</button>
+              </form>
+            # endif
             # if manager
               ## Whoever runs the Slam doesn't have to wait for the draw time:
               ## this makes it now (control/slam.py slam_start).
@@ -478,7 +564,9 @@
             # endif
           </section>
           # if my_state == 'in'
-            {{why_box()}}
+            {{reasons_box('slam-why', 'slam_leave', _('Γιατί αποσύρεσαι;'),
+              _('Μόλις διαλέξεις, βγαίνεις. Τον λόγο τον βλέπει όλη η παρέα.') ~ ' ' ~ (_('Η θέση σου πάει στον επόμενο του Race, και πίσω τη δίνει μόνο όποιος τρέχει το Slam.') if finals else _('Ξαναμπαίνεις όποτε θες ως την κλήρωση.')),
+              _('Μένω μέσα'))}}
           # endif
         # endif
 
@@ -601,16 +689,10 @@
             </ul>
           # endif
           # if manager and signups_open and others
-            <form class="slam-add" method="POST" action="{{url_for('slam_join', ref=slam_db.ref)}}">
-              {{form.csrf_token}}
-              <select class="form-control" name="user_id" aria-label="{{_('Βάλε παίχτη')}}">
-                # for user_db in others
-                  <option value="{{user_db.key.id()}}">{{user_db.nickname or user_db.name}}{{' (#%d)' % user_db.rank if user_db.rank and user_db.rank < config.MAX_PLAYERS}}</option>
-                # endfor
-              </select>
-              <button type="submit" class="btn btn-default"><span class="bi bi-person-plus"></span> {{_('Βάλε παίχτη')}}</button>
-              <button type="submit" name="wildcard" value="1" class="btn btn-default" title="{{_('Δίνεις θέση εσύ, και φαίνεται δίπλα στο όνομα')}}"><span class="bi bi-ticket-perforated"></span> Wildcard</button>
-            </form>
+            <div class="slam-add">
+              <button type="button" class="btn btn-default" data-ask="pick-in" aria-haspopup="dialog"><span class="bi bi-person-plus"></span> {{_('Βάλε παίχτες')}}</button>
+            </div>
+            {{pick_box('pick-in', _('Ποιος παίζει;'), _('Πάτα ένα όνομα και μπήκε. Μέσα ως τώρα: {n}.', n=signed_dbs|length) ~ ' ' ~ _('Το WC του δίνει wildcard.'), 'slam_join', others, true)}}
           # endif
         </section>
         # endif
@@ -660,18 +742,11 @@
                 </div>
               </div>
               <div class="slam-mine-actions">
-                # if not slam_db.demo
-                  <a class="btn btn-default" href="{{url_for('match_submit', vs=rival.key.id(), slam_id=slam_db.key.id())}}"><span class="bi bi-pencil-square"></span> {{_('Καταγραφή αγώνα')}}</a>
-                # else
-                  <button type="button" class="btn btn-primary" data-ask="result-{{my_slot.key}}" aria-haspopup="dialog"><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα')}}</button>
-                # endif
+                <button type="button" class="btn btn-primary" data-ask="result-{{my_slot.key}}" aria-haspopup="dialog"><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα') if slam_db.demo else _('Αποτέλεσμα')}}</button>
                 # if member and rival.username and rival.whatsapp_url()
                   <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
                 # endif
               </div>
-              # if not slam_db.demo
-                {{quick_log(my_slot, me_db, rival, mine=true)}}
-              # endif
             </div>
           # endfor
           # if my_slots|length > 1
@@ -684,6 +759,10 @@
           <span class="slam-card-kicker">{{_('Ο αγώνας σου')}} · {{my_wait.round}}</span>
           <h2>{{my_wait.text}}</h2>
         </section>
+      # endif
+
+      # if settling and settle_first
+        {{settle_card()}}
       # endif
 
       <section class="slam-card slam-bracket" id="bracket">
@@ -757,6 +836,13 @@
         </div>
       </section>
       {{result_boxes()}}
+      # if manager and slam_db.status == 'playing'
+        # for user_id in alive
+          {{reasons_box('out-%s' % user_id, 'slam_dropout', _('Γιατί αποσύρεται; ({name})', name=people[user_id].nickname or people[user_id].name),
+            _('Μόλις διαλέξεις, βγαίνει. Τον λόγο τον βλέπει όλη η παρέα, και μπορείς να το αναιρέσεις.'),
+            _('Άκυρο'), user_id)}}
+        # endfor
+      # endif
       # if poster_url
         {{poster_box()}}
       # endif
@@ -823,41 +909,51 @@
                     <option value="{{user_db.key.id()}}">{{user_db.nickname or user_db.name}}{{' (#%d)' % user_db.rank if user_db.rank and user_db.rank < config.MAX_PLAYERS}}</option>
                   # endfor
                 # endmacro
-                # if can_give
-                  <form class="slam-swap" method="POST" action="{{url_for('slam_take_over', ref=slam_db.ref)}}">
+                # if step_in
+                  ## Somebody is out and somebody stands by: the site has
+                  ## worked the change out, it takes a tap.
+                  # set in_name, out_name = people[step_in[0]].nickname or people[step_in[0]].name, people[step_in[1]].nickname or people[step_in[1]].name
+                  <form class="slam-step-in" method="POST" action="{{url_for('slam_take_over', ref=slam_db.ref)}}">
                     {{form.csrf_token}}
-                    <label>
-                      <span>{{_('Μπαίνει')}}</span>
-                      <select class="form-control" name="user_id">{{spare_options()}}</select>
-                    </label>
-                    <label>
-                      <span>{{_('στη θέση του')}}</span>
-                      <select class="form-control" name="out">
-                        # for user_id in can_give
-                          # set user_db = people.get(user_id)
-                          <option value="{{user_id}}" {{'selected' if (user_id|string) in dropouts}}>{{user_db.nickname or user_db.name}}{{' · ' + _('αποσύρθηκε') if (user_id|string) in dropouts}}</option>
-                        # endfor
-                      </select>
-                    </label>
-                    <label>
-                      <span>{{_('Γιατί')}}</span>
-                      <select class="form-control" name="reason">
-                        # for key, emoji, text in reasons
-                          <option value="{{key}}" {{'selected' if key == 'injured'}}>{{emoji}} {{_(text)}}</option>
-                        # endfor
-                      </select>
-                    </label>
-                    <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Ο αναπληρωματικός παίρνει τη θέση για το υπόλοιπο Slam. Σίγουρα;')}}"><span class="bi bi-arrow-left-right"></span> {{_('Αλλαγή')}}</button>
+                    <input type="hidden" name="user_id" value="{{step_in[0]}}">
+                    <input type="hidden" name="out" value="{{step_in[1]}}">
+                    <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Ο αναπληρωματικός παίρνει τη θέση για το υπόλοιπο Slam. Σίγουρα;')}}"><span class="bi bi-arrow-left-right"></span> {{_('{player} στη θέση του {other}', player=in_name, other=out_name)}}</button>
                   </form>
                 # endif
-                <form class="slam-add slam-bench-add" method="POST" action="{{url_for('slam_alternate', ref=slam_db.ref)}}">
-                  {{form.csrf_token}}
-                  <select class="form-control" name="user_id" aria-label="{{_('Παίχτης')}}">{{spare_options()}}</select>
-                  <button type="submit" class="btn btn-default"><span class="bi bi-person-plus"></span> {{_('Στους αναπληρωματικούς')}}</button>
-                  # if not slam_db.finals_year
-                    <button type="submit" class="btn btn-default" formaction="{{url_for('slam_wildcard', ref=slam_db.ref)}}" {{'disabled' if not has_room}} title="{{_('Παίρνει μια ελεύθερη θέση στο ταμπλό')}}"><span class="bi bi-ticket-perforated"></span> Wildcard</button>
-                  # endif
-                </form>
+                <div class="slam-add slam-bench-add">
+                  <button type="button" class="btn btn-default" data-ask="pick-bench" aria-haspopup="dialog"><span class="bi bi-person-plus"></span> {{_('Βάλε παίχτες')}}</button>
+                </div>
+                {{pick_box('pick-bench', _('Ποιος μπαίνει;'), _('Πάτα ένα όνομα και μπήκε στους αναπληρωματικούς.') ~ (' ' ~ _('Το WC του δίνει ελεύθερη θέση στο ταμπλό.') if has_room else ''), 'slam_alternate', bench_dbs, has_room)}}
+                # if can_give
+                  <details class="slam-fold">
+                    <summary>{{_('Άλλη αλλαγή στη θέση παίχτη')}}</summary>
+                    <form class="slam-swap" method="POST" action="{{url_for('slam_take_over', ref=slam_db.ref)}}">
+                      {{form.csrf_token}}
+                      <label>
+                        <span>{{_('Μπαίνει')}}</span>
+                        <select class="form-control" name="user_id">{{spare_options()}}</select>
+                      </label>
+                      <label>
+                        <span>{{_('στη θέση του')}}</span>
+                        <select class="form-control" name="out">
+                          # for user_id in can_give
+                            # set user_db = people.get(user_id)
+                            <option value="{{user_id}}" {{'selected' if (user_id|string) in dropouts}}>{{user_db.nickname or user_db.name}}{{' · ' + _('αποσύρθηκε') if (user_id|string) in dropouts}}</option>
+                          # endfor
+                        </select>
+                      </label>
+                      <label>
+                        <span>{{_('Γιατί')}}</span>
+                        <select class="form-control" name="reason">
+                          # for key, emoji, text in reasons
+                            <option value="{{key}}" {{'selected' if key == 'injured'}}>{{emoji}} {{_(text)}}</option>
+                          # endfor
+                        </select>
+                      </label>
+                      <button type="submit" class="btn btn-primary btn-confirm" data-message="{{_('Ο αναπληρωματικός παίρνει τη θέση για το υπόλοιπο Slam. Σίγουρα;')}}"><span class="bi bi-arrow-left-right"></span> {{_('Αλλαγή')}}</button>
+                    </form>
+                  </details>
+                # endif
                 # if not has_room and not slam_db.finals_year
                   <p class="slam-bench-hint">{{_('Wildcard χωράει μόνο όσο υπάρχει ελεύθερη θέση: κενή γραμμή στο ταμπλό ή Group που παίζεται ακόμα. Τώρα δεν υπάρχει.')}}</p>
                 # endif
@@ -887,68 +983,17 @@
         </section>
       # endif
 
-      # if slam_db.status == 'finished' and payments and member
-        <section class="slam-card slam-settle" id="settle">
-          <div class="slam-card-head">
-            <h2>{{_('Λογαριασμός')}}</h2>
-            <span class="slam-hint">{{_('Μόνο τα μέλη το βλέπουν')}}</span>
-          </div>
-          <p class="slam-settle-sum">
-            {{_('Ταμείο {pot} €', pot=pot)}}:
-            # set first, second = prizes
-            {{_('{amount} € ο πρωταθλητής', amount=first)}}{{', ' + _('{amount} € ο φιναλίστ', amount=second) if second}}.
-            {{_('Κανείς δεν πλήρωσε μπροστά, οπότε ο λογαριασμός κλείνει με {n} πληρωμές.', n=payments|length) if payments|length != 1 else _('Κανείς δεν πλήρωσε μπροστά, οπότε ο λογαριασμός κλείνει με 1 πληρωμή.')}}
-          </p>
-          <ul class="settle-list">
-            # for row in payments
-              # set payer_db = people.get(row.payer)
-              # set receiver_db = people.get(row.receiver)
-              <li class="settle-row settle-{{row.state}} {{'settle-mine' if me in (row.payer, row.receiver)}}">
-                <div class="settle-who">
-                  {{sl.who(payer_db)}}
-                  <span class="settle-arrow"><span class="bi bi-arrow-right"></span></span>
-                  {{sl.who(receiver_db)}}
-                </div>
-                <b class="settle-amount">{{row.amount}} €</b>
-                # if row.state == 'settled'
-                  <span class="slam-chip slam-chip-ok"><span class="bi bi-check-lg"></span> {{_('Τακτοποιήθηκε')}}</span>
-                # elif row.state == 'paid'
-                  <span class="slam-chip slam-chip-mid">{{_('Πληρώθηκε, περιμένει επιβεβαίωση')}}</span>
-                # else
-                  <span class="slam-chip">{{_('Εκκρεμεί')}}</span>
-                # endif
-                <div class="settle-actions">
-                  # if row.state == 'due' and (me == row.payer or manager)
-                    {{action('slam_pay', _('Πλήρωσα') if me == row.payer else _('Πλήρωσε'), 'cash', 'default btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'paid'})}}
-                  # endif
-                  # if row.state != 'settled' and (me == row.receiver or manager)
-                    {{action('slam_pay', _('Τα πήρα') if me == row.receiver else _('Τα πήρε'), 'check-lg', 'primary btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'got'})}}
-                  # endif
-                  # if row.state != 'due' and manager
-                    {{action('slam_pay', _('Αναίρεση'), 'arrow-counterclockwise', 'link btn-sm', {'payer': row.payer, 'receiver': row.receiver, 'mark': 'undo'})}}
-                  # endif
-                </div>
-              </li>
-            # endfor
-          </ul>
-        </section>
+      # if settling and not settle_first
+        {{settle_card()}}
       # endif
 
       # if can_drop
-        <details class="slam-card slam-drop">
-          <summary><span class="bi bi-box-arrow-right"></span> {{_('Δεν μπορείς να συνεχίσεις;')}}</summary>
-          # if drop_in_group
-            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στο Group μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
-          # else
-            <p>{{_('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')}}{{' ' + _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee}}</p>
-          # endif
-          <form class="slam-reasons" method="POST" action="{{url_for('slam_dropout', ref=slam_db.ref)}}">
-            {{form.csrf_token}}
-            # for key, emoji, text in reasons
-              <button type="submit" name="reason" value="{{key}}" class="btn btn-default btn-confirm" data-message="{{_('Σίγουρα αποσύρεσαι από το Slam;')}}">{{emoji}} {{_(text)}}</button>
-            # endfor
-          </form>
-        </details>
+        <section class="slam-card slam-drop">
+          <span>{{_('Δεν μπορείς να συνεχίσεις;')}}</span>
+          <button type="button" class="btn btn-default slam-withdraw" data-ask="slam-drop" aria-haspopup="dialog"><span class="bi bi-box-arrow-right"></span> {{_('Αποσύρομαι')}}</button>
+        </section>
+        # set drop_note = _('Διάλεξε γιατί αποσύρεσαι. Όσα έπαιξες στο Group μένουν, τα ματς που σου έμειναν μετράνε νίκες για τους αντιπάλους σου, και στην επόμενη φάση δεν περνάς. Το βλέπει όλη η παρέα και το Elo κανενός δεν αλλάζει.') if drop_in_group else _('Διάλεξε γιατί αποσύρεσαι. Ο αντίπαλός σου περνάει χωρίς αγώνα, το βλέπει όλη η παρέα στο ταμπλό, και το Elo κανενός δεν αλλάζει.')
+        {{reasons_box('slam-drop', 'slam_dropout', _('Γιατί αποσύρεσαι;'), drop_note ~ (' ' ~ _('Τη συμμετοχή την πληρώνεις κανονικά, εκτός αν πάρει τη θέση σου αναπληρωματικός.') if slam_db.fee else ''), _('Μένω μέσα'))}}
       # endif
     # endif
 
