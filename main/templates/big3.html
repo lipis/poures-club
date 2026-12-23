@@ -170,9 +170,9 @@
           <div class="b3-share">
             <h3>{{_(what)}} <small>{{when}}</small> <b>{{(100 * three / played)|num}}%</b></h3>
             <div class="b3-bar">
-              # for key in ('rafa', 'nole', 'roger')
-                # if won[key]
-                  <span class="b3-{{key}}" style="flex-grow: {{won[key]}}" title="{{big3.NAMES[key]}}: {{won[key]}}">{{flag(key)}}<b>{{won[key]}}</b></span>
+              # for key, wins in won|dictsort(by='value', reverse=true)
+                # if wins
+                  <span class="b3-{{key}}" style="flex-grow: {{wins}}" title="{{big3.NAMES[key]}}: {{wins}}">{{flag(key)}}<b>{{wins}}</b></span>
                 # endif
               # endfor
               <span class="b3-others" style="flex-grow: {{played - three}}"><i>{{_('Άλλοι')}}</i> <b>{{played - three}}</b></span>
