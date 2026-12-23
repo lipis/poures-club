@@ -26,6 +26,8 @@ from .welcome import poker_elo
 
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
+# Whose photo opens their hidden page (legends.py).
+RIVAL_PAGES = {'Nadal': 'rafa', 'Federer': 'roger', 'Djokovic': 'nole', 'Magnus': 'magnus'}
 # How Magnus Carlsen beat Sergey Karjakin for the 2016 world title: 50.Qh6+
 # and Black, the reader here, resigned. Then the squares of that move, and the
 # pieces each side had taken.
@@ -92,6 +94,7 @@ def club_tour():
     },
     start_elo=config.START_ELO,
     rival_elo=RIVAL_ELO,
+    rival_pages=RIVAL_PAGES,
     gain=int(round(gain)),
     ls_mode=club_keys.LS_MODES[club_keys.ls_group(me, club_keys.AGENTS) if me else 'members'],
     ls_group=club_keys.ls_group(me, club_keys.AGENTS) if me else 'members',

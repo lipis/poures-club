@@ -1,7 +1,8 @@
 # extends 'base.html'
 
-## A hidden tribute (legends.py): nothing links here. A player's page is his
-## own story, with no rivals named and no comparisons (Lipis, 2026-12-22).
+## A hidden tribute (legends.py): nothing links here but the other one of a
+## CROSSOVER. A tennis player's page is his own story, with no rivals named and
+## no comparisons (Lipis, 2026-12-22).
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -12,6 +13,65 @@
     # set one = legend.photos[index]
     <img class="legend-{{name}}" src="/p/img/legends/{{one.file}}" alt="{{_(one.alt)}}" {{'loading="lazy"'|safe if lazy}}>
   # endif
+# endmacro
+
+## A game to replay (legends.replay), the board seen from his side; site/replay.ts
+## moves the pieces.
+# macro player(game, colour, score=none)
+  # set name = game.white if colour == 'w' else game.black
+  <div class="legend-seat {{'legend-seat-his' if colour == game.side}}"><img src="/p/img/chess/{{colour}}K.svg" alt="{{_('Λευκά') if colour == 'w' else _('Μαύρα')}}"> <span>{{name}}</span>
+    # if colour == game.side and score is not none
+      <b class="legend-score-now" title="Stockfish" data-replay-score>{{score}}</b>
+    # endif
+  </div>
+# endmacro
+
+# macro game_card(game)
+  # set positions = legends.replay(game)
+  # set at = legends.shown(game)
+  # set now = positions[at]
+  <article class="legend-game" data-replay data-at="{{at}}" data-positions="{{translated(positions)|tojson|forceescape}}">
+    <header><h3>{{_(game.name)}}</h3><span>{{_(game.where)}}</span></header>
+    {{player(game, 'b' if game.side == 'w' else 'w')}}
+    <div class="legend-board-row" aria-hidden="true">
+    # if now.white is not none
+      <div class="legend-eval {{'legend-eval-flip' if game.side == 'b'}}"><span data-replay-white style="height: {{now.white}}%"></span></div>
+    # endif
+    <div class="legend-board">
+      # for piece in now.board
+        # set rank = loop.index0 // 8
+        <span class="{{'dark' if (rank + loop.index0) % 2 else 'light'}} {{'moved' if loop.index0 in now.moved}} {{'check' if loop.index0 == now.check}} {{'fell' if loop.index0 == now.fell}} {{'good' if now.good and loop.index0 == now.moved[1]}}">
+          {%- if piece != '.' %}<img src="/p/img/chess/{{'w' if piece.isupper() else 'b'}}{{piece|upper}}.svg" alt="">{% endif -%}
+        </span>
+      # endfor
+    </div>
+    </div>
+    {{player(game, game.side, now.score)}}
+    <p class="legend-said" aria-live="polite"><b data-replay-move>{{now.move}}</b> <span data-replay-text>{{_(now.text) if now.text}}</span></p>
+    <div class="legend-game-keys">
+      <button type="button" class="btn" data-replay-go="start" aria-label="{{_('Από την αρχή')}}"><span class="bi bi-skip-start-fill"></span></button>
+      <button type="button" class="btn" data-replay-go="-1" aria-label="{{_('Προηγούμενη κίνηση')}}"><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="btn legend-play-btn" data-replay-play data-pause="{{_('Παύση')}}"><span class="bi bi-play-fill"></span> <span>{{_('Δες την παρτίδα')}}</span></button>
+      <button type="button" class="btn" data-replay-go="1" aria-label="{{_('Επόμενη κίνηση')}}"><span class="bi bi-chevron-right"></span></button>
+      <button type="button" class="btn" data-replay-go="end" aria-label="{{_('Στο τέλος')}}"><span class="bi bi-skip-end-fill"></span></button>
+    </div>
+  </article>
+# endmacro
+
+# macro points(rows)
+  <ul class="legend-lessons">
+    # for icon, heading, text in rows
+      <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+    # endfor
+  </ul>
+# endmacro
+
+# macro years(rows)
+  <ol class="legend-moments">
+    # for year, heading, text in rows
+      <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
+    # endfor
+  </ol>
 # endmacro
 
 # block content
@@ -33,13 +93,13 @@
 
       # if legend.slams
         <section class="legend-slams">
-          <h2>{{_('{count} Grand Slam', count=legends.SLAM_TITLES[legend.key])}}</h2>
+          <h2>{{_(legend.titles, count=legends.titles(legend))}}</h2>
           ## The first one takes the whole row, the rest share the next by how
           ## many they are.
           <div class="legend-slams-grid" style="--cols:{% for slam in legend.slams[1:] %} minmax(170px, {{slam[2]|length}}fr){% endfor %}">
             # for name, look, won in legend.slams
               <section class="legend-slam legend-{{look}}" style="--years: {{won|length}}; --half: {{(won|length + 1) // 2}}">
-                <h3>{{name}} <b>{{won|length}}</b></h3>
+                <h3>{{_(name)}} <b>{{won|length}}</b></h3>
                 <ol>
                   # for year in won
                     <li>{{year}}</li>
@@ -73,45 +133,116 @@
 
       <dl class="legend-numbers">
         # for value, label in legend.numbers
-          <div><dt>{{_(label)}}</dt><dd>{{value|num}}</dd></div>
+          <div><dt>{{_(label)}}</dt><dd>{{value if value is string else value|num}}</dd></div>
         # endfor
       </dl>
+
+      # if legend.games
+        <section class="legend-slams">
+          <h2>{{_('Παρτίδες για κορνίζα')}}</h2>
+          <div class="legend-games">
+            # for game in legend.games
+              {{game_card(game)}}
+            # endfor
+          </div>
+        </section>
+      # endif
 
       <div class="legend-story {{'legend-story-photo' if legend.photos|length > 1}}">
         {{photo(1, 'side-photo')}}
         <section>
           <h2>{{_('Οι στιγμές')}}</h2>
-          <ol class="legend-moments">
-            # for year, heading, text in legend.moments
-              <li><b>{{year}}</b><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
-            # endfor
-          </ol>
+          {{years(legend.moments)}}
         </section>
         <section>
           <h2>{{_(legend.learn)}}</h2>
-          <ul class="legend-lessons">
-            # for icon, heading, text in legend.lessons
-              <li><span class="bi bi-{{icon}}"></span><div><h3>{{_(heading)}}</h3><p>{{_(text)}}</p></div></li>
-            # endfor
-          </ul>
+          {{points(legend.lessons)}}
         </section>
       </div>
+
+      ## The same on both pages; the board turns to his side.
+      # if crossover
+        <section class="legend-crossover">
+          <h2>{{_('Το crossover')}}</h2>
+          <div class="legend-versus">
+            # for key, colour, said in legends.CROSSOVER.sides
+              # set one = legends.ALL[key]
+              # if not loop.first
+                <b class="legend-times" aria-hidden="true">×</b>
+              # endif
+              <div class="legend-corner legend-look-{{one.look}}">
+                <img src="/p/img/legends/{{one.photos[1].file}}" alt="{{_(one.photos[1].alt)}}" loading="lazy">
+                <div>
+                  <h3>{{one.name}}</h3>
+                  <p>{{_(said)}}</p>
+                  # if key != legend.key
+                    <a class="btn" href="{{url_for('legend', key=key)}}">{{_('Η σελίδα του')}} <span class="bi bi-arrow-right"></span></a>
+                  # endif
+                </div>
+              </div>
+            # endfor
+          </div>
+          <div class="legend-beside">
+            {{years(legends.CROSSOVER.moments)}}
+            {{game_card(crossover)}}
+          </div>
+        </section>
+      # endif
+
+      # if legend.trolling
+        <section class="legend-trolling">
+          <h2>{{_('Τρολάρει, αλλά με σεβασμό')}}</h2>
+          <div class="legend-beside">
+            {{game_card(legend.trolling.game)}}
+            <div>
+              <h3 class="legend-side-title">{{_('Το τρολάρισμα')}}</h3>
+              {{points(legend.trolling.jokes)}}
+              <h3 class="legend-side-title">{{_('Ο σεβασμός')}}</h3>
+              {{points(legend.trolling.respect)}}
+            </div>
+          </div>
+        </section>
+      # endif
+
+      ## Small on purpose: a reminder, not the main thing (Lipis).
+      # if legend.golds
+        <section class="legend-cabinet" data-cabinet>
+          <h2>{{_('Ακαδημαϊκά')}}</h2>
+          <p>{{_('{count} πρωτιές, έτσι για την ιστορία. Τώρα πια το έχει ρίξει στα side quests.', count=legends.medals(legend))}}</p>
+          # for group, look, events in legends.cabinet(legend)
+            <div class="legend-shelf legend-{{look}}" style="--shelf: {{loop.index0}}">
+              <h3>{{_(group)}}</h3>
+              <ul>
+                # for name, won in events
+                  # set at = loop.index0
+                  <li title="{{_(name)}}: {{won|join(', ')}}">
+                    # for year in won
+                      <i class="legend-medal" style="--n: {{at + loop.index0}}" aria-hidden="true"></i>
+                    # endfor
+                    <span>{{_(name)}}<span class="sr-only"> {{won|join(', ')}}</span></span>
+                  </li>
+                # endfor
+              </ul>
+            </div>
+          # endfor
+        </section>
+      # endif
 
       <section class="legend-play">
         <div>
           <h2 lang="{{legend.lang or get_lang()}}">{{legend.shout or _('Και τώρα εσείς')}}</h2>
           <p>{{_(legend.play)}}</p>
         </div>
-        <a class="btn btn-lg legend-play-btn" href="{{url_for('challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
+        <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
       </section>
 
       <p class="legend-credits">
         # if legend.note
-          {{_(legend.note, year=legends.NOLE_UNTIL)}}<br>
+          {{_(legend.note, year=legend.until)}}<br>
         # endif
         # if legend.photos
           {{_('Φωτογραφίες')}}:
-          # for one in legend.photos
+          # for one in photos
             <a href="https://commons.wikimedia.org/wiki/File:{{one.page|urlencode}}" target="_blank" rel="noopener">{{one.author}}</a>,
             <a href="{{legends.LICENCES[one.licence]}}" target="_blank" rel="noopener">{{one.licence}}</a>{{'' if loop.last else ' · '}}
           # endfor

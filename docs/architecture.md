@@ -229,14 +229,29 @@ started and what a founder has.
 
 ## The hidden tributes
 
-`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`
+`/rafa/`, `/roger/`, `/nole/` (and `/novak/`, which goes there) and `/fedal/`,
+and for chess `/magnus/` (`/carlsen/`) and `/kasparov/` (`/garry/`),
 tell the careers of the legends in plain data (`legends.py`,
 `templates/legend.html`, `style/legends.css`).
 
 - They are hidden: no page links to them, they're not in the sitemap and they
-  ask search engines to stay out. Tests guard that.
-- A player's page is his own story: his rivals are never named and nothing is
+  ask search engines to stay out. Tests guard that. The ways in are the tour,
+  where the players' photos quietly open their pages (`RIVAL_PAGES` in
+  `control/tour.py`), and the two chess pages, which link to each other.
+- A tennis player's page is his own story: his rivals are never named and nothing is
   a comparison or a "most ever". Fedal is the one page about two of them.
+- The chess pages have famous games to replay: `Game` in `legends.py` holds the
+  moves as in a PGN and what to say about some of them, `legends.replay` makes
+  the positions with python-chess and `site/replay.ts` plays them. The
+  evaluation bar comes from `chess/legend_evals.json`: run
+  `bin/legend_evals.py` (needs Stockfish) with its key after changing a game.
+- The two chess pages may talk about each other: `CROSSOVER` is what they did
+  together, the same on both, with their 2004 game seen from his side. Carlsen's
+  also has his jokes and his manners (`trolling`).
+- Carlsen's page ends with a small medal for everything he won (`golds`), kept
+  quiet on purpose. It takes a look too after he wins something.
+- Carlsen still plays too (`legends.MAGNUS_UNTIL`): look at his titles after
+  the World Rapid and Blitz, every end of December.
 - Djokovic still plays, so his numbers are up to `legends.NOLE_UNTIL`: update
   both together.
 - `/big3/` (`big3.py`, `templates/big3.html`, `site/big3.ts`,
@@ -248,6 +263,20 @@ tell the careers of the legends in plain data (`legends.py`,
 - A photo needs its credit in `legends.py` (the page shows it) and in
   `static/img/legends/README.md`. The first one is the hero's; a copy in
   `og/legends/<key>.jpg` goes on the share image.
+
+## The easter eggs
+
+Nothing on the site mentions them, so no What's new card and no hint in the
+copy.
+
+- `site/eggs.ts` has the potato (seven quick taps on the logo open a box that
+  asks for a password) and `WORDS`, what each password does. On a keyboard the
+  words work typed anywhere outside a field, also with the keyboard left in
+  Greek. A new hidden page needs only its word there.
+- `eggs.py` decides who takes a bagel on the match page (three sets to nothing
+  or more, as the site keeps no games, or a comment that says 6-0) and when the
+  white rabbit is out on the Agents page: Wednesdays from 22:00, the hours of
+  their meeting. The shaman's words go only to that club's members.
 
 ## A member's own year
 

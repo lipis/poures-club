@@ -1,4 +1,5 @@
 from datetime import date
+from datetime import datetime
 import time
 
 import flask
@@ -10,10 +11,12 @@ import chess_club
 import club_elo
 import clubs as club_keys
 import config
+import eggs
 import garmin_club
 import i18n
 import history as club_history
 import match_cache
+import meetings
 import mentors
 import model
 import poker_club
@@ -342,6 +345,7 @@ def club_warcraft():
 def club_agents():
   """The Agents club: if you pay for an AI agent, you're in."""
   member_dbs = club_keys.member_order(agents_members(), club_keys.AGENTS)
+  now = datetime.utcnow()
   return flask.render_template(
     'history_agents.html',
     html_class='clubs-page',
@@ -362,6 +366,8 @@ def club_agents():
     mentor_link=mentors.LINK,
     # Only for the club's members: None for everybody else.
     meetings=meeting_pages.for_page(club_keys.AGENTS, viewer()),
+    rabbit=eggs.rabbit_is_out(now),
+    shaman_says=eggs.shaman_says(now) if meetings.is_member(viewer(), club_keys.AGENTS) else None,
   )
 
 
