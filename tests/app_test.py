@@ -4359,6 +4359,9 @@ class AppTest(unittest.TestCase):
     total = page.split('id="total-lifetime"')[1].split('</section>')[0]
     self.assertIn('Όλα τα αθλήματα, από την αρχή', total)
     self.assertLess(total.index('23.457<small>km'), total.index('12.346<small>km'))
+    # How many times around the Earth: in words for the first, short for the rest.
+    self.assertIn('0,6 φορές τον γύρο της Γης</li>', total)
+    self.assertIn('0,3×', total)
     # The totals come after the records.
     self.assertLess(page.index('id="5k"'), page.index('id="total-lifetime"'))
     running = page.split('id="total-running"')[1].split('</section>')[0]

@@ -303,6 +303,10 @@
 }
 
 @media (--phone) {
+  /* Room for the name: the line under the first says what the number is. */
+  .garmin-page .garmin-year .bi {
+    display: none;
+  }
   .garmin-page .garmin-boards {
     grid-template-columns: minmax(0, 1fr);
   }
