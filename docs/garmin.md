@@ -7,9 +7,8 @@ ranking per record. The code is `main/garmin_club.py`.
 - Members put their Garmin Connect id (the end of their profile link) on
   their profile while Marathon or Cycling is ticked.
 - Only public records count: no public, no data. The profile shows the steps
-  (Edit Profile > Show On Profile > Personal Records, Lifetime Totals
-  and Last 12 Months, and Privacy Settings >
-  Profile > Everyone).
+  (Edit Profile > Show On Profile > Personal Records and Lifetime
+  Totals, and Privacy Settings > Profile > Everyone).
 - Garmin has no open feed, so the records are a snapshot in
   `main/garmin/records.json`, refreshed by hand. It's a bit of a warm-up, but
   it's four steps:
@@ -32,14 +31,9 @@ ranking per record. The code is `main/garmin_club.py`.
      `/gc-api/userprofile-service/socialProfile/<id>`: unless
      `profileVisibility` is `public` and `showPersonalRecords` is true, save
      the id with an empty list.
-  3. For the total distances, only when `profileVisibility` is `public`, save
-     `totals.json` as `{id: {"lifetime": m, "running": m, "cycling": m}}`:
-     - `lifetime`, if `showLifetimeTotals` is true: `totalDistance` from
-       `/gc-api/userstats-service/statistics/<id>` (all sports together,
-       Garmin doesn't split it).
-     - `running` and `cycling`, if `showLast12Months` is true: the
-       `totalDistance` of that `parentActivityType` summed over
-       `/gc-api/userstats-service/statistics/monthly/<id>?ByParentType=true`.
-       It answers with 13 months: leave out the oldest, as Garmin's own chart
-       does.
+  3. For the total distance, only when `profileVisibility` is `public` and
+     `showLifetimeTotals` is true, save `totals.json` as
+     `{id: {"lifetime": metres}}`: `totalDistance` from
+     `/gc-api/userstats-service/statistics/<id>` (all sports together, Garmin
+     doesn't split it).
   4. `python3 bin/garmin_snapshot.py raw.json totals.json`, then open a pull request.

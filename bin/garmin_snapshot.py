@@ -8,7 +8,7 @@ Cycling pages show:
 
   python3 bin/garmin_snapshot.py raw.json [totals.json]
 
-totals.json is {garmin id: {total: metres}}. Without it the totals already
+totals.json is {garmin id: {"lifetime": metres}}. Without it the totals already
 saved stay, for the people who are still in raw.json.
 """
 

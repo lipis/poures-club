@@ -536,12 +536,10 @@ def club_garmin(club):
   member_dbs = garmin_members(club)
   linked = [(db.garmin, db) for db in member_dbs if db.garmin]
   boards = garmin_club.rankings(club, linked)
-  totals = garmin_club.total_rankings(club, linked)
-  for board in totals:
-    for row in board['rows']:
-      row['shown'] = i18n.format_number(row['value'])
-      if board['key'] == 'total-lifetime':
-        row['earth'] = i18n.format_number(row['value'] / garmin_club.EARTH, 1)
+  total = garmin_club.total_board(linked)
+  for row in total['rows']:
+    row['shown'] = i18n.format_number(row['value'])
+    row['earth'] = i18n.format_number(row['value'] / garmin_club.EARTH, 1)
   return flask.render_template(
     'history_garmin.html',
     html_class='clubs-page',
@@ -556,8 +554,8 @@ def club_garmin(club):
       v='%s-%d-2' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards)),
     ),
     og_image_alt=i18n.gettext(page['picture']),
-    boards=boards + totals,
-    ranked=any(board['rows'] for board in boards + totals),
+    boards=boards + [total],
+    ranked=any(board['rows'] for board in boards + [total]),
     hidden=club_keys.member_order(garmin_club.hidden(club, linked), club),
     pending=club_keys.member_order(garmin_club.pending(linked), club),
     unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin], club),
