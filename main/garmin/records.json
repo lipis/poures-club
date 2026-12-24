@@ -321,6 +321,71 @@
         "race": false,
         "value": 1087.0
       }
+    },
+    "samanat": {
+      "1": {
+        "activity": null,
+        "date": "2024-10-03",
+        "name": "",
+        "race": false,
+        "value": 224.6
+      },
+      "2": {
+        "activity": null,
+        "date": "2025-05-26",
+        "name": "",
+        "race": false,
+        "value": 384.9
+      },
+      "3": {
+        "activity": null,
+        "date": "2008-09-24",
+        "name": "",
+        "race": false,
+        "value": 1191.8
+      },
+      "4": {
+        "activity": null,
+        "date": "2025-06-27",
+        "name": "",
+        "race": false,
+        "value": 2676.5
+      },
+      "5": {
+        "activity": null,
+        "date": "2025-09-14",
+        "name": "",
+        "race": false,
+        "value": 5847.7
+      },
+      "6": {
+        "activity": null,
+        "date": "2025-11-09",
+        "name": "",
+        "race": false,
+        "value": 12528.4
+      },
+      "7": {
+        "activity": null,
+        "date": "2023-05-14",
+        "name": "",
+        "race": false,
+        "value": 42858.4
+      },
+      "8": {
+        "activity": null,
+        "date": "2010-08-31",
+        "name": "",
+        "race": false,
+        "value": 30000.0
+      },
+      "9": {
+        "activity": null,
+        "date": "2023-06-17",
+        "name": "",
+        "race": false,
+        "value": 124.0
+      }
     }
   },
   "totals": {
@@ -342,6 +407,10 @@
       "cycling": 8696665,
       "lifetime": 57363003,
       "running": 1904649
+    },
+    "samanat": {
+      "lifetime": 5753572,
+      "running": 303084
     }
   },
   "updated": "2026-12-24"
