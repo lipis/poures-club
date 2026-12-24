@@ -73,6 +73,12 @@
         # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('' if coming.is_in else '. ' + _('Είσαι μέσα;'))
         <a class="meeting-sign {{'meeting-sign-in' if coming.is_in}}" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt=""></a>
       # endif
+      ## Admins: who came in with Google these last days, one tap from the list.
+      # set sign_ups = new_sign_ups()
+      # if sign_ups
+        # set sign_ups_label = '%d new sign-up%s in the last 7 days'|format(sign_ups, '' if sign_ups == 1 else 's')
+        <a class="sign-ups-badge" href="{{url_for('user_list', view='new', order='-created')}}" title="{{sign_ups_label}}" aria-label="{{sign_ups_label}}"><span class="bi bi-person-plus-fill"></span> {{sign_ups}}</a>
+      # endif
       # if show_whats_new()
         <a class="whats-new-chip {{'active' if page == 'whats-new'}}" href="{{url_for('whats_new')}}" title="{{_('Τι νέο')}}"><span class="whats-new-spark bi bi-stars" aria-hidden="true"></span><span class="whats-new-text">{{_('Τι νέο')}}</span></a>
       # endif

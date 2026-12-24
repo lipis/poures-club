@@ -253,6 +253,12 @@ class User(model.Base):
     return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
 
   @property
+  def signed_up(self):
+    """When they came in with their Google account: the day they signed up, or
+    for a member the admin had added, their first sign-in. None until then."""
+    return (self.connected or self.created) if self.email_locked else None
+
+  @property
   def last_match(self):
     """The day of their last tennis match, None if they have none."""
     return None if self.seen == NO_MATCH else self.seen

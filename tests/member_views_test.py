@@ -25,6 +25,7 @@ class U:
     self.elo = kw.get('elo', 0)
     self.rank = kw.get('rank', 1000)
     self.created = kw.get('created', datetime.datetime(2025, 1, 1))
+    self.signed_up = kw.get('signed_up', self.created)
     self.modified = kw.get('modified', datetime.datetime(2025, 1, 1))
 
 

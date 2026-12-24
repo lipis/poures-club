@@ -27,6 +27,28 @@ from .my_year import players_of
 
 
 ###############################################################################
+# New sign-ups, a badge in the header
+###############################################################################
+def new_sign_ups():
+  """For the header: how many came in with Google in the last days, for the
+  admins only. Never breaks a page."""
+  try:
+    if not (auth.is_logged_in() and auth.current_user_db().admin):
+      return 0
+    since = member_views.new_since()
+    user_dbs = {}
+    for prop in (model.User.created, model.User.connected):
+      user_dbs.update((db.key, db) for db in model.User.query(prop >= since))
+    return sum(1 for db in user_dbs.values() if member_views.is_new(db))
+  except Exception:
+    app.logger.exception('user.new_sign_ups failed')
+    return 0
+
+
+app.jinja_env.globals['new_sign_ups'] = new_sign_ups
+
+
+###############################################################################
 # User List
 ###############################################################################
 @app.route('/admin/user/')
