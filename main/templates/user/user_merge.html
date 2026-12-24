@@ -81,7 +81,7 @@
       <p class="help-block">Check that matches and other things that point to the others are taken care of first.</p>
       <div class="account-actions">
         <a class="btn btn-default" href="{{url_for('user_list')}}">Cancel</a>
-        <button type="submit" class="btn btn-danger btn-loading" {{forms.data_loading_text()}}>
+        <button type="submit" class="btn btn-danger btn-loading" {{forms.data_loading_text('One moment…')}}>
           <span class="bi bi-diagram-2"></span> Merge
         </button>
       </div>

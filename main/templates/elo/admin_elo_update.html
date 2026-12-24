@@ -17,7 +17,7 @@
       <p class="help-block">The next Elo calculation writes these again from the matches.</p>
       <div class="account-actions">
         <a class="btn btn-default" href="{{url_for('admin_elo_list')}}">Cancel</a>
-        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text('One moment…')}}>
           <span class="bi bi-check-lg"></span> {{'Save' if elo_db.key else 'Create'}}
         </button>
       </div>

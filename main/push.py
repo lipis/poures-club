@@ -19,6 +19,7 @@ import flask
 from google.appengine.api import memcache
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
+import requests
 
 import captains
 import clubs
@@ -97,22 +98,26 @@ def has_devices(user_db):
   )
 
 
-def reachable():
-  """The active members with a device on, by name."""
-  keys = {
+def on_keys():
+  """The keys of everybody with a device on."""
+  return {
     s.user_key
     for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
   }
-  user_dbs = [db for db in ndb.get_multi(list(keys)) if db and db.active]
+
+
+def reachable():
+  """The active members with a device on, by name."""
+  user_dbs = [db for db in ndb.get_multi(list(on_keys())) if db and db.active]
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
 
 
-def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False):
+def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False, session=None):
   """Sends to every device of user_db. True if at least one took it: the push
   service, that is, which keeps it for ttl seconds until the phone does.
   Devices the push service says are gone (404/410) are deleted. A newer
   notification takes the place of the one with the same tag without a sound;
-  with again the phone rings for it too."""
+  with again the phone rings for it too. session: see send_all()."""
   if not user_db or not user_db.active:
     return False
   sub_dbs = model.PushSubscription.of(user_db.key)
@@ -134,6 +139,7 @@ def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False):
         ttl=ttl,
         headers={'Urgency': 'high'},
         timeout=10,
+        requests_session=session,
       )
       delivered = True
       logging.info('push.sent user=%s tag=%s', user_db.key.id(), tag)
@@ -147,6 +153,21 @@ def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False):
     except Exception as error:  # a push service that's down mustn't stop the rest
       logging.warning('push.failed user=%s error=%r', user_db.key.id(), error)
   return delivered
+
+
+def send_all(user_dbs, write):
+  """A message somebody is waiting to see sent, to several members. write()
+  gives its (title, body, url) in the language of each. They share one
+  connection: opening a new one for every device costs a small instance more
+  than the rest of the work. Returns (those it reached, those it didn't)."""
+  heard, missed = [], []
+  with requests.Session() as session:
+    for user_db in user_dbs:
+      with in_lang(user_db):
+        title, body, url = write()
+      # No tag: a second message shows next to the first, not over it.
+      (heard if send(user_db, title, body, url, session=session) else missed).append(user_db)
+  return heard, missed
 
 
 @contextlib.contextmanager
@@ -205,6 +226,16 @@ def new_captain(user_db, club_key, by_db):
   with in_lang(user_db):
     title, body, url = new_captain_text(club_key, by_db)
   return send(user_db, title, body, url, tag='captain-%s' % club_key)
+
+
+def club_signature(club_key, by_db):
+  """What a message to a club says on top, in the language of the moment: the
+  title of its captain, or the name of an admin who isn't."""
+  _ = i18n.gettext
+  club = _(next(name for key, _icon, name in clubs.CLUBS if key == club_key))
+  if club_key in by_db.owns:
+    return _('{The} {title} · {club}', club=club, **captains.words(club_key))
+  return '%s · %s' % (by_db.nickname or by_db.name, club)
 
 
 JOINED_DELAY = 2 * 60  # time to take back a club picked by a slip
@@ -280,11 +311,7 @@ def club_match(match_key):
   match_db = match_key.get()
   if not match_db:
     return
-  keys = {
-    s.user_key
-    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
-  }
-  keys -= {match_db.player1_key, match_db.player2_key}
+  keys = on_keys() - {match_db.player1_key, match_db.player2_key}
   fans = [u for u in ndb.get_multi(list(keys)) if u and u.active]
   if not fans:
     return
@@ -506,12 +533,8 @@ def numbers(now=None):
   now = now or datetime.utcnow()
   today = panta_rhei.to_local(now).date()
   ttl = ttl_until(panta_rhei.midnight(today + timedelta(days=1)), now)
-  keys = {
-    s.user_key
-    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
-  }
   sent = 0
-  for user_db in ndb.get_multi(list(keys)):
+  for user_db in ndb.get_multi(list(on_keys())):
     if not panta_rhei.has_world(user_db):
       continue
     with in_lang(user_db):

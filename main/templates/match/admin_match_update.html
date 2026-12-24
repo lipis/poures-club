@@ -29,7 +29,7 @@
       <p class="help-block">Saving recalculates the Elo from this date on.</p>
       <div class="account-actions">
         <a class="btn btn-default" href="{{url_for('admin_match_list')}}">Cancel</a>
-        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+        <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text('One moment…')}}>
           <span class="bi bi-check-lg"></span> {{'Save' if match_db.key else 'Create'}}
         </button>
       </div>

@@ -255,7 +255,7 @@ def player_profile(username):
 
   # Members only: the phone never reaches visitors, share cards or the API.
   whatsapp = ''
-  if viewer_db and viewer_db.is_club_member() and viewer_db.key != user_db.key:
+  if viewer_db and viewer_db.key != user_db.key and viewer_db.sees_phone_of(user_db):
     whatsapp = user_db.whatsapp_url()
 
   return flask.render_template(

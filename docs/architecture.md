@@ -181,6 +181,10 @@ Who is who, who may do what, and who gets told about it.
   captain and the admins. Taking a member out has an Undo next to the
   message. What each club calls its captain is in `captains.py` (poker has a
   chairman); admin pages say Owner.
+- A member's phone shows to the others as a WhatsApp button.
+  `User.sees_phone_of` says who gets it: tennis players, founders and admins
+  for everybody, a captain for the members of their own club. Never on a
+  public page.
 - Where the site opens (`User.tennis_first`, `control/club_home.py`):
   visitors and tennis players get the ranking, and so does anyone who ever
   was one (a set played, or an Elo that has moved from the starting one),
@@ -255,8 +259,10 @@ Who is who, who may do what, and who gets told about it.
   that gets something new to plan or to finish adds it to `coming_up()` and
   `room()` in `control/admin.py`, and to `activity.py`.
 - An admin can send a message to the phones of the members they tick
-  (`/admin/notify/`). It goes out in the request and is saved nowhere, so there
-  is no history of it.
+  (`/admin/notify/`), and a captain to everybody in their club, from its
+  manage page. The captain's is signed with their title
+  (`push.club_signature`); founders don't get the box. It goes out in the
+  request (`push.send_all`) and is saved nowhere, so there is no history of it.
 - An edited or deleted match tells nobody.
 - The admins hear by notification only when someone joins, every time a member
   signs in, and about next week's birthdays (`push.queue_admins`). It goes to

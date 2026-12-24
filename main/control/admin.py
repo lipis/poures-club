@@ -292,10 +292,6 @@ class NotifyForm(flask_wtf.FlaskForm):
   )
 
 
-def names_of(user_dbs):
-  return ', '.join(db.nickname or db.name for db in user_dbs)
-
-
 @app.route('/admin/notify/', methods=['GET', 'POST'])
 @auth.admin_required
 def admin_notify():
@@ -310,14 +306,13 @@ def admin_notify():
       form.user_ids.errors = ['They have no notifications on any more.']
     else:
       me = auth.current_user_db()
-      title = me.nickname or me.name
-      # No tag: a second message shows next to the first, not over it.
-      heard = [db for db in picked if push.send(db, title, form.message.data)]
-      missed = [db for db in picked if db not in heard]
+      heard, missed = push.send_all(
+        picked, lambda: (me.nickname or me.name, form.message.data, flask.url_for('welcome'))
+      )
       if missed:
-        flask.flash('It did not go out to %s.' % names_of(missed), category='danger')
+        flask.flash('It did not go out to %s.' % util.names_of(missed), category='danger')
       if heard:
-        flask.flash('Sent to %s.' % names_of(heard), category='success')
+        flask.flash('Sent to %s.' % util.names_of(heard), category='success')
         return flask.redirect(flask.url_for('admin_notify'))
       user_dbs = push.reachable()  # a device that is gone was just deleted
 
@@ -334,7 +329,7 @@ def admin_notify():
     back_url_for='admin',
     form=form,
     user_dbs=user_dbs,
-    off_names=names_of(sorted(off_dbs, key=lambda db: (db.nickname or db.name).lower())),
+    off_names=util.names_of(sorted(off_dbs, key=lambda db: (db.nickname or db.name).lower())),
   )
 
 

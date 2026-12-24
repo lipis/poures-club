@@ -1,7 +1,8 @@
 """What each club calls its captain (Lipis, 2026-12-23).
 
 One title per club, the same everywhere the captain is mentioned: the tags,
-the club pages, the manage page, the handover and its notification.
+the club pages, the manage page, the handover and its notification, and the
+messages they send to the club.
 A club that isn't here has a plain captain. Only the words change: who the
 captain is stays in User.owns, and the admin pages say Owner.
 """
@@ -30,11 +31,12 @@ def title(club_key):
 
 def words(club_key):
   """The title in the forms the sentences about a captain take, to pass on to
-  gettext: Greek uses new, New and whom, English uses title."""
+  gettext: Greek uses new, New, whom and The, English uses title."""
   _title, new, whom = TITLES.get(club_key, DEFAULT)
   return {
     'title': title(club_key).lower(),
     'new': new,
     'New': new[0].upper() + new[1:],
     'whom': whom,
+    'The': new[0].upper(),  # Ο or Η
   }

@@ -5,7 +5,13 @@ import {every} from './page';
 import {initPictureShare} from './share';
 
 const initLoadingButton = (): void =>
-  on('click', '.btn-loading', (_event, button) => setLoading(button));
+  on('click', '.btn-loading', (_event, button) => {
+    // The browser won't send a form with something missing: it points at it,
+    // and the button has to work again.
+    const form = button instanceof HTMLButtonElement ? button.form : null;
+    if (form && !form.noValidate && !form.checkValidity()) return;
+    setLoading(button);
+  });
 
 // The site's own "are you sure?" (bit/confirm.html), never the system's.
 export const askFirst = (

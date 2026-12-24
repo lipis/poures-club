@@ -98,7 +98,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
       ),
     ],
     filters=[util.phone_filter],
-    description='Members only: ranked players, founders and admins see a WhatsApp button.',
+    description='Members only: ranked players, founders, admins and the owners of their clubs see a WhatsApp button.',
   )
   birthday = wtforms.DateField(
     'Birthday',
