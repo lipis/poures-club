@@ -1,11 +1,16 @@
 # Conventions
 
-These come from how Lipis wants the site to look and feel. Follow them in
-every change.
+This is how the site looks, feels and talks. None of it is there to annoy
+you: it's what keeps a page made in a hurry on a Tuesday night looking like it
+belongs. Stick to it in every change, and if a rule gets in your way, say so in
+the pull request.
+
+In a rush? Phones first, Open Color, no circles, Bootstrap Icons, Greek and
+English. That's most of it.
 
 ## Phones first
 
-Most players use the site on a phone. Check every page at phone width
+Most players use the site on a phone, usually with a racket in the other hand. Check every page at phone width
 (about 375px) before desktop. Nothing may run off screen or squeeze.
 
 ## Two page widths
@@ -23,8 +28,7 @@ A page is one of two widths, and only these two (`style/base/grid.css`).
   follow.
 
 A page fills its width. Don't make it narrower with a `max-width` or by
-centring it in `col-md-8 col-md-offset-2`: a page that is a third or half
-of the screen is what Lipis doesn't want. A small card that is the whole
+centring it in `col-md-8 col-md-offset-2`: nobody likes a page that is a third or half of the screen. A small card that is the whole
 page (sign-in, an error) stays a centred card.
 
 - Give a page something to do with the room: a side column, cards side by

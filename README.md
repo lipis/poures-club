@@ -4,7 +4,7 @@ The Elo ranking, match log and head-to-heads of the Poures Club tennis crew.
 
 **https://poures.club**
 
-Poures started around 2001 in an internet cafe in Thessaloniki, right when
+Poures started in 2002 in an internet cafe in Thessaloniki, right when
 Warcraft III came out. Over the years the same bunch of mates has had many
 "clubs": Warcraft III, beach volley, 3 on 3, poker, chess, running, biking
 and, since March 2021, tennis. Tennis is the main event; the rest is the

@@ -1,6 +1,9 @@
 # Setup
 
-## Requirements
+From nothing to a running site in a few minutes. No Google account needed: the
+cloud bits are faked on your computer.
+
+## What you need
 
 | Tool | Version | Used for |
 | --- | --- | --- |
@@ -14,15 +17,18 @@
     pnpm install          # node modules
     pnpm dev              # build assets on every change, serve http://127.0.0.1:8080/
 
-`pnpm dev` runs Vite in watch mode (styles and scripts rebuild into
-`main/static/dist/` on every save; reload the page to see them) next to
-`python3 run.py -s`, which makes the Python venv with uv and starts
+That's it. Open the address and you're on.
+
+What just happened: `pnpm dev` runs Vite in watch mode (styles and scripts
+rebuild into `main/static/dist/` on every save; reload the page to see them)
+next to `python3 run.py -s`, which makes the Python venv with uv and starts
 `devserver.py`: the Flask app with in-process App Engine API stubs. The
 datastore is saved in `temp/storage/` and deferred tasks run in the
 background.
 
-Sign in with the "Είσοδος" link and type any email. Tick "administrator" to
-get the admin pages. Delete `temp/storage/` to start with an empty datastore.
+To get in, use the "Είσοδος" link and type any email, it doesn't have to
+exist. Tick "administrator" to get the admin pages. Delete `temp/storage/` to
+start with an empty datastore.
 
 The local datastore starts empty, like the courts at 7 am on a Sunday. Add a
 few users, make them players in Admin, and log some matches to see the
@@ -32,10 +38,11 @@ ranking move. Hand yourself a few bagels, nobody's watching.
 
     python3 run.py -t     # all tests (tests/*_test.py)
 
-CI runs exactly this, after `pnpm build`. The tests use the App Engine
+Run them before you push, and you won't get a surprise later: CI runs exactly
+this, after `pnpm build`. The tests use the App Engine
 testbed, so they need the venv from `python3 run.py -d`.
 
-CI also runs ruff and Biome, so run them before you push:
+CI is also picky about style, but the tools do the work for you:
 
     uv run ruff check --fix .   # Python lint
     uv run ruff format .        # Python format
@@ -60,6 +67,6 @@ the parts of Bootstrap 3 + Cosmo the site uses.
 
 ## Data
 
-Never commit real player data. Admin JSON exports contain emails and phone
+The one serious rule on this page: never commit real player data. Admin JSON exports contain emails and phone
 numbers: keep them under `data/`, which is git-ignored. The repository is
 public.
