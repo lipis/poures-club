@@ -1092,6 +1092,7 @@ EN = {
   'Συνολικό ποδήλατο': 'Total cycling',
   'Όλα τα αθλήματα, από την αρχή': 'All sports, all time',
   'Τελευταίοι 12 μήνες': 'Last 12 months',
+  '{count} φορές τον γύρο της Γης': '{count} times around the Earth',
   'Κανένα ρεκόρ ακόμα. Βάλε το Garmin σου στο προφίλ σου και κάνε τα ρεκόρ σου δημόσια.': 'No records yet. Put your Garmin on your profile and make your records public.',
   'Κρυφά ρεκόρ': 'Records hidden',
   'Κούρσα': 'Race',

@@ -57,6 +57,7 @@ TOTALS = {
     ('cycling', 'Συνολικό ποδήλατο', 'Τελευταίοι 12 μήνες'),
   ],
 }
+EARTH = 40075  # kilometres around the equator
 TOTAL_KEYS = sorted({key for rows in TOTALS.values() for key, _, _ in rows})
 
 # Metres of the timed records, for their pace or speed.

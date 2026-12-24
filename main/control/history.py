@@ -540,6 +540,8 @@ def club_garmin(club):
   for board in totals:
     for row in board['rows']:
       row['shown'] = i18n.format_number(row['value'])
+      if board['key'] == 'total-lifetime':
+        row['earth'] = i18n.format_number(row['value'] / garmin_club.EARTH, 1)
   return flask.render_template(
     'history_garmin.html',
     html_class='clubs-page',
