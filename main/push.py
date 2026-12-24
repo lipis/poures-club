@@ -97,6 +97,16 @@ def has_devices(user_db):
   )
 
 
+def reachable():
+  """The active members with a device on, by name."""
+  keys = {
+    s.user_key
+    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
+  }
+  user_dbs = [db for db in ndb.get_multi(list(keys)) if db and db.active]
+  return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
+
+
 def send(user_db, title, body='', url='/', tag='', ttl=TTL, again=False):
   """Sends to every device of user_db. True if at least one took it: the push
   service, that is, which keeps it for ttl seconds until the phone does.

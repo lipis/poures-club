@@ -224,6 +224,9 @@ every request made pages slow.
   phone it can't reach for a day (`push.TTL`); news that is over sooner takes
   its own `ttl` (`push.ttl_until`).
   iPhones get them only from the Home Screen app (iOS 16.4+).
+- An admin can send a message to the phones of the members they tick
+  (`/admin/notify/`). It goes out in the request and is saved nowhere, so there
+  is no history of it (Lipis, 2026-12-24).
 - An edited or deleted match tells nobody (Lipis, 2026-12-23).
 - The admins hear by notification only when someone joins, every time a member
   signs in, and about next week's birthdays (`push.queue_admins`). It goes to

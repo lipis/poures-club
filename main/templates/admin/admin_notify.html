@@ -1,0 +1,36 @@
+# extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms with context
+
+# block admin_header
+  <p class="text-muted">It rings on their phone with your name on top. The message isn't saved anywhere.</p>
+# endblock
+
+# block admin_content
+  <section class="admin-card admin-notify-form">
+    # if user_dbs
+      <form method="POST" action="{{request.path}}" novalidate>
+        {{form.csrf_token}}
+        <div class="form-group {{'has-error' if form.user_ids.errors}}" role="group" aria-labelledby="notify-to">
+          <span class="control-label" id="notify-to">To</span>
+          <div class="notify-list">
+            # for db in user_dbs
+              <label class="notify-person">
+                <input type="checkbox" name="user_ids" value="{{db.key.id()}}" {{'checked' if db.key.id() in (form.user_ids.data or [])}}>
+                <img src="{{db.avatar_url_size(64)}}" alt="" loading="lazy">
+                <span>{{db.nickname or db.name}}</span>
+              </label>
+            # endfor
+          </div>
+          {{forms.field_errors(form.user_ids)}}
+        </div>
+        {{forms.textarea_field(form.message, rows=3, label='Message', maxlength=300)}}
+        <button class="btn btn-primary btn-loading"><span class="bi bi-send"></span> Send</button>
+      </form>
+    # else
+      <p class="text-muted empty">Nobody has notifications on yet.</p>
+    # endif
+    # if off_names
+      <p class="help-block">Notifications are off for {{off_names}}. They turn them on themselves, on their profile.</p>
+    # endif
+  </section>
+# endblock

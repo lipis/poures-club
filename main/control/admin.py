@@ -221,6 +221,72 @@ def admin_hidden():
 
 
 ###############################################################################
+# A notification to chosen members
+###############################################################################
+class NotifyForm(flask_wtf.FlaskForm):
+  user_ids = wtforms.SelectMultipleField(
+    'To',
+    [wtforms.validators.DataRequired('Pick at least one member.')],
+    coerce=int,
+    validate_choice=False,
+  )
+  message = wtforms.TextAreaField(
+    'Message',
+    [
+      wtforms.validators.DataRequired('Write a message.'),
+      wtforms.validators.Length(max=300),
+    ],
+    filters=[util.strip_filter],
+  )
+
+
+def names_of(user_dbs):
+  return ', '.join(db.nickname or db.name for db in user_dbs)
+
+
+@app.route('/admin/notify/', methods=['GET', 'POST'])
+@auth.admin_required
+def admin_notify():
+  """A message from the admin to the phones of the members they tick. It is
+  sent right here and saved nowhere (Lipis, 2026-12-24)."""
+  form = NotifyForm()
+  user_dbs = push.reachable()
+  if form.validate_on_submit():
+    picked = [db for db in user_dbs if db.key.id() in form.user_ids.data]
+    if not picked:
+      # Their last device went off while the page was open.
+      form.user_ids.errors = ['They have no notifications on any more.']
+    else:
+      me = auth.current_user_db()
+      title = me.nickname or me.name
+      # No tag: a second message shows next to the first, not over it.
+      heard = [db for db in picked if push.send(db, title, form.message.data)]
+      missed = [db for db in picked if db not in heard]
+      if missed:
+        flask.flash('It did not go out to %s.' % names_of(missed), category='danger')
+      if heard:
+        flask.flash('Sent to %s.' % names_of(heard), category='success')
+        return flask.redirect(flask.url_for('admin_notify'))
+      user_dbs = push.reachable()  # a device that is gone was just deleted
+
+  on = {db.key for db in user_dbs}
+  off_dbs = [
+    db
+    for db in model.User.query(model.User.active == True)  # noqa: E712
+    if db.key not in on
+  ]
+  return flask.render_template(
+    'admin/admin_notify.html',
+    title='Send a notification',
+    html_class='admin-notify',
+    back_url_for='admin',
+    form=form,
+    user_dbs=user_dbs,
+    off_names=names_of(sorted(off_dbs, key=lambda db: (db.nickname or db.name).lower())),
+  )
+
+
+###############################################################################
 # Config Stuff
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):

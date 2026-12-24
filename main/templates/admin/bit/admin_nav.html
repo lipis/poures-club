@@ -3,6 +3,7 @@
 # set admin_groups = [
     ('People', [
       ('Members', 'people', 'user_list', {}, ['user_list', 'user_update', 'user_merge']),
+      ('Notify', 'bell', 'admin_notify', {}, ['admin_notify']),
     ]),
     ('Tennis', [
       ('Players', 'person-check', 'user_list', {'view': 'tennis'}, ['user_list']),

@@ -629,6 +629,51 @@
   }
 }
 
+/* Send a notification: who gets it, then the message. */
+.admin-notify-form {
+  #notify-to {
+    font-weight: 700;
+  }
+  .notify-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    margin: 5px 0 8px;
+  }
+  .notify-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 10px;
+    color: var(--oc-gray-9);
+    font-weight: 700;
+    cursor: pointer;
+    &:has(:checked) {
+      border-color: var(--oc-teal-5);
+      background: var(--oc-teal-0);
+    }
+    input {
+      flex: none;
+      margin: 0;
+    }
+    img {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
 /* Summits: one line each, with who was there. */
 .admin-summit-row {
   display: grid;
