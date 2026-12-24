@@ -158,6 +158,96 @@
         "value": 609.4
       }
     },
+    "lypis": {
+      "1": {
+        "activity": 647144571,
+        "date": "2014-12-07",
+        "distance": 14589.3,
+        "duration": 3699.4,
+        "hr": 177.0,
+        "name": "3ος Φιλιππειος Δρομος",
+        "race": false,
+        "value": 214.5
+      },
+      "11": {
+        "activity": 11158592823,
+        "date": "2023-05-20",
+        "distance": 209148.4,
+        "duration": 31754.3,
+        "hr": 131.0,
+        "name": "Brevet στα χνάρια της αρκουδας",
+        "race": false,
+        "value": 3808.9
+      },
+      "3": {
+        "activity": 647144571,
+        "date": "2014-12-07",
+        "distance": 14589.3,
+        "duration": 3699.4,
+        "hr": 177.0,
+        "name": "3ος Φιλιππειος Δρομος",
+        "race": false,
+        "value": 1159.5
+      },
+      "4": {
+        "activity": 1159268886,
+        "date": "2016-05-08",
+        "distance": 10010.3,
+        "duration": 2362.1,
+        "hr": 153.0,
+        "name": "Το 10 το καλο...για τη μαμα!!",
+        "race": false,
+        "value": 2362.1
+      },
+      "5": {
+        "activity": 1092563134,
+        "date": "2016-03-20",
+        "distance": 21161.4,
+        "duration": 5253.7,
+        "hr": 172.0,
+        "name": "Ημιμαραθωνιος Καλαμπακας....",
+        "race": false,
+        "value": 5253.7
+      },
+      "6": {
+        "activity": 4773064590,
+        "date": "2020-04-12",
+        "distance": 42252.8,
+        "duration": 11709.3,
+        "name": "1ος Μαραθώνιος Ραχιας",
+        "race": false,
+        "value": 11709.3
+      },
+      "7": {
+        "activity": 4773064590,
+        "date": "2020-04-12",
+        "distance": 42252.8,
+        "duration": 11709.3,
+        "name": "1ος Μαραθώνιος Ραχιας",
+        "race": false,
+        "value": 42252.9
+      },
+      "8": {
+        "activity": 11158592823,
+        "date": "2023-05-20",
+        "distance": 209148.4,
+        "duration": 31754.3,
+        "hr": 131.0,
+        "name": "Brevet στα χνάρια της αρκουδας",
+        "race": false,
+        "value": 209148.4
+      },
+      "9": {
+        "activity": 11158592823,
+        "date": "2023-05-20",
+        "distance": 209148.4,
+        "duration": 31754.3,
+        "hr": 131.0,
+        "name": "Brevet στα χνάρια της αρκουδας",
+        "race": false,
+        "value": 3225.0
+      }
+    },
     "mcjojos": {
       "1": {
         "activity": null,
@@ -242,6 +332,11 @@
     "lipis": {
       "lifetime": 15941917,
       "running": 1193098
+    },
+    "lypis": {
+      "cycling": 3955606,
+      "lifetime": 67157405,
+      "running": 1373472
     },
     "mcjojos": {
       "cycling": 8696665,
