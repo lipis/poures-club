@@ -188,10 +188,6 @@
             </div>
             {{forms.field_errors(form.clubs)}}
             <p class="help-block">{{form.clubs.description}} <span class="bi bi-lightning-charge-fill"></span> Owner: one per club, ticking it moves it from whoever has it now.</p>
-            <div class="account-poker" id="poker-box" {{'hidden' if poker not in picked and not form.poker_place.data and not form.poker_place2.data}}>
-              {{forms.text_field(form.poker_place, label=form.poker_place.label.text, autocomplete='off', maxlength=60)}}
-              {{forms.text_field(form.poker_place2, label=form.poker_place2.label.text, autocomplete='off', maxlength=60)}}
-            </div>
             <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
               {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
             </div>
@@ -265,14 +261,6 @@
   if (chessPick && chessBox) {
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
-    });
-  }
-  // Where they host poker shows once Poker is picked.
-  var pokerPick = document.querySelector('.account-clubs input[name="clubs"][value="{{poker}}"]');
-  var pokerBox = document.getElementById('poker-box');
-  if (pokerPick && pokerBox) {
-    pokerPick.addEventListener('change', function () {
-      pokerBox.hidden = !pokerPick.checked && !Array.from(pokerBox.querySelectorAll('input')).some(function (i) { return i.value; });
     });
   }
   // The Warcraft III race shows once Warcraft III is picked.

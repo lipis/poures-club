@@ -22,6 +22,8 @@ Who is who on a night:
 
 from datetime import datetime
 from datetime import timedelta
+import re
+import unicodedata
 
 import flask
 from google.appengine.ext import ndb
@@ -98,40 +100,6 @@ def last_of_kind(kind):
     if night_db.kind == kind and not night_db.special:
       return night_db
   return None
-
-
-def usual_place(user_db):
-  """Where a new night of this host starts from: the place they picked last,
-  while it is still one of theirs, or else their own first one. With none
-  saved, the last one they typed. Never somebody else's home."""
-  mine = [n for n in recent() if n.user_key == user_db.key and n.place]
-  last = max(mine, key=lambda n: n.created).place if mine else ''
-  places = user_db.poker_places
-  return last if last in places or not places else places[0]
-
-
-@ndb.transactional()
-def keep_place(user_key, place):
-  """A place typed on a night becomes one of its host's own, if there's room."""
-  user_db = user_key.get(use_cache=False)
-  if not place or place in user_db.poker_places:
-    return
-  if not user_db.poker_place:
-    user_db.poker_place = place
-  elif not user_db.poker_place2:
-    user_db.poker_place2 = place
-  else:
-    return
-  user_db.put()
-
-
-def host_places(user_db, night_db):
-  """The host's saved places, for the host and the admins: whoever else runs
-  the club types the place of a night."""
-  host_db = night_db.user_key.get() if night_db.user_key else None
-  if not host_db or not (user_db.admin or user_db.key == host_db.key):
-    return []
-  return host_db.poker_places
 
 
 def by_ref(ref):
@@ -445,19 +413,27 @@ def name_text(night_db):
   return i18n.gettext(SPECIALS[night_db.special]) if night_db.special in SPECIALS else ''
 
 
+def own_place(user_key):
+  """Every member has their own place, by the name the crew gives it (Lipis,
+  2026-12-24): Geoσπιτο, Beoσπιτο. The last vowel of the name, with its s,
+  gives way to the o that ties the two words: Lipoσπιτο, Λυπόσπιτο."""
+  host_db = user_key.get() if user_key else None
+  if not host_db:
+    return ''
+  name = unicodedata.normalize('NFD', host_db.nickname or host_db.name)
+  name = ''.join(c for c in name if not unicodedata.combining(c))
+  stem = re.sub('(?<=.)[aeiouyαεηιουω][sσς]?$', '', name, flags=re.IGNORECASE)
+  tie = 'ό' if re.search('[α-ω]$', stem, re.IGNORECASE) else 'o'
+  return stem + tie + 'σπιτο'
+
+
 def place_text(night_db):
-  """Where it is, or by when we'll know (special nights). A night is at its
-  host's unless they said elsewhere, and the host's name goes with it, as the
-  crew says it (Lipis, 2026-12-24). No article: it would need the name's
-  gender and case."""
+  """Where it is: the host's own place unless they said another, or by when
+  we'll know (special nights)."""
   day = place_by(night_db)
   if not day:
-    place = night_db.place or ''
-    host_db = night_db.user_key.get() if night_db.user_key else None
-    parts = [place] if place else []
-    if host_db and (place in host_db.poker_places if place else not night_db.special):
-      parts.insert(0, host_db.nickname or host_db.name)
-    return i18n.gettext('Γιάφκα: {place}', place=' · '.join(parts)) if parts else ''
+    place = night_db.place or own_place(night_db.user_key)
+    return i18n.gettext('Γιάφκα: {place}', place=place) if place else ''
   if slam_store.today() > day:
     return i18n.gettext('Η γιάφκα δεν έχει επιβεβαιωθεί ακόμα')
   return i18n.gettext('Η γιάφκα επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))

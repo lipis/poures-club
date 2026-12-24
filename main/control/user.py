@@ -138,17 +138,6 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     filters=[util.chess_filter],
     description='Matched with the games on /clubs/chess/ (Chess club only).',
   )
-  poker_place = wtforms.StringField(
-    'Yavka (where they host poker)',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
-    filters=[util.strip_filter],
-  )
-  poker_place2 = wtforms.StringField(
-    'Second yavka',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
-    filters=[util.strip_filter],
-    description='Only they and the admins see these two. Members see a place on the night it is picked for.',
-  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -321,7 +310,6 @@ def user_update(user_id=0):
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
     chess=clubs.CHESS,
-    poker=clubs.POKER,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,

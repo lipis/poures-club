@@ -75,17 +75,6 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[garmin_club.id_filter],
   )
-  poker_place = wtforms.StringField(
-    'Η γιάφκα σου',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
-    filters=[util.strip_filter],
-  )
-  poker_place2 = wtforms.StringField(
-    'Δεύτερη γιάφκα',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
-    filters=[util.strip_filter],
-    description='Τις βλέπεις μόνο εσύ και ο admin. Οι άλλοι βλέπουν μόνο αυτή που διαλέγεις για μια βραδιά.',
-  )
   race = wtforms.RadioField(
     model.User.race._verbose_name,
     choices=races.choices(),
@@ -164,8 +153,6 @@ def profile():
       user_db.country = countries.clean(user_db.country)
       if clubs.CHESS not in user_db.clubs:
         user_db.chess = ''
-      if clubs.POKER not in user_db.clubs:
-        user_db.poker_place = user_db.poker_place2 = ''
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
@@ -184,7 +171,6 @@ def profile():
     clubs=clubs.CLUBS,
     tennis=clubs.TENNIS,
     chess=clubs.CHESS,
-    poker=clubs.POKER,
     warcraft=clubs.WARCRAFT,
     garmin_clubs=clubs.GARMIN,
     races=races.RACES,

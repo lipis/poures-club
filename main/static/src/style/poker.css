@@ -964,26 +964,19 @@
   .poker-max {
     max-width: 160px;
   }
-  /* The box for another place, on a line of its own under the host's. */
-  .poker-elsewhere {
-    flex: 1 0 100%;
-    min-width: 0;
-    .slam-switch {
-      min-height: 34px;
-      margin-top: 4px;
-      input {
-        flex: none;
-      }
-      @media (--phone) {
-        min-height: 44px;
-      }
+  /* Another place than the host's own: the box to say where, on a line of
+     its own. */
+  .poker-where {
+    .form-control {
+      flex: 1 0 100%;
+      margin-top: 6px;
+    }
+    &:not(:has([value='other']:checked)) .form-control {
+      display: none;
     }
   }
-  .poker-places + .poker-elsewhere {
-    margin-top: 6px;
-  }
   /* A night with no place yet links here: clear of the bar at the top. */
-  [data-place] {
+  #where {
     scroll-margin-top: calc(var(--topbar-height) + 12px);
   }
 }
@@ -1043,9 +1036,6 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 16px;
-    }
-    .poker-addon-line {
-      margin-top: 0;
     }
   }
 }
@@ -1191,24 +1181,10 @@
     }
   }
 }
-.poker-stack-pick {
+/* "Deepstack 3.000" is too long for a phone's line of four: two and two. */
+.slam-seg.poker-deep:not(.slam-seg-wide) label {
   @media (--phone) {
-    .slam-seg {
-      flex: 1 1 100%;
-    }
-    .slam-seg:not(.slam-seg-wide) label {
-      flex: 1 1 auto;
-    }
-  }
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  .form-control {
-    width: 130px;
-    &[hidden] {
-      display: none;
-    }
+    flex-basis: 40%;
   }
 }
 .poker-fold {
@@ -1261,30 +1237,14 @@
     }
   }
 }
-.poker-pencil-btn {
-  padding: 0;
-  border: 0;
-}
-.poker-addon-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
+/* What follows from the rest, or is the same every night: no pencil. */
+.poker-addon-line,
+.poker-set-fixed {
   min-height: 34px;
-  margin-top: 6px;
   color: var(--ui-subtle);
+  line-height: 34px;
   b {
     color: var(--ui-text);
-  }
-  .form-control {
-    width: 100px;
-  }
-  [hidden] {
-    display: none;
-  }
-  .help-block {
-    flex-basis: 100%;
-    margin: 0;
   }
 }
 /* The blind levels, shown, not edited: a box for each stretch between breaks,

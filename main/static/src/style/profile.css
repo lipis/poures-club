@@ -364,14 +364,10 @@
 .account-clubs,
 .account-country {
   .account-chess,
-  .account-garmin,
-  .account-poker {
+  .account-garmin {
     margin-top: 14px;
     .form-group {
       margin-bottom: 0;
-    }
-    .form-group + .form-group {
-      margin-top: 12px;
     }
   }
   /* The Garmin address is long: on the narrowest phones it sits on top of

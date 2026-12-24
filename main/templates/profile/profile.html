@@ -60,12 +60,6 @@
           </label>
           ## What a club asks for sits right under it.
           # if key == tennis
-          # elif key == poker
-          <div class="account-poker club-box" id="poker-box" {{'hidden' if poker not in picked}}>
-            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Πόκερ')}}</b>
-            {{forms.text_field(form.poker_place, autocomplete='off', maxlength=60, placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
-            {{forms.text_field(form.poker_place2, autocomplete='off', maxlength=60, placeholder=_('π.χ. εξοχικό, Χαλκιδική'))}}
-          </div>
           # elif key == chess
           # set chess_on = chess in picked
           <div class="account-chess club-box" id="chess-box" {{'hidden' if not chess_on}}>
@@ -152,14 +146,6 @@
     chessPick.addEventListener('change', function () {
       chessBox.hidden = !chessPick.checked;
       if (chessPick.checked) chessBox.querySelector('input').focus();
-    });
-  }
-  // Where they host poker, once Poker is picked.
-  var pokerPick = document.querySelector('.club-pick input[value="{{poker}}"]');
-  var pokerBox = document.getElementById("poker-box");
-  if (pokerPick && pokerBox) {
-    pokerPick.addEventListener('change', function () {
-      pokerBox.hidden = !pokerPick.checked;
     });
   }
   // The Garmin id shows once Marathon or Cycling is picked.

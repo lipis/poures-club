@@ -298,9 +298,7 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
-// The set-up form's starting stack: the usual ones to tap, "Other" opens the
-// box. The add-on follows the stack by itself (poker_tour.addon_for); its
-// Edit opens a box for the night that wants another. A freezeout has none.
+// The set-up form: every choice is a tap, and what hangs on it follows.
 export const initPokerForm = (): void => {
   // When: a day to tap fills the box in; one typed there lets go of the days.
   const start = document.querySelector<HTMLElement>('[data-start]');
@@ -335,31 +333,12 @@ export const initPokerForm = (): void => {
     for (const pick of days) pick.checked = pick.value === when.value;
     showDay();
   });
-  // Where: the host's places fill the box in; it only shows for another one.
-  const where = document.querySelector<HTMLElement>('[data-place]');
-  const place = where?.querySelector<HTMLInputElement>('[name="place"]');
-  const box = where?.querySelector<HTMLElement>('[data-elsewhere]');
-  const places = [
-    ...(where?.querySelectorAll<HTMLInputElement>('[name="place_pick"]') || []),
-  ];
-  const elsewhere = (): boolean =>
-    places.some((pick) => pick.checked && !pick.value);
-  let typed = elsewhere() ? place?.value || '' : '';
-  const showPlace = (): void => {
-    if (box && places.length) box.hidden = !elsewhere();
-  };
-  for (const pick of places) {
-    pick.addEventListener('change', () => {
-      if (!place) return;
-      place.value = pick.value || typed;
-      showPlace();
-      if (!pick.value) place.focus();
+  // Another place than the host's own: straight to typing where.
+  document
+    .querySelector('[name="where"][value="other"]')
+    ?.addEventListener('change', () => {
+      document.querySelector<HTMLInputElement>('[name="place"]')?.focus();
     });
-  }
-  place?.addEventListener('input', () => {
-    typed = place.value;
-  });
-  showPlace();
   // Demo or real: the button says which one it makes, and another kind keeps it.
   const demo = document.querySelector<HTMLInputElement>(
     '.poker-set-demo [name="demo"]',
@@ -382,72 +361,31 @@ export const initPokerForm = (): void => {
   };
   demo?.addEventListener('change', showDemo);
   showDemo(); // a page gone back to may have the switch as it was left
-  const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
-  if (!stack) return;
-  // Late registration: the line says what is picked under it.
-  const late = document.querySelector<HTMLElement>('[data-late-text]');
-  late?.closest('details')?.addEventListener('change', (event: Event) => {
-    if (event.target instanceof HTMLInputElement) {
-      late.textContent = event.target.value;
-    }
-  });
-  const picks = [
-    ...document.querySelectorAll<HTMLInputElement>('[data-stack-pick]'),
+  // The stack picked brings its add-on.
+  const addon = document.querySelector<HTMLElement>('[data-addon-text]');
+  const stacks = [
+    ...document.querySelectorAll<HTMLInputElement>('[name="stack"]'),
   ];
-  const line = document.querySelector<HTMLElement>('[data-night-addon-line]');
-  const addon = line?.querySelector<HTMLInputElement>('[data-night-addon]');
-  const text = line?.querySelector<HTMLElement>('[data-addon-text]');
-  const edit = line?.querySelector<HTMLElement>('[data-addon-edit]');
-  const known = JSON.parse(line?.dataset.addonChips || '{}') as Record<
-    string,
-    number
-  >;
-  const usual = (): string => {
-    const size = Number(stack.value) || 0;
-    if (!size) return '';
-    return String(
-      known[size] || Math.max(1, Math.floor(size / 300 + 0.5)) * 500,
-    );
+  const showAddon = (): void => {
+    const picked = stacks.find((pick) => pick.checked);
+    if (addon && picked) addon.textContent = picked.dataset.addon || '';
   };
-  // Open from the start when the night has its own number.
-  let own = addon ? addon.value !== usual() : false;
-  const show = (): void => {
-    stack.hidden = !picks.some((pick) => pick.checked && !pick.value);
-    if (!line || !addon || !text || !edit) return;
-    line.hidden = !own && !addon.value;
-    addon.hidden = !own;
-    text.hidden = own;
-    edit.hidden = own;
-    text.textContent = Number(addon.value).toLocaleString(
-      document.documentElement.lang,
-    );
-  };
-  const changed = (): void => {
-    own = false;
-    if (addon) addon.value = usual();
-    show();
-  };
-  for (const pick of picks) {
-    pick.addEventListener('change', () => {
-      stack.value = pick.value;
-      changed();
-      if (!pick.value) stack.focus();
-    });
-  }
-  stack.addEventListener('input', changed);
+  for (const pick of stacks) pick.addEventListener('change', showAddon);
+  showAddon();
   // The levels and the length under the form follow what is picked.
   const levels = document.querySelector<HTMLElement>('[data-form-levels]');
+  const form = levels?.closest('form');
+  if (!levels || !form) return;
   let asked = 0;
-  stack.form?.addEventListener('change', async () => {
-    if (!levels || !stack.form) return;
+  form.addEventListener('change', async () => {
     asked += 1;
     const mine = asked;
     const query = new URLSearchParams();
-    for (const [name, value] of new FormData(stack.form)) {
+    for (const [name, value] of new FormData(form)) {
       // The place may be a home: it stays out of the address.
       if (
         typeof value === 'string' &&
-        !['csrf_token', 'place', 'place_pick'].includes(name)
+        !['csrf_token', 'place'].includes(name)
       ) {
         query.append(name, value);
       }
@@ -463,12 +401,6 @@ export const initPokerForm = (): void => {
       // Offline for a moment: the old ones stay.
     }
   });
-  edit?.addEventListener('click', () => {
-    own = true;
-    show();
-    addon?.select();
-  });
-  show();
 };
 
 // The chip helper: an amount (chips, or euros on a cash night) into chips

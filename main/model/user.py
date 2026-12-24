@@ -105,24 +105,12 @@ class User(model.Base):
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
-  # Poker club: where they host its nights, their usual place and one more,
-  # as they typed them. Often a home, so only they and the admin see these;
-  # the others see a place only on the night it is picked for. Never in the
-  # API. The site calls such a place a Γιάφκα (Lipis, 2026-12-24).
-  POKER_PLACES = 2
-  poker_place = ndb.StringProperty(default='', indexed=False)
-  poker_place2 = ndb.StringProperty(default='', indexed=False)
   # Marathon and Cycling clubs: their Garmin Connect id (the end of their
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # The language they last picked, for their notifications (push.in_lang).
   lang = ndb.StringProperty(default='el')
-
-  @property
-  def poker_places(self):
-    """The places they host poker at, the usual one first."""
-    return list(dict.fromkeys(p for p in (self.poker_place, self.poker_place2) if p))
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

@@ -38,22 +38,21 @@ LEVELS = [
   [1500, 3000],
   [2000, 4000],
 ]
-# How many levels late registration (and rebuys) stay open: four, unless the
-# host changes it (Lipis, 2026-12-23).
+# How many levels late registration (and rebuys) stay open: four, and the host
+# doesn't change it (Lipis, 2026-12-24).
 LATE_LEVELS = 4
-LATE_CHOICES = [4, 6, 8]
 # A few taps instead of typing: "in real life we won't have many choices".
 MINUTE_PICKS = [15, 20, 25]
 BUY_IN_PICKS = [10, 20, 30, 50]
-# The defaults of each kind (the plan's table); the host changes any of it.
+# The defaults of each kind (the plan's table).
 DEFAULTS = {
   'rebuy': {'buy_in': 10, 'stack': 1500, 'late': LATE_LEVELS, 'minutes': 15},
   'freezeout': {'buy_in': 20, 'stack': 3000, 'late': LATE_LEVELS, 'minutes': 20},
 }
 ADDON_CHIPS = {1500: 2500, 2000: 3000, 3000: 5000}  # stack -> add-on chips
-# The starting stacks to pick from (Lipis, 2026-12-23); any other is typed.
-DEEPSTACK = 3000
-STACKS = {'rebuy': [1500, 2000], 'freezeout': [1500, 2000, DEEPSTACK]}
+# The starting stacks to pick from; no other is typed (Lipis, 2026-12-24).
+STACKS = [1500, 2000, 2500, 3000]
+DEEPSTACK = 3000  # what a freezeout calls it
 BREAK_EVERY = 4  # levels between breaks (Lipis, 2026-12-21)
 BREAK = 10  # minutes: then the next level starts by itself
 MORE = '+5'  # the clock's "five minutes more" button
@@ -90,7 +89,7 @@ def default_setup(kind):
 
 def addon_for(stack):
   """The add-on's chips for a stack: the plan's numbers, else 5 to 3, in 500s
-  so it's few chips to hand out (poker.ts does the same sum)."""
+  so it's few chips to hand out. The host doesn't set it (Lipis, 2026-12-24)."""
   return ADDON_CHIPS.get(stack) or max(1, int(stack / 300.0 + 0.5)) * 500
 
 
