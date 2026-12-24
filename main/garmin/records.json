@@ -323,5 +323,21 @@
       }
     }
   },
+  "totals": {
+    "bc1a053a-de76-4ace-976e-14b37bac72d1": {
+      "cycling": 2198119,
+      "lifetime": 12376649,
+      "running": 127892
+    },
+    "lipis": {
+      "lifetime": 15941917,
+      "running": 1193098
+    },
+    "mcjojos": {
+      "cycling": 8696665,
+      "lifetime": 57363003,
+      "running": 1904649
+    }
+  },
   "updated": "2026-12-24"
 }

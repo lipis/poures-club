@@ -94,6 +94,30 @@ class GarminClubTest(unittest.TestCase):
     # Not pulled yet: waiting, not hidden.
     self.assertEqual(garmin_club.pending(members, data), ['eve'])
 
+  def test_totals(self):
+    totals = garmin_club.snapshot_totals(
+      {
+        'A': {'lifetime': 12376649.17, 'running': 127891.8, 'cycling': 0, 'swimming': 5000},
+        'b': {'lifetime': 15941916.7},
+        'c': {},
+      }
+    )
+    self.assertEqual(
+      totals, {'a': {'lifetime': 12376649, 'running': 127892}, 'b': {'lifetime': 15941917}}
+    )
+    members = [('A', 'ann'), ('b', 'bob'), ('c', 'cat'), ('', 'dan')]
+    data = {'people': {}, 'totals': totals}
+    lifetime, running = garmin_club.total_rankings(garmin_club.MARATHON, members, data)
+    self.assertEqual(
+      [(row['member'], row['value']) for row in lifetime['rows']], [('bob', 15942), ('ann', 12377)]
+    )
+    self.assertEqual([row['member'] for row in running['rows']], ['ann'])
+    # Nobody rode: no rows. A snapshot from before the totals has none at all.
+    self.assertEqual(garmin_club.total_rankings(garmin_club.CYCLING, members, data)[1]['rows'], [])
+    self.assertEqual(
+      [b['rows'] for b in garmin_club.total_rankings(garmin_club.MARATHON, members, {})], [[], []]
+    )
+
   def test_places(self):
     data = {
       'people': {

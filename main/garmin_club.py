@@ -22,6 +22,7 @@ CYCLING = 'cycling'
 TIME = 'time'  # seconds, lower is better
 DISTANCE = 'distance'  # metres, higher is better
 CLIMB = 'climb'  # metres, higher is better
+TOTAL = 'total'  # whole kilometres, higher is better
 
 # Garmin's personal record types per club: (typeId, key, Greek name, kind).
 # Same order as the Stats tab in the Garmin Connect app.
@@ -41,6 +42,23 @@ RECORDS = {
     (8, 'farthest', 'Η πιο μεγάλη διαδρομή', DISTANCE),
   ],
 }
+
+# The totals per club, last on its page: (key, Greek name, what it counts).
+# The keys are what the snapshot has for each member, in metres. Garmin shares
+# the all-time total for all sports together only; one sport on its own goes
+# back 12 months.
+TOTALS = {
+  MARATHON: [
+    ('lifetime', 'Συνολική απόσταση', 'Όλα τα αθλήματα, από την αρχή'),
+    ('running', 'Συνολικό τρέξιμο', 'Τελευταίοι 12 μήνες'),
+  ],
+  CYCLING: [
+    ('lifetime', 'Συνολική απόσταση', 'Όλα τα αθλήματα, από την αρχή'),
+    ('cycling', 'Συνολικό ποδήλατο', 'Τελευταίοι 12 μήνες'),
+  ],
+}
+EARTH = 40075  # kilometres around the equator
+TOTAL_KEYS = sorted({key for rows in TOTALS.values() for key, _, _ in rows})
 
 # Metres of the timed records, for their pace or speed.
 LENGTHS = {1: 1000.0, 2: 1609.344, 3: 5000.0, 4: 10000.0, 5: 21097.5, 6: 42195.0, 11: 40000.0}
@@ -116,6 +134,17 @@ def snapshot(raw, today=None):
           record[key] = round(float(pr[key]), 1)
     people[garmin_id.lower()] = records
   return {'updated': (today or date.today()).isoformat(), 'people': people}
+
+
+def snapshot_totals(raw):
+  """The totals part of records.json: raw is {garmin id: {key: metres}} with
+  only what the member's profile shows to everyone."""
+  people = {}
+  for garmin_id, totals in sorted((raw or {}).items()):
+    kept = {key: round(float(totals[key])) for key in TOTAL_KEYS if totals.get(key)}
+    if kept:
+      people[garmin_id.lower()] = kept
+  return people
 
 
 _cache = {}
@@ -226,6 +255,33 @@ def rankings(club, members, data=None):
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])
     rows.sort(key=lambda row: (better(row), row['date'] or date.max))
     boards.append({'key': key, 'name': name, 'kind': kind, 'rows': rows})
+  return boards
+
+
+def total_rankings(club, members, data=None):
+  """One ranking per total distance of the club, shaped like rankings() with
+  a note on what it counts. Values are whole kilometres."""
+  data = load() if data is None else data
+  totals = data.get('totals') or {}
+  boards = []
+  for key, name, note in TOTALS[club]:
+    rows = []
+    for garmin_id, member in members:
+      km = round((totals.get((garmin_id or '').lower()) or {}).get(key, 0) / 1000)
+      if km:
+        rows.append(
+          {
+            'member': member,
+            'value': km,
+            'shown': str(km),
+            'unit': 'km',
+            'url': profile_url(garmin_id),
+          }
+        )
+    rows.sort(key=lambda row: -row['value'])
+    boards.append(
+      {'key': 'total-%s' % key, 'name': name, 'note': note, 'kind': TOTAL, 'rows': rows}
+    )
   return boards
 
 

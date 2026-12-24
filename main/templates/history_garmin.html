@@ -67,6 +67,9 @@
             # set top = board.rows[0]
             <section class="story-card garmin-board garmin-{{board.kind}}" id="{{board.key}}">
               <h2>{{_(board.name)}}</h2>
+              # if board.note
+                <p class="garmin-counts">{{_(board.note)}}</p>
+              # endif
               <a class="garmin-top" href="{{top.url}}" target="_blank" rel="noopener">
                 {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
                 <span class="garmin-who">
@@ -93,18 +96,27 @@
                   # endfor
                 </ul>
               # endif
+              # if top.earth
+                <ul class="garmin-stats">
+                  <li><span class="bi bi-globe-europe-africa"></span> {{_('{count} φορές τον γύρο της Γης', count=top.earth)}}</li>
+                </ul>
+              # endif
               # if board.rows | length > 1
                 <ol class="garmin-rows" start="2">
                   # for row in board.rows[1:]
                     <li>
-                      <a href="{{row.url}}" target="_blank" rel="noopener" title="{{row.name}}">
+                      <a href="{{row.url}}" target="_blank" rel="noopener" title="{{row.name or ''}}">
                         <span class="garmin-rank">{{loop.index + 1}}</span>
                         {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy">{% endcall %}
                         <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
                         # if row.race
                           <span class="garmin-race" title="{{row.name}}"><span class="bi bi-flag-fill"></span></span>
                         # endif
-                        <span class="garmin-year">{{row.date.year if row.date}}</span>
+                        # if row.earth
+                          <span class="garmin-year" title="{{_('{count} φορές τον γύρο της Γης', count=row.earth)}}"><span class="bi bi-globe-europe-africa"></span> {{row.earth}}×</span>
+                        # else
+                          <span class="garmin-year">{{row.date.year if row.date}}</span>
+                        # endif
                         <span class="garmin-value">{{row.shown}}<small>{{row.unit}}</small></span>
                       </a>
                     </li>
