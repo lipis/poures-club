@@ -4,7 +4,7 @@ colours that go with it (og_image.py puts the words and the photos on top).
 Tennis is a hard court with a racket and a ball on its way, Poker a felt
 table with a hand of Texas Hold'em, Warcraft III a night sky with the banners
 of its four races, the Marathon a bend of the track, Cycling a mountain stage,
-Chess a board with a few pieces and Agents a screen with a potato in dark
+Chess the green board of chess.com and Agents a screen with a potato in dark
 glasses and one dead pixel. Every scene is
 drawn once per instance, at twice the size and scaled down so its edges come
 out smooth, with the art on the right and the left kept calm for the text. A
@@ -23,7 +23,7 @@ WIDTH, HEIGHT = 1200, 630
 S = 2  # scenes are drawn at this many times their size
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'og')
 QUIET = 0.3  # how much of the art a member's card keeps
-QUIETER = {'agents': 0.14}  # bright pixels right behind the name
+QUIETER = {'agents': 0.14, 'chess': 0.2}  # bright squares right behind the name
 
 WHITE = (255, 255, 255)  # oc-white
 GRAY_0 = (248, 249, 250)  # oc-gray-0
@@ -814,48 +814,32 @@ def _cycling_art(layer, draw):
 
 
 ###############################################################################
-# Chess: a board seen from the side, with a few pieces left on it
+# Chess: the green board of chess.com up close, the way we play
 ###############################################################################
-BOARD_CENTER = 900, 432
-BOARD_STEP = 50, 26  # half a square across, and down
+SQUARE = 126  # a side on the card: five rows, with the h8 corner top right
+# The colours of .chess-board (history.css), the exception to Open Color.
+LIGHT, DARK = (238, 238, 210), (118, 150, 86)
+MOVED = {LIGHT: (245, 246, 130), DARK: (185, 202, 67)}
+# Carlsen's 50.Qh6+ that won the 2016 world title, as in the tour of the clubs.
+CHESS_FEN = '2R5/4bppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K'
+CHESS_MOVE = (5, 4), (7, 2)  # (file, row from the top) of f4 and h6
 
 
-def _square(file, rank):
-  """Where the middle of a square is on the card (files and ranks 0 to 7)."""
-  return (
-    BOARD_CENTER[0] + (file - rank) * BOARD_STEP[0],
-    BOARD_CENTER[1] + (file + rank - 7) * BOARD_STEP[1],
-  )
+@functools.cache
+def _chess_piece(name):
+  return Image.open(os.path.join(ASSETS, 'chess', name + '.png')).convert('RGBA')
 
 
-def _piece(draw, x, y, light, king=False):
-  body, shade = (GRAY_0, GRAY_4) if light else (GRAY_8, GRAY_9)
-  tall = 78 if king else 44
-  draw.ellipse(px(x - 23, y - 9, x + 23, y + 9), fill=shade + (255,))
-  draw.ellipse(px(x - 23, y - 13, x + 23, y + 5), fill=body + (255,))
-  draw.polygon(
-    px([(x - 17, y - 4), (x + 17, y - 4), (x + 7, y - tall), (x - 7, y - tall)]), fill=body + (255,)
-  )
-  draw.polygon(
-    px([(x + 4, y - 4), (x + 17, y - 4), (x + 7, y - tall), (x + 2, y - tall)]), fill=shade + (255,)
-  )
-  draw.ellipse(px(x - 12, y - tall - 5, x + 12, y - tall + 5), fill=body + (255,))
-  if king:
-    draw.polygon(
-      px(
-        [
-          (x - 9, y - tall - 2),
-          (x + 9, y - tall - 2),
-          (x + 13, y - tall - 24),
-          (x - 13, y - tall - 24),
-        ]
-      ),
-      fill=body + (255,),
-    )
-    draw.rectangle(px(x - 2.5, y - tall - 46, x + 2.5, y - tall - 24), fill=body + (255,))
-    draw.rectangle(px(x - 9, y - tall - 40, x + 9, y - tall - 35), fill=body + (255,))
-  else:
-    draw.ellipse(px(x - 13, y - tall - 26, x + 13, y - tall), fill=body + (255,))
+def _chess_pieces():
+  """(piece file, file, row from the top) of everything on the board."""
+  for row, squares in enumerate(CHESS_FEN.split('/')):
+    file = 0
+    for one in squares:
+      if one.isdigit():
+        file += int(one)
+      else:
+        yield ('w' if one.isupper() else 'b') + one.upper(), file, row
+        file += 1
 
 
 def _chess_base(size):
@@ -863,28 +847,29 @@ def _chess_base(size):
 
 
 def _chess_art(layer, draw):
-  board = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+  side = SQUARE * S
+  board = Image.new('RGBA', (side * 8, side * 8))
   on_board = ImageDraw.Draw(board)
-  dx, dy = BOARD_STEP
   for file in range(8):
-    for rank in range(8):
-      x, y = _square(file, rank)
-      colour = GRAY_6 if (file + rank) % 2 else GRAY_2
-      on_board.polygon(
-        px([(x, y - dy), (x + dx, y), (x, y + dy), (x - dx, y)]), fill=colour + (255,)
-      )
+    for row in range(8):
+      colour = DARK if (file + row) % 2 else LIGHT
+      if (file, row) in CHESS_MOVE:
+        colour = MOVED[colour]
+      x, y = file * side, row * side
+      on_board.rectangle((x, y, x + side - 1, y + side - 1), fill=colour + (255,))
+  for name, file, row in _chess_pieces():
+    piece = _chess_piece(name).resize((side, side), Image.LANCZOS)
+    board.alpha_composite(piece, (file * side, row * side))
+  left = board.width - layer.width
+  board = board.crop((left, 0, left + layer.width, layer.height))
   # The board thins out towards the words on the left.
-  fade = Image.linear_gradient('L').rotate(90).resize(layer.size)
-  fade = fade.point(lambda value: max(0, min(255, int((value - 105) * 2.6))))
-  board.putalpha(Image.composite(board.getchannel('A'), Image.new('L', layer.size, 0), fade))
+  fade = Image.new('L', (WIDTH, 1))
+  for x in range(WIDTH):
+    share = max(0, min(1, (x - 500) / 300))
+    fade.putpixel((x, 0), round(255 * share * share * (3 - 2 * share)))
+  fade = fade.resize(layer.size, Image.BILINEAR)
+  board.putalpha(ImageChops.multiply(board.getchannel('A'), fade))
   layer.alpha_composite(board)
-  draw = ImageDraw.Draw(layer)
-  # (file, rank, light, king), no two in line with each other from here.
-  pieces = [(5, 1, False, False), (3, 2, False, False), (2, 4, False, False), (4, 4, False, True)]
-  pieces += [(6, 3, True, True), (7, 2, True, False), (5, 6, True, False), (7, 6, True, False)]
-  for file, rank, light, king in sorted(pieces, key=lambda piece: piece[0] + piece[1]):
-    x, y = _square(file, rank)
-    _piece(draw, x, y + 6, light, king)
 
 
 LOOKS = {
@@ -926,7 +911,7 @@ def background(key, quiet=False):
 TILES = {
   'tennis': (955, 380, 440),
   'poker': (788, 456, 280),
-  'chess': (950, 360, 300),
+  'chess': (1074, 252, 252),
   'agents': (902, 308, 484),
   'marathon': (935, 465, 330),
   'cycling': (930, 260, 260),

@@ -283,6 +283,15 @@
     mask-image: linear-gradient(90deg, transparent 8%, var(--oc-black) 52%);
   }
 }
+/* Chess has pale squares up there: darker behind the bars and the buttons. */
+.tour-chess .tour-scene {
+  @media (--laptop-up) {
+    mask-image:
+      linear-gradient(90deg, transparent 8%, var(--oc-black) 52%),
+      linear-gradient(color-mix(in srgb, var(--oc-black) 28%, transparent) 90px, var(--oc-black) 230px);
+    mask-composite: intersect;
+  }
+}
 canvas.tour-scene {
   height: 100%;
   opacity: 0.4;
