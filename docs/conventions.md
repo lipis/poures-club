@@ -95,6 +95,10 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   custom media queries in `media.css` (`@media (--phone)`, `(--tablet-up)`,
   `(--tablet-down)`). Lightning CSS lowers them for older phones.
 - A page's `html_class` must not clash with class names in `admin.css`.
+- An admin table has no Edit buttons: the whole row opens its page
+  (`.row-link`), and the rest, such as Delete, goes behind the dots at its end
+  (`.admin-more`), as on Admin > Poker. A day is 'Thu 24 Dec, 03:32', with a
+  year only when it isn't this one.
 - Scripts are strict TypeScript in `main/static/src/script/`, ES modules
   started from `site/app.ts` (`initApp`). No jQuery or other DOM library: use
   the helpers in `common/dom.ts`. Bootstrap's dropdown, collapse and alert

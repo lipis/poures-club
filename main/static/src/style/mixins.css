@@ -13,7 +13,7 @@ td {
 
 .row-link {
   cursor: pointer;
-  .not-link {
+  .not-link:not(a) {
     cursor: default;
   }
 }
