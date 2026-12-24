@@ -1764,7 +1764,6 @@ EN = {
   'Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.': 'A rebuy keeps them in. Out only when they’re done.',
   'Τέλος': 'The end',
   'Δεν ξεκίνησε': 'Not started',
-  'ξεκινάει όταν το πει ο οικοδεσπότης': 'starts when the host says so',
   'Διάλειμμα': 'Break',
   'Διάλειμμα σε': 'Break in',
   'Κάλεσε': 'Invite',
