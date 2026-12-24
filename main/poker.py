@@ -309,6 +309,25 @@ OVER_POT = 'over-pot'
 CLOSED = 'closed'
 NOT_TENS = 'not-tens'
 NOT_FIVES = 'not-fives'
+TAPPED = 'tapped'  # another tap for this player came first
+
+
+def mark(actions, player_id):
+  """A number that changes with every tap for this player, taken back or not.
+  Each button carries the one its screen showed."""
+  return sum(
+    action['n'] * (2 if action.get('undone') else 1)
+    for action in actions or []
+    if action['player'] == player_id
+  )
+
+
+def tapped(actions, player_id, seen):
+  """Whether something was tapped for this player after the screen a tap came
+  from: two phones at once, or a tap sent again because its answer was lost.
+  It would put the same money in twice. `seen` is mark() as text; without it
+  nothing is checked."""
+  return bool(seen) and seen != str(mark(actions, player_id))
 
 
 def add_money(players, actions, player_id, cents, max_euros, by, now):

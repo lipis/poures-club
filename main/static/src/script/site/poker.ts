@@ -3,9 +3,10 @@
 // The phones ask /poker/<ref>/live/?step=N every few seconds; the server says
 // 204 while nothing changed, or sends the live part again, which is swapped
 // in. Every tap posts its form with fetch and gets the live part back, so the
-// page never reloads. Without scripts the forms still post and come back.
+// page never reloads. With no signal the page says so, and sends the tap again
+// by itself. Without scripts the forms still post and come back.
 import {refresh} from '../common/nav';
-import {every, pageSignal} from '../common/page';
+import {every, later, pageSignal} from '../common/page';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -13,8 +14,14 @@ export const initPoker = (): void => {
   const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
+  const PATIENCE = 8000; // for one answer
+  const TAP_PATIENCE = 15000;
+  const AGAIN = 2000; // before a lost tap is sent again
+  const GIVE_UP = 60000; // on a lost tap
+  const STAYS = 15000; // the news that it never went, once there is signal
   let step = root.dataset.step || '0';
-  let busy = false;
+  let polling = false;
+  let waiting = 0; // taps on their way
 
   // Someone is typing an amount or a name, or moving one with −5 / +5:
   // don't pull it from under them.
@@ -134,6 +141,7 @@ export const initPoker = (): void => {
   const catchUp = (): boolean => {
     const now = live.querySelector<HTMLElement>('[data-poker-step]')?.dataset;
     if (!now || document.querySelector('dialog[open]')) return false;
+    if (waiting) return false; // the next page would drop them
     const another = now.pokerMade !== root.dataset.made;
     if (another) {
       if (live.querySelector('.poker-big-clock')) return false;
@@ -236,58 +244,134 @@ export const initPoker = (): void => {
   every(tick, 1000);
   tick();
 
+  // One question to the server. A phone that is losing the signal can leave
+  // one hanging for minutes, so it is dropped after a while.
+  const ask = async (
+    url: string,
+    body?: FormData,
+  ): Promise<{status: number; html: string}> => {
+    const stop = new AbortController();
+    const timer = window.setTimeout(
+      () => stop.abort(),
+      body ? TAP_PATIENCE : PATIENCE,
+    );
+    try {
+      const response = await fetch(url, {
+        method: body ? 'POST' : 'GET',
+        body,
+        headers: {'X-Poker': '1'},
+        credentials: 'same-origin',
+        signal: stop.signal,
+      });
+      const html = response.status === 200 ? await response.text() : '';
+      return {status: response.status, html};
+    } catch {
+      return {status: 0, html: ''}; // no signal
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  // The line that says there is no signal: 'view' (what shows may be old),
+  // 'tap' (one is being sent again), 'failed' (it never got there), '' (all is
+  // well).
+  const lost = root.querySelector<HTMLElement>('[data-poker-lost]');
+  let lostNow = '';
+  const showLost = (what: string): void => {
+    lostNow = what;
+    if (!lost) return;
+    for (const line of lost.querySelectorAll<HTMLElement>('[data-lost]')) {
+      line.hidden = line.dataset.lost !== what;
+    }
+    lost.hidden = !what;
+  };
+
+  let misses = 0; // questions in a row with no answer
+  let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
     // Not under an open question either: its button would be gone. The QR
     // code can stay open while people sit down.
     const asking = document.querySelector('dialog[open]:not(#poker-qr)');
-    if (busy || asking || document.hidden || typing()) return;
+    if (polling || waiting || asking || document.hidden || typing()) return;
     if (catchUp()) return;
-    busy = true;
-    try {
-      const url = root.dataset.live || '';
-      const join = url.includes('?') ? '&' : '?';
-      const response = await fetch(`${url}${join}step=${step}`, {
-        headers: {'X-Poker': '1'},
-        credentials: 'same-origin',
-      });
-      if (response.status === 200) swap(await response.text());
-    } catch {
-      // Offline for a moment: the next round tries again.
-    } finally {
-      busy = false;
+    polling = true;
+    const before = taps;
+    const url = root.dataset.live || '';
+    const join = url.includes('?') ? '&' : '?';
+    const {status, html} = await ask(`${url}${join}step=${step}`);
+    polling = false;
+    // A tap went out in the meantime: its answer is the newer one.
+    if (taps !== before) return;
+    if (!status || status >= 500) {
+      misses += 1;
+      if (misses > 1) showLost('view');
+      return;
     }
+    misses = 0;
+    // A tap that never went stays said for a while, or nobody would know.
+    if (lostNow !== 'failed') showLost('');
+    else later(() => lostNow === 'failed' && showLost(''), STAYS);
+    if (status === 200) swap(html);
   };
 
-  live.addEventListener('submit', async (event: SubmitEvent) => {
+  // A tap that doesn't get through is sent again by itself until it does. It
+  // may have got there with only its answer lost, so it says that it's the
+  // same one again, and the server never counts it twice (poker.tapped()).
+  const left = pageSignal();
+  const send = async (url: string, data: FormData): Promise<string | null> => {
+    const until = Date.now() + GIVE_UP;
+    while (!left.aborted) {
+      const {status, html} = await ask(url, data);
+      if (left.aborted) return null;
+      if (status === 200) {
+        misses = 0;
+        showLost('');
+        return html;
+      }
+      if (status && status < 500) {
+        location.reload(); // signed out, or the night is gone
+        return null;
+      }
+      if (Date.now() > until) {
+        showLost('failed');
+        return null;
+      }
+      showLost('tap');
+      data.set('again', '1');
+      await new Promise<void>((resolve) => later(resolve, AGAIN));
+    }
+    return null;
+  };
+
+  // One tap at a time, in the order they were made.
+  let queue: Promise<void> = Promise.resolve();
+  live.addEventListener('submit', (event: SubmitEvent) => {
     const target = event.target as Element | null;
     const form = target?.closest<HTMLFormElement>('[data-poker-form]');
     if (!form) return;
     event.preventDefault();
     editedAt = 0;
     const data = new FormData(form, event.submitter);
+    const done = form.closest('details')?.id || '';
     const keyboard =
       form.hasAttribute('data-poker-add') &&
       document.activeElement?.id === 'poker-add-name';
-    const buttons = form.querySelectorAll('button');
+    const buttons = [...form.querySelectorAll('button')].filter(
+      (button) => !button.disabled,
+    );
     for (const button of buttons) button.disabled = true;
-    busy = true;
-    try {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        body: data,
-        headers: {'X-Poker': '1'},
-        credentials: 'same-origin',
-      });
-      if (!response.ok) throw new Error(String(response.status));
-      swap(await response.text(), form.closest('details')?.id || '');
-      // Ready for the next name; a tap on a phone doesn't open the keyboard.
-      if (keyboard) document.getElementById('poker-add-name')?.focus();
-    } catch {
-      form.submit(); // let the page do it the old way
-    } finally {
-      busy = false;
+    taps += 1;
+    waiting += 1;
+    queue = queue.then(async () => {
+      const html = await send(form.action, data);
+      waiting -= 1;
+      if (html !== null) {
+        swap(html, done);
+        // Ready for the next name; a tap on a phone doesn't open the keyboard.
+        if (keyboard) document.getElementById('poker-add-name')?.focus();
+      }
       for (const button of buttons) button.disabled = false;
-    }
+    });
   });
 
   every(poll, EVERY);

@@ -49,6 +49,7 @@ ERRORS = {
   poker.OVER_POT: 'Τόσα δεν έχει το pot.',
   poker.CLOSED: 'Η βραδιά έκλεισε.',
   poker.NOT_TENS: 'Buy-in και top up γίνονται ανά 10 €.',
+  poker.TAPPED: 'Μόλις άλλαξε από άλλο κινητό. Κοίτα το και ξαναπάτα, αν χρειάζεται.',
   poker.NOT_FIVES: 'Όποιος φεύγει παίρνει ποσό ανά 5 €.',
   'not-yours': 'Αυτό δεν το κάνεις εσύ.',
   'not-host': 'Αυτό το κάνει ο οικοδεσπότης.',
@@ -189,7 +190,11 @@ def player_view(player, user_dbs):
 
 
 class NightActionForm(flask_wtf.FlaskForm):
-  pass  # only the CSRF token
+  """Only the CSRF token. It lasts as long as a night can: the usual hour is
+  less than a cash game goes without a tap."""
+
+  class Meta:
+    csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
 ###############################################################################
@@ -640,6 +645,7 @@ def live_context(night_db, user_db, error=None):
     view = player_view(player, user_dbs)
     view['line'] = lines[player['id']]
     view['mine'] = player['id'] == me
+    view['mark'] = poker.mark(night_db.actions, player['id'])
     view['acts'] = open_night and poker_store.can_act_for(user_db, night_db, player)
     view['suggested'] = (
       None if night_db.tournament else poker.suggested_out(night_db.actions, player['id'])
@@ -1027,6 +1033,8 @@ def poker_act(ref):
     poker_store.set_guest_me(night_db, None)
   elif flask.request.args.get('made', night_db.made) == night_db.made:
     error = tap(night_db, user_db, what, form, host, now)
+    if form.get('again') and error in (poker.TAPPED, 'no-undo'):
+      error = None  # it had gone through the first time, only the answer was lost
 
   if flask.request.headers.get('X-Poker'):
     night_db = poker_store.by_ref(ref) or night_db
@@ -1123,7 +1131,9 @@ def tap(night_db, user_db, what, form, host, now):
 
   if what == 'leave':
     player = poker.find(night_db.players, player_id)
-    if not player or not (host or player['id'] == me):
+    if not player:
+      return poker.NO_PLAYER
+    if not (host or player['id'] == me):
       return 'not-yours'
 
     def stand_up(db):
@@ -1146,6 +1156,8 @@ def tap(night_db, user_db, what, form, host, now):
     by = me or player['id']
 
     def money_tap(db):
+      if poker.tapped(db.actions, player['id'], form.get('seen')):
+        return poker.TAPPED
       if what == 'buy':
         _action, error = poker.add_money(
           db.players, db.actions, player['id'], cents, poker_store.max_now(db, now), by, now
@@ -1225,6 +1237,8 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     times = form.get('times', type=int) or 1
 
     def money_tap(db):
+      if poker.tapped(db.actions, player['id'], form.get('seen')):
+        return poker.TAPPED
       clock = poker_tour.normalize(db.clock, db.setup, now)
       if db.deal:
         return poker.CLOSED
@@ -1318,6 +1332,8 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
   if what == 'swap':
 
     def swap(db):
+      if poker.tapped(db.actions, player_id, form.get('seen')):
+        return poker.TAPPED
       if not poker_tour.swap_out(db.actions, player_id):
         return 'no-undo'
 
