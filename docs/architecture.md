@@ -181,9 +181,10 @@ Who is who, who may do what, and who gets told about it.
   captain and the admins. Taking a member out has an Undo next to the
   message. What each club calls its captain is in `captains.py` (poker has a
   chairman); admin pages say Owner.
-- A phone number is only ever a WhatsApp button, and `User.sees_phone_of` says
-  who gets it: tennis players, founders and admins for everybody, a captain
-  for the members of their own club. Never on a public page.
+- A member's phone shows to the others as a WhatsApp button.
+  `User.sees_phone_of` says who gets it: tennis players, founders and admins
+  for everybody, a captain for the members of their own club. Never on a
+  public page.
 - Where the site opens (`User.tennis_first`, `control/club_home.py`):
   visitors and tennis players get the ranking, and so does anyone who ever
   was one (a set played, or an Elo that has moved from the starting one),
