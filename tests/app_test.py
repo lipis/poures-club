@@ -10970,6 +10970,7 @@ class AppTest(unittest.TestCase):
       page = self.act(url, do='bust', player=player)
       self.assertIn('poker-payouts', page)
       self.assertEqual('is-bubble' in page, bubble, player)
+    self.assertIn('data-poker-deal="12000"', page)  # what the last amount is worked out from
     self.assertIn(
       'Η μοιρασιά πρέπει', self.act(url, do='deal', **{'deal-' + alice: '60', 'deal-' + bob: '50'})
     )

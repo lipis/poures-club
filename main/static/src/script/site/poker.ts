@@ -59,6 +59,36 @@ export const initPoker = (): void => {
     editedAt = Date.now();
   });
 
+  // A deal: what is left goes in the one box nobody typed in, and follows the
+  // others. With two players, each one's box follows the other's.
+  const cents = (text: string): number =>
+    Math.round(Number(text.trim().replace(',', '.')) * 100);
+  live.addEventListener('input', (event: Event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const form = input.closest<HTMLElement>('[data-poker-deal]');
+    if (!form) return;
+    const boxes = [
+      ...form.querySelectorAll<HTMLInputElement>('[name^="deal-"]'),
+    ];
+    // An emptied box is free again, but not for as long as it's typed in.
+    for (const box of boxes) {
+      if (box === input) box.dataset.typed = '';
+      else if (!box.value || boxes.length === 2) delete box.dataset.typed;
+    }
+    const free = boxes.filter((box) => box.dataset.typed === undefined);
+    if (free.length !== 1) return;
+    const others = boxes.filter((box) => box !== free[0]);
+    const rest = others.reduce(
+      (sum, box) => sum - cents(box.value),
+      Number(form.dataset.pokerDeal),
+    );
+    const ready = others.every((box) => box.value.trim()) && rest >= 0; // not NaN
+    const text = (rest / 100).toFixed(rest % 100 ? 2 : 0);
+    const comma = others.some((box) => box.value.includes(','));
+    free[0].value = !ready ? '' : comma ? text.replace('.', ',') : text;
+  });
+
   // The add box: type, Enter adds the marked one, arrows move the mark.
   const plain = (text: string): string =>
     text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
