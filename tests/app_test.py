@@ -4313,6 +4313,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-flow="502624800000"', page)  # 1985-12-05 12:00 in Greece
     self.assertEqual(page.count('class="flow-row"'), 7)
     self.assertIn('Alice, τόσο έχεις ζήσει μέχρι τώρα.', page)
+    self.assertIn('href="https://github.com/lipis/time-flies"', page)
     self.assertEqual(re.findall('data-world-tab="([^"]+)"', page), ['tennis', 'poker', 'agents'])
     self.assertEqual(len(re.findall('id="world-[^"]+"', page)), 3)
     # One world shows at a time, and the address may say which.
