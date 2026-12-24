@@ -1,11 +1,8 @@
-import email.utils
-import logging
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
 import flask
-from google.appengine.api import mail
 from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
@@ -14,54 +11,8 @@ import model
 import rating
 
 
-# Slow work (emails, Elo days, ranking) runs later via deferred, App Engine's
+# Slow work (Elo days, ranking) runs later via deferred, App Engine's
 # task queue for plain Python functions, so requests stay fast.
-
-
-###############################################################################
-# Helpers
-###############################################################################
-def mail_sender():
-  """Who the club's emails come from.
-
-  Any address @<project id>.appspotmail.com is an authorized sender of the
-  App Engine Mail API with no setup, unlike a Gmail address, which would have
-  to be added in the console and often lands in spam."""
-  return email.utils.formataddr(
-    (
-      config.BRAND_NAME,
-      'noreply@%s.appspotmail.com' % config.APPLICATION_ID,
-    )
-  )
-
-
-def send_mail_notification(subject, body, **kwargs):
-  """Email the admin address (Config.feedback_email).
-
-  Nothing is sent while Config.feedback_email is empty: it is the on switch."""
-  if not config.CONFIG_DB.feedback_email:
-    logging.info('mail.off subject=%r (Config.feedback_email is empty)', subject)
-    return
-  sender = mail_sender()
-  to = config.CONFIG_DB.feedback_email
-  # A subject is one line.
-  subject = ' '.join(subject.split())
-  logging.info('mail.queued to=%s subject=%r html=%s', to, subject, 'html' in kwargs)
-  if config.DEVELOPMENT:
-    logging.info(
-      'mail.preview\n┌─ from: %s\n│  to:   %s\n│  subj: %s\n└─\n%s', sender, to, subject, body
-    )
-  deferred.defer(send_mail, sender, to, subject, body, **kwargs)
-
-
-def send_mail(sender, to, subject, body, **kwargs):
-  """Runs in a task. A bad address will never work, so don't retry it."""
-  try:
-    mail.send_mail(sender, to, subject, body, **kwargs)
-  except (mail.InvalidSenderError, mail.InvalidEmailError) as error:
-    logging.error('mail.rejected to=%s subject=%r error=%r retry=no', to, subject, error)
-    raise deferred.PermanentTaskFailure(repr(error))
-  logging.info('mail.sent to=%s subject=%r', to, subject)
 
 
 ###############################################################################
@@ -69,8 +20,6 @@ def send_mail(sender, to, subject, body, **kwargs):
 ###############################################################################
 def new_user_notification(user_db, connected=False):
   """connected: their first sign-in, to an account the admin had made."""
-  if not config.CONFIG_DB.notify_on_new_user:
-    return
   import push
 
   # signin_user_db runs next, in the same request: one notification is enough.
@@ -89,7 +38,7 @@ def new_user_notification(user_db, connected=False):
 def sign_in_notification(user_db):
   """Every later sign-in. A new one replaces the member's last one, if it's
   still on the screen. Admins don't hear about their own."""
-  if not config.CONFIG_DB.notify_on_new_user or flask.g.get('admins_told'):
+  if flask.g.get('admins_told'):
     return
   import push
 

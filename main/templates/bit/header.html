@@ -112,9 +112,6 @@
             # if install_state().show
               <a class="account-item install-menu-item" href="{{url_for('pwa_install_page')}}" data-install-open><span class="bi bi-fw bi-download"></span> {{_('Εγκατάσταση εφαρμογής')}}</a>
             # endif
-            # if config.CONFIG_DB.feedback_email
-              <a class="account-item" href="{{url_for('feedback')}}"><span class="bi bi-fw bi-chat"></span> Feedback</a>
-            # endif
             ## One or two clubs to manage are links right here; more fold into one row.
             # set managed = me.managed_clubs
             # set manages_slam = slam_can_manage()

@@ -192,6 +192,24 @@ class TournamentTest(unittest.TestCase):
     self.assertTrue(tour.swap_out(self.actions, 'u2'))
     self.assertEqual(tour.standings(self.actions)[1], (2, ['u2']))
 
+  def test_two_buy_ins_each_before_the_clock_starts(self):
+    before = tour.new_clock()
+    self.assertIsNone(self.buy('u1', clock=before)[1])
+    self.assertEqual(self.buy('u1', times=2, clock=before)[1], tour.NOT_YET)  # never cut to one
+    self.assertIsNone(self.buy('u1', clock=before)[1])
+    self.assertIsNone(self.buy('u2', times=2, clock=before)[1])
+    count = len(self.actions)
+    for pid in ('u1', 'u2'):
+      self.assertEqual(self.buy(pid, clock=before)[1], tour.NOT_YET)
+    self.assertEqual(len(self.actions), count)
+    # A wrong tap taken back gives the room back.
+    self.actions[-1]['undone'] = True
+    self.assertIsNone(self.buy('u2', clock=before)[1])
+    # Once it's on, no cap.
+    for _ in range(2):
+      self.assertIsNone(self.buy('u1', times=2)[1])
+    self.assertEqual(tour.replay(self.actions)[1]['u1']['entries'], 6)
+
   def test_the_most_in_one_go(self):
     def most(pid, clock):
       return tour.max_out(self.players, self.actions, self.setup, clock, pid, pid, NOW)[1]

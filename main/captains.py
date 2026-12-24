@@ -1,7 +1,7 @@
 """What each club calls its captain (Lipis, 2026-12-23).
 
 One title per club, the same everywhere the captain is mentioned: the tags,
-the club pages, the manage page, the handover and its notification or email.
+the club pages, the manage page, the handover and its notification.
 A club that isn't here has a plain captain. Only the words change: who the
 captain is stays in User.owns, and the admin pages say Owner.
 """

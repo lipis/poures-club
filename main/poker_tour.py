@@ -59,6 +59,7 @@ WARNING = 60  # seconds: the warning with a Pause button before a level ends
 TABLE = 9  # players a table
 K = 32  # the Elo of a whole tournament moves like one chess game
 START = 1500  # everyone's first poker Elo, and every guest's
+BEFORE_START = 2  # buy-ins each until the clock starts, a double is two (Lipis, 2026-12-24)
 ROUND = 500  # payouts are rounded to 5 euros, first place takes the rest
 
 IN, REBUY, ADDON, BUST = 'in', 'rebuy', 'addon', 'bust'
@@ -66,6 +67,7 @@ IN, REBUY, ADDON, BUST = 'in', 'rebuy', 'addon', 'bust'
 # What can go wrong (the page says it in words).
 LATE = 'late'  # late registration / rebuys are closed
 NO_REBUYS = 'no-rebuys'  # a freezeout
+NOT_YET = 'not-yet'  # BEFORE_START buy-ins in, and the clock hasn't started
 NO_ADDON = 'no-addon'
 NOT_IN = 'not-in'  # never bought in
 IS_OUT = 'is-out'
@@ -482,6 +484,20 @@ def _new(actions, kind, player_id, by, now, **more):
   return action
 
 
+def room(line, clock, setup):
+  """How many more buy-ins (0, 1 or 2) a player can take in one go now: no
+  more than BEFORE_START in all until the clock starts, as nobody has lost a
+  chip yet. `line` is the player's from replay(), or None."""
+  if not late_open(clock, setup):
+    return 0
+  entries = line['entries'] if line else 0
+  if setup.get('kind') != 'rebuy':
+    return 0 if entries else 1
+  if (clock or {}).get('started'):
+    return 2
+  return max(0, BEFORE_START - entries)
+
+
 def buy_in(players, actions, setup, clock, player_id, times, by, now):
   """A buy-in (or a rebuy for who has one already). Returns (action, error)."""
   if not poker.find(players, player_id):
@@ -495,6 +511,8 @@ def buy_in(players, actions, setup, clock, player_id, times, by, now):
     if setup.get('kind') != 'rebuy':
       return None, NO_REBUYS
     kind = REBUY
+  if times > room(line, clock, setup):
+    return None, NOT_YET
   cents = setup['buy_in'] * 100 * times
   chips = setup['stack'] * times
   return _new(actions, kind, player_id, by, now, cents=cents, chips=chips, times=times), None

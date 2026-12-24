@@ -59,7 +59,7 @@
 
 ## Buy-in or rebuy (single or double), the add-on and out, for one player.
 # macro tour_forms(p)
-  # if p.can_buy or p.can_addon or p.can_bust
+  # if p.can_buy or p.waits or p.can_addon or p.can_bust
     <div class="poker-money">
       # if p.can_buy
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-quick">
@@ -72,6 +72,8 @@
             # endif
           </div>
         </form>
+      # elif p.waits
+        <p class="help-block">{{_('Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι.')}}</p>
       # endif
       ## Mine is on top of the clock while the break lasts.
       # if p.can_addon and not (p.mine and addon_left)
@@ -89,7 +91,7 @@
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-out poker-out-line">
           {{hidden('bust', p)}}
           <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
-          # if late and rebuy
+          # if late and rebuy and not p.waits
             <p class="help-block">{{_('Με rebuy μένεις μέσα. Έξω μόνο αν τελείωσες.') if p.mine else _('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>
           # endif
         </form>
@@ -133,7 +135,7 @@
         <button type="submit" class="btn btn-default btn-xs" title="{{_('Βγήκε μετά τον επόμενο')}}"><span class="bi bi-arrow-up"></span></button>
       </form>
     # endif
-    # if p.acts and not p.mine and (p.can_buy or p.can_addon or p.can_bust or p.can_leave)
+    # if p.acts and not p.mine and (p.can_buy or p.waits or p.can_addon or p.can_bust or p.can_leave)
       <details class="poker-row-act" id="act-{{p.id}}">
         <summary class="btn btn-default btn-sm poker-act-toggle"><span class="bi bi-hand-index-thumb"></span> <span class="poker-act-name">{{_('Ενέργειες για {name}', name=p.name)}}</span> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
         {{tour_forms(p)}}
@@ -494,8 +496,8 @@
 
   ## What the places take.
   # if sees_money and entrants
-    <section class="poker-panel poker-payouts">
-      <h2>{{_('Πληρωμές')}}
+    <section class="poker-panel poker-payouts {{'is-bubble' if bubble}}">
+      <h2><span class="bi bi-trophy-fill" aria-hidden="true"></span> {{_('Πληρωμές')}}
         <small>{{_('κλείδωσαν') if payout_fixed else _('αλλάζουν ως το τέλος του late registration')}}</small>
       </h2>
       <ol class="poker-payout-list">
@@ -567,9 +569,6 @@
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-start-form">
           {{hidden('start')}}
           <button type="submit" class="btn btn-primary btn-lg btn-block" {{'disabled' if entrants < 2}}><span class="bi bi-play-fill"></span> {{_('Ξεκίνα το ρολόι')}}</button>
-          # if entrants < 2
-            <p class="help-block">{{_('Ξεκινάει με δύο buy-in και πάνω.')}}</p>
-          # endif
         </form>
       # endif
     </section>

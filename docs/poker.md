@@ -114,7 +114,8 @@ Poker nights are being built in steps. Step 1, cash games, is in:
 Step 2, tournaments (freezeout and rebuy), is in too:
 
 - `poker_tour.py`: the rules, no App Engine imports. Buy-ins and rebuys
-  (single or double), one add-on each, and going out (`bust`); the places
+  (single or double; two each at most until the clock starts, `room()`),
+  one add-on each, and going out (`bust`); the places
   are the reverse order of going out, and the host can swap two. The
   payouts follow the plan's split by field size, rounded to 5 euros with
   first place taking the rest; the host can change them once late

@@ -59,6 +59,7 @@ ERRORS = {
   'gone': 'Η βραδιά δεν υπάρχει πια.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
   poker_tour.NO_REBUYS: 'Στο freezeout δεν έχει rebuy.',
+  poker_tour.NOT_YET: 'Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι.',
   poker_tour.NO_ADDON: 'Add-on δεν γίνεται τώρα.',
   poker_tour.NOT_IN: 'Δεν έχει κάνει buy-in.',
   poker_tour.IS_OUT: 'Είναι ήδη έξω.',
@@ -757,8 +758,12 @@ def tour_context(night_db, context, now):
     view['place'] = places.get(view['id'])
     view['prize'] = prizes.get(view['id'])
     view['elo'] = elo.get(view['id'])
-    view['can_buy'] = open_night and late and view['acts'] and not done
-    view['can_double'] = view['can_buy'] and setup['kind'] == 'rebuy'
+    room = poker_tour.room(line, clock, setup)
+    buys = open_night and late and view['acts'] and not done
+    # Two buy-ins in and the clock hasn't started: a note instead of buttons.
+    view['waits'] = buys and setup['kind'] == 'rebuy' and not room
+    view['can_buy'] = buys and not view['waits']
+    view['can_double'] = view['can_buy'] and setup['kind'] == 'rebuy' and room > 1
     view['can_addon'] = (
       open_night and addon and view['acts'] and line['playing'] and not line['addon']
     )
