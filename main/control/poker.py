@@ -360,13 +360,13 @@ def poker_new():
   last, others = poker_store.places(user_db, user_db.key)
   if flask.request.method == 'GET':
     # A new night starts from the settings of the last night of its kind, but
-    # the levels are the club's, as they are today.
+    # the levels are the club's, as they are today, and a cash game's max is
+    # always poker.MAX_BUY_IN (Lipis, 2026-12-24).
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
     form.where.data = last[0]
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds
-      form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       setup = poker_tour.default_setup(kind)
       if last_db and last_db.setup:

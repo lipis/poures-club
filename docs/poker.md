@@ -98,7 +98,9 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   There is one in the whole app: a new one is saved over the old one
   (`replace_demo()`), so its address never changes. The phones still open on
   the old one see the new one at their next question, and on the same evening
-  everyone is already at the table. `PokerNight.made` tells the two apart: the
+  everyone is already at the table. It starts with 4 members, its host too, and
+  2 guests (`fill_demo()`): whoever played the last nights, then the rest of
+  the club. `PokerNight.made` tells the two apart: the
   pages ask for themselves again, and a tap meant for the old one is dropped.
 - Admin > Poker (`/admin/poker/`) is a table of every night in the datastore,
   hidden ones too, whatever the Poker page shows. A row opens its date and

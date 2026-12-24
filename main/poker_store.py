@@ -48,6 +48,9 @@ NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
 PLACE_DAYS = 2  # the place is confirmed by two days before
 SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
+# A demo starts with this many at the table, its host too (Lipis, 2026-12-24).
+DEMO_MEMBERS = 4
+DEMO_GUESTS = ['Guest 1', 'Guest 2']
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
 
 
@@ -436,8 +439,10 @@ def replace_demo(new_db):
   """Saves a new demo in the place of the one there was: there is only ever
   one, always at the same address. So the phones still open on the old one
   find the new one there by themselves, and on the same evening everyone is
-  already at the table (Lipis, 2026-12-24: the fewer taps the better)."""
+  already at the table (Lipis, 2026-12-24: the fewer taps the better). The
+  seats still empty are filled by fill_demo()."""
   found_db = demo()
+  regular_ids = demo_regulars()
 
   def save():
     now = datetime.utcnow()
@@ -450,10 +455,39 @@ def replace_demo(new_db):
         poker.sit_again(new_db.players, old_db.players, now)
       else:
         old_db.key.delete()
+    fill_demo(new_db.players, regular_ids, now)
     new_db.put()
     return new_db
 
   return ndb.transaction(save, xg=True)
+
+
+def demo_regulars():
+  """The ids of the Poker members a demo sits down, in order: whoever played
+  the last nights, then the rest as the club lists them, Prospects last. An
+  invitation only night says nothing here of who was at it."""
+  member_ids = [db.key.id() for db in clubs.member_order(members(), clubs.POKER)]
+  played_ids = [
+    player['user']
+    for night_db in finished()
+    if not night_db.private
+    for player in night_db.players
+    if player['user'] in member_ids
+  ]
+  return list(dict.fromkeys(played_ids + member_ids))
+
+
+def fill_demo(players, regular_ids, now):
+  """Members and guests up to the numbers a demo starts with. Whoever is
+  already at the table counts, and nobody leaves it."""
+  for user_id in regular_ids:
+    if sum(1 for player in players if player['user']) >= DEMO_MEMBERS:
+      break
+    poker.add_member(players, user_id, now)
+  for name in DEMO_GUESTS:
+    if sum(1 for player in players if not player['user']) >= len(DEMO_GUESTS):
+      break
+    poker.add_guest(players, name, now)
 
 
 ###############################################################################

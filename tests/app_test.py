@@ -10395,7 +10395,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get('/poker/new/').get_data(as_text=True)
     self.assertIn('Νέα βραδιά πόκερ', page)
-    self.assertIn('value="30"', page)
+    self.assertIn('value="20"', page)
     self.assertNotIn('name="demo"', page)  # only for whoever runs the club
     pushes = len(sent)
     night_db = self.new_night(place='Kalamaria', max_buy_in='40', blinds='0.25/0.25')
@@ -10407,8 +10407,12 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     # Nobody is notified (issue 226): the host sends the invite.
     self.assertEqual(len(sent), pushes)
-    # The next night starts from the last one's settings, but not its place.
-    self.assertIn('value="40"', self.client.get('/poker/new/').get_data(as_text=True))
+    # The next night starts from the last one's settings, but not its place,
+    # and the max is 20 again.
+    page = self.client.get('/poker/new/').get_data(as_text=True)
+    self.assertIn('value="0.25/0.25" checked', page)
+    self.assertIn('value="20"', page)
+    self.assertNotIn('value="40"', page)
     self.assertEqual(self.poker_where(), ('Alicoσπιτο', ''))
     # Members see it coming; the rest of the site doesn't.
     url = '/poker/%d/' % night_db.key.id()
@@ -10912,6 +10916,8 @@ class AppTest(unittest.TestCase):
       """The admin's night, with Alice, Bob, Carol and a guest at the table."""
       night_db = self.new_night(self.admin, **setup)
       url = '/poker/%s/' % night_db.ref
+      for player in night_db.players[1:]:  # whoever a demo sat down by itself
+        self.act(url, do='leave', player=player['id'])
       for user_db in (self.alice, self.bob, self.carol):
         self.login(user_db)
         self.act(url, do='in')
@@ -11086,7 +11092,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((new_db.kind, new_db.user_key), ('rebuy', self.alice.key))
     self.assertEqual((new_db.status, new_db.actions), ('open', []))
     ids = ['u%d' % user_db.key.id() for user_db in (self.alice, self.admin, self.bob)]
-    self.assertEqual([player['id'] for player in new_db.players], ids + ['g1'])
+    # The two guests a demo starts with, and Nikos: no more of them the second time.
+    self.assertEqual([player['id'] for player in new_db.players], ids + ['g1', 'g2', 'g3'])
+    names = [player['name'] for player in new_db.players[3:]]
+    self.assertEqual(names, ['Guest 1', 'Guest 2', 'Nikos'])
     self.login(self.bob)
     for phone, page in phones:
       answer = asks(phone, page)
@@ -11110,7 +11119,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(tap(mark(read(self.client), 'act').replace('&amp;', '&')), 1000)
 
     # A screen with the big clock follows too; a cash game has none, so then it
-    # shows the night. Another evening starts with nobody but the host, and the
+    # shows the night. Another evening starts with a table of its own, and the
     # first guest of the last one isn't taken for the first of this one.
     self.assertEqual(mark(read(guest, 'clock/'), 'made'), new_db.made)
     with mock.patch.object(poker_store, 'SAME_EVENING', timedelta()):
@@ -11118,10 +11127,52 @@ class AppTest(unittest.TestCase):
     self.assertEqual(last_db.ref, new_db.ref)
     self.assertEqual(guest.get(url + 'clock/').headers['Location'], url)
     self.assertIn(last_db.made, read(guest, 'live/?view=clock'))
-    self.assertEqual([player['user'] for player in last_db.players], [self.admin.key.id()])
+    self.assertEqual(
+      [player['name'] for player in last_db.players if not player['user']], ['Guest 1', 'Guest 2']
+    )
     self.act(url, do='guest', name='Takis')
     self.assertIn('Ποιος είσαι;', read(guest))
     self.assertEqual(self.model.PokerNight.query().count(), 1)
+
+  def test_poker_a_demo_starts_with_four_members_and_two_guests(self):
+    import poker_store
+
+    self.poker_players()
+    dave, erin, frank = (self.make_user(name) for name in ('dave', 'erin', 'frank'))
+    for user_db in (dave, erin, frank):
+      user_db.clubs = ['poker']
+    dave.prospect = True
+    for user_db in (dave, erin, frank):
+      user_db.put()
+    ids = dict((u.username, 'u%d' % u.key.id()) for u in (self.admin, self.alice, self.bob))
+    ids.update((u.username, 'u%d' % u.key.id()) for u in (dave, erin, frank))
+
+    def table(night_db):
+      return [player['id'] for player in night_db.players]
+
+    def names(*usernames):
+      return [ids[username] for username in usernames]
+
+    # Nobody has played yet: the host and the club's first members.
+    demo_db = self.new_night(self.admin, demo='y')
+    self.assertEqual(table(demo_db), names('admin', 'alice', 'bob', 'erin') + ['g1', 'g2'])
+    self.assertEqual([p['name'] for p in demo_db.players[4:]], ['Guest 1', 'Guest 2'])
+    self.assertEqual((demo_db.status, demo_db.actions), ('open', []))
+    # The next one the same evening has the same table, nobody twice.
+    demo_db = self.new_night(self.admin, demo='y', kind='cash')
+    self.assertEqual(table(demo_db), names('admin', 'alice', 'bob', 'erin') + ['g1', 'g2'])
+    self.assertEqual(self.client.post('/poker/%s/delete/' % demo_db.ref).status_code, 302)
+    # Whoever played the last nights comes first. An invitation only night
+    # keeps who was at it to itself.
+    self.closed_night('cash', [(ids['frank'], '')], [], datetime(2026, 1, 10))
+    private_db = self.closed_night('cash', [(ids['dave'], '')], [], datetime(2026, 1, 11))
+    private_db.private = True
+    private_db.put()
+    self.assertEqual(poker_store.demo_regulars()[0], frank.key.id())
+    demo_db = self.new_night(self.admin, demo='y')
+    self.assertEqual(table(demo_db), names('admin', 'frank', 'alice', 'bob') + ['g1', 'g2'])
+    # A real night still starts with its host alone.
+    self.assertEqual(table(self.new_night(self.alice)), names('alice'))
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)

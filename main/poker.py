@@ -28,7 +28,7 @@ import re
 KINDS = ['cash', 'freezeout', 'rebuy']  # poker_tour.py has the tournaments
 BLINDS = ['0.25/0.50', '0.25/0.25']
 LATER = 3  # hours into a night with a later max (PokerNight.later_max)
-MAX_BUY_IN = 30  # euros: the max of a first night, per buy-in or top-up
+MAX_BUY_IN = 20  # euros: the max a new cash game opens with, per buy-in or top-up
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
 UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
 SEATS = 9  # a table
