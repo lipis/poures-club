@@ -57,13 +57,14 @@
 
 .garmin-page {
   /* The club's captain, under the club's own title: coach, road captain. */
+  /* In the header's bottom right corner; on phones on its own row there. */
   .garmin-coach {
     display: flex;
     align-items: center;
     gap: 12px;
     width: fit-content;
     max-width: 100%;
-    margin: 14px 0;
+    margin: 14px 0 0 auto;
     padding: 8px 18px 8px 8px;
     border-radius: 14px;
     background: color-mix(in srgb, var(--oc-white) 16%, transparent);
@@ -72,6 +73,13 @@
     &:hover,
     &:focus {
       background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+    }
+    @media (--tablet-up) {
+      position: absolute;
+      right: 32px;
+      bottom: 26px;
+      max-width: 45%;
+      margin: 0;
     }
     .garmin-avatar {
       width: 48px;

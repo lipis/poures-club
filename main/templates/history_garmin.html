@@ -12,6 +12,14 @@
         # if updated
           <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Από το Garmin, στις {date}', date=updated|date_text)}}</p>
         # endif
+        <nav class="history-toc">
+          <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+        </nav>
+        <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας από το Garmin')}}">
+          # for key, other in pages.items()
+            <a href="{{url_for('club_%s' % key)}}"{% if key == club %} aria-current="page"{% endif %}><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
+          # endfor
+        </nav>
         # if owner
           <a class="garmin-coach" href="{{url_for('player_profile', username=owner.username)}}">
             {% call founder_avatar(owner) %}<img class="garmin-avatar" src="{{owner.avatar_url_size(96)}}" alt="">{% endcall %}
@@ -21,14 +29,6 @@
             </span>
           </a>
         # endif
-        <nav class="history-toc">
-          <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
-        </nav>
-        <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας από το Garmin')}}">
-          # for key, other in pages.items()
-            <a href="{{url_for('club_%s' % key)}}"{% if key == club %} aria-current="page"{% endif %}><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
-          # endfor
-        </nav>
       </header>
 
       # set me = current_user.user_db
