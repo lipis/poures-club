@@ -242,8 +242,8 @@ def poker_elo():
 def rules_poker():
   """The poker house rules, numbered like the tennis ones (Lipis, 2026-12-21).
   Only for the club (Lipis, 2026-12-23): anyone signed out goes to sign in, and
-  for any other member the page doesn't exist. Whoever comes from a game being
-  played (?night=) reads them as well, without the ideas for changing them."""
+  for any other member the page doesn't exist. Whoever comes from a table they
+  sit at (?night=) reads them as well, without the ideas for changing them."""
   user_db = auth.current_user_db()
   is_club = rule_changes.can_join(user_db)
   night_db = poker_store.by_ref(flask.request.args.get('night'))

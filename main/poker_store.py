@@ -222,11 +222,11 @@ def can_view(user_db, night_db):
 
 
 def reads_rules(user_db, night_db):
-  """While a night is being played, everyone who sees it reads the poker rules
+  """Until a night closes, everyone who came to its table reads the poker rules
   too, its guests and the players from other clubs: "you're playing that's our
-  rules!" (Lipis, 2026-12-24). The rest of the time they are the club's
+  rules!" (Lipis, 2026-12-24). Otherwise they are the club's
   (rule_changes.can_join)."""
-  return night_db.status == 'live' and can_view(user_db, night_db)
+  return night_db.status != 'closed' and can_view(user_db, night_db)
 
 
 def at_table(user_db, night_db):

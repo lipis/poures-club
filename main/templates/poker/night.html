@@ -69,9 +69,9 @@
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
-      ## The guests get them too, while it is being played.
+      ## The guests get them too, until the night closes.
       # if shows_rules
-        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker', night=night_db.ref if night_db.status == 'live' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker', night=night_db.ref if night_db.status != 'closed' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
       # endif
       # if host
         <div class="poker-head-tools">
