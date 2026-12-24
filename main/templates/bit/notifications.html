@@ -1,8 +1,17 @@
 <div id="notifications">
-  # for message in get_flashed_messages(with_categories=True)
-    <div class="alert alert-dismissable alert-{{'warning' if message[0] == 'message' else message[0]}}">
+  # for category, message in get_flashed_messages(with_categories=True)
+    <div class="alert alert-dismissable alert-{{'warning' if category == 'message' else category}}">
       <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-      {{message[1]}}
+      # if message is mapping
+        ## util.flash_undo(): one tap brings back what was just deleted.
+        <form method="POST" action="{{message.url}}" class="alert-undo">
+          {{undo_form().csrf_token}}
+          <span>{{message.text}}</span>
+          <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{message.label}}</button>
+        </form>
+      # else
+        {{message}}
+      # endif
     </div>
   # endfor
 </div>

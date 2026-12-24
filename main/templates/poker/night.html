@@ -82,7 +82,7 @@
           # elif can_delete
             <form method="POST" action="{{url_for('poker_delete', ref=night_db.ref)}}" class="poker-inline">
               {{action_form.csrf_token}}
-              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Να σβηστεί η βραδιά;')}}"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
+              <button type="submit" class="btn btn-default btn-sm btn-loading"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
             </form>
           # endif
         </div>
