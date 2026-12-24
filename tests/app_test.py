@@ -10827,6 +10827,15 @@ class AppTest(unittest.TestCase):
     self.act(url, do='guest', name='Nikos')
     for player in (alice, bob, carol, 'g1'):
       self.act(url, do='buy', player=player, times='1')
+    # Two buy-ins each at most until it starts, for the host too.
+    early = 'Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι'
+    self.assertIn(early, self.act(url, do='buy', player='g1', times='2'))
+    self.assertNotIn(early, self.act(url))
+    self.assertIn(early, self.act(url, do='buy', player='g1', times='1'))
+    self.act(url, do='buy', player='g1', times='1')
+    taps = night_db.key.get(use_cache=False).actions
+    self.assertEqual(len(taps), 5)
+    self.assertNotIn(early, self.act(url, do='undo', n=taps[-1]['n']))
     # Only the host starts the clock; it deals the seats too.
     self.login(self.bob)
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
