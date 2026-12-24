@@ -149,6 +149,11 @@ def form_breaks(form, kind, old=None):
     return []
 
 
+def rebuys_until(kind, old=None):
+  """The level the rebuys end with, for the set-up form; 0 without rebuys."""
+  return (old or poker_tour.DEFAULTS[kind])['late'] if kind == 'rebuy' else 0
+
+
 def form_length(form, kind, old=None):
   """The estimate for the set-up form, from what it holds now."""
   if kind == 'cash':
@@ -349,7 +354,8 @@ def poker_new():
   demo_db = poker_store.demo() if can_demo else None
   last, others = poker_store.places(user_db, user_db.key)
   if flask.request.method == 'GET':
-    # A new night starts from the settings of the last night of its kind.
+    # A new night starts from the settings of the last night of its kind, but
+    # the levels are the club's, as they are today.
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
     form.where.data = last[0]
@@ -357,7 +363,10 @@ def poker_new():
       form.blinds.data = last_db.blinds
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
-      fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
+      setup = poker_tour.default_setup(kind)
+      if last_db and last_db.setup:
+        setup = dict(last_db.setup, levels=setup['levels'])
+      fill_setup(form, setup)
       if form.stack.data not in poker_tour.STACKS:
         form.stack.data = poker_tour.DEFAULTS[kind]['stack']
     if form.demo is not None:
@@ -389,6 +398,7 @@ def poker_new():
     length=form_length(form, kind),
     breaks=form_breaks(form, kind),
     break_minutes=poker_tour.BREAK,
+    late=rebuys_until(kind),
     start_picks=start_picks(datetime.utcnow()),
     start_text=start_text,
     field=FORM_FIELD,
@@ -432,6 +442,7 @@ def poker_levels():
       length=form_length(form, kind),
       breaks=form_breaks(form, kind),
       break_minutes=poker_tour.BREAK,
+      late=rebuys_until(kind),
       field=FORM_FIELD,
     )
   )
@@ -493,6 +504,7 @@ def poker_edit(ref):
     length=form_length(form, kind, night_db.setup),
     breaks=form_breaks(form, kind, night_db.setup),
     break_minutes=poker_tour.BREAK,
+    late=rebuys_until(kind, night_db.setup),
     start_picks=start_picks(datetime.utcnow()),
     start_text=start_text,
     field=FORM_FIELD,
@@ -863,21 +875,8 @@ def poker_night(ref):
         (db for db in model.User.query(model.User.active == True) if db.key.id() not in taken),  # noqa: E712
         key=lambda db: (db.nickname or db.name or '').lower(),
       )
-  # The chip helper: what a stack (or a buy-in) is in chips of each value.
-  if night_db.tournament:
-    chips_help = [('Stack', night_db.setup['stack'])]
-    if night_db.kind == 'rebuy' and night_db.setup.get('addon'):
-      chips_help.append(('Add-on', night_db.setup['addon']))
-  else:
-    cents = context['max_now'] * 100
-    chips_help = [('Max buy-in %s' % money(cents), cents)]
-  chips_help = [
-    (label, amount, poker_tour.chips_for(amount, black=night_db.tournament))
-    for label, amount in chips_help
-  ]
   return flask.render_template(
     'poker/night.html',
-    chips_help=chips_help if night_db.status != 'closed' else None,
     link_guests=link_guests,
     link_members=link_members,
     html_class='poker-night-page',

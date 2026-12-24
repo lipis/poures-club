@@ -43,7 +43,10 @@ class SetupTest(unittest.TestCase):
       (freeze['stack'], freeze['late'], freeze['minutes'], freeze['addon']), (3000, 2, 20, 0)
     )
     self.assertEqual(rebuy['levels'][0], [25, 50])  # never 25/25
-    self.assertEqual(len(rebuy['levels']), 14)
+    # Four full boxes of four, with a break between them.
+    self.assertEqual(len(rebuy['levels']), 16)
+    self.assertEqual(rebuy['levels'][-1], [4000, 8000])
+    self.assertEqual(tour.breaks(rebuy), [4, 8, 12])
     self.assertEqual([tour.addon_for(s) for s in (1500, 2000, 3000)], [2500, 3000, 5000])
 
   def test_levels_text(self):
@@ -88,7 +91,7 @@ class ClockTest(unittest.TestCase):
     self.assertEqual(tour.left_now(tour.add_minutes(clock, setup, late, 5), setup, late), 20 * 60)
     # The last level just goes on.
     end = tour.normalize(clock, setup, NOW + timedelta(hours=10))
-    self.assertEqual(end['level'], 13)
+    self.assertEqual(end['level'], len(tour.LEVELS) - 1)
 
   def test_the_add_on_break(self):
     setup = setup_of('rebuy')

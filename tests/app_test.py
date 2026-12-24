@@ -10595,9 +10595,11 @@ class AppTest(unittest.TestCase):
       (night_db.kind, night_db.setup['stack'], night_db.setup['addon']), ('rebuy', 2000, 3000)
     )
     self.assertEqual(night_db.setup['levels'][0], [25, 50])
-    # The next rebuy night starts from this one.
+    # The next rebuy night starts from this one, but with the club's levels.
+    self.assertEqual(len(night_db.setup['levels']), 6)
     page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
     self.assertRegex(page, r'name="stack" value="2000" [^>]*checked')
+    self.assertIn('3000/6000, 4000/8000"', page)
     page = self.client.get('/poker/%d/' % night_db.key.id()).get_data(as_text=True)
     self.assertIn('Rebuy', page)
     self.assertIn('Buy-in 20 €', page)
@@ -10632,7 +10634,13 @@ class AppTest(unittest.TestCase):
     query += '200/400,300/600,400/800,500/1000&minutes=%d'
     part = self.client.get(query % 25).get_data(as_text=True)
     self.assertIn('Με 8 παίχτες κρατάει', part)
-    self.assertEqual(part.count('Διάλειμμα 10′'), 2)  # after 4 and 8
+    # A break after 4 and 8; the rebuys end with the first, and good night in
+    # the last box.
+    self.assertEqual((part.count('Διάλειμμα'), part.count('Διάλειμμα 10′')), (2, 1))
+    self.assertEqual((part.count('10′ · Τέλος rebuy'), part.count('Καληνύχτα')), (1, 1))
+    part_of_freezeout = self.client.get(query.replace('rebuy', 'freezeout') % 25).text
+    self.assertEqual(part_of_freezeout.count('Διάλειμμα 10′'), 2)
+    self.assertNotIn('Τέλος rebuy', part_of_freezeout)
     self.assertNotEqual(part, self.client.get(query % 15).get_data(as_text=True))
     self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
     self.assertEqual(self.client.get('/poker/levels/?kind=rebuy').status_code, 400)
@@ -10669,7 +10677,8 @@ class AppTest(unittest.TestCase):
     )
     page = self.client.get(edit).get_data(as_text=True)
     self.assertIn('Add-on <b data-addon-text>9.000</b>', page)
-    self.assertEqual(page.count('Διάλειμμα 10′'), 2)  # after 4, and its own 5
+    self.assertIn('Διάλειμμα 10′', page)  # after 4
+    self.assertIn('10′ · Τέλος rebuy', page)  # after its own 5
     form = {
       'starts_at': '2026-12-27T21:00',
       'place': 'Kalamaria',
@@ -10742,7 +10751,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
     self.login(self.alice)
     self.assertNotIn('ETA', self.act(url))
+    # The levels are there until the clock starts; then the clock is enough.
+    self.assertIn('id="poker-levels"', self.client.get(url).get_data(as_text=True))
     page = self.act(url, do='start')
+    self.assertNotIn('id="poker-levels"', page)
     self.assertIn('data-running="1"', page)
     self.assertRegex(page, r'ETA \d\d:(00|15|30|45)<')
     self.assertIn('ETA ', self.client.get(url + 'clock/').get_data(as_text=True))
@@ -11697,7 +11709,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     form = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
     self.assertIn('Με 8 παίχτες κρατάει', form)
-    # A rebuy night: the big clock, the estimate and the chip helper.
+    # A rebuy night: the big clock, the estimate and the stack in chips.
     night_db = self.new_tournament('rebuy')
     url = '/poker/%d/' % night_db.key.id()
     for name in ('Nikos', 'Petros', 'Sakis'):
@@ -11706,7 +11718,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(url + 'clock/', page)
     self.assertIn('Με 4 παίχτες κρατάει', page)
     self.assertIn('<b>8</b> × 25', page)  # 1500 = 8 × 25, 8 × 100, 1 × 500
-    self.assertIn('<b>1</b> × 1000', page)  # the add-on, 2500: 8 red, 8 blue, 1 green, 1 black
+    self.assertEqual(page.count('class="poker-pile"'), 1)  # on the felt, and only there
     big = self.client.get(url + 'clock/').get_data(as_text=True)
     self.assertIn('poker-big-page', big)
     self.assertIn('poker-big-blinds', big)

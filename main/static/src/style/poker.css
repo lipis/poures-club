@@ -1466,6 +1466,7 @@
   }
 }
 .poker-level-group {
+  container: poker-level-group / inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1491,10 +1492,17 @@
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-  &.is-now {
-    background: var(--oc-yellow-4);
-    color: var(--oc-gray-9);
+  /* Its line says that the rebuys end too: on a narrow box the cup is enough
+     to say break. */
+  @container poker-level-group (max-width: 199px) {
+    .poker-break-word {
+      display: none;
+    }
   }
+}
+.poker-level-night {
+  background: var(--oc-indigo-1);
+  color: var(--oc-indigo-9);
 }
 .poker-clock {
   display: flex;
@@ -2187,35 +2195,7 @@
   margin-right: 2px;
 }
 
-/* The chip helper. */
-.poker-chips-help {
-  summary {
-    font-weight: 800;
-    cursor: pointer;
-  }
-  p {
-    margin: 8px 0;
-    color: var(--ui-subtle);
-    font-size: 13px;
-  }
-  input {
-    max-width: 110px;
-  }
-}
-.poker-chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--ui-border);
-}
-.poker-chips-label {
-  flex: 0 0 140px;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-}
+/* A pile of chips: 8 × 25, 8 × 100, 1 × 500. */
 .poker-pile {
   display: flex;
   flex-wrap: wrap;
@@ -2349,13 +2329,6 @@
   }
   &[open] .poker-act-chevron {
     transform: rotate(180deg);
-  }
-  .is-past {
-    opacity: 0.5;
-  }
-  li.is-now {
-    background: var(--oc-green-8);
-    color: var(--oc-white);
   }
 }
 

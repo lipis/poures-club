@@ -121,16 +121,19 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   first place taking the rest; the host can change them once late
   registration closes, or make a deal (the players left share what is due
   and tie in the Elo).
-- The clock is one source of truth in `PokerNight.clock`; `normalize()` moves
-  through the levels that ran out. Every four levels there is a 10 minute
-  break and then the next level starts by itself; a rebuy tournament also has
-  one after its last rebuy level, for the add-on, and the next level closes
-  rebuys, late registration and add-ons. Late registration is a rule of the
-  club (`poker_tour.DEFAULTS`, `rules_poker.html`), not a choice on the set-up
-  form: four levels in a rebuy, two in a freezeout. Anyone playing pauses the
-  clock, sets the minutes left (a tap on the time opens the choices) or
-  changes the level; `site/poker.ts` counts down between answers and warns in
-  the last minute.
+- The clock is one source of truth in `PokerNight.clock`; `normalize()`
+  moves through the levels that ran out. There are 16 (`poker_tour.LEVELS`),
+  the same for every new night, and the last one goes on until the end.
+  The night's page lists them only until the clock starts.
+  Every four levels there is a 10 minute break and then the next level
+  starts by itself; a rebuy tournament also has one after its last rebuy
+  level, for the add-on, and the next level closes rebuys, late registration
+  and add-ons. Late registration is a rule of the club
+  (`poker_tour.DEFAULTS`, `rules_poker.html`), not a choice on the set-up
+  form: four levels in a rebuy, two in a freezeout. Anyone playing pauses
+  the clock, sets the minutes left (a tap on the time opens the choices) or
+  changes the level; `site/poker.ts` counts down between answers and warns
+  in the last minute.
 - Poker Elo (`poker_store.elo()`): every closed real tournament in order,
   one game against the whole table (K 32, start 1500); guests play as 1500
   and keep nothing; demos never count.
@@ -186,7 +189,7 @@ Step 4, the extras:
 - `poker_tour.length()` estimates how long a tournament runs (the set-up
   form, counting on 8 players, and the page before the start);
   `poker_tour.chips_for()` turns a stack or a buy-in into chips of each
-  value (the same split is in `site/poker.ts` for a typed amount).
+  value, shown on the felt.
 - The special night (`PokerNight.special`) is a cash game once a season. When
   it opens and starts is in `poker_store.new_year_start()`: from then on
   whoever runs the club has a button for it on the Poker page, and the first

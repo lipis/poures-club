@@ -1,20 +1,25 @@
 ## The blind levels, a box for each stretch between breaks. Wants `levels`,
-## `breaks` and `break_minutes`; the night's page also gives `now` (the level
-## being played, 0 before the start), `on_break`, `late` and `late_label`.
+## `breaks` and `break_minutes`, and `late` (the last level with rebuys or late
+## registration, 0 for none) with its `late_label`. Only for before the start:
+## once a game is on, its clock says it all.
+## Every box ends with a line, so none is shorter than the one next to it: a
+## break, where the rebuys end too, and good night in the last one.
 <div class="poker-levels">
   # for small, big in levels
     # if loop.first or loop.index0 in breaks
       <div class="poker-level-group">
         <ol start="{{loop.index}}">
     # endif
-          <li class="{{'is-now' if loop.index == now and not on_break else 'is-past' if loop.index <= now|default(0)}}"><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
-    # if loop.index == late and not loop.last
+          <li><span class="poker-level-n">{{loop.index}}</span> <b>{{small|num}} / {{big|num}}</b></li>
+    # if loop.index == late and loop.index not in breaks and not loop.last
           <li class="poker-level-mark">{{late_label}}</li>
     # endif
     # if loop.last or loop.index in breaks
         </ol>
       # if loop.index in breaks
-        <span class="poker-level-break {{'is-now' if on_break and loop.index == now else 'is-past' if loop.index < now|default(0)}}"><span class="bi bi-cup-hot"></span> {{_('Διάλειμμα')}} {{break_minutes}}′</span>
+        <span class="poker-level-break"><span class="bi bi-cup-hot"></span> {% if loop.index == late %}<span class="poker-break-word">{{_('Διάλειμμα')}}</span> {{break_minutes}}′ · {{late_label}}{% else %}{{_('Διάλειμμα')}} {{break_minutes}}′{% endif %}</span>
+      # else
+        <span class="poker-level-break poker-level-night"><span class="bi bi-moon-stars-fill"></span> {{_('Καληνύχτα')}}</span>
       # endif
       </div>
     # endif
