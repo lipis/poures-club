@@ -449,10 +449,10 @@ def poker_edit(ref):
       form.max_buy_in.data = poker_store.max_now(night_db)
     if kind != 'cash':
       fill_setup(form, night_db.setup)
-    if night_db.place not in ('', own_place):
-      form.where.data = 'other'
-    elif not poker_store.place_by(night_db):  # neither is picked until it's confirmed
-      form.where.data, form.place.data = 'own', ''
+    place = poker_store.place_name(night_db)
+    if place:  # with none yet, neither is picked
+      form.where.data = 'own' if place == own_place else 'other'
+    form.place.data = '' if place == own_place else place
   if form.validate_on_submit():
     values = {
       'starts_at': poker_store.to_utc(form.starts_at.data),
@@ -1388,6 +1388,7 @@ def admin_row(night_db, host_db, now):
     'state': state,
     'colour': colour,
     'when': when,
+    'place': poker_store.place_name(night_db),
     'made': day_time(night_db.created, now),
     'host': (host_db.nickname or host_db.name) if host_db else 'a deleted member',
     'players': players,
@@ -1421,7 +1422,7 @@ class NightBasicsForm(flask_wtf.FlaskForm):
   )
   place = wtforms.StringField(
     'Yavka',  # what Lipis calls the place
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
     filters=[util.strip_filter],
   )
 
@@ -1433,7 +1434,8 @@ def admin_poker_edit(night_id):
   if not night_db:
     flask.abort(404)
   now_local = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
-  form = NightBasicsForm(data={'starts_at': now_local, 'place': night_db.place})
+  place = poker_store.place_name(night_db)
+  form = NightBasicsForm(data={'starts_at': now_local, 'place': place})
   if form.validate_on_submit():
 
     def edit(db):

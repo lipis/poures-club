@@ -10698,12 +10698,20 @@ class AppTest(unittest.TestCase):
       self.assertIn('/admin/poker/%d/delete/' % night_db.key.id(), page)
     self.assertIn('Invitation only', page)
     self.assertIn('Finished', page)
+    # Where each one is, in the order of the list: what its host typed, their
+    # own place, and nothing while the New Year's game waits for its host.
+    self.assertEqual(
+      re.findall(r'data-label="Yavka"[^>]*>([^<]*)<', page),
+      ['Alicoσπιτο', '–', 'Kalamaria', 'Kalamaria'],
+    )
     self.assertIn('It is being played right now. 20\u00a0€ of buy-ins go with it.', page)
     self.assertIn('40\u00a0€ of buy-ins go with it. The money tables, the records and', page)
 
     # Only the date and the place change, on a finished night too.
     path = '/admin/poker/%d/' % done_db.key.id()
-    self.assertIn('2026-01-10T21:00', self.client.get(path).get_data(as_text=True))
+    page = self.client.get(path).get_data(as_text=True)
+    self.assertIn('2026-01-10T21:00', page)
+    self.assertIn('value="Alicoσπιτο"', page)
     data = {'starts_at': '2026-01-11T21:30', 'place': 'Kalamaria', 'status': 'open', 'buy_in': '5'}
     self.assertEqual(self.client.post(path, data=data).status_code, 302)
     saved_db = done_db.key.get(use_cache=False)

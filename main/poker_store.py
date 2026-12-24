@@ -450,12 +450,17 @@ def own_place(user_key):
   return stem + tie + 'σπιτο'
 
 
+def place_name(night_db):
+  """The host's own place unless they said another, or '' while a special
+  night waits for its host to say."""
+  return '' if place_by(night_db) else night_db.place or own_place(night_db.user_key)
+
+
 def place_text(night_db):
-  """Where it is: the host's own place unless they said another, or by when
-  we'll know (special nights)."""
+  """Where it is, or by when we'll know (special nights)."""
   day = place_by(night_db)
   if not day:
-    place = night_db.place or own_place(night_db.user_key)
+    place = place_name(night_db)
     return i18n.gettext('Γιάφκα: {place}', place=place) if place else ''
   if slam_store.today() > day:
     return i18n.gettext('Η γιάφκα δεν έχει επιβεβαιωθεί ακόμα')
