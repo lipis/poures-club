@@ -454,13 +454,23 @@ def own_place(user_key):
   return stem + tie + 'σπιτο'
 
 
-def places(host_key):
-  """The places to tap on the set-up form: the host's own, then the other
-  members' by their names, those of the last nights first."""
-  homes = [own_place(db.key) for db in clubs.member_order(members(), clubs.POKER)]
-  last = [place_name(night_db) for night_db in recent()]
-  found = [own_place(host_key)] + [place for place in last if place in homes] + homes
-  return [place for place in dict.fromkeys(found) if place]
+def sees_place(user_db, night_db):
+  """Where it was is somebody's home: once a night closes, only the club sees it."""
+  return knows(user_db, night_db) and (night_db.status != 'closed' or is_member(user_db))
+
+
+def places(user_db, host_key, but=None):
+  """The places to tap on the set-up form, in two lists: the host's own and
+  then those of the last nights, the newest first (Lipis, 2026-12-24), and the
+  other members', by name. `but` leaves a night out: what was typed for it
+  goes in its own box, to be corrected."""
+  nights = [db for db in recent() if db.key != but and sees_place(user_db, db)]
+  last = dict.fromkeys([own_place(host_key)] + [place_name(night_db) for night_db in nights])
+  homes = dict.fromkeys(own_place(member_db.key) for member_db in members())
+  return (
+    [place for place in last if place],
+    sorted((place for place in homes if place not in last), key=str.lower),
+  )
 
 
 def place_name(night_db):

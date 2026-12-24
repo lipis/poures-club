@@ -1814,7 +1814,6 @@ EN = {
   'Ως 9 σε κάθε τραπέζι.': 'Up to 9 at each table.',
   'βγήκε': 'went out',
   'Είδος': 'Kind',
-  'Rebuy και late registration': 'Rebuys and late registration',
   'Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.': 'Every buy-in or rebuy single or double. After the last rebuy level there is a break for the add-on, which costs the same as a buy-in.',
   'Χωρίς rebuy και add-on.': 'No rebuys and no add-on.',
   'Γράψε τα levels σαν 25/50, 50/100, 75/150.': 'Write the levels like 25/50, 50/100, 75/150.',

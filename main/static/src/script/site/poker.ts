@@ -384,7 +384,7 @@ export const initPokerForm = (): void => {
     // address.
     const query = new URLSearchParams();
     const values = new FormData(form);
-    for (const name of ['kind', 'stack', 'late', 'minutes', 'levels']) {
+    for (const name of ['kind', 'stack', 'minutes', 'levels']) {
       query.set(name, String(values.get(name)));
     }
     try {

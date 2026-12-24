@@ -976,6 +976,19 @@
     label:has([data-more]:checked) {
       display: none;
     }
+    /* What somebody typed can be long: it wraps, and the one next to it is as
+       tall. */
+    label {
+      display: flex;
+    }
+    .slam-seg span {
+      flex: 1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      @media (--phone) {
+        padding-inline: 8px;
+      }
+    }
   }
   /* A night with no place yet links here: clear of the bar at the top. */
   #where {
@@ -1183,10 +1196,12 @@
     }
   }
 }
-/* Long names to tap ("Deepstack 3.000", the places): two in a row on phones. */
+/* Long names to tap ("Deepstack 3.000", the places): two in a row on phones,
+   and one that doesn't fit there has a row of its own. */
 .slam-seg.poker-pairs:not(.slam-seg-wide) label {
   @media (--phone) {
     flex-basis: 40%;
+    min-width: fit-content;
   }
 }
 .poker-fold {
@@ -1239,9 +1254,8 @@
     }
   }
 }
-/* What follows from the rest, or is the same every night: no pencil. */
-.poker-addon-line,
-.poker-set-fixed {
+/* What the stack brings with it: shown, no pencil. */
+.poker-addon-line {
   min-height: 34px;
   color: var(--ui-subtle);
   line-height: 34px;

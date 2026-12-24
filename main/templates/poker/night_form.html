@@ -70,22 +70,22 @@
             {{forms.field_errors(form.starts_at)}}
           </div>
         </div>
-        ## One tap: the host's own place, the other members' (the last ones used
-        ## first, the rest behind the "+3"), or elsewhere, and the box says where.
+        ## One tap: the host's own place, one of the last nights, or elsewhere,
+        ## and the box says where. The other members' are behind the "+3".
         <div class="form-group {{'has-error' if form.place.errors}}" id="where">
           <span class="control-label">{{_(form.where.label.text)}}</span>
           <div class="poker-set-control poker-where">
             <div class="slam-seg poker-pairs" role="radiogroup" aria-label="{{_(form.where.label.text)}}">
               # for value in places
-                <label class="{{'poker-more' if loop.index > places_shown}}">
+                <label class="{{'poker-more' if value in more_places}}">
                   <input type="radio" name="where" value="{{value}}" {{'checked' if form.where.data == value}}>
                   <span>{{value}}</span>
                 </label>
               # endfor
-              # if places|length > places_shown
+              # if more_places
                 <label>
-                  <input type="checkbox" data-more aria-label="{{_('Όλες οι γιάφκες')}}" {{'checked' if form.where.data in places[places_shown:]}}>
-                  <span>+{{places|length - places_shown}}</span>
+                  <input type="checkbox" data-more aria-label="{{_('Όλες οι γιάφκες')}}">
+                  <span>+{{more_places|length}}</span>
                 </label>
               # endif
               <label>
@@ -140,16 +140,6 @@
             </div>
           </div>
           {{pick(form.minutes, minute_picks, '′')}}
-          ## Four levels: shown, not edited (Lipis, 2026-12-24). A night from
-          ## before keeps its own.
-          <div class="form-group {{'has-error' if form.late.errors}}">
-            <span class="control-label">{{_('Rebuy και late registration') if kind == 'rebuy' else 'Late registration'}}</span>
-            <div class="poker-set-control poker-set-fixed">
-              <b>{{form.late.data}} levels</b>
-              <input type="hidden" name="late" value="{{form.late.data}}">
-              {{forms.field_errors(form.late)}}
-            </div>
-          </div>
         # endif
         </div>
 

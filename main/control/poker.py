@@ -137,22 +137,22 @@ def eta(night_db, clock, now):
 FORM_FIELD = 8  # the players the set-up form counts on for its estimate
 
 
-def form_breaks(form, kind):
+def form_breaks(form, kind, old=None):
   """The levels with a break after them, for the set-up form."""
   if kind == 'cash':
     return []
   try:
-    return poker_tour.breaks(setup_from(form, kind))
+    return poker_tour.breaks(setup_from(form, kind, old))
   except TypeError, KeyError, ValueError:
     return []
 
 
-def form_length(form, kind):
+def form_length(form, kind, old=None):
   """The estimate for the set-up form, from what it holds now."""
   if kind == 'cash':
     return ''
   try:
-    setup = setup_from(form, kind)
+    setup = setup_from(form, kind, old)
     return length_text(poker_tour.length(setup, FORM_FIELD)) if setup.get('levels') else ''
   except TypeError, KeyError, ValueError:
     return ''
@@ -194,8 +194,8 @@ class NightForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     format='%Y-%m-%dT%H:%M',
   )
-  # A member's place by its name, the host's own from the start, or 'other' and
-  # then just where (Lipis, 2026-12-24).
+  # The host's own place from the start, one of the last nights or another
+  # member's by its name, or 'other' and then just where (Lipis, 2026-12-24).
   where = wtforms.RadioField('Γιάφκα', validate_choice=False)
   place = wtforms.StringField(
     'Πού',
@@ -222,10 +222,6 @@ class NightForm(flask_wtf.FlaskForm):
     'Μάρκες για ένα buy-in',
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=100, max=100000)],
   )
-  late = wtforms.IntegerField(
-    'Late registration (levels)',
-    [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=20)],
-  )
   minutes = wtforms.IntegerField(
     'Λεπτά ανά level',
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=120)],
@@ -242,7 +238,7 @@ class NightForm(flask_wtf.FlaskForm):
       raise wtforms.ValidationError(_('Γράψε τα levels σαν 25/50, 50/100, 75/150.'))
 
 
-TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'levels']
+TOUR_FIELDS = ['buy_in', 'stack', 'minutes', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
@@ -295,12 +291,13 @@ def picked_place(form):
   return form.where.data[: model.PokerNight.PLACE_MAX]
 
 
-PLACES_SHOWN = 4  # the host's own and three more; the rest are one more tap
+PLACES_SHOWN = 4  # the host's own and the last three; the rest are one more tap
 
 
-def places_shown(places):
-  """How many of them show before the "+3" tap. It never hides just one."""
-  return PLACES_SHOWN if len(places) > PLACES_SHOWN + 1 else len(places)
+def more_places(form, last, others):
+  """Those behind the "+3" tap: never the one picked, and never just one."""
+  more = [place for place in last[PLACES_SHOWN:] + others if place != form.where.data]
+  return more if len(more) > 1 else []
 
 
 def kind_of(value):
@@ -348,18 +345,17 @@ def poker_new():
   if not can_demo:
     del form.demo
   demo_db = poker_store.demo() if can_demo else None
-  places = poker_store.places(user_db.key)
+  last, others = poker_store.places(user_db, user_db.key)
   if flask.request.method == 'GET':
     # A new night starts from the settings of the last night of its kind.
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
-    form.where.data = places[0]
+    form.where.data = last[0]
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
-      form.late.data = poker_tour.LATE_LEVELS
       if form.stack.data not in poker_tour.STACKS:
         form.stack.data = poker_tour.DEFAULTS[kind]['stack']
     if form.demo is not None:
@@ -385,8 +381,8 @@ def poker_new():
     html_class='poker-form-page',
     title=_('Νέα βραδιά πόκερ'),
     form=form,
-    places=places,
-    places_shown=places_shown(places),
+    places=last + others,
+    more_places=more_places(form, last, others),
     kind=kind,
     kinds=poker.KINDS,
     night_db=None,
@@ -454,7 +450,7 @@ def poker_edit(ref):
   kind = night_db.kind
   form = night_form(kind, obj=night_db if flask.request.method == 'GET' else None)
   del form.demo
-  places = poker_store.places(night_db.user_key)
+  last, others = poker_store.places(user_db, night_db.user_key, but=night_db.key)
   if flask.request.method == 'GET':
     form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
     if kind == 'cash':
@@ -462,7 +458,7 @@ def poker_edit(ref):
     if kind != 'cash':
       fill_setup(form, night_db.setup)
     place = poker_store.place_name(night_db)
-    if place in places:
+    if place in last + others:
       form.where.data, form.place.data = place, ''
     elif place:  # with none yet, nothing is picked
       form.where.data = 'other'
@@ -489,14 +485,14 @@ def poker_edit(ref):
     html_class='poker-form-page',
     title=_('Αλλαγές στη βραδιά'),
     form=form,
-    places=places,
-    places_shown=places_shown(places),
+    places=last + others,
+    more_places=more_places(form, last, others),
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,
     demo_db=None,
-    length=form_length(form, kind),
-    breaks=form_breaks(form, kind),
+    length=form_length(form, kind, night_db.setup),
+    breaks=form_breaks(form, kind, night_db.setup),
     break_minutes=poker_tour.BREAK,
     start_picks=start_picks(datetime.utcnow()),
     start_text=start_text,
@@ -808,8 +804,7 @@ def poker_night(ref):
     flask.abort(403)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
-  # Where it was is somebody's home: once it closes, only the club sees it.
-  shows_place = night_db.status != 'closed' or poker_store.is_member(user_db)
+  shows_place = poker_store.sees_place(user_db, night_db)
   shows_link = (
     night_db.status != 'closed'
     and not night_db.private
