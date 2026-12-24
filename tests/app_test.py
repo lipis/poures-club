@@ -11556,6 +11556,68 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="elo-poker"', rules)
     self.assertIn('+16', rules)
 
+  def test_poker_bubble_out(self):
+    """The bubble badge shows where the poker money does, and nowhere else."""
+    from datetime import datetime
+
+    self.poker_players()
+    self.carol.clubs, self.carol.prospect = ['poker'], True
+    self.carol.put()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    # Five in, two are paid: bob goes out third.
+    order = ['g1', 'g2', bob, 'g3', alice]
+    taps = [{'kind': 'in', 'player': pid, 'cents': 2000, 'times': 1} for pid in order]
+    taps += [{'kind': 'bust', 'player': pid} for pid in order[:-1]]
+    people = [(pid, '' if pid[0] == 'u' else 'Guest') for pid in order]
+    for demo in (False, True):
+      self.closed_night('freezeout', people, taps, datetime(2026, 1, 10, 20), demo=demo)
+    night_db = self.model.PokerNight.query(self.model.PokerNight.demo == False).get()  # noqa: E712
+    places = ('/poker/%s/' % night_db.ref, '/bob/', '/clubs/poker/')
+
+    def shown():
+      pages = [self.client.get(url).get_data(as_text=True) for url in places]
+      self.assertNotIn('Bubble', self.client.get('/alice/').get_data(as_text=True))
+      return ['Bubble' in pages[0], 'Bubble<' in pages[1], '1 bubble' in pages[2]]
+
+    self.assertEqual(shown(), [False] * 3)  # a visitor
+    self.login(self.carol)  # a Prospect
+    self.assertEqual(shown(), [False] * 3)
+    page = self.client.get(places[0]).get_data(as_text=True)
+    self.assertNotIn('poker-winners', page)
+    # Everyone reads who went out first, but not how many chips went in.
+    self.assertIn('Πρώτη έξοδος', page)
+    self.assertNotIn('Μάρκες στο τραπέζι', page)
+    self.login(self.alice)
+    self.assertEqual(shown(), [True] * 3)
+    # The paid places, in the green box, first place first.
+    page = self.client.get(places[0]).get_data(as_text=True)
+    winners = page[page.index('poker-winners') :]
+    winners = winners[: winners.index('</ol>')]
+    self.assertEqual(re.findall('winner-name">([^<]+)', winners), ['Alice', 'Guest'])
+
+  def test_poker_faces_on_the_bubble(self):
+    """The faces still in, only while the next one out gets nothing."""
+    self.poker_players()
+    night_db = self.new_tournament('freezeout')
+    url = '/poker/%s/' % night_db.ref
+    self.act(url, do='in')
+    for name in ('Nikos', 'Petros', 'Sakis', 'Takis'):
+      self.act(url, do='guest', name=name)
+    for player in night_db.key.get(use_cache=False).players:
+      self.act(url, do='buy', player=player['id'], times='1')
+    self.act(url, do='start')
+    self.act(url, do='bust', player='g1')
+    # Three are left and two are paid, but anyone can still sit down.
+    self.assertNotIn('data-bubble-faces', self.act(url, do='bust', player='g2'))
+    page = self.act(url, do='level', level='3')
+    faces = page[page.index('data-bubble-faces') :]
+    faces = faces[: faces.index('</span>')]
+    self.assertEqual((faces.count('<img'), faces.count('<b>')), (1, 2))
+    clock = self.client.get(url + 'clock/').get_data(as_text=True)
+    self.assertIn('data-bubble-faces', clock)
+    # It bursts.
+    self.assertNotIn('data-bubble-faces', self.act(url, do='bust', player='g3'))
+
   def test_poker_christmas(self):
     from unittest import mock
 

@@ -321,6 +321,12 @@ def pause(clock, setup, now):
   return clock
 
 
+def end(clock, setup, at):
+  """Stops the clock where it was when the tournament ended, however later
+  the night is closed: the level it ended on stays."""
+  return dict(pause(clock, setup, at), ended=poker.stamp(at))
+
+
 def resume(clock, setup, now):
   clock = normalize(clock, setup, now)
   if clock['started']:

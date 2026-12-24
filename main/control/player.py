@@ -16,6 +16,8 @@ import former
 import i18n
 import match_cache
 import model
+import poker_stats
+import poker_store
 import task
 from i18n import gettext as _
 
@@ -167,6 +169,26 @@ def player_achievements(user_db):
   return badges, stats
 
 
+def poker_badges(user_db, viewer_db):
+  """The bubble, after the tennis. Where the money stopped on a night is
+  for whoever sees the poker money, so the badge is too."""
+  if not poker_store.sees_money_page(viewer_db):
+    return []
+  count = poker_stats.bubbles(poker_store.played(), user_db.key.id())
+  if not count:
+    return []
+  return [
+    {
+      'kind': 'bubble_out',
+      'icon': '🫧',
+      'value': count,
+      'tier': 'fun',
+      'title': 'Bubble' if count == 1 else 'Bubble × %d' % count,
+      'detail': _('Μία θέση έξω από τα λεφτά'),
+    }
+  ]
+
+
 ###############################################################################
 # Profile View
 ###############################################################################
@@ -225,6 +247,8 @@ def player_profile(username):
       challenge = importlib.import_module('control.challenge').challenge_state(
         viewer_db, user_db, challenges.all_challenges()
       )
+
+  badges = badges + poker_badges(user_db, viewer_db)
 
   # Members only: the phone never reaches visitors, share cards or the API.
   whatsapp = ''

@@ -146,6 +146,23 @@ export const initPoker = (): void => {
     return true;
   };
 
+  // On the bubble: another face of who is still in, at random, never the same
+  // twice in a row. The CSS fades them. With reduced motion one face stays.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const showFace = (): void => {
+    const faces = [
+      ...live.querySelectorAll<HTMLElement>('[data-bubble-faces] > *'),
+    ];
+    const last = faces.find((face) => face.classList.contains('is-on'));
+    if (last && still.matches) return;
+    const others = faces.filter((face) => face !== last);
+    if (!others.length) return;
+    last?.classList.remove('is-on');
+    others[Math.floor(Math.random() * others.length)].classList.add('is-on');
+  };
+  every(showFace, 3200);
+  showFace();
+
   // Keep open what was open (a player's buttons), except the one just
   // tapped in: done for that player, it folds away (Lipis, 2026-12-20).
   const swap = (html: string, done = ''): void => {
@@ -161,6 +178,7 @@ export const initPoker = (): void => {
     if (mark) step = mark.dataset.pokerStep || '';
     shownAt = Date.now();
     tick();
+    showFace();
     catchUp();
   };
 

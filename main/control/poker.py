@@ -731,6 +731,17 @@ def live_context(night_db, user_db, error=None):
   return context
 
 
+def game_story(night_db, players):
+  """poker_stats.story() with the players as the page shows them."""
+  found = poker_stats.story(night_db)
+  views = dict((view['id'], view) for view in players)
+  found['first_out'] = views.get(found['first_out'])
+  if found['rebuyer']:
+    pid, rebuys = found['rebuyer']
+    found['rebuyer'] = dict(views[pid], rebuys=rebuys)
+  return found
+
+
 def tour_context(night_db, context, now):
   """What a tournament's page adds: the clock, what is open, the places,
   the payouts and the Elo."""
@@ -815,6 +826,8 @@ def tour_context(night_db, context, now):
     'bubble': playing_on and len(left) == paid + 1,
     'in_money': playing_on and len(left) <= paid,
     'done': done,
+    'bubble_out': poker_stats.bubble_out(night_db) if context['sees_money'] else None,
+    'story': game_story(night_db, players) if done else None,
     'deal': deal,
     'is_playing': bool(context['me']) or context['host'],
     'can_close': context['host'] and open_night and done,
@@ -1357,7 +1370,7 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
       db.closed = now
       db.seconds = poker_stats.seconds(db)
       if db.clock:
-        db.clock = poker_tour.pause(db.clock, db.setup, now)
+        db.clock = poker_tour.end(db.clock, db.setup, poker_stats.ended_at(db))
 
     return poker_store.change(night_db, close)[1]
 

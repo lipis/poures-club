@@ -1,0 +1,14 @@
+## On the bubble: a small one in the corner of the felt, where the faces of
+## who is still in fade in and out, in random order (showFace() in poker.ts;
+## Lipis, 2026-12-24). A look only: the line under the clock says it in words.
+# if bubble
+  <span class="poker-bubble-faces" data-bubble-faces aria-hidden="true">
+    # for p in players if p.line.playing
+      # if p.user_db
+        <img src="{{p.user_db.avatar_url_size(96)}}" alt="">
+      # else
+        <b>{{p.name[:1]|upper}}</b>
+      # endif
+    # endfor
+  </span>
+# endif

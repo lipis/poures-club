@@ -100,6 +100,11 @@
   # endif
 # endmacro
 
+## One thing about a game that is over.
+# macro fact(label, value, more='')
+  <div><dt>{{label}}</dt><dd>{{value}}{{(' <small>%s</small>'|safe) % more if more}}</dd></div>
+# endmacro
+
 ## One player's row at the table.
 # macro player_row(p)
   <li class="poker-row {{'is-out' if p.line.entries and not p.line.playing}} {{'is-me' if p.mine}}">
@@ -159,9 +164,23 @@
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
+  # include 'poker/bubble_faces.html'
   # if closed or done
     <span class="poker-pot-label">{{_('Τέλος')}}</span>
     <span class="poker-pot-value"><span class="bi bi-trophy-fill"></span></span>
+    ## Who got paid, in gold, for whoever sees the money (Lipis, 2026-12-24).
+    # if sees_money
+      <ol class="poker-winners">
+        # for p in players if p.prize
+          <li class="{{'is-first' if p.place == 1}}">
+            <span class="poker-winner-place">{{p.place}}</span>
+            {{who(p, 32)}}
+            <span class="poker-winner-name">{{p.name}}</span>
+            <b>{{p.prize|poker_money}}</b>
+          </li>
+        # endfor
+      </ol>
+    # endif
   # elif not clock.started
     <span class="poker-pot-label">{{_('Δεν ξεκίνησε')}} · Level 1</span>
     <span class="poker-blinds">{{blinds_now[0]|num}} / {{blinds_now[1]|num}}</span>
@@ -194,23 +213,63 @@
   # elif in_money
     <span class="poker-bubble poker-in-money"><span class="bi bi-cash-stack"></span> {{_('Όλοι στα λεφτά')}}</span>
   # endif
-  <ul class="poker-clock-stats">
-    # if sees_money
-      <li><small>Pot</small><b>{{pot|poker_money}}</b></li>
-    # endif
-    # if closed or done
-      <li><small>{{_('Παίχτες')}}</small><b>{{entrants}}</b></li>
-    # else
-      <li><small>{{_('Μέσα')}}</small><b>{{left}} / {{entrants}}</b></li>
-    # endif
-    # if left and clock.started and not done
-      <li><small>{{_('Μέσος όρος')}}</small><b>{{average|num}}</b></li>
-    # endif
-  </ul>
+  # if story
+    ## It's over, so the box tells what the game was like. How much went in,
+    ## chips and rebuys too, is for whoever sees the money.
+    <dl class="poker-story">
+      # if sees_money
+        {{fact('Pot', pot|poker_money)}}
+      # endif
+      {{fact(_('Παίχτες'), entrants)}}
+      # if timer
+        {{fact(_('Διάρκεια'), timer.seconds|poker_time)}}
+      # endif
+      # if story.level is not none
+        {{fact(_('Τελευταίο level'), story.level + 1, '%s / %s' % (levels[story.level][0]|num, levels[story.level][1]|num) if sees_money)}}
+      # endif
+      # if story.heads_up >= 60
+        {{fact('Heads-up', story.heads_up|poker_time)}}
+      # endif
+      # if story.first_out
+        {{fact(_('Πρώτη έξοδος'), story.first_out.name)}}
+      # endif
+      # if sees_money
+        # for p in players if p.id == bubble_out
+          {{fact('Bubble', p.name)}}
+        # endfor
+        # if story.rebuys
+          {{fact('Rebuys', story.rebuys)}}
+        # endif
+        # if story.rebuyer
+          {{fact(_('Τα περισσότερα rebuys'), story.rebuyer.name, '× %d' % story.rebuyer.rebuys)}}
+        # endif
+        # if story.addons
+          {{fact('Add-ons', story.addons)}}
+        # endif
+        # if story.chips
+          {{fact(_('Μάρκες στο τραπέζι'), story.chips|num)}}
+        # endif
+      # endif
+    </dl>
+  # else
+    <ul class="poker-clock-stats">
+      # if sees_money
+        <li><small>Pot</small><b>{{pot|poker_money}}</b></li>
+      # endif
+      # if closed or done
+        <li><small>{{_('Παίχτες')}}</small><b>{{entrants}}</b></li>
+      # else
+        <li><small>{{_('Μέσα')}}</small><b>{{left}} / {{entrants}}</b></li>
+      # endif
+      # if left and clock.started and not done
+        <li><small>{{_('Μέσος όρος')}}</small><b>{{average|num}}</b></li>
+      # endif
+    </ul>
+  # endif
   ## The total time, very quietly, once the add-on break is over (Lipis,
   ## 2026-12-22): the clock is the star.
   ## Next to it, as quietly, about when it ends (Lipis, 2026-12-23).
-  # if (timer and shows_timer) or eta
+  # if not story and ((timer and shows_timer) or eta)
     <span class="poker-tour-timer">
       # if timer and shows_timer
         <span title="{{_('Συνολικός χρόνος')}}" {{('data-poker-timer=%d data-short' % timer.since) if timer.running}}><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-timer-text>{{timer.seconds|poker_time}}</span></span>
@@ -295,6 +354,9 @@
           <span class="poker-row-name">{{p.name}}
             # if p.guest
               <span class="poker-guest">{{_('καλεσμένος')}}</span>
+            # endif
+            # if bubble_out and p.id == bubble_out
+              <span class="poker-bubble-tag" title="{{_('Μία θέση έξω από τα λεφτά')}}">Bubble</span>
             # endif
             # if p.elo is not none and not p.guest
               <small class="poker-elo {{'up' if p.elo > 0 else 'down' if p.elo < 0}}">Elo {{'%+d' % p.elo}}</small>
