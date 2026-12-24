@@ -22,6 +22,7 @@ Who is who on a night:
 
 from datetime import datetime
 from datetime import timedelta
+import math
 
 import flask
 from google.appengine.ext import ndb
@@ -35,6 +36,7 @@ import slam_store
 import util
 
 LIST = 50  # how many nights the lists look at
+KEEP_DAYS = 30  # how long a deleted night can come back
 # Nights with a name, back every year.
 NEW_YEAR = 'new-year'
 SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα'}
@@ -310,16 +312,67 @@ def change(night_db, fn):
   return _change(night_db.key, fn)
 
 
-@ndb.transactional()
-def delete(night_db, step):
-  """Deletes a night for good, unless it changed since `step`."""
-  now_db = night_db.key.get(use_cache=False)
-  if now_db and (now_db.step or 0) != step:
-    return False
+###############################################################################
+# Deleting a night, and bringing it back
+###############################################################################
+@ndb.transactional(xg=True)
+def delete(night_db, by_db):
+  """Takes a night away from every page and every count, and keeps it aside
+  as it is. Returns its model.DeletedNight, None if it was gone already."""
+  night_db = night_db.key.get(use_cache=False)
+  if not night_db:
+    return None
+  deleted_db = model.DeletedNight(night=night_db, user_key=by_db.key)
+  deleted_db.put()
   night_db.key.delete()
+  return deleted_db
+
+
+def deleted(now):
+  """The deleted nights that can still come back, the last one first."""
+  created = model.DeletedNight.created
+  query = model.DeletedNight.query(created > now - timedelta(days=KEEP_DAYS))
+  return query.order(-created).fetch()
+
+
+def days_left(deleted_db, now):
+  left = deleted_db.created + timedelta(days=KEEP_DAYS) - now
+  return math.ceil(left / timedelta(days=1))
+
+
+def restore(deleted_db):
+  """Puts a deleted night back as it was, at the same address. Returns whether
+  it did: there is only ever one demo and one New Year's night a year, so
+  those don't come back while there is a newer one."""
+  if deleted_db.night.demo and demo():
+    return False
+  return _restore(deleted_db.key)
+
+
+@ndb.transactional(xg=True)
+def _restore(deleted_key):
+  deleted_db = deleted_key.get(use_cache=False)
+  if not deleted_db:  # a second tap: it's back already
+    return True
+  if deleted_db.night.key.get(use_cache=False):
+    return False
+  deleted_db.night.put()
+  deleted_key.delete()
   return True
 
 
+def clear_deleted(now):
+  """Lets go of what was deleted more than KEEP_DAYS ago. Returns how many."""
+  created = model.DeletedNight.created
+  query = model.DeletedNight.query(created <= now - timedelta(days=KEEP_DAYS))
+  keys = query.fetch(keys_only=True)
+  ndb.delete_multi(keys)
+  return len(keys)
+
+
+###############################################################################
+# A new night
+###############################################################################
 def create(
   user_db,
   starts_at,

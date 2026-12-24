@@ -489,9 +489,30 @@ def poker_delete(ref):
   if poker.live(night_db.actions) and not night_db.demo:
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
-  night_db.key.delete()
-  flask.flash(_('Η βραδιά σβήστηκε.'), category='success')
+  deleted_db = poker_store.delete(night_db, user_db)
+  if deleted_db:
+    undo_url = flask.url_for('poker_restore', deleted_id=deleted_db.key.id())
+    util.flash_undo(_('Η βραδιά σβήστηκε.'), _('Αναίρεση'), undo_url)
   return flask.redirect(flask.url_for('club_poker'))
+
+
+@app.route('/poker/deleted/<int:deleted_id>/restore/', methods=['POST'])
+@auth.login_required
+def poker_restore(deleted_id):
+  """The Undo of whoever deleted a night. Later the admins can still do it,
+  from Admin > Poker."""
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if not deleted_db:  # a second tap
+    return flask.redirect(flask.url_for('club_poker'))
+  if not user_db.admin and deleted_db.user_key != user_db.key:
+    flask.abort(403)
+  if not poker_store.restore(deleted_db):
+    flask.flash(_('Δεν γύρισε: υπάρχει ήδη νεότερη.'), category='danger')
+    return flask.redirect(flask.url_for('club_poker'))
+  return flask.redirect(night_url(deleted_db.night))
 
 
 ###############################################################################
@@ -1334,10 +1355,11 @@ def admin_state(night_db, now):
 
 def day_time(value, now):
   """A UTC time as the admin pages show it, 'Sat 26 Dec, 21:00': with a year
-  only when it isn't this one."""
+  only when it isn't this one, and only the hour may go to the next line."""
   local = poker_store.to_local(value)
   this_year = local.year == poker_store.to_local(now).year
-  return local.strftime('%a %-d %b, %H:%M' if this_year else '%a %-d %b %Y, %H:%M')
+  day = local.strftime('%a %-d %b' if this_year else '%a %-d %b %Y')
+  return '%s, %s' % (day.replace(' ', '\u00a0'), local.strftime('%H:%M'))
 
 
 def admin_name(night_db):
@@ -1345,52 +1367,57 @@ def admin_name(night_db):
   return 'Demo: ' + name if night_db.demo else name
 
 
-def admin_row(night_db, host_db, now):
+def admin_title(night_db):
+  """'Cash game, Sat 26 Dec, 21:00': which night a message is about."""
+  return '%s, %s' % (admin_name(night_db), day_time(night_db.starts_at, datetime.utcnow()))
+
+
+def admin_row(night_db, people, now):
+  """What the tables say of a night; `people` is {user key: User}."""
   state, colour = admin_state(night_db, now)
-  name = admin_name(night_db)
-  when = day_time(night_db.starts_at, now)
-  players = len(night_db.players or [])
-  cents = poker_store.money_in(night_db)
-  # The question before it goes says which night it is and what goes with it.
-  ask = 'Delete "%s" of %s?' % (name, when)
-  if night_db.status == 'live':
-    ask += ' It is being played right now.'
-  if cents:
-    ask += ' %s of buy-ins go with it.' % money(cents)
-  if night_db.status == 'closed' and not night_db.demo and not night_db.private:
-    ask += (
-      ' The money tables, the records and the poker Elo will no longer count it.'
-      if night_db.tournament
-      else ' The money tables and the records will no longer count it.'
-    )
   return {
     'db': night_db,
     'id': night_db.key.id(),
-    'name': name,
+    'name': admin_name(night_db),
     'state': state,
     'colour': colour,
-    'when': when,
+    'when': day_time(night_db.starts_at, now),
     'made': day_time(night_db.created, now),
-    'host': (host_db.nickname or host_db.name) if host_db else 'a deleted member',
-    'players': players,
-    'cents': cents,
-    'ask': ask + " This can't be undone.",
+    'host': admin_who(people.get(night_db.user_key)),
+    'players': len(night_db.players or []),
+    'cents': poker_store.money_in(night_db),
   }
+
+
+def admin_who(user_db):
+  return (user_db.nickname or user_db.name) if user_db else 'a deleted member'
 
 
 @app.route('/admin/poker/')
 @auth.admin_required
 def admin_poker():
   now = datetime.utcnow()
-  night_dbs = poker_store.every_night()
-  keys = list({night_db.user_key for night_db in night_dbs if night_db.user_key})
-  hosts = dict(zip(keys, ndb.get_multi(keys)))
+  night_dbs, deleted_dbs = poker_store.every_night(), poker_store.deleted(now)
+  keys = [db.user_key for db in night_dbs + deleted_dbs + [db.night for db in deleted_dbs]]
+  keys = [key for key in set(keys) if key]
+  people = dict(zip(keys, ndb.get_multi(keys)))
   return flask.render_template(
     'admin/admin_poker.html',
     html_class='admin-poker',
     title='Poker',
     back_url_for='admin',
-    rows=[admin_row(night_db, hosts.get(night_db.user_key), now) for night_db in night_dbs],
+    rows=[admin_row(night_db, people, now) for night_db in night_dbs],
+    deleted=[
+      dict(
+        admin_row(deleted_db.night, people, now),
+        id=deleted_db.key.id(),
+        colour='',
+        left=poker_store.days_left(deleted_db, now),
+        by=admin_who(people.get(deleted_db.user_key)),
+      )
+      for deleted_db in deleted_dbs
+    ],
+    keep_days=poker_store.KEEP_DAYS,
     form=NightActionForm(),
   )
 
@@ -1430,14 +1457,13 @@ def admin_poker_edit(night_id):
     else:
       flask.flash('The night is saved.', category='success')
     return flask.redirect(flask.url_for('admin_poker'))
+  host_db = night_db.user_key.get() if night_db.user_key else None
   return flask.render_template(
     'admin/admin_poker_night.html',
     html_class='admin-poker-edit',
     title=admin_name(night_db),
     back_url_for='admin_poker',
-    row=admin_row(
-      night_db, night_db.user_key.get() if night_db.user_key else None, datetime.utcnow()
-    ),
+    row=admin_row(night_db, {night_db.user_key: host_db}, datetime.utcnow()),
     form=form,
   )
 
@@ -1445,17 +1471,30 @@ def admin_poker_edit(night_id):
 @app.route('/admin/poker/<int:night_id>/delete/', methods=['POST'])
 @auth.admin_required
 def admin_poker_delete(night_id):
-  """Any night can go from here, its money too: the admin was told how much.
-  One that changed since the list was opened stays, to be looked at again."""
+  """Any night can go from here, its money too. Nothing asks first: it can
+  come back, so an Undo is a tap less (Lipis, 2026-12-24)."""
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   night_db = model.PokerNight.get_by_id(night_id)
-  if not night_db or poker_store.delete(night_db, flask.request.form.get('step', type=int)):
-    flask.flash('The night is deleted.', category='success')
-  else:
+  deleted_db = poker_store.delete(night_db, auth.current_user_db()) if night_db else None
+  if deleted_db:
+    undo_url = flask.url_for('admin_poker_restore', deleted_id=deleted_db.key.id())
+    util.flash_undo('%s is deleted.' % admin_title(deleted_db.night), 'Undo', undo_url)
+  return flask.redirect(flask.url_for('admin_poker'))
+
+
+@app.route('/admin/poker/deleted/<int:deleted_id>/restore/', methods=['POST'])
+@auth.admin_required
+def admin_poker_restore(deleted_id):
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if deleted_db and poker_store.restore(deleted_db):
+    flask.flash('%s is back.' % admin_title(deleted_db.night), category='success')
+  elif deleted_db:
     flask.flash(
-      'Not deleted: something changed on that night after you opened this page. '
-      'Have a look and try again.',
+      '%s stays deleted: there is a newer one, and only one can be on. Delete that one first.'
+      % admin_title(deleted_db.night),
       category='danger',
     )
   return flask.redirect(flask.url_for('admin_poker'))

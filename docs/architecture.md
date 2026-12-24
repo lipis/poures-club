@@ -678,6 +678,15 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   and Delete, which takes any night, also one with money in it or a finished
   one (on the night's own page only one with no buy-ins goes). Nothing there
   touches the game: no taps, no results, no opening a closed night again.
+- A deleted night can come back for 30 days (`poker_store.KEEP_DAYS`).
+  `delete()` moves it, whole, into a kind of its own (`model.DeletedNight`),
+  so no page, list or count of `PokerNight` can find it and none has to skip
+  it; `restore()` puts it back as it was, at the same address. The message
+  after a delete has an Undo, for whoever deleted it; the admins also have
+  the list, with a Restore each, under the table in Admin > Poker. A demo or
+  a New Year's night stays deleted while there is a newer one. The morning's
+  job lets go of the old ones (`/admin/cron/poker/`). A demo that a new demo
+  replaces is not kept.
 
 Step 2, tournaments (freezeout and rebuy), is in too:
 

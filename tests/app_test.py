@@ -10623,8 +10623,11 @@ class AppTest(unittest.TestCase):
     # Days as everywhere else, with a year only when it isn't this one.
     day_time = import_module('control.poker').day_time
     now = datetime(2026, 12, 24, 1, 30)
-    self.assertEqual(day_time(datetime(2026, 12, 24, 1, 32), now), 'Thu 24 Dec, 03:32')
-    self.assertEqual(day_time(datetime(2026, 12, 31, 22), now), 'Fri 1 Jan 2027, 00:00')
+    for value, text in (
+      (datetime(2026, 12, 24, 1, 32), 'Thu 24 Dec, 03:32'),
+      (datetime(2026, 12, 31, 22), 'Fri 1 Jan 2027, 00:00'),
+    ):
+      self.assertEqual(day_time(value, now).replace('\u00a0', ' '), text)
 
     self.poker_players()
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
@@ -10672,8 +10675,6 @@ class AppTest(unittest.TestCase):
       self.assertIn('/admin/poker/%d/delete/' % night_db.key.id(), page)
     self.assertIn('Invitation only', page)
     self.assertIn('Finished', page)
-    self.assertIn('It is being played right now. 20\u00a0€ of buy-ins go with it.', page)
-    self.assertIn('40\u00a0€ of buy-ins go with it. The money tables, the records and', page)
 
     # Only the date and the place change, on a finished night too.
     path = '/admin/poker/%d/' % done_db.key.id()
@@ -10685,22 +10686,137 @@ class AppTest(unittest.TestCase):
     self.assertEqual((saved_db.place, saved_db.status), ('Kalamaria', 'closed'))
     self.assertEqual((saved_db.setup, saved_db.actions), (done_db.setup, done_db.actions))
 
-    # A night that changed since the list was opened stays.
-    self.client.post(path + 'delete/', data={'step': 0})
-    self.assertIsNotNone(done_db.key.get(use_cache=False))
-    self.assertEqual([db.key for db in poker_store.played()], [done_db.key])
     # Everything goes, a night with money in it too, and counts no more.
+    self.assertEqual([db.key for db in poker_store.played()], [done_db.key])
     for night_db in nights:
-      step = night_db.key.get(use_cache=False).step or 0
       url = '/admin/poker/%d/delete/' % night_db.key.id()
-      self.assertEqual(self.client.post(url, data={'step': step}).status_code, 302)
+      self.assertEqual(self.client.post(url).status_code, 302)
       self.assertIsNone(night_db.key.get(use_cache=False))
-    page = self.client.get('/admin/poker/').get_data(as_text=True)
-    self.assertIn('No nights yet', page)
     self.assertEqual(poker_store.played(), [])
     # One that is already gone (a second tap) just lands on the list again.
-    self.assertEqual(self.client.post(url, data={'step': 0}).status_code, 302)
+    self.assertEqual(self.client.post(url).status_code, 302)
     self.assertEqual(self.client.get(path).status_code, 404)
+    self.assertEqual(self.model.DeletedNight.query().count(), len(nights))
+
+  def test_poker_a_deleted_night_can_come_back_for_30_days(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import poker_store
+
+    self.poker_players()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    done_db = self.closed_night(
+      'freezeout',
+      [(alice, ''), (bob, '')],
+      [
+        {'kind': 'in', 'player': alice, 'cents': 2000},
+        {'kind': 'in', 'player': bob, 'cents': 2000},
+        {'kind': 'bust', 'player': bob},
+      ],
+      datetime(2026, 1, 10, 19),
+    )
+    url = '/poker/%s/' % done_db.ref
+    pages = ('/clubs/poker/', '/alice/', '/admin/')
+    before = done_db.key.get(use_cache=False).to_dict(exclude=['modified'])
+    self.login(self.admin)
+
+    def look():
+      return [self.client.get(path).get_data(as_text=True) for path in pages]
+
+    shown, ratings = look(), poker_store.elo()
+    self.assertIn(url, shown[0])
+    self.assertEqual(len(ratings[0]), 2)
+
+    # Deleted, it shows and counts nowhere, as if it was never played.
+    self.client.post('/admin/poker/%d/delete/' % done_db.key.id())
+    (deleted_db,) = self.model.DeletedNight.query().fetch()
+    page = self.client.get('/admin/poker/').get_data(as_text=True)
+    back_url = '/admin/poker/deleted/%d/restore/' % deleted_db.key.id()
+    self.assertEqual(page.count(back_url), 2)  # the Undo and the list
+    self.assertIn('Freezeout, Sat\u00a010\u00a0Jan', page)
+    self.assertIn('30 days left', page)
+    self.assertIn('deleted by Admin', page)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    self.assertNotIn(url, ''.join(look()))
+    self.assertEqual((poker_store.played(), poker_store.elo()), ([], ({}, {})))
+    self.assertEqual(poker_store.recent(), [])
+
+    # Only the admins, and whoever deleted it, can bring it back.
+    self.login(self.alice)
+    own_url = '/poker/deleted/%d/restore/' % deleted_db.key.id()
+    self.assertEqual(self.client.post(back_url).status_code, 403)
+    self.assertEqual(self.client.post(own_url).status_code, 403)
+
+    # One tap and everything is as it was, at the same address.
+    self.login(self.admin)
+    self.client.post(back_url)
+    self.assertIn('is back.', self.client.get('/admin/poker/').get_data(as_text=True))
+    self.assertEqual(done_db.key.get(use_cache=False).to_dict(exclude=['modified']), before)
+    self.assertEqual((look(), poker_store.elo()), (shown, ratings))
+    self.assertIsNone(deleted_db.key.get(use_cache=False))
+    self.assertEqual(self.client.post(back_url).status_code, 302)  # a second tap
+    self.assertNotIn(back_url, self.client.get('/admin/poker/').get_data(as_text=True))
+
+    # Deleted from its own page: the host gets the Undo, and lands back on it.
+    night_db = self.new_night(self.alice)
+    url = '/poker/%d/' % night_db.key.id()
+    self.assertNotIn('btn-confirm', self.client.get(url).get_data(as_text=True))
+    response = self.client.post(url + 'delete/')
+    (deleted_db,) = self.model.DeletedNight.query().fetch()
+    own_url = '/poker/deleted/%d/restore/' % deleted_db.key.id()
+    page = self.client.get(response.headers['Location']).get_data(as_text=True)
+    self.assertIn('Η βραδιά σβήστηκε.', page)
+    self.assertIn(own_url, page)
+    self.assertEqual(self.client.get(url).status_code, 404)
+    response = self.client.post(own_url)
+    self.assertTrue(response.headers['Location'].endswith(url))
+    self.assertEqual(self.client.get(url).status_code, 200)
+
+    # After 30 days it's off the list, and the morning's job lets go of it.
+    self.client.post(url + 'delete/')
+    (deleted_db,) = self.model.DeletedNight.query().fetch()
+    days = lambda n: deleted_db.created + timedelta(days=n)  # noqa: E731
+    left = poker_store.days_left
+    self.assertEqual([left(deleted_db, days(n)) for n in (0, 0.5, 1, 29.5)], [30, 30, 29, 1])
+    self.assertEqual(len(poker_store.deleted(days(29.9))), 1)
+    self.assertEqual(poker_store.deleted(days(30)), [])
+    self.assertEqual(poker_store.clear_deleted(days(29.9)), 0)
+    cron = {'X-Appengine-Cron': 'true'}
+    self.client.get('/admin/cron/poker/', headers=cron)
+    self.assertIsNotNone(deleted_db.key.get(use_cache=False))
+    with mock.patch.object(poker_store, 'KEEP_DAYS', 0):
+      self.client.get('/admin/cron/poker/', headers=cron)
+    self.assertIsNone(deleted_db.key.get(use_cache=False))
+
+  def test_poker_a_demo_or_new_year_night_comes_back_only_if_there_is_no_other(self):
+    from datetime import datetime
+
+    import poker_store
+
+    self.poker_players()
+    opened = [
+      self.new_night(self.admin, demo='y'),
+      poker_store.open_new_year(self.admin, datetime(2027, 1, 1)),
+    ]
+    self.login(self.admin)
+    for old_db in opened:
+      self.client.post('/admin/poker/%d/delete/' % old_db.key.id())
+      deleted_db = self.model.DeletedNight.query().order(-self.model.DeletedNight.created).get()
+      back_url = '/admin/poker/deleted/%d/restore/' % deleted_db.key.id()
+      if old_db.demo:
+        new_db = self.new_night(self.admin, demo='y')
+      else:
+        new_db = poker_store.open_new_year(self.bob, datetime(2027, 1, 1))
+      self.client.post(back_url)
+      self.assertIn('stays deleted', self.client.get('/admin/poker/').get_data(as_text=True))
+      self.assertIsNotNone(deleted_db.key.get(use_cache=False))
+      self.assertEqual(new_db.key.get(use_cache=False).user_key, new_db.user_key)
+      # The newer one out of the way, it comes back.
+      self.client.post('/admin/poker/%d/delete/' % new_db.key.id())
+      self.client.post(back_url)
+      self.assertEqual(old_db.key.get(use_cache=False).user_key, self.admin.key)
+      self.assertIsNone(deleted_db.key.get(use_cache=False))
 
   def test_poker_a_new_night_is_today_tomorrow_or_saturday_at_eight(self):
     from datetime import datetime
