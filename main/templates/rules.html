@@ -187,17 +187,37 @@
         </p>
         # endif
       # endif
+      </section>
 
-      <h3 class="rules-sub" id="elo-chess"><span class="bi bi-grid-3x3"></span> {{_('Σκάκι')}}</h3>
+      ## Chess and poker have cards of their own: one card with all three was
+      ## taller than the rest together and left a column of the page empty.
+      <section class="rules-section" id="elo-chess">
+        <div class="rules-head">
+          <span class="rules-num">05</span>
+          <span class="rules-icon">♟️</span>
+          <div>
+            <h2>{{_('Σκάκι')}}</h2>
+            <p>{{_('Πώς κινείται το Elo')}}</p>
+          </div>
+        </div>
       <ul class="rule-list">
         <li>{{_('Μετράνε μόνο οι daily παρτίδες μεταξύ μας στο chess.com (μέρες ανά κίνηση).')}}</li>
         <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=chess_start)}}</li>
         <li>{{_('Το Elo αλλάζει μετά από κάθε παρτίδα, με τη σειρά που τελείωσαν. Νίκη και ήττα αθροίζουν πάντα {k} πόντους και η ισοπαλία είναι μισή νίκη.', k=chess_k)}}</li>
       </ul>
+      </section>
 
       ## Everybody reads how the poker Elo moves; all the poker rules are only
       ## for whoever sees those (Lipis, 2026-12-24).
-      <h3 class="rules-sub" id="elo-poker"><span class="bi bi-suit-spade-fill"></span> {{_('Πόκερ')}}</h3>
+      <section class="rules-section" id="elo-poker">
+        <div class="rules-head">
+          <span class="rules-num">06</span>
+          <span class="rules-icon">♠️</span>
+          <div>
+            <h2>{{_('Πόκερ')}}</h2>
+            <p>{{_('Πώς κινείται το Elo')}}</p>
+          </div>
+        </div>
       <ul class="rule-list">
         <li>{{_('Μετράνε μόνο τα τουρνουά (freezeout και rebuy). Τα cash games δεν μετράνε.')}}</li>
         <li>{{_('Όλοι ξεκινάνε από {start} Elo.', start=poker_start)}}</li>

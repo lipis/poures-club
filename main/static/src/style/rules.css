@@ -231,6 +231,8 @@
       background: var(--court-dark);
       color: color-mix(in srgb, var(--oc-white) 85%, transparent);
       border: 0;
+      /* Long headings wrap, so the table never outgrows its card. */
+      white-space: normal;
     }
     > tbody > tr > td {
       border-top: 1px solid var(--oc-gray-2);
@@ -254,18 +256,6 @@
   /* What PourElo is, before the list of how it moves. */
   .rules-intro {
     margin-bottom: 16px;
-  }
-
-  /* Chess Elo, a short second part under the tennis Elo. */
-  .rules-sub {
-    margin: 26px 0 12px;
-    font-size: 18px;
-    font-weight: 800;
-    scroll-margin-top: 70px;
-    .bi {
-      color: var(--court);
-      margin-right: 4px;
-    }
   }
 
   @media (--phone) {
