@@ -242,7 +242,7 @@ def calculate_sets(player_db):
   sets_lost = 0
   streak = 0
   results = []
-  seen = match_dbs[0].date if match_dbs else date(2020, 1, 1)
+  seen = match_dbs[0].date if match_dbs else None
 
   for match_db in match_dbs:
     if player_db.key == match_db.player1_key:
