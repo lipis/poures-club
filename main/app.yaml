@@ -1,4 +1,4 @@
-# Python 3.14 runtime with the App Engine bundled services (ndb, deferred, mail,
+# Python 3.14 runtime with the App Engine bundled services (ndb, deferred,
 # users), so the Python 2.7 code and data keep working as they were.
 # Moved off Python 2.7 in Dec 2026; the old setup isn't in git history anymore.
 service: default
@@ -27,8 +27,8 @@ handlers:
     mime_type: font/woff2
     expiration: "365d"
 
-  # Images are often linked without ?<version> (the logo in emails, match
-  # drawings inside CSS), so keep them short-lived or phones show an old logo
+  # Images are often linked without ?<version> (match drawings
+  # inside CSS), so keep them short-lived or phones show an old logo
   # for a year.
   - url: /p/img/
     static_dir: static/img/

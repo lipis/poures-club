@@ -439,15 +439,6 @@
   text-align: left;
 }
 
-/* Config -------------------------------------------------------------------- */
-
-.admin-save {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 4px 0 16px;
-}
-
 /* Elo check ----------------------------------------------------------------- */
 
 .admin-verdict {

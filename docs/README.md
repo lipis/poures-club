@@ -45,7 +45,7 @@ neither, it's probably a moonball. Let it bounce.
 ## In one minute
 
 - Flask on Google App Engine, Python 3.14 with the App Engine bundled
-  services (datastore, memcache, deferred tasks, mail). Based on
+  services (datastore, memcache, deferred tasks). Based on
   [gae-init](https://lipis.dev/gae-init) 6.2.1.
 - Front end: our own CSS base (what we used of Bootstrap 3 + Cosmo), plain CSS
   (nesting, custom properties) and TypeScript with no jQuery, built by Vite

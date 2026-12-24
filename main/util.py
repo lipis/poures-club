@@ -248,12 +248,6 @@ def parse_tags(tags, separator=None):
 ###############################################################################
 strip_filter = lambda x: x.strip() if x else ''
 email_filter = lambda x: x.lower().strip() if x else ''
-_EMAIL = re.compile(r'^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$')
-
-
-def is_valid_email(address):
-  """Looks like one address (no spaces, commas or names)."""
-  return bool(address and _EMAIL.match(address))
 
 
 sort_filter = lambda x: sorted(x) if x else []

@@ -1,19 +1,14 @@
 from google.appengine.ext import ndb
 
-from api import fields
 import model
 import util
 
 
 class Config(model.Base, model.ConfigAuth):
-  feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Signs the sign-in cookies. Random on the first run, so every install has
-  # its own and none is in git. Private: kept out of FIELDS and off
-  # the Config page; changing it signs everyone out.
+  # its own and none is in git. Private: kept out of FIELDS; changing it signs
+  # everyone out.
   flask_secret_key = ndb.StringProperty(default=util.uuid())
-  notify_on_new_user = ndb.BooleanProperty(
-    default=True, verbose_name='Notify the admins when someone joins or signs in'
-  )
   # One-time Elo recalibration (Admin > Actions)
   elo_recalculate_started = ndb.DateTimeProperty(verbose_name='Elo recalibration started')
   elo_recalculate_done = ndb.DateTimeProperty(verbose_name='Elo recalibration done')
@@ -40,10 +35,5 @@ class Config(model.Base, model.ConfigAuth):
   def get_master_db(cls):
     return cls.get_or_insert('master')
 
-  FIELDS = {
-    'feedback_email': fields.String,
-    'notify_on_new_user': fields.Boolean,
-  }
-
-  FIELDS.update(model.Base.FIELDS)
+  FIELDS = dict(model.Base.FIELDS)
   FIELDS.update(model.ConfigAuth.FIELDS)

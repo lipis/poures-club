@@ -213,7 +213,7 @@ A potato. Long story.
   version so phones fetch a new one after a deploy.
 - The pictures made from it, to render again whenever it changes (a headless
   browser screenshot of the SVG works): `logo-192.png` and `logo-512.png`
-  (the tile with see-through corners, for the manifest and the feedback email),
+  (the tile with see-through corners, for the manifest),
   `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` (a full lime
   square with the potato at 92%, so a phone's mask never cuts it),
   `favicon.ico` (16, 32 and 48 px, the potato a tenth bigger at 16 and 32)
