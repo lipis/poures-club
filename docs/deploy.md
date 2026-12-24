@@ -12,10 +12,26 @@ the site updates itself. The rest is here for the day something needs a replay.
   `cron.yaml` and `index.yaml`) to App Engine project `poures-tour` and
   promotes it on every push to `main`.
 - You can also run Deploy from **Actions > Deploy > Run workflow** for any
-  branch. That version gets no traffic unless you tick **promote**.
+  branch. Tick **promote** to send it live. Without it, it goes to the version
+  `preview`, which gets no traffic and is replaced each time.
 
 `main` is protected by a ruleset: no force pushes or deletion, changes only
 through pull requests, and the `test` check must pass.
+
+### One version a week
+
+Every deploy of a week (Monday to Sunday, Athens time) goes into the same App
+Engine version, named like `2026-w52`, and replaces what was there. Each deploy
+still has its own stamp, `main/deployed.txt`, which busts the caches of static
+files.
+
+### Going back
+
+- To an earlier deploy: **Actions > Deploy**, open the run that was fine and
+  pick **Re-run all jobs**. It puts that code back in a few minutes. Then
+  revert the bad change on `main`, or the next merge brings it back.
+- To last week, at once: send all traffic to last week's version, under
+  **Versions** in the Google Cloud console.
 
 ## By hand
 

@@ -17,10 +17,23 @@ APPLICATION_ID = (
   or 'Testing'
 )
 
-# gcloud names versions like 20261217t045000. Use that as the timestamp of the
-# deploy (it's used to bust caches of static files).
-CURRENT_VERSION_ID = os.environ.get('GAE_VERSION') or APPLICATION_ID
-CURRENT_VERSION_NAME = CURRENT_VERSION_ID
+DEPLOYED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deployed.txt')
+
+
+def deploy_stamp(path=DEPLOYED_FILE):
+  """When this code was deployed, like 20261217t045000 (UTC), or ''. The deploy
+  writes it: all the deploys of a week share one App Engine version."""
+  try:
+    with open(path, encoding='ascii') as stamp_file:
+      return stamp_file.read().strip()
+  except OSError:
+    return ''
+
+
+# The name is App Engine's, one per week (2026-w52). The id is new on every
+# deploy: it busts the caches of static files, so never use the name for that.
+CURRENT_VERSION_NAME = os.environ.get('GAE_VERSION') or APPLICATION_ID
+CURRENT_VERSION_ID = (PRODUCTION and deploy_stamp()) or CURRENT_VERSION_NAME
 _version_match = re.match(r'^(\d{8})t(\d{6})$', CURRENT_VERSION_ID)
 if PRODUCTION and _version_match:
   CURRENT_VERSION_DATE = datetime.strptime(CURRENT_VERSION_ID, '%Y%m%dt%H%M%S')

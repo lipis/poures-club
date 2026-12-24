@@ -9,6 +9,7 @@ import os
 import re
 import struct
 import sys
+import tempfile
 import unittest
 import warnings
 from collections import namedtuple
@@ -6791,6 +6792,15 @@ class AppTest(unittest.TestCase):
     # Saving the page leaves the hidden secrets alone.
     config_db = self.model.Config.get_master_db()
     self.assertEqual(config_db.flask_secret_key, secret)
+
+  def test_deploy_stamp(self):
+    # New on every deploy, while the App Engine version stays the same all week.
+    with tempfile.TemporaryDirectory() as folder:
+      path = os.path.join(folder, 'deployed.txt')
+      self.assertEqual(self.config.deploy_stamp(path), '')
+      with open(path, 'w', encoding='ascii') as stamp_file:
+        stamp_file.write('20261224t133300\n')
+      self.assertEqual(self.config.deploy_stamp(path), '20261224t133300')
 
   def test_poures_logo_links_carry_the_version(self):
     version = self.config.CURRENT_VERSION_ID
