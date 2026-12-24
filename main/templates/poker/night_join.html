@@ -51,6 +51,9 @@
       # endif
       <a class="btn btn-default btn-block poker-signin" href="{{url_for('signin', next=url_for('poker_night', ref=night_db.ref))}}"><span class="bi bi-person-circle"></span> {{_('Έχεις λογαριασμό; Μπες')}}</a>
       <p class="help-block">{{_('Χωρίς λογαριασμό: μετράει μόνο για απόψε.')}}</p>
+      ## All a guest has to know, in the usual note at the bottom, with nothing
+      ## to confirm: poker first, not the app (Lipis, 2026-12-24).
+      <p class="help-block">{{_('Πρώτη φορά; Ρίξε μια ματιά στους')}} <a href="{{url_for('rules_poker', night=night_db.ref)}}">{{_('κανόνες μας')}}</a>. {{_('Το app απλώς μετράει. Για όλα τα άλλα ρώτα έναν άνθρωπο.')}}</p>
     </section>
   # endif
 # endif

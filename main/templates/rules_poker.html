@@ -7,6 +7,10 @@
 # block content
   <div class="row rules-page poker-rules">
     <div class="col-xs-12">
+      ## Opened from a game: one tap takes them back to it.
+      # if night_db
+        <a class="btn btn-default poker-rules-back" href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> {{_('Πίσω στο παιχνίδι')}}</a>
+      # endif
       <header class="rules-hero">
         <div class="hero-art" aria-hidden="true">🃏</div>
         <div class="rules-hero-kicker">{{brand}} · {{_('Πόκερ')}}</div>
@@ -19,7 +23,9 @@
           <a href="#manners">🤝 {{_('Τρόποι')}}</a>
           <a href="#phone">📱 {{_('Κινητό')}}</a>
           <a href="#elo">📈 Elo</a>
-          <a href="#changes">✍️ {{_('Αλλαγές')}}</a>
+          # if changes
+            <a href="#changes">✍️ {{_('Αλλαγές')}}</a>
+          # endif
         </nav>
       </header>
 
@@ -217,7 +223,10 @@
       </section>
       </div>
 
-      {{rc.changes_section(changes, form)}}
+      ## The club's own business: not for the guests of a game.
+      # if changes
+        {{rc.changes_section(changes, form)}}
+      # endif
     </div>
   </div>
 # endblock

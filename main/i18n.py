@@ -139,6 +139,7 @@ EN = {
   'Εξέλιξη': 'Progress',
   'Κανόνες': 'Rules',
   'Κανόνες πόκερ': 'Poker rules',
+  'Πίσω στο παιχνίδι': 'Back to the game',
   "Τους κανόνες του Hold'em τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.": (
     "We know the rules of Hold'em. These are only the ones that are ours."
   ),
@@ -1671,6 +1672,9 @@ EN = {
   'Ποιος είσαι;': 'Who are you?',
   'Το όνομά σου': 'Your name',
   'Χωρίς λογαριασμό: μετράει μόνο για απόψε.': 'No account: it counts for tonight only.',
+  'Πρώτη φορά; Ρίξε μια ματιά στους': 'First time? Have a look at',
+  'κανόνες μας': 'our rules',
+  'Το app απλώς μετράει. Για όλα τα άλλα ρώτα έναν άνθρωπο.': 'The app just keeps count. For anything else, ask a human.',
   'Έχεις λογαριασμό; Μπες': 'Got an account? Sign in',
   'Στο τραπέζι': 'At the table',
   'οι θέσεις είναι πρόταση': 'the seats are a suggestion',

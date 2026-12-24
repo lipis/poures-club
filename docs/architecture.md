@@ -668,7 +668,11 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   founders and the admins (`rule_changes.can_join()`). Signed out goes to the
   sign-in page, any other member gets a 404. Every link to them, and the
   poker Elo rules on `/rules/`, asks `show_poker_rules()` first; they are not
-  in the sitemap and have no share picture.
+  in the sitemap and have no share picture. The one exception is a night that
+  hasn't closed: whoever sees its page, guests too, has the Rules button there,
+  which opens them with `?night=<ref>` (`poker_store.reads_rules()`), with a
+  way back to the game and without the ideas for changing them. A guest who
+  sits down gets one line that points to them, and to a human for the rest.
 - Changing the rules: under them a member puts an idea for one rule
   (`rule_changes.py`, `model.RuleChange`). They only edit it, one of the board
   (the founders) comments first, then every member gets one comment, and all
