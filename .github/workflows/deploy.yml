@@ -3,7 +3,8 @@ name: Deploy
 # Deploys main/ to App Engine (project poures-tour).
 # - Every push to main deploys and promotes (sends all traffic to it).
 # - Run it by hand from the Actions tab ("Run workflow") to deploy any branch;
-#   by default that version gets no traffic until you promote it.
+#   without "promote" it goes to the version "preview", which gets no traffic.
+# - All the deploys of a week go into one version, named like 2026-w52.
 # One-time Google Cloud setup: see "Deploy from GitHub" in README.md.
 
 on:
@@ -68,6 +69,22 @@ jobs:
       - name: Python tests
         run: python3 run.py -t
 
+      # The live site is this week's version (Athens time), replaced by every
+      # deploy. Without promote it must never be that one, so it's "preview".
+      # deployed.txt is new every time and busts the caches (main/config.py).
+      - name: Name the version
+        id: version
+        env:
+          PROMOTE: ${{ github.event_name == 'push' || inputs.promote }}
+        run: |
+          if [ "$PROMOTE" = true ]; then
+            name=$(TZ=Europe/Athens date +%G-w%V)
+          else
+            name=preview
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          date -u +%Y%m%dt%H%M%S > main/deployed.txt
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
@@ -81,6 +98,7 @@ jobs:
           project_id: ${{ vars.GCP_PROJECT_ID || 'poures-tour' }}
           working_directory: main
           deliverables: app.yaml cron.yaml index.yaml
+          version: ${{ steps.version.outputs.name }}
           promote: ${{ github.event_name == 'push' || inputs.promote }}
 
       - name: Show version
