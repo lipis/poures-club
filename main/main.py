@@ -56,13 +56,33 @@ def founder_name(user_db, text):
   )
 
 
+def once(name, key, compute):
+  """compute() once per page for the same key. The lists show the same few
+  members again and again, and that adds up: a member read from ndb's own
+  cache, or an address from url_for, costs as much as the rest of the row."""
+  seen = flask.g.setdefault(name, {})
+  try:
+    return seen[key]
+  except KeyError:
+    seen[key] = value = compute()
+    return value
+
+
+def member(key):
+  """former.member() for the templates."""
+  return once('members', key, lambda: former.member(key))
+
+
 def player_href(user_db):
   """` href="/username/"` for a link to a member's page, or nothing for a
   former (deleted) member, so `<a{{player_href(p)}}>` just isn't a link."""
-  if not getattr(user_db, 'username', None):
+  username = getattr(user_db, 'username', None)
+  if not username:
     return ''
-  return markupsafe.Markup(' href="%s"') % flask.url_for(
-    'player_profile', username=user_db.username
+  return once(
+    'player_hrefs',
+    username,
+    lambda: markupsafe.Markup(' href="%s"') % flask.url_for('player_profile', username=username),
   )
 
 
@@ -128,7 +148,7 @@ app.jinja_env.globals['captain_title'] = captains.title
 app.jinja_env.globals['captain_words'] = captains.words
 app.jinja_env.globals['club_elos'] = club_elos
 app.jinja_env.globals['founder_name'] = founder_name
-app.jinja_env.globals['member'] = former.member
+app.jinja_env.globals['member'] = member
 app.jinja_env.globals['player_href'] = player_href
 app.jinja_env.globals['poker_christmas'] = poker_christmas
 app.jinja_env.globals['recency_meter'] = recency_meter

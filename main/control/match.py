@@ -30,15 +30,9 @@ from main import app
 ###############################################################################
 @app.route('/match/')
 def match_list():
-  match_dbs, match_cursor = model.Match.get_dbs()
-  return flask.render_template(
-    'match/match_list.html',
-    html_class='match-list',
-    title='Match List',
-    match_dbs=match_dbs,
-    next_url=util.generate_next_url(match_cursor),
-    api_url=flask.url_for('api.match.list'),
-  )
+  """Every match, which is what the homepage shows in full."""
+  home = 'club_tennis' if importlib.import_module('control.club_home').tab() else 'welcome'
+  return flask.redirect(flask.url_for(home, all=1))
 
 
 ###############################################################################

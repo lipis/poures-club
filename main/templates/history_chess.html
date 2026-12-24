@@ -116,7 +116,7 @@
             <img class="club-invite-icon" src="/p/img/clubs/chess.svg" alt="">
             <div class="club-invite-text">
               <h2>{{_('Παίζεις στο chess.com; Μπες στο club!')}}</h2>
-              <p>{{_('Οι παρτίδες σου με την παρέα μετράνε στο Elo της λέσχης.')}}</p>
+              <p>{{_('Οι παρτίδες σου με την παρέα μετράνε στο Elo του club.')}}</p>
             </div>
             {% call joining.join_button('chess', me) %}{{_('Μπες στο club')}}{% endcall %}
           # endif
@@ -126,7 +126,7 @@
       <div class="chess-top">
       # if elo_rows
         <section class="story-card chess-elo" id="elo">
-          <h3 class="club-group">{{_('Elo της λέσχης')}}</h3>
+          <h3 class="club-group">{{_('Elo του club')}}</h3>
           <ol class="chess-elo-list">
             # for row in elo_rows
               <li class="{{'me' if row.username == my_chess}}">

@@ -100,7 +100,7 @@ def phone_save():
   user_db.phone = phone
   user_db.put()
   flask.flash(
-    _('Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη της λέσχης.'), category='success'
+    _('Το κινητό σου αποθηκεύτηκε. Το βλέπουν μόνο τα μέλη των Πουρέδων.'), category='success'
   )
   return flask.redirect(_phone_back())
 

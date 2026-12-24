@@ -1,6 +1,6 @@
 """Challenges: a ranked player challenges another ranked player to a normal
 Elo match, to bring together people who rarely call each other. The other
-player accepts, or declines with one of the club's reasons. Players arrange
+player accepts, or declines with one of the crew's reasons. Players arrange
 the match themselves.
 
 A challenge is only a reminder and leaves no trace: it's deleted when the two

@@ -34,7 +34,7 @@
           <span class="wn-review-year">{{review_year}}</span>
           <span class="wn-review-text">
             <strong>{{_('Η χρονιά σου στο τένις')}}</strong>
-            <span>{{_('Η καλύτερη νίκη, το μεγαλύτερο σερί και το μεγαλύτερο άλμα Elo κάθε παίκτη.')}}</span>
+            <span>{{_('Η καλύτερη νίκη, το μεγαλύτερο σερί και το μεγαλύτερο άλμα Elo κάθε παίχτη.')}}</span>
           </span>
           <span class="bi bi-arrow-right"></span>
         </a>
@@ -76,7 +76,7 @@
           url_for('match_view', match_id=latest_match.key.id()) if latest_match else none, _('Δες τον τελευταίο αγώνα'))}}
 
         {{item('⚔️', 'red', _('Head-to-head'),
-          _('Highlights, σερί, φόρμα, σύγκριση και ανά χρονιά για κάθε ζευγάρι παικτών.'),
+          _('Highlights, σερί, φόρμα, σύγκριση και ανά χρονιά για κάθε ζευγάρι παιχτών.'),
           url_for('h2h', username1=pair[0].username, username2=pair[1].username) if pair else url_for('h2h_pick'),
           _('Δες ένα head-to-head'))}}
 
@@ -94,8 +94,8 @@
           url_for('profile'), _('Ανέβασε φωτογραφία'))}}
 
         {{item('🖼️', 'orange', _('Κάρτες για share'),
-          _('Στείλε έναν παίκτη, έναν αγώνα ή ένα head-to-head στο WhatsApp ή στο Viber και εμφανίζεται κάρτα με φωτογραφίες και σκορ.'),
-          url_for('player_profile', username=share_player.username) if share_player else none, _('Δοκίμασε με μια σελίδα παίκτη'))}}
+          _('Στείλε έναν παίχτη, έναν αγώνα ή ένα head-to-head στο WhatsApp ή στο Viber και εμφανίζεται κάρτα με φωτογραφίες και σκορ.'),
+          url_for('player_profile', username=share_player.username) if share_player else none, _('Δοκίμασε με μια σελίδα παίχτη'))}}
 
         ## The crew and the clubs.
         {{item('📖', 'gray', _('Η ιστορία μας'),

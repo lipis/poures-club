@@ -40,7 +40,7 @@
       <header class="cm-hero">
         <img class="cm-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
         <div>
-          <div class="cm-kicker"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}</div>
+          <div class="cm-kicker">{% if mine %}<span class="bi bi-lightning-charge-fill"></span> {{captain_title(key)}}{% else %}{{_('Διαχείριση')}}{% endif %}</div>
           <h1>{{_(name)}}</h1>
           <p>
             # if tennis

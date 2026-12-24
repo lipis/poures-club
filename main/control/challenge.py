@@ -62,7 +62,7 @@ def _back():
 
 def _tennis_only():
   """Where a member whose clubs are not tennis ends up from a challenge link."""
-  flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
+  flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίχτες της κατάταξης.'), category='warning')
   return flask.redirect(ranking_url())
 
 
@@ -140,7 +140,7 @@ def challenge_create(username):
       category='warning',
     )
   elif problem:
-    flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίκτες της κατάταξης.'), category='warning')
+    flask.flash(_('Προκλήσεις γίνονται μόνο ανάμεσα σε παίχτες της κατάταξης.'), category='warning')
   else:
     challenge_db = challenges.create(me_db, user_db)
     club_notify.queue_challenge(challenge_db)

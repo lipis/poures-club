@@ -40,7 +40,7 @@ def club_names(user_db):
 def founder_line(user_db):
   if not user_db.founder:
     return ''
-  return _('Ιδρυτής των Poures από το {year}.', year=config.FOUNDED_YEAR)
+  return _('Ιδρυτής των Πουρέδων από το {year}.', year=config.FOUNDED_YEAR)
 
 
 def player_description(user_db, match_dbs=None, tennis=True):
@@ -64,7 +64,7 @@ def _player_description(user_db, match_dbs, tennis):
     return _('{name}, μέλος των Πουρέδων στο {brand}.', name=display_name(user_db), brand=brand)
   if user_db.elo <= 0:
     return _(
-      '{name} στο {brand}, το τένις κλαμπ με βαθμολογία Elo.',
+      '{name} στο {brand}, το τένις club με βαθμολογία Elo.',
       name=display_name(user_db),
       brand=brand,
     )
@@ -231,10 +231,13 @@ def player_profile(username):
     # Recent Elo of this player next to the players ranked closest to them.
     # (control.progress is shadowed by its view function in the package.)
     progress_module = importlib.import_module('control.progress')
-    recent_players = progress_module.nearest_players(progress_module.chart_players(), user_db)
+    player_dbs = model.User.players()
+    recent_players = progress_module.nearest_players(
+      progress_module.chart_players(player_dbs), user_db
+    )
 
     badges, my_stats = player_achievements(user_db)
-    ranked_count = len([u for u in model.User.ranked() if u.rank > 0])
+    ranked_count = len([u for u in player_dbs if 0 < u.rank < config.MAX_PLAYERS])
     streaks = match_cache.cached(
       'streak_headers:%s' % user_db.key.id(), lambda: streak_headers(user_db, match_dbs)
     )

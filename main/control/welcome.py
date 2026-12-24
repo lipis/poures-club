@@ -5,6 +5,7 @@ import importlib
 import flask
 import flask_wtf
 from google.appengine.ext import ndb
+import markupsafe
 
 import auth
 import challenges
@@ -18,6 +19,7 @@ import poker_store
 import poker_tour
 import rating
 import rule_changes
+import slam_store
 
 from main import app
 from . import club_home
@@ -40,6 +42,53 @@ def match_batches(match_dbs, size=RECENT_MATCHES):
       batches.append([])
     batches[-1].append(match_db)
   return batches
+
+
+def day_infos(batches):
+  """{day: what its header says}. Days with more than two players are a
+  tournament: count the players and find who gained the most Elo that day."""
+  match_dbs = [m for batch in batches for m in batch]
+  # Warm the context cache so the template's key.get() calls are cheap.
+  ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
+  days = {}
+  for m in match_dbs:
+    info = days.setdefault(m.date, {'gains': {}, 'matches': 0})
+    info['matches'] += 1
+    for key, diff in ((m.player1_key, m.elo1_diff), (m.player2_key, m.elo2_diff)):
+      info['gains'][key] = info['gains'].get(key, 0) + (diff or 0)
+  for info in days.values():
+    gains = info.pop('gains')
+    info['players'] = len(gains)
+    info['tournament'] = len(gains) > 2
+    if info['tournament']:
+      best = max(gains, key=gains.get)
+      info['winner'] = best.get()
+      info['gain'] = gains[best]
+  return days
+
+
+def old_matches(batches, user_db):
+  """The HTML of the lists with the older matches. Hundreds of matches take
+  seconds to write out, and they read the same for everybody, except that an
+  admin can edit every one of them. So they are kept (match_cache) until
+  something they show changes: a match, a player or a Slam."""
+  keys = {k for batch in batches for m in batch for k in (m.player1_key, m.player2_key) if k}
+  keys = sorted(keys, key=lambda key: key.id())
+  shown = (
+    len(batches),
+    [(key.id(), db.modified if db else None) for key, db in zip(keys, ndb.get_multi(keys))],
+    [(db.key.id(), db.modified) for db in slam_store.safely(slam_store.real_slams) or []],
+    config.FOUNDED_YEAR,  # on a founder's name
+  )
+
+  def write():
+    days = day_infos(batches)
+    return ''.join(
+      flask.render_template('matches.html', match_dbs=batch, day_info=days) for batch in batches
+    )
+
+  name = 'old_matches:%s%s' % (i18n.get_lang(), ':admin' if user_db and user_db.admin else '')
+  return markupsafe.Markup(match_cache.cached_text(name, write, extra=shown))
 
 
 def rank_moves(player_dbs, history, since=None):
@@ -88,28 +137,11 @@ def tennis_home(user_db, own_home=True):
   has_more = not show_all and len(batches) > 1
   batches = batches[:1] if has_more else batches
   match_dbs = [m for batch in batches for m in batch]
-  # Warm the context cache so the template's key.get() calls are cheap.
-  ndb.get_multi({k for m in match_dbs for k in (m.player1_key, m.player2_key) if k})
-
-  # Days with more than two players are a tournament: count the players and
-  # find who gained the most Elo that day.
-  day_info = {}
-  for m in match_dbs:
-    info = day_info.setdefault(m.date, {'gains': {}})
-    for key, diff in ((m.player1_key, m.elo1_diff), (m.player2_key, m.elo2_diff)):
-      info['gains'][key] = info['gains'].get(key, 0) + (diff or 0)
-  for info in day_info.values():
-    gains = info.pop('gains')
-    info['players'] = len(gains)
-    info['tournament'] = len(gains) > 2
-    if info['tournament']:
-      best = max(gains, key=gains.get)
-      info['winner'] = best.get()
-      info['gain'] = gains[best]
-      info['matches'] = 0
-  for m in match_dbs:
-    if day_info[m.date]['tournament']:
-      day_info[m.date]['matches'] += 1
+  # The lists under the first one, once their matches are too old for the
+  # players to change them, come ready made.
+  since = importlib.import_module('control.match_my').edit_since()
+  new_batches = [batch for i, batch in enumerate(batches) if i == 0 or batch[0].date >= since]
+  old_batches = batches[len(new_batches) :]
 
   player_dbs = model.User.by_rank()
   ranked_player_dbs = []
@@ -168,9 +200,10 @@ def tennis_home(user_db, own_home=True):
     og_image=flask.url_for('og_home', v='court-%d' % len(match_dbs)),
     own_home=own_home,
     match_dbs=match_dbs,
-    match_batches=batches,
+    match_batches=new_batches,
+    old_matches=old_matches(old_batches, user_db) if old_batches else '',
     has_more=has_more,
-    day_info=day_info,
+    day_info=day_infos(new_batches),
     player_dbs=player_dbs,
     ranked_player_dbs=ranked_player_dbs,
     invited_dbs=invited_dbs,

@@ -115,7 +115,7 @@ def weekly(user_key, start, end):
   count = model.Match.query(model.Match.date >= start, model.Match.date <= end).count()
   with push.in_lang(user_db):
     title = weekly_title(count)
-    body = i18n.gettext('Δεν έπαιξες αυτές τις δύο εβδομάδες. Κλείσε ένα παιχνίδι με την ομάδα!')
+    body = i18n.gettext('Δύο εβδομάδες χωρίς ματς. Κλείσε ένα με την παρέα!')
     url = flask.url_for('welcome')
   push.send(user_db, title, body, url, tag='weekly')
 

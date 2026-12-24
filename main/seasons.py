@@ -66,7 +66,6 @@ TENNIS_NAMES = {
 TENNIS_PAGES = (
   'welcome',
   'club_tennis',
-  'match_list',
   'match_view',
   'match_submit',
   'player_profile',

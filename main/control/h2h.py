@@ -1,12 +1,12 @@
 import importlib
 
-from google.appengine.ext import ndb
 import flask
 
 import auth
 import config
 import h2h_stats
 import i18n
+import match_cache
 import model
 import util
 
@@ -15,13 +15,12 @@ from main import app
 
 def h2h_record(player1_db, player2_db):
   """Matches between two players (newest first) and the sets each one won."""
-  match_qry = model.Match.query(
-    ndb.OR(
-      ndb.AND(model.Match.player1_key == player1_db.key, model.Match.player2_key == player2_db.key),
-      ndb.AND(model.Match.player1_key == player2_db.key, model.Match.player2_key == player1_db.key),
-    ),
-  )
-  match_dbs = match_qry.order(-model.Match.date).fetch()
+  pair = {player1_db.key, player2_db.key}
+  match_dbs = [
+    match_db
+    for match_db in match_cache.player_matches(player1_db.key)
+    if {match_db.player1_key, match_db.player2_key} == pair
+  ]
   player1_wins = 0
   player2_wins = 0
   for match_db in match_dbs:

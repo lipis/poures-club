@@ -31,7 +31,7 @@ SURFACES = {'clay': 'Χώμα', 'hard': 'Σκληρό', 'grass': 'Γρασίδι
 # A page of one club goes on the club's scene, see PAGE_CLUBS.
 PAGES = {
   'rules': ('Κανόνες', 'Τένις · Elo', 'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
-  'progress-page': ('Εξέλιξη', 'Τένις · Elo', 'Το Elo κάθε παίκτη στον χρόνο, από την πρώτη μέρα.'),
+  'progress-page': ('Εξέλιξη', 'Τένις · Elo', 'Το Elo κάθε παίχτη στον χρόνο, από την πρώτη μέρα.'),
   'slam-list': ('Slam', 'Τένις', 'Τα τουρνουά τένις της παρέας και οι πρωταθλητές τους.'),
   'slam-view': ('Slam', 'Τένις', 'Κλήρωση, ταμπλό και αποτελέσματα.'),
   'race-page': ('Race', 'Τένις · Slam', 'Ο δρόμος για τα Poures Finals.'),
@@ -64,7 +64,7 @@ PAGE_CLUBS = {
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 2
+PAGES_VERSION = 3
 
 
 @app.template_global()
@@ -424,7 +424,7 @@ def og_chess():
       'Σκάκι',
       podium,
       stats=numbers,
-      subtitle='Οι Poures στο chess.com, όλες οι παρτίδες μεταξύ μας.',
+      subtitle='Οι Πουρέδες στο chess.com, όλες οι παρτίδες μεταξύ μας.',
       kicker='Club · chess.com',
       brand=brand(),
       theme=club_keys.CHESS,

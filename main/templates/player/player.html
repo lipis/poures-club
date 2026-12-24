@@ -32,7 +32,7 @@
         </a>
       # endif
       # if whatsapp
-        <a class="ch-chip ch-header-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη της λέσχης βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
+        <a class="ch-chip ch-header-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη των Πουρέδων βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
       # endif
       # if current_user.admin
         <a class="ch-chip ch-header-chip player-admin-edit" href="{{url_for('user_update', user_id=user_db.key.id(), back='player')}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span> {{_('Διόρθωση')}}</a>
@@ -73,7 +73,7 @@
             <span class="stat-label">{{_('Κατάταξη')}}</span>
             <b>#{{user_db.rank}}</b>
             # if ranked_count
-              <span class="stat-sub">{{_('από {n} παίκτες', n=ranked_count)}}</span>
+              <span class="stat-sub">{{_('από {n} παίχτες', n=ranked_count)}}</span>
             # endif
           </div>
         # endif
@@ -228,9 +228,9 @@
       ('club_tour', 'signpost-split', 'Ξενάγηση στα club', 'Τι παίζεται στο καθένα, σε λίγα λεπτά.'),
       ('welcome', 'trophy', 'Βαθμολογία', 'Ποιος είναι πρώτος τώρα και οι τελευταίοι αγώνες.'),
       ('progress', 'graph-up', 'Εξέλιξη', 'Το Elo όλων μέρα με τη μέρα.'),
-      ('history', 'book', 'Ιστορία', 'Οι Πουρέδες από το {year} και τα ρεκόρ του κλαμπ.'),
+      ('history', 'book', 'Ιστορία', 'Οι Πουρέδες από το {year} και τα ρεκόρ του club.'),
       ('rules', 'list-ul', 'Κανόνες', 'Πώς μετράνε οι αγώνες και οι βαθμοί.'),
-      ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίκτες και δες ποιος κερδίζει.'),
+      ('h2h_pick', 'people', 'Head-to-head', 'Διάλεξε δύο παίχτες και δες ποιος κερδίζει.'),
     ]
     <section class="club-tour">
       <div class="club-tour-head">
@@ -238,13 +238,13 @@
         <div>
           # if is_me and not tennis
             <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
-            <p>{{_('Ρίξε μια ματιά στο κλαμπ.')}}</p>
+            <p>{{_('Ρίξε μια ματιά στο club.')}}</p>
           # elif is_me
             <h2>{{_('Καλώς ήρθες στους Πουρέδες!')}}</h2>
-            <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+            <p>{{_('Δεν έχεις αγώνες ακόμα. Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
           # else
             <h2>{{_('{name} δεν έχει αγώνες ακόμα', name=user_db.nickname or user_db.name)}}</h2>
-            <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο κλαμπ.')}}</p>
+            <p>{{_('Μέχρι τότε, ρίξε μια ματιά στο club.')}}</p>
           # endif
         </div>
       </div>
