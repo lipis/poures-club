@@ -20,6 +20,15 @@
             <a href="{{url_for('club_%s' % key)}}"{% if key == club %} aria-current="page"{% endif %}><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
           # endfor
         </nav>
+        # if owner
+          <a class="garmin-coach" href="{{url_for('player_profile', username=owner.username)}}">
+            {% call founder_avatar(owner) %}<img class="garmin-avatar" src="{{owner.avatar_url_size(96)}}" alt="">{% endcall %}
+            <span class="garmin-coach-text">
+              <small>{{captain_title(club)}}</small>
+              <b>{{founder_name(owner, owner.nickname or owner.name)}}</b>
+            </span>
+          </a>
+        # endif
       </header>
 
       # set me = current_user.user_db
