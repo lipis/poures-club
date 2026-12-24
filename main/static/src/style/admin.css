@@ -659,3 +659,107 @@
     }
   }
 }
+
+/* Poker: a table of every night; on a phone each night is its own block. */
+.admin-poker-table {
+  width: 100%;
+  th {
+    padding: 0 14px 8px 0;
+    color: var(--oc-gray-6);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+  }
+  td {
+    padding: 12px 14px 12px 0;
+    border-top: 1px solid var(--ui-border);
+  }
+  .when {
+    @media (--laptop-up) {
+      white-space: nowrap;
+    }
+  }
+  .place {
+    min-width: 100px;
+    overflow-wrap: anywhere;
+  }
+  .by {
+    display: inline-block;
+    color: var(--oc-gray-6);
+  }
+  @media (--tablet-down) {
+    font-size: 14px;
+    th,
+    td {
+      padding-right: 10px;
+    }
+  }
+  .acts {
+    padding-right: 0;
+    > div {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      @media (--tablet-down) {
+        flex-direction: column;
+      }
+    }
+    .btn {
+      width: 100%;
+    }
+  }
+  @media (--phone) {
+    font-size: inherit;
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+    .short {
+      display: inline-block;
+      padding-right: 16px;
+    }
+    thead,
+    .none {
+      display: none;
+    }
+    tr {
+      padding: 14px 0;
+      &:first-child {
+        padding-top: 0;
+      }
+      &:last-child {
+        padding-bottom: 0;
+      }
+      + tr {
+        border-top: 1px solid var(--ui-border);
+      }
+    }
+    td {
+      padding: 0 0 2px;
+      border-top: 0;
+      &[data-label]::before {
+        color: var(--oc-gray-6);
+        content: attr(data-label) ': ';
+      }
+    }
+    .acts {
+      padding: 10px 0 0;
+      > div {
+        flex-direction: row;
+        > * {
+          flex: 1;
+        }
+      }
+      .btn {
+        padding-block: 11px;
+      }
+    }
+  }
+}
+.admin-poker-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

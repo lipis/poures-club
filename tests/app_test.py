@@ -10439,6 +10439,86 @@ class AppTest(unittest.TestCase):
     night_db.put()
     return night_db
 
+  def test_admin_poker_lists_edits_and_deletes_every_night(self):
+    from datetime import datetime
+
+    import poker_store
+
+    self.poker_players()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    # One being played, with money on the table: its own page can't delete it.
+    real_db = self.new_night()
+    self.act('/poker/%d/' % real_db.key.id(), do='buy', amount='20')
+    self.client.post('/poker/%d/delete/' % real_db.key.id())
+    self.assertEqual(real_db.key.get(use_cache=False).status, 'live')
+    demo_db = self.new_night(self.admin, demo='y')
+    secret_db = self.model.PokerNight(
+      id=2027,
+      user_key=self.alice.key,
+      starts_at=datetime(2027, 1, 1),
+      private=True,
+      special='new-year',
+    )
+    secret_db.put()
+    done_db = self.closed_night(
+      'freezeout',
+      [(alice, ''), (bob, '')],
+      [
+        {'kind': 'in', 'player': alice, 'cents': 2000},
+        {'kind': 'in', 'player': bob, 'cents': 2000},
+        {'kind': 'bust', 'player': bob},
+      ],
+      datetime(2026, 1, 10, 19),
+    )
+    nights = [real_db, demo_db, secret_db, done_db]
+
+    # Admins only, the captain neither.
+    self.alice.owns = ['poker']
+    self.alice.put()
+    self.login(self.alice)
+    path = '/admin/poker/%d/' % real_db.key.id()
+    self.assertEqual(self.client.get('/admin/poker/').status_code, 403)
+    self.assertEqual(self.client.get(path).status_code, 403)
+    self.assertEqual(self.client.post(path + 'delete/', data={'step': 0}).status_code, 403)
+
+    self.login(self.admin)
+    self.assertIn('/admin/poker/', self.client.get('/admin/').get_data(as_text=True))
+    page = self.client.get('/admin/poker/').get_data(as_text=True)
+    for night_db in nights:
+      self.assertIn('/poker/%s/' % night_db.ref, page)
+      self.assertIn('/admin/poker/%d/delete/' % night_db.key.id(), page)
+    self.assertIn('Invitation only', page)
+    self.assertIn('Finished', page)
+    self.assertIn('It is being played right now. 20\u00a0€ of buy-ins go with it.', page)
+    self.assertIn('40\u00a0€ of buy-ins go with it. The money tables, the records and', page)
+
+    # Only the date and the place change, on a finished night too.
+    path = '/admin/poker/%d/' % done_db.key.id()
+    self.assertIn('2026-01-10T21:00', self.client.get(path).get_data(as_text=True))
+    data = {'starts_at': '2026-01-11T21:30', 'place': 'Kalamaria', 'status': 'open', 'buy_in': '5'}
+    self.assertEqual(self.client.post(path, data=data).status_code, 302)
+    saved_db = done_db.key.get(use_cache=False)
+    self.assertEqual(saved_db.starts_at, datetime(2026, 1, 11, 19, 30))
+    self.assertEqual((saved_db.place, saved_db.status), ('Kalamaria', 'closed'))
+    self.assertEqual((saved_db.setup, saved_db.actions), (done_db.setup, done_db.actions))
+
+    # A night that changed since the list was opened stays.
+    self.client.post(path + 'delete/', data={'step': 0})
+    self.assertIsNotNone(done_db.key.get(use_cache=False))
+    self.assertEqual([db.key for db in poker_store.played()], [done_db.key])
+    # Everything goes, a night with money in it too, and counts no more.
+    for night_db in nights:
+      step = night_db.key.get(use_cache=False).step or 0
+      url = '/admin/poker/%d/delete/' % night_db.key.id()
+      self.assertEqual(self.client.post(url, data={'step': step}).status_code, 302)
+      self.assertIsNone(night_db.key.get(use_cache=False))
+    page = self.client.get('/admin/poker/').get_data(as_text=True)
+    self.assertIn('No nights yet', page)
+    self.assertEqual(poker_store.played(), [])
+    # One that is already gone (a second tap) just lands on the list again.
+    self.assertEqual(self.client.post(url, data={'step': 0}).status_code, 302)
+    self.assertEqual(self.client.get(path).status_code, 404)
+
   def test_poker_a_new_night_is_today_tomorrow_or_saturday_at_eight(self):
     from datetime import datetime
     from importlib import import_module

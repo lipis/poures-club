@@ -1,0 +1,54 @@
+# extends 'admin/admin_base.html'
+
+# block admin_actions
+  <div class="admin-poker-new">
+    <a class="btn btn-primary btn-sm" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> New night</a>
+    <a class="btn btn-default btn-sm" href="{{url_for('poker_new', demo=1)}}"><span class="bi bi-cone-striped"></span> New demo</a>
+  </div>
+# endblock
+
+# block admin_header
+  <p class="text-muted">Every night and tournament, the last one made first, hidden ones too. Tap a name to open it.</p>
+# endblock
+
+# block admin_content
+  <section class="admin-card">
+    # if rows
+      <table class="admin-poker-table">
+        <thead>
+          <tr><th>Night</th><th>When</th><th>Yavka</th><th>Players</th><th>Buy-ins</th><th>Made</th><th></th></tr>
+        </thead>
+        <tbody>
+          # for row in rows
+            <tr>
+              <td>
+                <a href="{{url_for('poker_night', ref=row.db.ref)}}"><span class="bi bi-{{row.db.kind|poker_icon}}" aria-hidden="true"></span> <strong>{{row.name}}</strong></a>
+                <span class="admin-pill {{row.colour}}">{{row.state}}</span>
+                # if row.db.private
+                  <span class="admin-pill">Invitation only</span>
+                # endif
+              </td>
+              <td><span class="when">{{row.when}}</span></td>
+              <td data-label="Yavka" class="place{{' none' if not row.db.place}}">{{row.db.place or '–'}}</td>
+              <td data-label="Players" class="short">{{row.players}}</td>
+              <td data-label="Buy-ins" class="short{{' none' if not row.cents}}">{{row.cents|poker_money if row.cents else '–'}}</td>
+              <td data-label="Made"><span class="when">{{row.made}}</span> <span class="by">by {{row.host}}</span></td>
+              <td class="acts">
+                <div>
+                  <a class="btn btn-default btn-sm" href="{{url_for('admin_poker_edit', night_id=row.id)}}"><span class="bi bi-pencil"></span> Edit</a>
+                  <form method="POST" action="{{url_for('admin_poker_delete', night_id=row.id)}}">
+                    {{form.csrf_token}}
+                    <input type="hidden" name="step" value="{{row.db.step or 0}}">
+                    <button class="btn btn-danger btn-sm btn-confirm" data-message="{{row.ask}}" data-yes="Delete"><span class="bi bi-trash"></span> Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    # else
+      <p class="text-muted empty">No nights yet.</p>
+    # endif
+  </section>
+# endblock

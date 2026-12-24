@@ -62,6 +62,19 @@ def recent():
   return [night_db for night_db in query.fetch(LIST) if not night_db.demo]
 
 
+def every_night():
+  """All of them for Admin > Poker, demos and invitation only ones too: the
+  last one made first."""
+  return sorted(model.PokerNight.query(), key=lambda night_db: night_db.created, reverse=True)
+
+
+def money_in(night_db):
+  """All the cents that went in, whatever has come out since."""
+  if night_db.tournament:
+    return night_db.pot
+  return sum(line['in'] for line in poker.ledger(night_db.players, night_db.actions).values())
+
+
 def known_past(user_db):
   """The closed invitation only nights this member was asked to."""
   return [n for n in finished() if n.private and knows(user_db, n)]
@@ -286,6 +299,16 @@ def change(night_db, fn):
   """Runs fn(night_db) on the night as it is in the datastore now, saving it
   unless fn returns an error. Returns (night_db, error)."""
   return _change(night_db.key, fn)
+
+
+@ndb.transactional()
+def delete(night_db, step):
+  """Deletes a night for good, unless it changed since `step`."""
+  now_db = night_db.key.get(use_cache=False)
+  if now_db and (now_db.step or 0) != step:
+    return False
+  night_db.key.delete()
+  return True
 
 
 def create(

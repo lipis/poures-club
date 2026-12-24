@@ -1,0 +1,20 @@
+# extends 'admin/admin_base.html'
+# import 'macro/forms.html' as forms with context
+
+# block admin_header
+  <p class="text-muted"><span class="admin-pill {{row.colour}}">{{row.state}}</span> Made {{row.made}} by {{row.host}}. The game itself, its buy-ins and its result, can't be changed here.</p>
+# endblock
+
+# block admin_content
+  <section class="admin-card">
+    <form method="POST" action="{{request.path}}" novalidate>
+      {{form.csrf_token}}
+      <div class="form-columns">
+        {{forms.datetime_field(form.starts_at, label='When (Greek time)')}}
+        {{forms.text_field(form.place, label='Yavka', maxlength=60, autocomplete='off')}}
+      </div>
+      <button class="btn btn-primary"><span class="bi bi-check-lg"></span> Save</button>
+      <a class="btn btn-default" href="{{url_for('admin_poker')}}">Cancel</a>
+    </form>
+  </section>
+# endblock
