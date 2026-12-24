@@ -1647,7 +1647,7 @@ EN = {
   'Έξω, χωρίς μάρκες': 'Out, no chips left',
   'Buy-in και top up γίνονται ανά 10 €.': 'Buy-ins and top ups go in tens.',
   'Όποιος φεύγει παίρνει ποσό ανά 5 €.': 'Whoever leaves takes an amount in fives.',
-  'Υπάρχει ήδη ένα demo: το νέο παίρνει τη θέση του.': "There's a demo already: the new one takes its place.",
+  'Υπάρχει ήδη ένα demo: το νέο παίρνει τη θέση του, και στα κινητά που το έχουν ανοιχτό.': "There's a demo already: the new one takes its place, on the phones that have it open too.",
   'Πόσα παίρνει': 'What they take',
   'Έξω': 'Out',
   'Είναι ο τελευταίος στο τραπέζι: παίρνει ό,τι έμεινε στο pot.': 'Last one at the table: takes what is left in the pot.',

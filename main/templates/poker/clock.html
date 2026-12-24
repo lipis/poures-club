@@ -7,11 +7,7 @@
 ## The big clock: a screen at the table (a laptop or a TV), dark, nothing
 ## else on it. Same live part as the night's page, asked every few seconds.
 # block content
-  <div class="poker-big" data-poker data-poker-big data-live="{{live_url}}" data-step="{{step}}">
-    <div class="poker-big-top">
-      <a href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> <span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</a>
-      <button type="button" class="btn btn-default btn-sm" data-poker-fullscreen><span class="bi bi-arrows-fullscreen"></span> {{_('Όλη η οθόνη')}}</button>
-    </div>
+  <div class="poker-big" data-poker data-poker-big data-live="{{live_url}}" data-step="{{step}}" data-made="{{night_db.made}}">
     <div class="poker-live" data-poker-live>
       # include 'poker/clock_live.html'
     </div>
