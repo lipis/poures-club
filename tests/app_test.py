@@ -1625,6 +1625,39 @@ class AppTest(unittest.TestCase):
     self.assertIn('google_client_id', page)
     self.assertNotIn('facebook', page)
 
+  def test_member_details_in_plain_words(self):
+    import task
+
+    # No matches: no made-up date is saved, and an old one never shows.
+    task.calculate_sets(self.bob)
+    self.assertIsNone(self.bob.seen)
+    self.bob.seen = date(2020, 1, 1)
+    self.bob.auth_ids = ['federated_111', 'google_222']
+    self.bob.put()
+    self.login(self.admin)
+    path = '/admin/user/%d/update/' % self.bob.key.id()
+    page = self.client.get(path).get_data(as_text=True)
+    self.assertIn('<dt>Last match</dt><dd>None yet</dd>', page)
+    self.assertIn('2 Google accounts', page)
+    for raw in ('Last seen', '1 Jan 2020', 'federated_', 'google_222'):
+      self.assertNotIn(raw, page)
+    self.assertNotIn('1 Jan 2020', self.client.get('/admin/user/').get_data(as_text=True))
+
+    # Outside tennis there's no match to speak of.
+    self.bob.clubs = ['poker']
+    self.bob.auth_ids = ['federated_111', 'google_111']
+    self.bob.put()
+    page = self.client.get(path).get_data(as_text=True)
+    self.assertNotIn('Last match', page)
+    self.assertNotIn('Google accounts', page)
+
+    self.bob.seen = date(2026, 5, 2)
+    self.bob.auth_ids = []
+    self.bob.put()
+    page = self.client.get(path).get_data(as_text=True)
+    self.assertIn('<dt>Last match</dt><dd>2 May 2026</dd>', page)
+    self.assertIn('Not signed in yet', page)
+
   def test_privacy_page(self):
     # Google's sign-in setup links to it as privacy policy and terms.
     res = self.client.get('/privacy/')
