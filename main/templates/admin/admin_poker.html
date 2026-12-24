@@ -14,7 +14,7 @@
 
 # macro facts(row)
   <td><span class="when">{{row.when}}</span></td>
-  <td data-label="Yavka" class="place{{' none' if not row.db.place}}">{{row.db.place or '–'}}</td>
+  <td data-label="Yavka" class="place{{' none' if not row.place}}">{{row.place or '–'}}</td>
   <td data-label="Players" class="short">{{row.players}}</td>
   <td data-label="Buy-ins" class="short{{' none' if not row.cents}}">{{row.cents|poker_money if row.cents else '–'}}</td>
 # endmacro

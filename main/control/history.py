@@ -377,10 +377,6 @@ def club_agents():
 ###############################################################################
 # Poker: the coming soon page, open to all; who is in shows to the club (poker_club.py)
 ###############################################################################
-def poker_members():
-  return [db for db in model.User.query(model.User.clubs == club_keys.POKER) if db.active]
-
-
 @app.route('/clubs/poker/')
 def club_poker():
   """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
@@ -485,7 +481,7 @@ def club_poker():
     og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
     peek=peek,
     suit=poker_club.SUIT,
-    members=poker_club.seats(poker_members(), [row['user'] for row in elo_rows]),
+    members=poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows]),
     owner=owner,
     show_members=poker_club.can_see(me),
     signed_in=bool(me),

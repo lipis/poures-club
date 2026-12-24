@@ -4387,7 +4387,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/panta-rhei/alice/"', page)
     self.assertEqual(page.count('flow-locked'), 2)
     self.assertIn('Με λουκέτο', page)
-    self.assertIn('Το ανοίγεις επειδή είσαι admin.', self.flow('/panta-rhei/alice/'))
+    self.assertIn('Το βλέπεις επειδή είσαι admin.', self.flow('/panta-rhei/alice/'))
 
     # She says when, and stays on the world she was in.
     self.login(self.alice)
@@ -9740,10 +9740,9 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     # Nobody is notified (issue 226): the host sends the invite.
     self.assertEqual(len(sent), pushes)
-    # The next night starts from the last one's settings.
-    page = self.client.get('/poker/new/').get_data(as_text=True)
-    self.assertIn('value="40"', page)
-    self.assertIn('value="Kalamaria"', page)
+    # The next night starts from the last one's settings, but not its place.
+    self.assertIn('value="40"', self.client.get('/poker/new/').get_data(as_text=True))
+    self.assertEqual(self.poker_where(), ('Alicoσπιτο', ''))
     # Members see it coming; the rest of the site doesn't.
     url = '/poker/%d/' % night_db.key.id()
     self.login(self.bob)
@@ -10010,7 +10009,7 @@ class AppTest(unittest.TestCase):
     url = '/poker/demo-%s/' % demo_db.token
     self.assertEqual(self.client.get('/poker/%d/' % demo_db.key.id()).status_code, 404)
     self.assertIn('Demo', self.client.get(url).get_data(as_text=True))
-    # Always one demo: a new one takes the old one's place.
+    # Always one demo: a new one takes the old one's place, and its address.
     self.login(self.admin)
     self.assertIn('Νέο demo', self.client.get(url).get_data(as_text=True))
     response = self.client.post(
@@ -10022,12 +10021,8 @@ class AppTest(unittest.TestCase):
         'demo': 'y',
       },
     )
-    self.assertEqual(response.status_code, 302)
-    self.assertIsNone(demo_db.key.get(use_cache=False))
-    import poker_store
-
-    demo_db = poker_store.demo()
-    url = '/poker/demo-%s/' % demo_db.token
+    self.assertEqual(response.headers['Location'], url)
+    self.assertGreater(demo_db.key.get(use_cache=False).created, demo_db.created)
     # Not on the lists, nor a setting for the next night.
     self.login(self.alice)
     self.assertNotIn('demo-', self.client.get('/clubs/poker/').get_data(as_text=True))
@@ -10078,7 +10073,6 @@ class AppTest(unittest.TestCase):
       'kind': 'freezeout',
       'buy_in': '20',
       'stack': '3000',
-      'late': '4',
       'minutes': '20',
       'tables': '1',
       'levels': '25/50, 50/100, 75/150',
@@ -10205,7 +10199,6 @@ class AppTest(unittest.TestCase):
         kind='rebuy',
         buy_in='10',
         stack='1500',
-        late='4',
         minutes='15',
         addon='2500',
         levels='25/50, 50/100, 75/150, 100/200, 150/300, 200/400',
@@ -10273,9 +10266,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('data-makes="night" hidden', page)
       # A new one takes the old one's place, whoever made that.
       second_db = self.new_night(self.carol, demo='y')
-      self.assertTrue(second_db.demo)
+      self.assertEqual((second_db.demo, second_db.user_key), (True, self.carol.key))
       self.assertEqual(poker_store.demo().key, second_db.key)
-      self.assertIsNone(first_db.key.get(use_cache=False))
+      self.assertEqual(self.model.PokerNight.query().count(), 1)
       first_db = second_db
     # A real night of hers opens for her, even after she stands up.
     night_db = self.new_night(self.carol)
@@ -10285,6 +10278,94 @@ class AppTest(unittest.TestCase):
     self.assertEqual(night_db.key.get(use_cache=False).players, [])
     self.assertEqual(self.client.get(url).status_code, 200)
 
+  def test_poker_phones_move_to_the_new_demo(self):
+    """A new demo goes in the old one's place, at the same address: a phone
+    with the old one open shows it at its next question, its owner is already
+    at the table and has nothing to tap (Lipis, 2026-12-24)."""
+    from unittest import mock
+
+    import poker_store
+
+    self.poker_players()
+    old_db = self.new_night(self.admin, demo='y')
+    url = '/poker/%s/' % old_db.ref
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.act(url, do='buy', amount='20')
+    guest = self.app.test_client()
+    guest.post(url + 'act/', data={'do': 'guest', 'name': 'Nikos'}, headers={'X-Poker': '1'})
+
+    def read(phone, path=''):
+      response = phone.get(url + path)
+      self.assertEqual(response.status_code, 200, path)
+      return response.get_data(as_text=True)
+
+    def mark(page, name):
+      return re.search(' data-%s="([^"]*)"' % name, page).group(1)
+
+    def asks(phone, page):
+      return phone.get(url + 'live/?step=' + mark(page, 'step'))
+
+    # Bob's phone and the guest's, open on the old demo: nothing new.
+    phones = [(self.client, read(self.client)), (guest, read(guest))]
+    old_act = mark(phones[0][1], 'act').replace('&amp;', '&')
+    for phone, page in phones:
+      self.assertEqual(asks(phone, page).status_code, 204)
+
+    # Alice, the captain, sets a new one up: a tournament this time.
+    self.alice.owns = ['poker']
+    self.alice.put()
+    new_db = self.new_night(
+      self.alice,
+      kind='rebuy',
+      buy_in='10',
+      stack='1500',
+      late='4',
+      minutes='15',
+      levels='25/50, 50/100, 75/150, 100/200, 150/300',
+      demo='y',
+    )
+    self.assertEqual((new_db.key, new_db.ref), (old_db.key, old_db.ref))
+    self.assertEqual((new_db.kind, new_db.user_key), ('rebuy', self.alice.key))
+    self.assertEqual((new_db.status, new_db.actions), ('open', []))
+    ids = ['u%d' % user_db.key.id() for user_db in (self.alice, self.admin, self.bob)]
+    self.assertEqual([player['id'] for player in new_db.players], ids + ['g1'])
+    self.login(self.bob)
+    for phone, page in phones:
+      answer = asks(phone, page)
+      self.assertEqual(answer.status_code, 200)
+      # Another demo than the page's own, so the page asks for itself again.
+      made = mark(answer.get_data(as_text=True), 'poker-made')
+      self.assertNotEqual(made, mark(page, 'made'))
+      page = read(phone)
+      self.assertEqual(made, mark(page, 'made'))
+      self.assertIn('Rebuy', page)
+      self.assertIn('Είσαι μέσα. Κάνε buy-in όταν κάτσεις.', page)
+      self.assertNotIn('Ποιος είσαι;', page)
+      self.assertEqual(asks(phone, page).status_code, 204)
+
+    # A tap on a screen that still shows the old one doesn't land on the new.
+    def tap(address):
+      self.client.post(address, data={'do': 'buy', 'times': '1'}, headers={'X-Poker': '1'})
+      return new_db.key.get(use_cache=False).pot
+
+    self.assertEqual(tap(old_act), 0)
+    self.assertEqual(tap(mark(read(self.client), 'act').replace('&amp;', '&')), 1000)
+
+    # A screen with the big clock follows too; a cash game has none, so then it
+    # shows the night. Another evening starts with nobody but the host, and the
+    # first guest of the last one isn't taken for the first of this one.
+    self.assertEqual(mark(read(guest, 'clock/'), 'made'), new_db.made)
+    with mock.patch.object(poker_store, 'SAME_EVENING', timedelta()):
+      last_db = self.new_night(self.admin, demo='y')
+    self.assertEqual(last_db.ref, new_db.ref)
+    self.assertEqual(guest.get(url + 'clock/').headers['Location'], url)
+    self.assertIn(last_db.made, read(guest, 'live/?view=clock'))
+    self.assertEqual([player['user'] for player in last_db.players], [self.admin.key.id()])
+    self.act(url, do='guest', name='Takis')
+    self.assertIn('Ποιος είσαι;', read(guest))
+    self.assertEqual(self.model.PokerNight.query().count(), 1)
+
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)
     form = {
@@ -10293,9 +10374,7 @@ class AppTest(unittest.TestCase):
       'place': 'Kalamaria',
       'buy_in': '10',
       'stack': '1500',
-      'late': '4',
       'minutes': '15',
-      'addon': '2500',
       'tables': '1',
       'levels': '25/50, 50/100, 75/150, 100/200, 150/300, 200/400',
     }
@@ -10319,12 +10398,10 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
     self.assertIn('value="1500"', page)
-    self.assertIn('value="2500"', page)
     self.assertIn('25/50, 50/100, 75/150', page)
     self.assertNotIn('name="blinds"', page)
     page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
     self.assertIn('value="3000"', page)
-    self.assertNotIn('name="addon"', page)
     self.assertIn('name="blinds"', self.client.get('/poker/new/').get_data(as_text=True))
     # Levels that make no sense are sent back.
     self.login(self.alice)
@@ -10335,71 +10412,109 @@ class AppTest(unittest.TestCase):
         'starts_at': '2026-12-26T21:00',
         'buy_in': '20',
         'stack': '3000',
-        'late': '2',
         'minutes': '20',
         'tables': '1',
         'levels': '50/25',
       },
     )
     self.assertEqual(response.status_code, 200)
-    night_db = self.new_tournament('rebuy', stack='2000', addon='3000', buy_in='20')
+    night_db = self.new_tournament('rebuy', stack='2000', buy_in='20')
     self.assertEqual(
       (night_db.kind, night_db.setup['stack'], night_db.setup['addon']), ('rebuy', 2000, 3000)
     )
     self.assertEqual(night_db.setup['levels'][0], [25, 50])
     # The next rebuy night starts from this one.
     page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
-    self.assertIn('value="2000"', page)
-    self.assertIn('value="3000"', page)
+    self.assertRegex(page, r'name="stack" value="2000" [^>]*checked')
     page = self.client.get('/poker/%d/' % night_db.key.id()).get_data(as_text=True)
     self.assertIn('Rebuy', page)
     self.assertIn('Buy-in 20 €', page)
     self.assertIn('Ξεκίνα το ρολόι', page)
 
+  def poker_stacks(self, url):
+    """The chips to tap on the set-up form: ({stack: its add-on}, the one picked)."""
+    page = self.client.get(url).get_data(as_text=True)
+    found = re.findall(r'name="stack" value="(\d+)" data-addon="([\d.]+)" (checked)?', page)
+    (picked,) = [int(stack) for stack, _addon, on in found if on]
+    return {int(stack): addon for stack, addon, _on in found}, picked
+
   def test_poker_the_stack_brings_its_add_on(self):
     self.poker_players()
     self.login(self.alice)
+    usual = {1500: '2.500', 2000: '3.000', 2500: '4.000', 3000: '5.000'}
+    self.assertEqual(self.poker_stacks('/poker/new/?kind=rebuy'), (usual, 1500))
+    self.assertEqual(self.poker_stacks('/poker/new/?kind=freezeout'), (usual, 3000))
     page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
-    self.assertRegex(page, r'value="1500" data-stack-pick checked')
+    self.assertIn('Add-on <b data-addon-text>2.500</b>', page)
     self.assertNotIn('Deepstack', page)
-    self.assertIn('data-addon-edit', page)
+    self.assertNotIn('name="addon"', page)
     page = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
-    self.assertRegex(page, r'value="3000" data-stack-pick checked')
+    self.assertNotIn('data-addon-text', page)
     self.assertIn('Deepstack 3.000', page)
-    self.assertNotIn('data-addon-edit', page)
+    # Late registration is in the rules, not here.
+    self.assertNotIn('ate registration', page)
     # Minutes and buy-in are a tap too; the levels under the form follow.
     self.assertRegex(page, r'name="minutes" value="20" checked')
     self.assertRegex(page, r'name="buy_in" value="20" checked')
-    query = '/poker/levels/?kind=rebuy&stack=1500&addon=2500&late=6&levels=25/50,50/100,75/150,'
-    query += '100/200,150/300,200/400,300/600,400/800,500/1000&minutes='
-    part = self.client.get(query + '25').get_data(as_text=True)
+    query = '/poker/levels/?kind=rebuy&stack=1500&levels=25/50,50/100,75/150,100/200,150/300,'
+    query += '200/400,300/600,400/800,500/1000&minutes=%d'
+    part = self.client.get(query % 25).get_data(as_text=True)
     self.assertIn('Με 8 παίχτες κρατάει', part)
-    self.assertEqual(part.count('Διάλειμμα 10′'), 3)  # after 4, 6 and 8
-    self.assertNotEqual(part, self.client.get(query + '15').get_data(as_text=True))
+    self.assertEqual(part.count('Διάλειμμα 10′'), 2)  # after 4 and 8
+    self.assertNotEqual(part, self.client.get(query % 15).get_data(as_text=True))
     self.assertEqual(self.client.get('/poker/levels/?kind=cash').status_code, 404)
     self.assertEqual(self.client.get('/poker/levels/?kind=rebuy').status_code, 400)
-    # Late registration is four levels, folded until someone wants another.
-    self.assertRegex(page, r'name="late" value="4" checked')
-    self.assertNotRegex(page, r'id="poker-late" open')
-    night_db = self.new_tournament(late='6')
-    page = self.client.get('/poker/%d/edit/' % night_db.key.id()).get_data(as_text=True)
-    self.assertRegex(page, r'name="late" value="6" checked')
-    self.assertRegex(page, r'id="poker-late" open')
-    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
-    self.assertRegex(page, r'name="late" value="4" checked')
-    # Left empty it is worked out; any number of the host's stands, 0 too.
-    for stack, addon, expected in (
-      ('2000', '', 3000),
-      ('4000', '', 6500),
-      ('4000', '9000', 9000),
-      ('4000', '0', 0),
-    ):
-      self.assertEqual(self.new_tournament(stack=stack, addon=addon).setup['addon'], expected)
-    # The next night starts from that stack, with the worked out add-on.
-    self.new_tournament(stack='4000', addon='9000', starts_at='2026-12-27T21:00')
-    page = self.client.get('/poker/new/?kind=rebuy').get_data(as_text=True)
-    self.assertIn('value="4000"', page)
-    self.assertIn('value="6500"', page)
+    # The add-on of a night is worked out, whatever is sent.
+    for stack, addon in ((1500, 2500), (2000, 3000), (2500, 4000), (3000, 5000)):
+      night_db = self.new_tournament(stack=str(stack), addon='9000')
+      self.assertEqual((night_db.setup['stack'], night_db.setup['addon']), (stack, addon))
+
+  def test_poker_late_registration_goes_by_the_rules(self):
+    self.poker_players()
+    for kind, levels in (('rebuy', 4), ('freezeout', 2)):
+      night_db = self.new_tournament(kind, late='8')
+      self.assertEqual(night_db.setup['late'], levels)
+      page = self.client.get('/poker/%d/' % night_db.key.id()).get_data(as_text=True)
+      self.assertIn('ate registration ως το τέλος του level %d.' % levels, page)
+    page = self.client.get('/rules/poker/').get_data(as_text=True)
+    self.assertIn('τα πρώτα τέσσερα levels στο rebuy', page)
+    self.assertIn('τα πρώτα δύο στο freezeout', page)
+    self.client.set_cookie('lang', 'en')
+    page = self.client.get('/rules/poker/').get_data(as_text=True)
+    self.assertIn('the first four levels in a rebuy', page)
+    self.assertIn('the first two in a freezeout', page)
+
+  def test_poker_a_night_from_before_keeps_its_own_numbers(self):
+    self.poker_players()
+    night_db = self.new_tournament()
+    # Set up when a host could still type the chips and pick the levels.
+    night_db.setup = dict(night_db.setup, stack=4000, addon=9000, late=5)
+    night_db.put()
+    edit = '/poker/%d/edit/' % night_db.key.id()
+    stacks, picked = self.poker_stacks(edit)
+    self.assertEqual(
+      (sorted(stacks), stacks[4000], picked), ([1500, 2000, 2500, 3000, 4000], '9.000', 4000)
+    )
+    page = self.client.get(edit).get_data(as_text=True)
+    self.assertIn('Add-on <b data-addon-text>9.000</b>', page)
+    self.assertEqual(page.count('Διάλειμμα 10′'), 2)  # after 4, and its own 5
+    form = {
+      'starts_at': '2026-12-27T21:00',
+      'place': 'Kalamaria',
+      'buy_in': '10',
+      'minutes': '15',
+      'levels': '25/50, 50/100, 75/150, 100/200, 150/300, 200/400',
+    }
+
+    def save(stack):
+      self.assertEqual(self.client.post(edit, data=dict(form, stack=stack)).status_code, 302)
+      setup = night_db.key.get(use_cache=False).setup
+      return setup['stack'], setup['addon'], setup['late']
+
+    self.assertEqual(save('4000'), (4000, 9000, 5))
+    # A new one starts with the usual ones, and so does this one with other chips.
+    self.assertEqual(self.poker_stacks('/poker/new/?kind=rebuy')[1], 1500)
+    self.assertEqual(save('2000'), (2000, 3000, 5))
 
   def test_poker_seats_over_two_tables(self):
     self.poker_players()
@@ -10548,9 +10663,7 @@ class AppTest(unittest.TestCase):
 
   def test_poker_freezeout_deal(self):
     self.poker_players()
-    night_db = self.new_tournament(
-      'freezeout', buy_in='20', stack='3000', late='2', minutes='20', tables='1'
-    )
+    night_db = self.new_tournament('freezeout', buy_in='20', stack='3000', minutes='20', tables='1')
     url = '/poker/%d/' % night_db.key.id()
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
     self.login(self.bob)
@@ -10675,10 +10788,18 @@ class AppTest(unittest.TestCase):
       self.assertIn('/admin/poker/%d/delete/' % night_db.key.id(), page)
     self.assertIn('Invitation only', page)
     self.assertIn('Finished', page)
+    # Where each one is, in the order of the list: what its host typed, their
+    # own place, and nothing while the New Year's game waits for its host.
+    self.assertEqual(
+      re.findall(r'data-label="Yavka"[^>]*>([^<]*)<', page),
+      ['Alicoσπιτο', '–', 'Kalamaria', 'Kalamaria'],
+    )
 
     # Only the date and the place change, on a finished night too.
     path = '/admin/poker/%d/' % done_db.key.id()
-    self.assertIn('2026-01-10T21:00', self.client.get(path).get_data(as_text=True))
+    page = self.client.get(path).get_data(as_text=True)
+    self.assertIn('2026-01-10T21:00', page)
+    self.assertIn('value="Alicoσπιτο"', page)
     data = {'starts_at': '2026-01-11T21:30', 'place': 'Kalamaria', 'status': 'open', 'buy_in': '5'}
     self.assertEqual(self.client.post(path, data=data).status_code, 302)
     saved_db = done_db.key.get(use_cache=False)
@@ -10838,6 +10959,146 @@ class AppTest(unittest.TestCase):
     self.assertEqual(picks(25, 10), [('Σήμερα', '25 20:00'), ('Αύριο', '26 20:00')])
     self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
 
+  def poker_where(self, url='/poker/new/'):
+    """Where the set-up form has the night: the place picked, and the box's."""
+    page = self.client.get(url).get_data(as_text=True)
+    picked = re.findall(r'name="where" value="([^"]*)" checked', page)
+    typed = re.search(r'name="place"[^>]* value="([^"]*)"', page)
+    self.assertLessEqual(len(picked), 1)
+    return ''.join(picked), typed.group(1) if typed else ''
+
+  def poker_places(self, url='/poker/new/'):
+    """The places to tap on it, those behind the "+3" in brackets."""
+    page = self.client.get(url).get_data(as_text=True)
+    places = re.findall(
+      r'<label class="(poker-more)?">\s*<input type="radio" name="where" value="([^"]*)"', page
+    )
+    self.assertEqual(
+      '+%d<' % len([1 for more, _place in places if more]) in page, 'data-more' in page
+    )
+    return ' '.join('(%s)' % place if more else place for more, place in places)
+
+  def test_poker_a_night_is_at_its_hosts_own_place(self):
+    self.poker_players()
+    self.login(self.alice)
+    form = {'starts_at': '2026-12-26T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '30'}
+    for kind in ('cash', 'freezeout', 'rebuy'):
+      self.assertEqual(self.poker_where('/poker/new/?kind=' + kind), ('Alicoσπιτο', ''))
+    # Hers, also when nothing is said about it at all.
+    for place in ({'where': 'Alicoσπιτο', 'place': 'Not this one'}, {'place': ''}):
+      url = '/poker/%d/' % self.new_night(**place).key.id()
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Γιάφκα: Alicoσπιτο</li>', page)
+      self.assertEqual(self.poker_where(url + 'edit/'), ('Alicoσπιτο', ''))
+    self.assertIn('Γιάφκα: Alicoσπιτο', self.client.get('/clubs/poker/').get_data(as_text=True))
+    # Elsewhere says where.
+    response = self.client.post('/poker/new/', data=dict(form, where='other', place=' '))
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('Γράψε πού παίζετε.', response.get_data(as_text=True))
+    url = '/poker/%d/' % self.new_night(where='other', place=' The club ').key.id()
+    self.assertIn('Γιάφκα: The club</li>', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('other', 'The club'))
+    # The next night is at her own again, and that one is a tap.
+    self.assertEqual(self.poker_where(), ('Alicoσπιτο', ''))
+    self.assertEqual(self.poker_places(), 'Alicoσπιτο The club Boboσπιτο')
+    # An admin puts this one back at hers, not at theirs.
+    self.login(self.admin)
+    self.assertEqual(self.poker_where(url + 'edit/'), ('other', 'The club'))
+    self.assertEqual(self.poker_places(url + 'edit/'), 'Alicoσπιτο Boboσπιτο')
+    self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
+    self.assertIn('Γιάφκα: Alicoσπιτο</li>', self.client.get(url).get_data(as_text=True))
+
+  def test_poker_the_places_to_tap_are_those_of_the_last_nights(self):
+    self.poker_players()
+    self.login(self.alice)
+    self.assertEqual(self.poker_places(), 'Alicoσπιτο Boboσπιτο')
+    # Not a member of the club, and one who left the site: no place of theirs.
+    self.make_user('dan')
+    for name, more in (
+      ('zoi', {}),
+      ('nikos', {'prospect': True}),
+      ('petros', {'founder': True}),
+      ('maria', {'owns': ['poker']}),
+      ('sakis', {'active': False}),
+    ):
+      user_db = self.make_user(name)
+      user_db.populate(clubs=['poker'], **more)
+      user_db.put()
+    # No nights yet: the others wait behind the "+5", by name and nothing else.
+    others = '(Boboσπιτο) (Marioσπιτο) (Nikoσπιτο) (Petroσπιτο) (Zooσπιτο)'
+    self.assertEqual(self.poker_places(), 'Alicoσπιτο ' + others)
+    # One of them is a tap away, and shows wherever it is the one picked.
+    night_db = self.new_night(where='Zooσπιτο', place='')
+    url = '/poker/%d/' % night_db.key.id()
+    self.assertIn('Γιάφκα: Zooσπιτο</li>', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('Zooσπιτο', ''))
+    picked = 'Alicoσπιτο ' + others.replace('(Zooσπιτο)', 'Zooσπιτο')
+    self.assertEqual(self.poker_places(url + 'edit/'), picked)
+    data = {'starts_at': '', 'blinds': '0.25/0.50', 'max_buy_in': '30', 'where': 'Petroσπιτο'}
+    page = self.client.post('/poker/new/', data=data).get_data(as_text=True)
+    self.assertRegex(page, r'<label class="">\s*<input [^>]* value="Petroσπιτο" checked')
+    # The next form starts from there, whoever hosted, the newest night first.
+    self.assertEqual(
+      self.poker_places(),
+      'Alicoσπιτο Zooσπιτο (Boboσπιτο) (Marioσπιτο) (Nikoσπιτο) (Petroσπιτο)',
+    )
+    self.new_night(where='other', place='The club', starts_at='2026-12-27T21:00')
+    self.new_night(place='', starts_at='2026-12-28T21:00')
+    self.new_night(self.bob, place='', starts_at='2026-12-29T21:00')
+    self.login(self.alice)
+    self.assertEqual(
+      self.poker_places(),
+      'Alicoσπιτο Boboσπιτο The club Zooσπιτο (Marioσπιτο) (Nikoσπιτο) (Petroσπιτο)',
+    )
+    # Three of them at the most.
+    self.new_night(where='Petroσπιτο', place='', starts_at='2026-12-30T21:00')
+    self.assertEqual(
+      self.poker_places(),
+      'Alicoσπιτο Petroσπιτο Boboσπιτο The club (Zooσπιτο) (Marioσπιτο) (Nikoσπιτο)',
+    )
+
+  def test_poker_the_places_to_tap_give_no_address_away(self):
+    self.poker_players()
+    # An invitation only night is a secret, and so is where it is.
+    night_db = self.new_night(where='other', place='Secret street 1')
+    night_db.populate(private=True, invited={})
+    night_db.put()
+    self.assertIn('Secret street 1', self.poker_places())  # its host
+    self.login(self.bob)
+    self.assertNotIn('Secret', self.poker_places())
+    # A founder who isn't in the club can host, without the old addresses.
+    night_db = self.new_night(where='other', place='Old street 2')
+    founder = self.make_user('founder')
+    founder.founder = True
+    founder.put()
+    self.login(founder)
+    self.assertIn('Old street 2', self.poker_places())
+    night_db.status = 'closed'
+    night_db.put()
+    self.assertNotIn('Old street 2', self.poker_places())
+    self.login(self.bob)
+    self.assertIn('Old street 2', self.poker_places())
+
+  def test_poker_the_name_of_a_hosts_own_place(self):
+    import poker_store
+
+    for name, place in (
+      ('Geo', 'Geoσπιτο'),
+      ('Nikos', 'Nikoσπιτο'),
+      ('Maria', 'Marioσπιτο'),
+      ('Mike', 'Mikoσπιτο'),
+      ('Alex', 'Alexoσπιτο'),
+      ('Λύπης', 'Λυπόσπιτο'),
+      ('Μαρία', 'Μαριόσπιτο'),
+      ('Γέο', 'Γεόσπιτο'),
+    ):
+      self.alice.nickname = name
+      self.alice.put()
+      self.assertEqual(poker_store.own_place(self.alice.key), place)
+    self.alice.key.delete()
+    self.assertEqual(poker_store.own_place(self.alice.key), '')
+    self.assertEqual(poker_store.own_place(None), '')
+
   def test_poker_the_new_year_night_is_opened_from_20_december(self):
     from datetime import date
     from datetime import datetime
@@ -10876,7 +11137,7 @@ class AppTest(unittest.TestCase):
       page = self.client.get(url).get_data(as_text=True)
       self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
       self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
-      self.assertIn('Το μέρος επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
+      self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
       self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
     # The next cash game doesn't start from it.
@@ -10889,11 +11150,15 @@ class AppTest(unittest.TestCase):
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
       self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
       self.assertTrue(sent[0][3].endswith(url + 'edit/'))
-      night_db = night_db.key.get()
-      night_db.place = 'Kalamaria'
-      night_db.put()
+      # No place is picked for the host: saving something else leaves it open.
+      self.assertEqual(self.poker_where(url + 'edit/'), ('', ''))
+      form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+      self.client.post(url + 'edit/', data=form)
+      self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
+      self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 0)
-    self.assertIn('Kalamaria', self.client.get(url).get_data(as_text=True))
+    self.assertIn('Γιάφκα: Alicoσπιτο</li>', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('Alicoσπιτο', ''))
     self.assertEqual(self.client.get('/admin/cron/poker/').status_code, 403)
     self.login(self.bob)
     self.assertEqual(self.client.post('/poker/new-year/').status_code, 403)
@@ -11203,11 +11468,10 @@ class AppTest(unittest.TestCase):
     live = self.client.get(url + 'live/?view=clock').get_data(as_text=True)
     self.assertIn('poker-big-clock', live)
     self.assertNotIn('poker-players', live)
-    cash_db = self.new_night()
-    self.assertEqual(self.client.get('/poker/%d/clock/' % cash_db.key.id()).status_code, 404)
-    self.assertIn(
-      'Max buy-in', self.client.get('/poker/%d/' % cash_db.key.id()).get_data(as_text=True)
-    )
+    # A cash game has no big clock, only its own page.
+    cash_url = '/poker/%d/' % self.new_night().key.id()
+    self.assertEqual(self.client.get(cash_url + 'clock/').headers['Location'], cash_url)
+    self.assertIn('Max buy-in', self.client.get(cash_url).get_data(as_text=True))
     # A guest who made an account later: only an admin links them.
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
     closed_db = self.closed_night(

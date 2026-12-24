@@ -126,16 +126,23 @@ export const initPoker = (): void => {
   // the night's status: when it starts, closes or opens again, the whole page
   // is asked for once more, in place. Not while the QR code or a player's
   // buttons are open: the next round tries again.
+  //
+  // A new demo takes the old one's place at the same address: that is another
+  // page, from its top, and a player's open buttons go with the old one. The
+  // big clock has nothing around it, so it stays (a new page would take it off
+  // full screen), unless the new demo is a cash game, which has no clock.
   const catchUp = (): boolean => {
-    const now = live.querySelector<HTMLElement>('[data-poker-status]')?.dataset
-      .pokerStatus;
-    if (!now || !root.dataset.status || now === root.dataset.status) {
-      return false;
+    const now = live.querySelector<HTMLElement>('[data-poker-step]')?.dataset;
+    if (!now || document.querySelector('dialog[open]')) return false;
+    const another = now.pokerMade !== root.dataset.made;
+    if (another) {
+      if (live.querySelector('.poker-big-clock')) return false;
+    } else {
+      const was = root.dataset.status;
+      if (!now.pokerStatus || !was || now.pokerStatus === was) return false;
+      if (document.querySelector('.poker-row-act[open]')) return false;
     }
-    if (document.querySelector('dialog[open], .poker-row-act[open]')) {
-      return false;
-    }
-    void refresh();
+    void refresh(another);
     return true;
   };
 
@@ -298,9 +305,7 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
-// The set-up form's starting stack: the usual ones to tap, "Other" opens the
-// box. The add-on follows the stack by itself (poker_tour.addon_for); its
-// Edit opens a box for the night that wants another. A freezeout has none.
+// The set-up form: every choice is a tap, and what hangs on it follows.
 export const initPokerForm = (): void => {
   // When: a day to tap fills the box in; one typed there lets go of the days.
   const start = document.querySelector<HTMLElement>('[data-start]');
@@ -335,6 +340,12 @@ export const initPokerForm = (): void => {
     for (const pick of days) pick.checked = pick.value === when.value;
     showDay();
   });
+  // Elsewhere: straight to typing where.
+  document
+    .querySelector('[name="where"][value="other"]')
+    ?.addEventListener('change', () => {
+      document.querySelector<HTMLInputElement>('[name="place"]')?.focus();
+    });
   // Demo or real: the button says which one it makes, and another kind keeps it.
   const demo = document.querySelector<HTMLInputElement>(
     '.poker-set-demo [name="demo"]',
@@ -357,71 +368,31 @@ export const initPokerForm = (): void => {
   };
   demo?.addEventListener('change', showDemo);
   showDemo(); // a page gone back to may have the switch as it was left
-  const stack = document.querySelector<HTMLInputElement>('[data-night-stack]');
-  if (!stack) return;
-  // Late registration: the line says what is picked under it.
-  const late = document.querySelector<HTMLElement>('[data-late-text]');
-  late?.closest('details')?.addEventListener('change', (event: Event) => {
-    if (event.target instanceof HTMLInputElement) {
-      late.textContent = event.target.value;
-    }
-  });
-  const picks = [
-    ...document.querySelectorAll<HTMLInputElement>('[data-stack-pick]'),
+  // The stack picked brings its add-on.
+  const addon = document.querySelector<HTMLElement>('[data-addon-text]');
+  const stacks = [
+    ...document.querySelectorAll<HTMLInputElement>('[name="stack"]'),
   ];
-  const line = document.querySelector<HTMLElement>('[data-night-addon-line]');
-  const addon = line?.querySelector<HTMLInputElement>('[data-night-addon]');
-  const text = line?.querySelector<HTMLElement>('[data-addon-text]');
-  const edit = line?.querySelector<HTMLElement>('[data-addon-edit]');
-  const known = JSON.parse(line?.dataset.addonChips || '{}') as Record<
-    string,
-    number
-  >;
-  const usual = (): string => {
-    const size = Number(stack.value) || 0;
-    if (!size) return '';
-    return String(
-      known[size] || Math.max(1, Math.floor(size / 300 + 0.5)) * 500,
-    );
+  const showAddon = (): void => {
+    const picked = stacks.find((pick) => pick.checked);
+    if (addon && picked) addon.textContent = picked.dataset.addon || '';
   };
-  // Open from the start when the night has its own number.
-  let own = addon ? addon.value !== usual() : false;
-  const show = (): void => {
-    stack.hidden = !picks.some((pick) => pick.checked && !pick.value);
-    if (!line || !addon || !text || !edit) return;
-    line.hidden = !own && !addon.value;
-    addon.hidden = !own;
-    text.hidden = own;
-    edit.hidden = own;
-    text.textContent = Number(addon.value).toLocaleString(
-      document.documentElement.lang,
-    );
-  };
-  const changed = (): void => {
-    own = false;
-    if (addon) addon.value = usual();
-    show();
-  };
-  for (const pick of picks) {
-    pick.addEventListener('change', () => {
-      stack.value = pick.value;
-      changed();
-      if (!pick.value) stack.focus();
-    });
-  }
-  stack.addEventListener('input', changed);
+  for (const pick of stacks) pick.addEventListener('change', showAddon);
+  showAddon();
   // The levels and the length under the form follow what is picked.
   const levels = document.querySelector<HTMLElement>('[data-form-levels]');
+  const form = levels?.closest('form');
+  if (!levels || !form) return;
   let asked = 0;
-  stack.form?.addEventListener('change', async () => {
-    if (!levels || !stack.form) return;
+  form.addEventListener('change', async () => {
     asked += 1;
     const mine = asked;
+    // Only what they are made of: the rest, the place too, stays out of the
+    // address.
     const query = new URLSearchParams();
-    for (const [name, value] of new FormData(stack.form)) {
-      if (typeof value === 'string' && name !== 'csrf_token') {
-        query.append(name, value);
-      }
+    const values = new FormData(form);
+    for (const name of ['kind', 'stack', 'minutes', 'levels']) {
+      query.set(name, String(values.get(name)));
     }
     try {
       const response = await fetch(`${levels.dataset.formLevels}?${query}`, {
@@ -434,12 +405,6 @@ export const initPokerForm = (): void => {
       // Offline for a moment: the old ones stay.
     }
   });
-  edit?.addEventListener('click', () => {
-    own = true;
-    show();
-    addon?.select();
-  });
-  show();
 };
 
 // The chip helper: an amount (chips, or euros on a cash night) into chips
@@ -502,8 +467,9 @@ const initChips = (root: HTMLElement): void => {
 
 // The big clock: full screen on a tap, and the screen stays on.
 const initBig = (root: HTMLElement): void => {
-  const button = root.querySelector<HTMLElement>('[data-poker-fullscreen]');
-  button?.addEventListener('click', () => {
+  root.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    if (!target?.closest('[data-poker-fullscreen]')) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.requestFullscreen?.();
   });

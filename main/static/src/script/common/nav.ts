@@ -363,9 +363,10 @@ export const visit = async (href: string): Promise<void> => {
   }
 };
 
-/** Loads the page on screen again, in place, where it is scrolled to. Nothing
- * happens if it can't be had, or if the visitor is on their way elsewhere. */
-export const refresh = async (): Promise<void> => {
+/** Loads the page on screen again, in place, where it is scrolled to (or from
+ * its top). Nothing happens if it can't be had, or if the visitor is on their
+ * way elsewhere. */
+export const refresh = async (top = false): Promise<void> => {
   const path = herePath;
   const mine = turn;
   if (waiting || htmxBusy) return;
@@ -373,8 +374,11 @@ export const refresh = async (): Promise<void> => {
   const page = await fetchPage(path);
   if (!page?.ok || mine !== turn || path !== herePath) return;
   takeTurn();
+  if (page.path !== path) {
+    history.replaceState({htmx: true}, '', page.path + location.hash);
+  }
   rememberScroll();
-  show(page, false, restoreScroll);
+  show(page, false, top ? () => window.scrollTo(0, 0) : restoreScroll);
 };
 
 /** The page at `href` as a document, for a script that takes a part of it.
