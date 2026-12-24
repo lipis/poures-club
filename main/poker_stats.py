@@ -3,8 +3,8 @@ Plain module: no App Engine imports. Nights come in as PokerNight entities
 (or anything with the same fields), closed and real, oldest first.
 
 - The money tables (Poker members only): per member, the nights they put
-  money in, their net result in cents, tournament wins, paid places and
-  their best night. Guests never count.
+  money in, their net result in cents, tournament wins, paid places, how
+  often they were the bubble boy and their best night. Guests never count.
 - The Elo ranking (everyone): the ratings of poker_tour.run_elo, with how
   many tournaments each member played and won.
 - The past nights: who played, the pot and who won.
@@ -50,13 +50,39 @@ def winners(night_db):
   return []
 
 
+def bubble_boy(night_db):
+  """The player id of who finished one place outside the money, or None: for
+  cash, before it is over, and when the winner takes it all. A deal pays
+  everyone in it, so it can move the bubble."""
+  if not night_db.tournament or not poker_tour.finished(night_db.actions, night_db.deal):
+    return None
+  pot = poker_tour.replay(night_db.actions)[0]
+  prizes = poker_tour.prizes(pot, night_db.actions, night_db.payouts, night_db.deal)
+  if sum(1 for cents in prizes.values() if cents) < 2:
+    return None
+  for place, pids in poker_tour.standings(night_db.actions, night_db.deal):
+    if place > 1 and not prizes[pids[0]]:
+      return pids[0]
+  return None
+
+
+def bubbles(nights, user_id):
+  """How many times a member was the bubble boy."""
+  count = 0
+  for night_db in nights:
+    pid = bubble_boy(night_db)
+    count += any(p['id'] == pid and p['user'] == user_id for p in night_db.players or [])
+  return count
+
+
 def money_table(nights):
-  """[{'user', 'nights', 'in', 'net', 'wins', 'paid', 'best'}] of the
-  members, best net result first."""
+  """[{'user', 'nights', 'in', 'net', 'wins', 'paid', 'bubbles', 'best'}] of
+  the members, best net result first."""
   rows = {}
   for night_db in nights:
     money = money_of(night_db)
     won = winners(night_db)
+    bubble = bubble_boy(night_db)
     for player in night_db.players or []:
       if not player['user'] or player['id'] not in money:
         continue
@@ -70,6 +96,7 @@ def money_table(nights):
           'net': 0,
           'wins': 0,
           'paid': 0,
+          'bubbles': 0,
           'best': None,
         },
       )
@@ -81,6 +108,7 @@ def money_table(nights):
       if night_db.tournament:
         row['wins'] += 1 if player['id'] in won else 0
         row['paid'] += 1 if took > 0 else 0
+        row['bubbles'] += 1 if player['id'] == bubble else 0
   return sorted(rows.values(), key=lambda row: (-row['net'], -row['nights'], row['in']))
 
 

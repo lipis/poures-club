@@ -798,6 +798,7 @@ def tour_context(night_db, context, now):
     'bubble': playing_on and len(left) == paid + 1,
     'in_money': playing_on and len(left) <= paid,
     'done': done,
+    'bubble_boy': poker_stats.bubble_boy(night_db) if context['sees_money'] else None,
     'deal': deal,
     'is_playing': bool(context['me']) or context['host'],
     'can_close': context['host'] and open_night and done,

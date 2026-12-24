@@ -106,6 +106,56 @@ class MoneyTest(unittest.TestCase):
     self.assertEqual(rows[2]['net'], 2000)
 
 
+class BubbleTest(unittest.TestCase):
+  ORDER = ['g1', 'u5', 'u4', 'u3', 'u2', 'u1']  # six players: two are paid
+
+  def test_one_place_outside_the_money(self):
+    night_db = freezeout(1, self.ORDER)
+    self.assertEqual(stats.bubble_boy(night_db), 'u3')
+    # The host's own payouts move it.
+    night_db.payouts = [6000, 4000, 2000]
+    self.assertEqual(stats.bubble_boy(night_db), 'u4')
+
+  def test_nobody(self):
+    self.assertIsNone(stats.bubble_boy(cash(1, {'u1': (2000, 4000), 'u2': (2000, 0)})))
+    # The winner takes it all.
+    self.assertIsNone(stats.bubble_boy(freezeout(1, ['u3', 'u2', 'u1'])))
+    # Two are still in.
+    playing = freezeout(1, self.ORDER)
+    playing.actions.pop()
+    self.assertIsNone(stats.bubble_boy(playing))
+
+  def test_a_deal_moves_it(self):
+    night_db = freezeout(1, self.ORDER)
+    del night_db.actions[-2:]  # three still in
+    night_db.deal = {'u1': 5000, 'u2': 4000, 'u3': 3000}
+    self.assertEqual(stats.bubble_boy(night_db), 'u4')
+    # Everyone shares: nobody is left out.
+    night_db = freezeout(1, ['u3', 'u2', 'u1'])
+    del night_db.actions[-2:]
+    night_db.deal = {'u1': 2000, 'u2': 2000, 'u3': 2000}
+    self.assertIsNone(stats.bubble_boy(night_db))
+
+  def test_a_rebuy_takes_it_back(self):
+    night_db = freezeout(1, self.ORDER)
+    again = [bust('u3'), money(tour.REBUY, 'u3', 2000, times=1)]
+    night_db.actions[6:6] = [
+      dict(action, n=100 + n, by=None, at='') for n, action in enumerate(again)
+    ]
+    self.assertEqual(stats.bubble_boy(night_db), 'u3')  # the second time counts
+
+  def test_counts_members_only(self):
+    nights = [
+      freezeout(1, self.ORDER),
+      freezeout(2, ['u5', 'u4', 'u2', 'u3', 'g1', 'u1']),
+      freezeout(3, ['u5', 'u4', 'u2', 'g1', 'u3', 'u1']),
+    ]
+    self.assertEqual(stats.bubbles(nights, 3), 2)
+    self.assertEqual(stats.bubbles(nights, 2), 0)
+    rows = dict((row['user'], row['bubbles']) for row in stats.money_table(nights))
+    self.assertEqual(rows, {1: 0, 2: 0, 3: 2, 4: 0, 5: 0})
+
+
 class EloTest(unittest.TestCase):
   def test_elo_table(self):
     nights = [

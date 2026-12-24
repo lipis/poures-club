@@ -131,7 +131,7 @@
                       <img class="poker-rank-avatar" src="{{user_db.avatar_url_size(72)}}" alt="" loading="lazy">
                       <span class="poker-rank-who">
                         <a href="{{url_for('player_profile', username=user_db.username)}}">{{founder_name(user_db, user_db.nickname or user_db.name)}}</a>
-                        <small>{{row.nights}} {{plural(row.nights, 'βραδιά', 'βραδιές')}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}{{' · ' ~ (_('1 φορά στα λεφτά') if row.paid == 1 else _('{n} φορές στα λεφτά', n=row.paid)) if row.paid}} · {{_('καλύτερη {money}', money=row.best|poker_money(sign=True))}}</small>
+                        <small>{{row.nights}} {{plural(row.nights, 'βραδιά', 'βραδιές')}}{{' · %d %s' % (row.wins, plural(row.wins, 'νίκη', 'νίκες')) if row.wins}}{{' · ' ~ (_('1 φορά στα λεφτά') if row.paid == 1 else _('{n} φορές στα λεφτά', n=row.paid)) if row.paid}}{{' · %d %s' % (row.bubbles, 'bubble' if row.bubbles == 1 else 'bubbles') if row.bubbles}} · {{_('καλύτερη {money}', money=row.best|poker_money(sign=True))}}</small>
                       </span>
                       <b class="poker-rank-value poker-net {{'up' if row.net > 0 else 'down' if row.net < 0}}">{{row.net|poker_money(sign=True)}}</b>
                     </li>

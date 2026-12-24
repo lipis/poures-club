@@ -157,6 +157,7 @@
 ## The clock, on felt. The countdown runs in the browser between answers.
 <div class="poker-table poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running else 0}}" data-warning="{{warning}}">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
+  # include 'poker/bubble_faces.html'
   # if closed or done
     <span class="poker-pot-label">{{_('Τέλος')}}</span>
     <span class="poker-pot-value"><span class="bi bi-trophy-fill"></span></span>
@@ -294,6 +295,9 @@
           <span class="poker-row-name">{{p.name}}
             # if p.guest
               <span class="poker-guest">{{_('καλεσμένος')}}</span>
+            # endif
+            # if bubble_boy and p.id == bubble_boy
+              <span class="poker-bubble-boy" title="{{_('Μία θέση έξω από τα λεφτά')}}">Bubble boy</span>
             # endif
             # if p.elo is not none and not p.guest
               <small class="poker-elo {{'up' if p.elo > 0 else 'down' if p.elo < 0}}">Elo {{'%+d' % p.elo}}</small>

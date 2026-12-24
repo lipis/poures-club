@@ -1854,6 +1854,7 @@ EN = {
   'Όλα τα χρόνια': 'All time',
   '{n} βραδιές': '{n} nights',
   '{n} φορές στα λεφτά': '{n} times in the money',
+  'Μία θέση έξω από τα λεφτά': 'One place out of the money',
   'καλύτερη {money}': 'best {money}',
   'Καμία βραδιά φέτος ακόμα.': 'No nights this year yet.',
   'Οι βραδιές που παίχτηκαν': 'Nights played',
