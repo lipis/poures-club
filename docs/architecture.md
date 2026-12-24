@@ -644,7 +644,10 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   the night starts, closes or opens again the whole page is fetched once more
   in place (`refresh()` in `common/nav.ts`), because its top changes too.
 - Who: any Poker member hosts; the host, whoever runs the club (its owner
-  and the founders) and admins act as host. Nights that are coming or on show only to Poker members and to
+  and the founders) and admins act as host, on every night and on the demo
+  (`is_host()`): they tap for anyone, a member at the table only for
+  themselves and the guests.
+  Nights that are coming or on show only to Poker members and to
   whoever has the table's link (`?k=<token>`, also as a QR code), kept in
   the session. Guests have no account: the host or a member at the table
   adds them by name, or they add themselves from the link. The link opens
@@ -673,7 +676,7 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   notification or an email. Admins decide, which closes it. A pull request that
   changes a rule in `rules_poker.html` adds one to `rule_changes.EDITION`,
   which deletes the decided ideas once it is live.
-- A demo night (the Poker captain and the admins, `can_demo()`) lives at
+- A demo night (whoever runs the club and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one replaces the old one.
 

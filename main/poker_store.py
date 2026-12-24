@@ -4,8 +4,9 @@ are in poker.py, the pages in control/poker.py.
 
 Who is who on a night:
 - Poker members (and admins) see the nights that are coming or on, and any
-  of them can set one up and host it. The club's owner and the admins act
-  as host on every night.
+  of them can set one up and host it. Whoever runs the club (its owner, the
+  founders and the admins) acts as host on every night, the demo too: they
+  tap for anyone and have all of the host's buttons.
 - Whoever has the table's link (or scanned its QR code) sees that night and
   can sit down: a member of the site, or a guest with no account.
 - Everyone sees a closed night: who played and the places. Its money is for
@@ -16,9 +17,8 @@ Who is who on a night:
 - An invitation only night (`private`) exists only for its host, whoever runs
   the club and the members the host invited: it has no link, and for everyone
   else its address is a 404, before, during and after it.
-- A demo night is for the club's captain (its owner) and the admins, one in
-  the whole app: its address is its secret link, it tells nobody and never
-  counts."""
+- A demo night is for whoever runs the club, one in the whole app: its
+  address is its secret link, it tells nobody and never counts."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -178,24 +178,28 @@ def sees_money_page(user_db):
 
 
 def can_host(user_db):
-  """Any Poker member can set a night up and host it."""
-  return is_member(user_db)
+  """Any Poker member can set a night up and host it, and whoever runs the
+  club."""
+  return is_member(user_db) or runs_club(user_db)
 
 
 def can_demo(user_db):
-  """The Poker captain (the club's owner) and the admins share the one demo:
-  any of them sets it up, runs it and starts it again."""
-  return is_member(user_db) and bool(user_db.admin or clubs.POKER in (user_db.owns or []))
+  """Whoever runs the club shares the one demo: any of them sets it up, runs
+  it and starts it again."""
+  return runs_club(user_db)
 
 
 def runs_club(user_db):
-  """The captain, the founders and the admins."""
-  return is_member(user_db) and bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
+  """The captain, the founders, in the club or not, and the admins."""
+  if not user_db or not user_db.key or not user_db.active:
+    return False
+  return bool(user_db.admin or clubs.runs(user_db, clubs.POKER))
 
 
 def is_host(user_db, night_db):
   """The night's host, whoever runs the club (its owner, the founders) and
-  the admins. A demo: whoever may set one up."""
+  the admins. A demo: whoever may set one up, so a founder at the table takes
+  over everything there too (Lipis, 2026-12-24)."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if night_db.demo:
@@ -229,7 +233,12 @@ def can_view(user_db, night_db):
     return knows(user_db, night_db)
   if night_db.status == 'closed':
     return True
-  return is_member(user_db) or has_link(night_db) or at_table(user_db, night_db)
+  return (
+    is_member(user_db)
+    or is_host(user_db, night_db)
+    or has_link(night_db)
+    or at_table(user_db, night_db)
+  )
 
 
 def at_table(user_db, night_db):

@@ -9729,7 +9729,7 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/poker/new/').get_data(as_text=True)
     self.assertIn('Νέα βραδιά πόκερ', page)
     self.assertIn('value="30"', page)
-    self.assertNotIn('name="demo"', page)  # the captain and the admins only
+    self.assertNotIn('name="demo"', page)  # only for whoever runs the club
     pushes = len(sent)
     night_db = self.new_night(place='Kalamaria', max_buy_in='40', blinds='0.25/0.25')
     self.assertEqual(night_db.user_key, self.alice.key)
@@ -10033,7 +10033,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('demo-', self.client.get('/clubs/poker/').get_data(as_text=True))
     self.login(self.admin)
     self.assertIn(url, self.client.get('/clubs/poker/').get_data(as_text=True))
-    # Only the captain and the admins run it, not any member at the table.
+    # Only whoever runs the club runs it, not any member at the table.
     self.login(self.bob)
     self.act(url, do='in')
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='seats'))
@@ -10099,16 +10099,191 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     page = self.client.get('/clubs/poker/').get_data(as_text=True)
     self.assertIn('/poker/%s/' % second_db.ref, page)
-    # A plain member, another club's captain or a founder gets no demo, not
-    # even by posting it: that's a real night and the demo stays.
+    # A plain member or another club's captain gets no demo, not even by
+    # posting it: that's a real night and the demo stays.
     self.bob.owns = ['chess']
-    self.bob.founder = True
     self.bob.put()
     self.login(self.bob)
     self.assertNotIn('demo', self.client.get('/clubs/poker/').get_data(as_text=True).lower())
     self.assertEqual(self.client.get('/poker/%s/edit/' % second_db.ref).status_code, 403)
     self.assertFalse(self.new_night(self.bob, **setup).demo)
     self.assertEqual(poker_store.demo().key, second_db.key)
+
+  def test_poker_whoever_runs_the_club_hosts_every_night(self):
+    import poker_store
+
+    host = self.member_of('host', 'poker')
+    runs = {
+      'the captain': self.member_of('captain', 'poker', owns=['poker']),
+      'a founder': self.member_of('founder', 'poker', founder=True),
+      'a founder outside the club': self.member_of('outsider', 'chess', founder=True),
+      'an admin outside the club': self.member_of('boss', 'chess', admin=True),
+    }
+    others = {
+      'a member': self.member_of('member', 'poker'),
+      'a Prospect': self.member_of('prospect', 'poker', prospect=True),
+      'the captain of another club': self.member_of('other', 'poker', owns=['chess']),
+      'a founder no longer active': self.member_of('gone', 'poker', founder=True, active=False),
+      'nobody': None,
+    }
+    values = {'user_key': host.key, 'starts_at': datetime(2026, 12, 26)}
+    night_db = self.model.PokerNight(**values)
+    demo_db = self.model.PokerNight(demo=True, **values)
+    ndb.put_multi([night_db, demo_db])
+    self.assertTrue(poker_store.is_host(host, night_db))
+    for people, expected in ((runs, True), (others, False)):
+      for who, user_db in people.items():
+        self.assertEqual(poker_store.is_host(user_db, night_db), expected, who)
+        self.assertEqual(poker_store.is_host(user_db, demo_db), expected, who)
+        self.assertEqual(poker_store.can_demo(user_db), expected, who)
+    with self.app.test_request_context('/'):
+      for who, user_db in runs.items():
+        self.assertTrue(poker_store.can_host(user_db), who)
+        self.assertTrue(poker_store.can_view(user_db, night_db), who)
+      # Running its nights is not being in the club: the money stays there.
+      night_db.status = 'closed'
+      sees = [who for who, user_db in runs.items() if poker_store.sees_money(user_db, night_db)]
+      self.assertEqual(sees, ['the captain', 'a founder', 'an admin outside the club'])
+
+  def test_poker_a_founder_takes_over_the_table(self):
+    """On every night, the demo too, a founder taps for anyone and has all of
+    the host's buttons; a member only taps for themselves and the guests
+    (Lipis, 2026-12-24)."""
+    import poker_tour
+
+    self.poker_players()
+    self.carol.founder, self.carol.clubs = True, ['poker']
+    self.carol.put()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    not_yours, host_only = 'Αυτό δεν το κάνεις εσύ', 'Αυτό το κάνει ο οικοδεσπότης'
+
+    def sit_down(**setup):
+      """The admin's night, with Alice, Bob, Carol and a guest at the table."""
+      night_db = self.new_night(self.admin, **setup)
+      url = '/poker/%s/' % night_db.ref
+      for user_db in (self.alice, self.bob, self.carol):
+        self.login(user_db)
+        self.act(url, do='in')
+      self.act(url, do='guest', name='Nikos')
+      return url, lambda: night_db.key.get(use_cache=False)
+
+    def taps_for(page):
+      return re.findall('Ενέργειες για ([A-Z][a-z]+)', page)
+
+    def cash(**demo):
+      url, night = sit_down(**demo)
+      self.assertEqual((night().demo, night().kind), (bool(demo), 'cash'))
+      self.login(self.bob)
+      self.assertEqual(taps_for(self.act(url, do='buy', player='g1', amount='10')), ['Nikos'])
+      self.assertIn(not_yours, self.act(url, do='buy', player=alice, amount='10'))
+      self.assertIn(host_only, self.act(url, do='seats'))
+      self.login(self.carol)
+      page = self.act(url)
+      self.assertEqual(taps_for(page), ['Admin', 'Alice', 'Bob', 'Nikos'])
+      self.assertIn('poker-host', page)
+      # What somebody else tapped goes back, and she taps for them all.
+      self.act(url, do='undo', n='1')
+      for player in (alice, bob, 'g1'):
+        self.act(url, do='buy', player=player, amount='20')
+      self.assertEqual(night().pot, 6000)
+      self.act(url, do='seats')
+      self.assertTrue(all(player['seat'] for player in night().players))
+      self.act(url, do='max', max='50')
+      self.assertEqual(night().max_buy_in, 50)
+      self.act(url, do='leave', player='u%d' % self.admin.key.id())
+      self.assertEqual(len(night().players), 4)
+      self.assertEqual(self.client.get(url + 'edit/').status_code, 200)
+      for player, euros in ((alice, '0'), ('g1', '0'), (bob, '60')):
+        self.act(url, do='out', player=player, custom=euros)
+      self.act(url, do='close')
+      self.assertEqual(night().status, 'closed')
+      self.act(url, do='reopen')
+      self.assertEqual(night().status, 'live')
+
+    def tournament(**demo):
+      url, night = sit_down(
+        kind='rebuy',
+        buy_in='10',
+        stack='1500',
+        late='4',
+        minutes='15',
+        addon='2500',
+        levels='25/50, 50/100, 75/150, 100/200, 150/300, 200/400',
+        **demo,
+      )
+      self.assertEqual((night().demo, night().kind), (bool(demo), 'rebuy'))
+      self.login(self.bob)
+      self.assertEqual(taps_for(self.act(url)), ['Nikos'])
+      self.assertIn(not_yours, self.act(url, do='buy', player=alice, times='1'))
+      self.assertIn(host_only, self.act(url, do='start'))
+      self.login(self.carol)
+      page = self.act(url)
+      self.assertEqual(taps_for(page), ['Admin', 'Alice', 'Bob', 'Nikos'])
+      self.assertIn('poker-host', page)
+      for player in (alice, bob, carol, 'g1'):
+        self.act(url, do='buy', player=player, times='1')
+      self.assertIn('data-running="1"', self.act(url, do='start'))
+      # Bob goes out and comes back with a double; then the add-on break.
+      self.act(url, do='bust', player=bob)
+      self.act(url, do='buy', player=bob, times='2')
+      self.act(url, do='level', level='4')
+      self.wind_clock(night(), 16)
+      self.act(url, do='addon', player=alice)
+      self.act(url, do='max', player=bob)
+      self.act(url, do='next')
+      self.assertEqual(night().pot, 4000 + 2000 + 1000 + 3000)
+      # The split, the order they went out, a deal and its undoing, the end.
+      self.act(url, do='payouts', place=['70', '30'])
+      self.assertEqual(night().payouts, [7000, 3000])
+      for player in ('g1', carol):
+        self.act(url, do='bust', player=player)
+      self.act(url, do='swap', player='g1')
+      deal = {'deal-' + alice: '50', 'deal-' + bob: '50'}
+      self.assertIn('με μοιρασιά', self.act(url, do='deal', **deal))
+      self.act(url, do='nodeal')
+      self.act(url, do='bust', player=alice)
+      places = [pids for _place, pids in poker_tour.standings(night().actions, night().deal)]
+      self.assertEqual(places, [[bob], [alice], ['g1'], [carol]])
+      self.act(url, do='close')
+      self.assertEqual(night().status, 'closed')
+      self.act(url, do='reopen')
+      self.assertEqual(night().status, 'live')
+
+    for play in (cash, tournament):
+      for demo in ({'demo': 'y'}, {}):
+        with self.subTest(play.__name__, **demo):
+          play(**demo)
+
+  def test_poker_founders_share_the_one_demo(self):
+    import poker_store
+
+    first_db = self.new_night(self.admin, demo='y')
+    self.carol.founder = True
+    for club_keys in (['poker'], ['chess']):
+      self.carol.clubs = club_keys
+      self.carol.put()
+      self.login(self.carol)
+      # The nights on the Poker page are for the club; the demo's own link is
+      # enough for a founder who isn't in it.
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertEqual('/poker/%s/' % first_db.ref in page, 'poker' in club_keys)
+      page = self.client.get('/poker/%s/' % first_db.ref).get_data(as_text=True)
+      self.assertIn('href="/poker/new/?kind=cash&amp;demo=1"', page)
+      page = self.client.get('/poker/new/?kind=cash&demo=1').get_data(as_text=True)
+      self.assertIn('data-makes="night" hidden', page)
+      # A new one takes the old one's place, whoever made that.
+      second_db = self.new_night(self.carol, demo='y')
+      self.assertTrue(second_db.demo)
+      self.assertEqual(poker_store.demo().key, second_db.key)
+      self.assertIsNone(first_db.key.get(use_cache=False))
+      first_db = second_db
+    # A real night of hers opens for her, even after she stands up.
+    night_db = self.new_night(self.carol)
+    self.assertFalse(night_db.demo)
+    url = '/poker/%s/' % night_db.ref
+    self.act(url, do='leave')
+    self.assertEqual(night_db.key.get(use_cache=False).players, [])
+    self.assertEqual(self.client.get(url).status_code, 200)
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)
