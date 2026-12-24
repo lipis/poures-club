@@ -30,7 +30,7 @@ CURRENT_VERSION_TIMESTAMP = calendar.timegm(CURRENT_VERSION_DATE.timetuple())
 USER_AGENT = '%s/%s' % (APPLICATION_ID, CURRENT_VERSION_ID)
 
 # Filled by load_config_db() on the first request (see main.py). gae-init keeps
-# settings and secrets in one datastore entity (Admin > Config), never in code,
+# settings and secrets in one datastore entity (model.Config), never in code,
 # which is why this repo can be public.
 CONFIG_DB_LOADED = False
 CONFIG_DB = None

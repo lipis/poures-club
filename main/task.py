@@ -20,8 +20,6 @@ import rating
 ###############################################################################
 def new_user_notification(user_db, connected=False):
   """connected: their first sign-in, to an account the admin had made."""
-  if not config.CONFIG_DB.notify_on_new_user:
-    return
   import push
 
   # signin_user_db runs next, in the same request: one notification is enough.
@@ -40,7 +38,7 @@ def new_user_notification(user_db, connected=False):
 def sign_in_notification(user_db):
   """Every later sign-in. A new one replaces the member's last one, if it's
   still on the screen. Admins don't hear about their own."""
-  if not config.CONFIG_DB.notify_on_new_user or flask.g.get('admins_told'):
+  if flask.g.get('admins_told'):
     return
   import push
 

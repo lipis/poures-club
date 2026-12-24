@@ -511,7 +511,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     for url in [
       '/admin/',
-      '/admin/config/',
+      '/admin/auth/',
       '/admin/match/',
       '/admin/day/',
       '/admin/elo/',
@@ -5673,12 +5673,6 @@ class AppTest(unittest.TestCase):
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Zoe joined')
     self.assertIn('/admin/user/%d/' % user_db.key.id(), payload['url'])
-    # Turned off in Admin > Config.
-    self.config.CONFIG_DB.notify_on_new_user = False
-    with self.app.test_request_context('/'):
-      auth.create_user_db('google_78', 'Yan', 'yan', 'yan@example.com', verified=True)
-    self.run_tasks()
-    self.assertEqual(len(sent), 1)
 
   def test_first_sign_in_to_an_account_the_admin_made(self):
     import auth
@@ -5728,9 +5722,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.pushes(sent, 'admin')[-1]['title'], 'Zoe signed in')
     self.assertEqual(len(sent), 3)
     sign_in(self.fresh(self.admin))
-    self.assertEqual(len(sent), 3)
-    self.config.CONFIG_DB.notify_on_new_user = False
-    sign_in()
     self.assertEqual(len(sent), 3)
 
   def test_admin_home_has_the_notifications_switch(self):
@@ -5801,7 +5792,12 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertNotIn('name="email_', self.client.get('/profile/').get_data(as_text=True))
     self.login(self.admin)
-    for path in ('/feedback/', '/admin/emails/', '/email/off/%d/slam/x/' % self.alice.key.id()):
+    for path in (
+      '/feedback/',
+      '/admin/config/',
+      '/admin/emails/',
+      '/email/off/%d/slam/x/' % self.alice.key.id(),
+    ):
       self.assertEqual(self.client.get(path).status_code, 404, path)
 
   def test_the_language_is_saved_on_the_profile(self):
@@ -6501,18 +6497,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual([key for key, _, _ in self.alice.club_tags], ['tennis', 'poker', 'chess'])
     self.assertEqual(self.client.get('/manifest.json').get_json()['categories'], ['sports'])
     self.login(self.admin)
-    page = self.client.get('/admin/config/').get_data(as_text=True)
-    gone_fields = (
-      'K factor',
-      'Edit days',
-      'Trusted Hosts',
-      'Secret Key',
-      'Salt',
-      'Brand Name',
-      'Tracking ID',
-    )
-    for gone in ('Main activity', 'Founder emails', 'Announcements', *gone_fields):
-      self.assertNotIn(gone, page)
     self.assertEqual(self.client.get('/admin/announcement/').status_code, 404)
 
   def test_config_saved_with_the_old_settings_still_works(self):
@@ -6521,7 +6505,7 @@ class AppTest(unittest.TestCase):
     # The live Config still holds the settings that are gone, with old values.
     config_db = self.model.Config.get_master_db()
     secret = config_db.flask_secret_key
-    for name, value in (('k', 30), ('main_club', 'chess'), ('feedback_email', 'admin@example.com')):
+    for name, value in (('k', 30), ('main_club', 'chess'), ('notify_on_new_user', False)):
       prop = ndb.GenericProperty(name)
       config_db._clone_properties()
       config_db._properties[name] = prop
@@ -6531,7 +6515,7 @@ class AppTest(unittest.TestCase):
     self.config.load_config_db(self.model.Config.get_master_db())
     self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
     self.login(self.admin)
-    response = self.client.post('/admin/config/', data={'notify_on_new_user': 'y'})
+    response = self.client.post('/admin/auth/', data={'google_client_id': 'x'})
     self.assertEqual(response.status_code, 302)
     # Saving the page leaves the hidden secrets alone.
     config_db = self.model.Config.get_master_db()
@@ -6546,10 +6530,6 @@ class AppTest(unittest.TestCase):
     self.assertTrue(
       all(version in icon['src'] for icon in self.client.get('/manifest.json').get_json()['icons'])
     )
-    self.login(self.admin)
-    page = self.client.get('/admin/config/').get_data(as_text=True)
-    self.assertNotIn('logo-form', page)
-    self.assertNotIn('name="logo"', page)
 
   # Slam ------------------------------------------------------------------------
   def slam_players(self, count):

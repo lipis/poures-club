@@ -339,35 +339,6 @@ def admin_notify():
 
 
 ###############################################################################
-# Config Stuff
-###############################################################################
-class ConfigUpdateForm(flask_wtf.FlaskForm):
-  notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
-
-
-@app.route('/admin/config/', methods=['GET', 'POST'])
-@auth.admin_required
-def admin_config():
-  config_db = model.Config.get_master_db()
-  form = ConfigUpdateForm(obj=config_db)
-  if form.validate_on_submit():
-    form.populate_obj(config_db)
-    config_db.put()
-    config.load_config_db(config_db)
-    app.config.update(CONFIG_DB=config_db)
-    return flask.redirect(flask.url_for('admin'))
-
-  return flask.render_template(
-    'admin/admin_config.html',
-    title='App Config',
-    html_class='admin-config',
-    form=form,
-    config_db=config_db,
-    api_url=flask.url_for('api.admin.config'),
-  )
-
-
-###############################################################################
 # Auth Stuff
 ###############################################################################
 class AuthUpdateForm(flask_wtf.FlaskForm):
