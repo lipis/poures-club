@@ -159,6 +159,12 @@
       }
     }
   }
+  /* What a total counts, under its title. */
+  .garmin-board p.garmin-counts {
+    margin: -8px 0 12px 18px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
   .garmin-top {
     display: flex;
     align-items: center;

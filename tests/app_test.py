@@ -4340,6 +4340,32 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertIn('<b>700<small>μ.</small></b>', slide('cycling-records'))
 
+  def test_garmin_total_distance(self):
+    import garmin_club
+
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {
+      'updated': '2026-12-24',
+      'people': {'alice-g': {}, 'bob-g': {}},
+      'totals': {
+        'alice-g': {'lifetime': 12345678, 'running': 987654},
+        'bob-g': {'lifetime': 23456789},
+      },
+    }
+    for user_db, garmin in ((self.alice, 'Alice-G'), (self.bob, 'bob-g')):
+      user_db.garmin, user_db.clubs = garmin, ['marathon', 'cycling']
+      user_db.put()
+    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
+    total = page.split('id="total-lifetime"')[1].split('</section>')[0]
+    self.assertIn('Όλα τα αθλήματα, από την αρχή', total)
+    self.assertLess(total.index('23.457<small>km'), total.index('12.346<small>km'))
+    running = page.split('id="total-running"')[1].split('</section>')[0]
+    self.assertIn('988<small>km', running)
+    # Nobody rode: no empty card.
+    self.assertNotIn(
+      'id="total-cycling"', self.client.get('/clubs/cycling/').get_data(as_text=True)
+    )
+
   def test_garmin_pages_link_to_each_other(self):
     for club, other in (('marathon', 'cycling'), ('cycling', 'marathon')):
       page = self.client.get('/clubs/%s/' % club).get_data(as_text=True)
