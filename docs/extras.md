@@ -177,8 +177,8 @@ chat apps fetch the new one.
   and not from a file: Tennis is a hard court with a racket and a ball on its
   way, Poker a felt table with a hand of Texas Hold'em,
   Warcraft III a night sky with the banners of the four races, the Marathon
-  the bend of a track, Cycling a mountain stage, Chess a board with a few
-  pieces, and Agents a screen with a potato in dark glasses and one dead
+  the bend of a track, Cycling a mountain stage, Chess the green board of
+  chess.com at the end of a famous game, and Agents a screen with a potato in dark glasses and one dead
   pixel, in front of the Matrix code. A scene is drawn once per instance at
   twice the size, with its art on the right and the left kept for the words;
   `Look.room` says how far the row of numbers may run.
