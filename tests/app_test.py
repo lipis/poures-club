@@ -10009,7 +10009,7 @@ class AppTest(unittest.TestCase):
     url = '/poker/demo-%s/' % demo_db.token
     self.assertEqual(self.client.get('/poker/%d/' % demo_db.key.id()).status_code, 404)
     self.assertIn('Demo', self.client.get(url).get_data(as_text=True))
-    # Always one demo: a new one takes the old one's place.
+    # Always one demo: a new one takes the old one's place, and its address.
     self.login(self.admin)
     self.assertIn('Νέο demo', self.client.get(url).get_data(as_text=True))
     response = self.client.post(
@@ -10021,12 +10021,8 @@ class AppTest(unittest.TestCase):
         'demo': 'y',
       },
     )
-    self.assertEqual(response.status_code, 302)
-    self.assertIsNone(demo_db.key.get(use_cache=False))
-    import poker_store
-
-    demo_db = poker_store.demo()
-    url = '/poker/demo-%s/' % demo_db.token
+    self.assertEqual(response.headers['Location'], url)
+    self.assertGreater(demo_db.key.get(use_cache=False).created, demo_db.created)
     # Not on the lists, nor a setting for the next night.
     self.login(self.alice)
     self.assertNotIn('demo-', self.client.get('/clubs/poker/').get_data(as_text=True))
@@ -10270,9 +10266,9 @@ class AppTest(unittest.TestCase):
       self.assertIn('data-makes="night" hidden', page)
       # A new one takes the old one's place, whoever made that.
       second_db = self.new_night(self.carol, demo='y')
-      self.assertTrue(second_db.demo)
+      self.assertEqual((second_db.demo, second_db.user_key), (True, self.carol.key))
       self.assertEqual(poker_store.demo().key, second_db.key)
-      self.assertIsNone(first_db.key.get(use_cache=False))
+      self.assertEqual(self.model.PokerNight.query().count(), 1)
       first_db = second_db
     # A real night of hers opens for her, even after she stands up.
     night_db = self.new_night(self.carol)
@@ -10281,6 +10277,94 @@ class AppTest(unittest.TestCase):
     self.act(url, do='leave')
     self.assertEqual(night_db.key.get(use_cache=False).players, [])
     self.assertEqual(self.client.get(url).status_code, 200)
+
+  def test_poker_phones_move_to_the_new_demo(self):
+    """A new demo goes in the old one's place, at the same address: a phone
+    with the old one open shows it at its next question, its owner is already
+    at the table and has nothing to tap (Lipis, 2026-12-24)."""
+    from unittest import mock
+
+    import poker_store
+
+    self.poker_players()
+    old_db = self.new_night(self.admin, demo='y')
+    url = '/poker/%s/' % old_db.ref
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.act(url, do='buy', amount='20')
+    guest = self.app.test_client()
+    guest.post(url + 'act/', data={'do': 'guest', 'name': 'Nikos'}, headers={'X-Poker': '1'})
+
+    def read(phone, path=''):
+      response = phone.get(url + path)
+      self.assertEqual(response.status_code, 200, path)
+      return response.get_data(as_text=True)
+
+    def mark(page, name):
+      return re.search(' data-%s="([^"]*)"' % name, page).group(1)
+
+    def asks(phone, page):
+      return phone.get(url + 'live/?step=' + mark(page, 'step'))
+
+    # Bob's phone and the guest's, open on the old demo: nothing new.
+    phones = [(self.client, read(self.client)), (guest, read(guest))]
+    old_act = mark(phones[0][1], 'act').replace('&amp;', '&')
+    for phone, page in phones:
+      self.assertEqual(asks(phone, page).status_code, 204)
+
+    # Alice, the captain, sets a new one up: a tournament this time.
+    self.alice.owns = ['poker']
+    self.alice.put()
+    new_db = self.new_night(
+      self.alice,
+      kind='rebuy',
+      buy_in='10',
+      stack='1500',
+      late='4',
+      minutes='15',
+      levels='25/50, 50/100, 75/150, 100/200, 150/300',
+      demo='y',
+    )
+    self.assertEqual((new_db.key, new_db.ref), (old_db.key, old_db.ref))
+    self.assertEqual((new_db.kind, new_db.user_key), ('rebuy', self.alice.key))
+    self.assertEqual((new_db.status, new_db.actions), ('open', []))
+    ids = ['u%d' % user_db.key.id() for user_db in (self.alice, self.admin, self.bob)]
+    self.assertEqual([player['id'] for player in new_db.players], ids + ['g1'])
+    self.login(self.bob)
+    for phone, page in phones:
+      answer = asks(phone, page)
+      self.assertEqual(answer.status_code, 200)
+      # Another demo than the page's own, so the page asks for itself again.
+      made = mark(answer.get_data(as_text=True), 'poker-made')
+      self.assertNotEqual(made, mark(page, 'made'))
+      page = read(phone)
+      self.assertEqual(made, mark(page, 'made'))
+      self.assertIn('Rebuy', page)
+      self.assertIn('Είσαι μέσα. Κάνε buy-in όταν κάτσεις.', page)
+      self.assertNotIn('Ποιος είσαι;', page)
+      self.assertEqual(asks(phone, page).status_code, 204)
+
+    # A tap on a screen that still shows the old one doesn't land on the new.
+    def tap(address):
+      self.client.post(address, data={'do': 'buy', 'times': '1'}, headers={'X-Poker': '1'})
+      return new_db.key.get(use_cache=False).pot
+
+    self.assertEqual(tap(old_act), 0)
+    self.assertEqual(tap(mark(read(self.client), 'act').replace('&amp;', '&')), 1000)
+
+    # A screen with the big clock follows too; a cash game has none, so then it
+    # shows the night. Another evening starts with nobody but the host, and the
+    # first guest of the last one isn't taken for the first of this one.
+    self.assertEqual(mark(read(guest, 'clock/'), 'made'), new_db.made)
+    with mock.patch.object(poker_store, 'SAME_EVENING', timedelta()):
+      last_db = self.new_night(self.admin, demo='y')
+    self.assertEqual(last_db.ref, new_db.ref)
+    self.assertEqual(guest.get(url + 'clock/').headers['Location'], url)
+    self.assertIn(last_db.made, read(guest, 'live/?view=clock'))
+    self.assertEqual([player['user'] for player in last_db.players], [self.admin.key.id()])
+    self.act(url, do='guest', name='Takis')
+    self.assertIn('Ποιος είσαι;', read(guest))
+    self.assertEqual(self.model.PokerNight.query().count(), 1)
 
   def new_tournament(self, kind='rebuy', **data):
     self.login(self.alice)
@@ -11268,11 +11352,10 @@ class AppTest(unittest.TestCase):
     live = self.client.get(url + 'live/?view=clock').get_data(as_text=True)
     self.assertIn('poker-big-clock', live)
     self.assertNotIn('poker-players', live)
-    cash_db = self.new_night()
-    self.assertEqual(self.client.get('/poker/%d/clock/' % cash_db.key.id()).status_code, 404)
-    self.assertIn(
-      'Max buy-in', self.client.get('/poker/%d/' % cash_db.key.id()).get_data(as_text=True)
-    )
+    # A cash game has no big clock, only its own page.
+    cash_url = '/poker/%d/' % self.new_night().key.id()
+    self.assertEqual(self.client.get(cash_url + 'clock/').headers['Location'], cash_url)
+    self.assertIn('Max buy-in', self.client.get(cash_url).get_data(as_text=True))
     # A guest who made an account later: only an admin links them.
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
     closed_db = self.closed_night(

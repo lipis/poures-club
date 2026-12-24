@@ -1896,6 +1896,7 @@
   .poker-live {
     display: flex;
     flex: 1;
+    flex-direction: column;
   }
 }
 .poker-big-top {

@@ -679,7 +679,11 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   which deletes the decided ideas once it is live.
 - A demo night (whoever runs the club and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
-  There is one in the whole app: a new one replaces the old one.
+  There is one in the whole app: a new one is saved over the old one
+  (`replace_demo()`), so its address never changes. The phones still open on
+  the old one see the new one at their next question, and on the same evening
+  everyone is already at the table. `PokerNight.made` tells the two apart: the
+  pages ask for themselves again, and a tap meant for the old one is dropped.
 - Admin > Poker (`/admin/poker/`) is a table of every night in the datastore,
   hidden ones too, whatever the Poker page shows. A row opens its date and
   place, all that can change there; behind its dots are the night's own page

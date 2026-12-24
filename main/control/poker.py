@@ -362,9 +362,6 @@ def poker_new():
       form.demo.data = bool(flask.request.args.get('demo'))
   if form.validate_on_submit():
     is_demo = bool(form.demo is not None and form.demo.data)
-    if is_demo:
-      # Always one demo (Lipis, 2026-12-20): a new one takes the old one's place.
-      poker_store.clear_demo()
     night_db = poker_store.create(
       user_db,
       poker_store.to_utc(form.starts_at.data),
@@ -687,8 +684,12 @@ def live_context(night_db, user_db, error=None):
       night_db.setup['stack'] if night_db.tournament else max_now * 100,
       black=night_db.tournament,
     ),
+    'kind_name': KIND_LABELS[night_db.kind],
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
-    'act_url': flask.url_for('poker_act', ref=night_db.ref),
+    # A tap says which demo it was meant for: the next one has the same address.
+    'act_url': flask.url_for(
+      'poker_act', ref=night_db.ref, made=night_db.made if night_db.demo else None
+    ),
   }
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
@@ -839,7 +840,6 @@ def poker_night(ref):
     chips_help=chips_help if night_db.status != 'closed' else None,
     link_guests=link_guests,
     link_members=link_members,
-    kind_name=KIND_LABELS[night_db.kind],
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     host_db=host_db,
@@ -882,7 +882,8 @@ def poker_clock(ref):
   night_db = get_night(ref)
   user_db = me_db()
   if not night_db.tournament:
-    flask.abort(404)
+    # A cash game has none. The screen may still show the demo before this one.
+    return flask.redirect(night_url(night_db))
   if not poker_store.can_view(user_db, night_db):
     if not user_db:
       return flask.redirect(flask.url_for('signin', next=flask.request.path))
@@ -893,7 +894,6 @@ def poker_clock(ref):
     'poker/clock.html',
     html_class='poker-big-page',
     title=_('Το ρολόι'),
-    kind_name=KIND_LABELS[night_db.kind],
     **context,
   )
 
@@ -985,7 +985,7 @@ def poker_act(ref):
       poker_store.set_guest_me(night_db, player['id'])
   elif what == 'notme':
     poker_store.set_guest_me(night_db, None)
-  else:
+  elif flask.request.args.get('made', night_db.made) == night_db.made:
     error = tap(night_db, user_db, what, form, host, now)
 
   if flask.request.headers.get('X-Poker'):
