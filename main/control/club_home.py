@@ -1,6 +1,6 @@
 """Where the site opens for the members whose clubs are not tennis (Lipis,
-2026-12-23): only the menu and the landing change, all of tennis stays open
-to everyone. The one exception is the challenges, which are for tennis people
+2026-12-23): only the menu, the landing and the footer's links change, all of
+tennis stays open to everyone. The one exception is the challenges, which are for tennis people
 (challenges.can_see).
 
 A member of one club lands on that club's page. With more of them, or none

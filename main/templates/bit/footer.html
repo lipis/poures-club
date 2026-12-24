@@ -21,11 +21,15 @@
       </span>
     </p>
     <p class="footer-challenges">
-      # if show_challenges()
+      ## A member whose clubs are not tennis gets no Challenges, Slam or Race here,
+      ## an admin neither (control/club_home.py).
+      # if not club_home_tab()
+        # if show_challenges()
         <a href="{{url_for('challenge_list')}}"><span class="bi bi-fw bi-lightning-charge"></span> {{_('Προκλήσεις')}}</a>
+        # endif
+        <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
+        <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       # endif
-      <a href="{{url_for('slam_list')}}"><span class="bi bi-fw bi-diagram-3"></span> Slam</a>
-      <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>
       <a href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
     </p>
