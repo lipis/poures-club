@@ -28,7 +28,7 @@ ends).
       static/dist/        built assets (git-ignored)
       i18n.py             Greek/English strings, dates and numbers
       rating.py           Elo maths, no App Engine imports
-      task.py             deferred tasks: day-by-day Elo, rank, mail
+      task.py             deferred tasks: day-by-day Elo, rank
       push.py             phone notifications (Web Push) for challenges and matches
       slams.py slam_store.py slam_notify.py   Slam tournaments (see below)
       slam_race.py        the Race to the Poures Finals: a year's points
@@ -166,10 +166,9 @@ Who is who, who may do what, and who gets told about it.
   guard: it's false only for an address a member once typed themselves, which
   gets no Founder tag and no one else's sign-in, until their next
   Google sign-in replaces it (`User.take_google_email`).
-- Members never get an email, about anything . The club tells them things by
+- The site sends no email at all. The club tells members things by
   phone notification (`club_notify.py`, `slam_notify.py`, `push.py`), and
-  whoever has none on finds it on the site. The only emails are the feedback
-  form and the test email, both to the admin address (`admin_mail.py`).
+  whoever has none on finds it on the site.
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its

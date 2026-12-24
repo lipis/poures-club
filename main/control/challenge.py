@@ -188,7 +188,7 @@ def challenge_decline(challenge_id):
 @app.route('/challenges/<int:challenge_id>/delete/', methods=['POST'])
 @auth.admin_required
 def challenge_delete(challenge_id):
-  """Admin only: delete a challenge silently, with no email or phone
+  """Admin only: delete a challenge silently, with no phone
   notification to either player. It leaves no trace, like an expired one."""
   if not ChallengeForm().validate_on_submit():
     flask.abort(400)

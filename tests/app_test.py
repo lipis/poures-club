@@ -45,7 +45,7 @@ class AppTest(unittest.TestCase):
     self.testbed.init_taskqueue_stub(
       root_path=os.path.join(os.path.dirname(__file__), '..', 'main')
     )
-    self.testbed.init_mail_stub()
+    # No mail stub: the site sends no email, so a try to send one fails the test.
     self.testbed.init_user_stub()
     self.taskqueue = self.testbed.get_stub(testbed.TASKQUEUE_SERVICE_NAME)
     ndb.get_context().clear_cache()
@@ -4361,7 +4361,6 @@ class AppTest(unittest.TestCase):
       [(d, u.username) for d, u in club_notify.birthdays_ahead(monday)],
       [(date(2027, 1, 13), 'alice')],
     )
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.admin, quiet=True)
     with self.app.test_request_context('/'):
@@ -4371,7 +4370,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(payload['title'], 'Birthday next week')
     # Never the year, nor how old they turn.
     self.assertEqual(payload['body'], 'Alice Wed 13 Jan')
-    self.assertEqual(self.sent_mail(), [])
 
   def birthday_card(self):
     """The homepage's birthday card as the signed-in member sees it, '' if none."""
@@ -5138,7 +5136,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('poker', fresh(self.bob).club_tags_keys())
 
   def test_captain_hands_over_the_club(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.carol)
     self.bob.owns = ['tennis', 'poker']
@@ -5632,50 +5629,9 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('player-retired', self.client.get('/alice/').get_data(as_text=True))
     self.assertEqual(self.model.Match.query().count(), 1)
 
-  def sent_mail(self):
-    return self.testbed.get_stub(testbed.MAIL_SERVICE_NAME).get_sent_messages()
-
-  def test_no_email_without_feedback_email(self):
-    self.config.CONFIG_DB.feedback_email = ''
-    self.login(self.alice)
-    self.assertEqual(self.client.post('/feedback/', data={'message': 'hi'}).status_code, 418)
-    import task
-
-    task.send_mail_notification('Hello', 'body')
-    self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
-
-  def test_feedback_email_comes_from_appspotmail(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.login(self.alice)
-    response = self.client.post(
-      '/feedback/', data={'message': 'Line one\nline two', 'email': 'alice@example.com'}
-    )
-    self.assertEqual(response.status_code, 302)
-    self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertIn('<noreply@poures-test.appspotmail.com>', message.sender)
-    self.assertEqual(message.to, 'lipis@example.com')
-    self.assertEqual(message.reply_to, 'alice@example.com')
-    self.assertTrue(message.subject.endswith('Line one line two'))
-    self.assertIn('feedback:', message.subject)
-    html = message.html.decode()
-    for fact in (
-      'feedback#',
-      'user.id',
-      str(self.alice.key.id()),
-      'ua',
-      'version',
-      '/admin/user/%d/' % self.alice.key.id(),
-    ):
-      self.assertIn(fact, html)
-    self.assertIn('user.email', message.body.decode())
-    self.assertIn('line two', message.body.decode())
-
   def test_new_member_goes_to_the_admins_phones(self):
     import auth
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.admin, quiet=True)
     with self.app.test_request_context('/'):
@@ -5684,7 +5640,6 @@ class AppTest(unittest.TestCase):
     [(_, payload, _)] = sent
     self.assertEqual(payload['title'], 'Zoe joined')
     self.assertIn('/admin/user/%d/' % user_db.key.id(), payload['url'])
-    self.assertEqual(self.sent_mail(), [])
     # Turned off in Admin > Config.
     self.config.CONFIG_DB.notify_on_new_user = False
     with self.app.test_request_context('/'):
@@ -5695,7 +5650,6 @@ class AppTest(unittest.TestCase):
   def test_first_sign_in_to_an_account_the_admin_made(self):
     import auth
 
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.admin, quiet=True)
     gina = self.model.User(
@@ -5803,42 +5757,18 @@ class AppTest(unittest.TestCase):
       self.assertIn('It did not go out to Alice.', page)
       self.assertIn('Court at 8?', page)
 
-  def test_admin_sends_a_test_email(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
-    self.login(self.alice)
-    self.assertNotEqual(self.client.post('/admin/mail/test/').status_code, 302)
-    self.login(self.admin)
-    self.assertIn('Send a test email', self.client.get('/admin/config/').get_data(as_text=True))
-    self.assertEqual(self.client.post('/admin/mail/test/').status_code, 302)
-    self.run_tasks()
-    [message] = self.sent_mail()
-    self.assertEqual(message.to, 'lipis@example.com')
-    self.assertIn('test: it works', message.subject)
-    self.assertIn('App Engine Mail API', message.html.decode())
-
-  def test_bad_address_is_not_retried(self):
-    import task
-    from google.appengine.api import mail
-    from unittest import mock
-
-    with mock.patch.object(mail, 'send_mail', side_effect=mail.InvalidSenderError()):
-      with self.assertRaises(deferred.PermanentTaskFailure):
-        task.send_mail('x@example.com', 'y@example.com', 'Hi', 'body')
-
   def test_no_emails_to_members_ever(self):
     # Nobody has a device on: they hear nothing, there's no email instead.
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.challenge(self.alice, self.carol)
     self.slam_players(3)
     self.make_slam()
     self.run_tasks()
     self.assertTrue({'bob', 'carol'} <= {heard.to for heard in self.heard})
-    self.assertEqual(self.sent_mail(), [])
     self.login(self.alice)
     self.assertNotIn('name="email_', self.client.get('/profile/').get_data(as_text=True))
     self.login(self.admin)
-    for path in ('/admin/emails/', '/email/off/%d/slam/x/' % self.alice.key.id()):
+    for path in ('/feedback/', '/admin/emails/', '/email/off/%d/slam/x/' % self.alice.key.id()):
       self.assertEqual(self.client.get(path).status_code, 404, path)
 
   def test_the_language_is_saved_on_the_profile(self):
@@ -5917,7 +5847,6 @@ class AppTest(unittest.TestCase):
     return self.model.Challenge.query().fetch()
 
   def test_challenge_accept_and_the_match_closes_it(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
     [challenge_db] = self.challenges()
     self.assertEqual(challenge_db.status, 'open')
@@ -5952,7 +5881,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('Bob', page)
 
     # Logging their match deletes it, and nothing is left.
-    self.config.CONFIG_DB.feedback_email = ''
     self.submit(self.bob, self.bob, self.alice, 2, 0)
     self.assertEqual(self.challenges(), [])
 
@@ -6210,7 +6138,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.PushSubscription.query().count(), 0)
 
   def test_match_logged_push_in_english(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.turn_on_push(self.bob)
     bob = self.bob.key.get()
@@ -6266,14 +6193,12 @@ class AppTest(unittest.TestCase):
     self.assertEqual(len(sent), 1)
 
   def test_admin_logged_match_push_both_players(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     sent = self.mock_webpush()
     self.subscribe(self.alice, self.bob)
     self.submit(self.admin, self.alice, self.bob, 2, 1)
     self.run_tasks()
     self.assertEqual(len(self.pushes(sent, 'alice')), 1)
     self.assertEqual(len(self.pushes(sent, 'bob')), 1)
-    self.assertEqual(self.sent_mail(), [])
 
   def test_challenge_confirmation_step(self):
     self.login(self.alice)
@@ -6526,13 +6451,11 @@ class AppTest(unittest.TestCase):
     self.assertFalse(response.headers['Location'].startswith('//'))
 
   def test_admins_have_no_emails_to_send_by_hand(self):
-    self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.admin)
     form = {'name': 'Eve', 'nickname': 'Eve', 'username': 'eve', 'email': 'eve@example.com'}
     form.update({'active': 'y', 'clubs': ['poker'], 'send_welcome': 'y'})
     self.assertEqual(self.client.post('/admin/user/create/', data=form).status_code, 302)
     self.run_tasks()
-    self.assertEqual(self.sent_mail(), [])
     page = self.client.get('/admin/user/%d/update/' % self.bob.key.id()).get_data(as_text=True)
     self.assertNotIn('Welcome email', page)
     self.assertNotIn('bi-send', page)
@@ -6565,7 +6488,7 @@ class AppTest(unittest.TestCase):
     # The live Config still holds the settings that are gone, with old values.
     config_db = self.model.Config.get_master_db()
     secret = config_db.flask_secret_key
-    for name, value in (('k', 30), ('main_club', 'chess'), ('announcement_html', 'Hi')):
+    for name, value in (('k', 30), ('main_club', 'chess'), ('feedback_email', 'admin@example.com')):
       prop = ndb.GenericProperty(name)
       config_db._clone_properties()
       config_db._properties[name] = prop
@@ -6575,9 +6498,7 @@ class AppTest(unittest.TestCase):
     self.config.load_config_db(self.model.Config.get_master_db())
     self.assertIn('<strong>32', self.client.get('/rules/').get_data(as_text=True))
     self.login(self.admin)
-    response = self.client.post(
-      '/admin/config/', data={'feedback_email': 'admin@example.com', 'notify_on_new_user': 'y'}
-    )
+    response = self.client.post('/admin/config/', data={'notify_on_new_user': 'y'})
     self.assertEqual(response.status_code, 302)
     # Saving the page leaves the hidden secrets alone.
     config_db = self.model.Config.get_master_db()

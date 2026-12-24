@@ -342,12 +342,6 @@ def admin_notify():
 # Config Stuff
 ###############################################################################
 class ConfigUpdateForm(flask_wtf.FlaskForm):
-  feedback_email = wtforms.StringField(
-    model.Config.feedback_email._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.Email()],
-    filters=[util.email_filter],
-    description="Feedback lands here. It's the only email the site sends.",
-  )
   notify_on_new_user = wtforms.BooleanField(model.Config.notify_on_new_user._verbose_name)
 
 
@@ -370,25 +364,7 @@ def admin_config():
     form=form,
     config_db=config_db,
     api_url=flask.url_for('api.admin.config'),
-    mail_sender=task.mail_sender(),
   )
-
-
-@app.route('/admin/mail/test/', methods=['POST'])
-@auth.admin_required
-def admin_mail_test():
-  if not flask_wtf.FlaskForm().validate_on_submit():
-    flask.abort(400)
-  if not config.CONFIG_DB.feedback_email:
-    flask.flash('Set the feedback email first.', category='danger')
-    return flask.redirect(flask.url_for('admin_config'))
-  import admin_mail
-
-  admin_mail.send(admin_mail.test(auth.current_user_db()))
-  flask.flash(
-    'Test email sent to %s. Check spam too.' % config.CONFIG_DB.feedback_email, category='success'
-  )
-  return flask.redirect(flask.url_for('admin_config'))
 
 
 ###############################################################################

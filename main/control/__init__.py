@@ -4,7 +4,6 @@ from .user import *
 
 from .admin import *
 from .error import *
-from .feedback import *
 from .profile import *
 from .welcome import *
 from .birthday import *

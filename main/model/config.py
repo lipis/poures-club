@@ -6,7 +6,6 @@ import util
 
 
 class Config(model.Base, model.ConfigAuth):
-  feedback_email = ndb.StringProperty(default='', verbose_name='Admin email')
   # Signs the sign-in cookies. Random on the first run, so every install has
   # its own and none is in git. Private: kept out of FIELDS and off
   # the Config page; changing it signs everyone out.
@@ -41,7 +40,6 @@ class Config(model.Base, model.ConfigAuth):
     return cls.get_or_insert('master')
 
   FIELDS = {
-    'feedback_email': fields.String,
     'notify_on_new_user': fields.Boolean,
   }
 
