@@ -3683,6 +3683,29 @@ class AppTest(unittest.TestCase):
       user_db.put()
     self.assertEqual(order('/', 'invited'), wanted)
 
+  def test_garmin_heroes_show_their_captain(self):
+    for club, title, english in (
+      ('marathon', 'Προπονητής', 'Coach'),
+      ('cycling', 'Αρχηγός του δρόμου', 'Road captain'),
+    ):
+      url = '/clubs/%s/' % club
+      self.client.get('/lang/el/')
+      self.assertNotIn('garmin-coach', self.client.get(url).get_data(as_text=True))
+      self.bob.clubs = self.bob.owns = [club]
+      self.bob.put()
+      page = self.client.get(url).get_data(as_text=True)
+      hero = page[page.index('garmin-hero') : page.index('</header>', page.index('garmin-hero'))]
+      self.assertIn('class="garmin-coach" href="/bob/"', hero)
+      self.assertIn('<small>%s</small>' % title, hero)
+      self.client.get('/lang/en/')
+      self.assertIn('<small>%s</small>' % english, self.client.get(url).get_data(as_text=True))
+      # A deactivated captain isn't shown.
+      self.bob.active = False
+      self.bob.put()
+      self.assertNotIn('garmin-coach', self.client.get(url).get_data(as_text=True))
+      self.bob.active = True
+      self.bob.put()
+
   def test_agents_club(self):
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
     self.assertIn('agents-page', page)

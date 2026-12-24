@@ -12,6 +12,15 @@
         # if updated
           <p class="history-asof"><span class="bi bi-arrow-repeat"></span> {{_('Από το Garmin, στις {date}', date=updated|date_text)}}</p>
         # endif
+        # if owner
+          <a class="garmin-coach" href="{{url_for('player_profile', username=owner.username)}}">
+            {% call founder_avatar(owner) %}<img class="garmin-avatar" src="{{owner.avatar_url_size(96)}}" alt="">{% endcall %}
+            <span class="garmin-coach-text">
+              <small>{{captain_title(club)}}</small>
+              <b>{{founder_name(owner, owner.nickname or owner.name)}}</b>
+            </span>
+          </a>
+        # endif
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
         </nav>
