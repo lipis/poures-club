@@ -1332,14 +1332,12 @@ def admin_state(night_db, now):
   return ('Coming', 'ok') if night_db.starts_at > now else ('Not started', 'warn')
 
 
-def day_time(value):
-  """A UTC time as the admin pages show it, 'Sat 26 Dec 2026, 21:00': only the
-  hour may go to the next line."""
+def day_time(value, now):
+  """A UTC time as the admin pages show it, 'Sat 26 Dec, 21:00': with a year
+  only when it isn't this one."""
   local = poker_store.to_local(value)
-  return '%s, %s' % (
-    local.strftime('%a %-d %b %Y').replace(' ', '\u00a0'),
-    local.strftime('%H:%M'),
-  )
+  this_year = local.year == poker_store.to_local(now).year
+  return local.strftime('%a %-d %b, %H:%M' if this_year else '%a %-d %b %Y, %H:%M')
 
 
 def admin_name(night_db):
@@ -1350,7 +1348,7 @@ def admin_name(night_db):
 def admin_row(night_db, host_db, now):
   state, colour = admin_state(night_db, now)
   name = admin_name(night_db)
-  when = day_time(night_db.starts_at)
+  when = day_time(night_db.starts_at, now)
   players = len(night_db.players or [])
   cents = poker_store.money_in(night_db)
   # The question before it goes says which night it is and what goes with it.
@@ -1372,7 +1370,7 @@ def admin_row(night_db, host_db, now):
     'state': state,
     'colour': colour,
     'when': when,
-    'made': day_time(night_db.created),
+    'made': day_time(night_db.created, now),
     'host': (host_db.nickname or host_db.name) if host_db else 'a deleted member',
     'players': players,
     'cents': cents,

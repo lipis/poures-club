@@ -8,21 +8,22 @@
 # endblock
 
 # block admin_header
-  <p class="text-muted">Every night and tournament, the last one made first, hidden ones too. Tap a name to open it.</p>
+  <p class="text-muted">Every night and tournament, the last one made first, hidden ones too. Tap one to change its date or place.</p>
 # endblock
 
 # block admin_content
-  <section class="admin-card">
-    # if rows
+  # if rows
+    <section class="admin-card admin-poker-card">
       <table class="admin-poker-table">
         <thead>
           <tr><th>Night</th><th>When</th><th>Yavka</th><th>Players</th><th>Buy-ins</th><th>Made</th><th></th></tr>
         </thead>
         <tbody>
           # for row in rows
-            <tr>
+            # set edit_url = url_for('admin_poker_edit', night_id=row.id)
+            <tr class="row-link" data-href="{{edit_url}}">
               <td>
-                <a href="{{url_for('poker_night', ref=row.db.ref)}}"><span class="bi bi-{{row.db.kind|poker_icon}}" aria-hidden="true"></span> <strong>{{row.name}}</strong></a>
+                <a class="not-link" href="{{edit_url}}"><span class="bi bi-{{row.db.kind|poker_icon}}" aria-hidden="true"></span> <strong>{{row.name}}</strong></a>
                 <span class="admin-pill {{row.colour}}">{{row.state}}</span>
                 # if row.db.private
                   <span class="admin-pill">Invitation only</span>
@@ -33,22 +34,29 @@
               <td data-label="Players" class="short">{{row.players}}</td>
               <td data-label="Buy-ins" class="short{{' none' if not row.cents}}">{{row.cents|poker_money if row.cents else '–'}}</td>
               <td data-label="Made"><span class="when">{{row.made}}</span> <span class="by">by {{row.host}}</span></td>
-              <td class="acts">
-                <div>
-                  <a class="btn btn-default btn-sm" href="{{url_for('admin_poker_edit', night_id=row.id)}}"><span class="bi bi-pencil"></span> Edit</a>
-                  <form method="POST" action="{{url_for('admin_poker_delete', night_id=row.id)}}">
-                    {{form.csrf_token}}
-                    <input type="hidden" name="step" value="{{row.db.step or 0}}">
-                    <button class="btn btn-danger btn-sm btn-confirm" data-message="{{row.ask}}" data-yes="Delete"><span class="bi bi-trash"></span> Delete</button>
-                  </form>
+              <td class="more not-link">
+                <div class="dropdown admin-more">
+                  <button type="button" class="admin-more-dots" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="More for {{row.name}}, {{row.when}}"><span class="bi bi-three-dots" aria-hidden="true"></span></button>
+                  <ul class="dropdown-menu dropdown-menu-right">
+                    <li><a href="{{url_for('poker_night', ref=row.db.ref)}}"><span class="bi bi-fw bi-suit-spade" aria-hidden="true"></span> Open the night</a></li>
+                    <li>
+                      <form method="POST" action="{{url_for('admin_poker_delete', night_id=row.id)}}">
+                        {{form.csrf_token}}
+                        <input type="hidden" name="step" value="{{row.db.step or 0}}">
+                        <button class="text-danger btn-confirm" data-message="{{row.ask}}" data-yes="Delete"><span class="bi bi-fw bi-trash" aria-hidden="true"></span> Delete</button>
+                      </form>
+                    </li>
+                  </ul>
                 </div>
               </td>
             </tr>
           # endfor
         </tbody>
       </table>
-    # else
+    </section>
+  # else
+    <section class="admin-card">
       <p class="text-muted empty">No nights yet.</p>
-    # endif
-  </section>
+    </section>
+  # endif
 # endblock

@@ -673,8 +673,9 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one replaces the old one.
 - Admin > Poker (`/admin/poker/`) is a table of every night in the datastore,
-  hidden ones too, whatever the Poker page shows. It changes only the date and
-  the place, and deletes any night, also one with money in it or a finished
+  hidden ones too, whatever the Poker page shows. A row opens its date and
+  place, all that can change there; behind its dots are the night's own page
+  and Delete, which takes any night, also one with money in it or a finished
   one (on the night's own page only one with no buy-ins goes). Nothing there
   touches the game: no taps, no results, no opening a closed night again.
 

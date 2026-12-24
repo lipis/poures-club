@@ -10616,8 +10616,15 @@ class AppTest(unittest.TestCase):
 
   def test_admin_poker_lists_edits_and_deletes_every_night(self):
     from datetime import datetime
+    from importlib import import_module
 
     import poker_store
+
+    # Days as everywhere else, with a year only when it isn't this one.
+    day_time = import_module('control.poker').day_time
+    now = datetime(2026, 12, 24, 1, 30)
+    self.assertEqual(day_time(datetime(2026, 12, 24, 1, 32), now), 'Thu 24 Dec, 03:32')
+    self.assertEqual(day_time(datetime(2026, 12, 31, 22), now), 'Fri 1 Jan 2027, 00:00')
 
     self.poker_players()
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
@@ -10660,7 +10667,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('/admin/poker/', self.client.get('/admin/').get_data(as_text=True))
     page = self.client.get('/admin/poker/').get_data(as_text=True)
     for night_db in nights:
-      self.assertIn('/poker/%s/' % night_db.ref, page)
+      self.assertIn('data-href="/admin/poker/%d/"' % night_db.key.id(), page)
+      self.assertIn('href="/poker/%s/"' % night_db.ref, page)
       self.assertIn('/admin/poker/%d/delete/' % night_db.key.id(), page)
     self.assertIn('Invitation only', page)
     self.assertIn('Finished', page)

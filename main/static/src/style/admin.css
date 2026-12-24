@@ -660,9 +660,69 @@
   }
 }
 
+/* Behind the dots at the end of a row: what is rarely done to it. */
+.admin-more {
+  .admin-more-dots {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--oc-gray-6);
+    font-size: 18px;
+  }
+  .admin-more-dots:hover,
+  .admin-more-dots:focus-visible,
+  &.open .admin-more-dots {
+    background: var(--oc-gray-2);
+    color: var(--oc-gray-9);
+  }
+  .dropdown-menu {
+    min-width: 190px;
+    padding: 6px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 14px;
+    box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--oc-gray-9) 28%, transparent);
+    a,
+    button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--oc-gray-8);
+      font-size: 14px;
+      font-weight: 500;
+      &:hover,
+      &:focus {
+        background: var(--oc-gray-1);
+        text-decoration: none;
+      }
+      &.text-danger {
+        color: var(--oc-red-7);
+      }
+    }
+  }
+}
+
 /* Poker: a table of every night; on a phone each night is its own block. */
+.admin-poker-card {
+  padding: 12px 0 0;
+  @media (--phone) {
+    padding: 0;
+  }
+}
 .admin-poker-table {
   width: 100%;
+  /* Not collapsed, or the last row can't round its corners. */
+  border-collapse: separate;
   th {
     padding: 0 14px 8px 0;
     color: var(--oc-gray-6);
@@ -674,10 +734,27 @@
     padding: 12px 14px 12px 0;
     border-top: 1px solid var(--ui-border);
   }
-  .when {
-    @media (--laptop-up) {
-      white-space: nowrap;
+  th,
+  td {
+    &:first-child {
+      padding-left: 18px;
     }
+  }
+  .row-link:hover > td {
+    @media (--tablet-up) {
+      background: var(--oc-gray-0);
+    }
+  }
+  tr:last-child > td {
+    &:first-child {
+      border-bottom-left-radius: calc(var(--ui-radius) - 1px);
+    }
+    &:last-child {
+      border-bottom-right-radius: calc(var(--ui-radius) - 1px);
+    }
+  }
+  .when {
+    white-space: nowrap;
   }
   .place {
     min-width: 100px;
@@ -687,26 +764,12 @@
     display: inline-block;
     color: var(--oc-gray-6);
   }
+  .more {
+    width: 52px;
+    padding: 6px 12px 6px 0;
+  }
   @media (--tablet-down) {
     font-size: 14px;
-    th,
-    td {
-      padding-right: 10px;
-    }
-  }
-  .acts {
-    padding-right: 0;
-    > div {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      @media (--tablet-down) {
-        flex-direction: column;
-      }
-    }
-    .btn {
-      width: 100%;
-    }
   }
   @media (--phone) {
     font-size: inherit;
@@ -725,18 +788,14 @@
       display: none;
     }
     tr {
-      padding: 14px 0;
-      &:first-child {
-        padding-top: 0;
-      }
-      &:last-child {
-        padding-bottom: 0;
-      }
+      position: relative;
+      padding: 14px 60px 14px 16px;
       + tr {
         border-top: 1px solid var(--ui-border);
       }
     }
-    td {
+    td,
+    td:first-child {
       padding: 0 0 2px;
       border-top: 0;
       &[data-label]::before {
@@ -744,17 +803,16 @@
         content: attr(data-label) ': ';
       }
     }
-    .acts {
-      padding: 10px 0 0;
-      > div {
-        flex-direction: row;
-        > * {
-          flex: 1;
-        }
-      }
-      .btn {
-        padding-block: 11px;
-      }
+    .more {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: auto;
+      padding: 0;
+    }
+    .admin-more-dots {
+      width: 44px;
+      height: 44px;
     }
   }
 }
