@@ -15,9 +15,9 @@
 # set godfather_tag = user_db.named_poures and not tennis_profile
 ## The mentor of the Poures, for life (mentors.py): on every page of theirs.
 # set mentor_tag = user_db.mentor
-## Found every easter egg (eggs.py): only they see it, it's the way into the
+## Found half of the easter eggs (eggs.py): only they see it, it's the way into the
 ## hidden page.
-# set egg_tag = user_db.eggs_all and user_db.key and current_user.id == user_db.key.id() and eggs_on()
+# set egg_tag = eggs_opened(user_db) and user_db.key and current_user.id == user_db.key.id() and eggs_on()
 # if egg_tag or founder_tag or mentor_tag or user_db.prospect or godfather_tag or club_tags or owned_clubs
   # set history_url = url_for('history')
   # set club_links = {'tennis': history_url + '#tennis', 'chess': url_for('club_chess'), 'agents': url_for('club_agents'), 'warcraft3': url_for('club_warcraft'), 'marathon': url_for('club_marathon'), 'cycling': url_for('club_cycling'), 'poker': url_for('club_poker')}

@@ -1,7 +1,7 @@
 # extends 'base.html'
 
-## The page of those who found every easter egg (eggs.py, control/egg.py). The
-## only way in is their badge; for everybody else it's a 404.
+## The page of those who found half of the easter eggs (eggs.py,
+## control/egg.py). The only way in is their badge; for the rest it's a 404.
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -16,6 +16,9 @@
           # if place
             <h1>{{_('Τα βρήκες όλα')}}</h1>
             <p>{{_('Ο πρώτος που τα βρήκε.') if place == 1 else _('Νούμερο {n} που τα βρήκε.', n=place)}} {{_('Η πατάτα υποκλίνεται. Μην το πεις πουθενά, άσε και τους άλλους να ψάξουν.')}}</p>
+          # elif opened
+            <h1>{{_('Βρήκες {n} από τα {total}', n=days|length, total=eggs|length)}}</h1>
+            <p>{{_('Τα υπόλοιπα μένουν κρυφά μέχρι να τα βρεις. Μην το πεις πουθενά.')}}</p>
           # else
             <h1>{{_('Σχεδόν')}}</h1>
             <p>{{_('Βλέπεις τη σελίδα γιατί είσαι admin. Έχεις βρει {n} από {total}.', n=days|length, total=eggs|length)}}</p>

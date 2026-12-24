@@ -24,8 +24,8 @@ const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
 
-// Members only: what they find is kept (eggs.py). The answer to the last one
-// is the way into the hidden page.
+// Members only: what they find is kept (eggs.py). At half of them, and at
+// the last one, the answer is the way into the hidden page.
 const LAST_EGG_MS = 3500;
 const found = (egg: string): void => {
   if (!document.querySelector('.topbar-member')) return;
@@ -38,7 +38,7 @@ const found = (egg: string): void => {
     .then((response) => response.json())
     .then((all: {url?: string; text?: string; button?: string}) => {
       // Once the storm of this one has passed.
-      if (all.url) window.setTimeout(() => foundAll(all), LAST_EGG_MS);
+      if (all.url) window.setTimeout(() => wayIn(all), LAST_EGG_MS);
     })
     .catch(() => {});
 };
@@ -269,7 +269,7 @@ const potatoBox = (label: string): HTMLDialogElement => {
   return box;
 };
 
-const foundAll = (all: {url?: string; text?: string; button?: string}) => {
+const wayIn = (all: {url?: string; text?: string; button?: string}) => {
   document.querySelector<HTMLDialogElement>('.egg-potato')?.close();
   const box = potatoBox(all.text || '');
   const text = document.createElement('p');

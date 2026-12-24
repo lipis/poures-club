@@ -1,0 +1,64 @@
+# extends 'admin/admin_base.html'
+
+# block admin_header
+  <p class="text-muted">All {{eggs.EGGS|length}} of them, so this page is one big spoiler. The site never mentions them. At {{eggs.OPENS_AT}} a member gets into <a href="{{url_for('egg_page')}}">the hidden page</a>, where the rest stay secret.</p>
+# endblock
+
+# block admin_content
+  <h2 class="admin-section">Who is hunting</h2>
+  # if hunters
+    <ol class="egg-hunters">
+      # for member, count in hunters
+        <li>
+          <a href="{{url_for('user_update', user_id=member.key.id())}}">
+            <img src="{{member.avatar_url_size(72)}}" alt="" loading="lazy">
+            <b>{{member.name}}</b>
+            <span>{{count}} of {{eggs.EGGS|length}}</span>
+            <span class="egg-bar" aria-hidden="true"><span style="width: {{(100 * count / eggs.EGGS|length)|round|int}}%"></span></span>
+          </a>
+        </li>
+      # endfor
+    </ol>
+  # else
+    <p class="text-muted">Nobody has found one yet.</p>
+  # endif
+
+  # for section, intro, items in eggs.GUIDE
+    <h2 class="admin-section">{{section}} <small>{{intro}}</small></h2>
+    <div class="egg-cards">
+      # for key, how, what, spellings in items
+        # set egg = eggs.EGGS[key]
+        # set finds = found[key]
+        # set url = (bagel_url or egg.url) if key == 'bagel' else egg.url
+        <section class="egg-card{{' is-found' if finds}}">
+          <h3>{{egg.name}}</h3>
+          # if how
+            <p>{{how}}</p>
+          # endif
+          <p class="text-muted">{{what}}</p>
+          # if spellings
+            <p class="text-muted">Also {% for word in spellings %}<code>{{word}}</code> {% endfor %}</p>
+          # endif
+          # if key == 'teapot'
+            <p class="text-muted">The words {% for word in eggs.TEAPOT_WORDS %}<code>{{word}}</code> {% endfor %}lead there.</p>
+          # elif key == 'rabbit'
+            <p class="text-muted">{{'It is out right now.' if rabbit_out else 'Next out ' ~ rabbit_at.strftime('%a %-d %b, %H:%M') ~ '.'}}</p>
+          # elif key == 'bagel'
+            <p class="text-muted">A match has one at {{eggs.BAGEL_SETS}} sets to nothing, or with a 6-0 in its comment.{{' There is none yet.' if not bagel_url}}</p>
+          # endif
+          <a href="{{url}}"><span class="bi bi-arrow-right"></span> {{'The latest bagel' if key == 'bagel' and bagel_url else 'Open its page'}}</a>
+          <div class="egg-card-finds">
+            # if finds
+              # for member, day in finds[:8]
+                <img src="{{member.avatar_url_size(56)}}" alt="{{member.name}}" title="{{member.name}}, {{day.strftime('%-d %b')}}" loading="lazy">
+              # endfor
+              <span>{{'%d members, first ' % finds|length if finds|length > 1}}{{finds[0][0].name}} on {{finds[0][1].strftime('%-d %b')}}</span>
+            # else
+              Nobody yet
+            # endif
+          </div>
+        </section>
+      # endfor
+    </div>
+  # endfor
+# endblock

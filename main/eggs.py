@@ -13,10 +13,10 @@ from google.appengine.ext import ndb
 import clubs
 import meetings
 
-# For now only the admins get the eggs (Lipis, 2026-12-23: "now enable for
-# admins only"). False opens them to everyone, visitors too. The photos in the
-# tour are not behind it: they open the hidden pages for all.
-ADMINS_ONLY = True
+# The eggs are there for everyone, visitors too (Lipis, 2026-12-24). True hides
+# them again from all but the admins, except the photos in the tour: those open
+# the hidden pages for all.
+ADMINS_ONLY = False
 OPEN_TO_ALL = ('tour',)
 
 # Every egg by the name script/site/eggs.ts reports it with: what the admin
@@ -41,6 +41,10 @@ EGGS = {
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }
+
+# So many open the hidden page: half of them (Lipis, 2026-12-24). A number, so
+# that nobody is locked out again when more eggs come.
+OPENS_AT = 7
 
 # The site keeps sets, not games: so many sets to nothing is bagel enough,
 # and so is a comment that brags about a 6-0.
@@ -83,17 +87,29 @@ def shaman_says(now):
 
 @ndb.transactional()
 def found(user_key, egg, day):
-  """Notes the day a member first found an egg. True when it was the last one:
-  the page of those who found them all opens, for good, also if more eggs come."""
+  """Notes the day a member first found an egg. 'half' when it's the one that
+  opens the hidden page, 'all' when it was the last one: who found them all
+  stays on the list for good, also if more eggs come."""
   user_db = user_key.get()
   if not user_db or egg not in EGGS or egg in (user_db.eggs or {}):
-    return False
+    return None
   user_db.eggs = {**(user_db.eggs or {}), egg: day.isoformat()}
   last = not user_db.eggs_all and all(name in user_db.eggs for name in EGGS)
   if last:
     user_db.eggs_all = datetime.utcnow()
   user_db.put()
-  return last
+  if last:
+    return 'all'
+  return 'half' if count(user_db) == OPENS_AT else None
+
+
+def count(user_db):
+  return sum(egg in EGGS for egg in user_db.eggs or {})
+
+
+def has_opened(user_db):
+  """Whether a member has found enough for the hidden page and its badge."""
+  return bool(user_db.eggs_all) or count(user_db) >= OPENS_AT
 
 
 def found_by(user_db):
@@ -103,12 +119,70 @@ def found_by(user_db):
 
 
 def can_open(user_db):
-  """The hidden page: whoever found them all, and the admins."""
+  """The hidden page: whoever found half of them, and the admins."""
   if not user_db or not user_db.active or not is_on(user_db):
     return False
-  return bool(user_db.eggs_all or user_db.admin)
+  return has_opened(user_db) or bool(user_db.admin)
 
 
 def finders(user_dbs):
   """Those who found them all, the first one first."""
   return sorted((db for db in user_dbs if db.active and db.eggs_all), key=lambda db: db.eggs_all)
+
+
+# The admin page with all of them: (section, what they have in common, its
+# eggs as (egg, how to find it, what happens, other spellings)). A new egg
+# needs its place here too.
+GUIDE = (
+  (
+    'Taps',
+    'No keyboard needed.',
+    (
+      ('potato', 'Tap the logo seven times, quickly.', 'It winks and asks for a password.', ()),
+      ('tour', 'Tap a rival in the tour.', 'The hidden page of that player opens.', ()),
+      ('bagel', 'Tap the bagel next to the loser of a match.', 'It rolls off the screen.', ()),
+      ('teapot', 'Tap the teapot three times.', 'It pours until the glass is full.', ()),
+    ),
+  ),
+  (
+    'Tennis words',
+    'Type them anywhere on the site, or give them to the potato as the password.',
+    (
+      ('vamos', '', 'Clay blows by and Rafa’s page opens.', ('βάμος',)),
+      ('maestro', '', 'Grass blows by and Roger’s page opens.', ('μαέστρο',)),
+      ('ajde', '', 'Hard court blows by and Nole’s page opens.', ('άιντε',)),
+      ('2008', '', 'Rafa and Roger, the Wimbledon final.', ()),
+      ('goat', '', 'All three of them on one page.', ('big3', 'big three')),
+    ),
+  ),
+  (
+    'Chess words',
+    'The same way, with a chess board in the wind.',
+    (
+      ('jeans', '', 'Magnus’s page opens.', ()),
+      ('deepblue', '', 'Kasparov’s page opens.', ()),
+    ),
+  ),
+  (
+    'Warcraft III words',
+    'The old cheats, the same way.',
+    (
+      ('greedisgood', '', 'It rains gold on any page.', ()),
+      ('whosyourdaddy', '', 'The founders turn gold on the Warcraft III page.', ()),
+    ),
+  ),
+  (
+    'On its own time',
+    'Only there one night a week.',
+    (
+      (
+        'rabbit',
+        'Catch it on the Agents page, Wednesdays from 22:00 to 02:00.',
+        'The shaman says a word, a new one every week. Only the Agents hear it.',
+        (),
+      ),
+    ),
+  ),
+)
+# These words open the page of an egg: the egg itself is still to be found.
+TEAPOT_WORDS = ('418', 'coffee', 'καφές')

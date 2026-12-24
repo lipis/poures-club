@@ -246,7 +246,7 @@ def hidden_pages():
       'egg_page',
       {},
       None,
-      'the badge of whoever found every easter egg. Only they and the admins get in',
+      'the badge of whoever found half of the easter eggs. Only they and the admins get in',
     )
   )
   return pages
