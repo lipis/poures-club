@@ -10,7 +10,8 @@ discussion.
   comment: one vote each, never on their own words. New words start from zero
   votes.
 - Only whoever has a say sees any of it, and the rules above it (Lipis,
-  2026-12-23).
+  2026-12-23). The guests at a table read the rules, not this
+  (poker_store.reads_rules).
 - Under an idea show the founder's answer, the member's own comment and the
   best liked ones; the rest are folded away.
 - The page calls the founders the board, without listing who they are: only
@@ -36,7 +37,7 @@ import poker_store
 # Add one in every pull request that changes the poker rules
 # (templates/rules_poker.html): once it is live, the ideas already decided are
 # deleted.
-EDITION = 2
+EDITION = 3
 
 CLUB = clubs.POKER
 MAX_TEXT = 300

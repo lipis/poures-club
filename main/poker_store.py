@@ -18,10 +18,14 @@ Who is who on a night:
   the club and the members the host invited: it has no link, and for everyone
   else its address is a 404, before, during and after it.
 - A demo night is for whoever runs the club, one in the whole app: its
-  address is its secret link, it tells nobody and never counts."""
+  address is its secret link, it tells nobody and never counts. A new one
+  takes the old one's place, at the same address."""
 
 from datetime import datetime
 from datetime import timedelta
+import math
+import re
+import unicodedata
 
 import flask
 from google.appengine.ext import ndb
@@ -35,6 +39,7 @@ import slam_store
 import util
 
 LIST = 50  # how many nights the lists look at
+KEEP_DAYS = 30  # how long a deleted night can come back
 # Nights with a name, back every year.
 NEW_YEAR = 'new-year'
 SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα'}
@@ -42,6 +47,7 @@ NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
 PLACE_DAYS = 2  # the place is confirmed by two days before
+SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
 
 
@@ -98,13 +104,6 @@ def demo():
   return model.PokerNight.query(model.PokerNight.demo == True).get()  # noqa: E712
 
 
-def clear_demo():
-  """Makes room for a new demo: there is only ever one."""
-  ndb.delete_multi(
-    model.PokerNight.query(model.PokerNight.demo == True).fetch(keys_only=True)  # noqa: E712
-  )
-
-
 def last_of_kind(kind):
   """A new night starts from the settings of the last night of its kind."""
   for night_db in recent():
@@ -138,6 +137,10 @@ def knows(user_db, night_db):
     and user_db.active
     and (str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db))
   )
+
+
+def members():
+  return [db for db in model.User.query(model.User.clubs == clubs.POKER) if db.active]
 
 
 def is_member(user_db):
@@ -218,6 +221,14 @@ def can_view(user_db, night_db):
     or has_link(night_db)
     or at_table(user_db, night_db)
   )
+
+
+def reads_rules(user_db, night_db):
+  """Until a night closes, everyone who came to its table reads the poker rules
+  too, its guests and the players from other clubs: "you're playing that's our
+  rules!" (Lipis, 2026-12-24). Otherwise they are the club's
+  (rule_changes.can_join)."""
+  return night_db.status != 'closed' and can_view(user_db, night_db)
 
 
 def at_table(user_db, night_db):
@@ -310,16 +321,67 @@ def change(night_db, fn):
   return _change(night_db.key, fn)
 
 
-@ndb.transactional()
-def delete(night_db, step):
-  """Deletes a night for good, unless it changed since `step`."""
-  now_db = night_db.key.get(use_cache=False)
-  if now_db and (now_db.step or 0) != step:
-    return False
+###############################################################################
+# Deleting a night, and bringing it back
+###############################################################################
+@ndb.transactional(xg=True)
+def delete(night_db, by_db):
+  """Takes a night away from every page and every count, and keeps it aside
+  as it is. Returns its model.DeletedNight, None if it was gone already."""
+  night_db = night_db.key.get(use_cache=False)
+  if not night_db:
+    return None
+  deleted_db = model.DeletedNight(night=night_db, user_key=by_db.key)
+  deleted_db.put()
   night_db.key.delete()
+  return deleted_db
+
+
+def deleted(now):
+  """The deleted nights that can still come back, the last one first."""
+  created = model.DeletedNight.created
+  query = model.DeletedNight.query(created > now - timedelta(days=KEEP_DAYS))
+  return query.order(-created).fetch()
+
+
+def days_left(deleted_db, now):
+  left = deleted_db.created + timedelta(days=KEEP_DAYS) - now
+  return math.ceil(left / timedelta(days=1))
+
+
+def restore(deleted_db):
+  """Puts a deleted night back as it was, at the same address. Returns whether
+  it did: there is only ever one demo and one New Year's night a year, so
+  those don't come back while there is a newer one."""
+  if deleted_db.night.demo and demo():
+    return False
+  return _restore(deleted_db.key)
+
+
+@ndb.transactional(xg=True)
+def _restore(deleted_key):
+  deleted_db = deleted_key.get(use_cache=False)
+  if not deleted_db:  # a second tap: it's back already
+    return True
+  if deleted_db.night.key.get(use_cache=False):
+    return False
+  deleted_db.night.put()
+  deleted_key.delete()
   return True
 
 
+def clear_deleted(now):
+  """Lets go of what was deleted more than KEEP_DAYS ago. Returns how many."""
+  created = model.DeletedNight.created
+  query = model.DeletedNight.query(created <= now - timedelta(days=KEEP_DAYS))
+  keys = query.fetch(keys_only=True)
+  ndb.delete_multi(keys)
+  return len(keys)
+
+
+###############################################################################
+# A new night
+###############################################################################
 def create(
   user_db,
   starts_at,
@@ -355,6 +417,8 @@ def create(
     night_db.clock = poker_tour.new_clock()
   # The host is in from the start.
   poker.add_member(night_db.players, user_db.key.id(), datetime.utcnow())
+  if demo:
+    return replace_demo(night_db)
   if not key_id:
     night_db.put()
     return night_db
@@ -366,6 +430,30 @@ def create(
     return found_db or night_db
 
   return ndb.transaction(first)
+
+
+def replace_demo(new_db):
+  """Saves a new demo in the place of the one there was: there is only ever
+  one, always at the same address. So the phones still open on the old one
+  find the new one there by themselves, and on the same evening everyone is
+  already at the table (Lipis, 2026-12-24: the fewer taps the better)."""
+  found_db = demo()
+
+  def save():
+    now = datetime.utcnow()
+    old_db = found_db and found_db.key.get(use_cache=False)
+    if old_db:
+      new_db.token = old_db.token
+      new_db.step = (old_db.step or 0) + 1  # never one that a phone has seen
+      if now - old_db.modified < SAME_EVENING:
+        new_db.key = old_db.key  # what a guest's phone knows its guest by
+        poker.sit_again(new_db.players, old_db.players, now)
+      else:
+        old_db.key.delete()
+    new_db.put()
+    return new_db
+
+  return ndb.transaction(save, xg=True)
 
 
 ###############################################################################
@@ -434,14 +522,54 @@ def name_text(night_db):
   return i18n.gettext(SPECIALS[night_db.special]) if night_db.special in SPECIALS else ''
 
 
+def own_place(user_key):
+  """Every member has their own place, by the name the crew gives it (Lipis,
+  2026-12-24): Geoσπιτο, Beoσπιτο. The last vowel of the name, with its s,
+  gives way to the o that ties the two words: Lipoσπιτο, Λυπόσπιτο."""
+  host_db = user_key.get() if user_key else None
+  if not host_db:
+    return ''
+  name = unicodedata.normalize('NFD', host_db.nickname or host_db.name)
+  name = ''.join(c for c in name if not unicodedata.combining(c))
+  stem = re.sub('(?<=.)[aeiouyαεηιουω][sσς]?$', '', name, flags=re.IGNORECASE)
+  tie = 'ό' if re.search('[α-ω]$', stem, re.IGNORECASE) else 'o'
+  return stem + tie + 'σπιτο'
+
+
+def sees_place(user_db, night_db):
+  """Where it was is somebody's home: once a night closes, only the club sees it."""
+  return knows(user_db, night_db) and (night_db.status != 'closed' or is_member(user_db))
+
+
+def places(user_db, host_key, but=None):
+  """The places to tap on the set-up form, in two lists: the host's own and
+  then those of the last nights, the newest first (Lipis, 2026-12-24), and the
+  other members', by name. `but` leaves a night out: what was typed for it
+  goes in its own box, to be corrected."""
+  nights = [db for db in recent() if db.key != but and sees_place(user_db, db)]
+  last = dict.fromkeys([own_place(host_key)] + [place_name(night_db) for night_db in nights])
+  homes = dict.fromkeys(own_place(member_db.key) for member_db in members())
+  return (
+    [place for place in last if place],
+    sorted((place for place in homes if place not in last), key=str.lower),
+  )
+
+
+def place_name(night_db):
+  """The host's own place unless they said another, or '' while a special
+  night waits for its host to say."""
+  return '' if place_by(night_db) else night_db.place or own_place(night_db.user_key)
+
+
 def place_text(night_db):
   """Where it is, or by when we'll know (special nights)."""
   day = place_by(night_db)
   if not day:
-    return night_db.place or ''
+    place = place_name(night_db)
+    return i18n.gettext('Γιάφκα: {place}', place=place) if place else ''
   if slam_store.today() > day:
-    return i18n.gettext('Το μέρος δεν έχει επιβεβαιωθεί ακόμα')
-  return i18n.gettext('Το μέρος επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
+    return i18n.gettext('Η γιάφκα δεν έχει επιβεβαιωθεί ακόμα')
+  return i18n.gettext('Η γιάφκα επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
 
 
 def invite(night_db, user_id, by_db):

@@ -282,6 +282,20 @@ textarea.form-control {
   border: 0;
 }
 
+/* What was just deleted, with its Undo next to it. */
+.alert-undo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  .btn {
+    flex: none;
+    @media (--phone) {
+      min-height: 44px;
+    }
+  }
+}
+
 .label,
 .badge {
   border-radius: 8px;

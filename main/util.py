@@ -155,6 +155,12 @@ def jsonpify(*args, **kwargs):
 ###############################################################################
 # Helpers
 ###############################################################################
+def flash_undo(text, label, url):
+  """Says what was just deleted, next to the one tap that brings it back: a
+  button that posts to `url` (bit/notifications.html)."""
+  flask.flash({'text': text, 'label': label, 'url': url}, category='success')
+
+
 def is_iterable(value):
   return isinstance(value, (tuple, list))
 

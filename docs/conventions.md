@@ -99,6 +99,9 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
   (`.row-link`), and the rest, such as Delete, goes behind the dots at its end
   (`.admin-more`), as on Admin > Poker. A day is 'Thu 24 Dec, 03:32', with a
   year only when it isn't this one.
+- As few taps as possible. What can come back goes with one tap and no
+  question, with an Undo next to the message (`util.flash_undo()`); only what
+  is gone for good asks first (`.btn-confirm`).
 - Scripts are strict TypeScript in `main/static/src/script/`, ES modules
   started from `site/app.ts` (`initApp`). No jQuery or other DOM library: use
   the helpers in `common/dom.ts`. Bootstrap's dropdown, collapse and alert

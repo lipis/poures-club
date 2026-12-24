@@ -385,15 +385,17 @@ def admin_cron_meetings():
 @auth.cron_required
 def admin_cron_poker():
   """Every morning: two days before a special poker night (New Year's) its
-  host hears if it still has no place, and the ideas for the rules that were
-  decided two days ago are deleted (rule_changes.py)."""
+  host hears if it still has no place, the nights deleted more than
+  poker_store.KEEP_DAYS ago go for good, and so do the ideas for the rules that
+  were decided two days ago (rule_changes.py)."""
   import push
   import rule_changes
   import slam_store
 
+  gone = poker_store.clear_deleted(datetime.utcnow())
   forgotten = rule_changes.forget(rule_changes.fetch())
   asked = push.poker_places(slam_store.today())
-  line = 'cron.poker asked=%d forgotten=%d' % (asked, forgotten)
+  line = 'cron.poker gone=%d forgotten=%d asked=%d' % (gone, forgotten, asked)
   logging.info(line)
   return line
 

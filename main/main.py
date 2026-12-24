@@ -2,6 +2,7 @@ from datetime import datetime
 
 from google.appengine.api import wrap_wsgi_app
 import flask
+import flask_wtf
 import markupsafe
 
 import assets
@@ -35,6 +36,7 @@ app.jinja_env.globals.update(
   is_iterable=util.is_iterable,
   slugify=util.slugify,
   update_query_argument=util.update_query_argument,
+  undo_form=flask_wtf.FlaskForm,  # only the CSRF token
 )
 
 

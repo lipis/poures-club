@@ -14,8 +14,10 @@ class PokerNight(model.Base):
   goes through poker_store.change(), in a transaction, and bumps `step`, so
   the phones at the table know when to look again.
 
-  A demo night (Poker captain and admins) tells nobody, has no address but its secret
-  link, and never counts for anything."""
+  A demo night (for whoever runs the club) tells nobody, has no address but its
+  secret link, and never counts for anything."""
+
+  PLACE_MAX = 60  # letters
 
   kind = ndb.StringProperty(default='cash', choices=poker.KINDS)
   user_key = ndb.KeyProperty(kind=model.User)  # the host
@@ -57,6 +59,12 @@ class PokerNight(model.Base):
   def ref(self):
     """What goes in its address: the id, or the secret token of a demo."""
     return 'demo-%s' % self.token if self.demo else str(self.key.id())
+
+  @property
+  def made(self):
+    """When it was set up: tells a demo from the one before it, which had the
+    same address (poker_store.replace_demo())."""
+    return self.created.strftime('%Y%m%d%H%M%S%f')
 
   @property
   def tournament(self):

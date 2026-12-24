@@ -30,6 +30,7 @@ import poker
 import poker_stats
 import poker_store
 import poker_tour
+import rule_changes
 import util
 
 from main import app
@@ -137,22 +138,22 @@ def eta(night_db, clock, now):
 FORM_FIELD = 8  # the players the set-up form counts on for its estimate
 
 
-def form_breaks(form, kind):
+def form_breaks(form, kind, old=None):
   """The levels with a break after them, for the set-up form."""
   if kind == 'cash':
     return []
   try:
-    return poker_tour.breaks(setup_from(form, kind))
+    return poker_tour.breaks(setup_from(form, kind, old))
   except TypeError, KeyError, ValueError:
     return []
 
 
-def form_length(form, kind):
+def form_length(form, kind, old=None):
   """The estimate for the set-up form, from what it holds now."""
   if kind == 'cash':
     return ''
   try:
-    setup = setup_from(form, kind)
+    setup = setup_from(form, kind, old)
     return length_text(poker_tour.length(setup, FORM_FIELD)) if setup.get('levels') else ''
   except TypeError, KeyError, ValueError:
     return ''
@@ -194,9 +195,12 @@ class NightForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     format='%Y-%m-%dT%H:%M',
   )
+  # The host's own place from the start, one of the last nights or another
+  # member's by its name, or 'other' and then just where (Lipis, 2026-12-24).
+  where = wtforms.RadioField('Γιάφκα', validate_choice=False)
   place = wtforms.StringField(
     'Πού',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    [wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
     filters=[util.strip_filter],
   )
   # A cash game.
@@ -219,27 +223,23 @@ class NightForm(flask_wtf.FlaskForm):
     'Μάρκες για ένα buy-in',
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=100, max=100000)],
   )
-  late = wtforms.IntegerField(
-    'Late registration (levels)',
-    [wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0, max=20)],
-  )
   minutes = wtforms.IntegerField(
     'Λεπτά ανά level',
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=120)],
   )
-  addon = wtforms.IntegerField(
-    'Add-on (μάρκες)',
-    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=100000)],
-  )
   levels = wtforms.TextAreaField('Levels', [wtforms.validators.DataRequired()])
   demo = wtforms.BooleanField('Demo')
+
+  def validate_place(self, field):
+    if not field.data and self.where.data == 'other':
+      raise wtforms.ValidationError(_('Γράψε πού παίζετε.'))
 
   def validate_levels(self, field):
     if poker_tour.parse_levels(field.data) is None:
       raise wtforms.ValidationError(_('Γράψε τα levels σαν 25/50, 50/100, 75/150.'))
 
 
-TOUR_FIELDS = ['buy_in', 'stack', 'late', 'minutes', 'addon', 'levels']
+TOUR_FIELDS = ['buy_in', 'stack', 'minutes', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
@@ -248,8 +248,6 @@ def night_form(kind, obj=None):
   form = NightForm(obj=obj)
   for name in TOUR_FIELDS if kind == 'cash' else CASH_FIELDS:
     delattr(form, name)
-  if kind == 'freezeout':
-    del form.addon
   return form
 
 
@@ -268,10 +266,39 @@ def setup_from(form, kind, old=None):
       setup[name] = poker_tour.parse_levels(field.data) if name == 'levels' else field.data
   if kind == 'freezeout':
     setup['addon'] = 0
-  elif setup['addon'] is None and setup['stack']:
-    setup['addon'] = poker_tour.addon_for(setup['stack'])
+  elif setup['stack']:
+    setup['addon'] = stack_addon(setup['stack'], old)
   setup['kind'] = kind
   return setup
+
+
+def stack_addon(stack, old=None):
+  """The add-on that goes with a stack. A night already set up keeps the one
+  it has for as long as its stack stays."""
+  return old['addon'] if old and old['stack'] == stack else poker_tour.addon_for(stack)
+
+
+def stack_picks(old=None):
+  """{stack: its add-on} to tap; a night from before with another stack keeps
+  it as a choice of its own."""
+  stacks = set(poker_tour.STACKS + ([old['stack']] if old else []))
+  return dict((stack, stack_addon(stack, old)) for stack in sorted(stacks))
+
+
+def picked_place(form):
+  """The place that was tapped, or what was typed for elsewhere."""
+  if form.where.data in (None, 'other'):
+    return form.place.data or ''
+  return form.where.data[: model.PokerNight.PLACE_MAX]
+
+
+PLACES_SHOWN = 4  # the host's own and the last three; the rest are one more tap
+
+
+def more_places(form, last, others):
+  """Those behind the "+3" tap: never the one picked, and never just one."""
+  more = [place for place in last[PLACES_SHOWN:] + others if place != form.where.data]
+  return more if len(more) > 1 else []
 
 
 def kind_of(value):
@@ -319,32 +346,27 @@ def poker_new():
   if not can_demo:
     del form.demo
   demo_db = poker_store.demo() if can_demo else None
+  last, others = poker_store.places(user_db, user_db.key)
   if flask.request.method == 'GET':
     # A new night starts from the settings of the last night of its kind.
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
-    if last_db:
-      form.place.data = last_db.place
+    form.where.data = last[0]
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds
       form.max_buy_in.data = last_db.max_buy_in
     elif kind != 'cash':
       fill_setup(form, (last_db.setup if last_db else None) or poker_tour.default_setup(kind))
-      form.late.data = poker_tour.LATE_LEVELS
-      if form.addon:
-        # Worked out from the stack: one night's own number stays with it.
-        form.addon.data = poker_tour.addon_for(form.stack.data)
+      if form.stack.data not in poker_tour.STACKS:
+        form.stack.data = poker_tour.DEFAULTS[kind]['stack']
     if form.demo is not None:
       form.demo.data = bool(flask.request.args.get('demo'))
   if form.validate_on_submit():
     is_demo = bool(form.demo is not None and form.demo.data)
-    if is_demo:
-      # Always one demo (Lipis, 2026-12-20): a new one takes the old one's place.
-      poker_store.clear_demo()
     night_db = poker_store.create(
       user_db,
       poker_store.to_utc(form.starts_at.data),
-      form.place.data,
+      picked_place(form),
       form.blinds.data if kind == 'cash' else poker.BLINDS[0],
       poker.max_buy_in(form.max_buy_in.data) if kind == 'cash' else poker.MAX_BUY_IN,
       demo=is_demo,
@@ -357,6 +379,8 @@ def poker_new():
     html_class='poker-form-page',
     title=_('Νέα βραδιά πόκερ'),
     form=form,
+    places=last + others,
+    more_places=more_places(form, last, others),
     kind=kind,
     kinds=poker.KINDS,
     night_db=None,
@@ -367,11 +391,8 @@ def poker_new():
     start_picks=start_picks(datetime.utcnow()),
     start_text=start_text,
     field=FORM_FIELD,
-    addon_chips=poker_tour.ADDON_CHIPS,
-    stacks=poker_tour.STACKS.get(kind),
+    stacks=stack_picks() if kind != 'cash' else None,
     deepstack=poker_tour.DEEPSTACK,
-    late_choices=poker_tour.LATE_CHOICES,
-    late_levels=poker_tour.LATE_LEVELS,
     minute_picks=poker_tour.MINUTE_PICKS,
     buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
@@ -427,16 +448,22 @@ def poker_edit(ref):
   kind = night_db.kind
   form = night_form(kind, obj=night_db if flask.request.method == 'GET' else None)
   del form.demo
+  last, others = poker_store.places(user_db, night_db.user_key, but=night_db.key)
   if flask.request.method == 'GET':
     form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
     if kind == 'cash':
       form.max_buy_in.data = poker_store.max_now(night_db)
     if kind != 'cash':
       fill_setup(form, night_db.setup)
+    place = poker_store.place_name(night_db)
+    if place in last + others:
+      form.where.data, form.place.data = place, ''
+    elif place:  # with none yet, nothing is picked
+      form.where.data = 'other'
   if form.validate_on_submit():
     values = {
       'starts_at': poker_store.to_utc(form.starts_at.data),
-      'place': form.place.data or '',
+      'place': picked_place(form),
     }
     if kind == 'cash':
       values['blinds'] = form.blinds.data
@@ -456,21 +483,20 @@ def poker_edit(ref):
     html_class='poker-form-page',
     title=_('Αλλαγές στη βραδιά'),
     form=form,
+    places=last + others,
+    more_places=more_places(form, last, others),
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,
     demo_db=None,
-    length=form_length(form, kind),
-    breaks=form_breaks(form, kind),
+    length=form_length(form, kind, night_db.setup),
+    breaks=form_breaks(form, kind, night_db.setup),
     break_minutes=poker_tour.BREAK,
     start_picks=start_picks(datetime.utcnow()),
     start_text=start_text,
     field=FORM_FIELD,
-    addon_chips=poker_tour.ADDON_CHIPS,
-    stacks=poker_tour.STACKS.get(kind),
+    stacks=stack_picks(night_db.setup) if kind != 'cash' else None,
     deepstack=poker_tour.DEEPSTACK,
-    late_choices=poker_tour.LATE_CHOICES,
-    late_levels=poker_tour.LATE_LEVELS,
     minute_picks=poker_tour.MINUTE_PICKS,
     buy_in_picks=poker_tour.BUY_IN_PICKS,
   )
@@ -489,9 +515,30 @@ def poker_delete(ref):
   if poker.live(night_db.actions) and not night_db.demo:
     flask.flash(_(ERRORS['has-money']), category='danger')
     return flask.redirect(night_url(night_db))
-  night_db.key.delete()
-  flask.flash(_('Η βραδιά σβήστηκε.'), category='success')
+  deleted_db = poker_store.delete(night_db, user_db)
+  if deleted_db:
+    undo_url = flask.url_for('poker_restore', deleted_id=deleted_db.key.id())
+    util.flash_undo(_('Η βραδιά σβήστηκε.'), _('Αναίρεση'), undo_url)
   return flask.redirect(flask.url_for('club_poker'))
+
+
+@app.route('/poker/deleted/<int:deleted_id>/restore/', methods=['POST'])
+@auth.login_required
+def poker_restore(deleted_id):
+  """The Undo of whoever deleted a night. Later the admins can still do it,
+  from Admin > Poker."""
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if not deleted_db:  # a second tap
+    return flask.redirect(flask.url_for('club_poker'))
+  if not user_db.admin and deleted_db.user_key != user_db.key:
+    flask.abort(403)
+  if not poker_store.restore(deleted_db):
+    flask.flash(_('Δεν γύρισε: υπάρχει ήδη νεότερη.'), category='danger')
+    return flask.redirect(flask.url_for('club_poker'))
+  return flask.redirect(night_url(deleted_db.night))
 
 
 ###############################################################################
@@ -659,8 +706,12 @@ def live_context(night_db, user_db, error=None):
       night_db.setup['stack'] if night_db.tournament else max_now * 100,
       black=night_db.tournament,
     ),
+    'kind_name': KIND_LABELS[night_db.kind],
     'live_url': flask.url_for('poker_live', ref=night_db.ref),
-    'act_url': flask.url_for('poker_act', ref=night_db.ref),
+    # A tap says which demo it was meant for: the next one has the same address.
+    'act_url': flask.url_for(
+      'poker_act', ref=night_db.ref, made=night_db.made if night_db.demo else None
+    ),
   }
   if night_db.tournament:
     context.update(tour_context(night_db, context, now))
@@ -776,8 +827,7 @@ def poker_night(ref):
     flask.abort(403)
   host_db = night_db.user_key.get() if night_db.user_key else None
   context = live_context(night_db, user_db)
-  # Where it was is somebody's home: once it closes, only the club sees it.
-  shows_place = night_db.status != 'closed' or poker_store.is_member(user_db)
+  shows_place = poker_store.sees_place(user_db, night_db)
   shows_link = (
     night_db.status != 'closed'
     and not night_db.private
@@ -812,7 +862,6 @@ def poker_night(ref):
     chips_help=chips_help if night_db.status != 'closed' else None,
     link_guests=link_guests,
     link_members=link_members,
-    kind_name=KIND_LABELS[night_db.kind],
     html_class='poker-night-page',
     title=poker_store.name_text(night_db) or _('Βραδιά πόκερ'),
     host_db=host_db,
@@ -822,6 +871,7 @@ def poker_night(ref):
     place_open=bool(poker_store.place_by(night_db)),
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
+    shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
     **context,
   )
 
@@ -855,7 +905,8 @@ def poker_clock(ref):
   night_db = get_night(ref)
   user_db = me_db()
   if not night_db.tournament:
-    flask.abort(404)
+    # A cash game has none. The screen may still show the demo before this one.
+    return flask.redirect(night_url(night_db))
   if not poker_store.can_view(user_db, night_db):
     if not user_db:
       return flask.redirect(flask.url_for('signin', next=flask.request.path))
@@ -866,7 +917,6 @@ def poker_clock(ref):
     'poker/clock.html',
     html_class='poker-big-page',
     title=_('Το ρολόι'),
-    kind_name=KIND_LABELS[night_db.kind],
     **context,
   )
 
@@ -958,7 +1008,7 @@ def poker_act(ref):
       poker_store.set_guest_me(night_db, player['id'])
   elif what == 'notme':
     poker_store.set_guest_me(night_db, None)
-  else:
+  elif flask.request.args.get('made', night_db.made) == night_db.made:
     error = tap(night_db, user_db, what, form, host, now)
 
   if flask.request.headers.get('X-Poker'):
@@ -1334,10 +1384,11 @@ def admin_state(night_db, now):
 
 def day_time(value, now):
   """A UTC time as the admin pages show it, 'Sat 26 Dec, 21:00': with a year
-  only when it isn't this one."""
+  only when it isn't this one, and only the hour may go to the next line."""
   local = poker_store.to_local(value)
   this_year = local.year == poker_store.to_local(now).year
-  return local.strftime('%a %-d %b, %H:%M' if this_year else '%a %-d %b %Y, %H:%M')
+  day = local.strftime('%a %-d %b' if this_year else '%a %-d %b %Y')
+  return '%s, %s' % (day.replace(' ', '\u00a0'), local.strftime('%H:%M'))
 
 
 def admin_name(night_db):
@@ -1345,52 +1396,58 @@ def admin_name(night_db):
   return 'Demo: ' + name if night_db.demo else name
 
 
-def admin_row(night_db, host_db, now):
+def admin_title(night_db):
+  """'Cash game, Sat 26 Dec, 21:00': which night a message is about."""
+  return '%s, %s' % (admin_name(night_db), day_time(night_db.starts_at, datetime.utcnow()))
+
+
+def admin_row(night_db, people, now):
+  """What the tables say of a night; `people` is {user key: User}."""
   state, colour = admin_state(night_db, now)
-  name = admin_name(night_db)
-  when = day_time(night_db.starts_at, now)
-  players = len(night_db.players or [])
-  cents = poker_store.money_in(night_db)
-  # The question before it goes says which night it is and what goes with it.
-  ask = 'Delete "%s" of %s?' % (name, when)
-  if night_db.status == 'live':
-    ask += ' It is being played right now.'
-  if cents:
-    ask += ' %s of buy-ins go with it.' % money(cents)
-  if night_db.status == 'closed' and not night_db.demo and not night_db.private:
-    ask += (
-      ' The money tables, the records and the poker Elo will no longer count it.'
-      if night_db.tournament
-      else ' The money tables and the records will no longer count it.'
-    )
   return {
     'db': night_db,
     'id': night_db.key.id(),
-    'name': name,
+    'name': admin_name(night_db),
     'state': state,
     'colour': colour,
-    'when': when,
+    'when': day_time(night_db.starts_at, now),
+    'place': poker_store.place_name(night_db),
     'made': day_time(night_db.created, now),
-    'host': (host_db.nickname or host_db.name) if host_db else 'a deleted member',
-    'players': players,
-    'cents': cents,
-    'ask': ask + " This can't be undone.",
+    'host': admin_who(people.get(night_db.user_key)),
+    'players': len(night_db.players or []),
+    'cents': poker_store.money_in(night_db),
   }
+
+
+def admin_who(user_db):
+  return (user_db.nickname or user_db.name) if user_db else 'a deleted member'
 
 
 @app.route('/admin/poker/')
 @auth.admin_required
 def admin_poker():
   now = datetime.utcnow()
-  night_dbs = poker_store.every_night()
-  keys = list({night_db.user_key for night_db in night_dbs if night_db.user_key})
-  hosts = dict(zip(keys, ndb.get_multi(keys)))
+  night_dbs, deleted_dbs = poker_store.every_night(), poker_store.deleted(now)
+  keys = [db.user_key for db in night_dbs + deleted_dbs + [db.night for db in deleted_dbs]]
+  keys = [key for key in set(keys) if key]
+  people = dict(zip(keys, ndb.get_multi(keys)))
   return flask.render_template(
     'admin/admin_poker.html',
     html_class='admin-poker',
     title='Poker',
     back_url_for='admin',
-    rows=[admin_row(night_db, hosts.get(night_db.user_key), now) for night_db in night_dbs],
+    rows=[admin_row(night_db, people, now) for night_db in night_dbs],
+    deleted=[
+      dict(
+        admin_row(deleted_db.night, people, now),
+        id=deleted_db.key.id(),
+        colour='',
+        left=poker_store.days_left(deleted_db, now),
+        by=admin_who(people.get(deleted_db.user_key)),
+      )
+      for deleted_db in deleted_dbs
+    ],
+    keep_days=poker_store.KEEP_DAYS,
     form=NightActionForm(),
   )
 
@@ -1403,7 +1460,7 @@ class NightBasicsForm(flask_wtf.FlaskForm):
   )
   place = wtforms.StringField(
     'Yavka',  # what Lipis calls the place
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
     filters=[util.strip_filter],
   )
 
@@ -1415,7 +1472,8 @@ def admin_poker_edit(night_id):
   if not night_db:
     flask.abort(404)
   now_local = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
-  form = NightBasicsForm(data={'starts_at': now_local, 'place': night_db.place})
+  place = poker_store.place_name(night_db)
+  form = NightBasicsForm(data={'starts_at': now_local, 'place': place})
   if form.validate_on_submit():
 
     def edit(db):
@@ -1430,14 +1488,13 @@ def admin_poker_edit(night_id):
     else:
       flask.flash('The night is saved.', category='success')
     return flask.redirect(flask.url_for('admin_poker'))
+  host_db = night_db.user_key.get() if night_db.user_key else None
   return flask.render_template(
     'admin/admin_poker_night.html',
     html_class='admin-poker-edit',
     title=admin_name(night_db),
     back_url_for='admin_poker',
-    row=admin_row(
-      night_db, night_db.user_key.get() if night_db.user_key else None, datetime.utcnow()
-    ),
+    row=admin_row(night_db, {night_db.user_key: host_db}, datetime.utcnow()),
     form=form,
   )
 
@@ -1445,17 +1502,30 @@ def admin_poker_edit(night_id):
 @app.route('/admin/poker/<int:night_id>/delete/', methods=['POST'])
 @auth.admin_required
 def admin_poker_delete(night_id):
-  """Any night can go from here, its money too: the admin was told how much.
-  One that changed since the list was opened stays, to be looked at again."""
+  """Any night can go from here, its money too. Nothing asks first: it can
+  come back, so an Undo is a tap less (Lipis, 2026-12-24)."""
   if not NightActionForm().validate_on_submit():
     flask.abort(400)
   night_db = model.PokerNight.get_by_id(night_id)
-  if not night_db or poker_store.delete(night_db, flask.request.form.get('step', type=int)):
-    flask.flash('The night is deleted.', category='success')
-  else:
+  deleted_db = poker_store.delete(night_db, auth.current_user_db()) if night_db else None
+  if deleted_db:
+    undo_url = flask.url_for('admin_poker_restore', deleted_id=deleted_db.key.id())
+    util.flash_undo('%s is deleted.' % admin_title(deleted_db.night), 'Undo', undo_url)
+  return flask.redirect(flask.url_for('admin_poker'))
+
+
+@app.route('/admin/poker/deleted/<int:deleted_id>/restore/', methods=['POST'])
+@auth.admin_required
+def admin_poker_restore(deleted_id):
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  deleted_db = model.DeletedNight.get_by_id(deleted_id)
+  if deleted_db and poker_store.restore(deleted_db):
+    flask.flash('%s is back.' % admin_title(deleted_db.night), category='success')
+  elif deleted_db:
     flask.flash(
-      'Not deleted: something changed on that night after you opened this page. '
-      'Have a look and try again.',
+      '%s stays deleted: there is a newer one, and only one can be on. Delete that one first.'
+      % admin_title(deleted_db.night),
       category='danger',
     )
   return flask.redirect(flask.url_for('admin_poker'))

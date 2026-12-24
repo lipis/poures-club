@@ -14,7 +14,7 @@
 # endblock
 
 # block content
-  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{night_db.status}}">
+  <div class="poker-night" data-poker data-live="{{live_url}}" data-act="{{act_url}}" data-step="{{step}}" data-status="{{night_db.status}}" data-made="{{night_db.made}}">
     # if night_db.demo
       <div class="poker-demo-note"><span class="bi bi-cone-striped"></span> {{_('Demo: δεν ειδοποιεί κανέναν, δεν φαίνεται πουθενά και δεν μετράει πουθενά.')}}</div>
     # endif
@@ -35,7 +35,7 @@
           <li><span class="bi bi-calendar-event"></span> <b>{{when}}</b></li>
         # endif
         # if place_open and host
-          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#place"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
+          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#where"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
         # elif place
           <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif
@@ -69,9 +69,9 @@
       # if night_db.tournament and night_db.status != 'closed'
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('poker_clock', ref=night_db.ref)}}"><span class="bi bi-display"></span> {{_('Μεγάλο ρολόι')}}</a>
       # endif
-      ## Not for the guests: the rules are the club's.
-      # if show_poker_rules()
-        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
+      ## The guests get them too, until the night closes.
+      # if shows_rules
+        <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker', night=night_db.ref if night_db.status != 'closed' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
       # endif
       # if host
         <div class="poker-head-tools">
@@ -82,7 +82,7 @@
           # elif can_delete
             <form method="POST" action="{{url_for('poker_delete', ref=night_db.ref)}}" class="poker-inline">
               {{action_form.csrf_token}}
-              <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Να σβηστεί η βραδιά;')}}"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
+              <button type="submit" class="btn btn-default btn-sm btn-loading"><span class="bi bi-trash"></span> {{_('Σβήσιμο')}}</button>
             </form>
           # endif
         </div>

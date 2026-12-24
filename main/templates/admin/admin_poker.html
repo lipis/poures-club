@@ -1,5 +1,24 @@
 # extends 'admin/admin_base.html'
 
+## What the table says of every night, deleted or not.
+# macro name(row)
+  <span class="bi bi-{{row.db.kind|poker_icon}}" aria-hidden="true"></span> <strong>{{row.name}}</strong>
+# endmacro
+
+# macro pills(row)
+  <span class="admin-pill {{row.colour}}">{{row.state}}</span>
+  # if row.db.private
+    <span class="admin-pill">Invitation only</span>
+  # endif
+# endmacro
+
+# macro facts(row)
+  <td><span class="when">{{row.when}}</span></td>
+  <td data-label="Yavka" class="place{{' none' if not row.place}}">{{row.place or '–'}}</td>
+  <td data-label="Players" class="short">{{row.players}}</td>
+  <td data-label="Buy-ins" class="short{{' none' if not row.cents}}">{{row.cents|poker_money if row.cents else '–'}}</td>
+# endmacro
+
 # block admin_actions
   <div class="admin-poker-new">
     <a class="btn btn-primary btn-sm" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> New night</a>
@@ -12,7 +31,7 @@
 # endblock
 
 # block admin_content
-  # if rows
+  # if rows or deleted
     <section class="admin-card admin-poker-card">
       <table class="admin-poker-table">
         <thead>
@@ -22,17 +41,8 @@
           # for row in rows
             # set edit_url = url_for('admin_poker_edit', night_id=row.id)
             <tr class="row-link" data-href="{{edit_url}}">
-              <td>
-                <a class="not-link" href="{{edit_url}}"><span class="bi bi-{{row.db.kind|poker_icon}}" aria-hidden="true"></span> <strong>{{row.name}}</strong></a>
-                <span class="admin-pill {{row.colour}}">{{row.state}}</span>
-                # if row.db.private
-                  <span class="admin-pill">Invitation only</span>
-                # endif
-              </td>
-              <td><span class="when">{{row.when}}</span></td>
-              <td data-label="Yavka" class="place{{' none' if not row.db.place}}">{{row.db.place or '–'}}</td>
-              <td data-label="Players" class="short">{{row.players}}</td>
-              <td data-label="Buy-ins" class="short{{' none' if not row.cents}}">{{row.cents|poker_money if row.cents else '–'}}</td>
+              <td><a class="not-link" href="{{edit_url}}">{{name(row)}}</a> {{pills(row)}}</td>
+              {{facts(row)}}
               <td data-label="Made"><span class="when">{{row.made}}</span> <span class="by">by {{row.host}}</span></td>
               <td class="more not-link">
                 <div class="dropdown admin-more">
@@ -42,8 +52,7 @@
                     <li>
                       <form method="POST" action="{{url_for('admin_poker_delete', night_id=row.id)}}">
                         {{form.csrf_token}}
-                        <input type="hidden" name="step" value="{{row.db.step or 0}}">
-                        <button class="text-danger btn-confirm" data-message="{{row.ask}}" data-yes="Delete"><span class="bi bi-fw bi-trash" aria-hidden="true"></span> Delete</button>
+                        <button class="text-danger btn-loading"><span class="bi bi-fw bi-trash" aria-hidden="true"></span> Delete</button>
                       </form>
                     </li>
                   </ul>
@@ -52,6 +61,26 @@
             </tr>
           # endfor
         </tbody>
+        # if deleted
+          <tbody class="deleted">
+            <tr>
+              <th colspan="7"><span class="bi bi-trash" aria-hidden="true"></span> Deleted <small>Shown and counted nowhere. Each one can come back for {{keep_days}} days.</small></th>
+            </tr>
+            # for row in deleted
+              <tr>
+                <td>{{name(row)}} {{pills(row)}}</td>
+                {{facts(row)}}
+                <td><span class="when">{{row.left}} day{{'s' if row.left != 1}} left</span> <span class="by">deleted by {{row.by}}</span></td>
+                <td class="more">
+                  <form method="POST" action="{{url_for('admin_poker_restore', deleted_id=row.id)}}">
+                    {{form.csrf_token}}
+                    <button class="btn btn-default btn-sm btn-loading"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> Restore</button>
+                  </form>
+                </td>
+              </tr>
+            # endfor
+          </tbody>
+        # endif
       </table>
     </section>
   # else

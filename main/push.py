@@ -413,7 +413,7 @@ def poker_places(today):
       continue
     with in_lang(host_db):
       title = poker_store.name_text(night_db)
-      body = _('Πού παίζουμε; Σήμερα επιβεβαιώνεται το μέρος.')
+      body = _('Πού παίζουμε; Σήμερα επιβεβαιώνεται η γιάφκα.')
       url = flask.url_for('poker_edit', ref=night_db.ref)
     sent += bool(send(host_db, title, body, url, tag='poker-place-%s' % night_db.ref))
   return sent
