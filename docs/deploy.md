@@ -1,5 +1,9 @@
 # Deploy
 
+Good news: you'll probably never have to do any of this. Merge to `main` and
+the site updates itself. The rest is here for the day something needs a replay.
+
+
 ## Automatic
 
 - `.github/workflows/test.yml` builds the assets and runs the tests on every
@@ -111,7 +115,7 @@ under Google Cloud on the Admin home (then **View backups** in the row of
 
 ### Getting data back
 
-Nobody has had to do this yet, so take it one step at a time. A backup goes
+Deep breath. Nobody has had to do this yet, so take it one step at a time. A backup goes
 into a new database next to the live one, never over it. From there, only
 what was lost is copied back.
 

@@ -10,7 +10,8 @@ ranking per record. The code is `main/garmin_club.py`.
   (Edit Profile > Show On Profile > Personal Records, and Privacy Settings >
   Profile > Everyone).
 - Garmin has no open feed, so the records are a snapshot in
-  `main/garmin/records.json`, refreshed by hand:
+  `main/garmin/records.json`, refreshed by hand. It's a bit of a warm-up, but
+  it's three steps:
   1. Get the ids from `https://poures.club/clubs/garmin/ids.json`.
   2. In a signed-in Garmin Connect tab, for each id, fetch
      `/gc-api/personalrecord-service/personalrecord/prs/<id>?includeHistory=false`
