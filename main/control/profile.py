@@ -114,6 +114,11 @@ def check_garmin(garmin_id, user_db):
 def profile():
   user_db = auth.current_user_db()
   form = ProfileUpdateForm(obj=user_db)
+  if user_db.world_open:
+    form.birthday.description = (
+      'Τα μέλη βλέπουν τη μέρα και τον μήνα. Τη χρονιά τη δείχνεις εσύ, αφού έχεις ανοίξει τον κόσμο'
+      ' σου στο «Τα πάντα ρει».'
+    )
 
   if form.validate_on_submit():
     if form.birthday.data and not util.is_valid_birthday(form.birthday.data):

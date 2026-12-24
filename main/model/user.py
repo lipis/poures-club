@@ -92,9 +92,13 @@ class User(model.Base):
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
   owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
-  # Private: only the member and the admin see it (profile form, admin user
-  # edit, admin dashboard). Never on a public page or in the API.
+  # Signed-in members see the day and the month (birthdays.py). The year is
+  # for the member and the admin, and for the others only when world_open.
+  # Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name='Γενέθλια')
+  # Panta Rhei (panta_rhei.py): they let the other members into their worlds,
+  # where their age shows. Only they turn it on or off (control/world.py).
+  world_open = ndb.BooleanProperty(default=False)
   # Country of residence (countries.COUNTRIES key, Greece by default). Public only
   # as a flag next to their name on the Chess page (Lipis asked).
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')

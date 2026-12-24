@@ -22,6 +22,12 @@ cron:
     url: /admin/cron/poker/
     schedule: every day 10:30
     timezone: Europe/Athens
+  # The numbers a member's life comes to today, as their clubs count it, to
+  # themselves only (worlds.due). Quiet on most days.
+  - description: panta-rhei
+    url: /admin/cron/panta-rhei/
+    schedule: every day 11:00
+    timezone: Europe/Athens
   # Half an hour before the Agents' slot (meetings.SLOTS): quiet unless a
   # meeting is on.
   - description: meetings-soon

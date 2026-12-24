@@ -21,6 +21,7 @@ from .pwa import *
 from .history import *
 from .tour import *
 from .summit import *
+from .world import *
 from .legend import *
 from .egg import *
 from .records import *

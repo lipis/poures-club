@@ -211,8 +211,9 @@ every request made pages slow.
     hour after the start (`push.LATE`) and never later.
 - Birthdays (`birthdays.py`): signed-in members see who has one coming up on
   the homepage and everyone's, month by month, on `/birthdays/` (also in the
-  account menu), day and month only. The year and the age never leave the
-  member's own profile and the admin's edit page; visitors see nothing.
+  account menu), day and month only. Nobody else sees the year or the age: they
+  are on the member's own profile and `/panta-rhei/`, and on the admin's edit
+  page. Visitors see nothing.
 - Removing a player only takes them off the ranking. Their matches, Elo,
   achievements and records stay, and their page says "Retired".
 - Usernames can't be a site route's first segment, `old`, `p` or digits only.
@@ -369,6 +370,40 @@ as them having seen it.
   everyone with a year, which opens it: 🎄 once they looked, 🌲 before. Looking means getting past the
   first slide: pages are fetched ahead, so opening one proves nothing.
 - After that it stays in the archive, `/years/`, with their other years.
+
+## Panta Rhei
+
+`/panta-rhei/` («Τα πάντα ρει», in the account menu): a member's life running
+in seven units at once, after Lipis's
+[Time Flies](https://github.com/lipis/time-flies), and what each of their clubs
+makes of it. Lipis's rules (2026-12-23): only birthdays here, any other timer
+stays on Time Flies; no round numbers for everyone, each club waits for its own;
+signed-in members only and no Prospects (`panta_rhei.can_see`); notifications go
+to the member alone.
+
+- `main/panta_rhei.py` is the clock and who sees it, `main/worlds.py` the
+  worlds; neither needs App Engine. The page is `control/world.py`, and
+  `site/panta-rhei.ts` keeps the clock going and changes worlds. It counts from
+  `User.birthday`, at noon Greek time, since there is no hour on the profile.
+- A world (`worlds.WORLDS`, one for each club) is what the club sees in today
+  and a table of marks, the numbers it cares about: a poker player's days are a
+  hand with a card for every digit, an Agent waits for powers of two, Cycling and
+  Marathon count a kilometre for every hour, Tennis, Chess and Warcraft III a
+  point for every week. The marks are the same for everyone, only their days
+  differ. A page opens on the club whose number comes next.
+- A new club needs a line in `WORLDS`, a look in `panta-rhei.css` (the variables
+  of `[data-world]`) and its words in `i18n.py`; `tests/worlds_test.py` fails
+  without them. The words never say "you", "he" or "she": a member reads their
+  own worlds and the others'.
+- A page shows its own member's life. The others see it at
+  `/panta-rhei/<username>/` once its member opens it (`User.world_open`, off at
+  first), because it gives the birth year away. The admins open everyone's, with
+  a lock on the closed ones; for anybody else a closed one is a 404
+  (`panta_rhei.can_visit`).
+- Of the poker players who opened theirs, the best hand of the day wears a crown
+  (`worlds.best_hands`).
+- `/admin/cron/panta-rhei/` (`cron.yaml`, every morning) is `push.numbers()`: a
+  number is told on its day, once, to the member whose life comes to it.
 
 ## The summits
 

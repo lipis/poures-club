@@ -1,0 +1,275 @@
+# extends 'base.html'
+
+## Panta Rhei (control/world.py): a member's life running, and beside it what
+## each of their clubs makes of it (worlds.py). Every world is in the page, and
+## site/panta-rhei.ts keeps the clock going and goes from one to the next.
+## data-world gives a part of the page its look (panta-rhei.css).
+
+# macro club_icon(world, size, attrs='')
+  <img src="{{url_for('static', filename='img/clubs/%s.svg' % world.icon)}}" alt="" width="{{size}}" height="{{size}}" {{attrs}}>
+# endmacro
+
+# macro bar(share)
+  <span class="flow-bar" aria-hidden="true"><span style="transform: scaleX({{'%.4f' % share}})"></span></span>
+# endmacro
+
+## A number that runs (the clock, the kilometres of Cycling).
+# macro running(whole, digits)
+  <b>{{whole}}</b><i>{{'.' if get_lang() == 'en' else ','}}{{digits}}</i>
+# endmacro
+
+# macro face(db, size)
+  <img class="flow-face" src="{{db.avatar_url_size(size * 2)}}" alt="" width="{{size}}" height="{{size}}" loading="lazy">
+# endmacro
+
+## share goes to the next one only: how far it is, and how much is behind.
+# macro mark_row(mark, share=None)
+  <li>
+    <b>{{mark.note}}</b>
+    <span>{{mark.title}} · {{mark.day|date_text}}</span>
+    # if share is not none
+      <em>
+        # if mark.left == 1
+          {{_('Αύριο')}}
+        # else
+          {{_('Σε {time}', time=amount(mark.left, 'days') if mark.left < 1000 else amount((mark.left / 365.25)|round|int, 'years'))}}
+        # endif
+      </em>
+      {{bar(share)}}
+    # endif
+  </li>
+# endmacro
+
+## A member's card in the list, in the look of the world their page opens on.
+# macro person(db, world, url, label, line)
+  <a class="flow-person" href="{{url}}" data-world="{{world.key if world}}">
+    <span class="flow-photo">
+      {{face(db, 48)}}
+      # if not db.world_open and db.key != viewer_db.key
+        <span class="flow-locked bi bi-lock-fill" title="{{_('Κλειδωμένο για τα άλλα μέλη')}}"></span>
+      # endif
+    </span>
+    <span class="flow-who">
+      <b>{{label}}</b>
+      <small>{{line}}</small>
+    </span>
+    # if world
+      {{club_icon(world, 40)}}
+    # endif
+  </a>
+# endmacro
+
+# block content
+  # set name = user_db.nickname or user_db.name
+  <div class="flow" data-world="{{shown}}" {% if start is not none %}data-flow="{{start}}"{% endif %}>
+    <div class="{{'page-aside flow-life' if worlds}}">
+      <header class="page-main flow-clock">
+        # if worlds
+          <div class="hero-art" aria-hidden="true">
+            # for world in worlds
+              {{club_icon(world, 80, ('data-in-world="%s"%s' % (world.key, '' if world.key == shown else ' hidden'))|safe)}}
+            # endfor
+          </div>
+        # else
+          <div class="hero-art" aria-hidden="true">⏳</div>
+        # endif
+        # if mine
+          <span class="flow-kicker">{{_('Ηράκλειτος, πάνω κάτω')}}</span>
+          <h1>{{_('Τα πάντα ρει')}}</h1>
+          # if start is not none
+            <p>{{_('{name}, τόσο έχεις ζήσει μέχρι τώρα. Δεν σταματάει ούτε στην αλλαγή πλευράς.', name=name)}}</p>
+          # else
+            <p>{{_('Πόσες μέρες έχεις ζήσει μέχρι τώρα; Και πόσα δευτερόλεπτα; Βάλε τα γενέθλιά σου και το βλέπεις να τρέχει.')}}</p>
+          # endif
+        # else
+          <a class="flow-kicker" href="{{url_for('panta_rhei')}}">{{_('Τα πάντα ρει')}}</a>
+          <h1>{{face(user_db, 56)}} {{name}}</h1>
+          <p>{{_('Τόσο έχει ζήσει μέχρι τώρα. Δεν σταματάει ούτε στην αλλαγή πλευράς.')}}</p>
+          # if not user_db.world_open
+            <p class="flow-lock"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Κλειδωμένο για τα άλλα μέλη. Το ανοίγεις επειδή είσαι admin.')}}</p>
+          # endif
+        # endif
+        # if start is not none
+          <div class="flow-rows" role="timer" aria-live="off" aria-label="{{_('Η ζωή μέχρι τώρα')}}">
+            # for unit, whole, digits, part in rows
+              <p class="flow-row" data-flow-unit="{{unit.seconds}}" data-decimals="{{unit.decimals}}">
+                <span>{{_(unit.many)}}</span>
+                <span class="flow-count">{{running(whole|num, digits)}}</span>
+                {{bar(part)}}
+              </p>
+            # endfor
+          </div>
+          <p class="flow-noon">{{_('Η ώρα δεν είναι στο προφίλ, οπότε μετράμε από το μεσημέρι.')}}</p>
+        # endif
+      </header>
+
+      # if worlds
+        <section class="flow-worlds">
+          # if worlds|length > 1
+            <div class="flow-tabs" role="tablist" aria-label="{{_('Τα club')}}">
+              # for world in worlds
+                <button type="button" role="tab" id="tab-{{world.key}}" aria-controls="world-{{world.key}}" aria-selected="{{'true' if world.key == shown else 'false'}}" tabindex="{{0 if world.key == shown else -1}}" data-world-tab="{{world.key}}" data-world="{{world.key}}" aria-label="{{world.name}}" title="{{world.name}}">
+                  {{club_icon(world, 40)}}
+                </button>
+              # endfor
+            </div>
+          # endif
+          # for world in worlds
+            # set today = world.today
+            <div class="flow-panel" id="world-{{world.key}}" data-in-world="{{world.key}}" {% if worlds|length > 1 %}role="tabpanel" aria-labelledby="tab-{{world.key}}"{% endif %} {{'hidden' if world.key != shown}}>
+              <div class="flow-today" data-world="{{world.key}}">
+                <h2>{{world.name}}</h2>
+                # for mark in world.reached
+                  <p class="flow-mark"><b>{{mark.note}}</b> {{_('Σήμερα')}}, {{mark.title}}</p>
+                # endfor
+                # if today.cards
+                  <div class="flow-cards" aria-hidden="true">
+                    # for card in today.cards
+                      <span class="{{'red' if card.suit in ('heart', 'diamond')}}"><b>{{card.rank}}</b><span class="bi bi-suit-{{card.suit}}-fill"></span></span>
+                    # endfor
+                  </div>
+                  <p class="flow-hand">{{today.what}}</p>
+                # else
+                  <p class="flow-number">
+                    # if today.live
+                      <span class="flow-count" data-flow-unit="3600" data-decimals="{{today.live|length}}">{{running(today.number, today.live)}}</span>
+                    # else
+                      <span class="flow-count"><b>{{today.number}}</b></span>
+                    # endif
+                    <span>{{today.what}}</span>
+                  </p>
+                # endif
+                <p>{{today.note}}</p>
+                # if today.distances
+                  <ul class="flow-distances">
+                    # for distance in today.distances
+                      <li>
+                        <span class="bi bi-{{distance.icon}}" aria-hidden="true"></span>
+                        <span>{{distance.name}}</span>
+                        <b>{{distance.done}}</b>
+                        {{bar(distance.share)}}
+                      </li>
+                    # endfor
+                  </ul>
+                # endif
+                # if world.key == 'poker' and crowned_dbs
+                  <p class="flow-crown">
+                    👑 {{_('Το καλύτερο χέρι της μέρας')}}:
+                    {% for db in crowned_dbs %}{{', ' if not loop.first}}<a href="{{url_for('panta_rhei_member', username=db.username, club='poker')}}">{{db.nickname or db.name}}</a>{% endfor %}
+                    ({{best_hand|lower}})
+                  </p>
+                # endif
+              </div>
+
+              <div class="flow-lists">
+                # if world.coming
+                  <section>
+                    <h3>{{_('Έρχονται')}}</h3>
+                    <ol class="flow-marks">
+                      # for mark in world.coming
+                        {{mark_row(mark, world.share if loop.first else none)}}
+                      # endfor
+                    </ol>
+                  </section>
+                # endif
+                # if world.passed
+                  <section>
+                    <h3>{{_('Πέρασαν')}}</h3>
+                    <ol class="flow-marks is-behind">
+                      # for mark in world.passed
+                        {{mark_row(mark)}}
+                      # endfor
+                    </ol>
+                  </section>
+                # endif
+              </div>
+            </div>
+          # endfor
+          # if mine
+            <p class="flow-bell">
+              <span class="bi bi-bell" aria-hidden="true"></span>
+              <span>
+                {{_('Τη μέρα που βγαίνει ένα νούμερο σου έρχεται ειδοποίηση, μόνο σε σένα.')}}
+                # if not told
+                  <a href="{{url_for('profile')}}#push">{{_('Άνοιξε τις ειδοποιήσεις')}}</a>
+                # endif
+              </span>
+            </p>
+          # endif
+        </section>
+      # elif start is not none
+        # if mine
+          <a class="flow-card" href="{{url_for('profile')}}#clubs">
+            <span class="bi bi-dice-5" aria-hidden="true"></span>
+            <span>
+              <b>{{_('Διάλεξε τα club σου')}}</b>
+              <small>{{_('Το καθένα μετράει τη ζωή αλλιώς.')}}</small>
+            </span>
+            <span class="bi bi-arrow-right" aria-hidden="true"></span>
+          </a>
+        # else
+          <p class="flow-card">{{_('Δεν έχει διαλέξει ακόμα club.')}}</p>
+        # endif
+      # endif
+    </div>
+
+    # if mine and start is none
+      <a class="flow-card" href="{{url_for('profile')}}#birthday">
+        <span class="bi bi-cake2" aria-hidden="true"></span>
+        <span>
+          <b>{{_('Βάλε τα γενέθλιά σου')}}</b>
+          <small>{{_('Τα μέλη βλέπουν μόνο τη μέρα και τον μήνα. Η χρονιά μένει κρυφή.')}}</small>
+        </span>
+        <span class="bi bi-arrow-right" aria-hidden="true"></span>
+      </a>
+    # endif
+
+    <section class="flow-others" id="others">
+      <h2>{{_('Οι κόσμοι των άλλων')}}</h2>
+      # if mine and start is not none
+        <form class="flow-card flow-door {{'is-open' if user_db.world_open}}" method="post" action="{{url_for('panta_rhei_open')}}" hx-swap="innerHTML show:none">
+          {{club_tap_form().csrf_token}}
+          <input type="hidden" name="club" value="{{shown or ''}}">
+          <input type="hidden" name="open" value="{{0 if user_db.world_open else 1}}">
+          # if user_db.world_open
+            <span class="bi bi-unlock-fill" aria-hidden="true"></span>
+            <span>
+              <b>{{_('Ο κόσμος σου είναι ανοιχτός')}}</b>
+              <small>{{_('Τα άλλα μέλη μπαίνουν, και βλέπουν πόσο χρονών είσαι.')}}</small>
+            </span>
+            <button type="submit" class="btn btn-default">{{_('Κλείδωσέ τον')}}</button>
+          # else
+            <span class="bi bi-lock-fill" aria-hidden="true"></span>
+            <span>
+              <b>{{_('Ο κόσμος σου είναι κλειδωμένος')}}</b>
+              <small>{{_('Μπαίνεις μόνο εσύ, και οι admin. Αν τον ανοίξεις, τα μέλη βλέπουν και πόσο χρονών είσαι.')}}</small>
+            </span>
+            <button type="submit" class="btn btn-primary">{{_('Άνοιξέ τον')}}</button>
+          # endif
+        </form>
+      # endif
+      # if others or not mine
+        <div class="flow-people">
+          # if not mine
+            {{person(viewer_db, my_card[0] if my_card, url_for('panta_rhei'), _('Εσύ'), my_card[1] if my_card else _('Ο κόσμος σου'))}}
+          # endif
+          # for db, world, line in others
+            # set best = db in crowned_dbs
+            {{person(db, world, url_for('panta_rhei_member', username=db.username, club='poker' if best else none), db.nickname or db.name, ('👑 ' if best else '') ~ line)}}
+          # endfor
+        </div>
+      # endif
+      # if mine and not others
+        <p class="flow-nobody">
+          # if user_db.world_open or start is none
+            {{_('Κανείς άλλος δεν έχει ανοίξει ακόμα τον δικό του.')}}
+          # else
+            {{_('Κανείς δεν έχει ανοίξει ακόμα τον δικό του. Κάνε την αρχή.')}}
+          # endif
+        </p>
+      # elif others and not others[-1][0].world_open
+        <p class="flow-nobody"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Με λουκέτο όσοι δεν έχουν ανοίξει τον δικό τους. Τους βλέπουν μόνο οι admin.')}}</p>
+      # endif
+    </section>
+  </div>
+# endblock

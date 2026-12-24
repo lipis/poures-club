@@ -466,6 +466,55 @@ def year_ready(today=None):
 
 
 ###############################################################################
+# A number of a member's own life, as their clubs count it (worlds.py), on the
+# day it comes. To themselves only (Lipis, 2026-12-23)
+###############################################################################
+def number_text(found):
+  """(title, body, url) for the numbers of one day, [(club, its name, mark)],
+  in the language of the moment."""
+  _ = i18n.gettext
+  # Two clubs may count the same weeks, so each number is said once.
+  numbers = dict.fromkeys(mark.title for _club, _name, mark in found)
+  return (
+    ' · '.join(mark.note for _club, _name, mark in found),
+    _(
+      '{club}: σήμερα κλείνεις {numbers}.',
+      club=', '.join(name for _club, name, _mark in found),
+      numbers=', '.join(numbers),
+    ),
+    flask.url_for('panta_rhei', club=found[0][0]),
+  )
+
+
+def numbers(now=None):
+  """Every morning (cron.yaml): each member with a device on whose life comes
+  to a number today hears about it, once, and nobody else does. A phone that
+  is off all day never shows it. Returns how many heard."""
+  import panta_rhei
+  import worlds
+
+  now = now or datetime.utcnow()
+  today = panta_rhei.to_local(now).date()
+  ttl = ttl_until(panta_rhei.midnight(today + timedelta(days=1)), now)
+  keys = {
+    s.user_key
+    for s in model.PushSubscription.query().fetch(projection=[model.PushSubscription.user_key])
+  }
+  sent = 0
+  for user_db in ndb.get_multi(list(keys)):
+    if not panta_rhei.has_world(user_db):
+      continue
+    with in_lang(user_db):
+      found = worlds.due(user_db.birthday, user_db.club_tags_keys(), today)
+      # The job may run again.
+      if not found or not memcache.add('panta-rhei-%s-%s' % (user_db.key.id(), today), 1, time=TTL):
+        continue
+      title, body, url = number_text(found)
+    sent += bool(send(user_db, title, body, url, tag='panta-rhei', ttl=ttl))
+  return sent
+
+
+###############################################################################
 # To the admins: someone joined or signed in, next week's birthdays. In English,
 # like the admin pages: whoever has no device on
 # finds the same things on the Admin home.
