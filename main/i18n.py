@@ -139,6 +139,7 @@ EN = {
   'Εξέλιξη': 'Progress',
   'Κανόνες': 'Rules',
   'Κανόνες πόκερ': 'Poker rules',
+  'Πίσω στο παιχνίδι': 'Back to the game',
   "Τους κανόνες του Hold'em τους ξέρουμε. Εδώ είναι μόνο όσα ισχύουν ειδικά για εμάς.": (
     "We know the rules of Hold'em. These are only the ones that are ours."
   ),

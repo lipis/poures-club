@@ -30,6 +30,7 @@ import poker
 import poker_stats
 import poker_store
 import poker_tour
+import rule_changes
 import util
 
 from main import app
@@ -849,6 +850,7 @@ def poker_night(ref):
     place_open=bool(poker_store.place_by(night_db)),
     starts_local=poker_store.to_local(night_db.starts_at),
     table_link=table_link(night_db) if shows_link else None,
+    shows_rules=rule_changes.can_join(user_db) or poker_store.reads_rules(user_db, night_db),
     **context,
   )
 

@@ -584,6 +584,75 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/rules/poker/"', self.client.get(night).get_data(as_text=True))
     self.assertIn('id="elo-poker"', self.client.get('/rules/').get_data(as_text=True))
 
+  def test_poker_rules_for_everyone_in_a_game(self):
+    self.poker_players()
+    night_db = self.new_night()
+    other_db = self.new_night()
+    dave = self.make_user('dave')
+    night = '/poker/%d/' % night_db.key.id()
+    rules = '/rules/poker/?night=%d' % night_db.key.id()
+    link = 'href="%s"' % rules
+
+    def visitor(with_link=True):
+      with self.client.session_transaction() as session:
+        session.clear()
+      if with_link:
+        self.client.get('%s?k=%s' % (night, night_db.token))
+
+    def play(*players):
+      self.login(self.alice)
+      for player in players:
+        self.act(night, do='buy', player=player, amount='20')
+
+    # Before the first buy-in the guests don't have them.
+    self.act(night, do='guest', name='Yannis')
+    visitor()
+    self.assertNotIn('/rules/poker/', self.client.get(night).text)
+    self.assertEqual(self.client.get(rules).status_code, 302)
+
+    # While it is being played they do, without the ideas for changing them.
+    play('g1', 'u%d' % self.alice.key.id())
+    visitor()
+    self.assertIn(link, self.client.get(night).text)
+    page = self.client.get(rules).text
+    self.assertIn('Bounty στο 7-2', page)
+    self.assertIn('Πίσω στο παιχνίδι', page)
+    self.assertIn('href="%s"' % night, page)
+    self.assertNotIn('changes', page.split('class="rules-hero"')[1].split('</main>')[0])
+    self.assertEqual(self.client.get('/rules/poker/changes/live/').status_code, 403)
+    # Only from that game: not on their own, nor from one that isn't on.
+    for url in ('/rules/poker/', '/rules/poker/?night=%d' % other_db.key.id()):
+      self.assertIn('/signin/', self.client.get(url).headers['Location'], url)
+    # The game's number alone, without the table's link, opens nothing.
+    visitor(with_link=False)
+    self.assertIn('/signin/', self.client.get(rules).headers['Location'])
+    # A member of other clubs who came with the link plays too.
+    self.login(dave)
+    self.assertEqual(self.client.get(rules).status_code, 404)
+    self.client.get('%s?k=%s' % (night, night_db.token))
+    self.assertIn(link, self.client.get(night).text)
+    self.assertEqual(self.client.get(rules).status_code, 200)
+    self.assertEqual(self.client.get('/rules/poker/').status_code, 404)
+
+    # The club has the ideas as well, and the way back to the game.
+    self.login(self.alice)
+    self.assertIn(link, self.client.get(night).text)
+    page = self.client.get(rules).text
+    self.assertIn('id="changes"', page)
+    self.assertIn('Πίσω στο παιχνίδι', page)
+    self.assertNotIn('Πίσω στο παιχνίδι', self.client.get('/rules/poker/').text)
+
+    # Once the night closes they are the club's again.
+    self.act(night, do='out', player='g1', custom='40')
+    self.act(night, do='out', player='u%d' % self.alice.key.id(), custom='0')
+    self.act(night, do='close')
+    self.assertEqual(night_db.key.get().status, 'closed')
+    page = self.client.get(night).text
+    self.assertIn('href="/rules/poker/"', page)
+    visitor()
+    self.assertNotIn('/rules/poker/', self.client.get(night).text)
+    self.assertIn('/signin/', self.client.get(rules).headers['Location'])
+
   def test_poker_rule_changes(self):
     from unittest import mock
 

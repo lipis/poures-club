@@ -14,6 +14,7 @@ import config
 import i18n
 import match_cache
 import model
+import poker_store
 import poker_tour
 import rating
 import rule_changes
@@ -238,13 +239,19 @@ def poker_elo():
 
 
 @app.route('/rules/poker/')
-@auth.login_required
 def rules_poker():
   """The poker house rules, numbered like the tennis ones (Lipis, 2026-12-21).
   Only for the club (Lipis, 2026-12-23): anyone signed out goes to sign in, and
-  for any other member the page doesn't exist."""
+  for any other member the page doesn't exist. Whoever comes from a game being
+  played (?night=) reads them as well, without the ideas for changing them."""
   user_db = auth.current_user_db()
-  if not rule_changes.can_join(user_db):
+  is_club = rule_changes.can_join(user_db)
+  night_db = poker_store.by_ref(flask.request.args.get('night'))
+  if night_db and not poker_store.reads_rules(user_db, night_db):
+    night_db = None
+  if not is_club and not night_db:
+    if not auth.is_logged_in():
+      return flask.redirect(flask.url_for('signin', next=flask.request.url))
     flask.abort(404)
   return flask.render_template(
     'rules_poker.html',
@@ -254,7 +261,8 @@ def rules_poker():
       'Οι κανόνες του πόκερ στο {brand}: τουρνουά, cash game και τρόποι στο τραπέζι.',
       brand=config.BRAND_NAME,
     ),
-    changes=rule_changes.for_page(user_db),
+    night_db=night_db,
+    changes=rule_changes.for_page(user_db) if is_club else None,
     form=flask_wtf.FlaskForm(),
     **poker_elo(),
   )
