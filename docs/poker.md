@@ -76,10 +76,9 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   only a special night waits for its host to say.
 - The house rules (`/rules/poker/`) are only for the Poker club, with the
   founders and the admins (`rule_changes.can_join()`). Signed out goes to the
-  sign-in page, any other member gets a 404. Every link to them, and the
-  poker Elo rules on `/rules/`, asks `show_poker_rules()` first; they are not
-  in the sitemap and have no share picture. The one exception is a night that
-  hasn't closed: whoever sees its page, guests too, has the Rules button there,
+  sign-in page, any other member gets a 404. Every link to them asks
+  `show_poker_rules()` first; they are not in the sitemap and have no share
+  picture. The one exception is a night that hasn't closed: whoever sees its page, guests too, has the Rules button there,
   which opens them with `?night=<ref>` (`poker_store.reads_rules()`), with a
   way back to the game and without the ideas for changing them. A guest who
   sits down gets one line that points to them, and to a human for the rest.
@@ -172,8 +171,8 @@ Step 3, the Poker page (`/clubs/poker/`):
   The sneak peek stays after it too, for visitors and whoever is not in the
   club; the club's members and admins lose it with the first night they know
   of, played or to come (demos and other people's invitations don't count).
-  The poker Elo rules are on `/rules/#elo-poker`, for whoever sees the
-  house rules.
+  The poker Elo rules are on `/rules/#elo-poker`, for everybody; the link
+  from there to all the house rules is only for whoever sees those.
 - All December every poker page wears Christmas trees and lights:
   `seasons.py` says when and where, `bit/christmas.html` and
   `christmas.css` draw them. A look only.

@@ -104,9 +104,7 @@
             # endfor
           </ol>
           <p class="poker-rank-note">{{_('Κάθε τουρνουά μετράει σαν μία παρτίδα απέναντι σε όλο το τραπέζι. Τα cash games και τα λεφτά δεν μετράνε.')}}</p>
-          # if show_poker_rules()
-            <a class="elo-rules-link" href="{{url_for('rules_poker')}}#elo"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
-          # endif
+          <a class="elo-rules-link" href="{{url_for('rules_poker') + '#elo' if show_poker_rules() else url_for('rules') + '#elo-poker'}}"><span class="bi bi-info-circle"></span> {{_('Πώς κινείται το Elo')}}</a>
         </section>
       # endif
 

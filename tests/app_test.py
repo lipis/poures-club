@@ -624,7 +624,6 @@ class AppTest(unittest.TestCase):
       for url in urls:
         text = self.client.get(url).get_data(as_text=True)
         self.assertNotIn('/rules/poker/', text, url)
-        self.assertNotIn('id="elo-poker"', text, url)
 
     # A visitor goes to sign in, and finds no trace of them anywhere.
     visitor()
@@ -635,6 +634,8 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(live).status_code, 403)
     self.assertEqual(self.client.get('/og/page/poker-rules-page.png').status_code, 404)
     sees('/sitemap.xml', *pages)
+    # Only how the poker Elo moves is for everybody.
+    self.assertIn('id="elo-poker"', self.client.get('/rules/').get_data(as_text=True))
     # A guest with the table's link has them from there and nowhere else
     # (test_poker_rules_for_everyone_in_a_game).
     self.assertEqual(self.client.get('%s?k=%s' % (night, night_db.token)).status_code, 302)
@@ -11889,6 +11890,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="elo"', page)
     self.assertLess(page.index('href="/alice/"'), page.index('href="/bob/"'))
     self.assertNotIn('/rules/poker/', page)  # the rules are the club's
+    self.assertIn('href="/rules/#elo-poker"', page)  # but not how the Elo moves
     self.assertIn('Nikos', page)
     self.assertNotIn('Demo guest', page)
     self.assertNotIn('id="money"', page)
