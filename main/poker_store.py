@@ -18,7 +18,8 @@ Who is who on a night:
   the club and the members the host invited: it has no link, and for everyone
   else its address is a 404, before, during and after it.
 - A demo night is for whoever runs the club, one in the whole app: its
-  address is its secret link, it tells nobody and never counts."""
+  address is its secret link, it tells nobody and never counts. A new one
+  takes the old one's place, at the same address."""
 
 from datetime import datetime
 from datetime import timedelta
@@ -44,6 +45,7 @@ NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
 PLACE_DAYS = 2  # the place is confirmed by two days before
+SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
 SESSION = 'poker'  # flask.session[SESSION]: {night id: {'key': True, 'me': player id}}
 
 
@@ -98,13 +100,6 @@ def finished():
 def demo():
   """The one demo night, if there is one."""
   return model.PokerNight.query(model.PokerNight.demo == True).get()  # noqa: E712
-
-
-def clear_demo():
-  """Makes room for a new demo: there is only ever one."""
-  ndb.delete_multi(
-    model.PokerNight.query(model.PokerNight.demo == True).fetch(keys_only=True)  # noqa: E712
-  )
 
 
 def last_of_kind(kind):
@@ -369,6 +364,8 @@ def create(
     night_db.clock = poker_tour.new_clock()
   # The host is in from the start.
   poker.add_member(night_db.players, user_db.key.id(), datetime.utcnow())
+  if demo:
+    return replace_demo(night_db)
   if not key_id:
     night_db.put()
     return night_db
@@ -380,6 +377,30 @@ def create(
     return found_db or night_db
 
   return ndb.transaction(first)
+
+
+def replace_demo(new_db):
+  """Saves a new demo in the place of the one there was: there is only ever
+  one, always at the same address. So the phones still open on the old one
+  find the new one there by themselves, and on the same evening everyone is
+  already at the table (Lipis, 2026-12-24: the fewer taps the better)."""
+  found_db = demo()
+
+  def save():
+    now = datetime.utcnow()
+    old_db = found_db and found_db.key.get(use_cache=False)
+    if old_db:
+      new_db.token = old_db.token
+      new_db.step = (old_db.step or 0) + 1  # never one that a phone has seen
+      if now - old_db.modified < SAME_EVENING:
+        new_db.key = old_db.key  # what a guest's phone knows its guest by
+        poker.sit_again(new_db.players, old_db.players, now)
+      else:
+        old_db.key.delete()
+    new_db.put()
+    return new_db
+
+  return ndb.transaction(save, xg=True)
 
 
 ###############################################################################

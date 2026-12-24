@@ -126,16 +126,23 @@ export const initPoker = (): void => {
   // the night's status: when it starts, closes or opens again, the whole page
   // is asked for once more, in place. Not while the QR code or a player's
   // buttons are open: the next round tries again.
+  //
+  // A new demo takes the old one's place at the same address: that is another
+  // page, from its top, and a player's open buttons go with the old one. The
+  // big clock has nothing around it, so it stays (a new page would take it off
+  // full screen), unless the new demo is a cash game, which has no clock.
   const catchUp = (): boolean => {
-    const now = live.querySelector<HTMLElement>('[data-poker-status]')?.dataset
-      .pokerStatus;
-    if (!now || !root.dataset.status || now === root.dataset.status) {
-      return false;
+    const now = live.querySelector<HTMLElement>('[data-poker-step]')?.dataset;
+    if (!now || document.querySelector('dialog[open]')) return false;
+    const another = now.pokerMade !== root.dataset.made;
+    if (another) {
+      if (live.querySelector('.poker-big-clock')) return false;
+    } else {
+      const was = root.dataset.status;
+      if (!now.pokerStatus || !was || now.pokerStatus === was) return false;
+      if (document.querySelector('.poker-row-act[open]')) return false;
     }
-    if (document.querySelector('dialog[open], .poker-row-act[open]')) {
-      return false;
-    }
-    void refresh();
+    void refresh(another);
     return true;
   };
 
@@ -460,8 +467,9 @@ const initChips = (root: HTMLElement): void => {
 
 // The big clock: full screen on a tap, and the screen stays on.
 const initBig = (root: HTMLElement): void => {
-  const button = root.querySelector<HTMLElement>('[data-poker-fullscreen]');
-  button?.addEventListener('click', () => {
+  root.addEventListener('click', (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    if (!target?.closest('[data-poker-fullscreen]')) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.requestFullscreen?.();
   });

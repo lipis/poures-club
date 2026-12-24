@@ -151,7 +151,7 @@
               </label>
               <p class="help-block">{{_('Δεν ειδοποιεί κανέναν και δεν μετράει πουθενά.')}}
                 # if demo_db
-                  {{_('Υπάρχει ήδη ένα demo: το νέο παίρνει τη θέση του.')}} <a href="{{url_for('poker_night', ref=demo_db.ref)}}">{{_('Δες το')}}</a>
+                  {{_('Υπάρχει ήδη ένα demo: το νέο παίρνει τη θέση του, και στα κινητά που το έχουν ανοιχτό.')}} <a href="{{url_for('poker_night', ref=demo_db.ref)}}">{{_('Δες το')}}</a>
                 # endif
               </p>
               {{forms.field_errors(form.demo)}}

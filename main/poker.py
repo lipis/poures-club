@@ -131,6 +131,14 @@ def add_guest(players, name, now):
   return player
 
 
+def sit_again(players, others, now):
+  """Whoever was at another table joins this one, with no seat yet. Guests
+  keep their ids: their phones know them by those."""
+  for other in others or []:
+    if not find(players, other['id']):
+      players.append(dict(other, seat=None, table=None, at=stamp(now)))
+
+
 def can_leave(players, actions, player_id):
   """Only someone who never put money in can stand up and leave the list."""
   return bool(find(players, player_id)) and not any(

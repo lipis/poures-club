@@ -1,6 +1,11 @@
 ## The big clock's live part (poker/clock.html): asked again every few
-## seconds like the night's page; the countdown runs in the browser.
+## seconds like the night's page; the countdown runs in the browser. All of the
+## screen is in it, so on full screen a new demo's clock comes in by itself.
 # set closed = night_db.status == 'closed'
+<div class="poker-big-top">
+  <a href="{{url_for('poker_night', ref=night_db.ref)}}"><span class="bi bi-arrow-left"></span> <span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</a>
+  <button type="button" class="btn btn-default btn-sm" data-poker-fullscreen><span class="bi bi-arrows-fullscreen"></span> {{_('Όλη η οθόνη')}}</button>
+</div>
 <div class="poker-big-clock poker-clock {{'is-break' if clock.break and not closed and not done}} {{'is-paused' if clock.started and not clock_running and not closed and not done}}" data-poker-clock data-left="{{clock_left}}" data-running="{{1 if clock_running and not closed and not done else 0}}" data-warning="{{warning}}">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   # if closed or done
@@ -63,4 +68,4 @@
     </p>
   # endif
 </div>
-<span hidden data-poker-step="{{step}}"></span>
+<span hidden data-poker-step="{{step}}" data-poker-made="{{night_db.made}}"></span>
