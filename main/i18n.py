@@ -2473,7 +2473,7 @@ EN = {
   'Τα άλλα μέλη μπαίνουν, και βλέπουν πόσο χρονών είσαι.': 'The other members can come in, and they see how old you are.',
   'Κλείδωσέ τον': 'Lock it',
   'Κλειδωμένο για τα άλλα μέλη': 'Locked for the other members',
-  'Κλειδωμένο για τα άλλα μέλη. Το ανοίγεις επειδή είσαι admin.': 'Locked for the other members. You can open it because you’re an admin.',
+  'Κλειδωμένο για τα άλλα μέλη. Το βλέπεις επειδή είσαι admin.': 'Locked for the other members. You can see it because you’re an admin.',
   'Κανείς άλλος δεν έχει ανοίξει ακόμα τον δικό του.': 'Nobody else has opened theirs yet.',
   'Κανείς δεν έχει ανοίξει ακόμα τον δικό του. Κάνε την αρχή.': 'Nobody has opened theirs yet. Be the first.',
   'Με λουκέτο όσοι δεν έχουν ανοίξει τον δικό τους. Τους βλέπουν μόνο οι admin.': 'A lock means they haven’t opened theirs. Only the admins see those.',
