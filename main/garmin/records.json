@@ -1,5 +1,77 @@
 {
   "people": {
+    "bc1a053a-de76-4ace-976e-14b37bac72d1": {
+      "1": {
+        "activity": null,
+        "date": "2025-11-04",
+        "name": "",
+        "race": false,
+        "value": 255.5
+      },
+      "11": {
+        "activity": null,
+        "date": "2026-09-27",
+        "name": "",
+        "race": false,
+        "value": 5475.4
+      },
+      "2": {
+        "activity": null,
+        "date": "2026-12-05",
+        "name": "",
+        "race": false,
+        "value": 444.3
+      },
+      "3": {
+        "activity": null,
+        "date": "2025-11-15",
+        "name": "",
+        "race": false,
+        "value": 1444.0
+      },
+      "4": {
+        "activity": null,
+        "date": "2024-05-04",
+        "name": "",
+        "race": false,
+        "value": 3405.5
+      },
+      "5": {
+        "activity": null,
+        "date": "2025-11-09",
+        "name": "",
+        "race": false,
+        "value": 8039.6
+      },
+      "6": {
+        "activity": null,
+        "date": "2025-11-09",
+        "name": "",
+        "race": false,
+        "value": 16705.8
+      },
+      "7": {
+        "activity": null,
+        "date": "2025-11-09",
+        "name": "",
+        "race": false,
+        "value": 42465.1
+      },
+      "8": {
+        "activity": null,
+        "date": "2026-10-18",
+        "name": "",
+        "race": false,
+        "value": 176330.5
+      },
+      "9": {
+        "activity": null,
+        "date": "2026-10-18",
+        "name": "",
+        "race": false,
+        "value": 1018.0
+      }
+    },
     "lipis": {
       "1": {
         "activity": 19192688969,
@@ -72,26 +144,94 @@
         "value": 84442.3
       },
       "8": {
-        "activity": 10819202624,
+        "activity": null,
         "date": "2023-04-02",
-        "distance": 25685.6,
-        "duration": 8667.6,
-        "hr": 89.0,
-        "name": "Egnatia Cycling",
+        "name": "",
         "race": false,
         "value": 25685.6
       },
       "9": {
-        "activity": 14092174674,
+        "activity": null,
         "date": "2024-02-23",
-        "distance": 21933.7,
-        "duration": 6753.5,
-        "hr": 112.0,
-        "name": "Pylaia eMountain Biking",
+        "name": "",
         "race": false,
         "value": 609.4
       }
+    },
+    "mcjojos": {
+      "1": {
+        "activity": null,
+        "date": "2024-10-08",
+        "name": "",
+        "race": false,
+        "value": 216.2
+      },
+      "11": {
+        "activity": null,
+        "date": "2026-06-14",
+        "name": "",
+        "race": false,
+        "value": 4720.4
+      },
+      "2": {
+        "activity": null,
+        "date": "2018-05-30",
+        "name": "",
+        "race": false,
+        "value": 378.9
+      },
+      "3": {
+        "activity": null,
+        "date": "2025-10-18",
+        "name": "",
+        "race": false,
+        "value": 1198.9
+      },
+      "4": {
+        "activity": null,
+        "date": "2023-10-28",
+        "name": "",
+        "race": false,
+        "value": 2676.6
+      },
+      "5": {
+        "activity": null,
+        "date": "2021-10-10",
+        "name": "",
+        "race": false,
+        "value": 6426.9
+      },
+      "6": {
+        "activity": 911550552,
+        "date": "2015-09-27",
+        "distance": 42839.1,
+        "duration": 17451.7,
+        "name": "Berlin Running",
+        "race": false,
+        "value": 17451.7
+      },
+      "7": {
+        "activity": null,
+        "date": "2025-07-05",
+        "name": "",
+        "race": false,
+        "value": 80744.3
+      },
+      "8": {
+        "activity": null,
+        "date": "2026-06-28",
+        "name": "",
+        "race": false,
+        "value": 167682.8
+      },
+      "9": {
+        "activity": null,
+        "date": "2024-04-07",
+        "name": "",
+        "race": false,
+        "value": 1087.0
+      }
     }
   },
-  "updated": "2026-12-19"
+  "updated": "2026-12-24"
 }

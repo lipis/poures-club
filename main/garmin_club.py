@@ -94,19 +94,26 @@ def snapshot(raw, today=None):
       when = (
         pr.get('activityStartDateTimeLocalFormatted') or pr.get('prStartTimeGmtFormatted') or ''
       )[:10]
-      records[str(type_id)] = {
+      record = records[str(type_id)] = {
         'value': round(float(pr['value']), 1),
         'date': when,
-        'activity': pr.get('activityId') or None,
-        'name': (pr.get('activityName') or '').strip(),
-        # The member marked the activity's event type as Race on Garmin.
-        'race': pr.get('eventType') == 'race',
+        'activity': None,
+        'name': '',
+        'race': False,
       }
-      # The whole activity the record was set in (bin/garmin_snapshot.py
-      # copies these from its summary): distance, time and average heart rate.
+      # The record is on the public profile, but the activity it was set in
+      # has its own privacy: only a public one gives its name, link, race
+      # badge and numbers.
+      if pr.get('access') != 'public':
+        continue
+      record['activity'] = pr.get('activityId') or None
+      record['name'] = (pr.get('activityName') or '').strip()
+      # The member marked the activity's event type as Race on Garmin.
+      record['race'] = pr.get('eventType') == 'race'
+      # The whole activity: distance, time and average heart rate.
       for key in ('distance', 'duration', 'hr'):
         if pr.get(key):
-          records[str(type_id)][key] = round(float(pr[key]), 1)
+          record[key] = round(float(pr[key]), 1)
     people[garmin_id.lower()] = records
   return {'updated': (today or date.today()).isoformat(), 'people': people}
 

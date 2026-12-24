@@ -15,6 +15,7 @@ def pr(type_id, value, day='2024-10-08', activity=1, name='Run'):
     'activityId': activity,
     'activityName': name,
     'activityStartDateTimeLocalFormatted': day + 'T19:30:40.0',
+    'access': 'public',
   }
 
 
@@ -51,6 +52,16 @@ class GarminClubTest(unittest.TestCase):
     )
     race = dict(pr(6, 10736.3), eventType='race')
     self.assertTrue(garmin_club.snapshot({'x': [race]})['people']['x']['6']['race'])
+
+  def test_snapshot_leaves_out_private_activities(self):
+    details = {'eventType': 'race', 'distance': 5010, 'duration': 1210, 'hr': 160}
+    bare = {'value': 1200.0, 'date': '2024-10-08', 'activity': None, 'name': '', 'race': False}
+    for access in ('subscribers', 'private', None):
+      data = garmin_club.snapshot({'x': [dict(pr(3, 1200), access=access, **details)]})
+      self.assertEqual(data['people']['x']['3'], bare)
+    # The record still ranks, with a link to the profile.
+    row = garmin_club.rankings(garmin_club.MARATHON, [('x', 'ann')], data)[2]['rows'][0]
+    self.assertEqual(row['url'], garmin_club.profile_url('x'))
 
   def test_rankings(self):
     data = garmin_club.snapshot(
