@@ -4994,6 +4994,10 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     url = '/admin/user/%d/update/?back=player' % self.bob.key.id()
     self.assertIn(url, self.client.get('/bob/').get_data(as_text=True))
+    # Members who don't play tennis have it too.
+    dave = self.member_of('dave', 'poker')
+    dave_url = '/admin/user/%d/update/?back=player' % dave.key.id()
+    self.assertIn(dave_url, self.client.get('/dave/').get_data(as_text=True))
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('name="back" value="player"', page)
     self.assertIn('href="/bob/">Cancel', page)

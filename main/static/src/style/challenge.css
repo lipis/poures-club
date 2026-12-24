@@ -420,13 +420,16 @@
   }
 }
 
+/* Admins only: a quiet pencil, there on every member's page (player.html). */
 .player-admin-edit {
-  background: var(--oc-white);
-  border: 1px solid var(--oc-gray-3);
-  color: var(--oc-gray-7);
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--oc-gray-6);
   &:hover,
   &:focus {
-    border-color: var(--oc-blue-4);
+    background: var(--oc-gray-1);
     color: var(--oc-blue-8);
   }
 }
