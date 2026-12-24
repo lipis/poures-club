@@ -10827,6 +10827,15 @@ class AppTest(unittest.TestCase):
     self.act(url, do='guest', name='Nikos')
     for player in (alice, bob, carol, 'g1'):
       self.act(url, do='buy', player=player, times='1')
+    # Two buy-ins each at most until it starts, for the host too.
+    early = 'Ως δύο buy-in ο καθένας πριν ξεκινήσει το ρολόι'
+    self.assertIn(early, self.act(url, do='buy', player='g1', times='2'))
+    self.assertNotIn(early, self.act(url))
+    self.assertIn(early, self.act(url, do='buy', player='g1', times='1'))
+    self.act(url, do='buy', player='g1', times='1')
+    taps = night_db.key.get(use_cache=False).actions
+    self.assertEqual(len(taps), 5)
+    self.assertNotIn(early, self.act(url, do='undo', n=taps[-1]['n']))
     # Only the host starts the clock; it deals the seats too.
     self.login(self.bob)
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
@@ -10953,8 +10962,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('κλείδωσαν', page)
     # 6 entrants, 120 euros: 65/35 rounds to 80/40.
     self.assertIn('value="80"', page)
-    for player in ('g1', 'g2', 'g3', 'g4'):
-      self.act(url, do='bust', player=player)
+    # Three left and two paid: the payouts stand out more on the bubble only.
+    for player, bubble in (('g1', False), ('g2', False), ('g3', True), ('g4', False)):
+      page = self.act(url, do='bust', player=player)
+      self.assertIn('poker-payouts', page)
+      self.assertEqual('is-bubble' in page, bubble, player)
     self.assertIn(
       'Η μοιρασιά πρέπει', self.act(url, do='deal', **{'deal-' + alice: '60', 'deal-' + bob: '50'})
     )

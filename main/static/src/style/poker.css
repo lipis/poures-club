@@ -1560,6 +1560,43 @@
     color: var(--oc-red-7);
   }
 }
+/* What everyone plays for stands out a bit from the other cards, and more on
+   the bubble, when the next one out leaves with nothing (Lipis, 2026-12-24). */
+.poker-payouts {
+  background: var(--oc-yellow-0);
+  border-color: var(--oc-yellow-4);
+  h2 .bi {
+    color: var(--oc-yellow-7);
+  }
+  h2 small {
+    color: var(--oc-gray-7);
+  }
+  .poker-payout-list li + li {
+    border-top-color: var(--oc-yellow-4);
+  }
+  .poker-payout-list li:first-child b {
+    font-size: 20px;
+  }
+  &.is-bubble {
+    background: var(--oc-orange-1);
+    border-color: var(--oc-orange-5);
+    box-shadow:
+      0 0 0 2px var(--oc-orange-5),
+      0 8px 24px color-mix(in srgb, var(--oc-orange-5) 35%, transparent);
+    h2 .bi {
+      color: var(--oc-orange-8);
+    }
+    .poker-payout-list {
+      font-size: 17px;
+      li + li {
+        border-top-color: var(--oc-orange-4);
+      }
+      li:first-child b {
+        font-size: 24px;
+      }
+    }
+  }
+}
 .poker-payout-list {
   margin: 0 0 10px;
   padding: 0;
