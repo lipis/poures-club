@@ -371,13 +371,16 @@
     </section>
   # endif
 
-  ## Every level, with the one being played marked.
-  <details class="poker-panel poker-levels-panel" id="poker-levels">
-    <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy') if rebuy else _('Τέλος late registration')
-      # include 'poker/levels.html'
-    # endwith
-  </details>
+  ## Every level, until the clock starts: from then on it shows this one and
+  ## the next, and that's clear enough.
+  # if not clock.started
+    <details class="poker-panel poker-levels-panel" id="poker-levels">
+      <summary><span class="bi bi-list-ol"></span> Levels <small>{{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
+      # with late = setup.late, late_label = _('Τέλος rebuy') if rebuy else _('Τέλος late registration')
+        # include 'poker/levels.html'
+      # endwith
+    </details>
+  # endif
 
   ## Beside the clock on wide screens, right after it on phones.
   <div class="poker-side">

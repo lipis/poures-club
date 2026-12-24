@@ -123,6 +123,7 @@ Step 2, tournaments (freezeout and rebuy), is in too:
 - The clock is one source of truth in `PokerNight.clock`; `normalize()`
   moves through the levels that ran out. There are 16 (`poker_tour.LEVELS`),
   the same for every new night, and the last one goes on until the end.
+  The night's page lists them only until the clock starts.
   Every four levels there is a 10 minute break and then the next level
   starts by itself; a rebuy tournament also has one after its last rebuy
   level, for the add-on, and the next level closes rebuys, late registration

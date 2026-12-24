@@ -22,7 +22,7 @@ import math
 import poker
 
 KINDS = ['freezeout', 'rebuy']
-# Four boxes of four on the page, none of them half empty (Lipis, 2026-12-24).
+# Four boxes of four on the page, none of them half empty.
 LEVELS = [
   [25, 50],
   [50, 100],

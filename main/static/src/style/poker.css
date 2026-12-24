@@ -1340,10 +1340,6 @@
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-  &.is-now {
-    background: var(--oc-yellow-4);
-    color: var(--oc-gray-9);
-  }
   /* Its line says that the rebuys end too: on a narrow box the cup is enough
      to say break. */
   @container poker-level-group (max-width: 199px) {
@@ -2172,13 +2168,6 @@
   }
   &[open] .poker-act-chevron {
     transform: rotate(180deg);
-  }
-  .is-past {
-    opacity: 0.5;
-  }
-  li.is-now {
-    background: var(--oc-green-8);
-    color: var(--oc-white);
   }
 }
 

@@ -10841,7 +10841,10 @@ class AppTest(unittest.TestCase):
     self.assertIn('Αυτό το κάνει ο οικοδεσπότης', self.act(url, do='start'))
     self.login(self.alice)
     self.assertNotIn('ETA', self.act(url))
+    # The levels are there until the clock starts; then the clock is enough.
+    self.assertIn('id="poker-levels"', self.client.get(url).get_data(as_text=True))
     page = self.act(url, do='start')
+    self.assertNotIn('id="poker-levels"', page)
     self.assertIn('data-running="1"', page)
     self.assertRegex(page, r'ETA \d\d:(00|15|30|45)<')
     self.assertIn('ETA ', self.client.get(url + 'clock/').get_data(as_text=True))
