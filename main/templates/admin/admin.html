@@ -37,18 +37,21 @@
     </div>
   </div>
 
+  # set people = room.people
+  # set next = room.next
   <div class="admin-stats">
-    {{stat('Tennis players', stats.players, '%d active in the last %d days' % (stats.active_players, config.ACTIVE_DAYS), url_for('user_list', view='tennis'), 'people')}}
-    {{stat('Matches', stats.matches, '%d in %d' % (stats.matches_year, today.year), url_for('admin_match_list'), 'trophy')}}
-    {{stat('Last 30 days', stats.matches_30, 'matches played', url_for('admin_match_list', order='-date'), 'graph-up')}}
-    # if stats.last_match
-      # set ago = (today - stats.last_match).days
-      {{stat('Last match', stats.last_match.strftime('%d %b'), 'today' if ago == 0 else 'yesterday' if ago == 1 else '%d days ago' % ago, url_for('admin_match_list', order='-date'), 'calendar-check')}}
+    {{stat('Members', people.members, '%d new in 30 days' % people.new, url_for('user_list', order='-created'), 'people')}}
+    {{stat('Never signed in', people.waiting, 'still to come in' if people.waiting else 'everyone has been in', url_for('user_list', view='waiting'), 'hourglass-split')}}
+    # if next
+      # set weekday, date = room.day_time(next.when).split('\u00a0', 1)
+      # set day, hour = date.rsplit(', ', 1)
+      {{stat('Coming up', 'Now' if next.state != 'planned' else day, next.what if next.state != 'planned' else '%s, %s %s' % (next.what, weekday, hour), next.url, 'calendar-event')}}
     # else
-      {{stat('Last match', '–', 'no matches yet', url_for('admin_match_list'), 'calendar-check')}}
+      {{stat('Coming up', '–', 'nothing planned', '#clubs', 'calendar-event')}}
     # endif
-    {{stat('Match days', stats.days, 'dates with matches', url_for('admin_day_list'), 'calendar3')}}
-    {{stat('Users', stats.users, '%d new in 30 days' % stats.new_users, url_for('user_list', order='-created'), 'person-square')}}
+    {{stat('Last 30 days', room.lately, room.lately_note or 'nothing went on', '#activity', 'activity')}}
+    {{stat('Notifications', room.reachable, 'on, of %d · %d %s the app' % (people.members, people.app, 'has' if people.app == 1 else 'have'), url_for('admin_notify'), 'bell')}}
+    {{stat('No birthday', people.no_birthday, '%d with no phone' % people.no_phone, url_for('user_list', view='no-birthday'), 'cake2')}}
   </div>
 
   <div class="row">
@@ -57,7 +60,7 @@
         <header>
           <h2>Recent activity</h2>
           <nav class="ul-chips" aria-label="Show">
-            # for kind, label in [('all', 'All'), ('matches', 'Matches'), ('slams', 'Tournaments'), ('challenges', 'Challenges'), ('poker', 'Poker'), ('users', 'Members')]
+            # for kind, label in [('all', 'All'), ('users', 'Members'), ('poker', 'Poker'), ('meetings', 'Meetings'), ('matches', 'Matches'), ('slams', 'Tournaments'), ('challenges', 'Challenges')]
               <button type="button" class="ul-chip {{'is-on' if kind == 'all'}}" data-activity="{{kind}}">{{label}}</button>
             # endfor
           </nav>
@@ -112,6 +115,14 @@
                       <span class="ul-title"><b>{{name}}</b>{{' · %s' % db.place if db.place}}</span>
                       <span class="ul-sub">{{'Finished' if row.what == 'finished' else 'New, for %s' % db.starts_at.strftime('%-d %b')}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
                     </span>
+                # elif row.kind == 'meetings'
+                  # set by = users.get(db.user_key)
+                  <a class="ul-link" href="{{url_for('club_%s' % db.club)}}">
+                    <span class="ul-lead"><span class="bi bi-terminal"></span></span>
+                    <span class="ul-text">
+                      <span class="ul-title"><b>Meeting</b>{{' · %s' % db.topic if db.topic}}</span>
+                      <span class="ul-sub">New, for {{room.day_time(db.starts_at)}}{{' · asked by %s' % (by.nickname or by.name) if by}}</span>
+                    </span>
                 # else
                   # set a = users.get(db.challenger_key)
                   # set b = users.get(db.challenged_key)
@@ -157,6 +168,34 @@
           # endfor
         </section>
       # endif
+      <section class="admin-card admin-clubs" id="clubs">
+        <header>
+          <h2>The clubs</h2>
+          <a href="{{url_for('clubs')}}">Open</a>
+        </header>
+        # for club in room.clubs
+          <a class="admin-club" href="{{url_for('club_manage', key=club.key)}}">
+            <img class="club-svg" src="/p/img/clubs/{{club.icon}}.svg" alt="">
+            <span class="what">
+              <b>{{english.get(club.name, club.name)}}</b>
+              # if club.next or club.last
+              <small>
+                # if club.next
+                  {{'Now' if club.next.state != 'planned' else room.day_time(club.next.when)}} · {{club.next.what}}
+                # else
+                  # set ago = (today - club.last.date()).days
+                  Last {{'today' if ago <= 0 else 'yesterday' if ago == 1 else '%d days ago' % ago}}
+                # endif
+              </small>
+              # endif
+            </span>
+            <span class="who">
+              <b>{{club.members}} {{'member' if club.members == 1 else 'members'}}</b>
+              <small>{{club.owner.nickname or club.owner.name if club.owner else 'No owner'}}</small>
+            </span>
+          </a>
+        # endfor
+      </section>
       # if birthday_dbs
         <section class="admin-card admin-birthdays">
           <header>
@@ -182,91 +221,6 @@
           # endfor
         </section>
       # endif
-      <section class="admin-card">
-        <header>
-          <h2>Elo &amp; ranking</h2>
-          <span class="text-muted">K {{config.K_FACTOR}} &middot; start {{config.START_ELO}}</span>
-        </header>
-
-        <div class="admin-action">
-          <div class="what">
-            <strong>Elo check</strong>
-            <small class="text-muted">Replays every match and compares it with the stored Elo of matches, players and days. Read-only.</small>
-          </div>
-          <a class="btn btn-default btn-sm" href="{{url_for('admin_check')}}"><span class="bi bi-heart-pulse"></span> Check</a>
-        </div>
-
-        # set status = config_db.elo_recalculate_status
-        <div class="admin-action">
-          <div class="what">
-            <strong>Elo recalibration</strong>
-            # if status == 'done'
-              <span class="admin-pill ok"><span class="bi bi-check-lg"></span> Done</span>
-              <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-            # elif status == 'running'
-              <span class="admin-pill warn"><span class="bi bi-arrow-repeat bi-spin"></span> Running</span>
-              <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
-            # else
-              <span class="admin-pill">Not run yet</span>
-            # endif
-            <small class="text-muted">Rebuilds every Day, Elo and player rating from the matches.
-              # if status == 'pending'
-                Run it once after deploying the Elo fixes.
-              # endif
-            </small>
-          </div>
-          <form action="{{url_for('admin_recalculate')}}" method="POST">
-            # if status == 'running'
-              <button class="btn btn-default btn-sm btn-confirm" data-message="It's still running. Restart it only if it looks stuck (over 30 minutes).">Restart</button>
-            # elif status == 'done'
-              <button class="btn btn-default btn-sm btn-confirm" data-message="Run the Elo recalculation again?"><span class="bi bi-arrow-clockwise"></span> Run again</button>
-            # else
-              <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="bi bi-arrow-clockwise"></span> Run</button>
-            # endif
-          </form>
-        </div>
-
-        <div class="admin-action">
-          <div class="what">
-            <strong>Ranking</strong>
-            # if config_db.rank_calculated
-              <small class="text-muted">Updated {{config_db.rank_calculated.strftime('%Y-%m-%d %H:%M')}} UTC.</small>
-            # else
-              <small class="text-muted">Not updated since this was added.</small>
-            # endif
-            <small class="text-muted">The daily cron runs at 01:00 and marks players inactive after {{config.ACTIVE_DAYS}} days without a match.</small>
-          </div>
-          <form action="{{url_for('admin_rank')}}" method="POST">
-            <button class="btn btn-default btn-sm"><span class="bi bi-sort-down"></span> Run now</button>
-          </form>
-        </div>
-
-        <div class="admin-action">
-          <div class="what">
-            <strong>Long matches</strong>
-            # if stats.too_long
-              <span class="admin-pill warn">{{stats.too_long}} to split</span>
-            # else
-              <span class="admin-pill ok"><span class="bi bi-check-lg"></span> None</span>
-            # endif
-            <small class="text-muted">Old entries with more sets than a best of five, split into matches on the same day. The Elo stays the same.</small>
-          </div>
-          <a class="btn btn-default btn-sm" href="{{url_for('admin_match_split')}}"><span class="bi bi-scissors"></span> Split</a>
-        </div>
-
-        <div class="admin-action">
-          <div class="what">
-            <strong>Match edit window</strong>
-            <small class="text-muted">
-              # if config.EDIT_DAYS > 0
-                Players can fix or delete their matches for {{config.EDIT_DAYS}} {{'day' if config.EDIT_DAYS == 1 else 'days'}}, the match day included. Older ones are admin only.
-              # else
-                Off: only admins can fix matches.
-              # endif
-            </small>
-          </div>
-        </div>
-      </section>
     </div>
   </div>
 
@@ -280,12 +234,6 @@
       {{admin_link('Send a notification', 'bell', url_for('admin_notify'), 'To the members you pick')}}
     </section>
     <section class="admin-group">
-      <h3>Tennis</h3>
-      {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
-      {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
-      {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
-    </section>
-    <section class="admin-group">
       <h3>Club &amp; setup</h3>
       {{admin_link('Poker', 'suit-spade', url_for('admin_poker'), 'Every night and the demo')}}
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
@@ -293,11 +241,104 @@
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
     </section>
     <section class="admin-group">
+      <h3>Tennis</h3>
+      {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
+      {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
+      {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
+    </section>
+    <section class="admin-group">
       <h3>Tools</h3>
       {{admin_link('Elo check', 'heart-pulse', url_for('admin_check'), 'Read-only health check')}}
       {{admin_link('Split matches', 'scissors', url_for('admin_match_split'), 'Best of five at most')}}
     </section>
   </div>
+
+  <h2 class="admin-section">Tennis upkeep</h2>
+  <section class="admin-card">
+    <header>
+      <h2>Elo &amp; ranking</h2>
+      <span class="text-muted">K {{config.K_FACTOR}} &middot; start {{config.START_ELO}}</span>
+    </header>
+
+    <div class="admin-action">
+      <div class="what">
+        <strong>Elo check</strong>
+        <small class="text-muted">Replays every match and compares it with the stored Elo of matches, players and days. Read-only.</small>
+      </div>
+      <a class="btn btn-default btn-sm" href="{{url_for('admin_check')}}"><span class="bi bi-heart-pulse"></span> Check</a>
+    </div>
+
+    # set status = config_db.elo_recalculate_status
+    <div class="admin-action">
+      <div class="what">
+        <strong>Elo recalibration</strong>
+        # if status == 'done'
+          <span class="admin-pill ok"><span class="bi bi-check-lg"></span> Done</span>
+          <small class="text-muted">{{config_db.elo_recalculate_done.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+        # elif status == 'running'
+          <span class="admin-pill warn"><span class="bi bi-arrow-repeat bi-spin"></span> Running</span>
+          <small class="text-muted">since {{config_db.elo_recalculate_started.strftime('%Y-%m-%d %H:%M')}} UTC</small>
+        # else
+          <span class="admin-pill">Not run yet</span>
+        # endif
+        <small class="text-muted">Rebuilds every Day, Elo and player rating from the matches.
+          # if status == 'pending'
+            Run it once after deploying the Elo fixes.
+          # endif
+        </small>
+      </div>
+      <form action="{{url_for('admin_recalculate')}}" method="POST">
+        # if status == 'running'
+          <button class="btn btn-default btn-sm btn-confirm" data-message="It's still running. Restart it only if it looks stuck (over 30 minutes).">Restart</button>
+        # elif status == 'done'
+          <button class="btn btn-default btn-sm btn-confirm" data-message="Run the Elo recalculation again?"><span class="bi bi-arrow-clockwise"></span> Run again</button>
+        # else
+          <button class="btn btn-primary btn-sm btn-confirm" data-message="Recalculate every Day, Elo and ranking from the matches?"><span class="bi bi-arrow-clockwise"></span> Run</button>
+        # endif
+      </form>
+    </div>
+
+    <div class="admin-action">
+      <div class="what">
+        <strong>Ranking</strong>
+        # if config_db.rank_calculated
+          <small class="text-muted">Updated {{config_db.rank_calculated.strftime('%Y-%m-%d %H:%M')}} UTC.</small>
+        # else
+          <small class="text-muted">Not updated since this was added.</small>
+        # endif
+        <small class="text-muted">The daily cron runs at 01:00 and marks players inactive after {{config.ACTIVE_DAYS}} days without a match.</small>
+      </div>
+      <form action="{{url_for('admin_rank')}}" method="POST">
+        <button class="btn btn-default btn-sm"><span class="bi bi-sort-down"></span> Run now</button>
+      </form>
+    </div>
+
+    <div class="admin-action">
+      <div class="what">
+        <strong>Long matches</strong>
+        # if stats.too_long
+          <span class="admin-pill warn">{{stats.too_long}} to split</span>
+        # else
+          <span class="admin-pill ok"><span class="bi bi-check-lg"></span> None</span>
+        # endif
+        <small class="text-muted">Old entries with more sets than a best of five, split into matches on the same day. The Elo stays the same.</small>
+      </div>
+      <a class="btn btn-default btn-sm" href="{{url_for('admin_match_split')}}"><span class="bi bi-scissors"></span> Split</a>
+    </div>
+
+    <div class="admin-action">
+      <div class="what">
+        <strong>Match edit window</strong>
+        <small class="text-muted">
+          # if config.EDIT_DAYS > 0
+            Players can fix or delete their matches for {{config.EDIT_DAYS}} {{'day' if config.EDIT_DAYS == 1 else 'days'}}, the match day included. Older ones are admin only.
+          # else
+            Off: only admins can fix matches.
+          # endif
+        </small>
+      </div>
+    </div>
+  </section>
 
   <h2 class="admin-section">Google Cloud <small>{{config.APPLICATION_ID}}</small></h2>
   <div class="admin-cloud">

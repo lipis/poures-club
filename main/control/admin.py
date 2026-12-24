@@ -1,5 +1,6 @@
 from datetime import date
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
 import logging
 
@@ -11,11 +12,15 @@ import wtforms
 import activity
 import auth
 import birthdays
+import clubs
 import config
+import control_room
+import i18n
 import integrity
 import legends
 import match_cache
 import match_split
+import meetings
 import model
 import poker_store
 import push
@@ -24,13 +29,16 @@ import util
 import task
 
 from main import app
+from . import club_home
+from .poker import admin_name
+from .poker import day_time
 from .tour import RIVAL_PAGES
 
 
 ###############################################################################
 # Admin Stuff
 ###############################################################################
-def activity_rows():
+def activity_rows(user_dbs):
   """(rows of activity.events(), {key: member} of everyone in them)."""
 
   def latest(kind, order):
@@ -40,10 +48,11 @@ def activity_rows():
   # was just saved. Twice as many, as the demos among them don't show.
   rows = activity.events(
     matches=latest(model.Match, model.Match.created),
-    users=model.User.query().fetch(),
+    users=user_dbs,
     challenges=latest(model.Challenge, model.Challenge.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
+    meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()
   for row in rows:
@@ -61,6 +70,66 @@ def activity_rows():
   return rows, dict((db.key, db) for db in ndb.get_multi(list(keys)) if db)
 
 
+def coming_up(night_dbs, now):
+  """What the clubs have ahead of them, as control_room.event()s."""
+  rows = []
+  for night_db in night_dbs:
+    # One that was never played and never deleted is not coming any more.
+    late = night_db.starts_at < now - timedelta(days=1)
+    if night_db.status == 'live' or (night_db.status == 'open' and not late):
+      url = flask.url_for('poker_night', ref=night_db.ref)
+      state = 'live' if night_db.status == 'live' else 'planned'
+      rows.append(
+        control_room.event(clubs.POKER, admin_name(night_db), night_db.starts_at, url, state)
+      )
+  for club in meetings.CLUBS:
+    start, meeting_db = meetings.next_up(club, now)
+    if meeting_db:
+      url = flask.url_for(club_home.ENDPOINTS[club])
+      rows.append(
+        control_room.event(club, 'Meeting', start, url, 'live' if start <= now else 'planned')
+      )
+  for slam_db in (slam_store.running(), slam_store.running_finals()):
+    if slam_db:
+      playing = slam_db.status != 'open'
+      if playing or slam_db.draw_at:
+        what = slam_db.name if playing else '%s draw' % slam_db.name
+        url = flask.url_for('slam_view', ref=slam_db.ref)
+        when = slam_db.draw_at or slam_db.created
+        state = 'running' if playing else 'planned'
+        rows.append(control_room.event(clubs.TENNIS, what, when, url, state))
+  return rows
+
+
+def room(user_dbs, matches, now):
+  """The numbers on top of the Admin home and the list of the clubs."""
+  night_dbs = poker_store.recent()
+  played = [db.starts_at for db in night_dbs if db.status == 'closed']
+  met = [db.starts_at for db in model.Meeting.query() if db.starts_at <= now]
+  match_days = [datetime.combine(m.date, time.min) for m in matches]
+  last = {}
+  for key, whens in ((clubs.TENNIS, match_days), (clubs.POKER, played), (clubs.AGENTS, met)):
+    if whens:
+      last[key] = max(whens)
+  events = coming_up(night_dbs, now)
+  counts = [
+    (control_room.lately(match_days, now), 'match', 'matches'),
+    (control_room.lately(played, now), 'poker night', 'poker nights'),
+    (control_room.lately(met, now), 'meeting', 'meetings'),
+  ]
+  return {
+    'people': control_room.people(user_dbs, now),
+    'reachable': len(push.reachable()),
+    'clubs': control_room.club_rows(user_dbs, control_room.next_of(events), last),
+    'next': next(iter(control_room.in_order(events)), None),
+    'lately': sum(count for count, _, _ in counts),
+    'lately_note': ' · '.join(
+      '%d %s' % (n, one if n == 1 else many) for n, one, many in counts if n
+    ),
+    'day_time': lambda when: day_time(when, now),
+  }
+
+
 @app.route('/admin/')
 @auth.admin_required
 def admin():
@@ -73,54 +142,35 @@ def admin():
     except ValueError:
       pass
 
+  now = datetime.utcnow()
   today = date.today()
-  config_db = model.Config.get_master_db()
-  player_dbs = model.User.players()
-  active_day = today - timedelta(config.ACTIVE_DAYS)
-  active_players = [db for db in player_dbs if db.elo and db.seen and db.seen >= active_day]
-
-  last_match_db = model.Match.query().order(-model.Match.date).get()
-  activity_dbs, users = activity_rows()
+  user_dbs = model.User.query().fetch()
+  active_user_dbs = [db for db in user_dbs if db.active]
+  activity_dbs, users = activity_rows(user_dbs)
 
   # New members (Prospects) not in Tennis yet: one click puts them on the ranking.
   wants_dbs = sorted(
-    [db for db in model.User.query(model.User.prospect == True) if not db.is_player and db.active],
+    [db for db in active_user_dbs if db.prospect and not db.is_player],
     key=lambda db: db.created,
     reverse=True,
   )
 
   # Private birthdays in the next two weeks (admins only, never public).
   birthday_dbs = [
-    (day, db)
-    for day, _, db in birthdays.upcoming(
-      model.User.query(model.User.active == True),  # noqa: E712
-      today,
-      days=14,
-      most=None,
-    )
+    (day, db) for day, _, db in birthdays.upcoming(active_user_dbs, today, days=14, most=None)
   ]
 
   # A lone admin is a single point of failure: once the club has more than
   # a couple of active members, nudge to make someone else admin too.
-  active_user_dbs = model.User.query(model.User.active == True).fetch()
-  admin_count = sum(1 for db in active_user_dbs if db.admin)
-  lone_admin = len(active_user_dbs) > 2 and admin_count <= 1
+  lone_admin = len(active_user_dbs) > 2 and sum(1 for db in active_user_dbs if db.admin) <= 1
 
+  matches = match_cache.matches()
   stats = dict(
-    players=len(player_dbs),
-    active_players=len(active_players),
-    users=model.User.query().count(),
-    new_users=model.User.query(
-      model.User.created >= datetime.utcnow() - timedelta(days=30)
-    ).count(),
-    matches=model.Match.query().count(),
-    matches_year=model.Match.query(model.Match.date >= date(today.year, 1, 1)).count(),
-    matches_30=model.Match.query(model.Match.date >= today - timedelta(days=30)).count(),
+    users=len(user_dbs),
+    players=sum(1 for db in user_dbs if db.is_player),
+    matches=len(matches),
     days=model.Day.query().count(),
-    last_match=last_match_db.date if last_match_db else None,
-    too_long=sum(
-      1 for m in match_cache.matches() if match_split.too_long(m.player1_sets, m.player2_sets)
-    ),
+    too_long=sum(1 for m in matches if match_split.too_long(m.player1_sets, m.player2_sets)),
   )
 
   return flask.render_template(
@@ -128,8 +178,10 @@ def admin():
     title='Admin',
     html_class='admin',
     localhost=localhost,
-    config_db=config_db,
+    config_db=model.Config.get_master_db(),
     stats=stats,
+    room=room(user_dbs, matches, now),
+    english=i18n.EN,
     today=today,
     activity=activity_dbs,
     users=users,

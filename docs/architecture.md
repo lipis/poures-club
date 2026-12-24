@@ -243,6 +243,11 @@ Who is who, who may do what, and who gets told about it.
   phone it can't reach for a day (`push.TTL`); news that is over sooner takes
   its own `ttl` (`push.ttl_until`).
   iPhones get them only from the Home Screen app (iOS 16.4+).
+- The Admin home (`/admin/`) is the control room of the whole club, not of
+  tennis: who is in, what is coming up, the last 30 days and a row for every
+  club (`control_room.py`). The Elo and ranking tools sit further down. A club
+  that gets something new to plan or to finish adds it to `coming_up()` and
+  `room()` in `control/admin.py`, and to `activity.py`.
 - An admin can send a message to the phones of the members they tick
   (`/admin/notify/`). It goes out in the request and is saved nowhere, so there
   is no history of it.

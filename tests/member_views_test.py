@@ -17,6 +17,7 @@ class U:
     self.admin = kw.get('admin', False)
     self.founder = kw.get('founder', False)
     self.prospect = kw.get('prospect', False)
+    self.auth_ids = kw.get('auth_ids', ['google_1'])
     self.lost_sign_in = kw.get('lost_sign_in', False)
     self.birthday = kw.get('birthday', datetime.date(1990, 5, 20))
     self.phone = kw.get('phone', '6900000000')
@@ -54,6 +55,11 @@ class MemberViewsTest(unittest.TestCase):
     self.assertEqual(self.counts(attention)['no-birthday'], 1)
     self.assertEqual(self.counts(attention)['no-phone'], 1)  # Gus is inactive
     self.assertEqual([u.nickname for u in member_views.apply(users, 'no-phone', 'name')], ['Fay'])
+
+  def test_never_signed_in_view(self):
+    users = self.users + [U('Eve', auth_ids=[]), U('Gus', auth_ids=[], active=False)]
+    self.assertEqual(self.counts(member_views.chips(users)[1]), {'waiting': 1, 'inactive': 1})
+    self.assertEqual([u.nickname for u in member_views.apply(users, 'waiting', 'name')], ['Eve'])
 
   def test_founders_and_admins_stay_even_when_empty(self):
     main, attention = member_views.chips([U('Solo')])
