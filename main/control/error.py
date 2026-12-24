@@ -57,11 +57,16 @@ def error_handler(e):
 
 
 @app.route('/coffee/')
-@app.route('/teapot/')
+@app.route('/418/')
 def teapot():
   """The one error we love (RFC 2324): a teapot doesn't brew coffee. No page
   links here."""
   flask.abort(418)
+
+
+@app.route('/teapot/')
+def teapot_moved():
+  return flask.redirect(flask.url_for('teapot'), code=301)
 
 
 if config.PRODUCTION:
