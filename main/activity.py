@@ -8,7 +8,7 @@ calculation saves matches and members all the time."""
 SIZE = 12
 
 
-def events(matches=(), users=(), challenges=(), slams=(), nights=(), size=SIZE):
+def events(matches=(), users=(), challenges=(), slams=(), nights=(), meetings=(), size=SIZE):
   """[{'when', 'kind', 'what', 'db'}], newest first. One tournament can be in
   it more than once: when it's new, when it's drawn and when it's won."""
   rows = []
@@ -38,5 +38,7 @@ def events(matches=(), users=(), challenges=(), slams=(), nights=(), size=SIZE):
     if not db.demo and not db.private:
       add('poker', 'new', db.created, db)
       add('poker', 'finished', db.closed, db)
+  for db in meetings:
+    add('meetings', 'new', db.created, db)
   rows.sort(key=lambda row: row['when'], reverse=True)
   return rows[:size]

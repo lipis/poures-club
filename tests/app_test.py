@@ -1848,6 +1848,58 @@ class AppTest(unittest.TestCase):
     for text in ('Config', 'Pretend Slam', 'Nowhere', '@bob', '@admin'):
       self.assertNotIn(text, rows)
 
+  def test_admin_home_is_about_the_whole_club(self):
+    now = datetime.utcnow()
+    self.not_signed_in(self.bob, self.carol)
+    self.member_of('dora', 'poker', owns=['poker'])
+    gone = self.member_of('gone', 'chess')
+    gone.active = False
+    gone.put()
+    night = dict(user_key=self.alice.key, place='Kitchen')
+    self.model.PokerNight(starts_at=now - timedelta(days=4), status='closed', **night).put()
+    self.model.PokerNight(starts_at=now - timedelta(days=9), **night).put()  # never played
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('nothing planned', page)
+    self.assertIn('1 poker night<', page)
+    self.assertIn('Last 4 days ago', page)
+
+    def tile(page, label):
+      text = page[page.index('</span> %s</span>' % label) :]
+      return re.search(r'class="value">([^<]*)<.*?class="note">([^<]*)<', text, re.S).groups()
+
+    self.assertEqual(tile(page, 'Members'), ('5', '5 new in 30 days'))
+    self.assertEqual(tile(page, 'Never signed in')[0], '2')
+    clubs = page[page.index('id="clubs"') : page.index('</section>', page.index('id="clubs"'))]
+    self.assertIn('/clubs/poker/manage/', clubs)
+    self.assertIn('Dora', clubs)
+    self.assertNotIn('/clubs/chess/manage/', clubs)  # only somebody inactive
+
+    # A Slam that is being played for weeks doesn't hide the next night.
+    self.model.Slam(
+      name='Winter Slam', user_key=self.alice.key, status='playing', draw_at=now
+    ).put()
+    import slam_store
+
+    slam_store.forget()
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertEqual(tile(page, 'Coming up'), ('Now', 'Winter Slam'))
+    self.model.PokerNight(starts_at=now + timedelta(days=2), **night).put()
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('Cash game, ', tile(page, 'Coming up')[1])
+    self.assertIn('Winter Slam', page)
+
+  def test_admin_home_with_a_meeting(self):
+    import meetings
+
+    now = datetime.utcnow()
+    dora = self.member_of('dora', 'agents')
+    meetings.ask('agents', dora, now, topic='Pixels')
+    self.login(self.admin)
+    page = self.client.get('/admin/').get_data(as_text=True)
+    self.assertIn('asked by Dora', page)
+    self.assertIn('<b>Meeting</b> · Pixels', page)
+
   # Sharing, SEO and the app -------------------------------------------------
   def test_share_images_and_meta(self):
     self.submit(self.alice, self.alice, self.bob, 2, 1)

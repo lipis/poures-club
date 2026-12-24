@@ -49,6 +49,8 @@ def addable(user_dbs, view):
 # Things that want a look. They are rare, so they only show when someone
 # is in them, on the side and quieter than the main views.
 ATTENTION = [
+  # The admin made the account and they haven't come in yet.
+  ('waiting', 'Never signed in', 'hourglass-split', lambda u: u.active and not u.auth_ids),
   ('no-google', 'No Google sign-in', 'google', lambda u: u.active and u.lost_sign_in),
   # Worth asking for: the birthday card and WhatsApp need them (issue 245).
   ('no-birthday', 'No birthday', 'cake2', lambda u: u.active and not u.birthday),

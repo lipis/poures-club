@@ -193,6 +193,53 @@
   }
 }
 
+/* The clubs: each one with who is in it and what is on. */
+
+.admin-clubs {
+  scroll-margin-top: 80px;
+}
+.admin-club {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  &:first-of-type {
+    border-top: 0;
+  }
+  &:hover,
+  &:focus {
+    color: var(--ui-text);
+    text-decoration: none;
+    .what b {
+      color: var(--ui-accent);
+    }
+  }
+  .club-svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+  .who {
+    flex: none;
+    max-width: 40%;
+    text-align: right;
+    font-size: 13px;
+  }
+  small {
+    display: block;
+    color: var(--ui-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* Manage links -------------------------------------------------------------- */
 
 .admin-links {
