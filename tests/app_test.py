@@ -10757,12 +10757,23 @@ class AppTest(unittest.TestCase):
     self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
 
   def poker_where(self, url='/poker/new/'):
-    """Where the set-up form has the night: the words picked, and the box's."""
+    """Where the set-up form has the night: the place picked, and the box's."""
     page = self.client.get(url).get_data(as_text=True)
-    picks = re.findall(r'name="where" value="\w+" (checked)?>\s*<span>([^<]*)</span>', page)
-    self.assertEqual([label for _on, label in picks], ['Alicoσπιτο', 'Αλλού'])
+    picked = re.findall(r'name="where" value="([^"]*)" checked', page)
     typed = re.search(r'name="place"[^>]* value="([^"]*)"', page)
-    return ' '.join(label for on, label in picks if on), typed.group(1) if typed else ''
+    self.assertLessEqual(len(picked), 1)
+    return ''.join(picked), typed.group(1) if typed else ''
+
+  def poker_places(self, url='/poker/new/'):
+    """The places to tap on it, those behind the "+3" in brackets."""
+    page = self.client.get(url).get_data(as_text=True)
+    places = re.findall(
+      r'<label class="(poker-more)?">\s*<input type="radio" name="where" value="([^"]*)"', page
+    )
+    self.assertEqual(
+      '+%d<' % len([1 for more, _place in places if more]) in page, 'data-more' in page
+    )
+    return ' '.join('(%s)' % place if more else place for more, place in places)
 
   def test_poker_a_night_is_at_its_hosts_own_place(self):
     self.poker_players()
@@ -10771,7 +10782,7 @@ class AppTest(unittest.TestCase):
     for kind in ('cash', 'freezeout', 'rebuy'):
       self.assertEqual(self.poker_where('/poker/new/?kind=' + kind), ('Alicoσπιτο', ''))
     # Hers, also when nothing is said about it at all.
-    for place in ({'where': 'own', 'place': 'Not this one'}, {'place': ''}):
+    for place in ({'where': 'Alicoσπιτο', 'place': 'Not this one'}, {'place': ''}):
       url = '/poker/%d/' % self.new_night(**place).key.id()
       page = self.client.get(url).get_data(as_text=True)
       self.assertIn('Γιάφκα: Alicoσπιτο</li>', page)
@@ -10783,14 +10794,52 @@ class AppTest(unittest.TestCase):
     self.assertIn('Γράψε πού παίζετε.', response.get_data(as_text=True))
     url = '/poker/%d/' % self.new_night(where='other', place=' The club ').key.id()
     self.assertIn('Γιάφκα: The club</li>', self.client.get(url).get_data(as_text=True))
-    self.assertEqual(self.poker_where(url + 'edit/'), ('Αλλού', 'The club'))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('other', 'The club'))
     # The next night is at her own again.
     self.assertEqual(self.poker_where(), ('Alicoσπιτο', ''))
     # An admin puts this one back at hers, not at theirs.
     self.login(self.admin)
-    self.assertEqual(self.poker_where(url + 'edit/'), ('Αλλού', 'The club'))
-    self.client.post(url + 'edit/', data=dict(form, where='own'))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('other', 'The club'))
+    self.assertEqual(self.poker_places(url + 'edit/'), 'Alicoσπιτο Boboσπιτο')
+    self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
     self.assertIn('Γιάφκα: Alicoσπιτο</li>', self.client.get(url).get_data(as_text=True))
+
+  def test_poker_a_night_can_be_at_another_members_place(self):
+    self.poker_players()
+    self.login(self.alice)
+    self.assertEqual(self.poker_places(), 'Alicoσπιτο Boboσπιτο')
+    url = '/poker/%d/' % self.new_night(where='Boboσπιτο', place='').key.id()
+    self.assertIn('Γιάφκα: Boboσπιτο</li>', self.client.get(url).get_data(as_text=True))
+    self.assertEqual(self.poker_where(url + 'edit/'), ('Boboσπιτο', ''))
+    # Not a member of the club, and one who left the site: no place of theirs.
+    self.make_user('dan')
+    for name, more in (
+      ('zoi', {}),
+      ('nikos', {'prospect': True}),
+      ('petros', {'founder': True}),
+      ('maria', {}),
+      ('sakis', {'active': False}),
+    ):
+      user_db = self.make_user(name)
+      user_db.populate(clubs=['poker'], **more)
+      user_db.put()
+    # Bob's, where they last played, then the club's own order. Four show.
+    shown = 'Alicoσπιτο Boboσπιτο Petroσπιτο Marioσπιτο'
+    self.assertEqual(self.poker_places(), shown + ' (Zooσπιτο) (Nikoσπιτο)')
+    # Maria hosted since; what she typed for another night stays on it.
+    maria = self.model.User.query(self.model.User.username == 'maria').get()
+    self.new_night(maria, place='', starts_at='2026-12-27T21:00')
+    self.new_night(maria, where='other', place='My home', starts_at='2026-12-28T21:00')
+    self.login(self.alice)
+    shown = 'Alicoσπιτο Marioσπιτο Boboσπιτο Petroσπιτο'
+    self.assertEqual(self.poker_places(), shown + ' (Zooσπιτο) (Nikoσπιτο)')
+    # Sent back with a mistake, the "+2" is open when one of those is picked.
+    data = {'starts_at': '', 'blinds': '0.25/0.50', 'max_buy_in': '30'}
+    for place, is_open in (('Petroσπιτο', False), ('Nikoσπιτο', True)):
+      response = self.client.post('/poker/new/', data=dict(data, where=place))
+      page = response.get_data(as_text=True)
+      self.assertIn('name="where" value="%s" checked' % place, page)
+      self.assertEqual(bool(re.search('data-more [^>]*checked', page)), is_open)
 
   def test_poker_the_name_of_a_hosts_own_place(self):
     import poker_store
@@ -10863,12 +10912,12 @@ class AppTest(unittest.TestCase):
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
       self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
       self.assertTrue(sent[0][3].endswith(url + 'edit/'))
-      # Neither place is picked for the host: saving something else leaves it open.
+      # No place is picked for the host: saving something else leaves it open.
       self.assertEqual(self.poker_where(url + 'edit/'), ('', ''))
       form = {'starts_at': '2027-01-01T02:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
       self.client.post(url + 'edit/', data=form)
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
-      self.client.post(url + 'edit/', data=dict(form, where='own'))
+      self.client.post(url + 'edit/', data=dict(form, where='Alicoσπιτο'))
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 0)
     self.assertIn('Γιάφκα: Alicoσπιτο</li>', self.client.get(url).get_data(as_text=True))
     self.assertEqual(self.poker_where(url + 'edit/'), ('Alicoσπιτο', ''))

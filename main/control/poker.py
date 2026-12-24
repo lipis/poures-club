@@ -194,8 +194,9 @@ class NightForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired()],
     format='%Y-%m-%dT%H:%M',
   )
-  # The host's own place, or another and then just where (Lipis, 2026-12-24).
-  where = wtforms.RadioField('Γιάφκα', choices=['own', 'other'], validate_choice=False)
+  # A member's place by its name, the host's own from the start, or 'other' and
+  # then just where (Lipis, 2026-12-24).
+  where = wtforms.RadioField('Γιάφκα', validate_choice=False)
   place = wtforms.StringField(
     'Πού',
     [wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
@@ -287,9 +288,19 @@ def stack_picks(old=None):
   return dict((stack, stack_addon(stack, old)) for stack in sorted(stacks))
 
 
-def night_place(form, own):
-  """The host's own place goes in by its name, any other as they typed it."""
-  return own if form.where.data == 'own' else form.place.data or ''
+def picked_place(form):
+  """The place that was tapped, or what was typed for elsewhere."""
+  if form.where.data in (None, 'other'):
+    return form.place.data or ''
+  return form.where.data[: model.PokerNight.PLACE_MAX]
+
+
+PLACES_SHOWN = 4  # the host's own and three more; the rest are one more tap
+
+
+def places_shown(places):
+  """How many of them show before the "+3" tap. It never hides just one."""
+  return PLACES_SHOWN if len(places) > PLACES_SHOWN + 1 else len(places)
 
 
 def kind_of(value):
@@ -337,11 +348,12 @@ def poker_new():
   if not can_demo:
     del form.demo
   demo_db = poker_store.demo() if can_demo else None
+  places = poker_store.places(user_db.key)
   if flask.request.method == 'GET':
     # A new night starts from the settings of the last night of its kind.
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
-    form.where.data = 'own'
+    form.where.data = places[0]
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds
       form.max_buy_in.data = last_db.max_buy_in
@@ -352,7 +364,6 @@ def poker_new():
         form.stack.data = poker_tour.DEFAULTS[kind]['stack']
     if form.demo is not None:
       form.demo.data = bool(flask.request.args.get('demo'))
-  own_place = poker_store.own_place(user_db.key)
   if form.validate_on_submit():
     is_demo = bool(form.demo is not None and form.demo.data)
     if is_demo:
@@ -361,7 +372,7 @@ def poker_new():
     night_db = poker_store.create(
       user_db,
       poker_store.to_utc(form.starts_at.data),
-      night_place(form, own_place),
+      picked_place(form),
       form.blinds.data if kind == 'cash' else poker.BLINDS[0],
       poker.max_buy_in(form.max_buy_in.data) if kind == 'cash' else poker.MAX_BUY_IN,
       demo=is_demo,
@@ -374,7 +385,8 @@ def poker_new():
     html_class='poker-form-page',
     title=_('Νέα βραδιά πόκερ'),
     form=form,
-    own_place=own_place,
+    places=places,
+    places_shown=places_shown(places),
     kind=kind,
     kinds=poker.KINDS,
     night_db=None,
@@ -442,7 +454,7 @@ def poker_edit(ref):
   kind = night_db.kind
   form = night_form(kind, obj=night_db if flask.request.method == 'GET' else None)
   del form.demo
-  own_place = poker_store.own_place(night_db.user_key)
+  places = poker_store.places(night_db.user_key)
   if flask.request.method == 'GET':
     form.starts_at.data = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
     if kind == 'cash':
@@ -450,13 +462,14 @@ def poker_edit(ref):
     if kind != 'cash':
       fill_setup(form, night_db.setup)
     place = poker_store.place_name(night_db)
-    if place:  # with none yet, neither is picked
-      form.where.data = 'own' if place == own_place else 'other'
-    form.place.data = '' if place == own_place else place
+    if place in places:
+      form.where.data, form.place.data = place, ''
+    elif place:  # with none yet, nothing is picked
+      form.where.data = 'other'
   if form.validate_on_submit():
     values = {
       'starts_at': poker_store.to_utc(form.starts_at.data),
-      'place': night_place(form, own_place),
+      'place': picked_place(form),
     }
     if kind == 'cash':
       values['blinds'] = form.blinds.data
@@ -476,7 +489,8 @@ def poker_edit(ref):
     html_class='poker-form-page',
     title=_('Αλλαγές στη βραδιά'),
     form=form,
-    own_place=own_place,
+    places=places,
+    places_shown=places_shown(places),
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,

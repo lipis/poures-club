@@ -333,7 +333,7 @@ export const initPokerForm = (): void => {
     for (const pick of days) pick.checked = pick.value === when.value;
     showDay();
   });
-  // Another place than the host's own: straight to typing where.
+  // Elsewhere: straight to typing where.
   document
     .querySelector('[name="where"][value="other"]')
     ?.addEventListener('change', () => {
@@ -380,15 +380,12 @@ export const initPokerForm = (): void => {
   form.addEventListener('change', async () => {
     asked += 1;
     const mine = asked;
+    // Only what they are made of: the rest, the place too, stays out of the
+    // address.
     const query = new URLSearchParams();
-    for (const [name, value] of new FormData(form)) {
-      // The place may be a home: it stays out of the address.
-      if (
-        typeof value === 'string' &&
-        !['csrf_token', 'place'].includes(name)
-      ) {
-        query.append(name, value);
-      }
+    const values = new FormData(form);
+    for (const name of ['kind', 'stack', 'late', 'minutes', 'levels']) {
+      query.set(name, String(values.get(name)));
     }
     try {
       const response = await fetch(`${levels.dataset.formLevels}?${query}`, {

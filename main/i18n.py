@@ -1721,6 +1721,7 @@ EN = {
   'Γιάφκα': 'Yavka',
   'Γιάφκα: {place}': 'Yavka: {place}',
   'Αλλού': 'Elsewhere',
+  'Όλες οι γιάφκες': 'All the yavkas',
   'Γράψε πού παίζετε.': 'Say where you play.',
   'π.χ. εξοχικό, Χαλκιδική': 'e.g. summer house, Halkidiki',
   'Η γιάφκα επιβεβαιώνεται ως {day}': 'Yavka to be confirmed by {day}',

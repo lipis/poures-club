@@ -658,9 +658,11 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   nights they played or have the link of.
 - The place of a night is `PokerNight.place`; the pages call it «Γιάφκα»
   (Yavka). Nobody's places are saved: a night is at its host's own, by the
-  name the crew gives it (`poker_store.own_place()`, as in Geoσπιτο), or
-  elsewhere, and then the host types where. With nothing said it is at the
-  host's own too; only a special night waits for its host to say.
+  name the crew gives it (`poker_store.own_place()`, as in Geoσπιτο), at
+  another member's, by theirs, or elsewhere, and then the host types where.
+  The set-up form has them all to tap, the ones of the last nights first
+  (`poker_store.places()`). With nothing said it is at the host's own too;
+  only a special night waits for its host to say.
 - The house rules (`/rules/poker/`) are only for the Poker club, with the
   founders and the admins (`rule_changes.can_join()`). Signed out goes to the
   sign-in page, any other member gets a 404. Every link to them, and the

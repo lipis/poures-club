@@ -142,6 +142,10 @@ def knows(user_db, night_db):
   )
 
 
+def members():
+  return [db for db in model.User.query(model.User.clubs == clubs.POKER) if db.active]
+
+
 def is_member(user_db):
   """An active member of the Poker club, or an admin."""
   return bool(
@@ -448,6 +452,15 @@ def own_place(user_key):
   stem = re.sub('(?<=.)[aeiouyαεηιουω][sσς]?$', '', name, flags=re.IGNORECASE)
   tie = 'ό' if re.search('[α-ω]$', stem, re.IGNORECASE) else 'o'
   return stem + tie + 'σπιτο'
+
+
+def places(host_key):
+  """The places to tap on the set-up form: the host's own, then the other
+  members' by their names, those of the last nights first."""
+  homes = [own_place(db.key) for db in clubs.member_order(members(), clubs.POKER)]
+  last = [place_name(night_db) for night_db in recent()]
+  found = [own_place(host_key)] + [place for place in last if place in homes] + homes
+  return [place for place in dict.fromkeys(found) if place]
 
 
 def place_name(night_db):

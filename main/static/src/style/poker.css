@@ -964,14 +964,16 @@
   .poker-max {
     max-width: 160px;
   }
-  /* Another place than the host's own: the box to say where, on a line of
-     its own. */
+  /* The places: "+3" brings the rest and goes, and "elsewhere" the box to say
+     where, on a line of its own. */
   .poker-where {
     .form-control {
       flex: 1 0 100%;
       margin-top: 6px;
     }
-    &:not(:has([value='other']:checked)) .form-control {
+    &:not(:has([value='other']:checked)) .form-control,
+    &:not(:has([data-more]:checked)) .poker-more,
+    label:has([data-more]:checked) {
       display: none;
     }
   }
@@ -1181,8 +1183,8 @@
     }
   }
 }
-/* "Deepstack 3.000" is too long for a phone's line of four: two and two. */
-.slam-seg.poker-deep:not(.slam-seg-wide) label {
+/* Long names to tap ("Deepstack 3.000", the places): two in a row on phones. */
+.slam-seg.poker-pairs:not(.slam-seg-wide) label {
   @media (--phone) {
     flex-basis: 40%;
   }

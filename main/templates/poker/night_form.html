@@ -70,17 +70,28 @@
             {{forms.field_errors(form.starts_at)}}
           </div>
         </div>
-        ## The host's own place, or another one and then the box says where.
+        ## One tap: the host's own place, the other members' (the last ones used
+        ## first, the rest behind the "+3"), or elsewhere, and the box says where.
         <div class="form-group {{'has-error' if form.place.errors}}" id="where">
           <span class="control-label">{{_(form.where.label.text)}}</span>
           <div class="poker-set-control poker-where">
-            <div class="slam-seg" role="radiogroup" aria-label="{{_(form.where.label.text)}}">
-              # for value, label in [('own', own_place), ('other', _('Αλλού'))] if label
-                <label>
+            <div class="slam-seg poker-pairs" role="radiogroup" aria-label="{{_(form.where.label.text)}}">
+              # for value in places
+                <label class="{{'poker-more' if loop.index > places_shown}}">
                   <input type="radio" name="where" value="{{value}}" {{'checked' if form.where.data == value}}>
-                  <span>{{label}}</span>
+                  <span>{{value}}</span>
                 </label>
               # endfor
+              # if places|length > places_shown
+                <label>
+                  <input type="checkbox" data-more aria-label="{{_('Όλες οι γιάφκες')}}" {{'checked' if form.where.data in places[places_shown:]}}>
+                  <span>+{{places|length - places_shown}}</span>
+                </label>
+              # endif
+              <label>
+                <input type="radio" name="where" value="other" {{'checked' if form.where.data == 'other'}}>
+                <span>{{_('Αλλού')}}</span>
+              </label>
             </div>
             {{form.place(class='form-control', maxlength=60, autocomplete='off', placeholder=_('π.χ. εξοχικό, Χαλκιδική'), aria_label=_(form.place.label.text))}}
             {{forms.field_errors(form.place)}}
@@ -114,7 +125,7 @@
           <div class="form-group {{'has-error' if form.stack.errors}}">
             <span class="control-label">{{_('Μάρκες')}}</span>
             <div class="poker-set-control">
-              <div class="slam-seg {{'poker-deep' if kind == 'freezeout'}}" role="radiogroup" aria-label="{{_(form.stack.label.text)}}">
+              <div class="slam-seg {{'poker-pairs' if kind == 'freezeout'}}" role="radiogroup" aria-label="{{_(form.stack.label.text)}}">
                 # for value, addon in stacks.items()
                   <label>
                     <input type="radio" name="stack" value="{{value}}" data-addon="{{addon|num}}" {{'checked' if form.stack.data == value}}>
