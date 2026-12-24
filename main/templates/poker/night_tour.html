@@ -526,7 +526,8 @@
         # if can_deal and payout_fixed
           <details class="poker-deal" id="poker-deal">
             <summary class="btn btn-default btn-sm"><span class="bi bi-people"></span> {{_('Μοιρασιά')}}</summary>
-            <form method="POST" action="{{act_url}}" data-poker-form>
+            ## The last amount fills itself in (poker.ts).
+            <form method="POST" action="{{act_url}}" data-poker-form data-poker-deal="{{deal_total}}">
               {{hidden('deal')}}
               <p class="help-block">{{_('Όσοι μένουν μοιράζονται {total}. Στο Elo είναι ισοπαλία.', total=deal_total|poker_money)}}</p>
               # for p in players if p.line.playing
