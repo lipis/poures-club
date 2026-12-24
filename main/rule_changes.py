@@ -37,7 +37,7 @@ import poker_store
 # Add one in every pull request that changes the poker rules
 # (templates/rules_poker.html): once it is live, the ideas already decided are
 # deleted.
-EDITION = 3
+EDITION = 4
 
 CLUB = clubs.POKER
 MAX_TEXT = 300
