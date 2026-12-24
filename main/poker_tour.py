@@ -22,6 +22,7 @@ import math
 import poker
 
 KINDS = ['freezeout', 'rebuy']
+# Four boxes of four on the page, none of them half empty.
 LEVELS = [
   [25, 50],
   [50, 100],
@@ -37,6 +38,8 @@ LEVELS = [
   [1000, 2000],
   [1500, 3000],
   [2000, 4000],
+  [3000, 6000],
+  [4000, 8000],
 ]
 # A few taps instead of typing: "in real life we won't have many choices".
 MINUTE_PICKS = [15, 20, 25]

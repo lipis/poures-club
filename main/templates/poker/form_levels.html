@@ -3,6 +3,6 @@
 # if length
   <p class="poker-length">{{_('Με {n} παίχτες κρατάει {length}.', n=field, length=length)}}</p>
 # endif
-# with levels = form.levels.data|poker_levels or [], now = 0, late = 0
+# with levels = form.levels.data|poker_levels or [], late_label = _('Τέλος rebuy')
   # include 'poker/levels.html'
 # endwith
