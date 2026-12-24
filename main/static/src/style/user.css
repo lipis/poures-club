@@ -1,49 +1,91 @@
 /* Admin > Users > edit: the profile card + panels look (profile.css), in English. */
 .user-edit {
 
-  .user-edit-facts {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  /* What we know about them but don't edit: a little terminal. */
+  .user-term {
     margin: 16px 0 0;
-    padding: 14px 0 0;
-    border-top: 1px solid var(--oc-gray-2);
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--oc-gray-9);
+    color: var(--oc-gray-3);
+    font-family: Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
     text-align: left;
-    font-size: 13px;
+    overflow-wrap: anywhere;
     @media (--phone) {
       grid-column: 1 / -1;
       margin-top: 12px;
-      padding-top: 12px;
     }
-    > div {
-      display: grid;
-      grid-template-columns: 76px minmax(0, 1fr);
-      gap: 8px;
+    a {
+      color: var(--oc-teal-3);
+      text-decoration: underline;
     }
-    dt {
-      color: var(--oc-gray-6);
-      font-weight: 600;
-    }
-    dd {
-      min-width: 0;
-      color: var(--oc-gray-8);
+    small {
+      color: var(--oc-gray-5);
+      font-size: inherit;
     }
   }
-  .user-edit-auths {
+  .user-term-bar {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+    i {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      background: var(--oc-red-6);
+      &:nth-child(2) {
+        background: var(--oc-yellow-5);
+      }
+      &:nth-child(3) {
+        background: var(--oc-green-6);
+      }
+    }
+  }
+  .user-term-line {
+    margin: 0;
+    color: var(--oc-white);
+    b {
+      color: var(--oc-green-4);
+    }
+  }
+  .user-term-warn {
+    color: var(--oc-yellow-4);
+  }
+  .user-term-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    background: var(--oc-green-4);
+    vertical-align: -2px;
+    animation: user-term-blink 1.2s steps(1) infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  .user-edit-facts {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    margin: 8px 0;
+    > div {
+      display: grid;
+      grid-template-columns: 11ch minmax(0, 1fr);
+      gap: 1ch;
+    }
+    dt {
+      color: var(--oc-teal-3);
+      font-weight: 400;
+    }
+    dd {
+      min-width: 0;
+    }
+  }
+  .user-edit-eggs {
     margin: 0;
     padding: 0;
     list-style: none;
-    li {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .bi {
-      color: var(--oc-teal-7);
-    }
   }
 
   .account-panel > legend + * {
@@ -258,5 +300,11 @@
     > .account-actions {
       grid-column: 1 / -1;
     }
+  }
+}
+
+@keyframes user-term-blink {
+  50% {
+    opacity: 0;
   }
 }

@@ -15,6 +15,10 @@ import util
 import config
 
 
+# What `seen` used to be set to for a player with no matches.
+NO_MATCH = date(2020, 1, 1)
+
+
 class User(model.Base):
   name = ndb.StringProperty(required=True, verbose_name='Όνομα')
   nickname = ndb.StringProperty(required=True)
@@ -41,6 +45,8 @@ class User(model.Base):
   verified = ndb.BooleanProperty(default=False)
   elo = ndb.FloatProperty(default=0)
   rank = ndb.IntegerProperty(default=1000)
+  # The day of their last tennis match, None without one. Read it as
+  # last_match: old records may hold NO_MATCH instead of None.
   seen = ndb.DateProperty()
   sets_won = ndb.IntegerProperty(default=0)
   sets_lost = ndb.IntegerProperty(default=0)
@@ -238,6 +244,17 @@ class User(model.Base):
     """They have signed in with Google: nobody changes the email any more, not
     even the admin (Lipis, 2026-12-22)."""
     return any(auth_id.startswith(('google_', 'federated_')) for auth_id in self.auth_ids)
+
+  @property
+  def last_match(self):
+    """The day of their last tennis match, None if they have none."""
+    return None if self.seen == NO_MATCH else self.seen
+
+  @staticmethod
+  def google_accounts(auth_ids):
+    """How many Google accounts these sign-ins are. One that came in both ways
+    ('google_123' and 'federated_123') counts once."""
+    return len({a.split('_', 1)[1] for a in auth_ids if a.startswith(('google_', 'federated_'))})
 
   @property
   def lost_sign_in(self):

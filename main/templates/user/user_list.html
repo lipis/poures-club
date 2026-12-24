@@ -164,8 +164,8 @@
                 <span class="ul-elo"><b>{{user_db.elo|num}}</b> Elo</span>
               # endif
               <span class="ul-seen" title="Last changed {{user_db.modified.strftime('%Y-%m-%d %H:%M')}}">
-                # if user_db.seen
-                  Last match {{user_db.seen.strftime('%-d %b %Y')}}
+                # if user_db.last_match
+                  Last match {{user_db.last_match.strftime('%-d %b %Y')}}
                 # else
                   Joined {{user_db.created.strftime('%-d %b %Y')}}
                 # endif

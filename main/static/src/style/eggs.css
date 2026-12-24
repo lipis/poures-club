@@ -242,9 +242,6 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.user-edit-eggs small {
-  color: var(--ui-muted);
-}
 
 /* Found them all: the badge and the hidden page (templates/potato.html). */
 .user-tags .tag-egg {

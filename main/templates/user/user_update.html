@@ -41,41 +41,48 @@
       # set tags_class = 'account-card-tags'
       # include 'bit/user_tags.html'
       # if user_db.key
-        <dl class="user-edit-facts">
-          <div><dt>Joined</dt><dd>{{user_db.created.strftime('%-d %b %Y')}}</dd></div>
-          # if user_db.seen
-            <div><dt>Last seen</dt><dd>{{user_db.seen.strftime('%-d %b %Y')}}</dd></div>
-          # endif
-          <div>
-            <dt>Sign-in</dt>
-            <dd>
-              # if user_db.auth_ids
-                <ul class="user-edit-auths">
-                  # for auth_id in user_db.auth_ids
-                    <li title="{{auth_id}}">{{utils.auth_icon(auth_id)}} <span>{{auth_id}}</span></li>
-                  # endfor
-                </ul>
-              # else
-                <span class="account-pill warn">None</span>
-              # endif
-            </dd>
-          </div>
-          # set found = eggs.found_by(user_db)
-          <div>
-            <dt>Easter eggs</dt>
-            <dd>
-              {{found|length}} of {{eggs.EGGS|length}}{% if user_db.eggs_all %} · <a href="{{url_for('egg_page')}}">all found {{user_db.eggs_all.strftime('%-d %b')}}</a>{% endif %}
+        ## The rest we know about them, not for editing: a little terminal.
+        <section class="user-term" aria-label="About this member">
+          <div class="user-term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="user-term-line" aria-hidden="true"><b>$</b> whois {{user_db.username}}</p>
+          <dl class="user-edit-facts">
+            <div><dt>Joined</dt><dd>{{user_db.created.strftime('%-d %b %Y')}}</dd></div>
+            # if user_db.last_match
+              <div><dt>Last match</dt><dd>{{user_db.last_match.strftime('%-d %b %Y')}}</dd></div>
+            # elif user_db.is_player
+              <div><dt>Last match</dt><dd>None yet</dd></div>
+            # endif
+            <div>
+              <dt>Sign-in</dt>
+              <dd>
+                # set accounts = user_db.google_accounts(user_db.auth_ids)
+                # if accounts
+                  {{utils.brand_mark('google')}} {{'%d Google accounts' % accounts if accounts > 1 else 'Google'}}
+                # elif user_db.auth_ids
+                  <span class="user-term-warn">No Google sign-in</span>
+                # else
+                  <span class="user-term-warn">Not signed in yet</span>
+                # endif
+              </dd>
+            </div>
+            # set found = eggs.found_by(user_db)
+            <div>
+              <dt>Easter eggs</dt>
+              <dd>
+                {{found|length}} of {{eggs.EGGS|length}}{% if user_db.eggs_all %} · <a href="{{url_for('egg_page')}}">all found {{user_db.eggs_all.strftime('%-d %b')}}</a>{% endif %}
 
-              # if found
-                <ul class="user-edit-auths user-edit-eggs">
-                  # for what, day in found
-                    <li><span>{{what}}</span> <small>{{day.strftime('%-d %b')}}</small></li>
-                  # endfor
-                </ul>
-              # endif
-            </dd>
-          </div>
-        </dl>
+                # if found
+                  <ul class="user-edit-eggs">
+                    # for what, day in found
+                      <li><span>{{what}}</span> <small>{{day.strftime('%-d %b')}}</small></li>
+                    # endfor
+                  </ul>
+                # endif
+              </dd>
+            </div>
+          </dl>
+          <p class="user-term-line" aria-hidden="true"><b>$</b> <i class="user-term-cursor"></i></p>
+        </section>
       # endif
     </aside>
 
