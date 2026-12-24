@@ -2611,7 +2611,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.png' % key, page)
     # The 418 and the page of the easter eggs have no share image.
-    self.assertIn('href="/teapot/"', page)
+    self.assertIn('href="/418/"', page)
     self.assertIn('href="/potato/"', page)
     # One quiet link at the end of the admin home, none in the menu.
     self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
@@ -2711,7 +2711,7 @@ class AppTest(unittest.TestCase):
           ('/', 'data-eggs'),
           ('/match/%d/' % match_db.key.id(), 'data-bagel'),
           ('/clubs/agents/', 'data-rabbit'),
-          ('/teapot/', 'data-teapot'),
+          ('/418/', 'data-teapot'),
         ):
           self.assertIn(mark, self.client.get(path).get_data(as_text=True), path)
         # The page that opens at half of them still waits.
@@ -2750,12 +2750,14 @@ class AppTest(unittest.TestCase):
 
   def test_a_teapot_does_not_brew_coffee(self):
     # The 418 is there for everyone who asks. No page links to it.
-    for path in ('/coffee/', '/teapot/'):
+    for path in ('/coffee/', '/418/'):
       response = self.client.get(path)
       self.assertEqual(response.status_code, 418, path)
       page = response.get_data(as_text=True)
       self.assertIn('class="teapot"', page)
       self.assertIn('Είμαι τσαγιέρα', page)
+    # Where it used to be.
+    self.assertTrue(self.client.get('/teapot/').headers['Location'].endswith('/418/'))
     with self.app.test_request_context('/'):
       self.assertTrue(self.model.User.is_username_reserved('coffee'))
       self.assertTrue(self.model.User.is_username_reserved('teapot'))
@@ -2763,6 +2765,7 @@ class AppTest(unittest.TestCase):
       listed = self.client.get(path).get_data(as_text=True)
       self.assertNotIn('coffee', listed, path)
       self.assertNotIn('teapot', listed, path)
+      self.assertNotIn('/418/', listed, path)
     # Its egg, the tea it pours, goes by the rule of all the eggs.
     self.eggs_for_admins_only()
     self.login(self.alice)

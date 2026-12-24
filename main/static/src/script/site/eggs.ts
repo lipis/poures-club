@@ -170,7 +170,7 @@ const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
 const BIG3 = word('goat', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
-const COFFEE = open('/coffee/', TEA);
+const COFFEE = open('/418/', TEA);
 const WORDS = new Map<string, () => void>([
   ['vamos', RAFA],
   ['βαμος', RAFA],
