@@ -2533,7 +2533,9 @@ EN = {
   'Μία μονάδα rating για κάθε εβδομάδα ζωής.': 'A rating point for every week of life.',
   '2³¹, εδώ ξεχειλίζουν τα 32 bit': '2³¹, where 32 bits overflow',
   '{days} στο δυαδικό': '{days} in binary',
-  'Στρογγυλό νούμερο εδώ είναι μόνο η δύναμη του δύο.': 'The only round numbers here are powers of two.',
+  'Υπάρχουν 10 είδη ανθρώπων: όσοι ξέρουν δυαδικό και όσοι δεν ξέρουν.': (
+    "There are 10 kinds of people: those who know binary and those who don't."
+  ),
   'Ο γύρος της Γης': 'Around the world',
   '{n} γύροι της Γης': '{n} times around the world',
   'Ως το Φεγγάρι': 'To the Moon',
