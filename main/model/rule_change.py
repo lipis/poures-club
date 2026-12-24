@@ -5,7 +5,7 @@ import model
 
 class RuleChange(model.Base):
   """A member's idea for changing one rule of a club (rule_changes.py), shown
-  under the club's rules until new ones are out."""
+  under the club's rules until two days after it is decided."""
 
   club = ndb.StringProperty(required=True)
   user_key = ndb.KeyProperty(kind=model.User, required=True)
@@ -19,5 +19,6 @@ class RuleChange(model.Base):
   opened = ndb.DateTimeProperty(indexed=False)
   status = ndb.StringProperty(default='open', choices=['open', 'accepted', 'declined'])
   decided_key = ndb.KeyProperty(kind=model.User, indexed=False)
+  decided = ndb.DateTimeProperty(indexed=False)
   # The edition of the rules it was decided under: the next one deletes it.
   edition = ndb.IntegerProperty(default=0, indexed=False)

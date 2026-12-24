@@ -787,13 +787,47 @@ class AppTest(unittest.TestCase):
     self.assertEqual(post(ref + 'vote/', vote='no').votes, {})
     self.assertNotIn('class="rc-comment"', page())
 
-    # The next edition of the rules deletes it; an open idea stays.
+    # Two days after the decision it is gone, votes and comments too, also
+    # from a page left open. An open idea stays, however old.
     self.login(self.alice)
+    self.assertIn('Within two days the discussion is deleted', page())
     post(text='Still open')
+
+    def decided(ago):
+      change_db = self.model.RuleChange.get_by_id(int(ref[:-1]))
+      change_db.decided = datetime.utcnow() - ago
+      change_db.put()
+
+    def texts():
+      return [db.text for db in self.model.RuleChange.query()]
+
+    decided(timedelta(days=2, minutes=-1))
+    self.assertIn('Straddles up to 3', page())
+    ask = live()
+    decided(timedelta(days=2))
+    self.assertNotIn('Straddles up to 3', ask().get_data(as_text=True))
+    self.assertNotIn('Four is', page())
+    self.assertIn('Still open', page())
+    self.assertEqual(texts(), ['Still open'])
+
+    # The cron does it when nobody opens the page, and the next edition of the
+    # rules doesn't wait for the two days.
+    def old(**kw):
+      self.model.RuleChange(
+        club='poker', user_key=self.bob.key, text='Old', status='declined', **kw
+      ).put()
+
+    def cron():
+      return self.client.get('/admin/cron/poker/', headers={'X-Appengine-Cron': 'true'}).text
+
+    old(edition=rule_changes.EDITION, decided=datetime.utcnow() - timedelta(days=3))
+    self.assertIn('forgotten=1', cron())
+    self.assertEqual(texts(), ['Still open'])
+    old(edition=rule_changes.EDITION)  # without its time: as old as its last write
+    self.assertIn('forgotten=0', cron())
     with mock.patch.object(rule_changes, 'EDITION', rule_changes.EDITION + 1):
-      self.assertNotIn('Straddles up to 3', page())
-      self.assertIn('Still open', page())
-    self.assertEqual(self.model.RuleChange.query().count(), 1)
+      self.assertNotIn('Old', [db.text for db in rule_changes.current()])
+    self.assertEqual(texts(), ['Still open'])
 
     # Every Greek text has its English.
     root = os.path.join(os.path.dirname(__file__), '..', 'main')

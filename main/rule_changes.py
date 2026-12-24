@@ -17,12 +17,14 @@ discussion.
 - The page calls the founders the board, without listing who they are: only
   their own comments say it. Admins carry a small shield (Lipis, 2026-12-23).
 - The admins decide (the page says the board), and that closes it: no more
-  edits, comments or votes. It stays there with the outcome until the rules
-  change, and then it is deleted with everything under it (EDITION). Ideas
-  nobody has decided on stay.
+  edits, comments or votes. It stays there with the outcome for two days
+  (KEPT), or less when the rules change before that (EDITION), and then it is
+  deleted with every vote and comment under it, so that nothing of it is left
+  (Lipis, 2026-12-24). Ideas nobody has decided on stay.
 """
 
 from datetime import datetime
+from datetime import timedelta
 import hashlib
 
 from google.appengine.ext import ndb
@@ -40,6 +42,7 @@ EDITION = 3
 CLUB = clubs.POKER
 MAX_TEXT = 300
 MAX_COMMENT = 200
+KEPT = timedelta(days=2)  # how long a decided idea stays
 SHOWN = 3  # comments under an idea; the rest are folded away
 YES, NO = 1, -1
 
@@ -77,15 +80,30 @@ def find_comment(change_db, user_id):
 # Reading
 ###############################################################################
 def is_over(change_db):
-  """Decided, and the rules have changed since."""
-  return change_db.status != 'open' and change_db.edition < EDITION
+  """Decided, and either its two days are up or the rules have changed since."""
+  if change_db.status == 'open':
+    return False
+  # Ideas decided before 2026-12-24 don't have the time on them, but nothing
+  # has written on them since.
+  decided = change_db.decided or change_db.modified
+  return change_db.edition < EDITION or datetime.utcnow() - decided >= KEPT
+
+
+def fetch():
+  return model.RuleChange.query(model.RuleChange.club == CLUB).fetch()
+
+
+def forget(change_dbs):
+  """Deletes the ones that are over. Returns how many there were."""
+  return len(ndb.delete_multi([db.key for db in change_dbs if is_over(db)]))
 
 
 def current():
   """The open ideas first, then the decided ones, the oldest first. The ones
-  that are over are deleted on the way."""
-  change_dbs = model.RuleChange.query(model.RuleChange.club == CLUB).fetch()
-  ndb.delete_multi([db.key for db in change_dbs if is_over(db)])
+  that are over are deleted on the way; the daily cron (/admin/cron/poker/)
+  does it when nobody opens the page."""
+  change_dbs = fetch()
+  forget(change_dbs)
   return sorted(
     (db for db in change_dbs if not is_over(db)), key=lambda db: (db.status != 'open', db.created)
   )
@@ -281,6 +299,7 @@ def decide(change_id, user_db, accepted):
     return None
   change_db.status = 'accepted' if accepted else 'declined'
   change_db.decided_key = user_db.key
+  change_db.decided = datetime.utcnow()
   change_db.edition = EDITION
   change_db.put()
   return change_db

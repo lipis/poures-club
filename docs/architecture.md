@@ -678,9 +678,12 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   (the founders) comments first, then every member gets one comment, and all
   of them vote yes or no on each. An open page asks for them
   again every few seconds (`site/rule-changes.ts`); nobody gets a
-  notification or an email. Admins decide, which closes it. A pull request that
-  changes a rule in `rules_poker.html` adds one to `rule_changes.EDITION`,
-  which deletes the decided ideas once it is live.
+  notification or an email. Admins decide, which closes it, and two days later
+  (`rule_changes.KEPT`) it is deleted with its votes and comments: by whoever
+  opens a page that asks for the ideas, or by `/admin/cron/poker/` in the
+  morning. A pull request that changes a rule in `rules_poker.html` adds one to
+  `rule_changes.EDITION`, which deletes the decided ideas once it is live,
+  without waiting for the two days.
 - A demo night (whoever runs the club and the admins, `can_demo()`) lives at
   `/poker/demo-<token>/`, tells nobody and stays off every list but theirs.
   There is one in the whole app: a new one is saved over the old one
