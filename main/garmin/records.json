@@ -390,27 +390,19 @@
   },
   "totals": {
     "bc1a053a-de76-4ace-976e-14b37bac72d1": {
-      "cycling": 2198119,
-      "lifetime": 12376649,
-      "running": 127892
+      "lifetime": 12376649
     },
     "lipis": {
-      "lifetime": 15941917,
-      "running": 1193098
+      "lifetime": 15941917
     },
     "lypis": {
-      "cycling": 3955606,
-      "lifetime": 67157405,
-      "running": 1373472
+      "lifetime": 67157405
     },
     "mcjojos": {
-      "cycling": 8696665,
-      "lifetime": 57363003,
-      "running": 1904649
+      "lifetime": 57363003
     },
     "samanat": {
-      "lifetime": 5753572,
-      "running": 303084
+      "lifetime": 5753572
     }
   },
   "updated": "2026-12-24"

@@ -4348,29 +4348,23 @@ class AppTest(unittest.TestCase):
       'updated': '2026-12-24',
       'people': {'alice-g': {'3': {'value': 1500}}, 'bob-g': {}},
       'totals': {
-        'alice-g': {'lifetime': 12345678, 'running': 987654},
+        'alice-g': {'lifetime': 12345678},
         'bob-g': {'lifetime': 23456789},
       },
     }
     for user_db, garmin in ((self.alice, 'Alice-G'), (self.bob, 'bob-g')):
       user_db.garmin, user_db.clubs = garmin, ['marathon', 'cycling']
       user_db.put()
-    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
-    total = page.split('id="total-lifetime"')[1].split('</section>')[0]
-    self.assertIn('Όλα τα αθλήματα, από την αρχή', total)
-    self.assertLess(total.index('23.457<small>km'), total.index('12.346<small>km'))
-    # How many times around the Earth: in words for the first, short for the rest.
-    self.assertIn('0,6 φορές τον γύρο της Γης</li>', total)
-    self.assertIn('0,3×', total)
-    # The totals come after the records, the overall one last.
-    self.assertLess(page.index('id="5k"'), page.index('id="total-running"'))
-    self.assertLess(page.index('id="total-running"'), page.index('id="total-lifetime"'))
-    running = page.split('id="total-running"')[1].split('</section>')[0]
-    self.assertIn('988<small>km', running)
-    # Nobody rode: no empty card.
-    self.assertNotIn(
-      'id="total-cycling"', self.client.get('/clubs/cycling/').get_data(as_text=True)
-    )
+    for club in ('marathon', 'cycling'):
+      page = self.client.get('/clubs/%s/' % club).get_data(as_text=True)
+      total = page.split('id="total"')[1].split('</section>')[0]
+      self.assertIn('Όλα τα αθλήματα, από την αρχή', total)
+      self.assertLess(total.index('23.457<small>km'), total.index('12.346<small>km'))
+      # How many times around the Earth: in words for the first, short for the rest.
+      self.assertIn('0,6 φορές τον γύρο της Γης</li>', total)
+      self.assertIn('0,3×', total)
+      # The total comes last, after the records.
+      self.assertEqual(re.findall(r'garmin-board garmin-\w+" id="([\w-]+)"', page)[-1], 'total')
 
   def test_garmin_pages_link_to_each_other(self):
     for club, other in (('marathon', 'cycling'), ('cycling', 'marathon')):

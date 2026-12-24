@@ -43,22 +43,7 @@ RECORDS = {
   ],
 }
 
-# The totals per club, last on its page: (key, Greek name, what it counts).
-# The keys are what the snapshot has for each member, in metres. Garmin shares
-# the all-time total for all sports together only; one sport on its own goes
-# back 12 months.
-TOTALS = {
-  MARATHON: [
-    ('running', 'Συνολικό τρέξιμο', 'Τελευταίοι 12 μήνες'),
-    ('lifetime', 'Συνολική απόσταση', 'Όλα τα αθλήματα, από την αρχή'),
-  ],
-  CYCLING: [
-    ('cycling', 'Συνολικό ποδήλατο', 'Τελευταίοι 12 μήνες'),
-    ('lifetime', 'Συνολική απόσταση', 'Όλα τα αθλήματα, από την αρχή'),
-  ],
-}
 EARTH = 40075  # kilometres around the equator
-TOTAL_KEYS = sorted({key for rows in TOTALS.values() for key, _, _ in rows})
 
 # Metres of the timed records, for their pace or speed.
 LENGTHS = {1: 1000.0, 2: 1609.344, 3: 5000.0, 4: 10000.0, 5: 21097.5, 6: 42195.0, 11: 40000.0}
@@ -137,14 +122,13 @@ def snapshot(raw, today=None):
 
 
 def snapshot_totals(raw):
-  """The totals part of records.json: raw is {garmin id: {key: metres}} with
-  only what the member's profile shows to everyone."""
-  people = {}
-  for garmin_id, totals in sorted((raw or {}).items()):
-    kept = {key: round(float(totals[key])) for key in TOTAL_KEYS if totals.get(key)}
-    if kept:
-      people[garmin_id.lower()] = kept
-  return people
+  """The totals part of records.json: raw is {garmin id: {'lifetime': metres}}
+  with only what the member's profile shows to everyone."""
+  return {
+    garmin_id.lower(): {'lifetime': round(float(totals['lifetime']))}
+    for garmin_id, totals in sorted((raw or {}).items())
+    if totals.get('lifetime')
+  }
 
 
 _cache = {}
@@ -258,31 +242,33 @@ def rankings(club, members, data=None):
   return boards
 
 
-def total_rankings(club, members, data=None):
-  """One ranking per total distance of the club, shaped like rankings() with
-  a note on what it counts. Values are whole kilometres."""
+def total_board(members, data=None):
+  """The members by total distance, shaped like a board of rankings() with a
+  note on what it counts. It's the same for both clubs: Garmin shares the
+  all-time total for all sports together only. Values are whole kilometres."""
   data = load() if data is None else data
   totals = data.get('totals') or {}
-  boards = []
-  for key, name, note in TOTALS[club]:
-    rows = []
-    for garmin_id, member in members:
-      km = round((totals.get((garmin_id or '').lower()) or {}).get(key, 0) / 1000)
-      if km:
-        rows.append(
-          {
-            'member': member,
-            'value': km,
-            'shown': str(km),
-            'unit': 'km',
-            'url': profile_url(garmin_id),
-          }
-        )
-    rows.sort(key=lambda row: -row['value'])
-    boards.append(
-      {'key': 'total-%s' % key, 'name': name, 'note': note, 'kind': TOTAL, 'rows': rows}
-    )
-  return boards
+  rows = []
+  for garmin_id, member in members:
+    km = round((totals.get((garmin_id or '').lower()) or {}).get('lifetime', 0) / 1000)
+    if km:
+      rows.append(
+        {
+          'member': member,
+          'value': km,
+          'shown': str(km),
+          'unit': 'km',
+          'url': profile_url(garmin_id),
+        }
+      )
+  rows.sort(key=lambda row: -row['value'])
+  return {
+    'key': 'total',
+    'name': 'Συνολική απόσταση',
+    'note': 'Όλα τα αθλήματα, από την αρχή',
+    'kind': TOTAL,
+    'rows': rows,
+  }
 
 
 def places(boards, member, keys):
