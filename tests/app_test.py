@@ -2253,15 +2253,24 @@ class AppTest(unittest.TestCase):
     self.assertIsNotNone(og_image.club_icon('everything', 80))
 
   def test_year_in_review(self):
+    from unittest import mock
+
+    import slam_store
+
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.submit(self.bob, self.bob, self.carol, 2, 0)
     self.run_tasks()
     year = date.today().year
     self.login(self.alice)
-    html = self.client.get('/%d/' % year).get_data(as_text=True)
+    # "Your year" jumps to your card, and from Christmas Day opens your own year.
+    with mock.patch.object(slam_store, 'today', return_value=date(year, 12, 25)):
+      html = self.client.get('/%d/' % year).get_data(as_text=True)
+    self.assertIn('yr-btn-me" href="/%d/mine/"' % year, html)
+    with mock.patch.object(slam_store, 'today', return_value=date(year, 12, 24)):
+      html = self.client.get('/%d/' % year).get_data(as_text=True)
     self.assertIn('Ανασκόπηση %d' % year, html)
     self.assertIn('id="p-alice"', html)
-    self.assertIn('href="#p-alice"', html)  # "Your year" jumps to your card
+    self.assertIn('href="#p-alice"', html)
     self.assertIn('/og/review/%d.png' % year, html)
     self.assertIn('/%d/' % year, self.client.get('/history/').get_data(as_text=True))
     response = self.client.get('/og/review/%d.png' % year)
