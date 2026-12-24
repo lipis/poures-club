@@ -10962,8 +10962,11 @@ class AppTest(unittest.TestCase):
     self.assertIn('κλείδωσαν', page)
     # 6 entrants, 120 euros: 65/35 rounds to 80/40.
     self.assertIn('value="80"', page)
-    for player in ('g1', 'g2', 'g3', 'g4'):
-      self.act(url, do='bust', player=player)
+    # Three left and two paid: the payouts stand out more on the bubble only.
+    for player, bubble in (('g1', False), ('g2', False), ('g3', True), ('g4', False)):
+      page = self.act(url, do='bust', player=player)
+      self.assertIn('poker-payouts', page)
+      self.assertEqual('is-bubble' in page, bubble, player)
     self.assertIn(
       'Η μοιρασιά πρέπει', self.act(url, do='deal', **{'deal-' + alice: '60', 'deal-' + bob: '50'})
     )

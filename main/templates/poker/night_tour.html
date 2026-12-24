@@ -434,8 +434,8 @@
 
   ## What the places take.
   # if sees_money and entrants
-    <section class="poker-panel poker-payouts">
-      <h2>{{_('Πληρωμές')}}
+    <section class="poker-panel poker-payouts {{'is-bubble' if bubble}}">
+      <h2><span class="bi bi-trophy-fill" aria-hidden="true"></span> {{_('Πληρωμές')}}
         <small>{{_('κλείδωσαν') if payout_fixed else _('αλλάζουν ως το τέλος του late registration')}}</small>
       </h2>
       <ol class="poker-payout-list">
