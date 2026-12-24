@@ -2714,7 +2714,7 @@ class AppTest(unittest.TestCase):
           ('/teapot/', 'data-teapot'),
         ):
           self.assertIn(mark, self.client.get(path).get_data(as_text=True), path)
-        # The page of those who found them all still waits for them.
+        # The page that opens at half of them still waits.
         self.assertEqual(self.client.get('/potato/').status_code, 404)
 
   def test_eggs_can_be_for_the_admins_only(self):
@@ -2795,7 +2795,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('2 of 14', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
-  def test_finding_every_egg_opens_the_hidden_page(self):
+  def test_finding_half_the_eggs_opens_the_hidden_page(self):
     import eggs
     import i18n
 
@@ -2804,11 +2804,25 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     self.login(self.alice)
     names = list(eggs.EGGS)
-    for egg in names[:-1]:
+    self.assertEqual(eggs.OPENS_AT * 2, len(names))
+    half = eggs.OPENS_AT - 1
+    for egg in names[:half]:
       self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
     # Not yet: no page, no badge.
     self.assertEqual(self.client.get('/potato/').status_code, 404)
     self.assertNotIn('tag-egg', self.client.get('/profile/').get_data(as_text=True))
+    seventh = self.client.post('/profile/egg/%s/' % names[half]).get_json()
+    self.assertEqual((seventh['url'], seventh['text']), ('/potato/', 'You found half of them.'))
+    self.assertIn('class="tag-egg"', self.client.get('/profile/').get_data(as_text=True))
+    page = self.client.get('/potato/').get_data(as_text=True)
+    self.assertIn('You found 7 of 14', page)
+    self.assertNotIn('admin.', page)
+    self.assertEqual(page.count('class="is-found"'), eggs.OPENS_AT)
+    self.assertIn('Nobody yet.', page)  # the list is for all 14
+    for egg in names[eggs.OPENS_AT :]:
+      self.assertNotIn(i18n.EN[eggs.EGGS[egg].how], page)  # the rest stay secret
+    for egg in names[half + 1 : -1]:
+      self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
     last = self.client.post('/profile/egg/%s/' % names[-1]).get_json()
     self.assertEqual(last['url'], '/potato/')
     self.assertEqual(last['text'], 'You found them all.')
@@ -2846,6 +2860,42 @@ class AppTest(unittest.TestCase):
     self.assertIn('You have found 1 of 14.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
+
+  def test_admin_page_with_every_egg(self):
+    import eggs
+
+    self.submit(self.admin, self.alice, self.bob, 3, 0)
+    match_db = self.model.Match.query().get()
+    self.login(self.alice)
+    self.client.post('/profile/egg/potato/')
+    self.assertNotEqual(self.client.get('/admin/eggs/').status_code, 200)
+    self.login(self.admin)
+    page = self.client.get('/admin/eggs/').get_data(as_text=True)
+    for egg in eggs.EGGS.values():
+      self.assertIn('<h3>%s</h3>' % egg.name, page)
+    self.assertEqual(page.count('<section class="egg-card is-found"'), 1)
+    self.assertIn('1 of 14', page)
+    self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
+    self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
+
+  def test_the_admin_page_knows_every_egg_and_word(self):
+    import unicodedata
+
+    import eggs
+
+    items = [item for _, _, items in eggs.GUIDE for item in items]
+    self.assertEqual(sorted(key for key, *_ in items), sorted(eggs.EGGS))
+    words = {key for key, how, _, _ in items if not how} | set(eggs.TEAPOT_WORDS)
+    words |= {word for *_, spellings in items for word in spellings}
+    plain = {
+      re.sub('[\u0300-\u036f ]', '', unicodedata.normalize('NFD', word)).replace('ς', 'σ')
+      for word in words
+    }
+    path = os.path.join(os.path.dirname(eggs.__file__), 'static/src/script/site/eggs.ts')
+    with open(path, encoding='utf-8') as script:
+      listed = script.read().split('const WORDS = new Map', 1)[1].split(']);', 1)[0]
+    listed = {word.replace('ς', 'σ') for word in re.findall(r"^  \['([^']+)'", listed, re.M)}
+    self.assertEqual(plain, listed)
 
   def test_every_egg_is_one_the_script_reports(self):
     import eggs

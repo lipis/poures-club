@@ -297,6 +297,9 @@
 }
 
 .admin-hidden-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin: 28px 0 0;
   font-size: 13px;
   a {
@@ -345,6 +348,96 @@
 }
 .hidden-more {
   margin-top: 20px;
+}
+
+/* Every easter egg: how it's found, what it does, who has found it. */
+.egg-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 16px;
+}
+.egg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-top: 3px solid var(--oc-gray-3);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  &.is-found {
+    border-top-color: var(--oc-lime-5);
+  }
+  h3,
+  p {
+    margin: 0;
+  }
+  h3 {
+    font-size: 17px;
+  }
+}
+.egg-card-finds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 13px;
+  img {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+  }
+}
+.egg-hunters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  a {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-card);
+    color: var(--oc-gray-9);
+    &:hover,
+    &:focus {
+      border-color: var(--oc-blue-3);
+      text-decoration: none;
+    }
+  }
+  img {
+    grid-row: span 2;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+}
+.egg-bar {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--oc-gray-2);
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--oc-lime-6);
+  }
+}
+.admin-eggs .admin-section small {
+  letter-spacing: normal;
 }
 
 .admin-cloud {

@@ -96,6 +96,10 @@ If you work on them:
   goes by it.
 - What a signed-in member finds is kept on `User.eggs` with the day. Only the
   admins see it, in Admin > Members. Visitors are not kept.
+- At `eggs.OPENS_AT` finds a member gets a badge only they can see, and what
+  it opens. What they haven't found stays a secret there too.
+- `/admin/eggs/` has them all in sections, with who has found what. A new one
+  needs its place in `eggs.GUIDE` too; a test checks it.
 
 ## Panta Rhei
 
