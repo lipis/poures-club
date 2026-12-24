@@ -19,6 +19,7 @@ import random
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 import wtforms
 
 import auth
@@ -1333,3 +1334,146 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     return poker_store.change(night_db, reopen)[1]
 
   return 'not-yours'
+
+
+###############################################################################
+# Admin > Poker: every night there is, whatever the Poker page shows. Only its
+# date and place change here, or it goes altogether: "if it happened, it
+# happened", so nothing here touches the game (Lipis, 2026-12-24)
+###############################################################################
+def admin_state(night_db, now):
+  """(what the admin list says of a night, the colour of its pill)."""
+  if night_db.status == 'live':
+    return 'Live', 'ok'
+  if night_db.status == 'closed':
+    return 'Finished', ''
+  return ('Coming', 'ok') if night_db.starts_at > now else ('Not started', 'warn')
+
+
+def day_time(value, now):
+  """A UTC time as the admin pages show it, 'Sat 26 Dec, 21:00': with a year
+  only when it isn't this one."""
+  local = poker_store.to_local(value)
+  this_year = local.year == poker_store.to_local(now).year
+  return local.strftime('%a %-d %b, %H:%M' if this_year else '%a %-d %b %Y, %H:%M')
+
+
+def admin_name(night_db):
+  name = poker_store.name_text(night_db) or KIND_LABELS[night_db.kind]
+  return 'Demo: ' + name if night_db.demo else name
+
+
+def admin_row(night_db, host_db, now):
+  state, colour = admin_state(night_db, now)
+  name = admin_name(night_db)
+  when = day_time(night_db.starts_at, now)
+  players = len(night_db.players or [])
+  cents = poker_store.money_in(night_db)
+  # The question before it goes says which night it is and what goes with it.
+  ask = 'Delete "%s" of %s?' % (name, when)
+  if night_db.status == 'live':
+    ask += ' It is being played right now.'
+  if cents:
+    ask += ' %s of buy-ins go with it.' % money(cents)
+  if night_db.status == 'closed' and not night_db.demo and not night_db.private:
+    ask += (
+      ' The money tables, the records and the poker Elo will no longer count it.'
+      if night_db.tournament
+      else ' The money tables and the records will no longer count it.'
+    )
+  return {
+    'db': night_db,
+    'id': night_db.key.id(),
+    'name': name,
+    'state': state,
+    'colour': colour,
+    'when': when,
+    'made': day_time(night_db.created, now),
+    'host': (host_db.nickname or host_db.name) if host_db else 'a deleted member',
+    'players': players,
+    'cents': cents,
+    'ask': ask + " This can't be undone.",
+  }
+
+
+@app.route('/admin/poker/')
+@auth.admin_required
+def admin_poker():
+  now = datetime.utcnow()
+  night_dbs = poker_store.every_night()
+  keys = list({night_db.user_key for night_db in night_dbs if night_db.user_key})
+  hosts = dict(zip(keys, ndb.get_multi(keys)))
+  return flask.render_template(
+    'admin/admin_poker.html',
+    html_class='admin-poker',
+    title='Poker',
+    back_url_for='admin',
+    rows=[admin_row(night_db, hosts.get(night_db.user_key), now) for night_db in night_dbs],
+    form=NightActionForm(),
+  )
+
+
+class NightBasicsForm(flask_wtf.FlaskForm):
+  starts_at = wtforms.DateTimeLocalField(
+    'When (Greek time)',
+    [wtforms.validators.DataRequired()],
+    format='%Y-%m-%dT%H:%M',
+  )
+  place = wtforms.StringField(
+    'Yavka',  # what Lipis calls the place
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    filters=[util.strip_filter],
+  )
+
+
+@app.route('/admin/poker/<int:night_id>/', methods=['GET', 'POST'])
+@auth.admin_required
+def admin_poker_edit(night_id):
+  night_db = model.PokerNight.get_by_id(night_id)
+  if not night_db:
+    flask.abort(404)
+  now_local = poker_store.to_local(night_db.starts_at).replace(tzinfo=None)
+  form = NightBasicsForm(data={'starts_at': now_local, 'place': night_db.place})
+  if form.validate_on_submit():
+
+    def edit(db):
+      # The form has no seconds: a time left as it was stays exactly that.
+      if form.starts_at.data != now_local.replace(second=0, microsecond=0):
+        db.starts_at = poker_store.to_utc(form.starts_at.data)
+      db.place = form.place.data or ''
+
+    _db, error = poker_store.change(night_db, edit)
+    if error:
+      flask.flash('The night is gone.', category='danger')
+    else:
+      flask.flash('The night is saved.', category='success')
+    return flask.redirect(flask.url_for('admin_poker'))
+  return flask.render_template(
+    'admin/admin_poker_night.html',
+    html_class='admin-poker-edit',
+    title=admin_name(night_db),
+    back_url_for='admin_poker',
+    row=admin_row(
+      night_db, night_db.user_key.get() if night_db.user_key else None, datetime.utcnow()
+    ),
+    form=form,
+  )
+
+
+@app.route('/admin/poker/<int:night_id>/delete/', methods=['POST'])
+@auth.admin_required
+def admin_poker_delete(night_id):
+  """Any night can go from here, its money too: the admin was told how much.
+  One that changed since the list was opened stays, to be looked at again."""
+  if not NightActionForm().validate_on_submit():
+    flask.abort(400)
+  night_db = model.PokerNight.get_by_id(night_id)
+  if not night_db or poker_store.delete(night_db, flask.request.form.get('step', type=int)):
+    flask.flash('The night is deleted.', category='success')
+  else:
+    flask.flash(
+      'Not deleted: something changed on that night after you opened this page. '
+      'Have a look and try again.',
+      category='danger',
+    )
+  return flask.redirect(flask.url_for('admin_poker'))
