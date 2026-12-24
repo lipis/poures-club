@@ -17,7 +17,8 @@ cron:
     schedule: every day 12:00
     timezone: Europe/Athens
   # The New Year's poker night: its host is asked for the place two days
-  # before (poker_store.places_due), quiet otherwise.
+  # before (poker_store.places_due), quiet otherwise. It also deletes the ideas
+  # for the poker rules that were decided two days ago (rule_changes.forget).
   - description: poker-place
     url: /admin/cron/poker/
     schedule: every day 10:30

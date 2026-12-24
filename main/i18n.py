@@ -152,7 +152,7 @@ EN = {
   'Γράψε την πρότασή σου εδώ, έναν κανόνα τη φορά. Μετά μόνο τη διορθώνεις.': 'Put your idea here, one rule at a time. After that you can only edit it.',
   'Πρώτα απαντάει κάποιος από το συμβούλιο. Μετά γράφουν και οι άλλοι, από ένα σχόλιο ο καθένας.': 'Someone from the board answers first. Then the others can too, one comment each.',
   'Αντί για συζήτηση, ψηφίζουμε: ναι ή όχι στην πρόταση και σε κάθε σχόλιο.': 'We vote instead of arguing: yes or no on the idea and on every comment.',
-  'Την τελική απόφαση την παίρνει το συμβούλιο. Μόλις αλλάξουν οι κανόνες, η συζήτηση σβήνεται και το ξεχνάμε.': 'The board has the final say. Once the rules change, the discussion is deleted and we forget about it.',
+  'Την τελική απόφαση την παίρνει το συμβούλιο. Μέσα σε δύο μέρες η συζήτηση σβήνεται και το ξεχνάμε.': 'The board has the final say. Within two days the discussion is deleted and we forget about it.',
   'Η πρότασή σου': 'Your idea',
   'Ποιος κανόνας και πώς να γίνει;': 'Which rule, and what should it say?',
   'Πρότεινε αλλαγή': 'Suggest the change',
