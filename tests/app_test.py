@@ -5700,6 +5700,57 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="push"', page)
     self.assertIn('data-push-toggle', page)
 
+  def test_admin_notifies_chosen_members(self):
+    from unittest import mock
+
+    import push
+
+    for user_db in (self.alice, self.bob):
+      endpoint = 'https://push.example.com/%s' % user_db.username
+      push.subscribe(user_db, {'endpoint': endpoint, 'keys': {'p256dh': 'x', 'auth': 'y'}})
+    url = '/admin/notify/'
+    alice, bob, carol = (db.key.id() for db in (self.alice, self.bob, self.carol))
+    data = {'user_ids': [alice, carol], 'message': ' Court at 8? '}
+
+    # Admins only.
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url).status_code, 403)
+    self.assertEqual(self.client.post(url, data=data).status_code, 403)
+
+    self.login(self.admin)
+    self.assertIn(url, self.client.get('/admin/').get_data(as_text=True))
+    # Only whoever has a device on can be picked; the rest are named.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('value="%d"' % alice, page)
+    self.assertIn('value="%d"' % bob, page)
+    self.assertNotIn('value="%d"' % carol, page)
+    self.assertRegex(page, r'Notifications are off for[^<]*Carol')
+
+    with mock.patch('pywebpush.webpush') as webpush:
+      # Nobody picked, or nothing to say: nothing goes out, the rest stays.
+      page = self.client.post(url, data={'message': 'Hello there'}).get_data(as_text=True)
+      self.assertIn('Pick at least one member.', page)
+      self.assertIn('Hello there', page)
+      page = self.client.post(url, data={'user_ids': [bob], 'message': ' '})
+      self.assertRegex(page.get_data(as_text=True), r'value="%d" checked' % bob)
+      page = self.client.post(url, data={'user_ids': [bob], 'message': 'x' * 301})
+      self.assertEqual(page.status_code, 200)
+      self.assertEqual(webpush.call_count, 0)
+
+      response = self.client.post(url, data=data)
+      self.assertEqual(response.location, url)
+      self.assertEqual(webpush.call_count, 1)
+      self.assertEqual(self.heard, [('alice', 'Admin', 'Court at 8?', '/')])
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertIn('Sent to Alice.', page)
+      self.assertNotIn('Court at 8?', page)
+
+      # The push service is down: the admin hears it and keeps the message.
+      webpush.side_effect = OSError('down')
+      page = self.client.post(url, data=data).get_data(as_text=True)
+      self.assertIn('It did not go out to Alice.', page)
+      self.assertIn('Court at 8?', page)
+
   def test_admin_sends_a_test_email(self):
     self.config.CONFIG_DB.feedback_email = 'lipis@example.com'
     self.login(self.alice)
