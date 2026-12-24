@@ -12,6 +12,7 @@ import clubs
 import countries
 import config
 import eggs
+import garmin_club
 import member_views
 import model
 import my_year
@@ -138,6 +139,12 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     filters=[util.chess_filter],
     description='Matched with the games on /clubs/chess/ (Chess club only).',
   )
+  garmin = wtforms.StringField(
+    'Garmin Connect',
+    [wtforms.validators.Optional()],
+    filters=[garmin_club.id_filter],
+    description='The end of their Garmin profile link, or the whole link. Marathon and Cycling clubs only; their records show after the next Garmin pull.',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -246,6 +253,10 @@ def user_update(user_id=0):
       form.chess.errors.append('Another member already has this chess.com username.')
     elif form.chess.data and form.chess.data != user_db.chess and not chess_spelling(form):
       form.chess.errors.append('No such player on chess.com.')
+    elif form.garmin.data and not garmin_club.is_valid_id(form.garmin.data):
+      form.garmin.errors.append('Not a Garmin Connect profile link.')
+    elif form.garmin.data and not model.User.is_garmin_available(form.garmin.data, user_db.key):
+      form.garmin.errors.append('Another member already has this Garmin profile.')
     elif not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
     elif model.User.is_username_reserved(form.username.data):
@@ -268,6 +279,8 @@ def user_update(user_id=0):
         user_db.verified = bool(user_db.email)
       user_db.owns = clubs.clean(user_db.owns)
       user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
+      if not set(clubs.GARMIN) & set(user_db.clubs):
+        user_db.garmin = ''
       # Tennis is the ranking: ticking it puts them on, unticking takes them
       # off (their matches and Elo stay).
       is_player = user_db.is_player
@@ -310,6 +323,7 @@ def user_update(user_id=0):
     races=races.RACES,
     warcraft=clubs.WARCRAFT,
     chess=clubs.CHESS,
+    garmin_clubs=clubs.GARMIN,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,

@@ -4991,6 +4991,40 @@ class AppTest(unittest.TestCase):
     )
     self.assertFalse(self.alice.key.get(use_cache=False, use_memcache=False).founder)
 
+  def test_admin_sets_garmin(self):
+    self.login(self.admin)
+    path = '/admin/user/%d/update/' % self.bob.key.id()
+
+    def save(garmin, clubs):
+      data = {
+        'name': 'Bob',
+        'nickname': 'Bob',
+        'username': 'bob',
+        'email': 'bob@example.com',
+        'phone': '',
+        'active': 'y',
+        'clubs': clubs,
+        'garmin': garmin,
+      }
+      page = self.client.post(path, data=data).get_data(as_text=True)
+      return page, self.bob.key.get(use_cache=False, use_memcache=False).garmin
+
+    # The whole link or just its end.
+    link = 'https://connect.garmin.com/modern/profile/Bob-Runs'
+    self.assertEqual(save(link, ['marathon'])[1], 'Bob-Runs')
+    self.assertIn('value="Bob-Runs"', self.client.get(path).get_data(as_text=True))
+    page, saved = save('has space', ['marathon'])
+    self.assertIn('Not a Garmin Connect profile link.', page)
+    self.assertEqual(saved, 'Bob-Runs')
+    # One member per Garmin profile, whatever the case.
+    self.alice.garmin = 'Alice-Runs'
+    self.alice.put()
+    page, saved = save('alice-runs', ['cycling'])
+    self.assertIn('Another member already has this Garmin profile.', page)
+    self.assertEqual(saved, 'Bob-Runs')
+    # Out of both clubs, it goes.
+    self.assertEqual(save('Bob-Runs', ['poker'])[1], '')
+
   def test_admin_sets_founder_and_clubs(self):
     self.login(self.admin)
     self.client.post(

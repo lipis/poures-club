@@ -198,6 +198,9 @@
             <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
               {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
             </div>
+            <div class="account-garmin" id="garmin-box" {{'hidden' if not picked | select('in', garmin_clubs) | list and not form.garmin.data}}>
+              {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/')}}
+            </div>
             <fieldset class="form-group user-edit-race" id="race-box" {{'hidden' if warcraft not in picked}}>
               <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> Warcraft III race</legend>
               <div class="club-picks">
@@ -270,6 +273,16 @@
       chessBox.hidden = !chessPick.checked && !chessBox.querySelector('input').value;
     });
   }
+  // The Garmin profile shows once Marathon or Cycling is picked.
+  var garminBox = document.getElementById('garmin-box');
+  var garminPicks = Array.from(document.querySelectorAll('.account-clubs input[name="clubs"]')).filter(function (pick) {
+    return {{garmin_clubs | list | tojson}}.includes(pick.value);
+  });
+  garminPicks.forEach(function (pick) {
+    pick.addEventListener('change', function () {
+      garminBox.hidden = !garminPicks.some(function (p) { return p.checked; }) && !garminBox.querySelector('input').value;
+    });
+  });
   // The Warcraft III race shows once Warcraft III is picked.
   var warcraftPick = document.querySelector('.account-clubs input[name="clubs"][value="{{warcraft}}"]');
   var raceBox = document.getElementById('race-box');
