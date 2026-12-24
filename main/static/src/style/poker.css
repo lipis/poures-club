@@ -372,6 +372,148 @@
     font-size: clamp(36px, 5vw, 72px);
   }
 }
+/* The end of a tournament: who got paid, in gold, first place the most. */
+.poker-winners {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px auto 4px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--oc-yellow-4) 55%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-yellow-5) 16%, transparent);
+    color: var(--oc-yellow-2);
+    font-weight: 700;
+    text-align: left;
+  }
+  .is-first {
+    padding-block: 9px;
+    border-color: var(--oc-yellow-3);
+    background: linear-gradient(135deg, var(--oc-yellow-3), var(--oc-yellow-6));
+    color: var(--oc-gray-9);
+    font-size: 17px;
+  }
+  .poker-winner-place {
+    min-width: 1ch;
+    font-weight: 800;
+  }
+  .poker-avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .poker-winner-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  b {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+}
+/* And what the game was like. */
+.poker-story {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 10px 0 0;
+  > div {
+    flex: 1 1 110px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--oc-gray-9) 22%, transparent);
+  }
+  dt {
+    color: color-mix(in srgb, var(--oc-white) 75%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+/* On the bubble: the faces still in, one at a time (showFace() in poker.ts).
+   The one round thing on the site: it is a bubble. */
+.poker-bubble-faces {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--oc-white) 55%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--oc-cyan-1) 18%, transparent);
+  pointer-events: none;
+  > * {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    font-size: 20px;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  /* The last one is gone before the next one comes. */
+  > .is-on {
+    opacity: 0.85;
+    transition-delay: 0.9s;
+  }
+  /* The shine. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at 30% 24%,
+      color-mix(in srgb, var(--oc-white) 75%, transparent) 0 6%,
+      transparent 22%
+    );
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--oc-cyan-1) 70%, transparent);
+    content: '';
+  }
+  @media (--phone) {
+    top: 8px;
+    right: 8px;
+    width: 38px;
+    height: 38px;
+  }
+  .poker-big-clock & {
+    width: clamp(48px, 7vw, 100px);
+    height: clamp(48px, 7vw, 100px);
+    > * {
+      font-size: clamp(20px, 3vw, 42px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    > * {
+      transition: none;
+    }
+  }
+}
 .poker-table {
   margin-bottom: 14px;
   padding: 18px 16px;
@@ -685,6 +827,16 @@
   border-radius: 6px;
   background: var(--oc-gray-1);
   color: var(--oc-gray-7);
+  font-size: 11px;
+  font-weight: 700;
+}
+.poker-bubble-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--oc-orange-5);
+  color: var(--oc-gray-9);
   font-size: 11px;
   font-weight: 700;
 }
