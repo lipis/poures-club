@@ -2461,6 +2461,41 @@ class AppTest(unittest.TestCase):
       page,
     )
 
+  def test_new_sign_ups_badge(self):
+    now = datetime.utcnow()
+    old = now - timedelta(days=30)
+
+    def badge():
+      page = self.client.get('/').get_data(as_text=True)
+      found = re.search(r'class="sign-ups-badge".*?</span> (\d+)</a>', page)
+      return int(found.group(1)) if found else None
+
+    def member(name, **props):
+      self.model.User(name=name, nickname=name, username=name, **props).put()
+
+    for user_db in self.model.User.query():
+      user_db.created = old
+      user_db.put()
+    self.login(self.admin)
+    self.assertIsNone(badge())  # nobody new, no badge
+
+    member('signed-up', auth_ids=['google_901'])
+    member('added-only')  # by the admin, never came in
+    member('gone', auth_ids=['google_902'], active=False)
+    member('regular', auth_ids=['google_903'], created=old)
+    member('added-then-in', auth_ids=['google_904'], created=old, connected=now)
+    self.assertEqual(badge(), 2)
+    page = self.client.get('/admin/user/?view=new&order=-created').get_data(as_text=True)
+    self.assertIn('data-total="2"', page)
+    self.assertIn('@signed-up', page)
+    self.assertIn('@added-then-in', page)
+
+    # Only the admins see it.
+    self.login(self.bob)
+    self.assertIsNone(badge())
+    self.client.get('/signout/')
+    self.assertIsNone(badge())
+
   def test_legends(self):
     import legends
 

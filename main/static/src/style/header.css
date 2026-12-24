@@ -137,6 +137,27 @@ body {
   }
 }
 
+/* Admins: the new sign-ups of the last days. */
+.sign-ups-badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--oc-teal-7);
+  color: var(--oc-white);
+  font-size: 14px;
+  font-weight: 700;
+  &:hover,
+  &:focus {
+    background: var(--oc-teal-8);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+
 /* Language: inside the account menu for members, in the footer for visitors. */
 .lang-switch {
   display: flex;
@@ -529,6 +550,9 @@ body {
   .topbar-signin {
     padding: 0 8px;
     font-size: 13px;
+  }
+  .sign-ups-badge .bi {
+    display: none;
   }
   /* The longest tab name ("Βαθμολογία") fits without being cut off. */
   .tabbar {

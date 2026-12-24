@@ -46,9 +46,23 @@ def addable(user_dbs, view):
   return sorted(out, key=lambda u: ((u.nickname or u.name or '').lower(), (u.name or '').lower()))
 
 
+# How long someone counts as a new sign-up, here and in the header's badge.
+NEW_DAYS = 7
+
+
+def new_since(now=None):
+  return (now or datetime.datetime.utcnow()) - datetime.timedelta(days=NEW_DAYS)
+
+
+def is_new(u):
+  return bool(u.active and u.signed_up and u.signed_up >= new_since())
+
+
 # Things that want a look. They are rare, so they only show when someone
 # is in them, on the side and quieter than the main views.
 ATTENTION = [
+  # The number in the header (control/user.py).
+  ('new', 'New sign-ups', 'person-plus', is_new),
   # The admin made the account and they haven't come in yet.
   ('waiting', 'Never signed in', 'hourglass-split', lambda u: u.active and not u.auth_ids),
   ('no-google', 'No Google sign-in', 'google', lambda u: u.active and u.lost_sign_in),
