@@ -4362,8 +4362,9 @@ class AppTest(unittest.TestCase):
     # How many times around the Earth: in words for the first, short for the rest.
     self.assertIn('0,6 φορές τον γύρο της Γης</li>', total)
     self.assertIn('0,3×', total)
-    # The totals come after the records.
-    self.assertLess(page.index('id="5k"'), page.index('id="total-lifetime"'))
+    # The totals come after the records, the overall one last.
+    self.assertLess(page.index('id="5k"'), page.index('id="total-running"'))
+    self.assertLess(page.index('id="total-running"'), page.index('id="total-lifetime"'))
     running = page.split('id="total-running"')[1].split('</section>')[0]
     self.assertIn('988<small>km', running)
     # Nobody rode: no empty card.

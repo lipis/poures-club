@@ -107,13 +107,13 @@ class GarminClubTest(unittest.TestCase):
     )
     members = [('A', 'ann'), ('b', 'bob'), ('c', 'cat'), ('', 'dan')]
     data = {'people': {}, 'totals': totals}
-    lifetime, running = garmin_club.total_rankings(garmin_club.MARATHON, members, data)
+    running, lifetime = garmin_club.total_rankings(garmin_club.MARATHON, members, data)
     self.assertEqual(
       [(row['member'], row['value']) for row in lifetime['rows']], [('bob', 15942), ('ann', 12377)]
     )
     self.assertEqual([row['member'] for row in running['rows']], ['ann'])
     # Nobody rode: no rows. A snapshot from before the totals has none at all.
-    self.assertEqual(garmin_club.total_rankings(garmin_club.CYCLING, members, data)[1]['rows'], [])
+    self.assertEqual(garmin_club.total_rankings(garmin_club.CYCLING, members, data)[0]['rows'], [])
     self.assertEqual(
       [b['rows'] for b in garmin_club.total_rankings(garmin_club.MARATHON, members, {})], [[], []]
     )
