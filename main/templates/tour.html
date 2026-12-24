@@ -74,16 +74,27 @@
   </div>
 # endmacro
 
-# macro records(rows)
+# macro record(name, place, value, unit)
+  <li>
+    <span class="tour-record-name">{{_(name)}}</span>
+    <span class="tour-record-who"><span class="tour-place">{{place}}</span> {{face()}} <span class="tour-who">{{you}}</span></span>
+    <b>{{value}}<small>{{unit}}</small></b>
+  </li>
+# endmacro
+
+## Your own records when we have them, else made-up ones: rows of (name, value, unit).
+# macro records(own, rows)
   <div class="tour-card">
-    {{example()}}
+    # if not own
+      {{example()}}
+    # endif
     <ul class="tour-records">
-      # for name, value, unit in rows
-        <li>
-          <span class="tour-record-name">{{_(name)}}</span>
-          <span class="tour-record-who"><span class="tour-place">1</span> {{face()}} <span class="tour-who">{{you}}</span></span>
-          <b>{{value|num if value is number else value}}<small>{{unit}}</small></b>
-        </li>
+      # for row in own
+        {{record(row.name, row.place, row.shown, {'km': _('χλμ.'), 'm': _('μ.')}.get(row.unit, ''))}}
+      # else
+        # for name, value, unit in rows
+          {{record(name, 1, value|num if value is number else value, unit)}}
+        # endfor
       # endfor
     </ul>
   </div>
@@ -250,7 +261,7 @@
     </div>
 
   # elif slide.id == 'marathon-records'
-    {{records([
+    {{records(own_records.marathon, [
       ('5 χλμ.', '24:10', ''),
       ('10 χλμ.', '51:32', ''),
       ('Ημιμαραθώνιος', '1:55:04', ''),
@@ -258,7 +269,7 @@
     ])}}
 
   # elif slide.id == 'cycling-records'
-    {{records([
+    {{records(own_records.cycling, [
       ('40 χλμ.', '1:18:20', ''),
       ('Η πιο μεγάλη ανάβαση', 1240, _('μ.')),
       ('Η πιο μεγάλη διαδρομή', 128, _('χλμ.')),

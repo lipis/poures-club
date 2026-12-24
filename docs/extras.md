@@ -34,6 +34,9 @@ started and what a founder has.
   button or the space bar stop it. The last slide stays, and with reduced
   motion the tour starts paused.
 - Names and numbers in the examples are made up and marked "Example". The
+  Marathon and Cycling slides show the reader's own records and places instead,
+  with no mark, when their Garmin has any (`own_records` in
+  `control/tour.py`). The
   players' photos and their credits are in `static/img/tour/players/`.
 - The slide a reader left on is kept in their browser. Starting the tour, or
   saying no on the homepage card (`User.tour_seen`, `User.tour_hidden`), takes

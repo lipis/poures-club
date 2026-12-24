@@ -4208,6 +4208,41 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/signin/?next=/clubs/agents/').get_data(as_text=True)
     self.assertIn('next=http://localhost/clubs/agents/', page)
 
+  def test_tour_shows_your_own_records(self):
+    import garmin_club
+
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {
+      'updated': '2026-12-19',
+      'people': {
+        'alice-g': {'1': {'value': 250}, '3': {'value': 1500}, '6': {'value': 14000}},
+        'bob-g': {'3': {'value': 1400}, '9': {'value': 700}},
+      },
+    }
+
+    def slide(name):
+      page = self.client.get('/tour/').get_data(as_text=True)
+      return page.split('data-tour-slide="%s"' % name)[1].split('data-tour-slide=')[0]
+
+    # Visitors, and members with no Garmin: made up, and marked so.
+    self.assertIn('4:08:47', slide('marathon-records'))
+    self.login(self.alice)
+    self.assertIn('tour-example', slide('marathon-records'))
+    self.bob.garmin, self.bob.clubs = 'bob-g', ['marathon']
+    self.bob.put()
+    # Not in the club yet: their place is where they'd stand in it.
+    self.alice.garmin = 'Alice-G'
+    self.alice.put()
+    own = slide('marathon-records')
+    self.assertNotIn('tour-example', own)
+    self.assertNotIn('4:08:47', own)
+    self.assertEqual(re.findall(r'<b>([\d:]+)<small>', own), ['25:00', '3:53:20'])
+    self.assertEqual(re.findall(r'tour-place">(\d)<', own), ['2', '1'])
+    # Nothing public in cycling: that one stays an example.
+    self.assertIn('tour-example', slide('cycling-records'))
+    self.login(self.bob)
+    self.assertIn('<b>700<small>μ.</small></b>', slide('cycling-records'))
+
   def test_garmin_records(self):
     import garmin_club
 

@@ -9,6 +9,7 @@ import challenges
 import chess_club
 import clubs as club_keys
 import config
+import garmin_club
 import i18n
 import match_cache
 import og_scenes
@@ -21,6 +22,7 @@ from main import app
 from .club_home import ranking_url
 from .history import chess_members
 from .history import founder_members
+from .history import garmin_members
 from .history import open_clubs
 from .history import viewer
 from .og import og_page_url
@@ -39,6 +41,24 @@ MAGNUS = {
   'white_took': ['bP', 'bP', 'bP', 'bP', 'bN', 'bN', 'bB', 'bR'],
   'black_took': ['wP', 'wP', 'wP', 'wP', 'wN', 'wN', 'wB', 'wB'],
 }
+
+
+# The records the Marathon and Cycling slides show, the made-up ones too.
+RECORDS = {
+  club_keys.MARATHON: ('5k', '10k', 'half', 'marathon'),
+  club_keys.CYCLING: ('40k', 'climb', 'farthest'),
+}
+
+
+def own_records(user_db, club):
+  """Their real records with their place in the club, as if they were in it.
+  Empty without a Garmin or with nothing public: the slide keeps its example."""
+  if not (user_db and user_db.garmin):
+    return []
+  members = {db.key: db.garmin for db in garmin_members(club) if db.garmin}
+  members[user_db.key] = user_db.garmin
+  boards = garmin_club.rankings(club, [(garmin, key) for key, garmin in members.items()])
+  return garmin_club.places(boards, user_db.key, RECORDS[club])
 
 
 def show_tour_card(user_db):
@@ -103,6 +123,7 @@ def club_tour():
     # From Black's side: the reader sits at the bottom.
     board=[row[::-1] for row in chess_club.board(MAGNUS['fen'])[::-1]],
     magnus=MAGNUS,
+    own_records={club: own_records(me, club) for club in RECORDS},
     races=races.RACES,
     my_race=(me.wc3_race if me else None) or races.RACES[0],
     **poker_elo(),
