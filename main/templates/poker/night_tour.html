@@ -374,7 +374,7 @@
   ## Every level, with the one being played marked.
   <details class="poker-panel poker-levels-panel" id="poker-levels">
     <summary><span class="bi bi-list-ol"></span> Levels <small>{{level_no}} / {{levels|length}} · {{_('{n} λεπτά το level', n=setup.minutes)}}</small> <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy, add-on') if rebuy and setup.addon else _('Τέλος late registration')
+    # with now = level_no if clock.started else 0, on_break = clock.break, late = setup.late, late_label = _('Τέλος rebuy') if rebuy else _('Τέλος late registration')
       # include 'poker/levels.html'
     # endwith
   </details>

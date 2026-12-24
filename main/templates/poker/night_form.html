@@ -190,11 +190,10 @@
             {{forms.field_errors(form.levels)}}
             <p class="help-block">
               # if kind == 'rebuy'
-                {{_('Κάθε buy-in ή rebuy μονό ή διπλό. Μετά το τελευταίο rebuy level έχει διάλειμμα για το add-on, που κοστίζει όσο ένα buy-in.')}}
+                {{_('Το add-on το παίρνεις στο διάλειμμα που τελειώνουν τα rebuys και κοστίζει όσο ένα buy-in.')}}
               # else
                 {{_('Χωρίς rebuy και add-on.')}}
               # endif
-              {{_('Ως 9 σε κάθε τραπέζι.')}}
             </p>
           # endif
         </aside>
