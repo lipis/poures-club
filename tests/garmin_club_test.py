@@ -83,6 +83,21 @@ class GarminClubTest(unittest.TestCase):
     # Not pulled yet: waiting, not hidden.
     self.assertEqual(garmin_club.pending(members, data), ['eve'])
 
+  def test_places(self):
+    data = {
+      'people': {
+        'a': {'1': {'value': 250}, '3': {'value': 1500}},
+        'b': {'3': {'value': 1400}, '7': {'value': 42000}},
+      }
+    }
+    boards = garmin_club.rankings(garmin_club.MARATHON, [('a', 'ann'), ('b', 'bob')], data)
+    ann = garmin_club.places(boards, 'ann', ('5k', '10k'))
+    self.assertEqual([(row['place'], row['shown']) for row in ann], [(2, '25:00')])
+    # None of the ones asked for: whatever they have.
+    bob = garmin_club.places(boards, 'bob', ('half',))
+    self.assertEqual([row['shown'] for row in bob], ['23:20', '42.00'])
+    self.assertEqual(garmin_club.places(boards, 'cat', ('5k',)), [])
+
   def test_stats(self):
     record = {'value': 10736.3, 'distance': 42239.7, 'duration': 10736.3, 'hr': 183}
     self.assertEqual(

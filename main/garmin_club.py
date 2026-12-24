@@ -222,6 +222,18 @@ def rankings(club, members, data=None):
   return boards
 
 
+def places(boards, member, keys):
+  """Where the member stands in the boards: [{name, place, shown, unit}], only
+  the records in keys, or everything they have when none of those is there."""
+  found = [
+    (board['key'], dict(name=board['name'], place=place, shown=row['shown'], unit=row['unit']))
+    for board in boards
+    for place, row in enumerate(board['rows'], 1)
+    if row['member'] == member
+  ]
+  return [row for key, row in found if key in keys] or [row for _, row in found]
+
+
 def pending(members, data=None):
   """Members whose Garmin id isn't in the snapshot yet: they put it on
   their profile after the last pull."""
