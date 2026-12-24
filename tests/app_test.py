@@ -4387,7 +4387,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('href="/panta-rhei/alice/"', page)
     self.assertEqual(page.count('flow-locked'), 2)
     self.assertIn('Με λουκέτο', page)
-    self.assertIn('Το ανοίγεις επειδή είσαι admin.', self.flow('/panta-rhei/alice/'))
+    self.assertIn('Το βλέπεις επειδή είσαι admin.', self.flow('/panta-rhei/alice/'))
 
     # She says when, and stays on the world she was in.
     self.login(self.alice)
