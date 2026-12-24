@@ -2684,22 +2684,45 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
-  def eggs_for_all(self):
-    """The easter eggs as they are once they open to everyone."""
+  def eggs_for_admins_only(self):
+    """The easter eggs with the switch that hides them turned on."""
     from unittest import mock
 
     import eggs
 
-    opened = mock.patch.object(eggs, 'ADMINS_ONLY', False)
-    opened.start()
-    self.addCleanup(opened.stop)
+    hidden = mock.patch.object(eggs, 'ADMINS_ONLY', True)
+    hidden.start()
+    self.addCleanup(hidden.stop)
 
-  def test_eggs_are_for_the_admins_only_for_now(self):
+  def test_eggs_are_for_everyone(self):
     from unittest import mock
 
     import eggs
 
-    self.assertTrue(eggs.ADMINS_ONLY)
+    self.submit(self.admin, self.alice, self.bob, 3, 0)
+    match_db = self.model.Match.query().get()
+    with mock.patch.object(eggs, 'rabbit_is_out', return_value=True):
+      for user_db in (None, self.alice):
+        if user_db:
+          self.login(user_db)
+        else:
+          self.client.get('/signout/')
+        for path, mark in (
+          ('/', 'data-eggs'),
+          ('/match/%d/' % match_db.key.id(), 'data-bagel'),
+          ('/clubs/agents/', 'data-rabbit'),
+          ('/teapot/', 'data-teapot'),
+        ):
+          self.assertIn(mark, self.client.get(path).get_data(as_text=True), path)
+        # The page of those who found them all still waits for them.
+        self.assertEqual(self.client.get('/potato/').status_code, 404)
+
+  def test_eggs_can_be_for_the_admins_only(self):
+    from unittest import mock
+
+    import eggs
+
+    self.eggs_for_admins_only()
     self.submit(self.admin, self.alice, self.bob, 3, 0)
     match_db = self.model.Match.query().get()
     self.join_agents(self.alice)
@@ -2741,6 +2764,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('coffee', listed, path)
       self.assertNotIn('teapot', listed, path)
     # Its egg, the tea it pours, goes by the rule of all the eggs.
+    self.eggs_for_admins_only()
     self.login(self.alice)
     self.assertNotIn('data-teapot', self.client.get('/coffee/').get_data(as_text=True))
     self.assertEqual(self.client.post('/profile/egg/teapot/').status_code, 404)
@@ -2750,7 +2774,6 @@ class AppTest(unittest.TestCase):
     self.assertIn('teapot', self.admin.key.get().eggs)
 
   def test_eggs_found_show_only_in_the_admin(self):
-    self.eggs_for_all()
     self.assertEqual(self.client.post('/profile/egg/potato/').status_code, 302)  # a visitor
     self.login(self.alice)
     for egg in ('potato', '2008', 'potato'):
@@ -2776,7 +2799,6 @@ class AppTest(unittest.TestCase):
     import eggs
     import i18n
 
-    self.eggs_for_all()
     for egg in eggs.EGGS.values():
       self.assertIn(egg.how, i18n.EN)
     self.client.get('/lang/en/')
@@ -2873,7 +2895,6 @@ class AppTest(unittest.TestCase):
     for text in eggs.SHAMAN_SAYS:
       self.assertIn(text, i18n.EN)
     self.join_agents(self.alice)
-    self.eggs_for_all()
     self.client.get('/lang/en/')
     with mock.patch.object(eggs, 'rabbit_is_out', return_value=False):
       self.assertNotIn('data-rabbit', self.client.get('/clubs/agents/').get_data(as_text=True))

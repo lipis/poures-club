@@ -90,10 +90,10 @@ If you work on them:
 - `eggs.py` has the list and who gets what, `site/eggs.ts` the front end,
   `control/egg.py` and `control/error.py` the pages. A test checks that the
   two lists match, so a new one goes in both.
-- For now they are for the admins only (`eggs.ADMINS_ONLY`). The server puts
-  `data-eggs` on the header when they are on for whoever is looking
-  (`eggs.is_on`) and almost everything else goes by it. `False` opens them to
-  everyone, visitors too.
+- They are for everyone, visitors too. `eggs.ADMINS_ONLY = True` hides them
+  again from all but the admins: the server puts `data-eggs` on the header when
+  they are on for whoever is looking (`eggs.is_on`) and almost everything else
+  goes by it.
 - What a signed-in member finds is kept on `User.eggs` with the day. Only the
   admins see it, in Admin > Members. Visitors are not kept.
 

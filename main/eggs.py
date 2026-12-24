@@ -13,10 +13,10 @@ from google.appengine.ext import ndb
 import clubs
 import meetings
 
-# For now only the admins get the eggs (Lipis, 2026-12-23: "now enable for
-# admins only"). False opens them to everyone, visitors too. The photos in the
-# tour are not behind it: they open the hidden pages for all.
-ADMINS_ONLY = True
+# The eggs are there for everyone, visitors too (Lipis, 2026-12-24). True hides
+# them again from all but the admins, except the photos in the tour: those open
+# the hidden pages for all.
+ADMINS_ONLY = False
 OPEN_TO_ALL = ('tour',)
 
 # Every egg by the name script/site/eggs.ts reports it with: what the admin
