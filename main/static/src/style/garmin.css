@@ -56,6 +56,37 @@
 }
 
 .garmin-page {
+  /* Marathon | Cycling: from one club's records to the other's. */
+  .garmin-switch {
+    display: inline-flex;
+    max-width: 100%;
+    margin-top: 14px;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--oc-black) 18%, transparent);
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 6px 16px;
+      border-radius: 9px;
+      color: var(--oc-white);
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      &:hover,
+      &:focus {
+        background: color-mix(in srgb, var(--oc-white) 18%, transparent);
+      }
+      &[aria-current] {
+        background: var(--oc-white);
+        color: var(--oc-gray-9);
+      }
+    }
+  }
   .garmin-boards {
     display: grid;
     /* As many boards in a row as fit the window. */
@@ -224,6 +255,15 @@
 @media (--phone) {
   .garmin-page .garmin-boards {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .garmin-page .garmin-switch {
+    display: flex;
+    a {
+      flex: 1 1 auto;
+      gap: 6px;
+      padding: 6px 4px;
+      font-size: 14px;
+    }
   }
 }
 

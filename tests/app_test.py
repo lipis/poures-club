@@ -4243,6 +4243,17 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     self.assertIn('<b>700<small>μ.</small></b>', slide('cycling-records'))
 
+  def test_garmin_pages_link_to_each_other(self):
+    for club, other in (('marathon', 'cycling'), ('cycling', 'marathon')):
+      page = self.client.get('/clubs/%s/' % club).get_data(as_text=True)
+      switch = page.split('class="garmin-switch"')[1].split('</nav>')[0]
+      self.assertIn('href="/clubs/%s/" aria-current="page"' % club, switch)
+      self.assertIn('href="/clubs/%s/">' % other, switch)
+      # And again at the end, after the rankings.
+      end = page.split('class="clubs-next"')[1].split('</nav>')[0]
+      self.assertIn('href="/clubs/%s/"' % other, end)
+      self.assertNotIn('href="/clubs/%s/"' % club, end)
+
   def test_garmin_records(self):
     import garmin_club
 
