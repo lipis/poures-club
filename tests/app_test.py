@@ -11722,7 +11722,7 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     form = self.client.get('/poker/new/?kind=freezeout').get_data(as_text=True)
     self.assertIn('Με 8 παίχτες κρατάει', form)
-    # A rebuy night: the big clock, the estimate and the chip helper.
+    # A rebuy night: the big clock, the estimate and the stack in chips.
     night_db = self.new_tournament('rebuy')
     url = '/poker/%d/' % night_db.key.id()
     for name in ('Nikos', 'Petros', 'Sakis'):
@@ -11731,7 +11731,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(url + 'clock/', page)
     self.assertIn('Με 4 παίχτες κρατάει', page)
     self.assertIn('<b>8</b> × 25', page)  # 1500 = 8 × 25, 8 × 100, 1 × 500
-    self.assertIn('<b>1</b> × 1000', page)  # the add-on, 2500: 8 red, 8 blue, 1 green, 1 black
+    self.assertEqual(page.count('class="poker-pile"'), 1)  # on the felt, and only there
     big = self.client.get(url + 'clock/').get_data(as_text=True)
     self.assertIn('poker-big-page', big)
     self.assertIn('poker-big-blinds', big)
