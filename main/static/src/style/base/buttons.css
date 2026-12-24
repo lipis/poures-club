@@ -406,6 +406,18 @@ fieldset[disabled] .btn-link:focus {
   color: var(--oc-gray-6);
   text-decoration: none;
 }
+/* Opens a WhatsApp chat with a member (User.sees_phone_of). */
+.btn.btn-whatsapp {
+  background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
+  border-color: transparent;
+  color: var(--oc-green-9);
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--oc-green-6) 20%, transparent);
+    border-color: transparent;
+    color: var(--oc-green-9);
+  }
+}
 .btn-lg,
 .btn-group-lg > .btn {
   padding: 18px 30px;

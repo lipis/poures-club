@@ -1502,18 +1502,6 @@ a.slam-kicker:focus {
   }
 }
 
-.slam-whatsapp {
-  background: color-mix(in srgb, var(--oc-green-6) 12%, transparent);
-  border-color: transparent;
-  color: var(--oc-green-9);
-  &:hover,
-  &:focus {
-    background: color-mix(in srgb, var(--oc-green-6) 20%, transparent);
-    border-color: transparent;
-    color: var(--oc-green-9);
-  }
-}
-
 .slam-tip {
   display: flex;
   align-items: flex-start;

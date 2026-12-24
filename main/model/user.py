@@ -126,6 +126,13 @@ class User(model.Base):
     and admins. Anyone can sign in, so a fresh account doesn't count."""
     return bool(self.active and (self.admin or self.founder or self.is_player))
 
+  def sees_phone_of(self, user_db):
+    """Whether they get a WhatsApp button for this member: club members do
+    for everybody, and a captain for whoever is in a club of theirs."""
+    if self.is_club_member():
+      return True
+    return bool(self.active and set(clubs.clean(self.owns)) & set(user_db.club_tags_keys()))
+
   def whatsapp_url(self):
     """wa.me chat link for the phone, '' if there's no usable number.
     Members only: never put it on a public page, share card or the API."""

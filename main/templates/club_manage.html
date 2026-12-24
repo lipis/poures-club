@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/forms.html' as forms
 
 # macro action(db, name, label, icon, style='default', ask='')
   <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
@@ -52,12 +53,43 @@
         </div>
       </header>
 
+      # if leading and (hear or off_names)
+        ## It looks like the notification it becomes (push.club_signature).
+        <section class="cm-card cm-send">
+          <h2>{{_('Στείλε στο club')}}</h2>
+          # if hear
+            <form method="POST" action="{{url_for('club_manage', key=key)}}">
+              {{form.csrf_token}}
+              <input type="hidden" name="action" value="send">
+              <div class="cm-note {{'has-error' if message_form.message.errors}}">
+                <img src="{{logo_url()}}" alt="">
+                <div>
+                  <b>{{signature}}</b>
+                  {{message_form.message(class='form-control', rows=2, maxlength=300, placeholder=_('π.χ. Σάββατο στις 8, ποιος έρχεται;'), **{'aria-label': _('Το μήνυμά σου')})}}
+                  {{forms.field_errors(message_form.message)}}
+                </div>
+              </div>
+              <div class="cm-send-foot">
+                <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}><span class="bi bi-send"></span> {{_('Στείλε')}}</button>
+                <p>{{plural(hear|length, 'Το παίρνει 1 μέλος στο κινητό και δεν αποθηκεύεται πουθενά.', 'Το παίρνουν {n} μέλη στο κινητό και δεν αποθηκεύεται πουθενά.').format(n=hear|length)}}</p>
+              </div>
+            </form>
+          # endif
+          # if off_names
+            <p class="cm-empty">{{_('Δεν έχουν ανοίξει ειδοποιήσεις: {names}.', names=off_names)}}</p>
+          # endif
+        </section>
+      # endif
+
       <section class="cm-card">
         <h2>{{_('Στη βαθμολογία') if tennis else _('Μέλη')}} <span class="cm-count">{{members|length}}</span></h2>
         # if members
           <ul class="cm-list">
             # for db in members
               # call row(db)
+                # if db.key != me.key and me.sees_phone_of(db) and db.whatsapp_url()
+                  <a class="btn btn-whatsapp btn-sm" href="{{db.whatsapp_url()}}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp: {{db.nickname or db.name}}"><span class="bi bi-whatsapp"></span></a>
+                # endif
                 # if not owner_db or owner_db.key != db.key
                   # if tennis
                     {{action(db, 'remove', _('Εκτός βαθμολογίας'), 'box-arrow-right')}}

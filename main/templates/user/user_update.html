@@ -251,7 +251,7 @@
 
         <div class="account-actions">
           <a class="btn btn-default" href="{{url_for('player_profile', username=user_db.username) if from_player else url_for('user_list')}}">Cancel</a>
-          <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text()}}>
+          <button type="submit" class="btn btn-primary btn-loading" {{forms.data_loading_text('One moment…')}}>
             <span class="bi bi-check-lg"></span> {{'Save' if user_db.key else 'Create'}}
           </button>
         </div>

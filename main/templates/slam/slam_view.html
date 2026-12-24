@@ -744,7 +744,7 @@
               <div class="slam-mine-actions">
                 <button type="button" class="btn btn-primary" data-ask="result-{{my_slot.key}}" aria-haspopup="dialog"><span class="bi bi-pencil-square"></span> {{_('Δοκιμαστικό αποτέλεσμα') if slam_db.demo else _('Αποτέλεσμα')}}</button>
                 # if member and rival.username and rival.whatsapp_url()
-                  <a class="btn btn-default slam-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
+                  <a class="btn btn-whatsapp" href="{{rival.whatsapp_url()}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp"></span> WhatsApp</a>
                 # endif
               </div>
             </div>

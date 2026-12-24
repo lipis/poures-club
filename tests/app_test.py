@@ -3356,6 +3356,35 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)  # not on your own page
     self.assertNotIn(link, self.client.get('/bob/').get_data(as_text=True))
 
+  def test_captain_sees_the_whatsapp_of_their_club(self):
+    import slam_store
+
+    mine = self.member_of('mine', 'poker', 'chess', phone='6941111111')
+    other = self.member_of('other', 'chess', phone='6942222222')
+    captain = self.member_of('captain', 'poker', 'chess', owns=['poker'], phone='6943333333')
+    mine_link, other_link, own_link = (
+      'https://wa.me/3069%s' % rest for rest in ('41111111', '42222222', '43333333')
+    )
+    self.login(captain)
+    self.assertIn(mine_link, self.page('/mine/'))
+    self.assertNotIn('wa.me', self.page('/other/'))
+    # A button next to each member, not to whoever is out or to themselves.
+    page = self.page('/clubs/poker/manage/')
+    self.assertIn(mine_link, page)
+    self.assertNotIn(other_link, page)
+    self.assertNotIn(own_link, page)
+    # And the wishes on their birthday.
+    for user_db in (mine, other):
+      user_db.birthday = slam_store.today().replace(year=1984)
+      user_db.put()
+    page = self.page('/birthdays/')
+    self.assertIn(mine_link, page)
+    self.assertNotIn(other_link, page)
+    # The rest of the club don't see each other's, nor their captain's.
+    self.login(mine)
+    self.assertNotIn('wa.me', self.page('/captain/'))
+    self.assertNotIn('wa.me', self.page('/birthdays/'))
+
   def test_photo_resize(self):
     import io
     import photo
@@ -5368,6 +5397,19 @@ class AppTest(unittest.TestCase):
         self.assertEqual(i18n.get_lang(), lang)
         return {key: push.new_captain_text(key, self.bob)[0] for key in clubs.KEYS}
 
+    def signs(lang):
+      with self.app.test_request_context(headers={'Cookie': 'lang=%s' % lang}):
+        self.bob.owns = clubs.KEYS
+        return {key: push.club_signature(key, self.bob) for key in clubs.KEYS}
+
+    greek, english = signs('el'), signs('en')
+    self.assertEqual(greek['poker'], 'Ο πρόεδρος · Πόκερ')
+    self.assertEqual(greek['chess'], 'Η πρώτη σκακιέρα · Σκάκι')
+    self.assertEqual(greek['agents'], 'Ο root · Agents')
+    self.assertEqual(greek['padel'], 'Ο αρχηγός · Padel')
+    self.assertEqual(english['poker'], 'The Poker chairman')
+    self.assertEqual(english['tennis'], 'The Tennis captain')
+
     greek, english = titles('el'), titles('en')
     self.assertEqual(greek['tennis'], 'Είσαι ο νέος αρχηγός: Τένις')
     self.assertEqual(greek['chess'], 'Είσαι η νέα πρώτη σκακιέρα: Σκάκι')
@@ -5895,6 +5937,101 @@ class AppTest(unittest.TestCase):
       page = self.client.post(url, data=data).get_data(as_text=True)
       self.assertIn('It did not go out to Alice.', page)
       self.assertIn('Court at 8?', page)
+
+  def test_captain_sends_a_message_to_the_club(self):
+    from unittest import mock
+
+    import push
+    import pywebpush
+
+    url = '/clubs/poker/manage/'
+    captain = self.member_of('captain', 'poker', 'padel', owns=['poker', 'padel'])
+    founder = self.member_of('founder', 'poker', founder=True)
+    neo = self.member_of('neo', 'poker', lang='en')
+    trinity = self.member_of('trinity', 'poker', 'padel')
+    self.member_of('cypher', 'poker')
+    for user_db in (captain, founder, neo, trinity, self.alice, self.bob):
+      endpoint = 'https://push.example.com/%s' % user_db.username
+      push.subscribe(user_db, {'endpoint': endpoint, 'keys': {'p256dh': 'x', 'auth': 'y'}})
+    send = lambda text, url=url: self.client.post(url, data={'action': 'send', 'message': text})
+    alerts = lambda: re.findall(
+      r'alert-(\w+)">.*?</button>\s*([^<]+?)\s*</div>', self.page(url), re.S
+    )
+
+    # Founders run the members, but only the captain speaks for the club.
+    self.login(founder)
+    self.assertNotIn('value="send"', self.page(url))
+    self.assertEqual(send('Hello').status_code, 403)
+    self.login(neo)
+    self.assertEqual(send('Hello').status_code, 403)
+
+    with mock.patch.object(pywebpush, 'webpush') as webpush:
+      self.login(captain)
+      page = self.page(url)
+      self.assertIn('<b>Ο πρόεδρος · Πόκερ</b>', page)
+      self.assertIn('Το παίρνουν 3 μέλη', page)
+      self.assertIn('Δεν έχουν ανοίξει ειδοποιήσεις: Cypher.', page)
+      # Nothing to say, or too much: nothing goes out and the text stays.
+      self.assertIn('Γράψε το πρώτα.', send(' ').get_data(as_text=True))
+      page = send('x' * 301).get_data(as_text=True)
+      self.assertIn('Μέχρι 300 γράμματα.', page)
+      self.assertIn('x' * 301, page)
+      self.assertEqual(webpush.call_count, 0)
+
+      # Everybody else in the club with a device on, each in their language.
+      self.heard.clear()
+      self.assertEqual(send(' Σάββατο στις 9; ').location, url)
+      self.assertEqual(webpush.call_count, 3)
+      # Over one connection, or the captain waits for a new one each time.
+      [session] = {call.kwargs['requests_session'] for call in webpush.call_args_list}
+      self.assertIsNotNone(session)
+      self.assertEqual(
+        self.heard,
+        [
+          ('founder', 'Ο πρόεδρος · Πόκερ', 'Σάββατο στις 9;', '/clubs/poker/'),
+          ('neo', 'The Poker chairman', 'Σάββατο στις 9;', '/clubs/poker/'),
+          ('trinity', 'Ο πρόεδρος · Πόκερ', 'Σάββατο στις 9;', '/clubs/poker/'),
+        ],
+      )
+      page = self.page(url)
+      self.assertIn('Στάλθηκε σε 3 μέλη.', page)
+      self.assertNotIn('Σάββατο στις 9;', page)
+
+      # A device that is gone: the captain hears who missed it.
+      def gone(info, *args, **kwargs):
+        if info['endpoint'].endswith('/neo'):
+          raise pywebpush.WebPushException('gone', response=mock.Mock(status_code=410))
+
+      webpush.side_effect = gone
+      send('Στις 10;')
+      self.assertEqual(
+        alerts(), [('danger', 'Δεν έφτασε σε: Neo.'), ('success', 'Στάλθηκε σε 2 μέλη.')]
+      )
+      self.assertIn('Δεν έχουν ανοίξει ειδοποιήσεις: Cypher, Neo.', self.page(url))
+
+      # The push service is down: the message stays in the box.
+      webpush.side_effect = OSError('down')
+      page = send('Στις 11;').get_data(as_text=True)
+      self.assertIn('Δεν έφτασε σε: Founder, Trinity.', page)
+      self.assertIn('Στις 11;</textarea>', page)
+      webpush.side_effect = None
+
+      # A club with no page of its own yet, and one with nobody to hear it.
+      self.heard.clear()
+      send('Padel;', '/clubs/padel/manage/')
+      self.assertEqual(self.heard, [('trinity', 'Ο αρχηγός · Padel', 'Padel;', '/clubs/')])
+      captain.owns, captain.clubs = ['3on3'], []
+      captain.put()
+      self.assertNotIn('value="send"', self.page('/clubs/3on3/manage/'))
+
+      # An admin sends one with their own name on it.
+      self.login(self.admin)
+      self.heard.clear()
+      send('Court at 8?', '/clubs/tennis/manage/')
+      self.assertEqual(
+        self.heard,
+        [(name, 'Admin · Τένις', 'Court at 8?', '/') for name in ('alice', 'bob')],
+      )
 
   def test_no_emails_to_members_ever(self):
     # Nobody has a device on: they hear nothing, there's no email instead.

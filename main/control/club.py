@@ -5,7 +5,8 @@ puts members on it (which lifts Prospect) or takes them off. Matches and Elo
 stay with the admin.
 
 The captain can also hand the club over to another of its members (Lipis,
-2026-12-22), who gets a notification. Founders can't: it isn't theirs to give."""
+2026-12-22), who gets a notification, and send a message to everybody in it.
+Founders can't: it isn't theirs to give or to speak for."""
 
 import flask
 import flask_wtf
@@ -19,15 +20,28 @@ import clubs
 import config
 import i18n
 import model
+import push
 import task
 import util
 
 from main import app
+from .club_home import ENDPOINTS
 
 
 class ClubMemberForm(flask_wtf.FlaskForm):
   user_id = wtforms.IntegerField()
   action = wtforms.StringField()
+
+
+class ClubMessageForm(flask_wtf.FlaskForm):
+  message = wtforms.TextAreaField(
+    'Το μήνυμά σου',
+    [
+      wtforms.validators.DataRequired('Γράψε το πρώτα.'),
+      wtforms.validators.Length(max=300, message='Μέχρι 300 γράμματα.'),
+    ],
+    filters=[util.strip_filter],
+  )
 
 
 ACTIONS = ('add', 'remove', 'captain')
@@ -37,8 +51,9 @@ def can_manage(user_db, key):
   return bool(user_db) and bool(user_db.admin or clubs.runs(user_db, key))
 
 
-def can_hand_over(user_db, key):
-  """The captain gives the club away; the admin moves it like anywhere else."""
+def leads(user_db, key):
+  """The captain, who can give the club away and speak for it, and the admin,
+  who can do both anywhere."""
   return bool(user_db) and bool(user_db.admin or (user_db.active and key in user_db.owns))
 
 
@@ -126,6 +141,23 @@ def hand_over_page(me, club, to_key):
   )
 
 
+def send_to_club(me, key, text, to_dbs):
+  """The captain's message to the phones of these members. It is sent right
+  here and saved nowhere. Returns True when it got to somebody."""
+  page = 'welcome' if key == clubs.TENNIS else ENDPOINTS.get(key, 'clubs')
+  heard, missed = push.send_all(
+    to_dbs, lambda: (push.club_signature(key, me), text, flask.url_for(page))
+  )
+  if missed:
+    flask.flash(
+      i18n.gettext('Δεν έφτασε σε: {names}.', names=util.names_of(missed)), category='danger'
+    )
+  if heard:
+    sent = i18n.plural(len(heard), 'Στάλθηκε σε 1 μέλος.', 'Στάλθηκε σε {n} μέλη.')
+    flask.flash(sent.format(n=len(heard)), category='success')
+  return bool(heard)
+
+
 @app.route('/club/<key>/')
 def club_manage_old(key):
   """Where the manage page lived before the clubs moved to /clubs/."""
@@ -142,13 +174,17 @@ def club_manage(key):
   if not can_manage(me, key):
     flask.abort(403)
 
+  leading = leads(me, key)
   form = ClubMemberForm()
-  if form.validate_on_submit():
+  sending = form.action.data == 'send'
+  if sending and not leading:
+    flask.abort(403)
+  if not sending and form.validate_on_submit():
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or form.action.data not in ACTIONS:
       flask.abort(400)
     if form.action.data == 'captain':
-      if not can_hand_over(me, key):
+      if not leading:
         flask.abort(403)
       return hand_over_page(me, club, member_db.key)
     was_in = key in member_db.club_tags_keys()
@@ -180,6 +216,19 @@ def club_manage(key):
   outside = [db for db in member_dbs if key not in db.club_tags_keys()]
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
+  message_form = ClubMessageForm()
+  hear, off = [], []
+  if leading:
+    on = push.on_keys()
+    others = [db for db in inside if db.key != me.key]
+    hear = [db for db in others if db.key in on]
+    if sending and message_form.validate_on_submit():
+      if send_to_club(me, key, message_form.message.data, hear):
+        return flask.redirect(flask.url_for('club_manage', key=key))
+      on = push.on_keys()  # a device that is gone was just deleted
+      hear = [db for db in others if db.key in on]
+    off = [db for db in others if db.key not in on]
+
   return flask.render_template(
     'club_manage.html',
     html_class='club-manage',
@@ -188,9 +237,13 @@ def club_manage(key):
     tennis=tennis,
     form=form,
     owner_db=owner_db,
-    heirs=[db for db in inside if not owner_db or db.key != owner_db.key]
-    if can_hand_over(me, key)
-    else [],
+    me=me,
+    leading=leading,
+    message_form=message_form,
+    signature=push.club_signature(key, me),
+    hear=hear,
+    off_names=util.names_of(off),
+    heirs=[db for db in inside if not owner_db or db.key != owner_db.key] if leading else [],
     mine=bool(owner_db) and owner_db.key == me.key,
     members=inside,
     outside=outside,

@@ -161,6 +161,11 @@ def flash_undo(text, label, url):
   flask.flash({'text': text, 'label': label, 'url': url}, category='success')
 
 
+def names_of(user_dbs):
+  """'Alice, Bob': these members in a sentence."""
+  return ', '.join(db.nickname or db.name for db in user_dbs)
+
+
 def is_iterable(value):
   return isinstance(value, (tuple, list))
 
