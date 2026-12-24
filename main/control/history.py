@@ -82,7 +82,7 @@ def history():
     ),
     og_image=flask.url_for('og_history', v='est-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext(
-      'Τα club των Poures από το {year}, με το τένις πρώτο.', year=config.FOUNDED_YEAR
+      'Τα club των Πουρέδων από το {year}, με το τένις πρώτο.', year=config.FOUNDED_YEAR
     ),
     story=story,
     players=players,
@@ -114,12 +114,12 @@ def clubs():
     'clubs.html',
     html_class='clubs-page',
     title='Club',
-    share_title=i18n.gettext('Τα club των Poures | {brand}', brand=config.BRAND_NAME),
+    share_title=i18n.gettext('Τα club των Πουρέδων | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
       'Τένις με Elo, σκάκι, πόκερ, Warcraft III, τρέξιμο και ό,τι άλλο παίζουμε από το {year}.',
       year=config.FOUNDED_YEAR,
     ),
-    og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Poures, με το τένις πιο μεγάλο.'),
+    og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων, με το τένις πιο μεγάλο.'),
     founded=config.FOUNDED_YEAR,
     clubs=open_clubs(viewer(), tennis=ranking_url()),
     owners=club_owners(),
@@ -254,9 +254,9 @@ def club_chess():
     'history_chess.html',
     html_class='clubs-page',
     title='Σκάκι',
-    share_title=i18n.gettext('Οι Poures στο σκάκι | {brand}', brand=config.BRAND_NAME),
+    share_title=i18n.gettext('Οι Πουρέδες στο σκάκι | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
-      'Οι Poures στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.',
+      'Οι Πουρέδες στο σκάκι: {n} παρτίδες μεταξύ μας στο chess.com από το {year}, σε έναν πίνακα.',
       n=stats['games'],
       year=first_year,
     ),
@@ -325,7 +325,7 @@ def club_warcraft():
       'Warcraft III: εκεί που ξεκίνησαν όλα | {brand}', brand=config.BRAND_NAME
     ),
     description=i18n.gettext(
-      'Οι Poures ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.',
+      'Οι Πουρέδες ξεκίνησαν το {year} σε ένα internet café, με το Warcraft III. Και η φυλή του καθενός.',
       year=config.FOUNDED_YEAR,
     ),
     og_image=flask.url_for(
@@ -333,7 +333,7 @@ def club_warcraft():
       v='%d-%s-2' % (len(member_dbs), ''.join(race[0][0] if race else '-' for _, race in cards)),
     ),
     og_image_alt=i18n.gettext(
-      'Το Warcraft III των Poures: τα λάβαρα των τεσσάρων φυλών σε νυχτερινό ουρανό.'
+      'Το Warcraft III των Πουρέδων: τα λάβαρα των τεσσάρων φυλών σε νυχτερινό ουρανό.'
     ),
     members=member_dbs,
     cards=cards,
@@ -353,11 +353,11 @@ def club_agents():
     title='Agents',
     share_title=i18n.gettext('Agents: το club των AI | {brand}', brand=config.BRAND_NAME),
     description=i18n.gettext(
-      'Το club των agents στους Poures, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.'
+      'Το club των agents στους Πουρέδες, η Dead Pixel Society: αν πληρώνεις, είσαι μέσα.'
     ),
     og_image=flask.url_for('og_agents', v='%d-pixels' % len(member_dbs)),
     og_image_alt=i18n.gettext(
-      'Το club των Agents στους Poures: μια πατάτα με μαύρα γυαλιά σε οθόνη με ένα καμένο pixel.'
+      'Το club των Agents στους Πουρέδες: μια πατάτα με μαύρα γυαλιά σε οθόνη με ένα καμένο pixel.'
     ),
     members=member_dbs,
     rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
@@ -478,7 +478,7 @@ def club_poker():
       'Το πόκερ έρχεται στο {brand}: μια πρώτη ματιά για τα μέλη του club.', brand=brand
     ),
     og_image=flask.url_for('og_poker', v='table-%d' % len(played)),
-    og_image_alt=i18n.gettext('Το πόκερ των Poures: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
+    og_image_alt=i18n.gettext('Το πόκερ των Πουρέδων: τσόχα, ένα χέρι Texas Hold’em και μάρκες.'),
     peek=peek,
     suit=poker_club.SUIT,
     members=poker_club.seats(poker_store.members(), [row['user'] for row in elo_rows]),
@@ -511,7 +511,7 @@ GARMIN_PAGES = {
     'kicker': 'Τρέξιμο',
     'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
     'share': 'Μαραθώνιος: τα ρεκόρ μας στο τρέξιμο | {brand}',
-    'picture': 'Ο Μαραθώνιος των Poures: η στροφή ενός στίβου και τα ρεκόρ του club.',
+    'picture': 'Ο Μαραθώνιος των Πουρέδων: η στροφή ενός στίβου και τα ρεκόρ του club.',
   },
   club_keys.CYCLING: {
     'icon': 'cycling',
@@ -519,7 +519,7 @@ GARMIN_PAGES = {
     'kicker': 'Ποδήλατο',
     'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
     'share': 'Ποδήλατο: τα ρεκόρ μας | {brand}',
-    'picture': 'Το Ποδήλατο των Poures: ορεινή ανάβαση με φουρκέτες και τα ρεκόρ του club.',
+    'picture': 'Το Ποδήλατο των Πουρέδων: ορεινή ανάβαση με φουρκέτες και τα ρεκόρ του club.',
   },
 }
 

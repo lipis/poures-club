@@ -44,7 +44,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
       ),
     ],
     filters=[util.phone_filter],
-    description='Μόνο για τα μέλη της λέσχης, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
+    description='Μόνο για τα μέλη των Πουρέδων, για να σε βρίσκουν στο WhatsApp. Δεν φαίνεται δημόσια.',
   )
   username = wtforms.StringField(
     'Διεύθυνση σελίδας',
@@ -68,7 +68,7 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     model.User.chess._verbose_name,
     [wtforms.validators.Optional()],
     filters=[util.chess_filter],
-    description='Για να μπουν οι παρτίδες σου στο Σκάκι της Ιστορίας.',
+    description='Για να μπουν οι παρτίδες σου στη σελίδα του σκακιού.',
   )
   garmin = wtforms.StringField(
     model.User.garmin._verbose_name,

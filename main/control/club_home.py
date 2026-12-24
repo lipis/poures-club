@@ -8,7 +8,7 @@ with a page yet, the homepage lists their clubs and what is on in each.
 User.tennis_first says who still opens on the ranking."""
 
 import collections
-from datetime import datetime
+from datetime import date, datetime
 
 import flask
 
@@ -81,10 +81,9 @@ def birthday_rows(user_db):
   """Birthdays coming up: for anyone signed in, never for visitors."""
   if not user_db:
     return []
-  return birthdays.upcoming(
-    model.User.query(model.User.active == True),  # noqa: E712
-    slam_store.today(),
-  )
+  # Only the members with a birthday on their profile: on every homepage.
+  user_dbs = model.User.query(model.User.birthday > date(1900, 1, 1))
+  return birthdays.upcoming(user_dbs, slam_store.today())
 
 
 def cards():

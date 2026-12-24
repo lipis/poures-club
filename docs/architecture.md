@@ -91,7 +91,10 @@ One Vite entry, `main/static/src/main.ts`, built to hashed files in
   the page and all the others are added under it once you scroll near its end,
   from the same page with `?all=1`. The address becomes that one too, so back
   and reload find the whole list at the same scroll position. A batch never
-  cuts a day in two (`match_batches()` in `control/welcome.py`).
+  cuts a day in two (`match_batches()` in `control/welcome.py`). The lists
+  with the older matches come ready made from memcache (`old_matches()`), until
+  a match, a player or a Slam changes. Restart the dev server to see a change
+  to `matches.html` in them.
 - **Live pages** (the Slam draw room, poker nights) poll the server every
   few seconds and swap their own part.
 - The service worker (`templates/sw.js`, served at `/sw.js`) caches
@@ -136,17 +139,20 @@ The short version: never query all the matches yourself.
 
 Use `match_cache` for anything that needs all matches
 (`match_cache.matches()`, `match_cache.player_matches(key)`), and
-`match_cache.cached(name, compute)` for data derived from them. The cache is
-invalidated by the Match put/delete hooks. A plain full `Match` query on
-every request made pages slow.
+`match_cache.cached(name, compute)` for data derived from them
+(`cached_text()` for a long piece of HTML). The cache is invalidated by the
+Match put/delete hooks. A plain full `Match` query on every request made
+pages slow, and so did asking the datastore for the matches of two players or
+the last match of one.
 
 ## Users and players
 
 Who is who, who may do what, and who gets told about it.
 
-- A player is a `User` with the `player` permission: they are on the ranking.
-- `User.clubs` are clubs a member picks for themselves (keys in
-  `main/clubs.py`); `tennis` without `player` means "wants to play".
+- A player is a `User` in the Tennis club: that is the same as being on the
+  ranking (`User.is_player`). Only its captain or an admin puts them there.
+- `User.clubs` are the clubs a member is in (keys in `main/clubs.py`). They
+  pick all of them themselves but Tennis.
 - Joining is one tap on the club's own page (`control/club_join.py`,
   `macro/club_join.html`), at the end of the tour or on the profile, which is
   also where a member leaves. The Chess page then asks for the chess.com
@@ -172,8 +178,9 @@ Who is who, who may do what, and who gets told about it.
 - Each club can have one owner (`User.owns`), its captain, who runs its
   members on `/clubs/<key>/manage/`. Every founder does the same for every
   club but Tennis (`clubs.runs`); Tennis is the ranking and stays with its
-  captain and the admins. What each club calls its captain is in
-  `captains.py` (poker has a chairman); admin pages say Owner.
+  captain and the admins. Taking a member out has an Undo next to the
+  message. What each club calls its captain is in `captains.py` (poker has a
+  chairman); admin pages say Owner.
 - Where the site opens (`User.tennis_first`, `control/club_home.py`):
   visitors and tennis players get the ranking, and so does anyone who ever
   was one (a set played, or an Elo that has moved from the starting one),

@@ -19,9 +19,12 @@ from datetime import datetime
 import logging
 import threading
 import time
+import zlib
 
 import flask
 from google.appengine.api import memcache
+
+import config
 
 GENERATION_KEY = 'matches:generation'
 MATCHES_KEY = 'matches:%s'
@@ -86,6 +89,24 @@ def cached(name, compute, extra=None, gen=None):
   with _lock:
     _local[name] = (gen, extra, value)
   return value
+
+
+def cached_text(name, write, extra=None):
+  """cached() for a long text that takes a while to write. memcache holds it
+  too: with few visitors nearly each one meets a new instance, with nothing
+  in its memory. The version is in the key, so a deploy writes it again."""
+  gen = generation()
+
+  def load():
+    key = 'matches:%s:%s:%s' % (gen, config.CURRENT_VERSION_ID, name)
+    kept = memcache.get(key)
+    if kept and kept[0] == extra:
+      return zlib.decompress(kept[1]).decode('utf-8')
+    text = write()
+    memcache.set(key, (extra, zlib.compress(text.encode('utf-8'))), time=7 * 24 * 3600)
+    return text
+
+  return cached(name, load, extra=extra, gen=gen)
 
 
 def matches():

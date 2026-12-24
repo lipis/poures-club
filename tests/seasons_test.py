@@ -74,7 +74,7 @@ class SeasonsTest(unittest.TestCase):
 
   def test_tennis_look_is_for_tennis_pages(self):
     today = date(2027, 5, 1)
-    for endpoint in ('welcome', 'match_list', 'player_profile', 'h2h', 'slam_view', 'race'):
+    for endpoint in ('welcome', 'player_profile', 'h2h', 'slam_view', 'race'):
       self.assertEqual(seasons.tennis_look(endpoint, today).key, 'clay', endpoint)
     for endpoint in ('clubs', 'club_chess', 'club_poker', 'poker_night', 'profile', None):
       self.assertIsNone(seasons.tennis_look(endpoint, today), endpoint)

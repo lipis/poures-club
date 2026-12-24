@@ -66,7 +66,11 @@ def can_change_match(match_db, user_db=None):
 
 def can_edit_match(match_db):
   """For templates: show the edit button only where it will work."""
-  return can_change_match(match_db)[0]
+  user_db = auth.current_user_db()
+  # Nearly all the matches of a list are old ones, and that's the quick part.
+  if user_db and not user_db.admin and not is_recent(match_db):
+    return False
+  return can_change_match(match_db, user_db)[0]
 
 
 def my_recent_matches(user_db):
@@ -157,13 +161,7 @@ def match_submit(match_id=0):
     # and the opponent from the last match they played.
     match_db.surface = auth.current_user_db().last_surface or 'hard'
     me = auth.current_user_key()
-    last_dbs = (
-      model.Match.query(
-        ndb.OR(model.Match.player1_key == me, model.Match.player2_key == me),
-      )
-      .order(-model.Match.date)
-      .fetch(1)
-    )
+    last_dbs = match_cache.player_matches(me)[:1]
     if last_dbs:
       last_db = last_dbs[0]
       match_db.player2_key = (

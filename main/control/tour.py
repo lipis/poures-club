@@ -68,7 +68,7 @@ def club_tour():
     html_class='tour-page',
     title='Ξενάγηση στα club',
     description=i18n.gettext(
-      'Μια γρήγορη βόλτα στα club των Poures: τι παίζεται στο καθένα, σαν να είσαι μέλος.'
+      'Μια γρήγορη βόλτα στα club των Πουρέδων: τι παίζεται στο καθένα, σαν να είσαι μέλος.'
     ),
     og_image=og_page_url('clubs-page'),
     slides=slides,

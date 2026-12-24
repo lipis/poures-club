@@ -20,6 +20,7 @@ import config
 import i18n
 import model
 import task
+import util
 
 from main import app
 
@@ -150,10 +151,22 @@ def club_manage(key):
       if not can_hand_over(me, key):
         flask.abort(403)
       return hand_over_page(me, club, member_db.key)
+    was_in = key in member_db.club_tags_keys()
     recount = apply_action(member_db, key, form.action.data)
     member_db.put()
     if recount:
       task.task_calculate_rank()
+    if was_in and key not in member_db.club_tags_keys():
+      name = member_db.nickname or member_db.name
+      util.flash_undo(
+        i18n.gettext('{name}: εκτός βαθμολογίας.', name=name)
+        if key == clubs.TENNIS
+        else i18n.gettext('{name}: εκτός club.', name=name),
+        i18n.gettext('Αναίρεση'),
+        flask.url_for('club_member_back', key=key, user_id=member_db.key.id()),
+      )
+      # No #m...: the page stays at the top, where the Undo is.
+      return flask.redirect(flask.url_for('club_manage', key=key))
     return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
 
   tennis = key == clubs.TENNIS
@@ -182,3 +195,23 @@ def club_manage(key):
     members=inside,
     outside=outside,
   )
+
+
+@app.route('/clubs/<key>/manage/<int:user_id>/back/', methods=['POST'])
+@auth.login_required
+def club_member_back(key, user_id):
+  """The Undo of taking a member out: back in, as they were (a Prospect stays
+  one). For whoever runs the club, like the rest of the page."""
+  if not club_for(key):
+    flask.abort(404)
+  if not can_manage(auth.current_user_db(), key):
+    flask.abort(403)
+  member_db = model.User.get_by_id(user_id)
+  if not member_db or not flask_wtf.FlaskForm().validate_on_submit():
+    flask.abort(400)
+  if key not in member_db.club_tags_keys():
+    member_db.clubs = clubs.clean(list(member_db.clubs) + [key], owns=member_db.owns)
+    member_db.put()
+    if key == clubs.TENNIS:
+      task.task_calculate_rank()
+  return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % user_id)

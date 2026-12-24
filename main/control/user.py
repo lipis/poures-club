@@ -394,6 +394,7 @@ def user_merge():
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
     merge_user_dbs(merged_user_db, deprecated_keys)
+    task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),
     )
@@ -413,12 +414,19 @@ def user_merge():
 
 @ndb.transactional(xg=True)
 def merge_user_dbs(user_db, deprecated_keys):
-  # TODO: Merge possible user data before handling deprecated users
+  """Closes the accounts that were merged into user_db. Their clubs, and the
+  ones they are captain of, move to the kept member."""
+  # TODO: Merge the rest of the user data (matches) too
+  user_db = user_db.key.get()
   deprecated_dbs = ndb.get_multi(deprecated_keys)
   for deprecated_db in deprecated_dbs:
+    user_db.owns = clubs.clean(list(user_db.owns) + list(deprecated_db.owns))
+    user_db.clubs = clubs.clean(list(user_db.clubs) + list(deprecated_db.clubs), owns=user_db.owns)
+    deprecated_db.owns = []
+    deprecated_db.clubs = []
     deprecated_db.auth_ids = []
     deprecated_db.active = False
     deprecated_db.verified = False
     if not deprecated_db.username.startswith('_'):
       deprecated_db.username = '_%s' % deprecated_db.username
-  ndb.put_multi(deprecated_dbs)
+  ndb.put_multi(deprecated_dbs + [user_db])

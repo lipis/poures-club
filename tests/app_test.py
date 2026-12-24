@@ -341,6 +341,66 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-matches-end', page)
     self.assertIn('1 Μαΐου 2024', page)
 
+  def test_the_full_list_follows_every_change(self):
+    import match_cache
+
+    def match(player1_db, player2_db, day):
+      match_db = self.model.Match(
+        user_key=player1_db.key,
+        player1_key=player1_db.key,
+        player2_key=player2_db.key,
+        player1_sets=2,
+        date=day,
+      )
+      match_db.put()
+      return match_db
+
+    # The first list is all today's. Yesterday's match is in the second one
+    # and Bob can still change it; the rest are old.
+    today = date.today()
+    for _ in range(30):
+      match(self.alice, self.carol, today)
+    match(self.alice, self.bob, today - timedelta(1))
+    old_dbs = [match(self.alice, self.bob, today - timedelta(100 + n)) for n in range(65)]
+
+    def full(user_db=None, lang='el'):
+      with self.client.session_transaction() as session:
+        session.clear()
+      if user_db:
+        self.login(user_db)
+      self.client.get('/lang/%s/' % lang)
+      return self.client.get('/?all=1').get_data(as_text=True)
+
+    def edits(page):
+      return page.count('class="match-edit"')
+
+    # The older lists are kept ready made: whoever asks first, everybody gets
+    # their own buttons and language.
+    self.assertEqual(edits(full(self.admin)), 96)
+    page = full()
+    self.assertEqual((page.count('class="match-card'), edits(page)), (96, 0))
+    self.assertEqual(edits(full(self.bob)), 1)
+    self.assertIn('>Αγώνας <', page)
+    english = full(lang='en')
+    self.assertIn('>Match <', english)
+    self.assertNotIn('>Αγώνας <', english)
+    # A new instance gets the copy in memcache.
+    match_cache._local.clear()
+    self.assertEqual(full(), page)
+
+    # A new name, a match that goes and a member who goes all show at once.
+    self.assertEqual(page.count('<span class="player">Bob</span>'), 66)
+    bob = self.bob.key.get()
+    bob.nickname = 'Bobby'
+    bob.put()
+    page = full()
+    self.assertEqual(page.count('<span class="player">Bobby</span>'), 66)
+    self.assertNotIn('<span class="player">Bob</span>', page)
+    old_dbs[-1].key.delete()
+    self.assertEqual(full().count('class="match-card'), 95)
+    bob.key.delete()
+    self.assertNotIn('<span class="player">Bobby</span>', full())
+
   def test_admin_members_views(self):
     self.carol.active = False
     self.carol.put()
@@ -5168,6 +5228,61 @@ class AppTest(unittest.TestCase):
     act('poker', self.bob, 'remove')
     self.assertIn('poker', fresh(self.bob).club_tags_keys())
 
+  def test_member_taken_out_of_a_club_comes_back_with_undo(self):
+    self.bob.owns = ['tennis', 'poker']
+    self.bob.put()
+    self.carol.clubs, self.carol.prospect = ['tennis', 'poker'], True
+    self.carol.put()
+    back = '/clubs/%s/manage/%d/back/'
+
+    self.login(self.bob)
+    for key, text in (('poker', 'carol: εκτός club.'), ('tennis', 'carol: εκτός βαθμολογίας.')):
+      data = {'user_id': self.carol.key.id(), 'action': 'remove'}
+      self.client.post('/clubs/%s/manage/' % key, data=data)
+      self.assertNotIn(key, self.stored(self.carol).clubs)
+      url = back % (key, self.carol.key.id())
+      page = self.client.get('/clubs/%s/manage/' % key).get_data(as_text=True)
+      self.assertIn(text.lower(), page.lower())
+      self.assertIn('action="%s"' % url, page)
+      self.assertEqual(self.client.post(url).status_code, 302)
+      self.assertIn(key, self.stored(self.carol).clubs)
+      self.client.post(url)  # a second tap changes nothing
+      self.assertEqual(self.stored(self.carol).clubs.count(key), 1)
+      # Nothing to undo when they weren't in.
+      self.client.post('/clubs/%s/manage/' % key, data=data)
+      self.flashes()
+      self.client.post('/clubs/%s/manage/' % key, data=data)
+      self.assertEqual(self.flashes(), [])
+      self.client.post(url)
+    self.assertTrue(self.stored(self.carol).prospect)
+
+    # Only whoever runs the club.
+    self.login(self.alice)
+    self.assertEqual(self.client.post(back % ('poker', self.carol.key.id())).status_code, 403)
+
+  def test_manage_page_says_captain_only_to_the_captain(self):
+    self.bob.owns = ['poker']
+    self.bob.put()
+    kicker = re.compile(r'<div class="cm-kicker">(.*?)</div>', re.S)
+    for user_db, title in ((self.bob, 'Πρόεδρος'), (self.admin, 'Διαχείριση')):
+      self.login(user_db)
+      page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
+      self.assertIn(title, kicker.search(page).group(1))
+
+  def test_deactivated_member_is_signed_out(self):
+    self.login(self.admin)
+    self.assertEqual(self.client.get('/admin/').status_code, 200)
+    self.admin.active = False
+    self.admin.put()
+    self.assertEqual(self.client.get('/admin/').status_code, 302)
+    self.assertEqual(self.client.get('/profile/').status_code, 302)
+    self.assertEqual(self.client.get('/').status_code, 200)
+
+  def test_match_list_goes_to_the_full_homepage(self):
+    response = self.client.get('/match/')
+    self.assertEqual(response.status_code, 302)
+    self.assertTrue(response.headers['Location'].endswith('/?all=1'))
+
   def test_captain_hands_over_the_club(self):
     sent = self.mock_webpush()
     self.turn_on_push(self.carol)
@@ -5413,7 +5528,7 @@ class AppTest(unittest.TestCase):
       page = self.client.get('/alice/').get_data(as_text=True)
       return [
         mark
-        for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Poures')
+        for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Πουρέδων')
         if mark in page
       ]
 
@@ -5439,7 +5554,7 @@ class AppTest(unittest.TestCase):
     self.carol.clubs = ['chess']
     self.carol.put()
     page = self.client.get('/carol/').get_data(as_text=True)
-    for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Poures'):
+    for mark in ('tag-founder', 'founder-card', 'tag-named', 'Ιδρυτής των Πουρέδων'):
       self.assertIn(mark, page)
 
   def test_founder_page(self):
@@ -6438,6 +6553,25 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.assertEqual(sign_in('4', 'alice@example.com').key, self.alice.key)
     self.assertFalse(self.stored(self.alice).active)
+
+  def test_merge_keeps_the_clubs_and_the_captain(self):
+    self.bob.owns, self.bob.clubs = ['poker'], ['poker', 'chess']
+    self.bob.put()
+    self.alice.clubs = ['tennis']
+    self.alice.put()
+    self.login(self.admin)
+    data = {
+      'user_keys': ','.join(u.key.urlsafe().decode() for u in (self.alice, self.bob)),
+      'user_key': self.alice.key.urlsafe().decode(),
+      'name': 'Alice',
+      'username': 'alice',
+      'email': 'alice@example.com',
+    }
+    self.assertEqual(self.client.post('/admin/user/merge/', data=data).status_code, 302)
+    alice, bob = self.stored(self.alice), self.stored(self.bob)
+    self.assertEqual((alice.owns, alice.clubs), (['poker'], ['tennis', 'poker', 'chess']))
+    self.assertEqual(alice.name, 'Alice')
+    self.assertEqual((bob.active, bob.owns, bob.clubs), (False, [], []))
 
   def test_merge_keeps_the_google_email(self):
     # The admin added Bob with one address, he signed in with another.
@@ -11739,7 +11873,6 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     tennis_pages = [
       '/',
-      '/match/',
       '/match/%d/' % match_id,
       '/alice/',
       '/alice/bob/',

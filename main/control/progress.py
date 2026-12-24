@@ -35,14 +35,15 @@ def _elo_history():
   return history
 
 
-def chart_players():
+def chart_players(player_dbs=None):
   """Every player with Elo history, with a fixed colour slot (1-8) for the
-  active ones, in the order they joined, and 0 (gray) for inactive ones."""
+  active ones, in the order they joined, and 0 (gray) for inactive ones.
+  player_dbs: User.players(), from a page that has them already."""
   history = elo_history()
-  player_dbs = model.User.players()
+  player_dbs = model.User.players() if player_dbs is None else player_dbs
   # Colours follow the player, not the rank: active players get the palette
   # slots in the order they joined the club.
-  player_dbs.sort(key=lambda player_db: player_db.created)
+  player_dbs = sorted(player_dbs, key=lambda player_db: player_db.created)
   active_day = date.today() - timedelta(config.ACTIVE_DAYS)
   players = []
   slot = 0
@@ -89,7 +90,7 @@ def progress():
     html_class='progress-page',
     title='Εξέλιξη',
     description=i18n.gettext(
-      'Η εξέλιξη του Elo κάθε παίκτη του {brand} στον χρόνο.', brand=config.BRAND_NAME
+      'Η εξέλιξη του Elo κάθε παίχτη του {brand} στον χρόνο.', brand=config.BRAND_NAME
     ),
     players=players,
     today=date.today().isoformat(),

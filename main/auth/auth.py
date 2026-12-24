@@ -10,6 +10,7 @@ from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
 import config
+import i18n
 import model
 import task
 import util
@@ -76,7 +77,8 @@ class FlaskUser(AnonymousUser):
 @login_manager.user_loader
 def load_user(key):
   user_db = ndb.Key(urlsafe=key).get()
-  if user_db:
+  # Deactivated while signed in: signed out from the next page on.
+  if user_db and user_db.active:
     return FlaskUser(user_db)
   return None
 
@@ -300,7 +302,7 @@ def signin_oauth(oauth_app, scheme=None):
     return oauth_app.authorize_redirect(redirect_uri)
   except OAuthError:
     flask.flash(
-      'Something went wrong with sign in. Please try again.',
+      i18n.gettext('Η είσοδος δεν πέτυχε. Δοκίμασε ξανά.'),
       category='danger',
     )
     return flask.redirect(flask.url_for('signin', next=util.get_next_url()))
@@ -392,5 +394,5 @@ def signin_user_db(user_db):
     if is_new or is_first:
       return flask.redirect(flask.url_for('club_tour', first=1, next=next_url))
     return flask.redirect(next_url)
-  flask.flash('Sorry, but you could not sign in.', category='danger')
+  flask.flash(i18n.gettext('Αυτός ο λογαριασμός δεν μπορεί να μπει.'), category='danger')
   return flask.redirect(flask.url_for('signin'))
