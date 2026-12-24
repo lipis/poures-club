@@ -15,6 +15,11 @@
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
         </nav>
+        <nav class="garmin-switch" aria-label="{{_('Τα ρεκόρ μας από το Garmin')}}">
+          # for key, other in pages.items()
+            <a href="{{url_for('club_%s' % key)}}"{% if key == club %} aria-current="page"{% endif %}><span class="bi bi-{{other.symbol}}" aria-hidden="true"></span> {{_(other.title)}}</a>
+          # endfor
+        </nav>
       </header>
 
       # set me = current_user.user_db
@@ -133,6 +138,19 @@
       # endif
 
       <p class="garmin-note">{{_('Μόνο ό,τι είναι δημόσιο στο Garmin. Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
+
+      <nav class="clubs-next">
+        # for key, other in pages.items() if key != club
+          <a href="{{url_for('club_%s' % key)}}">
+            <span class="bi bi-{{other.symbol}}"></span>
+            <span class="clubs-next-text">
+              <b>{{_(other.title)}}</b>
+              <small>{{_('Δες κι αυτά τα ρεκόρ')}}</small>
+            </span>
+            <span class="bi bi-chevron-right"></span>
+          </a>
+        # endfor
+      </nav>
     </div>
   </div>
 # endblock
