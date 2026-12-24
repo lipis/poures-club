@@ -1,0 +1,8 @@
+## The way to a club's captain, on the club's own page: it opens their
+## WhatsApp. Only the club's members get it (control/club.py, captain_chat).
+# macro chat_button(key, captain_db=None)
+  # set chat = captain_chat(key, captain_db)
+  # if chat
+    <a class="captain-chat" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> {{_('Γράψε {to} {whom}', **captain_words(key))}}</a>
+  # endif
+# endmacro

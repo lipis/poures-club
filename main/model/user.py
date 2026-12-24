@@ -128,10 +128,16 @@ class User(model.Base):
 
   def sees_phone_of(self, user_db):
     """Whether they get a WhatsApp button for this member: club members do
-    for everybody, and a captain for whoever is in a club of theirs."""
+    for everybody, a captain for whoever is in a club of theirs, and whoever
+    is in a club for its captain. That last one not while they are a
+    Prospect: anyone can sign in and join a club."""
     if self.is_club_member():
       return True
-    return bool(self.active and set(clubs.clean(self.owns)) & set(user_db.club_tags_keys()))
+    if not self.active:
+      return False
+    if set(clubs.clean(self.owns)) & set(user_db.club_tags_keys()):
+      return True
+    return not self.prospect and bool(set(clubs.clean(user_db.owns)) & set(self.club_tags_keys()))
 
   def whatsapp_url(self):
     """wa.me chat link for the phone, '' if there's no usable number.

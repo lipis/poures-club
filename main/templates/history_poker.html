@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/captain.html' as captain
 # import 'macro/club_join.html' as joining
 
 # block content
@@ -28,6 +29,7 @@
           # if show_poker_rules()
             <a href="{{url_for('rules_poker')}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
           # endif
+          {{captain.chat_button('poker', owner)}}
         </nav>
       </header>
 

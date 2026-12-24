@@ -183,8 +183,12 @@ Who is who, who may do what, and who gets told about it.
   chairman); admin pages say Owner.
 - A member's phone shows to the others as a WhatsApp button.
   `User.sees_phone_of` says who gets it: tennis players, founders and admins
-  for everybody, a captain for the members of their own club. Never on a
-  public page.
+  for everybody, a captain for the members of their own club, and those
+  members for their captain. Not a Prospect, though: anyone can sign in and
+  join a club. Never on a public page.
+- The way to the captain is a button at the top of the club's own page
+  (`macro/captain.html`), for its members only. A club with no page has it on
+  its card on `/clubs/`.
 - Where the site opens (`User.tennis_first`, `control/club_home.py`):
   visitors and tennis players get the ranking, and so does anyone who ever
   was one (a set played, or an Elo that has moved from the starting one),

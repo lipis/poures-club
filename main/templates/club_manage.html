@@ -71,7 +71,13 @@
               </div>
               <div class="cm-send-foot">
                 <button class="btn btn-primary btn-loading" {{forms.data_loading_text()}}><span class="bi bi-send"></span> {{_('Στείλε')}}</button>
-                <p>{{plural(hear|length, 'Το παίρνει 1 μέλος στο κινητό και δεν αποθηκεύεται πουθενά.', 'Το παίρνουν {n} μέλη στο κινητό και δεν αποθηκεύεται πουθενά.').format(n=hear|length)}}</p>
+                <p>{{plural(hear|length, 'Το παίρνει 1 μέλος στο κινητό και δεν αποθηκεύεται πουθενά.', 'Το παίρνουν {n} μέλη στο κινητό και δεν αποθηκεύεται πουθενά.').format(n=hear|length)}}
+                  # if mine and me.whatsapp_url()
+                    {{_('Σου απαντάνε στο WhatsApp.')}}
+                  # elif mine
+                    <a href="{{url_for('profile')}}#phone">{{_('Βάλε το κινητό σου, για να σου απαντάνε.')}}</a>
+                  # endif
+                </p>
               </div>
             </form>
           # endif

@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/captain.html' as captain
 # import 'macro/club_join.html' as joining
 
 # block content
@@ -14,6 +15,7 @@
         # endif
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+          {{captain.chat_button(club)}}
         </nav>
       </header>
 

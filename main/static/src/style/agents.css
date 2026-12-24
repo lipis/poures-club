@@ -45,6 +45,10 @@
         color: var(--oc-gray-9);
       }
     }
+    .history-toc .captain-chat {
+      background: var(--oc-green-6);
+      color: var(--oc-gray-9);
+    }
   }
 
   .agents-rain {

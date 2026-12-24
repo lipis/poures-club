@@ -3380,10 +3380,65 @@ class AppTest(unittest.TestCase):
     page = self.page('/birthdays/')
     self.assertIn(mine_link, page)
     self.assertNotIn(other_link, page)
-    # The rest of the club don't see each other's, nor their captain's.
+    # The rest of the club don't see each other's.
     self.login(mine)
-    self.assertNotIn('wa.me', self.page('/captain/'))
+    self.assertNotIn('wa.me', self.page('/other/'))
     self.assertNotIn('wa.me', self.page('/birthdays/'))
+
+  def test_members_write_to_their_captain(self):
+    import clubs
+    import push
+
+    others = [key for key in clubs.KEYS if key != clubs.TENNIS]
+    captain = self.member_of('captain', *others, owns=others, phone='6943333333')
+    member = self.member_of('member', *others)
+    prospect = self.member_of('prospect', *others, prospect=True)
+    chess = self.member_of('chess', 'chess')
+    link = 'https://wa.me/306943333333'
+    pages = {
+      '/clubs/poker/': 'Γράψε στον πρόεδρο',
+      '/clubs/chess/': 'Γράψε στην πρώτη σκακιέρα',
+      '/clubs/agents/': 'Γράψε στον root',
+      '/clubs/marathon/': 'Γράψε στον προπονητή',
+      '/clubs/cycling/': 'Γράψε στον αρχηγό του δρόμου',
+      '/clubs/warcraft3/': 'Γράψε στον πολέμαρχο',
+    }
+
+    def seen_by(user_db):
+      """The pages with a way to the captain, for this member."""
+      if user_db:
+        self.login(user_db)
+      paths = [*pages, '/clubs/', '/captain/']
+      return [path for path in paths if 'wa.me' in self.page(path)]
+
+    # Not for a visitor, a fresh account that joined, or the captain.
+    self.assertEqual(seen_by(None), [])
+    self.assertEqual(seen_by(prospect), [])
+    self.assertEqual(seen_by(captain), [])
+    # Only on the page of a club they are in, and on the captain's own page.
+    self.assertEqual(seen_by(chess), ['/clubs/chess/', '/captain/'])
+    self.assertEqual(seen_by(member), [*pages, '/clubs/', '/captain/'])
+    for path, words in pages.items():
+      page = self.page(path)
+      self.assertEqual(page.count(link), 1, path)
+      self.assertIn(words, page)
+    # The clubs with no page of their own have it on their card.
+    self.assertEqual(self.page('/clubs/').count(link), 3)
+
+    # The box for a message says how the answers come, or what is missing.
+    url = '/clubs/poker/manage/'
+    push.subscribe(member, {'endpoint': 'https://x.test/1', 'keys': {'p256dh': 'x', 'auth': 'y'}})
+    self.login(captain)
+    self.assertIn('Σου απαντάνε στο WhatsApp.', self.page(url))
+    captain.phone = ''
+    captain.put()
+    self.assertIn('/profile/#phone">Βάλε το κινητό σου', self.page(url))
+    self.assertEqual(seen_by(member), [])
+
+    # A captain whose account is off gets no messages.
+    captain.phone, captain.active = '6943333333', False
+    captain.put()
+    self.assertNotIn(link, ''.join(self.page(path) for path in [*pages, '/clubs/']))
 
   def test_photo_resize(self):
     import io

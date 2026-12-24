@@ -29,6 +29,11 @@
                 <span class="club-detail">{{_(detail, year=founded) if detail else _('Σύντομα')}}</span>
                 # if owners.get(icon)
                   <a class="club-owner" href="{{url_for('player_profile', username=owners[icon].username)}}"><span class="bi bi-lightning-charge-fill" title="{{captain_titles[icon]}}"></span> <span class="sr-only">{{captain_titles[icon]}}:</span> {{owners[icon].nickname or owners[icon].name}}</a>
+                  ## No page of its own yet, so the way to the captain is here.
+                  # set chat = captain_chat(icon, owners[icon])
+                  # if chat
+                    <a class="btn btn-whatsapp btn-sm club-chat" href="{{chat}}" target="_blank" rel="noopener"><span class="bi bi-whatsapp" aria-hidden="true"></span> WhatsApp</a>
+                  # endif
                 # endif
               </div>
             # endif

@@ -31,12 +31,13 @@ def title(club_key):
 
 def words(club_key):
   """The title in the forms the sentences about a captain take, to pass on to
-  gettext: Greek uses new, New, whom and The, English uses title."""
+  gettext: Greek uses new, New, whom, to and The, English uses title."""
   _title, new, whom = TITLES.get(club_key, DEFAULT)
   return {
     'title': title(club_key).lower(),
     'new': new,
     'New': new[0].upper() + new[1:],
     'whom': whom,
+    'to': 'στην' if new[0] == 'η' else 'στον',
     'The': new[0].upper(),  # Ο or Η
   }

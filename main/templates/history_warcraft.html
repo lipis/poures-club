@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/captain.html' as captain
 # import 'macro/club_join.html' as joining
 
 # block content
@@ -11,6 +12,7 @@
         <p>{{_('Καλοκαίρι {year}, Dec στη Ναυαρίνου. Η παρέα μόλις είχε βρει το Warcraft III και δεν σηκώθηκε για μέρες. Ο καθένας με τη φυλή του.', year=founded)}}</p>
         <nav class="history-toc">
           <a href="{{url_for('clubs')}}">&larr; {{_('Τα club μας')}}</a>
+          {{captain.chat_button('warcraft3', owner)}}
         </nav>
       </header>
 

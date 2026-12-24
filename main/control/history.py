@@ -553,7 +553,6 @@ def club_garmin(club):
     pending=club_keys.member_order(garmin_club.pending(linked), club),
     unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin], club),
     updated=garmin_club.updated(),
-    owner=club_owners().get(page['icon']),
     profile_url=garmin_club.profile_url,
   )
 

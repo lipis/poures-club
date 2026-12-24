@@ -80,6 +80,11 @@
         text-decoration: none;
       }
     }
+    /* To the captain's WhatsApp (macro/captain.html). */
+    .captain-chat {
+      background: var(--oc-green-4);
+      color: var(--oc-gray-9);
+    }
   }
 
   .story-card {
@@ -300,6 +305,14 @@
   }
   .club.pending:has(.club-owner) {
     opacity: 0.75;
+  }
+  /* To the captain's WhatsApp, for the members of a club with no page. */
+  .club-chat {
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+  .club.pending:has(.club-chat) {
+    opacity: 1;
   }
 
   /* History's clubs part: small cards, the full ones live on /clubs/. */

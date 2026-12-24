@@ -113,6 +113,23 @@ def captain_of(key):
   return clubs.owners(model.User.query(model.User.owns == key)).get(key)
 
 
+def captain_chat(key, captain_db=None):
+  """The WhatsApp chat with the club's captain, for the button on the club's
+  page (macro/captain.html): for the members of the club who may have the
+  number (User.sees_phone_of). '' for everybody else and for the captain.
+  Pass captain_db where the page has it already."""
+  me = auth.current_user_db()
+  if not me or key not in me.club_tags_keys():
+    return ''
+  captain_db = captain_db or captain_of(key)
+  if not captain_db or not captain_db.active or captain_db.key == me.key:
+    return ''
+  return captain_db.whatsapp_url() if me.sees_phone_of(captain_db) else ''
+
+
+app.jinja_env.globals['captain_chat'] = captain_chat
+
+
 def hand_over_page(me, club, to_key):
   """The captain's (or the admin's) tap on "Make captain", after the confirm."""
   key, _icon, name = club
