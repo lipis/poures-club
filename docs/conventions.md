@@ -89,6 +89,9 @@ don't add it or any other icon set. Flags use `flag-icons`, never emoji.
 - Lipis is "Λύπης" in Greek (with ύ).
 - Poures is "Πουρές" in Greek (stress on the last syllable, never "Πούρες");
   the genitive plural is "Πουρέδων".
+- One word for each thing. In Greek: παίχτης (not παίκτης), club (not κλαμπ or
+  λέσχη), No. 1 (not Νο 1), η παρέα for all of us. In English: player, club,
+  No. 1, the crew.
 - Admin pages stay in English.
 
 ## Pages and styles
