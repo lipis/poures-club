@@ -3,9 +3,9 @@ every phone at the table (/poker/<id>/), and what the players and the host
 tap there. The rules are in poker.py, the datastore side in poker_store.py.
 
 The table's link (/poker/<id>/?k=<token>, also as a QR code) lets anyone at
-the table in, account or not. A demo night (the Poker captain and
-the admins) lives at /poker/demo-<token>/: nobody else sees a link to it and
-it tells nobody anything.
+the table in, account or not. A demo night (for whoever runs the club: the
+captain, the founders and the admins) lives at /poker/demo-<token>/: nobody
+else sees a link to it and it tells nobody anything.
 
 The live part of the page is its own small page (/poker/<id>/live/): the
 phones ask for it every few seconds and swap it in, and every tap posts to

@@ -74,7 +74,7 @@
           # if nights.can_host
             <a class="btn btn-primary poker-new" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> {{_('Νέα βραδιά')}}</a>
           # endif
-          ## Always one demo, for the captain and the admins: the one there is, or a new one.
+          ## Always one demo, for whoever runs the club: the one there is, or a new one.
           # if nights.demo
             <a class="btn btn-default poker-new" href="{{url_for('poker_night', ref=nights.demo.ref)}}"><span class="bi bi-cone-striped"></span> Demo</a>
           # elif nights.can_demo
