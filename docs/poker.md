@@ -140,14 +140,20 @@ Step 3, the Poker page (`/clubs/poker/`):
   result, nights, tournament wins, paid places, bubbles, best night; guests
   never count), the Elo ranking with tournaments played and the last change, and
   a summary of each past night.
-- The bubble boy is who finishes one place outside the money
-  (`poker_stats.bubble_boy()`). Nothing is saved: it comes from the taps, the
+- The bubble is for who finishes one place outside the money. The pages only
+  ever say "Bubble", so it fits everyone and nobody has to say their gender
+  (`poker_stats.bubble_out()`). Nothing is saved: it comes from the taps, the
   payouts and the deal, so older nights count and a fixed mistake fixes it too.
   It shows in a finished night's results, in the money tables and as a badge
   on the member's page, only to whoever sees the poker money. There is none
   when the winner takes it all. While the table is on the bubble, the faces
   still in fade in and out at random inside a small one in the corner of the
   felt (`poker/bubble_faces.html`), on the big clock too.
+- When a tournament ends, the green box lists who got paid, in gold, for
+  whoever sees the poker money; everyone else gets the trophy alone. Under them
+  is what the game was like (`poker_stats.story()`): how long it ran, the last
+  level, the heads-up, the first one out. What tells how much went in (blinds,
+  rebuys, add-ons, chips) is again only for whoever sees the money.
 - Everyone sees the Elo ranking and the past nights with who played and who
   won; the money tables (this year and all time) and the pots show only to
   Poker members who are no longer Prospects, and admins

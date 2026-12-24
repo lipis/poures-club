@@ -4,6 +4,8 @@ nights):
 python tests/poker_stats_test.py
 """
 
+from datetime import datetime
+from datetime import timedelta
 import os
 import sys
 import types
@@ -11,6 +13,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
+import poker  # noqa: E402
 import poker_stats as stats  # noqa: E402
 import poker_tour as tour  # noqa: E402
 
@@ -111,30 +114,30 @@ class BubbleTest(unittest.TestCase):
 
   def test_one_place_outside_the_money(self):
     night_db = freezeout(1, self.ORDER)
-    self.assertEqual(stats.bubble_boy(night_db), 'u3')
+    self.assertEqual(stats.bubble_out(night_db), 'u3')
     # The host's own payouts move it.
     night_db.payouts = [6000, 4000, 2000]
-    self.assertEqual(stats.bubble_boy(night_db), 'u4')
+    self.assertEqual(stats.bubble_out(night_db), 'u4')
 
   def test_nobody(self):
-    self.assertIsNone(stats.bubble_boy(cash(1, {'u1': (2000, 4000), 'u2': (2000, 0)})))
+    self.assertIsNone(stats.bubble_out(cash(1, {'u1': (2000, 4000), 'u2': (2000, 0)})))
     # The winner takes it all.
-    self.assertIsNone(stats.bubble_boy(freezeout(1, ['u3', 'u2', 'u1'])))
+    self.assertIsNone(stats.bubble_out(freezeout(1, ['u3', 'u2', 'u1'])))
     # Two are still in.
     playing = freezeout(1, self.ORDER)
     playing.actions.pop()
-    self.assertIsNone(stats.bubble_boy(playing))
+    self.assertIsNone(stats.bubble_out(playing))
 
   def test_a_deal_moves_it(self):
     night_db = freezeout(1, self.ORDER)
     del night_db.actions[-2:]  # three still in
     night_db.deal = {'u1': 5000, 'u2': 4000, 'u3': 3000}
-    self.assertEqual(stats.bubble_boy(night_db), 'u4')
+    self.assertEqual(stats.bubble_out(night_db), 'u4')
     # Everyone shares: nobody is left out.
     night_db = freezeout(1, ['u3', 'u2', 'u1'])
     del night_db.actions[-2:]
     night_db.deal = {'u1': 2000, 'u2': 2000, 'u3': 2000}
-    self.assertIsNone(stats.bubble_boy(night_db))
+    self.assertIsNone(stats.bubble_out(night_db))
 
   def test_a_rebuy_takes_it_back(self):
     night_db = freezeout(1, self.ORDER)
@@ -142,7 +145,7 @@ class BubbleTest(unittest.TestCase):
     night_db.actions[6:6] = [
       dict(action, n=100 + n, by=None, at='') for n, action in enumerate(again)
     ]
-    self.assertEqual(stats.bubble_boy(night_db), 'u3')  # the second time counts
+    self.assertEqual(stats.bubble_out(night_db), 'u3')  # the second time counts
 
   def test_counts_members_only(self):
     nights = [
@@ -154,6 +157,61 @@ class BubbleTest(unittest.TestCase):
     self.assertEqual(stats.bubbles(nights, 2), 0)
     rows = dict((row['user'], row['bubbles']) for row in stats.money_table(nights))
     self.assertEqual(rows, {1: 0, 2: 0, 3: 2, 4: 0, 5: 0})
+
+
+class StoryTest(unittest.TestCase):
+  def rebuy(self, busts, clock=None, closed=None, deal=None):
+    """Four players from 21:00; busts: [(player, minutes after the start)]."""
+    began = datetime(2026, 1, 10, 21)
+    taps = [(money(tour.IN, pid, 1000, times=1, chips=1500), 0) for pid in ('u1', 'u2', 'u3', 'g1')]
+    taps += [(money(tour.REBUY, 'u2', 2000, times=2, chips=3000), 10)]
+    taps += [(money(tour.ADDON, 'u1', 1000, chips=2500), 70)]
+    taps += [(bust(pid), at) for pid, at in busts]
+    found = night(1, 'rebuy', ['u1', 'u2', 'u3', 'g1'], [tap for tap, _at in taps], deal=deal)
+    for action, (_tap, at) in zip(found.actions, taps, strict=True):
+      action['at'] = poker.stamp(began + timedelta(minutes=at))
+    found.setup = dict(tour.default_setup('rebuy'), kind='rebuy', minutes=15)
+    found.clock = clock or tour.start(None, found.setup, began)
+    found.closed = closed
+    return found
+
+  BUSTS = [('g1', 75), ('u3', 80), ('u2', 104)]
+
+  def test_story(self):
+    # Four levels, the break, and 34 minutes more: the seventh level.
+    self.assertEqual(
+      stats.story(self.rebuy(self.BUSTS)),
+      {
+        'level': 6,
+        'heads_up': 24 * 60,
+        'first_out': 'g1',
+        'rebuys': 2,
+        'addons': 1,
+        'chips': 11500,
+        'rebuyer': ('u2', 2),
+      },
+    )
+
+  def test_a_deal_ends_the_heads_up(self):
+    night_db = self.rebuy(self.BUSTS[:2], deal={'u1': 5000, 'u2': 2000})
+    night_db.clock['dealt'] = '2026-01-10T22:30:00'
+    self.assertEqual(stats.story(night_db)['heads_up'], 10 * 60)
+    night_db = self.rebuy(self.BUSTS[:1], deal={'u1': 4000, 'u2': 2000, 'u3': 1000})
+    night_db.clock['dealt'] = '2026-01-10T22:30:00'
+    self.assertEqual(stats.story(night_db)['heads_up'], 0)
+
+  def test_the_last_level_of_a_night_closed_late(self):
+    night_db = self.rebuy(self.BUSTS)
+    end = stats.ended_at(night_db)
+    self.assertEqual(end, datetime(2026, 1, 10, 22, 44))
+    running, setup = night_db.clock, night_db.setup
+    night_db.clock = tour.end(running, setup, end)
+    self.assertEqual(stats.last_level(night_db), 6)
+    # Before the clock stopped at the end: right only if closed in that level.
+    for minutes, level in ((2, 6), (40, None)):
+      night_db.closed = end + timedelta(minutes=minutes)
+      night_db.clock = tour.pause(running, setup, night_db.closed)
+      self.assertEqual(stats.last_level(night_db), level)
 
 
 class EloTest(unittest.TestCase):

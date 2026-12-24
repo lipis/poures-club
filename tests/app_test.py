@@ -11631,8 +11631,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('id="elo-poker"', rules)
     self.assertIn('+16', rules)
 
-  def test_poker_bubble_boy(self):
-    """The bubble boy shows where the poker money does, and nowhere else."""
+  def test_poker_bubble_out(self):
+    """The bubble badge shows where the poker money does, and nowhere else."""
     from datetime import datetime
 
     self.poker_players()
@@ -11651,14 +11651,24 @@ class AppTest(unittest.TestCase):
 
     def shown():
       pages = [self.client.get(url).get_data(as_text=True) for url in places]
-      self.assertNotIn('Bubble boy', self.client.get('/alice/').get_data(as_text=True))
-      return ['Bubble boy' in pages[0], 'Bubble boy<' in pages[1], '1 bubble' in pages[2]]
+      self.assertNotIn('Bubble', self.client.get('/alice/').get_data(as_text=True))
+      return ['Bubble' in pages[0], 'Bubble<' in pages[1], '1 bubble' in pages[2]]
 
     self.assertEqual(shown(), [False] * 3)  # a visitor
     self.login(self.carol)  # a Prospect
     self.assertEqual(shown(), [False] * 3)
+    page = self.client.get(places[0]).get_data(as_text=True)
+    self.assertNotIn('poker-winners', page)
+    # Everyone reads who went out first, but not how many chips went in.
+    self.assertIn('Πρώτη έξοδος', page)
+    self.assertNotIn('Μάρκες στο τραπέζι', page)
     self.login(self.alice)
     self.assertEqual(shown(), [True] * 3)
+    # The paid places, in the green box, first place first.
+    page = self.client.get(places[0]).get_data(as_text=True)
+    winners = page[page.index('poker-winners') :]
+    winners = winners[: winners.index('</ol>')]
+    self.assertEqual(re.findall('winner-name">([^<]+)', winners), ['Alice', 'Guest'])
 
   def test_poker_faces_on_the_bubble(self):
     """The faces still in, only while the next one out gets nothing."""

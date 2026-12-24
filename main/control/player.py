@@ -170,7 +170,7 @@ def player_achievements(user_db):
 
 
 def poker_badges(user_db, viewer_db):
-  """The bubble boy, after the tennis. Where the money stopped on a night is
+  """The bubble, after the tennis. Where the money stopped on a night is
   for whoever sees the poker money, so the badge is too."""
   if not poker_store.sees_money_page(viewer_db):
     return []
@@ -179,11 +179,11 @@ def poker_badges(user_db, viewer_db):
     return []
   return [
     {
-      'kind': 'bubble_boy',
+      'kind': 'bubble_out',
       'icon': '🫧',
       'value': count,
       'tier': 'fun',
-      'title': 'Bubble boy' if count == 1 else 'Bubble boy × %d' % count,
+      'title': 'Bubble' if count == 1 else 'Bubble × %d' % count,
       'detail': _('Μία θέση έξω από τα λεφτά'),
     }
   ]

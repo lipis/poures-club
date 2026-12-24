@@ -4,7 +4,7 @@ Plain module: no App Engine imports. Nights come in as PokerNight entities
 
 - The money tables (Poker members only): per member, the nights they put
   money in, their net result in cents, tournament wins, paid places, how
-  often they were the bubble boy and their best night. Guests never count.
+  often they went out on the bubble and their best night. Guests never count.
 - The Elo ranking (everyone): the ratings of poker_tour.run_elo, with how
   many tournaments each member played and won.
 - The past nights: who played, the pot and who won.
@@ -50,7 +50,7 @@ def winners(night_db):
   return []
 
 
-def bubble_boy(night_db):
+def bubble_out(night_db):
   """The player id of who finished one place outside the money, or None: for
   cash, before it is over, and when the winner takes it all. A deal pays
   everyone in it, so it can move the bubble."""
@@ -66,11 +66,66 @@ def bubble_boy(night_db):
   return None
 
 
+def ended_at(night_db):
+  """When a finished tournament ended: the deal, or the last one out."""
+  dealt = (night_db.clock or {}).get('dealt') if night_db.deal else None
+  return poker.parse_time(dealt or poker.live(night_db.actions)[-1]['at'])
+
+
+def last_level(night_db):
+  """The level a finished tournament ended on, from 0; None when nobody can
+  tell: nights closed before the clock stopped at the end (poker_tour.end())
+  went on counting until someone closed them."""
+  clock, setup = night_db.clock or {}, night_db.setup
+  if not clock.get('started'):
+    return None
+  end = ended_at(night_db)
+  if poker_tour.running(clock):
+    return poker_tour.normalize(clock, setup, end)['level']
+  if not clock.get('ended'):
+    length = poker_tour.BREAK if clock['break'] else setup['minutes']
+    gone = length * 60 - clock['left']
+    if not night_db.closed or (night_db.closed - end).total_seconds() > gone:
+      return None
+  return clock['level']
+
+
+def story(night_db):
+  """What a finished tournament was like: {'level': the last one, from 0,
+  'heads_up': seconds the last two played, 'first_out': player id, 'rebuys',
+  'addons', 'chips': in play, 'rebuyer': (player id, rebuys) of who took the
+  most}. None or 0 for what there was not, or can't be told."""
+  _pot, lines, out, _err = poker_tour.replay(night_db.actions)
+  # The heads-up: from when two were left to the end.
+  went, bought = {}, None
+  for action in poker.live(night_db.actions):
+    if action['kind'] == poker_tour.BUST:
+      went[action['player']] = action['at']
+    else:
+      bought = action['at']
+  before = out if night_db.deal else out[:-1]
+  heads_up = 0
+  if before and len(lines) - len(before) == 2:
+    began = poker.parse_time(max(went[before[-1]], bought))
+    heads_up = max(0, int((ended_at(night_db) - began).total_seconds()))
+  most = max([line['rebuys'] for line in lines.values()], default=0)
+  top = [pid for pid, line in lines.items() if line['rebuys'] == most]
+  return {
+    'level': last_level(night_db),
+    'heads_up': heads_up,
+    'first_out': out[0] if out else None,
+    'rebuys': sum(line['rebuys'] for line in lines.values()),
+    'addons': sum(1 for line in lines.values() if line['addon']),
+    'chips': sum(line['chips'] for line in lines.values()),
+    'rebuyer': (top[0], most) if most > 1 and len(top) == 1 else None,
+  }
+
+
 def bubbles(nights, user_id):
-  """How many times a member was the bubble boy."""
+  """How many times a member went out on the bubble."""
   count = 0
   for night_db in nights:
-    pid = bubble_boy(night_db)
+    pid = bubble_out(night_db)
     count += any(p['id'] == pid and p['user'] == user_id for p in night_db.players or [])
   return count
 
@@ -82,7 +137,7 @@ def money_table(nights):
   for night_db in nights:
     money = money_of(night_db)
     won = winners(night_db)
-    bubble = bubble_boy(night_db)
+    bubble = bubble_out(night_db)
     for player in night_db.players or []:
       if not player['user'] or player['id'] not in money:
         continue
