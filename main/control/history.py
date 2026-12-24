@@ -507,6 +507,7 @@ def player_name(player, users):
 GARMIN_PAGES = {
   club_keys.MARATHON: {
     'icon': 'marathon',
+    'symbol': 'stopwatch',
     'title': 'Μαραθώνιος',
     'kicker': 'Τρέξιμο',
     'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
@@ -515,6 +516,7 @@ GARMIN_PAGES = {
   },
   club_keys.CYCLING: {
     'icon': 'cycling',
+    'symbol': 'bicycle',
     'title': 'Ποδήλατο',
     'kicker': 'Ποδήλατο',
     'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
@@ -539,6 +541,7 @@ def club_garmin(club):
     html_class='clubs-page',
     club=club,
     page=page,
+    pages=GARMIN_PAGES,
     title=page['title'],
     share_title=i18n.gettext(page['share'], brand=config.BRAND_NAME),
     description=i18n.gettext(page['intro']),

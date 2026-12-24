@@ -23,5 +23,12 @@ ranking per record. The code is `main/garmin_club.py`.
      `distance`, `duration` and `averageHR` as `distance`, `duration` and
      `hr` (shown under each #1 with the pace or speed). Save `{id: answer}` as
      `raw.json`.
+     Copy its `accessControlRuleDTO.typeKey` as `access` too: the script
+     keeps the name, link and numbers of an activity only when that is
+     `public`.
      A private profile answers with an error or nothing: leave it out.
+     You may follow the member and see more than everyone does, so also fetch
+     `/gc-api/userprofile-service/socialProfile/<id>`: unless
+     `profileVisibility` is `public` and `showPersonalRecords` is true, save
+     the id with an empty list.
   3. `python3 bin/garmin_snapshot.py raw.json`, then open a pull request.

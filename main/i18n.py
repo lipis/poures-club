@@ -1066,6 +1066,8 @@ EN = {
   'Εσύ δίνεις τις εντολές. Ο agent γράφει τον κώδικα.': 'You give the orders. Your agent writes the code.',
   'Πάρε το κόκκινο χάπι': 'Take the red pill',
   # Marathon + Cycling: Garmin personal records
+  'Τα ρεκόρ μας από το Garmin': 'Our records from Garmin',
+  'Δες κι αυτά τα ρεκόρ': 'See these records too',
   'Τα ρεκόρ μας στο τρέξιμο, από το Garmin': 'Our running records, from Garmin',
   'Τα ρεκόρ μας στο ποδήλατο, από το Garmin': 'Our cycling records, from Garmin',
   'Τρέξιμο': 'Running',

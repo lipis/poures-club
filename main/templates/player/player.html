@@ -35,7 +35,7 @@
         <a class="ch-chip ch-header-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη των Πουρέδων βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
       # endif
       # if current_user.admin
-        <a class="ch-chip ch-header-chip player-admin-edit" href="{{url_for('user_update', user_id=user_db.key.id(), back='player')}}" title="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span> {{_('Διόρθωση')}}</a>
+        <a class="ch-chip ch-header-chip player-admin-edit" href="{{url_for('user_update', user_id=user_db.key.id(), back='player')}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
       # endif
     </div>
   </div>
