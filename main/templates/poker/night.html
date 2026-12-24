@@ -35,7 +35,7 @@
           <li><span class="bi bi-calendar-event"></span> <b>{{when}}</b></li>
         # endif
         # if place_open and host
-          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#place"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
+          <li><a href="{{url_for('poker_edit', ref=night_db.ref)}}#where"><span class="bi bi-geo-alt"></span> {{place}}</a></li>
         # elif place
           <li><span class="bi bi-geo-alt"></span> {{place}}</li>
         # endif

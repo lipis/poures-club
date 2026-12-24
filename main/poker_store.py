@@ -22,6 +22,8 @@ Who is who on a night:
 
 from datetime import datetime
 from datetime import timedelta
+import re
+import unicodedata
 
 import flask
 from google.appengine.ext import ndb
@@ -138,6 +140,10 @@ def knows(user_db, night_db):
     and user_db.active
     and (str(user_db.key.id()) in (night_db.invited or {}) or at_table(user_db, night_db))
   )
+
+
+def members():
+  return [db for db in model.User.query(model.User.clubs == clubs.POKER) if db.active]
 
 
 def is_member(user_db):
@@ -434,14 +440,54 @@ def name_text(night_db):
   return i18n.gettext(SPECIALS[night_db.special]) if night_db.special in SPECIALS else ''
 
 
+def own_place(user_key):
+  """Every member has their own place, by the name the crew gives it (Lipis,
+  2026-12-24): Geoσπιτο, Beoσπιτο. The last vowel of the name, with its s,
+  gives way to the o that ties the two words: Lipoσπιτο, Λυπόσπιτο."""
+  host_db = user_key.get() if user_key else None
+  if not host_db:
+    return ''
+  name = unicodedata.normalize('NFD', host_db.nickname or host_db.name)
+  name = ''.join(c for c in name if not unicodedata.combining(c))
+  stem = re.sub('(?<=.)[aeiouyαεηιουω][sσς]?$', '', name, flags=re.IGNORECASE)
+  tie = 'ό' if re.search('[α-ω]$', stem, re.IGNORECASE) else 'o'
+  return stem + tie + 'σπιτο'
+
+
+def sees_place(user_db, night_db):
+  """Where it was is somebody's home: once a night closes, only the club sees it."""
+  return knows(user_db, night_db) and (night_db.status != 'closed' or is_member(user_db))
+
+
+def places(user_db, host_key, but=None):
+  """The places to tap on the set-up form, in two lists: the host's own and
+  then those of the last nights, the newest first (Lipis, 2026-12-24), and the
+  other members', by name. `but` leaves a night out: what was typed for it
+  goes in its own box, to be corrected."""
+  nights = [db for db in recent() if db.key != but and sees_place(user_db, db)]
+  last = dict.fromkeys([own_place(host_key)] + [place_name(night_db) for night_db in nights])
+  homes = dict.fromkeys(own_place(member_db.key) for member_db in members())
+  return (
+    [place for place in last if place],
+    sorted((place for place in homes if place not in last), key=str.lower),
+  )
+
+
+def place_name(night_db):
+  """The host's own place unless they said another, or '' while a special
+  night waits for its host to say."""
+  return '' if place_by(night_db) else night_db.place or own_place(night_db.user_key)
+
+
 def place_text(night_db):
   """Where it is, or by when we'll know (special nights)."""
   day = place_by(night_db)
   if not day:
-    return night_db.place or ''
+    place = place_name(night_db)
+    return i18n.gettext('Γιάφκα: {place}', place=place) if place else ''
   if slam_store.today() > day:
-    return i18n.gettext('Το μέρος δεν έχει επιβεβαιωθεί ακόμα')
-  return i18n.gettext('Το μέρος επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
+    return i18n.gettext('Η γιάφκα δεν έχει επιβεβαιωθεί ακόμα')
+  return i18n.gettext('Η γιάφκα επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
 
 
 def invite(night_db, user_id, by_db):

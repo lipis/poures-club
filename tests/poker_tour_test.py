@@ -40,7 +40,7 @@ class SetupTest(unittest.TestCase):
       (rebuy['stack'], rebuy['late'], rebuy['minutes'], rebuy['addon']), (1500, 4, 15, 2500)
     )
     self.assertEqual(
-      (freeze['stack'], freeze['late'], freeze['minutes'], freeze['addon']), (3000, 4, 20, 0)
+      (freeze['stack'], freeze['late'], freeze['minutes'], freeze['addon']), (3000, 2, 20, 0)
     )
     self.assertEqual(rebuy['levels'][0], [25, 50])  # never 25/25
     self.assertEqual(len(rebuy['levels']), 14)
@@ -113,22 +113,21 @@ class ClockTest(unittest.TestCase):
     self.assertEqual((on['level'], on['break'], tour.running(on)), (4, False, True))
     self.assertFalse(tour.late_open(on, setup) or tour.addon_open(on, setup))
 
-  def test_freezeout_closes_late_registration_after_four_levels(self):
+  def test_freezeout_closes_late_registration_after_two_levels(self):
     setup = setup_of('freezeout')
     clock = tour.start(None, setup, NOW)
     self.assertTrue(
-      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=79)), setup)
+      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=39)), setup)
     )
     self.assertFalse(
-      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=91)), setup)
+      tour.late_open(tour.normalize(clock, setup, NOW + timedelta(minutes=41)), setup)
     )
     self.assertFalse(tour.addon_open(clock, setup))
-    # A break every four levels; late registration stays open through its own.
+    # A break every four levels, none where late registration closes.
     self.assertEqual(tour.breaks(setup), [4, 8, 12])
     stop = tour.normalize(clock, setup, NOW + timedelta(minutes=85))
     self.assertTrue(stop['break'])
-    self.assertTrue(tour.late_open(stop, setup))
-    self.assertFalse(tour.addon_open(stop, setup))
+    self.assertFalse(tour.late_open(stop, setup) or tour.addon_open(stop, setup))
 
 
 class TournamentTest(unittest.TestCase):

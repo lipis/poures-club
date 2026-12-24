@@ -656,6 +656,14 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   Poker club and the admins, so a guest sees the money of their own night
   while it is on and not after. A Prospect sees the money of the closed
   nights they played or have the link of.
+- The place of a night is `PokerNight.place`; the pages call it «Γιάφκα»
+  (Yavka). Nobody's places are saved: a night is at its host's own, by the
+  name the crew gives it (`poker_store.own_place()`, as in Geoσπιτο), at
+  another member's, by theirs, or elsewhere, and then the host types where.
+  The set-up form has to tap the host's own, those of the last nights, typed
+  ones too, and one more tap away the other members' by name
+  (`poker_store.places()`). With nothing said it is at the host's own too;
+  only a special night waits for its host to say.
 - The house rules (`/rules/poker/`) are only for the Poker club, with the
   founders and the admins (`rule_changes.can_join()`). Signed out goes to the
   sign-in page, any other member gets a 404. Every link to them, and the
@@ -692,7 +700,10 @@ Step 2, tournaments (freezeout and rebuy), is in too:
   moves through the levels that ran out. Every four levels there is a
   10 minute break and then the next level starts by itself; a rebuy
   tournament also has one after its last rebuy level, for the add-on, and
-  the next level closes rebuys, late registration and add-ons. Anyone playing pauses it, sets the
+  the next level closes rebuys, late registration and add-ons. Late
+  registration is a rule of the club (`poker_tour.DEFAULTS`,
+  `rules_poker.html`), not a choice on the set-up form: four levels in a
+  rebuy, two in a freezeout. Anyone playing pauses the clock, sets the
   minutes left (a tap on the time opens the choices) or changes the level; `site/poker.ts` counts down between
   answers and warns in the last minute.
 - Poker Elo (`poker_store.elo()`): every closed real tournament in order,
