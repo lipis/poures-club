@@ -47,6 +47,12 @@ Poker nights are being built in steps. Step 1, cash games, is in:
   polls `live/` and posts taps with fetch, so the page never reloads. When
   the night starts, closes or opens again the whole page is fetched once more
   in place (`refresh()` in `common/nav.ts`), because its top changes too.
+- Bad signal: a tap that doesn't get through is sent again by itself for a
+  minute, and a line at the bottom (`poker/lost.html`) says so, or that what
+  shows may be old. No money goes in twice: every button for a player carries
+  the `poker.mark()` its screen showed, and the server drops a tap whose
+  player has changed since (`poker.tapped()`), be it the same tap again or two
+  phones at once.
 - Who: any Poker member hosts; the host, whoever runs the club (its owner
   and the founders) and admins act as host, on every night and on the demo
   (`is_host()`): they tap for anyone, a member at the table only for

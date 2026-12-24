@@ -10135,6 +10135,96 @@ class AppTest(unittest.TestCase):
     self.login(self.carol)
     self.assertNotIn('€', self.client.get(url).get_data(as_text=True))
 
+  def test_poker_the_same_tap_never_counts_twice(self):
+    import poker
+
+    def seen(page, player):
+      """The mark that a player's buttons carry on this screen."""
+      found = re.search(
+        r'name="player" value="%s">\s*<input[^>]*"seen" value="(\d+)"' % player, page
+      )
+      return found.group(1)
+
+    said = 'Μόλις άλλαξε από άλλο κινητό'
+    self.poker_players()
+    # A cash game: the answer to a buy-in is lost, so the phone sends it again.
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    alice = 'u%d' % self.alice.key.id()
+    data = {'do': 'buy', 'player': alice, 'amount': '20', 'seen': seen(self.act(url), alice)}
+    self.assertNotIn(said, self.act(url, **data))
+    self.assertNotIn(said, self.act(url, again='1', **data))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 2000)
+    # A second phone with the old screen hears why nothing happened.
+    self.assertIn(said, self.act(url, **data))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 2000)
+    # From the new screen it's a top up like any other, and so is a page with no mark.
+    page = self.act(url)
+    self.act(url, **dict(data, seen=seen(page, alice)))
+    self.act(url, do='buy', player=alice, amount='10')
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 5000)
+    # Taking one back changes the mark too, and can be sent twice.
+    self.act(url, do='undo', n='3')
+    self.assertNotIn('Αυτό δεν παίρνεται πίσω πια', self.act(url, do='undo', n='3', again='1'))
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 4000)
+
+    # A tournament: rebuys, and the host's fix of who went out first.
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    for name in ('Nikos', 'Petros', 'Sakis'):
+      self.act(url, do='guest', name=name)
+    for player in ('g1', 'g2', 'g3'):
+      page = self.act(url)
+      for _ in range(2):
+        self.act(url, do='buy', player=player, times='1', seen=seen(page, player), again='1')
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 3000)
+    self.act(url, do='bust', player='g1')
+    self.act(url, do='bust', player='g2')
+    actions = night_db.key.get(use_cache=False).actions
+    for _ in range(2):
+      self.act(url, do='swap', player='g1', seen=poker.mark(actions, 'g1'), again='1')
+    import poker_tour
+
+    out = poker_tour.replay(night_db.key.get(use_cache=False).actions)[2]
+    self.assertEqual(out, ['g2', 'g1'])
+
+  def test_poker_two_phones_start_the_next_level_once(self):
+    self.poker_players()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    self.act(url, do='guest', name='Nikos')
+    for player in ('u%d' % self.alice.key.id(), 'g1'):
+      self.act(url, do='buy', player=player, times='1')
+    self.act(url, do='start')
+    self.act(url, do='level', level='4')
+    self.act(url, do='minutes', minutes='0')
+    page = self.act(url)
+    self.assertIn('Διάλειμμα', page)
+    self.assertNotIn('value="next"', page)
+    for _ in range(2):
+      page = self.act(url, do='level', level='5')
+    self.assertIn('Level 5', page)
+    self.assertIn('data-running="1"', page)
+
+  def test_poker_a_page_open_for_hours_still_taps(self):
+    import time
+    from unittest import mock
+
+    self.poker_players()
+    night_db = self.new_night()
+    url = '/poker/%d/' % night_db.key.id()
+    self.app.config['WTF_CSRF_ENABLED'] = True
+    self.addCleanup(self.app.config.update, WTF_CSRF_ENABLED=False)
+    page = self.client.get(url).get_data(as_text=True)
+    token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page).group(1)
+    later = time.time() + 10 * 3600
+    with mock.patch('itsdangerous.timed.time.time', return_value=later):
+      self.act(url, do='buy', amount='20', csrf_token=token)
+    self.assertEqual(night_db.key.get(use_cache=False).pot, 2000)
+    # Without a token of its own it's still nobody's tap.
+    response = self.client.post(url + 'act/', data={'do': 'buy', 'amount': '20'})
+    self.assertEqual(response.status_code, 400)
+
   def test_poker_host_seats_and_max(self):
     self.poker_players()
     night_db = self.new_night()

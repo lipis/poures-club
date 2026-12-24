@@ -10,6 +10,7 @@
   <input type="hidden" name="do" value="{{what}}">
   # if player
     <input type="hidden" name="player" value="{{player.id}}">
+    <input type="hidden" name="seen" value="{{player.mark}}">
   # endif
 # endmacro
 
@@ -262,12 +263,9 @@
       </form>
       # if blinds_next
         <form method="POST" action="{{act_url}}" data-poker-form>
-          # if clock.break
-            {{hidden('next')}}
-          # else
-            {{hidden('level')}}
-            <input type="hidden" name="level" value="{{level_no + 1}}">
-          # endif
+          ## By its number, so two phones at once don't skip one.
+          {{hidden('level')}}
+          <input type="hidden" name="level" value="{{level_no + 1}}">
           <button type="submit" class="btn btn-default btn-confirm" data-message="{{_('Να ξεκινήσει το level {n}; Κλείνουν rebuys και add-on.', n=level_no + 1) if clock.break and closes_field and rebuy else _('Να ξεκινήσει το level {n};', n=level_no + 1)}}" data-yes="Level {{level_no + 1}}" title="{{_('Επόμενο level')}}" aria-label="{{_('Επόμενο level')}}"><span class="bi bi-skip-forward-fill"></span></button>
         </form>
       # endif

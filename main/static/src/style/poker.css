@@ -1924,6 +1924,42 @@
   }
 }
 
+/* No signal (poker/lost.html): one line at the bottom, over everything, on
+   phones just above the tabs. */
+.poker-lost {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 12px;
+  z-index: 1040;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--oc-black) 30%, transparent);
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height) + 10px + env(safe-area-inset-bottom));
+  }
+  &[hidden] {
+    display: none;
+  }
+  > .bi {
+    color: var(--oc-yellow-5);
+    font-size: 20px;
+  }
+}
+.poker-big .poker-lost {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  border: 1px solid var(--oc-gray-7);
+}
+
 /* Step 4 extras. The big clock: a dark screen with only the clock on it. */
 .poker-big-page {
   .topbar,
@@ -2086,6 +2122,7 @@
   border-top: 1px solid var(--ui-border);
   select {
     flex: 1 1 160px;
+    min-width: 0;
     width: auto;
   }
 }
