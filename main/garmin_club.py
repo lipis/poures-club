@@ -43,7 +43,7 @@ RECORDS = {
   ],
 }
 
-# The totals per club, first on its page: (key, Greek name, what it counts).
+# The totals per club, last on its page: (key, Greek name, what it counts).
 # The keys are what the snapshot has for each member, in metres. Garmin shares
 # the all-time total for all sports together only; one sport on its own goes
 # back 12 months.

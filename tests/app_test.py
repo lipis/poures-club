@@ -4346,7 +4346,7 @@ class AppTest(unittest.TestCase):
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = {
       'updated': '2026-12-24',
-      'people': {'alice-g': {}, 'bob-g': {}},
+      'people': {'alice-g': {'3': {'value': 1500}}, 'bob-g': {}},
       'totals': {
         'alice-g': {'lifetime': 12345678, 'running': 987654},
         'bob-g': {'lifetime': 23456789},
@@ -4359,6 +4359,8 @@ class AppTest(unittest.TestCase):
     total = page.split('id="total-lifetime"')[1].split('</section>')[0]
     self.assertIn('Όλα τα αθλήματα, από την αρχή', total)
     self.assertLess(total.index('23.457<small>km'), total.index('12.346<small>km'))
+    # The totals come after the records.
+    self.assertLess(page.index('id="5k"'), page.index('id="total-lifetime"'))
     running = page.split('id="total-running"')[1].split('</section>')[0]
     self.assertIn('988<small>km', running)
     # Nobody rode: no empty card.
