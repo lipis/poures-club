@@ -217,7 +217,19 @@ class AppTest(unittest.TestCase):
     html = self.client.get('/clubs/tennis/').get_data(as_text=True)
     self.assertIn('home-ranking', html)
     self.assertIn('/alice/', html)
-    self.assertIn('/slam', html)  # the footer keeps its links to tennis
+    # Their footer has no Challenges, Slam or Race, an admin's neither.
+    links = ('href="/challenges/"', 'href="/slams/"', 'href="/race/"')
+    footer = lambda page: page.split('<footer')[1]
+    for admin in (False, True):
+      neo.admin = admin
+      neo.put()
+      foot = footer(self.client.get('/clubs/tennis/').get_data(as_text=True))
+      for link in links:
+        self.assertNotIn(link, foot)
+      self.assertIn('href="/rules/"', foot)
+      self.assertIn('href="/tour/"', foot)
+    neo.admin = False
+    neo.put()
     for path in ('/alice/', '/alice/bob/', '/records/', '/rules/', '/history/', '/race/'):
       self.assertEqual(self.client.get(path).status_code, 200, path)
     # One place of the menu is lit: Tennis on its pages, and theirs at home.
@@ -238,12 +250,18 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertEqual(self.client.get('/clubs/tennis/').location, '/')
     self.assertEqual(self.client.get('/clubs/tennis/?all=1').location, '/?all=1')
-    self.assertEqual(self.menu(self.client.get('/').get_data(as_text=True))[0], '/')
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(self.menu(html)[0], '/')
+    for link in links:
+      self.assertIn(link, footer(html))
     self.assertIn('/rules/', self.menu(self.client.get('/').get_data(as_text=True)))
     with self.client.session_transaction() as session:
       session.clear()
     self.assertEqual(self.client.get('/clubs/tennis/').location, '/')
-    self.assertIn('home-ranking', self.client.get('/').get_data(as_text=True))
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertIn('home-ranking', html)
+    for link in links:
+      self.assertIn(link, footer(html))
 
   def test_admin_home_warns_about_a_lone_admin(self):
     self.login(self.admin)
