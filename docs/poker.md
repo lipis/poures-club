@@ -175,7 +175,7 @@ Step 4, the extras:
 - `poker_tour.length()` estimates how long a tournament runs (the set-up
   form, counting on 8 players, and the page before the start);
   `poker_tour.chips_for()` turns a stack or a buy-in into chips of each
-  value (the same split is in `site/poker.ts` for a typed amount).
+  value, shown on the felt.
 - The special night (`PokerNight.special`) is a cash game once a season. When
   it opens and starts is in `poker_store.new_year_start()`: from then on
   whoever runs the club has a button for it on the Poker page, and the first

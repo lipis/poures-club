@@ -1,14 +1,5 @@
 # extends 'base.html'
 
-## A pile of chips: 8 × 25, 8 × 100, 1 × 500.
-# macro chip_pile(chips)
-  <span class="poker-pile">
-    # for chip, count in chips
-      <span class="poker-pile-chip chip-{{chip}}"><b>{{count}}</b> × {{chip}}</span>
-    # endfor
-  </span>
-# endmacro
-
 # block head
   <meta name="robots" content="noindex, nofollow">
 # endblock
@@ -93,35 +84,7 @@
       # include 'poker/night_live.html'
     </div>
 
-    ## Under the night: the chip helper and, for admins, the guests.
-    <aside class="poker-aside">
-    # if chips_help
-      <details class="poker-panel poker-levels-panel poker-chips-help" id="chips" data-chips-help data-scale="{{1 if night_db.tournament else 100}}">
-        <summary><span class="bi bi-coin"></span> {{_('Σε μάρκες')}} <span class="bi bi-chevron-down poker-act-chevron"></span></summary>
-        <p>{{_('Πόσες μάρκες από την καθεμία, για ένα stack ή ένα ποσό.') if night_db.tournament else _('Πόσες μάρκες από την καθεμία για ένα ποσό: η μάρκα του 25 είναι 0,25 €, του 100 είναι 1 €.')}}</p>
-        ## The club's chips, in their colours.
-        <div class="poker-chips-row">
-          <span class="poker-chips-label">{{_('Οι μάρκες μας')}}</span>
-          <span class="poker-pile">
-            # for chip in [25, 100, 500, 1000]
-              <span class="poker-pile-chip chip-{{chip}}"><b>{{chip}}</b></span>
-            # endfor
-          </span>
-        </div>
-        # for label, amount, chips in chips_help
-          <div class="poker-chips-row">
-            <span class="poker-chips-label">{{label}}{{(' · ' ~ amount|num) if night_db.tournament}}</span>
-            {{chip_pile(chips)}}
-          </div>
-        # endfor
-        <div class="poker-chips-row">
-          <label class="poker-chips-label" for="poker-chips-amount">{{_('Άλλο ποσό') if night_db.tournament else _('Άλλο ποσό (€)')}}</label>
-          <input type="text" id="poker-chips-amount" class="form-control input-sm" inputmode="decimal" autocomplete="off" data-chips-amount>
-          <span class="poker-pile" data-chips-out></span>
-        </div>
-      </details>
-    # endif
-
+    ## Under the night, for admins: the guests.
     # if link_guests
       <section class="poker-panel poker-link-guest" id="guests">
         <h2><span class="bi bi-person-check"></span> {{_('Καλεσμένος με λογαριασμό')}}</h2>
@@ -142,7 +105,6 @@
         # endfor
       </section>
     # endif
-    </aside>
 
     ## The QR code, for whoever sits next to you: big, in its own box.
     # if table_link

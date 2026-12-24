@@ -2043,35 +2043,7 @@
   margin-right: 2px;
 }
 
-/* The chip helper. */
-.poker-chips-help {
-  summary {
-    font-weight: 800;
-    cursor: pointer;
-  }
-  p {
-    margin: 8px 0;
-    color: var(--ui-subtle);
-    font-size: 13px;
-  }
-  input {
-    max-width: 110px;
-  }
-}
-.poker-chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--ui-border);
-}
-.poker-chips-label {
-  flex: 0 0 140px;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-}
+/* A pile of chips: 8 × 25, 8 × 100, 1 × 500. */
 .poker-pile {
   display: flex;
   flex-wrap: wrap;

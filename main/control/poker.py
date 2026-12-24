@@ -862,21 +862,8 @@ def poker_night(ref):
         (db for db in model.User.query(model.User.active == True) if db.key.id() not in taken),  # noqa: E712
         key=lambda db: (db.nickname or db.name or '').lower(),
       )
-  # The chip helper: what a stack (or a buy-in) is in chips of each value.
-  if night_db.tournament:
-    chips_help = [('Stack', night_db.setup['stack'])]
-    if night_db.kind == 'rebuy' and night_db.setup.get('addon'):
-      chips_help.append(('Add-on', night_db.setup['addon']))
-  else:
-    cents = context['max_now'] * 100
-    chips_help = [('Max buy-in %s' % money(cents), cents)]
-  chips_help = [
-    (label, amount, poker_tour.chips_for(amount, black=night_db.tournament))
-    for label, amount in chips_help
-  ]
   return flask.render_template(
     'poker/night.html',
-    chips_help=chips_help if night_db.status != 'closed' else None,
     link_guests=link_guests,
     link_members=link_members,
     html_class='poker-night-page',
