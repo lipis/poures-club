@@ -194,10 +194,11 @@ class NightForm(flask_wtf.FlaskForm):
     format='%Y-%m-%dT%H:%M',
   )
   place = wtforms.StringField(
-    'Πού',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=60)],
+    'Γιάφκα',
+    [wtforms.validators.Length(max=model.PokerNight.PLACE_MAX)],
     filters=[util.strip_filter],
   )
+  keep_place = wtforms.BooleanField('Είναι η γιάφκα μου, κράτα τη')
   # A cash game.
   blinds = wtforms.RadioField(
     'Blinds',
@@ -232,6 +233,11 @@ class NightForm(flask_wtf.FlaskForm):
   )
   levels = wtforms.TextAreaField('Levels', [wtforms.validators.DataRequired()])
   demo = wtforms.BooleanField('Demo')
+
+  def validate_place(self, field):
+    # Left empty it is the host's own place, but "Elsewhere" says where.
+    if not field.data and flask.request.form.get('place_pick') == '':
+      raise wtforms.ValidationError(_('Γράψε πού παίζετε.'))
 
   def validate_levels(self, field):
     if poker_tour.parse_levels(field.data) is None:
@@ -271,6 +277,20 @@ def setup_from(form, kind, old=None):
     setup['addon'] = poker_tour.addon_for(setup['stack'])
   setup['kind'] = kind
   return setup
+
+
+def offer_to_keep(form, host_db):
+  """A typed place can go straight to the host's own ones, while there is
+  room. The first one ever typed starts ticked: it's usually at the host's."""
+  if not host_db or len(host_db.poker_places) >= model.User.POKER_PLACES:
+    del form.keep_place
+  elif flask.request.method == 'GET':
+    form.keep_place.data = not host_db.poker_places and not form.place.data
+
+
+def keep_place(form, host_db):
+  if form.keep_place is not None and form.keep_place.data:
+    poker_store.keep_place(host_db.key, form.place.data)
 
 
 def kind_of(value):
@@ -322,8 +342,7 @@ def poker_new():
     # A new night starts from the settings of the last night of its kind.
     last_db = poker_store.last_of_kind(kind)
     form.starts_at.data = suggested_start(datetime.utcnow())
-    if last_db:
-      form.place.data = last_db.place
+    form.place.data = poker_store.usual_place(user_db)
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds
       form.max_buy_in.data = last_db.max_buy_in
@@ -335,7 +354,9 @@ def poker_new():
         form.addon.data = poker_tour.addon_for(form.stack.data)
     if form.demo is not None:
       form.demo.data = bool(flask.request.args.get('demo'))
+  offer_to_keep(form, user_db)
   if form.validate_on_submit():
+    keep_place(form, user_db)
     is_demo = bool(form.demo is not None and form.demo.data)
     if is_demo:
       # Always one demo (Lipis, 2026-12-20): a new one takes the old one's place.
@@ -356,6 +377,7 @@ def poker_new():
     html_class='poker-form-page',
     title=_('Νέα βραδιά πόκερ'),
     form=form,
+    places=user_db.poker_places,
     kind=kind,
     kinds=poker.KINDS,
     night_db=None,
@@ -432,7 +454,10 @@ def poker_edit(ref):
       form.max_buy_in.data = poker_store.max_now(night_db)
     if kind != 'cash':
       fill_setup(form, night_db.setup)
+  own = night_db.user_key == user_db.key
+  offer_to_keep(form, user_db if own else None)
   if form.validate_on_submit():
+    keep_place(form, user_db)
     values = {
       'starts_at': poker_store.to_utc(form.starts_at.data),
       'place': form.place.data or '',
@@ -455,6 +480,7 @@ def poker_edit(ref):
     html_class='poker-form-page',
     title=_('Αλλαγές στη βραδιά'),
     form=form,
+    places=poker_store.host_places(user_db, night_db),
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,

@@ -335,6 +335,31 @@ export const initPokerForm = (): void => {
     for (const pick of days) pick.checked = pick.value === when.value;
     showDay();
   });
+  // Where: the host's places fill the box in; it only shows for another one.
+  const where = document.querySelector<HTMLElement>('[data-place]');
+  const place = where?.querySelector<HTMLInputElement>('[name="place"]');
+  const box = where?.querySelector<HTMLElement>('[data-elsewhere]');
+  const places = [
+    ...(where?.querySelectorAll<HTMLInputElement>('[name="place_pick"]') || []),
+  ];
+  const elsewhere = (): boolean =>
+    places.some((pick) => pick.checked && !pick.value);
+  let typed = elsewhere() ? place?.value || '' : '';
+  const showPlace = (): void => {
+    if (box && places.length) box.hidden = !elsewhere();
+  };
+  for (const pick of places) {
+    pick.addEventListener('change', () => {
+      if (!place) return;
+      place.value = pick.value || typed;
+      showPlace();
+      if (!pick.value) place.focus();
+    });
+  }
+  place?.addEventListener('input', () => {
+    typed = place.value;
+  });
+  showPlace();
   // Demo or real: the button says which one it makes, and another kind keeps it.
   const demo = document.querySelector<HTMLInputElement>(
     '.poker-set-demo [name="demo"]',
@@ -419,7 +444,11 @@ export const initPokerForm = (): void => {
     const mine = asked;
     const query = new URLSearchParams();
     for (const [name, value] of new FormData(stack.form)) {
-      if (typeof value === 'string' && name !== 'csrf_token') {
+      // The place may be a home: it stays out of the address.
+      if (
+        typeof value === 'string' &&
+        !['csrf_token', 'place', 'place_pick'].includes(name)
+      ) {
         query.append(name, value);
       }
     }

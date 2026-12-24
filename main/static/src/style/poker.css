@@ -964,6 +964,28 @@
   .poker-max {
     max-width: 160px;
   }
+  /* The box for another place, on a line of its own under the host's. */
+  .poker-elsewhere {
+    flex: 1 0 100%;
+    min-width: 0;
+    .slam-switch {
+      min-height: 34px;
+      margin-top: 4px;
+      input {
+        flex: none;
+      }
+      @media (--phone) {
+        min-height: 44px;
+      }
+    }
+  }
+  .poker-places + .poker-elsewhere {
+    margin-top: 6px;
+  }
+  /* A night with no place yet links here: clear of the bar at the top. */
+  [data-place] {
+    scroll-margin-top: calc(var(--topbar-height) + 12px);
+  }
 }
 /* The set-up form: the choices in lines, their names in one column, and the
    levels they make in a panel beside them. Phones: one under the other. */

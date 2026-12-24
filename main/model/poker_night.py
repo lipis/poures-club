@@ -17,6 +17,8 @@ class PokerNight(model.Base):
   A demo night (Poker captain and admins) tells nobody, has no address but its secret
   link, and never counts for anything."""
 
+  PLACE_MAX = 60  # letters
+
   kind = ndb.StringProperty(default='cash', choices=poker.KINDS)
   user_key = ndb.KeyProperty(kind=model.User)  # the host
   starts_at = ndb.DateTimeProperty(required=True)  # UTC

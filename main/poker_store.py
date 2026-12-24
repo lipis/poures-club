@@ -100,6 +100,40 @@ def last_of_kind(kind):
   return None
 
 
+def usual_place(user_db):
+  """Where a new night of this host starts from: the place they picked last,
+  while it is still one of theirs, or else their own first one. With none
+  saved, the last one they typed. Never somebody else's home."""
+  mine = [n for n in recent() if n.user_key == user_db.key and n.place]
+  last = max(mine, key=lambda n: n.created).place if mine else ''
+  places = user_db.poker_places
+  return last if last in places or not places else places[0]
+
+
+@ndb.transactional()
+def keep_place(user_key, place):
+  """A place typed on a night becomes one of its host's own, if there's room."""
+  user_db = user_key.get(use_cache=False)
+  if not place or place in user_db.poker_places:
+    return
+  if not user_db.poker_place:
+    user_db.poker_place = place
+  elif not user_db.poker_place2:
+    user_db.poker_place2 = place
+  else:
+    return
+  user_db.put()
+
+
+def host_places(user_db, night_db):
+  """The host's saved places, for the host and the admins: whoever else runs
+  the club types the place of a night."""
+  host_db = night_db.user_key.get() if night_db.user_key else None
+  if not host_db or not (user_db.admin or user_db.key == host_db.key):
+    return []
+  return host_db.poker_places
+
+
 def by_ref(ref):
   """A night from its address: the id of a real one or the token of the demo."""
   ref = ref or ''
@@ -403,13 +437,21 @@ def name_text(night_db):
 
 
 def place_text(night_db):
-  """Where it is, or by when we'll know (special nights)."""
+  """Where it is, or by when we'll know (special nights). A night is at its
+  host's unless they said elsewhere, and the host's name goes with it, as the
+  crew says it (Lipis, 2026-12-24). No article: it would need the name's
+  gender and case."""
   day = place_by(night_db)
   if not day:
-    return night_db.place or ''
+    place = night_db.place or ''
+    host_db = night_db.user_key.get() if night_db.user_key else None
+    parts = [place] if place else []
+    if host_db and (place in host_db.poker_places if place else not night_db.special):
+      parts.insert(0, host_db.nickname or host_db.name)
+    return i18n.gettext('Γιάφκα: {place}', place=' · '.join(parts)) if parts else ''
   if slam_store.today() > day:
-    return i18n.gettext('Το μέρος δεν έχει επιβεβαιωθεί ακόμα')
-  return i18n.gettext('Το μέρος επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
+    return i18n.gettext('Η γιάφκα δεν έχει επιβεβαιωθεί ακόμα')
+  return i18n.gettext('Η γιάφκα επιβεβαιώνεται ως {day}', day=i18n.format_date(day, 'weekday'))
 
 
 def invite(night_db, user_id, by_db):

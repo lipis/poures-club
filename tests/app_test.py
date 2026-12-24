@@ -10459,6 +10459,143 @@ class AppTest(unittest.TestCase):
     self.assertEqual(picks(25, 10), [('Σήμερα', '25 20:00'), ('Αύριο', '26 20:00')])
     self.assertEqual(picks(26, 10), [('Σήμερα', '26 20:00'), ('Αύριο', '27 20:00')])
 
+  def poker_picks(self, url='/poker/new/'):
+    """The host's places on the set-up form: [(place, picked)]."""
+    page = self.client.get(url).get_data(as_text=True)
+    return [
+      (value, 'checked' in rest)
+      for value, rest in re.findall(r'name="place_pick" value="([^"]*)"([^>]*)>', page)
+    ]
+
+  def poker_keep(self, url='/poker/new/'):
+    """The "keep it as my place" tick of the form: on, off or None (no tick)."""
+    found = re.search(
+      r'<input[^>]*name="keep_place"[^>]*>', self.client.get(url).get_data(as_text=True)
+    )
+    return 'checked' in found.group(0) if found else None
+
+  def test_poker_a_typed_place_can_be_kept(self):
+    self.poker_players()
+
+    def places():
+      return self.alice.key.get(use_cache=False).poker_places
+
+    self.login(self.alice)
+    # Somebody else's place: not kept, still offered, no longer ticked.
+    self.assertTrue(self.poker_keep())
+    url = '/poker/%d/' % self.new_night(place='At Bob’s').key.id()
+    self.assertEqual(places(), [])
+    self.assertIn('Γιάφκα: At Bob’s</li>', self.client.get(url).get_data(as_text=True))
+    self.assertIs(self.poker_keep(), False)
+    self.assertIs(self.poker_keep(url + 'edit/'), False)
+    # Hers: from the edit form too. A form with a mistake in it keeps nothing.
+    form = {'starts_at': '2026-12-26T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '30'}
+    form.update(place='Home', keep_place='y')
+    self.client.post(url + 'edit/', data=dict(form, starts_at=''))
+    self.assertEqual(places(), [])
+    self.client.post(url + 'edit/', data=form)
+    self.assertEqual(places(), ['Home'])
+    self.assertIn('Γιάφκα: Alice · Home</li>', self.client.get(url).get_data(as_text=True))
+    # One of hers again: nothing new. An empty box: nothing at all.
+    self.new_night(place='Home', place_pick='Home', keep_place='y')
+    self.new_night(place='', keep_place='y')
+    self.assertEqual(places(), ['Home'])
+    # The second one, and then there's no room for more.
+    self.assertIs(self.poker_keep(), False)
+    self.new_night(place='Beach house', place_pick='', keep_place='y')
+    self.assertEqual(places(), ['Home', 'Beach house'])
+    self.assertEqual(self.poker_picks()[1], ('Beach house', True))
+    self.new_night(place='A third', place_pick='', keep_place='y')
+    self.assertEqual(places(), ['Home', 'Beach house'])
+    # An admin fixing her night keeps nothing for either of them.
+    self.login(self.admin)
+    self.assertIsNone(self.poker_keep(url + 'edit/'))
+    self.client.post(url + 'edit/', data=dict(form, place='The club'))
+    self.assertEqual(places(), ['Home', 'Beach house'])
+    self.assertEqual(self.admin.key.get(use_cache=False).poker_places, [])
+
+  def test_poker_the_places_of_a_member(self):
+    self.poker_players()
+    self.login(self.alice)
+    data = {
+      'nickname': 'Alice',
+      'name': 'Alice',
+      'phone': '',
+      'username': 'alice',
+      'clubs': ['poker'],
+      'poker_place': ' Home, Kalamaria ',
+      'poker_place2': 'Beach house',
+    }
+    self.assertIn('id="poker-box" >', self.client.get('/profile/').get_data(as_text=True))
+    self.client.post('/profile/', data=dict(data, poker_place='x' * 61))
+    self.assertEqual(self.alice.key.get(use_cache=False).poker_places, [])
+    self.client.post('/profile/', data=data)
+    alice = self.alice.key.get(use_cache=False)
+    self.assertEqual(alice.poker_places, ['Home, Kalamaria', 'Beach house'])
+    # Only they and the admin see them.
+    self.login(self.bob)
+    for url in ('/alice/', '/clubs/poker/', '/profile/', '/poker/new/'):
+      page = self.client.get(url).get_data(as_text=True)
+      self.assertNotIn('Kalamaria"', page, url)
+      self.assertNotIn('Beach house', page, url)
+    self.login(self.admin)
+    edit = '/admin/user/%d/update/' % self.alice.key.id()
+    page = self.client.get(edit).get_data(as_text=True)
+    self.assertIn('value="Home, Kalamaria"', page)
+    self.assertIn('value="Beach house"', page)
+    form = {'username': 'alice', 'name': 'Alice', 'nickname': 'Alice', 'active': 'y'}
+    form.update(clubs=['poker'], poker_place='Home', poker_place2='')
+    self.assertEqual(self.client.post(edit, data=form).status_code, 302)
+    self.assertEqual(self.alice.key.get(use_cache=False).poker_places, ['Home'])
+    # Out of the club, out they go.
+    self.login(self.alice)
+    self.client.post('/profile/', data=dict(data, clubs=['chess']))
+    self.assertEqual(self.alice.key.get(use_cache=False).poker_places, [])
+
+  def test_poker_a_night_is_at_its_hosts_place(self):
+    self.poker_players()
+    self.bob.owns = ['poker']
+    self.bob.put()
+    self.login(self.alice)
+    # No places yet: a box, and a way to save one.
+    self.assertEqual(self.poker_picks(), [])
+    self.assertEqual(self.poker_keep(), True)
+    # Left empty, the night is at the host's.
+    url = '/poker/%d/' % self.new_night(place='').key.id()
+    self.assertIn('Γιάφκα: Alice</li>', self.client.get(url).get_data(as_text=True))
+    # With places they are taps, the usual one first until another is picked.
+    self.alice.poker_place, self.alice.poker_place2 = 'Home', 'Beach house'
+    self.alice.put()
+    self.assertEqual(self.poker_picks(), [('Home', True), ('Beach house', False), ('', False)])
+    self.assertIsNone(self.poker_keep())  # both are taken
+    url = '/poker/%d/' % self.new_night(place='Beach house', place_pick='Beach house').key.id()
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Γιάφκα: Alice · Beach house</li>', page)
+    self.assertIn(
+      'Γιάφκα: Alice · Beach house', self.client.get('/clubs/poker/').get_data(as_text=True)
+    )
+    for kind in ('cash', 'freezeout', 'rebuy'):
+      picks = self.poker_picks('/poker/new/?kind=' + kind)
+      self.assertEqual(picks, [('Home', False), ('Beach house', True), ('', False)], kind)
+    # Elsewhere says where, and isn't where the next one starts from.
+    form = {'starts_at': '2026-12-26T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '30'}
+    response = self.client.post('/poker/new/', data=dict(form, place='', place_pick=''))
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('Γράψε πού παίζετε.', response.get_data(as_text=True))
+    url = '/poker/%d/' % self.new_night(place='The club', place_pick='').key.id()
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Γιάφκα: The club</li>', page)
+    self.assertEqual(self.poker_picks()[0], ('Home', True))
+    self.assertEqual(self.poker_picks(url + 'edit/')[2], ('', True))
+    # Bob runs the club and can change the night, but Alice's places stay hers.
+    self.login(self.bob)
+    self.assertEqual(self.poker_picks(url + 'edit/'), [])
+    self.assertIsNone(self.poker_keep(url + 'edit/'))
+    # Nor does his own night start from her home.
+    self.assertNotIn('value="The club"', self.client.get('/poker/new/').get_data(as_text=True))
+    self.login(self.admin)
+    self.assertEqual(len(self.poker_picks(url + 'edit/')), 3)
+
   def test_poker_the_new_year_night_is_opened_from_20_december(self):
     from datetime import date
     from datetime import datetime
@@ -10497,7 +10634,7 @@ class AppTest(unittest.TestCase):
       page = self.client.get(url).get_data(as_text=True)
       self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
       self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
-      self.assertIn('Το μέρος επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
+      self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
       self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
     # The next cash game doesn't start from it.

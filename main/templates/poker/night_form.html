@@ -70,10 +70,33 @@
             {{forms.field_errors(form.starts_at)}}
           </div>
         </div>
-        <div class="form-group {{'has-error' if form.place.errors}}">
+        ## The host's own places are a tap; "Elsewhere" opens the box (poker.ts),
+        ## and what is typed there can become one of them.
+        <div class="form-group {{'has-error' if form.place.errors}}" id="where" data-place>
           {{form.place.label(_(form.place.label.text), class='control-label')}}
-          {{form.place(class='form-control', maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
-          {{forms.field_errors(form.place)}}
+          <div class="poker-set-control">
+            # if places
+              <div class="slam-seg slam-seg-wide poker-places" role="radiogroup" aria-label="{{_(form.place.label.text)}}">
+                # for value in places
+                  <label>
+                    <input type="radio" name="place_pick" value="{{value}}" {{'checked' if form.place.data == value}}>
+                    <span>{{value}}</span>
+                  </label>
+                # endfor
+                <label>
+                  <input type="radio" name="place_pick" value="" {{'checked' if form.place.errors or (form.place.data and form.place.data not in places)}}>
+                  <span>{{_('Αλλού')}}</span>
+                </label>
+              </div>
+            # endif
+            <div class="poker-elsewhere" data-elsewhere>
+              {{form.place(class='form-control', maxlength=60, autocomplete='off', placeholder=_('π.χ. σπίτι, Καλαμαριά'))}}
+              {{forms.field_errors(form.place)}}
+              # if form.keep_place
+                <label class="slam-switch">{{form.keep_place()}} <span>{{_(form.keep_place.label.text)}}</span></label>
+              # endif
+            </div>
+          </div>
         </div>
 
         # if kind == 'cash'
