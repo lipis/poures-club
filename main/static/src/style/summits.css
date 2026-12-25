@@ -594,6 +594,210 @@
   }
 }
 
+/* The founders' vote for the next summit (/summits/vote/) and its door on
+   /summits/. */
+.summits {
+  .vote-door {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 12px 18px;
+    border: 1px solid var(--oc-teal-3);
+    border-radius: 14px;
+    background: var(--oc-teal-0);
+    color: var(--oc-gray-9);
+    > .bi {
+      margin-left: auto;
+      color: var(--oc-teal-7);
+    }
+    &:hover,
+    &:focus {
+      border-color: var(--oc-teal-6);
+      text-decoration: none;
+    }
+  }
+  .vote-door-art {
+    font-size: 24px;
+    line-height: 1;
+  }
+  .vote-now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin: 0 0 14px;
+    font-size: 18px;
+  }
+  .vote-waiting {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--oc-gray-6);
+    font-size: 14px;
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      filter: grayscale(1);
+      opacity: 0.75;
+    }
+  }
+  .vote-pin i {
+    top: -12px;
+    left: -12px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 7px;
+    color: var(--oc-white);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 800;
+  }
+  .summit-pin.vote-pin {
+    &.summit-pin-right span { left: 14px; }
+    &.summit-pin-left span { right: 14px; }
+    &.summit-pin-top span { bottom: 13px; }
+    &.summit-pin-bottom span { top: 13px; }
+    span { display: block; }
+  }
+  .vote-cities {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 14px;
+  }
+  .vote-city {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 16px;
+    background: var(--oc-white);
+    h2,
+    p {
+      margin: 0;
+      text-align: left;
+    }
+    h2 {
+      font-size: 24px;
+    }
+    form {
+      margin: 0;
+    }
+    form .btn {
+      width: 100%;
+      min-height: 44px;
+      font-weight: 700;
+    }
+  }
+  .vote-city-mine {
+    border-color: var(--oc-teal-6);
+    box-shadow: 0 0 0 1px var(--oc-teal-6);
+  }
+  .vote-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .vote-count {
+    color: var(--oc-gray-5);
+    font-size: 28px;
+    line-height: 1;
+  }
+  .vote-city-first .vote-count {
+    color: var(--oc-orange-7);
+  }
+  .vote-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 10px;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+  }
+  .vote-bar {
+    overflow: hidden;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--oc-gray-2);
+    i {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: var(--oc-teal-6);
+    }
+  }
+  .vote-city-first .vote-bar i {
+    background: var(--oc-orange-6);
+  }
+  /* Its height stays with nobody in it, so the buttons don't move. */
+  .vote-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 32px;
+    margin-bottom: auto;
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+  }
+  .vote-remove button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--oc-gray-6);
+    font-size: 13px;
+    &:hover,
+    &:focus-visible {
+      color: var(--oc-red-7);
+    }
+  }
+  .vote-add {
+    margin-top: 18px;
+    summary {
+      font-weight: 700;
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    form:not(:has(:checked)) .btn {
+      display: none;
+    }
+  }
+  .vote-picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px;
+    margin: 14px 0;
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--oc-gray-3);
+      border-radius: 10px;
+      cursor: pointer;
+      &:has(:checked) {
+        border-color: var(--oc-teal-5);
+        background: var(--oc-teal-0);
+      }
+    }
+    input {
+      margin: 0;
+    }
+  }
+}
+
 /* One photo over the whole screen. */
 .summit-viewer {
   width: 100%;

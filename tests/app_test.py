@@ -12988,6 +12988,70 @@ class AppTest(unittest.TestCase):
       places = [page.index('/summits/%s/' % ref) for ref in ('vienna', 'madrid', 'malta', 'davos')]
       self.assertEqual(places, sorted(places))
 
+  def test_only_founders_know_about_the_vote_for_the_next_summit(self):
+    self.assertEqual(self.client.get('/summits/vote/').status_code, 302)
+    for user_db in (self.bob, self.admin):
+      self.login(user_db)
+      for path in ('/summits/vote/', '/summits/vote/live/'):
+        self.assertEqual(self.client.get(path).status_code, 404)
+      for path in ('', 'cities/', 'cities/remove/'):
+        answer = self.client.post('/summits/vote/' + path, data={'city': 'vienna'})
+        self.assertEqual(answer.status_code, 404)
+    # The admin sees the summits, but no door to the vote.
+    self.assertNotIn('/summits/vote/', self.client.get('/summits/').get_data(as_text=True))
+    self.admin.founder = True
+    self.admin.put()
+    self.assertIn('/summits/vote/', self.client.get('/summits/').get_data(as_text=True))
+
+  def test_founders_vote_for_the_next_summit(self):
+    model = self.model
+    for user_db in (self.alice, self.bob):
+      user_db.founder = True
+      user_db.put()
+
+    def post(path='', **data):
+      return self.client.post('/summits/vote/' + path, data=data).status_code
+
+    def ballot():
+      return model.SummitBallot.get_by_id('next', use_cache=False).cities
+
+    def page():
+      return self.client.get('/summits/vote/').get_data(as_text=True)
+
+    self.login(self.alice)
+    # Nothing is on the ballot, and opening the page doesn't change that.
+    fresh = self.client.get('/summits/vote/?cities=vienna,atlantis').get_data(as_text=True)
+    self.assertEqual(fresh.count(' checked>'), 1)
+    self.assertNotIn('data-vote-live', fresh)
+    self.assertIsNone(model.SummitBallot.get_by_id('next'))
+    self.assertEqual(post('cities/', city=['vienna', 'zagreb', 'atlantis']), 302)
+    self.assertEqual(ballot(), ['vienna', 'zagreb'])
+
+    self.assertEqual(post(city='vienna'), 302)
+    self.assertIn('1 από 2 ψήφισαν', page())
+    self.assertEqual(post(city='zagreb'), 302)  # it moves: still one vote
+    self.assertEqual(model.SummitVote.query().count(), 1)
+    self.assertEqual(post(city='sofia'), 302)  # not on the ballot
+    self.assertEqual(model.SummitVote.get_by_id(self.alice.key.id()).city, 'zagreb')
+    self.assertEqual(post(), 400)
+
+    # The open phones hear only what is new.
+    step = re.search(r'data-vote-step="(\w+)"', page()).group(1)
+    live = '/summits/vote/live/?step=' + step
+    self.assertEqual(self.client.get(live).status_code, 204)
+    self.login(self.bob)
+    post(city='vienna')
+    self.assertEqual(self.client.get(live).status_code, 200)
+    self.assertIn('Ισοπαλία', page())
+    post(city='zagreb')
+    self.assertIn('Πάμε Zagreb!', page())
+
+    # A city with votes stays on the ballot.
+    post('cities/remove/', city=['vienna', 'zagreb'])
+    self.assertEqual(ballot(), ['zagreb'])
+    post(city='zagreb', back='1')
+    self.assertIn('1 από 2 ψήφισαν', page())
+
   def test_summits_are_for_whoever_has_been_to_one(self):
     self.add_summits()
     summit_db = self.model.Summit.get_by_id('camp-2014')

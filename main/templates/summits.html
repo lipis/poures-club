@@ -15,6 +15,14 @@
         </nav>
       </header>
 
+      # if votes_for_summit(current_user.user_db)
+        <a class="vote-door" href="{{url_for('summit_vote')}}">
+          <span class="vote-door-art" aria-hidden="true">🗳️</span>
+          <span><b>{{_('Πού πάμε;')}}</b> {{_('Ψήφισε για το επόμενο summit')}}</span>
+          <span class="bi bi-chevron-right"></span>
+        </a>
+      # endif
+
       <div class="summits-layout {{'summits-no-map' if not chart}}">
         # if chart
           <div class="summits-side">

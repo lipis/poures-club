@@ -1,0 +1,62 @@
+## The part of the founders' vote that changes: site/summits.ts swaps it in.
+<div data-vote-step="{{vote.step}}">
+  <p class="vote-now" role="status">
+    # if not vote.waiting and vote.first|length == 1
+      <b>🎉 {{_('Πάμε {city}!', city=vote.first[0].name)}}</b>
+    # elif not vote.waiting
+      <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
+    # else
+      <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - vote.waiting|length, all=vote.voters)}}</b>
+      <span class="vote-waiting">{{_('Λείπουν')}}
+        # for db in vote.waiting
+          <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+        # endfor
+      </span>
+    # endif
+  </p>
+  <div class="summits-layout">
+    <div class="summits-side">
+      <div class="summits-map" style="--ratio: {{vote.chart.ratio}}">
+        <img class="summits-land" src="/p/img/summits/europe.svg" alt="" style="width: {{vote.chart.width}}%; left: {{vote.chart.left}}%; top: {{vote.chart.top}}%">
+        # for pin in vote.chart.pins
+          # set count = vote.counts[pin.summit.key]
+          <span class="summit-pin summit-pin-{{pin.side}} vote-pin {{'summit-pin-founding' if pin.summit in vote.first}}" style="left: {{pin.x}}%; top: {{pin.y}}%"><i>{{count or ''}}</i><span>{{pin.name}}</span></span>
+        # endfor
+      </div>
+    </div>
+    <div class="vote-cities">
+      # for row in vote.rows
+        # set city = row.city
+        <article class="vote-city {{'vote-city-mine' if row.mine}} {{'vote-city-first' if row.first}}">
+          <div class="vote-top">
+            <h2><span class="fi fi-{{city.country}}" aria-hidden="true"></span> {{city.name}}</h2>
+            <b class="vote-count">{{row.people|length}}</b>
+          </div>
+          <p>{{_(city.blurb)}}</p>
+          <p class="vote-facts"><span>{{_('{km} χλμ. από τη Θεσσαλονίκη, σε ευθεία', km=row.distance)}}</span> <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a></p>
+          <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (vote.voters or 1)}}%"></i></div>
+          <div class="vote-faces">
+            # for db in row.people
+              <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+            # endfor
+          </div>
+          <form method="POST" action="{{url_for('summit_vote_cast')}}" hx-swap="show:none">
+            {{form.csrf_token}}
+            <input type="hidden" name="city" value="{{city.key}}">
+            # if row.mine
+              <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ την πίσω')}}"><span class="bi bi-check-lg"></span> {{_('Η ψήφος σου')}}</button>
+            # else
+              <button class="btn btn-default"><span class="bi bi-hand-thumbs-up"></span> {{_('Ψηφίζω {city}', city=city.name)}}</button>
+            # endif
+          </form>
+          # if not row.people
+            <form class="vote-remove" method="POST" action="{{url_for('summit_vote_remove')}}" hx-swap="show:none">
+              {{form.csrf_token}}
+              <button name="city" value="{{city.key}}">{{_('Βγάλ’ την από τις επιλογές')}}</button>
+            </form>
+          # endif
+        </article>
+      # endfor
+    </div>
+  </div>
+</div>
