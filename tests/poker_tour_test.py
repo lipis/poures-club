@@ -148,6 +148,18 @@ class TournamentTest(unittest.TestCase):
   def out(self, pid):
     return tour.bust(self.players, self.actions, pid, pid, NOW)
 
+  def test_nobody_leaves_once_the_clock_has_started(self):
+    self.buy('u1')
+
+    def can(clock, pid, own):
+      return tour.can_leave(self.players, self.actions, clock, pid, own)
+
+    self.assertTrue(can(None, 'u2', True))
+    self.assertFalse(can(self.clock, 'u2', True))
+    self.assertTrue(can(self.clock, 'u2', False))  # the host, for a no-show
+    self.assertFalse(can(None, 'u1', True))  # the money is in
+    self.assertFalse(can(self.clock, 'u1', False))
+
   def test_a_rebuy_night(self):
     for pid in ('u1', 'u2', 'u3', 'u4', 'u5'):
       self.assertIsNone(self.buy(pid)[1])

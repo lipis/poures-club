@@ -66,6 +66,7 @@ ERRORS = {
   poker_tour.IS_OUT: 'Είναι ήδη έξω.',
   poker_tour.LAST_ONE: 'Είναι ο τελευταίος: κέρδισε.',
   poker_tour.BAD_DEAL: 'Η μοιρασιά πρέπει να βγάζει όσα μένουν στο pot.',
+  'game-on': 'Το παιχνίδι ξεκίνησε: βγαίνεις μόνο αν χάσεις.',
   'not-done': 'Κλείνει όταν μείνει ένας ή γίνει μοιρασιά.',
   'not-started': 'Το ρολόι δεν ξεκίνησε ακόμα.',
   'field-open': 'Οι πληρωμές αλλάζουν όταν κλείσει το late registration.',
@@ -605,6 +606,13 @@ def night_timer(night_db, now):
   return timer
 
 
+def can_leave(night_db, player_id, own):
+  """Whether a player can still go off the list, by the rules of its kind."""
+  if night_db.tournament:
+    return poker_tour.can_leave(night_db.players, night_db.actions, night_db.clock, player_id, own)
+  return poker.can_leave(night_db.players, night_db.actions, player_id)
+
+
 def live_context(night_db, user_db, error=None):
   """Everything the live part of the page shows, as this visitor sees it."""
   now = datetime.utcnow()
@@ -641,9 +649,7 @@ def live_context(night_db, user_db, error=None):
       None if night_db.tournament else poker.suggested_out(night_db.actions, player['id'])
     )
     view['can_leave'] = (
-      open_night
-      and (host or view['mine'])
-      and poker.can_leave(night_db.players, night_db.actions, player['id'])
+      open_night and (host or view['mine']) and can_leave(night_db, player['id'], view['mine'])
     )
     players.append(view)
   seat_tables = seat_cards(players, night_db.tournament)
@@ -1129,6 +1135,8 @@ def tap(night_db, user_db, what, form, host, now):
     def stand_up(db):
       if not poker.can_leave(db.players, db.actions, player['id']):
         return 'has-money'
+      if not can_leave(db, player['id'], player['id'] == me):
+        return 'game-on'
       db.players = poker.remove(db.players, player['id'])
       if str(player['user']) in (db.invited or {}):
         db.invited = dict(db.invited, **{str(player['user']): 'no'})

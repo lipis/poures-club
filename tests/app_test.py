@@ -11726,6 +11726,47 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('€', page)
     self.assertNotIn('€', self.client.get(url + 'clock/').get_data(as_text=True))
 
+  def test_poker_nobody_leaves_a_tournament_that_has_started(self):
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    leave, lost, on = 'Τελικά δεν έρχομαι', 'Αν βγεις τώρα, χάνεις το παιχνίδι.', 'βγαίνεις μόνο αν'
+
+    def players():
+      return [p['id'] for p in night_db.key.get(use_cache=False).players]
+
+    # Before the clock anyone who hasn't paid can still change their mind.
+    self.login(self.carol)
+    self.assertIn(leave, self.act(url, do='in'))
+    self.act(url, do='leave')
+    self.assertNotIn(carol, players())
+    self.act(url, do='in')
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.assertNotIn(lost, self.act(url, do='buy', times='1'))
+    self.login(self.alice)
+    self.act(url, do='buy', times='1')
+    self.act(url, do='start')
+    # From then on nobody gets up: Bob can only lose, and is asked first.
+    self.login(self.bob)
+    page = self.act(url)
+    self.assertNotIn(leave, page)
+    self.assertIn(lost, page)
+    self.assertIn('Έχει ήδη βάλει λεφτά', self.act(url, do='leave'))
+    self.login(self.carol)
+    self.assertNotIn(leave, self.act(url))
+    self.assertIn(on, self.act(url, do='leave'))
+    self.assertIn(carol, players())
+    # The host takes off the list who never showed up, but not themselves.
+    self.login(self.alice)
+    self.act(url, do='leave', player=carol)
+    self.assertEqual(sorted(players()), sorted([alice, bob]))
+    self.act(url, do='leave')
+    self.assertIn(alice, players())
+
   def test_poker_freezeout_deal(self):
     self.poker_players()
     night_db = self.new_tournament('freezeout', buy_in='20', stack='3000', minutes='20', tables='1')
