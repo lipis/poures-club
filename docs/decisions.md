@@ -1,4 +1,4 @@
-# What we decided, and why
+# How we like it, and why
 
 The short list. If you want to change something here, talk about it first.
 
@@ -50,17 +50,7 @@ The short list. If you want to change something here, talk about it first.
 
 - Python, Flask and Google's datastore: boring, cheap and they work.
 - Pages from the server, swapped in place with htmx. No big front-end framework.
+- Google is the only sign-in, and phone notifications are the only messages. No
+  passwords, no email.
+- The CSS base and the scripts are our own and small. No jQuery, no Bootstrap.
 - Every merge goes live by itself, with no manual step.
-
-## What we took out
-
-Please don't bring these back:
-
-| Gone | Because |
-| --- | --- |
-| All email, and the feedback form | nobody reads email; phone notifications do the job |
-| Passwords and the other sign-ins | Google is enough |
-| Settings pages and announcements | constants in the code are simpler |
-| The list of courts | nobody needed it |
-| Russian, Spanish and Japanese | two languages are plenty |
-| jQuery, Bootstrap, Less, Font Awesome | our own small base does it |

@@ -48,9 +48,8 @@ and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `poker.py`,
 4. The `test` check must pass. Merging puts it live at once.
 
 **AI agents, also:** open it as a draft, never push to `main`, and merge only
-when the owner says so. Don't bring back what
-[decisions.md](decisions.md) took out. Don't add anything that needs a manual
-step in the Google Cloud console.
+when the owner says so. Stick to [decisions.md](decisions.md), and don't add
+anything that needs a manual step in the Google Cloud console.
 
 ## House style
 
@@ -91,7 +90,3 @@ step in the Google Cloud console.
   in `og_scenes.py`. The tests tell you what is missing.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.
-
-Need more? The longer docs we had before went feature by feature. They are in the
-history, not kept up to date: `git show 1c4b11b:docs/tennis.md`, and the same for
-`poker.md`, `extras.md` and `architecture.md`.

@@ -15,7 +15,7 @@ request to this one.
 | Read | When you want to know |
 | --- | --- |
 | [how-it-works.md](how-it-works.md) | what the site does: the clubs, the ranking, the tournaments, the poker nights, who may do what |
-| [decisions.md](decisions.md) | what we decided, why, and what we took out |
+| [decisions.md](decisions.md) | how we like things, and why |
 | [code.md](code.md) | how to run it, change it and send a change |
 | [admin.md](admin.md) | how to run the live site: day to day, deploys, backups |
 | [your-own-club.md](your-own-club.md) | how to start one for your own friends |
@@ -26,7 +26,8 @@ Just curious? Read the first one. AI agents: read [code.md](code.md) and
 ## Keeping them small
 
 These few pages are all there is. A change that makes one of them wrong fixes
-it in the same pull request. Details live next to the code, in the comment at
+it in the same pull request. They say what is there now, for someone new, not
+what used to be. Details live next to the code, in the comment at
 the top of each file, not here. If a page needs a table of contents, it's too
 long.
 
