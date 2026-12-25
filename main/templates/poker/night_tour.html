@@ -91,7 +91,12 @@
       # if p.can_bust
         <form method="POST" action="{{act_url}}" data-poker-form class="poker-out poker-out-line">
           {{hidden('bust', p)}}
-          <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
+          # if p.mine and clock.started
+            ## Not a door: getting up means the game is lost (Lipis, 2026-12-25).
+            <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('Αν βγεις τώρα, χάνεις το παιχνίδι.')}}" data-yes="{{_('Έχασα')}}"><span class="bi bi-x-octagon"></span> {{_('Έχασα')}}</button>
+          # else
+            <button type="submit" class="btn btn-danger btn-confirm" data-message="{{_('{name} έξω;', name=p.name)}}" data-yes="{{_('Έξω')}}"><span class="bi bi-box-arrow-right"></span> {{_('Έξω')}}</button>
+          # endif
           # if late and rebuy and not p.waits
             <p class="help-block">{{_('Με rebuy μένεις μέσα. Έξω μόνο αν τελείωσες.') if p.mine else _('Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.')}}</p>
           # endif
