@@ -102,6 +102,9 @@ class User(model.Base):
   # for the member and the admin, and for the others only when world_open.
   # Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name='Γενέθλια')
+  # The hour of it, in Greek time, if they gave it on their Panta Rhei page,
+  # the only one that counts from there. For the same eyes as the year.
+  birth_time = ndb.TimeProperty(indexed=False)
   # Panta Rhei (panta_rhei.py): they let the other members into their worlds,
   # where their age shows. Only they turn it on or off (control/world.py).
   world_open = ndb.BooleanProperty(default=False)
@@ -304,6 +307,11 @@ class User(model.Base):
   def has_photo(self):
     """An uploaded photo or one from Google: anything but Gravatar."""
     return bool(self.photo or self.google_photo)
+
+  def _pre_put_hook(self):
+    # Whoever takes their birthday off takes the hour with it.
+    if not self.birthday:
+      self.birth_time = None
 
   @classmethod
   def _post_delete_hook(cls, key, future):

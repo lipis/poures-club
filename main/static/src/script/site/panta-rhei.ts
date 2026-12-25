@@ -1,9 +1,12 @@
-// Panta Rhei (/panta-rhei/): keeps the clock of a member's life running, and
-// goes from one of their clubs' worlds to the next. The server has drawn both
-// (control/world.py).
+// Panta Rhei (/panta-rhei/): keeps the clock of a member's life and the way to
+// the next numbers running, and goes from one of their clubs' worlds to the
+// next. The server has drawn it all (control/world.py), and draws it again when
+// a number comes.
 import {all} from '../common/dom';
-import {becomePage} from '../common/nav';
-import {every, pageSignal} from '../common/page';
+import {becomePage, refresh} from '../common/nav';
+import {every, later, pageSignal} from '../common/page';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const calm = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,12 +23,24 @@ const initClock = (root: HTMLElement): void => {
     part: count.querySelector('i'),
     bar: count.querySelector<HTMLElement>('.flow-bar > span'),
   }));
+  const ways = all('[data-until]', root).map((way) => ({
+    way,
+    until: Number(way.dataset.until),
+  }));
   // Only what changed: most numbers stay the same for a while.
   const write = (element: Element | null, text: string): void => {
     if (element && element.textContent !== text) element.textContent = text;
   };
+  // What the page says in words holds until the days on the clock change, or
+  // the days to a number: the last of these is the number itself.
+  const chapter = (now: number): string =>
+    [now - start, ...ways.map(({until}) => Math.max(until - now, -1))]
+      .map((ms) => Math.floor(ms / DAY))
+      .join();
+  let drawn = chapter(Date.now());
   const tick = (): void => {
-    const ms = Math.max(Date.now() - start, 0);
+    const now = Date.now();
+    const ms = Math.max(now - start, 0);
     for (const {size, decimals, whole, part, bar} of counts) {
       const count = Math.floor(ms / size);
       const fraction = ms / size - count;
@@ -34,6 +49,20 @@ const initClock = (root: HTMLElement): void => {
       write(whole, number.format(count));
       write(part, point + digits.padStart(decimals, '0'));
       if (bar) bar.style.transform = `scaleX(${fraction})`;
+    }
+    for (const {way, until} of ways) {
+      const seconds = Math.max(Math.floor((until - now) / 1000), 0);
+      const parts = [
+        Math.floor(seconds / 3600) % 24,
+        Math.floor(seconds / 60) % 60,
+        seconds % 60,
+      ];
+      write(way, parts.map((part) => String(part).padStart(2, '0')).join(':'));
+    }
+    if (chapter(now) !== drawn) {
+      drawn = chapter(now);
+      // A moment later, for the server to be there too.
+      later(() => void refresh(), 1000);
     }
   };
   tick();
@@ -55,10 +84,11 @@ const initWorlds = (root: HTMLElement): void => {
     for (const part of all('[data-in-world]', root)) {
       part.hidden = part.dataset.inWorld !== key;
     }
-    // Opening the door to the others comes back to the same world, and so do
-    // back and reload.
-    const club = root.querySelector<HTMLInputElement>('input[name="club"]');
-    if (club) club.value = key;
+    // The two forms of the page come back to the same world, and so do back
+    // and reload.
+    for (const club of all<HTMLInputElement>('input[name="club"]', root)) {
+      club.value = key;
+    }
     becomePage(`?club=${key}`);
   };
   const go = (tab: HTMLButtonElement | undefined): void => {

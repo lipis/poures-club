@@ -550,9 +550,14 @@ def year_ready(today=None):
 def number_text(found):
   """(title, body, url) for the numbers of one day, [(club, its name, mark)],
   in the language of the moment."""
+  import panta_rhei
+
   _ = i18n.gettext
   # Two clubs may count the same weeks, so each number is said once.
-  numbers = dict.fromkeys(mark.title for _club, _name, mark in found)
+  numbers = dict.fromkeys(
+    _('{number} στις {time}', number=mark.title, time=panta_rhei.hour(mark.at))
+    for _club, _name, mark in found
+  )
   return (
     ' · '.join(mark.note for _club, _name, mark in found),
     _(
@@ -579,7 +584,7 @@ def numbers(now=None):
     if not panta_rhei.has_world(user_db):
       continue
     with in_lang(user_db):
-      found = worlds.due(user_db.birthday, user_db.club_tags_keys(), today)
+      found = worlds.due(panta_rhei.born(user_db), user_db.club_tags_keys(), today)
       # The job may run again.
       if not found or not memcache.add('panta-rhei-%s-%s' % (user_db.key.id(), today), 1, time=TTL):
         continue
