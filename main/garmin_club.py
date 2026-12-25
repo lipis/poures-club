@@ -305,6 +305,23 @@ def hidden(club, members, data=None):
   ]
 
 
+def missing(garmin_id, data=None):
+  """What keeps this member's Garmin off the pages, for the notice only they
+  see: 'pull' (added after the last pull, so we don't know yet), 'records'
+  (pulled, and nothing on it is public), 'total' (the records are public, the
+  total distance isn't), or '' when it's all there or they have no Garmin."""
+  key = (garmin_id or '').lower()
+  if not key:
+    return ''
+  data = load() if data is None else data
+  people = data.get('people') or {}
+  if key not in people:
+    return 'pull'
+  if not people[key]:
+    return 'records'
+  return '' if ((data.get('totals') or {}).get(key) or {}).get('lifetime') else 'total'
+
+
 def ids(members):
   """Lower-case Garmin ids to pull records for."""
   return sorted(set((garmin_id or '').lower() for garmin_id, _ in members if garmin_id))

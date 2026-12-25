@@ -71,7 +71,11 @@
           <div class="account-garmin club-box" id="garmin-box" {{'hidden' if not garmin_on}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
             {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
-            {{joining.garmin_steps()}}
+            # if garmin_missing
+              <p class="garmin-missing"><b>{{joining.garmin_missing_title(garmin_missing)|trim}}.</b> {{joining.garmin_missing_text(garmin_missing)}}</p>
+            # endif
+            {{joining.garmin_steps(linked=garmin_missing != '', open=garmin_missing == 'records')}}
+            {{joining.garmin_public()}}
           </div>
           # elif key == warcraft
           <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>

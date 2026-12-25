@@ -538,6 +538,7 @@ def club_garmin(club):
   linked = [(db.garmin, db) for db in member_dbs if db.garmin]
   boards = garmin_club.rankings(club, linked)
   total = garmin_club.total_board(linked)
+  me = auth.current_user_db()
   for row in total['rows']:
     row['shown'] = i18n.format_number(row['value'])
     row['earth'] = i18n.format_number(row['value'] / garmin_club.EARTH, 1)
@@ -563,6 +564,7 @@ def club_garmin(club):
     updated=garmin_club.updated(),
     owner=club_owners().get(page['icon']),
     profile_url=garmin_club.profile_url,
+    garmin_missing=garmin_club.missing(me.garmin) if me else '',
   )
 
 

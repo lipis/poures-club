@@ -173,6 +173,7 @@ def profile():
     chess=clubs.CHESS,
     warcraft=clubs.WARCRAFT,
     garmin_clubs=clubs.GARMIN,
+    garmin_missing=garmin_club.missing(user_db.garmin),
     races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),

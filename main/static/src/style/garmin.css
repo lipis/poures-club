@@ -340,3 +340,20 @@
     color: var(--oc-gray-6);
   }
 }
+
+/* What we show and to whom, and what is left to do on Garmin. */
+.garmin-public,
+.history-page .club-invite .garmin-public {
+  max-width: 90ch;
+  margin: 10px 0 0;
+  color: var(--oc-gray-6);
+  font-size: 13px;
+}
+.garmin-missing {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--oc-yellow-0);
+  color: var(--oc-gray-8);
+  font-size: 14px;
+}

@@ -4431,6 +4431,7 @@ class AppTest(unittest.TestCase):
           '3': {'value': 1198.9, 'date': '2025-10-18', 'activity': 20728345514, 'name': '5k PB'}
         }
       },
+      'totals': {'mcjojos': {'lifetime': 5000000}},
     }
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = data_file
@@ -4487,6 +4488,39 @@ class AppTest(unittest.TestCase):
     # Leaving both clubs drops the id.
     self.client.post('/profile/', data=dict(data, clubs=['poker'], garmin='MCJojos'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
+
+  def test_garmin_notice_says_what_is_missing(self):
+    import garmin_club
+
+    data = {'people': {'shut': {}, 'no-total': {'3': {'value': 1200.0}}}}
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = data
+    shown_to_all = 'σε όλους, όχι μόνο στα μέλη'
+    self.alice.clubs = ['marathon']
+    self.alice.put()
+    self.login(self.alice)
+    # Before they add it, they read who will see it.
+    self.assertIn(shown_to_all, self.page('/clubs/marathon/'))
+    for garmin, notice in (
+      ('new-one', 'Το Garmin σου περιμένει το επόμενο τράβηγμα'),
+      ('shut', 'Τα ρεκόρ σου είναι κρυφά στο Garmin'),
+      ('no-total', 'Λείπει η συνολική σου απόσταση'),
+    ):
+      self.alice.garmin = garmin
+      self.alice.put()
+      for url in ('/clubs/marathon/', '/profile/'):
+        page = self.page(url)
+        self.assertIn(notice, page)
+        self.assertIn(shown_to_all, page)
+        # Their link is in: nothing to copy.
+        self.assertNotIn('Αντέγραψε εδώ', page)
+    # All there: nothing to say. And it's never about someone else.
+    data['totals'] = {'no-total': {'lifetime': 5000}}
+    self.assertNotIn('club-invite', self.page('/clubs/marathon/'))
+    self.alice.garmin = 'shut'
+    self.alice.put()
+    self.login(self.bob)
+    self.assertNotIn('Τα ρεκόρ σου είναι κρυφά', self.page('/clubs/marathon/'))
 
   def test_private_birthday(self):
     from datetime import timedelta
