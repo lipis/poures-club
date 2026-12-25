@@ -12057,6 +12057,7 @@ class AppTest(unittest.TestCase):
     import poker_store
 
     self.poker_players()
+
     def play(outs):
       night_db = self.started_night(
         kind='freezeout', buy_in='20', stack='3000', minutes='20', levels='25/50, 50/100, 75/150'
