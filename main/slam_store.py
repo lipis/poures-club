@@ -793,13 +793,6 @@ def linked_slot(slam_db, match_id):
   return None
 
 
-def linked_anywhere(match_id):
-  """True when the match counts for a Slam."""
-  return any(
-    linked_slot(slam_db, match_id) is not None for slam_db in real_slams() if slam_db.draw_done
-  )
-
-
 def first_day(slam_db):
   """Matches count from the day of the draw on. The match form's "today"
   is the server's day (UTC), which is still yesterday in Greece for a couple

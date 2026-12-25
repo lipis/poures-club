@@ -242,7 +242,6 @@
     <section class="admin-group">
       <h3>Tools</h3>
       {{admin_link('Elo check', 'heart-pulse', url_for('admin_check'), 'Read-only health check')}}
-      {{admin_link('Split matches', 'scissors', url_for('admin_match_split'), 'Best of five at most')}}
     </section>
   </div>
 
@@ -304,19 +303,6 @@
       <form action="{{url_for('admin_rank')}}" method="POST">
         <button class="btn btn-default btn-sm"><span class="bi bi-sort-down"></span> Run now</button>
       </form>
-    </div>
-
-    <div class="admin-action">
-      <div class="what">
-        <strong>Long matches</strong>
-        # if stats.too_long
-          <span class="admin-pill warn">{{stats.too_long}} to split</span>
-        # else
-          <span class="admin-pill ok"><span class="bi bi-check-lg"></span> None</span>
-        # endif
-        <small class="text-muted">Old entries with more sets than a best of five, split into matches on the same day. The Elo stays the same.</small>
-      </div>
-      <a class="btn btn-default btn-sm" href="{{url_for('admin_match_split')}}"><span class="bi bi-scissors"></span> Split</a>
     </div>
 
     <div class="admin-action">

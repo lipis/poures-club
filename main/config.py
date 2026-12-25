@@ -82,6 +82,7 @@ K_FACTOR = 32  # the classic value of chess Elo, the same as our chess and poker
 START_ELO = 1500
 ACTIVE_DAYS = 60  # no match for this long and a player goes inactive
 EDIT_DAYS = 3  # how long players can fix a match, its day included (0 = admins only)
+MAX_SETS = 3  # sets that win a match: best of five at most
 
 DEFAULT_DB_LIMIT = 64  # gae-init's page size for lists and the API.
 TAG_SEPARATOR = ' '  # gae-init leftover (util.parse_tags), unused here.

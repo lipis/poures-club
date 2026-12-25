@@ -49,8 +49,7 @@ CI is also picky about style, but the tools do the work for you:
     pnpm fix                    # TypeScript and JSON lint + format (Biome)
     pnpm check                  # Biome, plus the TypeScript type check (tsc)
 
-Pure modules such as `main/rating.py`, `main/records.py` and
-`main/match_split.py` are tested without App Engine.
+Pure modules such as `main/rating.py` and `main/records.py` are tested without App Engine.
 
 ## Other commands
 

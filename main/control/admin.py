@@ -19,7 +19,6 @@ import i18n
 import integrity
 import legends
 import match_cache
-import match_split
 import meetings
 import model
 import poker_store
@@ -168,7 +167,6 @@ def admin():
   stats = dict(
     users=len(user_dbs),
     players=sum(1 for db in user_dbs if db.is_player),
-    too_long=sum(1 for m in matches if match_split.too_long(m.player1_sets, m.player2_sets)),
   )
 
   return flask.render_template(
