@@ -1,7 +1,7 @@
 """The summits of the Poures (/summits/, issue 234): the trips of the crew,
 never called trips (Lipis: "use the word summit everywhere").
 
-Only whoever has been to one sees them, with the founders and the admins
+Only whoever has been to one sees them, and the admins
 (control/summit.py).
 
 Plain module: no App Engine imports. Greek source text with English in

@@ -6,7 +6,7 @@
 # endblock
 
 # block admin_header
-  <p class="text-muted">Only whoever has been to one sees <a href="{{url_for('summit_list')}}">the summits</a>, plus the founders and the admins: {{seen_by}} {{'member' if seen_by == 1 else 'members'}} now. For everyone else they don't exist.</p>
+  <p class="text-muted">Whoever has been to one sees all of <a href="{{url_for('summit_list')}}">the summits</a>, and so do the admins: {{seen_by}} {{'member' if seen_by == 1 else 'members'}} now. For everyone else they don't exist.</p>
 # endblock
 
 # block admin_content
