@@ -1101,6 +1101,8 @@ EN = {
   'Λείπει η συνολική σου απόσταση': 'Your total distance is missing',
   'Τα ρεκόρ σου μπήκαν. Τσέκαρε και το «Lifetime Totals» στο Garmin και μπαίνει κι αυτή με το επόμενο τράβηγμα.': 'Your records are in. Tick "Lifetime Totals" on Garmin too and it joins with the next pull.',
   'Άνοιξε το Garmin σου': 'Open your Garmin',
+  'Είναι δημόσια τώρα': "It's public now",
+  'Το είπαμε στους admin. Τα ρεκόρ σου μπαίνουν με το επόμενο τράβηγμα.': 'We told the admins. Your records join with the next pull.',
   'Παίρνουμε τα ρεκόρ και τη συνολική απόσταση που έχεις δημόσια στο Garmin και τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Αν δεν θες, κλείσ’ τα στο Garmin ή βγάλε το Garmin από το προφίλ σου.': "We take the records and the total distance you share publicly on Garmin and show them here to everyone, not only to members. If you'd rather not, hide them on Garmin or take your Garmin off your profile.",
   'Κούρσα': 'Race',
   'Περιμένουν το επόμενο τράβηγμα από το Garmin': 'Waiting for the next Garmin pull',

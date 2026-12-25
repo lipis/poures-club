@@ -68,6 +68,7 @@
             <a class="btn btn-primary" href="{{profile_url(me.garmin)}}" target="_blank" rel="noopener">{{_('Άνοιξε το Garmin σου')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
             <div class="club-invite-more">
               {{joining.garmin_steps(linked=true, open=garmin_missing == 'records')}}
+              {{joining.garmin_public_now(club, garmin_told(me))}}
               {{joining.garmin_public()}}
             </div>
           # endif

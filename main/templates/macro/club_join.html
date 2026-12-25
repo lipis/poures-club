@@ -57,6 +57,20 @@
   <p class="garmin-public"><span class="bi bi-globe2" aria-hidden="true"></span> {{_('Παίρνουμε τα ρεκόρ και τη συνολική απόσταση που έχεις δημόσια στο Garmin και τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Αν δεν θες, κλείσ’ τα στο Garmin ή βγάλε το Garmin από το προφίλ σου.')}}</p>
 # endmacro
 
+## Garmin doesn't tell us when they open it, so they do: the admins get a
+## notification to pull again.
+# macro garmin_public_now(key, told)
+  # if told
+    <p class="garmin-told" role="status"><span class="bi bi-check-square-fill" aria-hidden="true"></span> {{_('Το είπαμε στους admin. Τα ρεκόρ σου μπαίνουν με το επόμενο τράβηγμα.')}}</p>
+  # else
+    <form class="garmin-tell" method="POST" action="{{url_for('garmin_public')}}" hx-swap="innerHTML show:none">
+      {{club_tap_form().csrf_token}}
+      <input type="hidden" name="club" value="{{key}}">
+      <button type="submit" class="btn btn-default">{{_('Είναι δημόσια τώρα')}}</button>
+    </form>
+  # endif
+# endmacro
+
 ## What is left to do on Garmin, for the member it's about and nobody else.
 ## missing is garmin_club.missing(their id).
 # macro garmin_missing_title(missing)

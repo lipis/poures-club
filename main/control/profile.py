@@ -143,6 +143,7 @@ def profile():
     if not form.errors:
       was_player = user_db.is_player
       was_in = user_db.club_tags_keys()
+      had_garmin = user_db.garmin
       form.populate_obj(user_db)
       user_db.lang = i18n.get_lang()
       # Tennis is the ranking: only the admin or the Tennis owner changes it.
@@ -158,6 +159,7 @@ def profile():
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       user_db.put()
       push.queue_joined(user_db, was_in)
+      push.queue_garmin(user_db, had_garmin)
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
       # Show them their page with the changes, not the form again.
       return flask.redirect(flask.url_for('player_profile', username=user_db.username))

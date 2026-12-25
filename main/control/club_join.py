@@ -8,6 +8,8 @@ profile."""
 
 import flask
 import flask_wtf
+from google.appengine.api import memcache
+from google.appengine.ext import deferred
 from google.appengine.ext import ndb
 
 import auth
@@ -88,7 +90,10 @@ def club_connect(key):
     # The page comes back with what they typed and what is wrong with it.
     flask.session['club-connect'] = {'key': key, 'value': typed[:200], 'error': error}
     return club_page(key)
-  save_need(user_db.key, field, value)
+  before = user_db.garmin
+  saved_db = save_need(user_db.key, field, value)
+  if field == 'garmin':
+    push.queue_garmin(saved_db, before)
   flask.session['club-connect'] = {'key': key, 'done': True}
   return club_page(key)
 
@@ -98,6 +103,40 @@ def save_need(user_key, field, value):
   user_db = user_key.get(use_cache=False)
   setattr(user_db, field, value)
   user_db.put()
+  return user_db
+
+
+def garmin_step(user_db):
+  """The state 'It's public now' was said for: a new pull or another Garmin
+  brings the button back."""
+  return '%s %s %s' % (
+    user_db.garmin,
+    garmin_club.missing(user_db.garmin),
+    garmin_club.updated() or '',
+  )
+
+
+def garmin_told(user_db):
+  return flask.session.get('garmin-told') == garmin_step(user_db)
+
+
+@app.route('/clubs/garmin/public/', methods=['POST'])
+@auth.login_required
+def garmin_public():
+  """'It's public now', on the notice about their Garmin: the admins hear, once
+  for each pull."""
+  if not ClubTapForm().validate_on_submit():
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  if garmin_club.missing(user_db.garmin):
+    step = garmin_step(user_db)
+    if memcache.add('garmin-told-%s-%s' % (user_db.key.id(), step), 1, time=push.JOINED_QUIET):
+      deferred.defer(push.garmin_opened, user_db.key)
+    flask.session['garmin-told'] = step
+  key = next((key for key in clubs.GARMIN if key in user_db.club_tags_keys()), clubs.MARATHON)
+  if flask.request.form.get('club') in clubs.GARMIN:
+    key = flask.request.form['club']
+  return club_page(key)
 
 
 def connect_answer(key):
@@ -109,4 +148,6 @@ def connect_answer(key):
   return flask.session.pop('club-connect')
 
 
-app.jinja_env.globals.update(club_tap_form=ClubTapForm, connect_answer=connect_answer)
+app.jinja_env.globals.update(
+  club_tap_form=ClubTapForm, connect_answer=connect_answer, garmin_told=garmin_told
+)

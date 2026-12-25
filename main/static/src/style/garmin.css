@@ -357,3 +357,10 @@
   color: var(--oc-gray-8);
   font-size: 14px;
 }
+.garmin-tell,
+.history-page .club-invite .garmin-told {
+  margin: 14px 0 0;
+}
+.garmin-told .bi {
+  color: var(--oc-green-7);
+}
