@@ -1,18 +1,23 @@
 """The looks the site puts on by itself for a part of the year. Looks only:
 nothing here ever touches a ranking, an Elo or money.
 
-The Poker pages wear Christmas trees and lights for the whole of December
+Whatever is about Christmas or the holidays ends on January 7, on every page
+(Lipis, 2026-12-25): CHRISTMAS_ENDS.
+
+The Poker pages wear Christmas trees and lights from December 1 to that day
 (Lipis, 2026-12-22, issue 236).
 
 The Tennis pages follow the tour (Lipis, 2026-12-22, issue 235): clay, grass
 and hard courts, and winter when the tour is off. Each Grand Slam ends the
 season of its surface on the Sunday of its final; the hard courts go on to
-the ATP Finals.
+the ATP Finals, and the winter ends with the holidays.
 """
 
 import collections
 from datetime import date
 from datetime import timedelta
+
+CHRISTMAS_ENDS = (1, 7)  # month, day: the last day of anything Christmas
 
 # Every page of the Poker club: its own page, the house rules and the nights.
 POKER_PAGES = ('club_poker', 'rules_poker')
@@ -25,8 +30,10 @@ def is_poker(endpoint):
 
 
 def poker_christmas(endpoint, today):
-  """True on a Poker page in December; today is the day in Greece."""
-  return today.month == 12 and is_poker(endpoint)
+  """True on a Poker page from December 1 to January 7; today is the day in
+  Greece."""
+  holidays = today.month == 12 or (today.month, today.day) <= CHRISTMAS_ENDS
+  return holidays and is_poker(endpoint)
 
 
 ###############################################################################
@@ -43,9 +50,9 @@ OFF = 'off'
 # to 2027). Lipis, 2026-12-22: "have the general grand slams end dates and
 # adjust them to our sunday as the end date", then, on a card, the hard
 # courts carry on after the US Open until the ATP Finals, and the off season
-# is winter.
+# is winter, which is part of the holidays: it ends on their day, not a Sunday.
 TENNIS_ENDS = (
-  (1, 1, OFF),  # the tour starts again with the new year
+  (*CHRISTMAS_ENDS, OFF),
   (1, 29, HARD),  # Australian Open
   (6, 8, CLAY),  # Roland Garros
   (7, 13, GRASS),  # Wimbledon
@@ -80,7 +87,7 @@ TENNIS_PAGES = (
 TENNIS_GROUPS = ('slam_', 'challenge_')
 
 # key: clay, grass, hard or off; name: as the pages show it; until: its last
-# day, a Sunday.
+# day, a Sunday but for winter's.
 TennisSeason = collections.namedtuple('TennisSeason', 'key name until')
 
 
@@ -100,7 +107,9 @@ def tennis_season(today, only=None):
   only, the next time that season comes (or the one it is in)."""
   for year in (today.year, today.year + 1, today.year + 2):
     for month, day, key in TENNIS_ENDS:
-      until = nearest_sunday(date(year, month, day))
+      until = date(year, month, day)
+      if key != OFF:
+        until = nearest_sunday(until)
       if today <= until and only in (None, key):
         return TennisSeason(key, TENNIS_NAMES[key], until)
 

@@ -3120,8 +3120,8 @@ class AppTest(unittest.TestCase):
       members = self.client.get('/admin/user/').get_data(as_text=True)
       self.assertEqual((members.count('🎄'), members.count('🌲')), (1, 1))
 
-    # After January 6 the card and the tree are gone, and it's in the archive.
-    with self.on_day(date(2026, 1, 7)):
+    # After January 7 the card and the tree are gone, and it's in the archive.
+    with self.on_day(date(2026, 1, 8)):
       self.assertNotIn('ul-year', self.client.get('/admin/user/').get_data(as_text=True))
       self.login(self.bob)
       self.assertIn('href="/2025/mine/"', self.client.get('/years/').get_data(as_text=True))
@@ -12381,7 +12381,9 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('class="xmas"', self.client.get(url).get_data(as_text=True), url)
       # The part the phones ask for every few seconds has no trees in it.
       self.assertNotIn('xmas', self.client.get(night + 'live/').get_data(as_text=True))
-    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 1)):
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 7)):
+      self.assertIn('class="xmas"', self.client.get('/clubs/poker/').get_data(as_text=True))
+    with mock.patch.object(slam_store, 'today', return_value=date(2027, 1, 8)):
       for url in poker_pages:
         self.assertNotIn('xmas', self.client.get(url).get_data(as_text=True), url)
 
@@ -12440,12 +12442,12 @@ class AppTest(unittest.TestCase):
       self.assertEqual(kind, 'off')
       self.assertIn('<b>Off season</b>', page)
       self.assertIn('bi-snow2', page)
-      self.assertIn('έως Κυριακή 3 Ιανουαρίου', page)
+      self.assertIn('έως Πέμπτη 7 Ιανουαρίου', page)
       # In English too.
       self.client.get('/lang/en/')
       page = look('/')[1]
       self.assertIn('<b>Off season</b>', page)
-      self.assertIn('until Sunday 3 January', page)
+      self.assertIn('until Thursday 7 January', page)
 
   def test_poker_extras(self):
     from datetime import datetime
