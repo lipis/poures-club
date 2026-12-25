@@ -173,9 +173,9 @@
   # include 'poker/bubble_faces.html'
   # if closed or done
     <span class="poker-pot-label">{{_('Τέλος')}}</span>
-    <span class="poker-pot-value"><span class="bi bi-trophy-fill"></span></span>
+    <span class="poker-pot-value"><span class="bi bi-{{'hourglass-bottom' if undecided else 'trophy-fill'}}"></span></span>
     ## Who got paid, in gold, for whoever sees the money (Lipis, 2026-12-24).
-    # if sees_money
+    # if sees_money and not undecided
       <ol class="poker-winners">
         # for p in players if p.prize
           <li class="{{'is-first' if p.place == 1}}">
@@ -345,14 +345,15 @@
 # if done or closed
   <section class="poker-panel poker-results">
     <h2>{{_('Αποτελέσματα')}}
-      # if deal
+      # if deal and not undecided
         <small>{{_('με μοιρασιά')}}</small>
       # endif
     </h2>
+    # include 'poker/forgotten.html'
     <ol class="poker-rows">
       # for p in players if p.line.entries
         <li class="poker-row">
-          <span class="poker-seat poker-place">{{p.place}}</span>
+          <span class="poker-seat poker-place">{{'–' if undecided and p.place == 1 else p.place}}</span>
           {{who(p)}}
           <span class="poker-row-name">{{p.name}}
             # if p.guest
@@ -387,7 +388,7 @@
           <button type="submit" class="btn btn-link btn-sm">{{_('Χωρίς μοιρασιά')}}</button>
         </form>
       # endif
-    # elif closed and host
+    # elif can_reopen
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-host-row">
         {{hidden('reopen')}}
         <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Άνοιγμα ξανά για να διορθώσεις ένα λάθος;')}}"><span class="bi bi-unlock"></span> {{_('Άνοιξέ τη ξανά')}}</button>

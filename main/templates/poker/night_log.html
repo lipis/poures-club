@@ -23,6 +23,9 @@
       # if a.kind != 'bust'
         <b>{{a.cents|poker_money}}</b>
       # endif
+      # if a.auto
+        <small>({{_('αυτόματα')}})</small>
+      # endif
       # if a.by
         <small>({{_('από {name}', name=a.by.name)}})</small>
       # endif

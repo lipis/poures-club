@@ -16,9 +16,13 @@ out of it. A night closes when everyone is out and the pot is 0.
 
 Players: {'id': 'u<user id>' or 'g<n>' (a guest), 'user': user id or
 None, 'name': a guest's name, 'seat': 1.. or None, 'at': ISO time}.
+A night nobody has touched for FORGOTTEN hours closes by itself (Lipis,
+2026-12-25), the way settle() says; poker_store.close_forgotten() does it.
+
 Actions: {'n': 1.., 'kind': 'in' | 'top' | 'out', 'player': player id,
 'cents': amount, 'by': player id of whoever tapped (or 'u<id>' of a host
-who isn't playing), 'at': ISO time, 'undone': True once taken back}.
+who isn't playing), 'at': ISO time, 'undone': True once taken back, 'auto': True when the site
+did it (settle())}.
 """
 
 from datetime import datetime
@@ -32,6 +36,8 @@ MAX_BUY_IN = 20  # euros: the max a new cash game opens with, per buy-in or top-
 MAX_LIMIT = 500  # euros: no max above this (a typo guard)
 UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
 SEATS = 9  # a table
+FORGOTTEN = 24  # hours without a tap, and a night closes by itself (Lipis, 2026-12-25)
+REMIND = 12  # hours without a tap, and its host and the admins hear that it will
 BUY_STEP = 10  # euros: buy-ins and top-ups go in tens (Lipis, 2026-12-20)
 OUT_STEP = 5  # euros: whoever leaves takes a multiple of five (Lipis, 2026-12-20)
 GUEST_NAME = 30  # longest guest name
@@ -435,6 +441,54 @@ def can_close(actions):
     and the_pot == 0
     and not any(line['playing'] for line in lines.values())
   )
+
+
+def share_out(cents, puts):
+  """{player id: cents}: an amount shared by what each one put in
+  ({player id: cents}), in fives like every other way out, to the last cent."""
+  total, put, given = sum(puts.values()), 0, 0
+  shares = {}
+  for player_id, their_put in puts.items():
+    put += their_put
+    step = OUT_STEP * 100
+    upto = cents if put == total else min(cents, round(cents * put / total / step) * step)
+    shares[player_id] = upto - given
+    given = upto
+  return shares
+
+
+def settle(actions):
+  """Ends a forgotten night: nobody knows what each player still at the table
+  left with, so they share the pot by what they put in since they last sat
+  down. If nobody had left yet, everyone gets their own money back. It counts
+  as if it happened at the last tap, so the night doesn't look a day long."""
+  the_pot = pot(actions)
+  stakes = {}
+  for action in live(actions):
+    if action['kind'] == OUT:
+      stakes.pop(action['player'], None)
+    else:
+      stakes[action['player']] = stakes.get(action['player'], 0) + action['cents']
+  last = live(actions)[-1]['at']
+  for player_id, cents in share_out(the_pot, stakes).items():
+    actions.append(
+      {
+        'n': next_number(actions),
+        'kind': OUT,
+        'player': player_id,
+        'cents': cents,
+        'by': '',
+        'at': last,
+        'auto': True,
+      }
+    )
+
+
+def unsettle(actions):
+  """Takes back what settle() did: the table as it was left."""
+  for action in live(actions):
+    if action.get('auto'):
+      action.update(undone=True, undone_by='')
 
 
 def results(players, actions):

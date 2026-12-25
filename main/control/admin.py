@@ -51,6 +51,7 @@ def activity_rows(user_dbs):
     challenges=latest(model.Challenge, model.Challenge.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
+    deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
     meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()
@@ -452,6 +453,22 @@ def admin_cron_poker():
   forgotten = rule_changes.forget(rule_changes.fetch())
   asked = push.poker_places(slam_store.today())
   line = 'cron.poker gone=%d forgotten=%d asked=%d' % (gone, forgotten, asked)
+  logging.info(line)
+  return line
+
+
+@app.route('/admin/cron/poker-forgotten/')
+@auth.cron_required
+def admin_cron_poker_forgotten():
+  """Every hour: the poker nights nobody closed. First their host and the
+  admins hear about it (push.poker_quiet), hours later they close by themselves
+  (poker_store.close_forgotten)."""
+  import push
+
+  now = datetime.utcnow()
+  closed, deleted = poker_store.close_forgotten(now)
+  told = push.poker_quiet(now)
+  line = 'cron.poker-forgotten closed=%d deleted=%d told=%d' % (closed, deleted, told)
   logging.info(line)
   return line
 

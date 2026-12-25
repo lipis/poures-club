@@ -1,6 +1,8 @@
 """Recent activity on the Admin home: what the members did, never what the
 admins changed (Lipis, 2026-12-22). So no config or profile edits, and
-nobody counts as joined until they have signed in themselves.
+nobody counts as joined until they have signed in themselves. The one thing the
+site does itself is here too: ending the poker nights nobody closed, invitation
+only ones as well (Lipis, 2026-12-25).
 
 Everything goes by when it happened, not by when it was last saved: the Elo
 calculation saves matches and members all the time."""
@@ -8,7 +10,16 @@ calculation saves matches and members all the time."""
 SIZE = 12
 
 
-def events(matches=(), users=(), challenges=(), slams=(), nights=(), meetings=(), size=SIZE):
+def events(
+  matches=(),
+  users=(),
+  challenges=(),
+  slams=(),
+  nights=(),
+  deleted_nights=(),
+  meetings=(),
+  size=SIZE,
+):
   """[{'when', 'kind', 'what', 'db'}], newest first. One tournament can be in
   it more than once: when it's new, when it's drawn and when it's won."""
   rows = []
@@ -37,7 +48,13 @@ def events(matches=(), users=(), challenges=(), slams=(), nights=(), meetings=()
   for db in nights:
     if not db.demo and not db.private:
       add('poker', 'new', db.created, db)
-      add('poker', 'finished', db.closed, db)
+      if not db.forgotten:
+        add('poker', 'finished', db.closed, db)
+    if db.forgotten:
+      add('poker', 'forgotten', db.closed, db)
+  for db in deleted_nights:
+    if not db.user_key:  # by the site: nobody played (poker_store.close_forgotten())
+      add('poker', 'unplayed', db.created, db.night)
   for db in meetings:
     add('meetings', 'new', db.created, db)
   rows.sort(key=lambda row: row['when'], reverse=True)

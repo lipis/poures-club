@@ -1,0 +1,9 @@
+## A night nobody closed (poker_store.close_forgotten()): said on its results.
+# if closed and night_db.forgotten
+  # set shared = undecided if night_db.tournament else night_db.actions|selectattr('auto', 'defined')|rejectattr('undone', 'defined')|list
+  <p class="help-block"><span class="bi bi-hourglass-bottom" aria-hidden="true"></span> {{_('Έκλεισε μόνη της, αφού δεν την άγγιξε κανείς για {n} ώρες.', n=forgotten_hours)}}
+    # if shared
+      {{_('Όσοι έπαιζαν ακόμα μοιράστηκαν ό,τι είχε μείνει, ανάλογα με το τι είχαν βάλει.')}}
+    # endif
+  </p>
+# endif

@@ -24,6 +24,12 @@ cron:
     url: /admin/cron/poker/
     schedule: every day 10:30
     timezone: Europe/Athens
+  # The poker nights nobody has touched for a day close by themselves
+  # (poker_store.close_forgotten); their host and the admins hear it hours
+  # before (push.poker_quiet). Quiet otherwise.
+  - description: poker-forgotten
+    url: /admin/cron/poker-forgotten/
+    schedule: every 1 hours
   # The numbers a member's life comes to today, as their clubs count it, to
   # themselves only (worlds.due). Quiet on most days.
   - description: panta-rhei

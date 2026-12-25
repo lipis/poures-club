@@ -34,6 +34,7 @@ import clubs
 import i18n
 import model
 import poker
+import poker_stats
 import poker_tour
 import slam_store
 import util
@@ -330,6 +331,116 @@ def change(night_db, fn):
   return _change(night_db.key, fn)
 
 
+def finish(night_db, now):
+  """Closes a night that is over, inside a transaction."""
+  night_db.status = 'closed'
+  night_db.closed = now
+  night_db.seconds = poker_stats.seconds(night_db)
+  if night_db.tournament and night_db.clock:
+    night_db.clock = poker_tour.end(night_db.clock, night_db.setup, poker_stats.ended_at(night_db))
+
+
+def can_reopen(user_db, night_db):
+  """The host, to fix a mistake. A night that closed by itself: only the
+  admins (Lipis, 2026-12-25)."""
+  if night_db.forgotten:
+    return bool(user_db and user_db.active and user_db.admin)
+  return is_host(user_db, night_db)
+
+
+def reopen(night_db):
+  """Inside a transaction. What the site worked out goes: the table is as the
+  players left it."""
+  if night_db.forgotten:
+    poker.unsettle(night_db.actions)
+    if poker_stats.undecided(night_db):
+      night_db.deal = None
+    night_db.forgotten = False
+  night_db.status = 'live' if night_db.tournament or poker.live(night_db.actions) else 'open'
+  night_db.closed = None
+
+
+###############################################################################
+# Nights nobody closed (Lipis, 2026-12-25: "if nobody touches the thing, they
+# just assume that everything ended")
+###############################################################################
+def closes_at(night_db):
+  """When it closes by itself (UTC): after poker.FORGOTTEN hours without a tap
+  or any other change, counted from its start at the earliest. None: it
+  doesn't. The demo is for playing with, so it stays."""
+  if night_db.demo or night_db.status == 'closed':
+    return None
+  # Nights from before 2026-12-25 don't say when they were touched.
+  last = max(night_db.touched or night_db.modified, night_db.starts_at)
+  if night_db.special and not poker.live(night_db.actions):
+    last = max(last, new_year_closes(night_db.key.id()))  # it can still be played
+  return last + timedelta(hours=poker.FORGOTTEN)
+
+
+def is_forgotten(night_db, now):
+  at = closes_at(night_db)
+  return bool(at and at <= now)
+
+
+def is_quiet(night_db, now):
+  """Money on the table and nobody has touched it for poker.REMIND hours."""
+  at = closes_at(night_db)
+  before = timedelta(hours=poker.FORGOTTEN - poker.REMIND)
+  return bool(at and at - before <= now < at and poker.live(night_db.actions))
+
+
+def unclosed():
+  return model.PokerNight.query(model.PokerNight.status.IN(['open', 'live'])).fetch()
+
+
+def remind(now):
+  """The nights about to close by themselves whose host and admins haven't
+  heard yet (push.poker_quiet()). Each comes once, until somebody touches it."""
+  return [db for db in unclosed() if is_quiet(db, now) and _remind(db.key, now)]
+
+
+@ndb.transactional()
+def _remind(night_key, now):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.reminded or not is_quiet(night_db, now):
+    return False
+  night_db.reminded = True
+  night_db.by_site = True
+  night_db.put()
+  night_db.by_site = False
+  return True
+
+
+def close_forgotten(now):
+  """Every hour. Returns (how many closed, how many were set aside)."""
+  done = [_close_forgotten(db.key, now) for db in unclosed() if is_forgotten(db, now)]
+  return done.count('closed'), done.count('deleted')
+
+
+@ndb.transactional(xg=True)
+def _close_forgotten(night_key, now):
+  """A night with no money in it never happened: it goes with the deleted
+  ones, where an admin can bring it back. Any other closes, and whoever is
+  still in shares what is left."""
+  night_db = night_key.get(use_cache=False)
+  if not night_db or not is_forgotten(night_db, now):
+    return None  # somebody just touched it
+  if not poker.live(night_db.actions):
+    _set_aside(night_db, None)
+    return 'deleted'
+  if not night_db.tournament:
+    poker.settle(night_db.actions)
+  elif not poker_tour.finished(night_db.actions, night_db.deal):
+    night_db.deal, night_db.clock = poker_tour.settle(
+      night_db.actions, night_db.clock, night_db.payouts
+    )
+  night_db.forgotten = True
+  finish(night_db, now)
+  night_db.step = (night_db.step or 0) + 1
+  night_db.put()
+  return 'closed'
+
+
 ###############################################################################
 # Deleting a night, and bringing it back
 ###############################################################################
@@ -340,7 +451,11 @@ def delete(night_db, by_db):
   night_db = night_db.key.get(use_cache=False)
   if not night_db:
     return None
-  deleted_db = model.DeletedNight(night=night_db, user_key=by_db.key)
+  return _set_aside(night_db, by_db.key)
+
+
+def _set_aside(night_db, by_key):
+  deleted_db = model.DeletedNight(night=night_db, user_key=by_key)
   deleted_db.put()
   night_db.key.delete()
   return deleted_db
@@ -521,12 +636,17 @@ def new_year_start(user_db, now=None):
   year = local.year + (local.month == 12)
   start = to_utc(datetime(year, 1, 1, NEW_YEAR_HOUR))
   opens = to_utc(datetime(year - 1, 12, NEW_YEAR_OPENS))
-  closes = to_utc(datetime(year, 1, NEW_YEAR_LAST + 1))
+  closes = new_year_closes(year)
   if not runs_club(user_db) or not opens <= now < closes:
     return None
   if model.PokerNight.get_by_id(year):
     return None
   return start if now < start else to_utc(suggested_start(now))
+
+
+def new_year_closes(year):
+  """The end of 7 January of the year it starts in (UTC)."""
+  return to_utc(datetime(year, 1, NEW_YEAR_LAST + 1))
 
 
 def open_new_year(user_db, start):
@@ -732,7 +852,10 @@ def soon(night_db, now=None):
 # Poker Elo: every closed tournament, in the order they were played
 ###############################################################################
 def tournament_groups(night_db):
-  """[[ids of 1st], [ids of 2nd], ...] of a finished tournament."""
+  """[[ids of 1st], [ids of 2nd], ...] of a finished tournament; nothing when
+  it closed by itself before anyone went out: there is no result."""
+  if poker_stats.undecided(night_db) and not poker_tour.replay(night_db.actions)[2]:
+    return []
   return [pids for place, pids in poker_tour.standings(night_db.actions, night_db.deal) if place]
 
 

@@ -153,6 +153,7 @@
 # if closed
   <section class="poker-panel poker-results">
     <h2>{{_('Αποτελέσματα')}}</h2>
+    # include 'poker/forgotten.html'
     <ol class="poker-rows">
       # for p, line in results
         # set view = players|selectattr('id', 'equalto', p.id)|first
@@ -172,7 +173,7 @@
         </li>
       # endfor
     </ol>
-    # if host
+    # if can_reopen
       <form method="POST" action="{{act_url}}" data-poker-form class="poker-host-row">
         {{hidden('reopen')}}
         <button type="submit" class="btn btn-default btn-sm btn-confirm" data-message="{{_('Άνοιγμα ξανά για να διορθώσεις ένα λάθος;')}}"><span class="bi bi-unlock"></span> {{_('Άνοιξέ τη ξανά')}}</button>

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from google.appengine.ext import ndb
 
 import model
@@ -36,6 +38,13 @@ class PokerNight(model.Base):
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
   closed = ndb.DateTimeProperty()
+  # Nobody touched it for poker.FORGOTTEN hours, so it closed by itself
+  # (poker_store.close_forgotten()). Only an admin opens it again.
+  forgotten = ndb.BooleanProperty(default=False)
+  # The last change by a person, and whether its host and the admins heard
+  # since then that it is about to close (poker_store.remind()).
+  touched = ndb.DateTimeProperty()
+  reminded = ndb.BooleanProperty(default=False)
   # How long it was played, saved when it first closes. Reopening it to fix a
   # mistake doesn't touch it. Older nights: poker_stats.seconds() works it out.
   seconds = ndb.IntegerProperty()
@@ -54,6 +63,13 @@ class PokerNight(model.Base):
   players = ndb.JsonProperty(default=[])
   actions = ndb.JsonProperty(default=[])
   step = ndb.IntegerProperty(default=0)
+
+  by_site = False  # set while the site itself saves it: that is no touch
+
+  def _pre_put_hook(self):
+    if not self.by_site:
+      self.touched = datetime.utcnow()
+      self.reminded = False
 
   @property
   def year(self):
