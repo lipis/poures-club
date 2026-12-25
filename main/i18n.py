@@ -2033,6 +2033,10 @@ EN = {
   'χλμ.': 'km',
   'μ.': 'm',
   # The summits (/summits/)
+  'Ήμουν κι εγώ εκεί': 'I’ve been there',
+  'Όποιος μπει εδώ βλέπει όλα τα summit.': 'Whoever you add sees all the summits.',
+  'Μπήκες κι εσύ στο summit.': 'You’re in the summit too.',
+  'Μέσα στο summit: {names}.': 'In the summit: {names}.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever has been to at least one summit sees, adds and removes them.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν όσοι έχουν πάει έστω σε ένα.': 'All the summits on the map, with their photos and who was there. Whoever has been to at least one sees them.',
   'Αυτό είναι τώρα το εξώφυλλο.': 'This is the cover now.',

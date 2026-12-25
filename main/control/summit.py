@@ -26,8 +26,8 @@ SIZES = ('full', 'thumb')
 
 
 def has_been(user_db):
-  """Is in a summit. Only an admin puts a member in one (Lipis, 2026-12-22):
-  there is nothing about it on the profile."""
+  """Is in a summit. The first time an admin puts them in it; from then on they
+  see them all and say themselves where else they were (Lipis, 2026-12-25)."""
   return bool(model.Summit.query(model.Summit.user_keys == user_db.key).get(keys_only=True))
 
 
@@ -130,20 +130,86 @@ def summit_view(ref):
     before=show(summit_dbs[at - 1]) if at > 0 else None,
     after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,
     can_cover=me.admin,
+    me=me,
+    was_there=me.key in summit_db.user_keys,
+    absent=absent_from(summit_db, me) if me.admin else [],
     form=SummitTapForm(),
     most_photos=MOST_PHOTOS,
   )
 
 
 ###############################################################################
-# Admin > Summits: the only place where they are written (Lipis, 2026-12-23)
+# Who was there, from the summit's own page (Lipis, 2026-12-25): whoever sees it
+# puts themselves in it, and the admins anyone.
+###############################################################################
+def absent_from(summit_db, me):
+  """Whom an admin can still add. Their own is the button everyone has."""
+  there = set(summit_db.user_keys) | {me.key}
+  return [db for db in member_choices(None) if db.key not in there]
+
+
+@ndb.transactional()
+def change_people(summit_key, add=(), remove=()):
+  """Two may tap at the same moment. Returns who is new in it."""
+  summit_db = summit_key.get()
+  if not summit_db:
+    return []
+  new = [key for key in add if key not in summit_db.user_keys]
+  user_keys = [key for key in summit_db.user_keys if key not in remove] + new
+  if user_keys != summit_db.user_keys:
+    summit_db.user_keys = user_keys
+    summit_db.put()
+  return new
+
+
+def tapped_people(me):
+  """The members a tap is about. Only an admin speaks for the others."""
+  if not SummitTapForm().validate_on_submit():
+    flask.abort(400)
+  user_ids = set(flask.request.values.getlist('user_id', type=int))
+  if not me.admin and user_ids - {me.key.id()}:
+    flask.abort(403)
+  return [ndb.Key(model.User, user_id) for user_id in user_ids]
+
+
+@app.route('/summits/<ref>/people/', methods=['POST'])
+@readers_only
+def summit_people_add(ref):
+  summit_db = get_summit(ref)
+  me = auth.current_user_db()
+  keys = tapped_people(me)
+  user_dbs = [db for db in people(ndb.get_multi(keys)) if db.active]
+  new = change_people(summit_db.key, add=[db.key for db in user_dbs])
+  if new:
+    util.flash_undo(
+      _('Μπήκες κι εσύ στο summit.')
+      if new == [me.key]
+      else _(
+        'Μέσα στο summit: {names}.', names=util.names_of(db for db in user_dbs if db.key in new)
+      ),
+      _('Αναίρεση'),
+      flask.url_for('summit_people_undo', ref=ref, user_id=[key.id() for key in new]),
+    )
+  return flask.redirect(flask.url_for('summit_view', ref=ref))
+
+
+@app.route('/summits/<ref>/people/undo/', methods=['POST'])
+@readers_only
+def summit_people_undo(ref):
+  summit_db = get_summit(ref)
+  change_people(summit_db.key, remove=tapped_people(auth.current_user_db()))
+  return flask.redirect(flask.url_for('summit_view', ref=ref))
+
+
+###############################################################################
+# Admin > Summits: the only place where one is made or edited (Lipis, 2026-12-23)
 ###############################################################################
 def whole(low, high):
   return wtforms.validators.NumberRange(min=low, max=high)
 
 
 class SummitTapForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token of the photo buttons and of deleting."""
+  """Only for the CSRF token of the buttons that have no fields of their own."""
 
 
 class SummitForm(flask_wtf.FlaskForm):
