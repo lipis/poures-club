@@ -9,6 +9,7 @@ from api import fields
 import model
 import clubs
 import countries
+import i18n
 import mentors
 import races
 import util
@@ -118,8 +119,24 @@ class User(model.Base):
   # profile link), for the personal records on /clubs/marathon/ and
   # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
-  # The language they last picked, for their notifications (push.in_lang).
-  lang = ndb.StringProperty(default='el')
+  # The language they last picked with the flags, for the site on all their
+  # devices (i18n.get_lang) and their notifications (push.in_lang). There's no
+  # field for it on the profile.
+  lang = ndb.StringProperty(default=i18n.DEFAULT)
+  # Whether they did pick it: every older member has a Greek they never chose.
+  lang_picked = ndb.BooleanProperty(default=False, indexed=False)
+
+  @property
+  def picked_lang(self):
+    """The language they picked themselves, None if they never have."""
+    if self.lang in i18n.LANGUAGES and (self.lang_picked or self.lang != i18n.DEFAULT):
+      return self.lang
+    return None
+
+  def pick_lang(self, code):
+    """The caller saves."""
+    self.lang = code
+    self.lang_picked = True
 
   def has_permission(self, perm):
     return self.admin or perm in self.permissions

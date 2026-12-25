@@ -6500,6 +6500,30 @@ class AppTest(unittest.TestCase):
     # A new device without the cookie uses the language saved on the profile.
     self.client.delete_cookie('lang')
     self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    # So does one where another language was picked before.
+    for device, saved in (('el', 'en'), ('en', 'el')):
+      self.client.get('/lang/%s/' % saved)
+      self.client.set_cookie('lang', device)
+      self.assertIn('lang="%s"' % saved, self.client.get('/').get_data(as_text=True))
+    # The Greek everyone starts with isn't a pick: the device decides.
+    self.login(self.alice)
+    self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    self.client.get('/lang/el/')
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('lang="el"', self.client.get('/').get_data(as_text=True))
+
+  def test_a_language_picked_before_signing_in_is_kept(self):
+    import auth
+
+    def sign_in(user_db, cookie):
+      with self.app.test_request_context('/', headers={'Cookie': 'lang=%s' % cookie}):
+        auth.signin_user_db(user_db)
+      return user_db.key.get(use_cache=False, use_memcache=False).picked_lang
+
+    self.assertIsNone(sign_in(self.bob, 'xx'))
+    self.assertEqual(sign_in(self.bob, 'en'), 'en')
+    # They have one now: another device doesn't change it.
+    self.assertEqual(sign_in(self.bob, 'el'), 'en')
 
   def test_the_ranking_goes_to_whoever_has_a_device_on(self):
     import club_notify
