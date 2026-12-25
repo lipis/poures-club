@@ -2295,7 +2295,6 @@ a.gt-player:focus {
 /* match and the page follows the one that was just played. */
 .slam-replay {
   margin-bottom: 4px;
-  scroll-margin-top: calc(var(--topbar-height) + 12px);
 }
 
 .replay-story {

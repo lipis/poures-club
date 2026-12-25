@@ -78,7 +78,6 @@
     border-radius: 18px;
     box-shadow: 0 1px 2px color-mix(in srgb, var(--oc-gray-9) 4%, transparent),
       0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
-    scroll-margin-top: 70px;
     overflow: hidden;
   }
   /* The gap under the last card of a column is lost, so a card that follows
