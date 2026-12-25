@@ -1,0 +1,41 @@
+# extends 'base.html'
+
+# block content
+  <div class="row history-page summits">
+    <div class="col-xs-12">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">🗳️</div>
+        <div class="history-kicker">{{_('Μόνο για τους ιδρυτές')}}</div>
+        <h1>{{_('Πού πάμε;')}}</h1>
+        <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Μία ψήφος ο καθένας, και την αλλάζεις όποτε θες.')}}</p>
+        # if sees_all
+          <nav class="history-toc"><a href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}}</a></nav>
+        # endif
+      </header>
+
+      # if vote.rows
+        <div data-vote-live="{{url_for('summit_vote_live')}}">
+          # include 'bit/summit_vote_live.html'
+        </div>
+      # endif
+
+      # if others
+        <details class="story-card vote-add" {{'open' if not vote.rows}}>
+          <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
+          <form method="POST" action="{{url_for('summit_vote_add')}}">
+            {{form.csrf_token}}
+            <div class="vote-picks">
+              # for city in others
+                <label>
+                  <input type="checkbox" name="city" value="{{city.key}}" {{'checked' if city.key in suggested}}>
+                  <span class="fi fi-{{city.country}}" aria-hidden="true"></span> {{city.name}}
+                </label>
+              # endfor
+            </div>
+            <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Πρόσθεσε') if vote.rows else _('Ξεκινάμε')}}</button>
+          </form>
+        </details>
+      # endif
+    </div>
+  </div>
+# endblock
