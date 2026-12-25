@@ -6500,6 +6500,30 @@ class AppTest(unittest.TestCase):
     # A new device without the cookie uses the language saved on the profile.
     self.client.delete_cookie('lang')
     self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    # So does one where another language was picked before.
+    for device, saved in (('el', 'en'), ('en', 'el')):
+      self.client.get('/lang/%s/' % saved)
+      self.client.set_cookie('lang', device)
+      self.assertIn('lang="%s"' % saved, self.client.get('/').get_data(as_text=True))
+    # The Greek everyone starts with isn't a pick: the device decides.
+    self.login(self.alice)
+    self.assertIn('lang="en"', self.client.get('/').get_data(as_text=True))
+    self.client.get('/lang/el/')
+    self.client.set_cookie('lang', 'en')
+    self.assertIn('lang="el"', self.client.get('/').get_data(as_text=True))
+
+  def test_a_language_picked_before_signing_in_is_kept(self):
+    import auth
+
+    def sign_in(user_db, cookie):
+      with self.app.test_request_context('/', headers={'Cookie': 'lang=%s' % cookie}):
+        auth.signin_user_db(user_db)
+      return user_db.key.get(use_cache=False, use_memcache=False).picked_lang
+
+    self.assertIsNone(sign_in(self.bob, 'xx'))
+    self.assertEqual(sign_in(self.bob, 'en'), 'en')
+    # They have one now: another device doesn't change it.
+    self.assertEqual(sign_in(self.bob, 'el'), 'en')
 
   def test_the_ranking_goes_to_whoever_has_a_device_on(self):
     import club_notify
@@ -11726,6 +11750,47 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('€', page)
     self.assertNotIn('€', self.client.get(url + 'clock/').get_data(as_text=True))
 
+  def test_poker_nobody_leaves_a_tournament_that_has_started(self):
+    self.poker_players()
+    self.carol.clubs = ['poker']
+    self.carol.put()
+    night_db = self.new_tournament()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob, carol = ('u%d' % u.key.id() for u in (self.alice, self.bob, self.carol))
+    leave, lost, on = 'Τελικά δεν έρχομαι', 'Αν βγεις τώρα, χάνεις το παιχνίδι.', 'βγαίνεις μόνο αν'
+
+    def players():
+      return [p['id'] for p in night_db.key.get(use_cache=False).players]
+
+    # Before the clock anyone who hasn't paid can still change their mind.
+    self.login(self.carol)
+    self.assertIn(leave, self.act(url, do='in'))
+    self.act(url, do='leave')
+    self.assertNotIn(carol, players())
+    self.act(url, do='in')
+    self.login(self.bob)
+    self.act(url, do='in')
+    self.assertNotIn(lost, self.act(url, do='buy', times='1'))
+    self.login(self.alice)
+    self.act(url, do='buy', times='1')
+    self.act(url, do='start')
+    # From then on nobody gets up: Bob can only lose, and is asked first.
+    self.login(self.bob)
+    page = self.act(url)
+    self.assertNotIn(leave, page)
+    self.assertIn(lost, page)
+    self.assertIn('Έχει ήδη βάλει λεφτά', self.act(url, do='leave'))
+    self.login(self.carol)
+    self.assertNotIn(leave, self.act(url))
+    self.assertIn(on, self.act(url, do='leave'))
+    self.assertIn(carol, players())
+    # The host takes off the list who never showed up, but not themselves.
+    self.login(self.alice)
+    self.act(url, do='leave', player=carol)
+    self.assertEqual(sorted(players()), sorted([alice, bob]))
+    self.act(url, do='leave')
+    self.assertIn(alice, players())
+
   def test_poker_freezeout_deal(self):
     self.poker_players()
     night_db = self.new_tournament('freezeout', buy_in='20', stack='3000', minutes='20', tables='1')
@@ -12861,7 +12926,7 @@ class AppTest(unittest.TestCase):
       for tail in ('photos/', 'photos/1/delete/'):
         self.assertEqual(self.client.post('/summits/%s/%s' % (path, tail)).status_code, 404)
 
-    # Bob was at one, so he sees everything of every one. So does a founder.
+    # Bob was at one, so he is in all of them.
     def inside():
       for path in ('/history/', '/whats-new/', '/summits/'):
         self.assertIn('Summits', self.client.get(path).get_data(as_text=True), path)
@@ -12875,10 +12940,19 @@ class AppTest(unittest.TestCase):
 
     self.login(self.bob)
     inside()
+    # The account menu has them on every page, also for somebody in no club.
+    self.bob.player = False
+    self.bob.clubs = []
+    self.bob.put()
+    link = '<a class="account-item " href="/summits/">'
+    for path in ('/', '/clubs/', '/profile/'):
+      self.assertIn(link, self.client.get(path).get_data(as_text=True), path)
+    # A founder who has been to none knows nothing of them.
     self.alice.founder = True
     self.alice.put()
     self.login(self.alice)
-    inside()
+    outside()
+    self.assertEqual(self.client.get('/summits/').status_code, 404)
     # Taken out of it, Bob sees them no more.
     summit_db.user_keys = []
     summit_db.put()
@@ -12918,12 +12992,12 @@ class AppTest(unittest.TestCase):
 
     self.login(self.admin)
     self.assertIn('/admin/summits/', self.client.get('/admin/').get_data(as_text=True))
-    # Who is in none is listed apart; founders and admins see them anyway.
+    # Who is in none is listed apart, founders too; admins see them anyway.
     page = self.client.get('/admin/summits/').get_data(as_text=True)
     listed, out = page.split('Not in any summit')
     self.assertIn('Porto', listed)
     self.assertIn('Carol', out)
-    self.assertNotIn('Alice', out)
+    self.assertIn('Alice', out)
     self.assertNotIn('Bob', out)
     self.assertEqual(self.client.get('/admin/summits/new/').status_code, 200)
     self.assertEqual(self.client.post('/admin/summits/new/', data=data).status_code, 302)
@@ -12932,7 +13006,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(summit_db.user_keys, [self.bob.key, self.carol.key])
     self.assertFalse(summit_db.founding)
     page = self.client.get('/admin/summits/').get_data(as_text=True)
-    self.assertNotIn('Not in any summit', page.replace('Carol', ''))
+    self.assertNotIn('Carol', page.split('Not in any summit')[1])
     # The same again gets an address of its own.
     self.client.post('/admin/summits/new/', data=data)
     self.assertIsNotNone(model.Summit.get_by_id('lisabona-2027-2'))
@@ -12951,37 +13025,34 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(model.Summit.get_by_id('porto'))
     self.assertEqual(self.client.get('/admin/summits/porto/').status_code, 404)
 
-  def test_summit_photos_are_added_by_whoever_was_there(self):
+  def test_summit_photos_are_added_by_whoever_has_been_to_any(self):
     self.add_summits()
     model = self.model
-    summit_db = model.Summit.get_by_id('vienna')
-    summit_db.user_keys = [self.bob.key]
-    summit_db.put()
-    self.carol.founder = True  # sees the summit, but wasn't there
-    self.carol.put()
+    for ref, user_db in (('vienna', self.bob), ('porto', self.carol)):
+      summit_db = model.Summit.get_by_id(ref)
+      summit_db.user_keys = [user_db.key]
+      summit_db.put()
 
     def add():
       return self.client.post(
         '/summits/vienna/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')}
       ).status_code
 
-    for user_db, status in ((self.alice, 404), (self.carol, 403), (self.bob, 302)):
+    # Carol was at another one, and that is enough.
+    for user_db, status in ((self.alice, 404), (self.bob, 302), (self.carol, 302)):
       self.login(user_db)
       self.assertEqual(add(), status, user_db.username)
       page = self.client.get('/summits/vienna/').get_data(as_text=True)
       self.assertEqual('data-summit-upload' in page, status == 302)
-    photo_db = model.SummitPhoto.query().get()
-    path = '/summits/vienna/photos/%d/' % photo_db.key.id()
-    self.login(self.carol)
+    self.assertEqual(model.SummitPhoto.query().count(), 2)
+    path = '/summits/vienna/photos/%d/' % model.SummitPhoto.query().get().key.id()
     self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
+    # Taking them out too; the cover is the admins' to pick.
     page = self.client.get('/summits/vienna/').get_data(as_text=True)
     self.assertNotIn(path + 'cover/', page)
-    self.assertNotIn(path + 'delete/', page)
-    self.assertEqual(self.client.post(path + 'delete/').status_code, 403)
-    # Bob takes photos out as he likes; the cover is the admins' to pick.
-    self.login(self.bob)
+    self.assertIn(path + 'delete/', page)
     self.assertEqual(self.client.post(path + 'delete/').status_code, 302)
-    self.assertEqual(model.SummitPhoto.query().count(), 0)
+    self.assertEqual(model.SummitPhoto.query().count(), 1)
 
   def test_summit_photos_and_covers_are_for_whoever_has_been_to_one(self):
     import io

@@ -561,6 +561,16 @@ def max_out(players, actions, setup, clock, player_id, by, now):
   return add_on(players, actions, setup, clock, player_id, by, now)
 
 
+def can_leave(players, actions, clock, player_id, own):
+  """Until the clock starts, whoever hasn't paid can still say they aren't
+  coming. Once it has, nobody gets up from a game that isn't over: the only
+  way out is to lose (Lipis, 2026-12-25). The host can still take someone else
+  off the list who never showed up. `own`: the player taps for themselves."""
+  if own and (clock or {}).get('started'):
+    return False
+  return poker.can_leave(players, actions, player_id)
+
+
 def bust(players, actions, player_id, by, now):
   """Out. The last one still in can't go out: they won."""
   if not poker.find(players, player_id):

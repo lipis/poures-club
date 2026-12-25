@@ -2,8 +2,9 @@
 
 Templates and views write the Greek text inside _() and the English comes
 from EN below. A string with no English entry is shown in Greek, so a missing
-translation never breaks a page. The language comes from the `lang` cookie
-(set by the flags in the header, /lang/<code>/), else Greek.
+translation never breaks a page. The flags (/lang/<code>/) save the language on
+the member, so it follows them to every device they sign in on, and in the
+`lang` cookie for visitors. Greek when nobody has picked one.
 """
 
 import flask
@@ -59,7 +60,12 @@ def _user_lang():
     user_db = auth.current_user_db()
   except Exception:
     return None
-  lang = getattr(user_db, 'lang', None) if user_db and user_db.key else None
+  return user_db.picked_lang if user_db and user_db.key else None
+
+
+def cookie_lang():
+  """The language picked on this device, or None."""
+  lang = flask.request.cookies.get(COOKIE)
   return lang if lang in LANGUAGES else None
 
 
@@ -69,10 +75,8 @@ def get_lang():
   lang = getattr(flask.g, 'lang', None)
   if lang:
     return lang
-  lang = flask.request.cookies.get(COOKIE)
-  if lang not in LANGUAGES:
-    # No cookie (new device): the language saved on their profile.
-    lang = _user_lang() or DEFAULT
+  # The member's own first: this device may remember an older pick.
+  lang = _user_lang() or cookie_lang() or DEFAULT
   flask.g.lang = lang
   return lang
 
@@ -1775,6 +1779,9 @@ EN = {
   'Μάρκες': 'Chips',
   '{n} λεπτά το level': '{n} minutes a level',
   '{name} έξω;': '{name} out?',
+  'Αν βγεις τώρα, χάνεις το παιχνίδι.': 'If you go out now, you lose the game.',
+  'Έχασα': 'I lost',
+  'Το παιχνίδι ξεκίνησε: βγαίνεις μόνο αν χάσεις.': 'The game has started: you’re only out if you lose.',
   'Με rebuy μένεις μέσα. Έξω μόνο αν τελείωσες.': 'A rebuy keeps you in. Out only when you’re done.',
   'Με rebuy μένει μέσα. Έξω μόνο αν τελείωσε.': 'A rebuy keeps them in. Out only when they’re done.',
   'Τέλος': 'The end',
@@ -2024,7 +2031,7 @@ EN = {
   'χλμ.': 'km',
   'μ.': 'm',
   # The summits (/summits/)
-  'Τις βάζουν και τις βγάζουν όσοι ήταν εκεί. Τις βλέπουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever was there adds and removes them. Whoever has been to at least one summit sees them.',
+  'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever has been to at least one summit sees, adds and removes them.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν όσοι έχουν πάει έστω σε ένα.': 'All the summits on the map, with their photos and who was there. Whoever has been to at least one sees them.',
   'Αυτό είναι τώρα το εξώφυλλο.': 'This is the cover now.',
   'Από την Αράχωβα, εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'From Arachova, where the Poures Club was established, to today.',

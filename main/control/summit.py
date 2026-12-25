@@ -1,7 +1,7 @@
 """The summits of the Poures: /summits/ and one page for each. They are
-personal (Lipis, 2026-12-23), so only whoever has been to one, the founders
-and the admins see any of it. Admin > Summits is where they are written, and
-the photos belong to whoever was there."""
+personal, so there is one rule (Lipis, 2026-12-25): whoever has been to one is
+in all of them, and nobody else knows they exist. The admins are in too, since
+Admin > Summits is where they are written."""
 
 import functools
 
@@ -32,17 +32,9 @@ def has_been(user_db):
 
 
 def can_read(user_db):
-  """Whoever has been to at least one sees them all, and so do the founders
-  and the admins."""
-  return bool(
-    user_db and user_db.active and (user_db.admin or user_db.founder or has_been(user_db))
-  )
-
-
-def can_add_photos(user_db, summit_db):
-  """Only who was there adds and removes its photos (Lipis, 2026-12-22), and
-  the admins."""
-  return bool(user_db and user_db.active and (user_db.admin or user_db.key in summit_db.user_keys))
+  """Whoever has been to at least one sees them all and looks after the photos
+  of all. A founder who has been to none doesn't."""
+  return bool(user_db and user_db.active and (user_db.admin or has_been(user_db)))
 
 
 def readers_only(f):
@@ -99,13 +91,6 @@ def get_summit(ref):
   return summit_db
 
 
-def there_or_403(summit_db):
-  user_db = auth.current_user_db()
-  if not can_add_photos(user_db, summit_db):
-    flask.abort(403)
-  return user_db
-
-
 @app.route('/summits/')
 @readers_only
 def summit_list():
@@ -145,7 +130,6 @@ def summit_view(ref):
     before=show(summit_dbs[at - 1]) if at > 0 else None,
     after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,
     can_cover=me.admin,
-    can_add=can_add_photos(me, summit_db),
     form=SummitTapForm(),
     most_photos=MOST_PHOTOS,
   )
@@ -288,8 +272,8 @@ def admin_summit_list():
     back_url_for='admin',
     rows=[show(db, users_of([db])) for db in reversed(summit_dbs)],
     # Who a missing tick leaves out: the admin sees it here and not from them.
-    out_dbs=[db for db in user_dbs.values() if not (db.admin or db.founder or db.key in been)],
-    seen_by=sum(1 for db in user_dbs.values() if db.admin or db.founder or db.key in been),
+    out_dbs=[db for db in user_dbs.values() if not (db.admin or db.key in been)],
+    seen_by=sum(1 for db in user_dbs.values() if db.admin or db.key in been),
   )
 
 
@@ -335,7 +319,7 @@ def summit_photo_add(ref):
   """One or more photos. site/summits.ts sends them one by one, made smaller
   on the phone; without it the form sends the files as they are."""
   summit_db = get_summit(ref)
-  me = there_or_403(summit_db)
+  me = auth.current_user_db()
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   added, failed = 0, 0
@@ -397,7 +381,6 @@ def summit_photo_cover(ref, photo_id):
 @readers_only
 def summit_photo_delete(ref, photo_id):
   summit_db = get_summit(ref)
-  there_or_403(summit_db)
   photo_db = get_photo(ref, photo_id)
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
@@ -423,3 +406,7 @@ def summit_photo(ref, photo_id, size):
   # Never kept by a shared cache.
   response.headers['Cache-Control'] = 'private, max-age=86400'
   return response
+
+
+# The account menu links to them for whoever can open them.
+app.jinja_env.globals['sees_summits'] = can_read
