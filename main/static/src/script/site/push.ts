@@ -7,9 +7,12 @@
 //   notification right away; turning them off deletes this device only.
 // - The bell turns them on by itself. To turn them off it opens the box: a stray
 //   tap must not cut anybody off.
-// - A notification that arrives while the site is open rings the bell (sw.js).
+// - A notification that arrives while the site is open rings the bell (sw.js),
+//   with the "pock" of a tennis ball where the browser allows sound (pock.ts).
 // The states (data-state): ios, denied, off, on; .busy while it works. Not
 // supported: no box and no bell.
+import {pock, wakeSound} from './pock';
+
 type State = 'ios' | 'denied' | 'off' | 'on';
 
 const RING_MS = 1200;
@@ -61,6 +64,7 @@ const ring = (): void => {
   void bell.offsetWidth; // starts the animation over
   bell.classList.add('ringing');
   window.setTimeout(() => bell.classList.remove('ringing'), RING_MS);
+  pock();
 };
 
 const serverKey = (raw: string) =>
@@ -126,6 +130,7 @@ const look = (): void => {
 };
 
 const turnOn = (key: string): void => {
+  wakeSound();
   busy = true;
   paint();
   // Ask in the tap itself: Safari only asks from a tap.
