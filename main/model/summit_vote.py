@@ -11,6 +11,7 @@ class SummitBallot(model.Base):
 
 
 class SummitVote(model.Base):
-  """A founder's vote. The id is the founder's, so each has one."""
+  """The cities a founder voted for. The id is the founder's."""
 
-  city = ndb.StringProperty(required=True)
+  # Saved as 'city': the first votes had only one, and read as a list of one.
+  cities = ndb.StringProperty('city', repeated=True)

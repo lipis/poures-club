@@ -1,11 +1,11 @@
 """Where to next: /summits/vote/, where the founders decide on the next summit
 (Lipis, 2026-12-26). For everybody else, admins too, the page doesn't exist.
 
-The founders put cities on the ballot (summit_cities.py) and each has one vote:
-a tap gives it, a tap on another city moves it, a tap on the same one takes it
-back. Everyone sees who voted for what, and the open phones follow along
-(site/summits.ts asks /summits/vote/live/ every few seconds). A city leaves the
-ballot only while nobody has voted for it."""
+The founders put cities on the ballot (summit_cities.py) and each votes for as
+many as they like: a tap votes for a city, another one takes it back. Everyone
+sees who voted for what, and the open phones follow along (site/summits.ts asks
+/summits/vote/live/ every few seconds). A city leaves the ballot only while
+nobody has voted for it."""
 
 import functools
 import hashlib
@@ -55,25 +55,23 @@ def tally(me):
   ]
   voters.sort(key=lambda db: (db.nickname or db.name).lower())
   vote_dbs = ndb.get_multi([ndb.Key(model.SummitVote, db.key.id()) for db in voters])
+  keys = [city.key for city in cities]
   picked = {
-    db.key: vote_db.city
+    db.key: [key for key in keys if vote_db and key in vote_db.cities]
     for db, vote_db in zip(voters, vote_dbs)
-    if vote_db and any(city.key == vote_db.city for city in cities)
   }
-  counts = {city.key: list(picked.values()).count(city.key) for city in cities}
+  counts = {key: sum(key in votes for votes in picked.values()) for key in keys}
   first = summit_cities.leaders(counts)
-  waiting = [db for db in voters if db.key not in picked]
-  state = [city.key for city in cities] + sorted(
-    '%s:%s' % (db.key.id(), picked.get(db.key, '')) for db in voters
-  )
+  waiting = [db for db in voters if not picked[db.key]]
+  state = keys + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
   return {
     'step': hashlib.sha256('|'.join(state).encode()).hexdigest()[:12],
     'rows': [
       {
         'city': city,
         'distance': summit_cities.distance(city),
-        'people': [db for db in voters if picked.get(db.key) == city.key],
-        'mine': picked.get(me.key) == city.key,
+        'people': [db for db in voters if city.key in picked[db.key]],
+        'mine': city.key in picked.get(me.key, []),
         'first': city.key in first,
       }
       for city in cities
@@ -131,6 +129,14 @@ def change_ballot(add=(), remove=()):
   ballot_db.put()
 
 
+@ndb.transactional()
+def change_vote(user_id, key, back):
+  vote_db = model.SummitVote.get_by_id(user_id) or model.SummitVote(id=user_id)
+  others = [city for city in vote_db.cities if city != key]
+  vote_db.cities = others if back else others + [key]
+  vote_db.put()
+
+
 @app.route('/summits/vote/', methods=['POST'])
 @founders_only
 def summit_vote_cast():
@@ -142,12 +148,7 @@ def summit_vote_cast():
   # Somebody took it off the ballot meanwhile: the page shows that.
   if key in [city.key for city in on_ballot()]:
     # The button says what it does, so a tap that arrives twice does it once.
-    if flask.request.form.get('back'):
-      vote_db = model.SummitVote.get_by_id(me.key.id())
-      if vote_db and vote_db.city == key:
-        vote_db.key.delete()
-    else:
-      model.SummitVote(id=me.key.id(), city=key).put()
+    change_vote(me.key.id(), key, back=bool(flask.request.form.get('back')))
   return flask.redirect(flask.url_for('summit_vote'))
 
 
