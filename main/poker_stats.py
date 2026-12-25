@@ -40,9 +40,16 @@ def seconds(night_db):
   return timer['seconds'] if timer else 0
 
 
+def undecided(night_db):
+  """A tournament that closed by itself with several still in
+  (poker_tour.settle()): they share the money, but nobody won it."""
+  return bool(night_db.tournament and night_db.forgotten and night_db.deal)
+
+
 def winners(night_db):
-  """Player ids in first place (several after a deal); none for cash."""
-  if not night_db.tournament:
+  """Player ids in first place (several after a deal); none for cash,
+  or when nobody finished it."""
+  if not night_db.tournament or undecided(night_db):
     return []
   for place, pids in poker_tour.standings(night_db.actions, night_db.deal):
     if place == 1:
@@ -55,6 +62,8 @@ def bubble_out(night_db):
   cash, before it is over, and when the winner takes it all. A deal pays
   everyone in it, so it can move the bubble."""
   if not night_db.tournament or not poker_tour.finished(night_db.actions, night_db.deal):
+    return None
+  if undecided(night_db):
     return None
   pot = poker_tour.replay(night_db.actions)[0]
   prizes = poker_tour.prizes(pot, night_db.actions, night_db.payouts, night_db.deal)
@@ -162,7 +171,7 @@ def money_table(nights):
         row['best'] = took - put
       if night_db.tournament:
         row['wins'] += 1 if player['id'] in won else 0
-        row['paid'] += 1 if took > 0 else 0
+        row['paid'] += 1 if took > 0 and not undecided(night_db) else 0
         row['bubbles'] += 1 if player['id'] == bubble else 0
   return sorted(rows.values(), key=lambda row: (-row['net'], -row['nights'], row['in']))
 
@@ -230,7 +239,8 @@ def records(nights, per_night):
       beat('nights', nights_played[user], user)
       beat('night', took - put, user, night_db)
       if night_db.tournament:
-        beat('prize', took, user, night_db)
+        if not undecided(night_db):
+          beat('prize', took, user, night_db)
         if pid in won:
           wins[user] = wins.get(user, 0) + 1
           beat('wins', wins[user], user)

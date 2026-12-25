@@ -677,6 +677,19 @@ def deal_total(night_pot, actions, override=None):
   return night_pot - paid_out
 
 
+def settle(actions, clock, override=None):
+  """Ends a forgotten tournament nobody won: (deal, clock). Whoever is still
+  in shares what is left for them by the money they put in, which is also how
+  the chips were bought. It counts as if it happened at the last tap, on the
+  players or on the clock."""
+  the_pot, lines, _out, _ = replay(actions)
+  puts = dict((pid, line['in']) for pid, line in lines.items() if line['playing'])
+  deal = poker.share_out(deal_total(the_pot, actions, override), puts)
+  clock = dict(clock or new_clock())
+  clock['dealt'] = max(poker.live(actions)[-1]['at'], clock.get('since') or '')
+  return deal, clock
+
+
 def check_deal(night_pot, actions, deal, override=None):
   """A deal: the players still in agree how to share what is left for
   them (deal_total). Returns an error code or None."""

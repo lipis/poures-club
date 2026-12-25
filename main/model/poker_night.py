@@ -36,6 +36,9 @@ class PokerNight(model.Base):
   # open (who is in) -> live (money on the table) -> closed (pot 0, all out)
   status = ndb.StringProperty(default='open', choices=['open', 'live', 'closed'])
   closed = ndb.DateTimeProperty()
+  # Nobody touched it for poker.FORGOTTEN hours, so it closed by itself
+  # (poker_store.close_forgotten()). Only an admin opens it again.
+  forgotten = ndb.BooleanProperty(default=False)
   # How long it was played, saved when it first closes. Reopening it to fix a
   # mistake doesn't touch it. Older nights: poker_stats.seconds() works it out.
   seconds = ndb.IntegerProperty()

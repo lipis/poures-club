@@ -40,6 +40,7 @@ def night(number, kind, players, actions, payouts=None, deal=None):
     actions=[dict(action, n=n + 1, by=None, at='') for n, action in enumerate(actions)],
     payouts=payouts,
     deal=deal,
+    forgotten=False,
   )
 
 

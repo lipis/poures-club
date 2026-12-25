@@ -11979,6 +11979,142 @@ class AppTest(unittest.TestCase):
       self.client.get('/admin/cron/poker/', headers=cron)
     self.assertIsNone(deleted_db.key.get(use_cache=False))
 
+  def close_forgotten(self, hours):
+    """The hourly job, `hours` from now."""
+    import poker_store
+
+    return poker_store.close_forgotten(datetime.utcnow() + timedelta(hours=hours))
+
+  def started_night(self, **data):
+    """A night that started an hour ago."""
+    night_db = self.new_night(self.alice, **data)
+    night_db.starts_at = datetime.utcnow() - timedelta(hours=1)
+    night_db.put()
+    return night_db
+
+  def test_poker_a_forgotten_cash_night_closes_by_itself(self):
+    import poker_stats
+
+    self.poker_players()
+    night_db = self.started_night()
+    url = '/poker/%d/' % night_db.key.id()
+    alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
+    self.act(url, do='guest', user=self.bob.key.id())
+    self.act(url, do='buy', player=alice, amount='30')
+    self.act(url, do='buy', player=bob, amount='10')
+    self.act(url, do='guest', name='Nikos')
+    self.act(url, do='buy', player='g1', amount='20')
+    self.act(url, do='out', player='g1', custom='40')
+    self.assertEqual(self.close_forgotten(23), (0, 0))
+    self.assertEqual(self.close_forgotten(24.1), (1, 0))
+    self.assertEqual(self.close_forgotten(24.1), (0, 0))
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual((night_db.status, night_db.forgotten, night_db.pot), ('closed', True, 0))
+    # 20 were left for the 30 and the 10 behind them.
+    self.assertEqual(
+      poker_stats.money_of(night_db), {alice: (3000, 1500), bob: (1000, 500), 'g1': (2000, 4000)}
+    )
+    self.assertLess(night_db.seconds, 60)  # to the last tap, not the day after
+
+    # Its host can't open it again, only an admin; what the site did goes.
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Έκλεισε μόνη της', page)
+    self.assertIn('αυτόματα', page)
+    self.assertNotIn('value="reopen"', page)
+    self.assertIn('Αυτό το κάνουν μόνο οι admins.', self.act(url, do='reopen'))
+    self.login(self.admin)
+    self.assertIn('value="reopen"', self.client.get(url).get_data(as_text=True))
+    self.act(url, do='reopen')
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual((night_db.status, night_db.forgotten, night_db.pot), ('live', False, 2000))
+    # And it has a day again.
+    self.assertEqual(self.close_forgotten(23), (0, 0))
+
+  def test_poker_a_forgotten_night_nobody_paid_into_is_set_aside(self):
+    import poker_store
+
+    self.poker_players()
+    night_db = self.started_night()
+    coming_db = self.new_night(self.alice)
+    coming_db.starts_at = datetime.utcnow() + timedelta(days=3)
+    coming_db.put()
+    self.client.post('/poker/new/', data={'demo': 'y', 'blinds': '0.25/0.50', 'max_buy_in': '30'})
+    self.assertEqual(self.close_forgotten(30), (0, 1))
+    self.assertIsNone(night_db.key.get(use_cache=False))
+    self.assertIsNotNone(coming_db.key.get(use_cache=False))
+    self.login(self.admin)
+    self.assertIn('nobody played', self.client.get('/admin/poker/').get_data(as_text=True))
+    (deleted_db,) = self.model.DeletedNight.query().fetch()
+    self.assertTrue(poker_store.restore(deleted_db))
+    # New Year's can be played until 7 January, so it waits for that.
+    new_year_db = poker_store.open_new_year(self.admin, datetime(2031, 1, 1))
+    for day, forgotten in ((3, False), (8, False), (9, True)):
+      now = datetime(2031, 1, day, 12)
+      self.assertEqual(poker_store.is_forgotten(new_year_db, now), forgotten, day)
+
+  def test_poker_a_forgotten_tournament_closes_by_itself(self):
+    import poker_stats
+    import poker_store
+
+    self.poker_players()
+    def play(outs):
+      night_db = self.started_night(
+        kind='freezeout', buy_in='20', stack='3000', minutes='20', levels='25/50, 50/100, 75/150'
+      )
+      url = '/poker/%d/' % night_db.key.id()
+      ids = ['u%d' % db.key.id() for db in (self.alice, self.bob, self.carol)]
+      for db in (self.bob, self.carol):
+        self.act(url, do='guest', user=db.key.id())
+      for pid in ids:
+        self.act(url, do='buy', player=pid, times='1')
+      self.act(url, do='start')
+      for pid in ids[:outs]:
+        self.act(url, do='bust', player=pid)
+      self.assertEqual(self.close_forgotten(24.1), (1, 0))
+      return night_db.key.get(use_cache=False), url, ids
+
+    # One left: they won, somebody only had to press the button.
+    night_db, url, ids = play(2)
+    self.assertEqual(poker_stats.winners(night_db), [ids[2]])
+    self.assertEqual(poker_stats.money_of(night_db)[ids[2]], (2000, 6000))
+    self.assertFalse(poker_stats.undecided(night_db))
+
+    # Two left: they share what is left, ahead of who went out, and nobody won.
+    night_db, url, ids = play(1)
+    self.assertEqual(night_db.status, 'closed')
+    self.assertEqual(poker_stats.winners(night_db), [])
+    self.assertEqual(
+      poker_stats.money_of(night_db),
+      {ids[0]: (2000, 0), ids[1]: (2000, 3000), ids[2]: (2000, 3000)},
+    )
+    changes = poker_store.elo_of(night_db)
+    self.assertLess(changes[ids[0]], 0)
+    self.assertGreater(changes[ids[1]], 0)
+    self.assertLess(night_db.seconds, 60)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('Έκλεισε μόνη της', page)
+    self.assertNotIn('με μοιρασιά', page)
+    rows = dict((r['user'], r) for r in poker_stats.money_table([night_db]))
+    self.assertEqual(rows[self.bob.key.id()]['paid'], 0)
+    self.assertEqual(self.client.get('/clubs/poker/').status_code, 200)
+
+    self.login(self.admin)
+    self.act(url, do='reopen')
+    night_db = night_db.key.get(use_cache=False)
+    self.assertEqual((night_db.status, night_db.deal), ('live', None))
+    night_db.key.delete()
+
+    # Nobody went out: everyone has their own money back and no Elo moves.
+    night_db, url, ids = play(0)
+    self.assertEqual(set(poker_stats.money_of(night_db).values()), {(2000, 2000)})
+    self.assertEqual(poker_store.elo_of(night_db), {})
+
+  def test_poker_the_forgotten_nights_job_runs_every_hour(self):
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/admin/cron/poker-forgotten/').status_code, 403)
+    response = self.client.get('/admin/cron/poker-forgotten/', headers={'X-Appengine-Cron': 'true'})
+    self.assertEqual(response.get_data(as_text=True), 'cron.poker-forgotten closed=0 deleted=0')
+
   def test_poker_a_demo_or_new_year_night_comes_back_only_if_there_is_no_other(self):
     from datetime import datetime
 

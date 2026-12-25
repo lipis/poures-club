@@ -260,6 +260,39 @@ class TimerTest(unittest.TestCase):
     self.assertEqual(poker.time_text(100 * 3600 + 60), '100:01')
 
 
+class ForgottenTest(unittest.TestCase):
+  def test_share_out_is_in_fives_and_loses_nothing(self):
+    puts = {'a': 1000, 'b': 1000, 'c': 1000}
+    shares = poker.share_out(5000, puts)
+    self.assertEqual(sum(shares.values()), 5000)
+    self.assertTrue(all(cents % 500 == 0 and 1500 <= cents <= 2000 for cents in shares.values()))
+    self.assertEqual(sum(poker.share_out(1230, puts).values()), 1230)
+    self.assertTrue(all(cents >= 0 for cents in poker.share_out(300, puts).values()))
+    self.assertEqual(poker.share_out(0, puts), {'a': 0, 'b': 0, 'c': 0})
+
+  def test_nobody_left_so_everyone_gets_their_money_back(self):
+    players = table('Alice', 'Bob')
+    actions = []
+    poker.add_money(players, actions, 'u1', 2000, 50, 'u1', NOW)
+    poker.add_money(players, actions, 'u2', 5000, 50, 'u2', NOW)
+    poker.settle(actions)
+    self.assertTrue(poker.can_close(actions))
+    self.assertEqual([line['net'] for line in poker.ledger(players, actions).values()], [0, 0])
+    poker.unsettle(actions)
+    self.assertEqual(poker.pot(actions), 7000)
+    self.assertEqual(sorted(poker.playing(actions)), ['u1', 'u2'])
+
+  def test_whoever_came_back_counts_with_what_they_came_back_with(self):
+    players = table('Alice', 'Bob')
+    actions = []
+    poker.add_money(players, actions, 'u1', 5000, 50, 'u1', NOW)
+    poker.add_money(players, actions, 'u2', 1000, 50, 'u2', NOW)
+    poker.cash_out(players, actions, 'u1', 4000, 'u1', NOW)
+    poker.add_money(players, actions, 'u1', 1000, 50, 'u1', NOW)
+    poker.settle(actions)  # 30 in the pot, 10 and 10 behind it
+    self.assertEqual([a['cents'] for a in actions if a.get('auto')], [1500, 1500])
+
+
 class LinkTest(unittest.TestCase):
   def test_link_guest(self):
     players = table('Alice')

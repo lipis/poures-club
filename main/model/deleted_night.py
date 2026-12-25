@@ -9,4 +9,4 @@ class DeletedNight(model.Base):
   poker_store.restore() puts it back for KEEP_DAYS from then."""
 
   night = ndb.LocalStructuredProperty(model.PokerNight, keep_keys=True)
-  user_key = ndb.KeyProperty(kind=model.User)  # who deleted it
+  user_key = ndb.KeyProperty(kind=model.User)  # who deleted it; None: the site, as nobody played

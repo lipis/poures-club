@@ -53,6 +53,7 @@ ERRORS = {
   poker.NOT_FIVES: 'Όποιος φεύγει παίρνει ποσό ανά 5 €.',
   'not-yours': 'Αυτό δεν το κάνεις εσύ.',
   'not-host': 'Αυτό το κάνει ο οικοδεσπότης.',
+  'not-admin': 'Αυτό το κάνουν μόνο οι admins.',
   'no-name': 'Γράψε ένα όνομα.',
   'not-closing': 'Κλείνει όταν βγουν όλοι και το pot είναι 0.',
   'no-undo': 'Αυτό δεν παίρνεται πίσω πια.',
@@ -664,6 +665,7 @@ def live_context(night_db, user_db, error=None):
         'player': views.get(action['player']),
         'by': by if action['by'] != action['player'] else None,
         'at': poker_store.to_local(poker.parse_time(action['at'])),
+        'auto': action.get('auto'),
         'undone': action.get('undone'),
         'undo': open_night
         and bool(me or host)
@@ -697,6 +699,8 @@ def live_context(night_db, user_db, error=None):
     else None,
     'add_self': open_night and not user_db and not my_player,
     'can_close': host and open_night and poker.can_close(night_db.actions),
+    'can_reopen': not open_night and poker_store.can_reopen(user_db, night_db),
+    'forgotten_hours': poker.FORGOTTEN,
     'timer': night_timer(night_db, now),
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and (night_db.demo or not poker.live(night_db.actions)),
@@ -825,6 +829,7 @@ def tour_context(night_db, context, now):
     'bubble_out': poker_stats.bubble_out(night_db) if context['sees_money'] else None,
     'story': game_story(night_db, players) if done else None,
     'deal': deal,
+    'undecided': poker_stats.undecided(night_db),
     'is_playing': bool(context['me']) or context['host'],
     'can_close': context['host'] and open_night and done,
     'can_deal': context['host'] and open_night and not done and len(left) >= 2,
@@ -1116,7 +1121,18 @@ def tap(night_db, user_db, what, form, host, now):
       poker_store.set_guest_me(night_db, added['player']['id'])
     return error
 
-  if night_db.status == 'closed' and what != 'reopen':
+  if what == 'reopen':
+
+    def reopen(db):
+      if db.status != 'closed':
+        return None
+      if not poker_store.can_reopen(user_db, db):
+        return 'not-admin' if db.forgotten else 'not-host'
+      poker_store.reopen(db)
+
+    return poker_store.change(night_db, reopen)[1]
+
+  if night_db.status == 'closed':
     return poker.CLOSED
 
   if what == 'leave':
@@ -1196,19 +1212,9 @@ def tap(night_db, user_db, what, form, host, now):
     def close(db):
       if not poker.can_close(db.actions):
         return 'not-closing'
-      db.status = 'closed'
-      db.closed = now
-      db.seconds = poker_stats.seconds(db)
+      poker_store.finish(db, now)
 
     return poker_store.change(night_db, close)[1]
-
-  if what == 'reopen':
-
-    def reopen(db):
-      db.status = 'live' if poker.live(db.actions) else 'open'
-      db.closed = None
-
-    return poker_store.change(night_db, reopen)[1]
 
   return 'not-yours'
 
@@ -1372,21 +1378,9 @@ def tour_tap(night_db, user_db, what, form, host, now, me, player_id):
     def close(db):
       if not poker_tour.finished(db.actions, db.deal):
         return 'not-done'
-      db.status = 'closed'
-      db.closed = now
-      db.seconds = poker_stats.seconds(db)
-      if db.clock:
-        db.clock = poker_tour.end(db.clock, db.setup, poker_stats.ended_at(db))
+      poker_store.finish(db, now)
 
     return poker_store.change(night_db, close)[1]
-
-  if what == 'reopen':
-
-    def reopen(db):
-      db.status = 'live'
-      db.closed = None
-
-    return poker_store.change(night_db, reopen)[1]
 
   return 'not-yours'
 
@@ -1466,7 +1460,7 @@ def admin_poker():
         id=deleted_db.key.id(),
         colour='',
         left=poker_store.days_left(deleted_db, now),
-        by=admin_who(people.get(deleted_db.user_key)),
+        by=admin_who(people.get(deleted_db.user_key)) if deleted_db.user_key else None,
       )
       for deleted_db in deleted_dbs
     ],
