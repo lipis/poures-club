@@ -24,12 +24,12 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Prospect | just signed up | join clubs, look around |
 | Member | in the crew | the same, and be part of their clubs |
 | Player | a member of the Tennis club | log matches, challenge, enter Slams |
-| Captain | one per club | run that club's members and send them a message |
-| Founder | was there at the start | run the members of every club but Tennis |
+| Captain | one per club | run that club: its members, its events, a message to everybody |
+| Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site | everything |
 
 Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
-the exception: its captain or an admin puts you on the ranking. Whoever leaves
+the exception: its captain, a founder or an admin puts you on the ranking. Whoever leaves
 the ranking keeps their history, and their page says "Retired".
 
 ## The tennis ranking
@@ -57,7 +57,7 @@ away when the match is logged, or after two weeks. It leaves no trace.
 ## Slams
 
 A Slam is a real tournament that lasts for weeks. One at a time, run by the
-Tennis captain or an admin.
+Tennis captain, a founder or an admin.
 
 1. **Sign up.** The top two of the ranking have a place waiting and confirm it.
    It can be free, or have a small entry fee.

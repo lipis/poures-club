@@ -18,6 +18,8 @@ The short list. If you want to change something here, talk about it first.
   and the scores must be right. The clock and the seats are up to the table.
 - **Small and quiet decoration.** Seasons and holidays are a touch, not a
   costume. Everything Christmas ends on January 7.
+- **Captains run their club, founders back them up.** A founder can do all of it
+  too, and the site says so whenever they act in somebody else's club.
 
 ## Privacy
 
