@@ -533,6 +533,53 @@
       }
     }
   }
+  /* "I've been there" and the admins' Add: there when you look for them. */
+  .summit-quiet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin-bottom: 4px;
+    form {
+      margin: 0;
+    }
+    form > button:not(.btn),
+    summary {
+      width: fit-content;
+      padding: 11px 0;
+      border: 0;
+      background: none;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 22px;
+      list-style: none;
+      cursor: pointer;
+      &:hover,
+      &:focus-visible {
+        color: var(--oc-blue-7);
+      }
+    }
+  }
+  .summit-add {
+    &[open] {
+      flex-basis: 100%;
+    }
+    .summit-pick {
+      margin: 0;
+    }
+    /* Always in reach under a long list. */
+    .btn {
+      position: sticky;
+      bottom: 12px;
+      @media (--phone) {
+        bottom: calc(var(--tabbar-height, 62px) + 12px + env(safe-area-inset-bottom));
+      }
+    }
+    /* Nothing ticked, nothing to add. */
+    .summit-pick:not(:has(:checked)) .btn {
+      display: none;
+    }
+  }
   .summit-buttons {
     display: flex;
     gap: 8px;

@@ -39,6 +39,35 @@
         # else
           <p class="muted">{{_('Δεν έχουν μπει ακόμα.')}}</p>
         # endif
+        # if not was_there or absent
+        <div class="summit-quiet">
+        # if not was_there
+          <form method="POST" action="{{url_for('summit_people_add', ref=row.id)}}">
+            {{form.csrf_token}}
+            <button name="user_id" value="{{me.key.id()}}"><span class="bi bi-hand-index-thumb"></span> {{_('Ήμουν κι εγώ εκεί')}}</button>
+          </form>
+        # endif
+        # if absent
+          <details class="summit-add">
+            <summary><span class="bi bi-person-plus"></span> {{_('Πρόσθεσε')}}</summary>
+            <form class="summit-pick" method="POST" action="{{url_for('summit_people_add', ref=row.id)}}">
+              {{form.csrf_token}}
+              <p class="muted">{{_('Όποιος μπει εδώ βλέπει όλα τα summit.')}}</p>
+              <div class="summit-pick-list">
+                # for person in absent
+                  <label class="summit-person">
+                    <input type="checkbox" name="user_id" value="{{person.key.id()}}">
+                    <img class="avatar" src="{{person.avatar_url_size(64)}}" alt="" loading="lazy">
+                    <span>{{person.nickname or person.name}}</span>
+                  </label>
+                # endfor
+              </div>
+              <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Πρόσθεσε')}}</button>
+            </form>
+          </details>
+        # endif
+        </div>
+        # endif
       </section>
 
       <section class="story-card" id="photos">

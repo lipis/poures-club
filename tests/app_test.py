@@ -13115,6 +13115,63 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(model.Summit.get_by_id('porto'))
     self.assertEqual(self.client.get('/admin/summits/porto/').status_code, 404)
 
+  def test_whoever_sees_a_summit_says_they_were_there(self):
+    self.add_summits()
+    model = self.model
+    vienna = model.Summit.get_by_id('vienna')
+    vienna.user_keys = [self.bob.key]
+    vienna.put()
+
+    def tap(tail='', *user_dbs):
+      return self.client.post(
+        '/summits/porto/people/' + tail, data={'user_id': [str(db.key.id()) for db in user_dbs]}
+      ).status_code
+
+    def there():
+      return set(model.Summit.get_by_id('porto').user_keys)
+
+    # Who has been to none can't let themselves in.
+    self.login(self.alice)
+    self.assertEqual((tap('', self.alice), tap('undo/', self.alice)), (404, 404))
+    self.assertEqual(there(), set())
+    # Bob sees them, so he adds himself, once, and only himself.
+    self.login(self.bob)
+    page = self.client.get('/summits/porto/').get_data(as_text=True)
+    self.assertIn('Ήμουν κι εγώ εκεί', page)
+    self.assertNotIn('summit-add', page)
+    self.assertNotIn('Alice', page)
+    self.assertNotIn('Ήμουν κι εγώ εκεί', self.client.get('/summits/').get_data(as_text=True))
+    self.assertEqual((tap('', self.alice), tap('', self.alice, self.bob)), (403, 403))
+    self.assertEqual((tap('', self.bob), tap('', self.bob)), (302, 302))
+    self.assertEqual(model.Summit.get_by_id('porto').user_keys, [self.bob.key])
+    page = self.client.get('/summits/porto/').get_data(as_text=True)
+    self.assertNotIn('Ήμουν κι εγώ εκεί', page)
+    self.assertIn('/summits/porto/people/undo/?user_id=%d"' % self.bob.key.id(), page)
+    self.assertEqual(tap('undo/', self.alice), 403)
+    self.assertEqual(tap('undo/', self.bob), 302)
+    self.assertEqual(there(), set())
+
+    # An admin adds anyone, a few at a time, and the Undo is for those alone.
+    tap('', self.bob)
+    self.login(self.admin)
+    page = self.client.get('/summits/porto/').get_data(as_text=True)
+    self.assertIn('Ήμουν κι εγώ εκεί', page)
+    picker = page.split('summit-add')[1].split('</details>')[0]
+    self.assertIn('Alice', picker)
+    self.assertNotIn('Bob', picker)
+    self.assertEqual(tap(''), 302)
+    self.assertEqual(there(), {self.bob.key})
+    self.assertEqual(tap('', self.alice, self.bob, self.carol), 302)
+    self.assertEqual(there(), {self.alice.key, self.bob.key, self.carol.key})
+    page = self.client.get('/summits/porto/').get_data(as_text=True)
+    undo = page.split('class="alert-undo"')[0].rsplit('action="', 1)[1].split('"')[0]
+    self.assertEqual(self.client.post(undo.replace('&amp;', '&')).status_code, 302)
+    self.assertEqual(there(), {self.bob.key})
+    # Whoever was added sees them from then on.
+    tap('', self.alice)
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/summits/').status_code, 200)
+
   def test_summit_photos_are_added_by_whoever_has_been_to_any(self):
     self.add_summits()
     model = self.model
