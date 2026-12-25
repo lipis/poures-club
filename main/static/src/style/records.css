@@ -84,7 +84,6 @@
 
   .records-group {
     margin-bottom: 28px;
-    scroll-margin-top: 70px;
     > h2 {
       margin: 0 0 12px;
       text-align: left;
@@ -108,7 +107,6 @@
     border: 1px solid var(--oc-gray-2);
     border-radius: 18px;
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
-    scroll-margin-top: 70px;
   }
 
   .rec-head {

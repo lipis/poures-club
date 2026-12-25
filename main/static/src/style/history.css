@@ -84,7 +84,6 @@
 
   .story-card {
     margin-bottom: 18px;
-    scroll-margin-top: 70px;
     &.pending {
       padding-top: 14px;
       padding-bottom: 12px;
@@ -466,7 +465,6 @@
     border-radius: 20px;
     color: var(--oc-white);
     background: linear-gradient(135deg, var(--oc-teal-7) 0%, var(--oc-teal-9) 100%);
-    scroll-margin-top: 70px;
     h2 {
       margin: 0 0 6px;
       color: var(--oc-white);
@@ -521,7 +519,6 @@
   .year-block {
     position: relative;
     margin-bottom: 22px;
-    scroll-margin-top: 70px;
   }
 
   .year-label {
@@ -571,7 +568,6 @@
   }
   .records-card {
     margin-top: 8px;
-    scroll-margin-top: 70px;
   }
 
   .year-review-link {

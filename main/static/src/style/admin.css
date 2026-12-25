@@ -194,10 +194,6 @@
 }
 
 /* The clubs: each one with who is in it and what is on. */
-
-.admin-clubs {
-  scroll-margin-top: 80px;
-}
 .admin-club {
   display: flex;
   align-items: center;

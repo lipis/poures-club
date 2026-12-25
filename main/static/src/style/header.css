@@ -12,8 +12,17 @@ body {
   }
 }
 
-.anchor {
-  top: calc(-1 * var(--topbar-height));
+/* Whatever the page scrolls to (a #section, a field that gets the focus) */
+/* stops clear of the bars, never behind them. */
+html {
+  scroll-padding-top: calc(var(--topbar-height) + env(safe-area-inset-top) + 12px);
+  @media (--phone) {
+    scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  }
+}
+/* A field brings its label along. */
+.form-control {
+  scroll-margin-top: 32px;
 }
 
 .topbar {

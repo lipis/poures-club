@@ -162,7 +162,6 @@
     background: var(--oc-white);
     box-shadow: 0 1px 3px color-mix(in srgb, var(--oc-gray-9) 6%, transparent);
     color: var(--oc-gray-9);
-    scroll-margin-top: 80px;
     &:hover,
     &:focus {
       border-color: var(--oc-teal-6);

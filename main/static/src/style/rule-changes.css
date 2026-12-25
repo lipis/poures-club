@@ -46,7 +46,6 @@
     padding: 16px;
     border: 1px solid var(--oc-gray-3);
     border-radius: 12px;
-    scroll-margin-top: 70px;
   }
   .rc-author {
     display: flex;

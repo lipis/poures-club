@@ -1724,7 +1724,6 @@ textarea.form-control {
     .log-picker {
       grid-area: auto;
       order: 2;
-      scroll-margin-top: 12px;
     }
     .log-extra {
       order: 3;

@@ -208,7 +208,3 @@
 .bday-none {
   color: var(--ui-subtle);
 }
-/* The link above lands on the field, clear of the header. */
-.account-form #birthday {
-  scroll-margin-top: 120px;
-}

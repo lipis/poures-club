@@ -1151,10 +1151,6 @@
       }
     }
   }
-  /* A night with no place yet links here: clear of the bar at the top. */
-  #where {
-    scroll-margin-top: calc(var(--topbar-height) + 12px);
-  }
 }
 /* The set-up form: the choices in lines, their names in one column, and the
    levels they make in a panel beside them. Phones: one under the other. */

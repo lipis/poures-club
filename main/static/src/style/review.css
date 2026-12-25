@@ -428,7 +428,6 @@
     border: 1px solid var(--oc-gray-2);
     border-radius: 16px;
     background: var(--oc-white);
-    scroll-margin-top: 80px;
     &.me {
       border: 2px solid var(--oc-lime-5);
       background: var(--oc-lime-0);
