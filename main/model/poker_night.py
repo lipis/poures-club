@@ -56,9 +56,16 @@ class PokerNight(model.Base):
   step = ndb.IntegerProperty(default=0)
 
   @property
+  def year(self):
+    """A special night counts as the year before the one it starts in, which
+    is its id, whatever its date is moved to."""
+    return self.key.id() - 1 if self.special else None
+
+  @property
   def ref(self):
-    """What goes in its address: the id, or the secret token of a demo."""
-    return 'demo-%s' % self.token if self.demo else str(self.key.id())
+    """What goes in its address: the id, the year of a special night, or the
+    secret token of a demo."""
+    return 'demo-%s' % self.token if self.demo else str(self.year or self.key.id())
 
   @property
   def made(self):

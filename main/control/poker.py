@@ -316,25 +316,15 @@ def kind_of(value):
   return value if value in poker.KINDS else 'cash'
 
 
-START_HOUR = 20  # "usually it's around that time" (Lipis, 2026-12-23)
 SATURDAY = 5
-
-
-def suggested_start(now):
-  """Today at eight; already past it, the next quarter of an hour."""
-  local = poker_store.to_local(now).replace(tzinfo=None)
-  if local.hour < START_HOUR:
-    return local.replace(hour=START_HOUR, minute=0, second=0, microsecond=0)
-  local += timedelta(minutes=15 - local.minute % 15)
-  return local.replace(second=0, microsecond=0)
 
 
 def start_picks(now):
   """The days to tap: today, tomorrow and Saturday, when it is neither."""
   today = poker_store.to_local(now).replace(
-    hour=START_HOUR, minute=0, second=0, microsecond=0, tzinfo=None
+    hour=poker_store.START_HOUR, minute=0, second=0, microsecond=0, tzinfo=None
   )
-  picks = [('Σήμερα', suggested_start(now)), ('Αύριο', today + timedelta(days=1))]
+  picks = [('Σήμερα', poker_store.suggested_start(now)), ('Αύριο', today + timedelta(days=1))]
   days = (SATURDAY - today.weekday()) % 7
   if days > 1:
     picks.append(('Σάββατο', today + timedelta(days=days)))
@@ -363,7 +353,7 @@ def poker_new():
     # the levels are the club's, as they are today, and a cash game's max is
     # always poker.MAX_BUY_IN (Lipis, 2026-12-24).
     last_db = poker_store.last_of_kind(kind)
-    form.starts_at.data = suggested_start(datetime.utcnow())
+    form.starts_at.data = poker_store.suggested_start(datetime.utcnow())
     form.where.data = last[0]
     if kind == 'cash' and last_db:
       form.blinds.data = last_db.blinds

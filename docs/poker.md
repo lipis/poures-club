@@ -200,10 +200,14 @@ Step 4, the extras:
 - The special night (`PokerNight.special`) is a cash game once a season. When
   it opens and starts is in `poker_store.new_year_start()`: from then on
   whoever runs the club has a button for it on the Poker page, and the first
-  one to press it hosts it. Its id is its year. It opens with no place, and
-  the host gets a reminder if there still is none when it should be confirmed
-  (`/admin/cron/poker/`, `push.poker_places()`). Its max buy-in can go up
-  later in the night (`PokerNight.later_max`, `poker.max_now()`). It is
+  one to press it hosts it. It counts as the year that is ending, in its name
+  and its address (`PokerNight.year`; its id is the year after), one a year,
+  and can still be opened until the end of 7 January, for that same evening.
+  Its page calls it the last poker of that year and its date says the year it
+  is played in; never write "this" or "last" year about it. It opens with no
+  place, and the host gets a reminder if there still is none when it should be
+  confirmed (`/admin/cron/poker/`, `push.poker_places()`). Its max buy-in can
+  go up later in the night (`PokerNight.later_max`, `poker.max_now()`). It is
   invitation only (`PokerNight.private`, `invited`): only the host, whoever
   runs the club and the invited know it exists. For everyone else it is a 404
   (`poker_store.knows()`, asked in `control/poker.get_night()`), it has no

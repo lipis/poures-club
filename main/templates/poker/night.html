@@ -11,7 +11,7 @@
     # endif
     <header class="poker-head {{'is-live' if night_db.status == 'live'}}">
       <div class="poker-head-top">
-        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</span>
+        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{_('Η τελευταία πόκα του {year}', year=night_db.year) if night_db.year else kind_name}}</span>
         # if night_db.status == 'live'
           <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
         # elif night_db.status == 'closed'
