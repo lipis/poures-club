@@ -1,14 +1,14 @@
-// Phone notifications (push.py) for this device: the bell in the header, which is
-// on every page, and the box with the switch on /profile/ and the Admin home.
+// Phone notifications (push.py) for this device: the bell in the header, on
+// every page until they are on, and the box with the switch on /profile/ and the Admin home.
 // - Android and computers: one tap, the browser asks, done.
 // - iPhone/iPad: only once the site is on the Home Screen (iOS 16.4+), so outside
 //   the app the box says how and the bell opens /app/.
 // - Turning them on saves this device (POST /app/push/) and the server sends a first
 //   notification right away; turning them off deletes this device only.
-// - The bell turns them on by itself. To turn them off it opens the box: a stray
-//   tap must not cut anybody off.
-// - A notification that arrives while the site is open rings the bell (sw.js),
-//   with the "pock" of a tennis ball where the browser allows sound (pock.ts).
+// - The bell only turns them on: it swings once to say so and leaves the header.
+//   Turning them off is in the box.
+// - A notification that arrives while the site is open (sw.js) makes the "pock" of
+//   a tennis ball where the browser allows sound (pock.ts).
 // The states (data-state): ios, denied, off, on; .busy while it works. Not
 // supported: no box and no bell.
 import {pock, wakeSound} from './pock';
@@ -21,6 +21,8 @@ const RING_MS = 1200;
 // every page htmx swaps in.
 let state: State | null = null;
 let busy = false;
+// The bell has just turned them on and is still swinging.
+let ringing = false;
 // The device is saved again once per visit, so that "on" is true on the server too.
 let kept = false;
 
@@ -36,7 +38,7 @@ const paint = (): void => {
   for (const part of parts()) {
     const arriving = part.hidden && window.location.hash === `#${part.id}`;
     part.dataset.state = state;
-    part.hidden = false;
+    if (part.id === 'push') part.hidden = false;
     // The page couldn't open at #push while the box was still hidden.
     if (arriving && window.scrollY === 0) part.scrollIntoView();
     part.classList.toggle('busy', busy);
@@ -48,6 +50,7 @@ const paint = (): void => {
   const label = bell.getAttribute(`data-label-${state}`) || '';
   bell.title = label;
   bell.setAttribute('aria-label', label);
+  bell.hidden = state === 'on' && !ringing;
   if (state === 'ios') bell.setAttribute('href', '/app/');
 };
 
@@ -57,13 +60,16 @@ const set = (next: State): void => {
   paint();
 };
 
-const ring = (): void => {
-  const bell = document.getElementById('push-bell');
-  if (!bell) return;
-  bell.classList.remove('ringing');
-  void bell.offsetWidth; // starts the animation over
-  bell.classList.add('ringing');
-  window.setTimeout(() => bell.classList.remove('ringing'), RING_MS);
+/** They are on: the bell says so and goes. */
+const ringOut = (): void => {
+  ringing = true;
+  set('on');
+  document.getElementById('push-bell')?.classList.add('ringing');
+  window.setTimeout(() => {
+    ringing = false;
+    document.getElementById('push-bell')?.classList.remove('ringing');
+    paint();
+  }, RING_MS);
   pock();
 };
 
@@ -148,8 +154,7 @@ const turnOn = (key: string): void => {
     .then((sub) => save({on: true, subscription: sub.toJSON()}))
     .then(() => {
       kept = true;
-      set('on');
-      ring();
+      ringOut();
     })
     .catch(() =>
       set(window.Notification.permission === 'denied' ? 'denied' : 'off'),
@@ -178,7 +183,7 @@ export const initPushOnce = (): void => {
       look();
   });
   nav.serviceWorker?.addEventListener('message', (event) => {
-    if (event.data === 'push') ring();
+    if (event.data === 'push' && parts().length) pock();
   });
 };
 

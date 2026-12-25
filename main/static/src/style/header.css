@@ -167,10 +167,10 @@ html {
   }
 }
 
-/* Notifications on this device (site/push.ts sets data-state and .busy). On: a */
-/* full teal bell with a green light. Off: a grey one, struck out, in a dashed */
-/* frame like an empty socket. Turning on sends out a signal, and the bell */
-/* swings when it connects and whenever a notification lands. */
+/* Notifications on this device (site/push.ts sets data-state and .busy). Off: a */
+/* grey bell, struck out, in a dashed frame like an empty socket. Turning on */
+/* sends out a signal; when it connects the bell is teal with a green light, */
+/* swings once and leaves the header. */
 .push-bell {
   position: relative;
   display: flex;
@@ -211,11 +211,6 @@ html {
     .push-bell-off {
       display: none;
     }
-  }
-  &[data-state='on']:hover,
-  &[data-state='on']:focus {
-    background: var(--oc-teal-1);
-    color: var(--oc-teal-8);
   }
   /* The light. */
   &[data-state='on']:after {
@@ -338,7 +333,7 @@ html {
   .topbar-member:has(.whats-new-chip, .install-chip) .topbar-brand-name {
     display: none;
   }
-  .topbar-actions:has(.push-bell):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
+  .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
     display: none;
   }
 }
