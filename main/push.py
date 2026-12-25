@@ -230,7 +230,7 @@ def new_captain(user_db, club_key, by_db):
 
 def club_signature(club_key, by_db):
   """What a message to a club says on top, in the language of the moment: the
-  title of its captain, or the name of an admin who isn't."""
+  title of its captain, or the name of a founder or an admin who isn't."""
   _ = i18n.gettext
   club = _(next(name for key, _icon, name in clubs.CLUBS if key == club_key))
   if club_key in by_db.owns:

@@ -62,6 +62,26 @@
   background-size: 52%;
 }
 
+/* "You're in charge here as a founder" (macro/founder_note.html). */
+.founder-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid var(--oc-yellow-4);
+  border-radius: 8px;
+  background: var(--oc-yellow-0);
+  color: var(--oc-gray-8);
+  font-size: 13px;
+  line-height: 1.35;
+  img {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+}
+
 /* Official brand mark of the sign-in, Google (macro utils.brand_mark). */
 /* Keeps its own colours: brand guidelines don't allow recolouring. */
 .brand-mark {

@@ -5383,7 +5383,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/manage/', self.client.get('/').get_data(as_text=True))
     self.assertNotIn('clubs-manage', self.client.get('/clubs/').get_data(as_text=True))
 
-  def test_founders_run_every_club_but_tennis(self):
+  def test_founders_run_every_club(self):
     import clubs
     import poker_store
     import types
@@ -5401,39 +5401,36 @@ class AppTest(unittest.TestCase):
       )
 
     self.login(self.carol)
-    # Every club but Tennis, even the ones she isn't in.
+    # Every club, even the ones she isn't in.
     for key in clubs.KEYS:
       status = self.client.get('/clubs/%s/manage/' % key).status_code
-      self.assertEqual(status, 403 if key == 'tennis' else 200, key)
+      self.assertEqual(status, 200, key)
     act('poker', dave, 'add')
     self.assertIn('poker', fresh(dave).clubs)
     act('poker', dave, 'remove')
     self.assertNotIn('poker', fresh(dave).clubs)
-    # Tennis stays with its captain and the admins.
-    on_ranking = fresh(dave).is_player
-    for action in ('add', 'remove'):
-      self.assertEqual(act('tennis', dave, action).status_code, 403)
-      self.assertEqual(fresh(dave).is_player, on_ranking)
+    # Tennis too: on the ranking and off it.
+    act('tennis', dave, 'add')
+    self.assertTrue(fresh(dave).is_player)
+    act('tennis', dave, 'remove')
+    self.assertFalse(fresh(dave).is_player)
+    # What only the admins do stays with them.
+    self.assertEqual(self.client.get('/admin/').status_code, 403)
 
     # Her menu lists the clubs she is in; the Clubs page links to them all.
     page = self.client.get('/').get_data(as_text=True)
     self.assertIn('href="/clubs/chess/manage/"', page)
-    self.assertNotIn('href="/clubs/tennis/manage/"', page)
+    self.assertIn('href="/clubs/tennis/manage/"', page)
     self.assertNotIn('href="/clubs/poker/manage/"', page)
     page = self.client.get('/clubs/').get_data(as_text=True)
     self.assertIn('clubs-manage', page)
     for key in clubs.KEYS:
-      self.assertEqual('href="/clubs/%s/manage/"' % key in page, key != 'tennis', key)
+      self.assertIn('href="/clubs/%s/manage/"' % key, page)
 
     # Like the Poker captain, a founder can act as the host of any night.
     night = types.SimpleNamespace(demo=False, user_key=None)
     self.assertTrue(poker_store.is_host(fresh(self.carol), night))
     self.assertFalse(poker_store.is_host(fresh(dave), night))
-
-    # The Tennis captain who is a founder keeps Tennis, as its owner.
-    self.carol.owns = ['tennis']
-    self.carol.put()
-    self.assertEqual(self.client.get('/clubs/tennis/manage/').status_code, 200)
 
     # Not a founder, not an owner: nothing. The admin: everything.
     self.login(dave)
@@ -5547,6 +5544,47 @@ class AppTest(unittest.TestCase):
     self.assertEqual(response.status_code, 302)
     self.assertTrue(response.headers['Location'].endswith('/?all=1'))
 
+  def test_founders_are_told_when_they_act_over_a_captain(self):
+    self.bob.owns = ['poker', 'tennis']
+    self.bob.put()
+    self.carol.founder = True
+    self.carol.owns = ['chess']
+    self.carol.put()
+    self.login(self.carol)
+    said = 'Εδώ κάνεις κουμάντο σαν ιδρυτής.'
+    page = self.client.get('/clubs/poker/manage/').get_data(as_text=True)
+    self.assertIn('class="founder-note"', page)
+    self.assertIn('Πρόεδρος: <b>Bob</b>', page)
+    page = self.client.get('/slam/new/').get_data(as_text=True)
+    self.assertIn(said, page)
+    self.assertIn('Αρχηγός: <b>Bob</b>', page)
+    # No captain: nobody to name. Their own club: nothing to say.
+    page = self.client.get('/clubs/cycling/manage/').get_data(as_text=True)
+    self.assertIn(said, page)
+    self.assertNotIn('Αρχηγός του δρόμου: <b>', page)
+    self.assertNotIn(said, self.client.get('/clubs/chess/manage/').get_data(as_text=True))
+    # A Slam on: on its page too, for the founder and not for the captain.
+    self.login(self.bob)
+    slam_db = self.make_slam(by=self.bob, fee=0, prize='winner')
+    url = '/slam/%s/' % slam_db.key.id()
+    self.assertNotIn(said, self.client.get(url).get_data(as_text=True))
+    self.assertNotIn(said, self.client.get('/clubs/poker/manage/').get_data(as_text=True))
+    self.login(self.carol)
+    self.assertIn(said, self.client.get(url).get_data(as_text=True))
+    self.login(self.admin)
+    self.assertNotIn(said, self.client.get(url).get_data(as_text=True))
+
+  def test_poker_a_founder_is_told_it_is_not_their_night(self):
+    said = 'Εδώ κάνεις κουμάντο σαν ιδρυτής.'
+    self.poker_players()
+    self.carol.founder, self.carol.clubs = True, ['poker']
+    self.carol.put()
+    for host, told in ((self.alice, True), (self.carol, False)):
+      night_db = self.new_night(host)
+      self.login(self.carol)
+      page = self.client.get('/poker/%s/' % night_db.ref).get_data(as_text=True)
+      self.assertEqual(said in page, told)
+
   def test_captain_hands_over_the_club(self):
     sent = self.mock_webpush()
     self.turn_on_push(self.carol)
@@ -5569,13 +5607,8 @@ class AppTest(unittest.TestCase):
         '/clubs/%s/manage/' % key, data={'user_id': user_db.key.id(), 'action': 'captain'}
       )
 
-    # A founder runs the members but can't give the club away.
-    self.alice.founder = True
-    self.alice.put()
+    # A member can't give the club away.
     self.login(self.alice)
-    self.assertNotIn(
-      'value="captain"', self.client.get('/clubs/poker/manage/').get_data(as_text=True)
-    )
     self.assertEqual(give('poker', self.alice).status_code, 403)
     self.assertEqual(give('tennis', self.alice).status_code, 403)
 
@@ -5615,11 +5648,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.heard[-1].to, 'alice')
     self.assertEqual(fresh(self.alice).owns, ['tennis'])
 
-    # The admin moves it from whoever has it.
-    self.login(self.admin)
-    give('tennis', self.bob)
-    self.assertEqual(fresh(self.alice).owns, [])
-    self.assertEqual(fresh(self.bob).owns, ['tennis'])
+    # A founder and the admin move it from whoever has it.
+    carol = fresh(self.carol)
+    carol.founder = True
+    carol.put()
+    for user_db, old, new in ((carol, self.alice, self.bob), (self.admin, self.bob, self.alice)):
+      self.login(user_db)
+      self.assertIn(
+        'value="captain"', self.client.get('/clubs/tennis/manage/').get_data(as_text=True)
+      )
+      give('tennis', new)
+      self.assertEqual(fresh(old).owns, [])
+      self.assertEqual(fresh(new).owns, ['tennis'])
 
   def test_every_club_names_its_captain(self):
     import captains
@@ -6193,14 +6233,25 @@ class AppTest(unittest.TestCase):
       r'alert-(\w+)">.*?</button>\s*([^<]+?)\s*</div>', self.page(url), re.S
     )
 
-    # Founders run the members, but only the captain speaks for the club.
-    self.login(founder)
-    self.assertNotIn('value="send"', self.page(url))
-    self.assertEqual(send('Hello').status_code, 403)
     self.login(neo)
     self.assertEqual(send('Hello').status_code, 403)
 
     with mock.patch.object(pywebpush, 'webpush') as webpush:
+      # A founder writes to the club too, under their own name.
+      self.login(founder)
+      self.assertIn('<b>Founder · Πόκερ</b>', self.page(url))
+      self.heard.clear()
+      send('Hello')
+      self.assertEqual(
+        [(to, title) for to, title, *_ in self.heard],
+        [
+          ('captain', 'Founder · Πόκερ'),
+          ('neo', 'Founder · Poker'),
+          ('trinity', 'Founder · Πόκερ'),
+        ],
+      )
+      webpush.reset_mock()
+
       self.login(captain)
       page = self.page(url)
       self.assertIn('<b>Ο πρόεδρος · Πόκερ</b>', page)
@@ -7165,6 +7216,16 @@ class AppTest(unittest.TestCase):
     self.assertIn('name="draw_at"', page)
     self.assertNotIn('name="demo"', page)  # demos are the admins' alone
     self.assertIn('/slam/new/', self.client.get('/slams/').get_data(as_text=True))
+    # So does a founder, who isn't called for it like he is.
+    self.carol.founder = True
+    self.carol.put()
+    self.login(self.carol)
+    self.assertIn('name="draw_at"', self.client.get('/slam/new/').get_data(as_text=True))
+    called = [
+      u.username for u in (self.alice, self.bob, self.carol, self.admin) if slam_store.is_called(u)
+    ]
+    self.assertEqual(called, [self.bob.username, self.admin.username])
+    self.login(self.bob)
     slam_db = self.make_slam(by=self.bob, fee=20, prize='split')
     self.assertEqual(
       (slam_db.status, slam_db.fee, slam_db.prize, slam_db.demo), ('open', 20, 'split', False)
@@ -11970,13 +12031,18 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(when(self.alice, opens - timedelta(minutes=1)))
     self.assertEqual(when(self.alice, opens), start)
     self.assertEqual(when(self.alice, start - timedelta(minutes=30)), start)
-    self.assertIsNone(when(self.alice, start))
+    # Not opened by then, it still can be until the end of 7 January.
+    self.assertEqual(when(self.alice, start), datetime(2027, 1, 1, 18))  # 20:00 in Athens
+    self.assertEqual(when(self.alice, datetime(2027, 1, 7, 21, 50)), datetime(2027, 1, 7, 22))
+    self.assertIsNone(when(self.alice, datetime(2027, 1, 7, 22)))
     self.assertIsNone(when(self.bob, opens))  # neither the captain nor an admin
 
     button = 'action="/poker/new-year/"'
     self.login(self.alice)
     with mock.patch.object(poker_store, 'new_year_start', return_value=start):
-      self.assertIn(button, self.client.get('/clubs/poker/').get_data(as_text=True))
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertIn(button, page)
+      self.assertIn('Άνοιξε την Πρωτοχρονιάτικη Πόκα 2026', page)
       url = self.client.post('/poker/new-year/').headers['Location']
     night_db = poker_store.by_ref(url.split('/')[-2])
     self.assertEqual((night_db.kind, night_db.starts_at), ('cash', start))
@@ -11984,15 +12050,20 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(when(self.alice, opens))  # opened: the button is gone
     # One a season, even when two press together.
     self.assertEqual(poker_store.open_new_year(self.bob, start).user_key, self.alice.key)
-    self.assertEqual(url[-6:], '/2027/')
+    self.assertEqual(url[-6:], '/2026/')
+    self.assertIsNone(when(self.alice, datetime(2027, 1, 5)))
+    # Opened late or moved, it is still the night of the year before.
+    self.assertEqual(self.client.get('/poker/2027/').status_code, 200)  # its first address
+    self.assertEqual(self.client.get('/poker/2025/').status_code, 404)
     self.assertEqual(when(self.alice, datetime(2027, 12, 21)), datetime(2028, 1, 1))
     with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
       page = self.client.get(url).get_data(as_text=True)
-      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
-      self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
+      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα 2026!</h1>', page)
+      self.assertIn('Παρασκευή 1 Ιανουαρίου 2027, 02:00', page)
+      self.assertIn('Η τελευταία πόκα του 2026</span>', page)
       self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
-      self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
+      self.assertIn('Η Πρωτοχρονιάτικη Πόκα 2026', page)
     # The next cash game doesn't start from it.
     self.assertIsNone(poker_store.last_of_kind('cash'))
 
@@ -12001,7 +12072,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
       self.assertEqual(push.poker_places(date(2026, 12, 29)), 0)
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
-      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
+      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα 2026')
       self.assertTrue(sent[0][3].endswith(url + 'edit/'))
       # No place is picked for the host: saving something else leaves it open.
       self.assertEqual(self.poker_where(url + 'edit/'), ('', ''))
@@ -12057,7 +12128,7 @@ class AppTest(unittest.TestCase):
     dave.put()
     night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
     url = '/poker/%s/' % night_db.ref
-    name = 'Η Πρωτοχρονιάτικη Πόκα'
+    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
     state = lambda: night_db.key.get().invited  # noqa: E731
 
     def sees(user_db):

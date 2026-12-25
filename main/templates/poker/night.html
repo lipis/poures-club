@@ -1,4 +1,5 @@
 # extends 'base.html'
+# from 'macro/founder_note.html' import founder_note with context
 
 # block head
   <meta name="robots" content="noindex, nofollow">
@@ -11,7 +12,7 @@
     # endif
     <header class="poker-head {{'is-live' if night_db.status == 'live'}}">
       <div class="poker-head-top">
-        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{kind_name}}</span>
+        <span class="poker-kicker"><span class="bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span> {{_('Η τελευταία πόκα του {year}', year=night_db.year) if night_db.year else kind_name}}</span>
         # if night_db.status == 'live'
           <span class="poker-status poker-status-live"><span class="bi bi-broadcast"></span> {{_('Παίζεται τώρα')}}</span>
         # elif night_db.status == 'closed'
@@ -65,6 +66,10 @@
         <a class="btn btn-default btn-sm poker-big-link" href="{{url_for('rules_poker', night=night_db.ref if night_db.status != 'closed' else none)}}"><span class="bi bi-list-ol"></span> {{_('Κανόνες')}}</a>
       # endif
       # if host
+        ## Nobody overrides anybody on their own night, or on the demo.
+        # if not night_db.demo and night_db.user_key != current_user.user_db.key
+          {{founder_note('poker')}}
+        # endif
         <div class="poker-head-tools">
           <a class="btn btn-default btn-sm" href="{{url_for('poker_edit', ref=night_db.ref)}}"><span class="bi bi-pencil"></span> {{_('Αλλαγές')}}</a>
           # if night_db.demo
