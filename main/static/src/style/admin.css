@@ -800,14 +800,14 @@
   }
 }
 
-/* Poker: a table of every night; on a phone each night is its own block. */
-.admin-poker-card {
+/* Poker, Slams & Finals: a table of them all; on a phone each is its own block. */
+.admin-events-card {
   padding: 12px 0 0;
   @media (--phone) {
     padding: 0;
   }
 }
-.admin-poker-table {
+.admin-events {
   width: 100%;
   /* Not collapsed, or the last row can't round its corners. */
   border-collapse: separate;
@@ -951,7 +951,7 @@
     }
   }
 }
-.admin-poker-new {
+.admin-events-new {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

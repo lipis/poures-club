@@ -1,0 +1,81 @@
+# extends 'admin/admin_base.html'
+
+# block admin_actions
+  # if can_open or can_demo
+    <div class="admin-events-new">
+      # if can_open
+        <a class="btn btn-primary btn-sm" href="{{url_for('slam_create')}}"><span class="bi bi-plus-lg"></span> New Slam</a>
+      # endif
+      # if can_demo
+        <a class="btn btn-default btn-sm" href="{{url_for('slam_create', demo=1)}}"><span class="bi bi-cone-striped"></span> New demo</a>
+      # endif
+    </div>
+  # endif
+# endblock
+
+# block admin_header
+  <p class="text-muted">Every Slam and the Finals of every year, the last one made first. Tap one to change it.</p>
+# endblock
+
+# block admin_content
+  # if rows or next_finals
+    <section class="admin-card admin-events-card">
+      <table class="admin-events">
+        <thead>
+          <tr><th>Tournament</th><th>Draw</th><th>Players</th><th>Fee</th><th>Champion</th><th>Made</th><th></th></tr>
+        </thead>
+        <tbody>
+          ## The Finals come every year: they have their row before they are set up.
+          # if next_finals
+            # set setup_url = url_for('slam_create', finals=1)
+            <tr {{('class="row-link" data-href="%s"' % setup_url)|safe if next_finals.open}}>
+              <td>
+                # if next_finals.open
+                  <a class="not-link" href="{{setup_url}}"><span class="bi bi-award" aria-hidden="true"></span> <strong>{{next_finals.name}}</strong></a> <span class="admin-pill warn">Not set up</span>
+                # else
+                  <span class="bi bi-award" aria-hidden="true"></span> <strong>{{next_finals.name}}</strong> <span class="admin-pill">Can be set up from {{next_finals.opens}}</span>
+                # endif
+              </td>
+              <td data-label="Draw">From {{next_finals.draw}}</td>
+              <td class="none">–</td>
+              <td class="none">–</td>
+              <td class="none">–</td>
+              <td class="none">–</td>
+              <td class="more"></td>
+            </tr>
+          # endif
+          # for row in rows
+            # set edit_url = url_for('slam_update', ref=row.db.ref, admin=1)
+            <tr class="row-link" data-href="{{edit_url}}">
+              <td><a class="not-link" href="{{edit_url}}"><span class="bi bi-{{'award' if row.db.finals_year else 'diagram-3'}}" aria-hidden="true"></span> <strong>{{row.name}}</strong></a> <span class="admin-pill {{row.colour}}">{{row.state}}</span></td>
+              <td data-label="Draw"><span class="when">{{row.draw}}</span></td>
+              <td data-label="Players" class="short">{{row.players}}</td>
+              <td data-label="Fee" class="short">{{'%d €' % row.db.fee if row.db.fee else 'Free'}}</td>
+              <td data-label="Champion" class="{{'none' if not row.champion}}">{{row.champion or '–'}}</td>
+              <td data-label="Made"><span class="when">{{row.made}}</span> <span class="by">by {{row.by}}</span></td>
+              <td class="more not-link">
+                <div class="dropdown admin-more">
+                  <button type="button" class="admin-more-dots" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="More for {{row.name}}"><span class="bi bi-three-dots" aria-hidden="true"></span></button>
+                  <ul class="dropdown-menu dropdown-menu-right">
+                    <li><a href="{{slam_url(row.db)}}"><span class="bi bi-fw bi-diagram-3" aria-hidden="true"></span> Open the tournament</a></li>
+                    <li>
+                      <form method="POST" action="{{url_for('slam_delete', ref=row.db.ref)}}">
+                        {{form.csrf_token}}
+                        <input type="hidden" name="admin" value="1">
+                        <button class="text-danger btn-confirm" data-message="Delete {{row.name}}? It can't come back."><span class="bi bi-fw bi-trash" aria-hidden="true"></span> Delete</button>
+                      </form>
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+          # endfor
+        </tbody>
+      </table>
+    </section>
+  # else
+    <section class="admin-card">
+      <p class="text-muted empty">No tournaments yet.</p>
+    </section>
+  # endif
+# endblock

@@ -7468,6 +7468,52 @@ class AppTest(unittest.TestCase):
     self.assertEqual(slam_store.real_slams(), [])
     self.assertEqual(self.client.get('/slam/%s/' % slam_db.ref).status_code, 404)
 
+  def test_admin_lists_the_slams_and_the_finals_together(self):
+    import slam_store
+
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/admin/slams/').status_code, 403)
+    self.login(self.admin)
+    self.assertIn('href="/admin/slams/"', self.client.get('/admin/').get_data(as_text=True))
+    # The Finals have their row before they are set up, and open in their season.
+    with self.on_day(date(2024, 10, 31)):
+      page = self.client.get('/admin/slams/').get_data(as_text=True)
+      self.assertIn('Can be set up from 1 Nov', page)
+      self.assertNotIn('/slam/new/?finals=1', page)
+    with self.on_day(date(2024, 12, 5)):
+      page = self.client.get('/admin/slams/').get_data(as_text=True)
+      self.assertIn('data-href="/slam/new/?finals=1"', page)
+      self.assertIn('Not set up', page)
+
+      players = self.slam_players(4)
+      self.fix_race(2024, players)
+      slam_db = self.make_slam(players, fee=10)
+      finals_db = self.make_finals(confirm=players[:2])
+      demo_db = self.make_slam(demo=True, name='Try')
+      self.login(self.admin)
+      page = self.client.get('/admin/slams/').get_data(as_text=True)
+      self.assertNotIn('finals=1', page)
+      self.assertNotIn('New Slam', page)  # one at a time
+      self.assertIn('2 of 4', page)
+      self.assertIn('Demo: Try', page)
+      for db in (slam_db, finals_db, demo_db):
+        self.assertIn('data-href="/slam/%s/edit/?admin=1"' % db.ref, page)
+        self.assertIn('action="/slam/%s/delete/"' % db.ref, page)
+
+      # Changed and deleted from there, the admin lands there again.
+      path = '/slam/%s/edit/' % finals_db.ref
+      self.assertIn('name="admin"', self.client.get(path + '?admin=1').get_data(as_text=True))
+      self.assertNotIn('name="admin"', self.client.get(path).get_data(as_text=True))
+      data = {'name': 'The Finals', 'fee': '20', 'prize': 'split', 'places': '4', 'admin': '1'}
+      response = self.client.post(path, data=dict(data, draw_at='2099-12-05T21:00'))
+      self.assertTrue(response.headers['Location'].endswith('/admin/slams/'))
+      finals_db = finals_db.key.get(use_cache=False)
+      self.assertEqual((finals_db.name, finals_db.fee), ('The Finals', 20))
+      response = self.client.post('/slam/%s/delete/' % finals_db.ref, data={'admin': '1'})
+      self.assertTrue(response.headers['Location'].endswith('/admin/slams/'))
+      self.assertIsNone(slam_store.finals(2024))
+      self.assertIn('Not set up', self.client.get('/admin/slams/').get_data(as_text=True))
+
   def test_slam_is_named_after_its_season(self):
     from unittest import mock
     import seasons

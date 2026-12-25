@@ -391,6 +391,13 @@ def suggested_names(today):
   )
 
 
+def from_admin():
+  """Whether an admin came to a form from Admin > Slams & Finals, which is
+  where they land again after it."""
+  user_db = me_db()
+  return bool(flask.request.values.get('admin')) and bool(user_db and user_db.admin)
+
+
 def finals_draw_error(year, draw_at):
   """Why the real Finals of a year can't be drawn at draw_at, or None: they
   start the day after their Race closes."""
@@ -597,7 +604,7 @@ def slam_update(ref):
           # More places than before: whoever holds the new ones is called.
           slam_store.invite_defaults(fresh_db.key)
         flask.flash(_('Αποθηκεύτηκε.'), category='success')
-      return flask.redirect(slam_url(slam_db))
+      return flask.redirect(flask.url_for('admin_slams') if from_admin() else slam_url(slam_db))
 
   field = len(slam_store.race_order(slam_db.finals_year)) if is_finals else 0
   return flask.render_template(
@@ -609,6 +616,7 @@ def slam_update(ref):
     on_db=None,
     demo_db=None,
     can_demo=False,
+    from_admin=from_admin(),
     finals=dict(
       year=slam_db.finals_year,
       open=True,
@@ -637,7 +645,80 @@ def slam_delete(ref):
   slam_store.forget()
   memcache.delete(slam_store.presence_key(slam_db))
   flask.flash(_('Το {name} σβήστηκε.', name=slam_db.name), category='success')
-  return flask.redirect(flask.url_for('slam_list'))
+  return flask.redirect(flask.url_for('admin_slams' if from_admin() else 'slam_list'))
+
+
+###############################################################################
+# Admin > Slams & Finals: every tournament there is in one table, the demo
+# too. The Finals are just another one (Lipis, 2026-12-25), and they have
+# their row before anyone sets them up
+###############################################################################
+ADMIN_STATES = {
+  'open': ('Sign-ups', 'ok'),
+  'draw': ('Draw now', 'ok'),
+  'playing': ('Playing', 'ok'),
+  'finished': ('Finished', ''),
+}
+
+
+def admin_slam_row(slam_db, people, now):
+  """What the table says of a tournament; `people` is {user id: User}."""
+  from control.poker import admin_who, day_time
+
+  state, colour = ADMIN_STATES[slam_db.status]
+  if slam_db.status != 'open':
+    players = len(slam_db.entrants)
+  else:
+    players = len(slam_store.entrant_dbs(slam_db))
+    if slam_db.finals_year:
+      players = '%d of %d' % (players, slam_store.default_count(slam_db))
+  champion_db = people.get(slam_db.champion_key.id()) if slam_db.champion_key else None
+  return dict(
+    db=slam_db,
+    name='Demo: ' + slam_db.name if slam_db.demo else slam_db.name,
+    state=state,
+    colour=colour,
+    draw=day_time(slam_db.draw_at, now) if slam_db.draw_at else 'No date yet',
+    players=players,
+    champion=admin_who(champion_db) if slam_db.champion_key else '',
+    made=day_time(slam_db.created, now),
+    by=admin_who(people.get(slam_db.user_key.id()) if slam_db.user_key else None),
+  )
+
+
+def admin_next_finals(today):
+  """The Finals nobody has set up yet: dict(name, open (they can be, today),
+  opens (the first day they can), draw (the first day they can start)). None
+  while the year's Finals are there."""
+  year = slam_race.season(today) or today.year
+  if slam_store.finals(year):
+    return None
+  return dict(
+    name=slam_store.finals_name(year),
+    open=slam_race.season(today) == year,
+    opens=date(year, *slam_race.RUN_UP).strftime('%-d %b'),
+    draw=slam_race.finals_day(year).strftime('%-d %b'),
+  )
+
+
+@app.route('/admin/slams/')
+@auth.admin_required
+def admin_slams():
+  now = datetime.utcnow()
+  slam_dbs = slam_store.all_slams()
+  keys = [key for db in slam_dbs for key in (db.user_key, db.champion_key) if key]
+  people = slam_store.users([key.id() for key in keys])
+  return flask.render_template(
+    'admin/admin_slams.html',
+    html_class='admin-slams',
+    title='Slams & Finals',
+    back_url_for='admin',
+    rows=[admin_slam_row(slam_db, people, now) for slam_db in slam_dbs],
+    next_finals=admin_next_finals(slam_store.today()),
+    can_open=not slam_store.running(),
+    can_demo=not slam_store.demo(),
+    form=SlamActionForm(),
+  )
 
 
 ###############################################################################
