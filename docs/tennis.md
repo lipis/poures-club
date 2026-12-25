@@ -206,7 +206,7 @@ someone else's doesn't count as them having seen it.
   who played and has notifications on hears once (`push.year_ready`,
   `User.year_told`; `/admin/cron/year/` runs every day and does nothing on the
   others). No email.
-- Until January 6 (`my_year.LAST_DAY`) the homepage has a card for it, gone
+- Until January 7 (`my_year.LAST_DAY`) the homepage has a card for it, gone
   once they look (`User.year_seen`) or say no (`User.year_hidden`). From
   December 1 to then (`my_year.TREES`) Admin > Members has a tree next to
   everyone with a year, which opens it: 🎄 once they looked, 🌲 before. Looking

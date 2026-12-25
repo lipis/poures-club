@@ -12,11 +12,12 @@ import seasons  # noqa: E402
 
 
 class SeasonsTest(unittest.TestCase):
-  def test_christmas_is_all_december(self):
+  def test_christmas_ends_on_january_7(self):
     self.assertFalse(seasons.poker_christmas('club_poker', date(2026, 11, 30)))
     self.assertTrue(seasons.poker_christmas('club_poker', date(2026, 12, 1)))
     self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 12, 31)))
-    self.assertFalse(seasons.poker_christmas('club_poker', date(2027, 1, 1)))
+    self.assertTrue(seasons.poker_christmas('club_poker', date(2027, 1, 7)))
+    self.assertFalse(seasons.poker_christmas('club_poker', date(2027, 1, 8)))
 
   def test_christmas_is_for_poker_pages(self):
     for endpoint in ('club_poker', 'rules_poker', 'poker_night', 'poker_new', 'poker_clock'):
@@ -44,32 +45,32 @@ class SeasonsTest(unittest.TestCase):
 
   def test_the_tennis_year(self):
     year = [
-      (date(2026, 12, 22), 'off', date(2027, 1, 3)),
-      (date(2027, 1, 3), 'off', date(2027, 1, 3)),
-      (date(2027, 1, 4), 'hard', date(2027, 1, 31)),
+      (date(2026, 12, 22), 'off', date(2027, 1, 7)),
+      (date(2027, 1, 7), 'off', date(2027, 1, 7)),
+      (date(2027, 1, 8), 'hard', date(2027, 1, 31)),
       (date(2027, 2, 1), 'clay', date(2027, 6, 6)),
       (date(2027, 6, 7), 'grass', date(2027, 7, 11)),
       # The hard courts go through the US Open, to the ATP Finals.
       (date(2027, 7, 12), 'hard', date(2027, 11, 21)),
       (date(2027, 9, 13), 'hard', date(2027, 11, 21)),
       (date(2027, 11, 21), 'hard', date(2027, 11, 21)),
-      # Then it is winter until the first Sunday of the year.
-      (date(2027, 11, 22), 'off', date(2028, 1, 2)),
-      # New Year's Sunday can fall in December: the new season starts then.
-      (date(2024, 12, 29), 'off', date(2024, 12, 29)),
-      (date(2024, 12, 30), 'hard', date(2025, 1, 26)),
+      # Then it is winter until the holidays are over.
+      (date(2027, 11, 22), 'off', date(2028, 1, 7)),
+      (date(2024, 12, 30), 'off', date(2025, 1, 7)),
     ]
     for today, key, until in year:
       season = seasons.tennis_season(today)
       self.assertEqual((season.key, season.until), (key, until), today)
-      self.assertEqual(season.until.weekday(), 6, today)
-    # Every day of a few years is in a season that ends on a Sunday.
+    # Every day of a few years is in a season; all but winter end on a Sunday.
     day = date(2026, 1, 1)
     while day < date(2030, 1, 1):
       season = seasons.tennis_season(day)
       self.assertIn(season.key, seasons.TENNIS_NAMES, day)
       self.assertGreaterEqual(season.until, day)
-      self.assertEqual(season.until.weekday(), 6, day)
+      if season.key == 'off':
+        self.assertEqual((season.until.month, season.until.day), (1, 7), day)
+      else:
+        self.assertEqual(season.until.weekday(), 6, day)
       day += timedelta(days=1)
 
   def test_tennis_look_is_for_tennis_pages(self):
@@ -82,7 +83,7 @@ class SeasonsTest(unittest.TestCase):
     look = seasons.tennis_look('welcome', today, 'grass')
     self.assertEqual((look.key, look.until), ('grass', date(2027, 7, 11)))
     look = seasons.tennis_look('welcome', today, 'off')
-    self.assertEqual((look.key, look.until), ('off', date(2028, 1, 2)))
+    self.assertEqual((look.key, look.until), ('off', date(2028, 1, 7)))
     self.assertEqual(seasons.tennis_look('welcome', today, 'carpet').key, 'clay')
     self.assertIsNone(seasons.tennis_look('clubs', today, 'grass'))
 

@@ -175,15 +175,16 @@ Step 3, the Poker page (`/clubs/poker/`):
   of, played or to come (demos and other people's invitations don't count).
   The poker Elo rules are on `/rules/#elo-poker`, for everybody; the link
   from there to all the house rules is only for whoever sees those.
-- All December every poker page wears Christmas trees and lights:
+- From December 1 to January 7 every poker page wears Christmas trees and
+  lights (anything Christmas ends that day, `seasons.CHRISTMAS_ENDS`):
   `seasons.py` says when and where, `bit/christmas.html` and
   `christmas.css` draw them. A look only.
 - The tennis pages wear the tour's season (`seasons.tennis_season`): one
   strip under the top bar that fades into the court at its right end, with
   the season's name (in English in both languages) and its last day. Hard
   until the Australian Open final, clay until Roland Garros, grass until
-  Wimbledon, hard again until the ATP Finals, then winter until the first
-  Sunday of the new year; every season ends on a Sunday. `bit/season.html`
+  Wimbledon, hard again until the ATP Finals, then winter until
+  January 7; every other season ends on a Sunday. `bit/season.html`
   and `seasons.css` draw it; `?season=clay` (or `hard`, `grass`, `off`)
   shows any look on any day. A look only: the ranking, the Elo and the Race
   never know about it.
