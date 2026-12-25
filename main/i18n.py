@@ -1717,6 +1717,7 @@ EN = {
   'Μόνο με πρόσκληση': 'By invitation only',
   'Πάτα ένα όνομα και παίρνει πρόσκληση, κανείς άλλος. Όποιος δεν είναι μέλος μπαίνει κατευθείαν σαν καλεσμένος.': 'Tap a name and only they get an invitation. Someone who isn’t a member goes straight in as a guest.',
   'Δεν ειδοποιεί κανέναν και δεν μετράει πουθενά.': 'Tells nobody and counts for nothing.',
+  'Η τελευταία πόκα του {year}': 'The last poker of {year}',
   'Η Πρωτοχρονιάτικη Πόκα {year}': 'The New Year’s Poker {year}',
   'Γιάφκα': 'Yavka',
   'Γιάφκα: {place}': 'Yavka: {place}',

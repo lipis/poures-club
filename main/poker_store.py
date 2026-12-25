@@ -710,7 +710,12 @@ def user_dbs(night_db):
 
 
 def when_text(night_db):
-  return local_text(to_local(night_db.starts_at))
+  """A special night says its year too: its name has the year before it."""
+  local = to_local(night_db.starts_at)
+  if not night_db.special:
+    return local_text(local)
+  day = i18n.format_date(local.date(), 'weekday')
+  return '%s %d, %s' % (day, local.year, local.strftime('%H:%M'))
 
 
 def local_text(local):

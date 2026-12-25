@@ -12016,7 +12016,8 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
       page = self.client.get(url).get_data(as_text=True)
       self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα 2026!</h1>', page)
-      self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
+      self.assertIn('Παρασκευή 1 Ιανουαρίου 2027, 02:00', page)
+      self.assertIn('Η τελευταία πόκα του 2026</span>', page)
       self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
       self.assertIn('Η Πρωτοχρονιάτικη Πόκα 2026', page)
