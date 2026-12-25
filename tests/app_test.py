@@ -12724,7 +12724,7 @@ class AppTest(unittest.TestCase):
       for tail in ('photos/', 'photos/1/delete/'):
         self.assertEqual(self.client.post('/summits/%s/%s' % (path, tail)).status_code, 404)
 
-    # Bob was at one, so he sees everything of every one. So does a founder.
+    # Bob was at one, so he is in all of them.
     def inside():
       for path in ('/history/', '/whats-new/', '/summits/'):
         self.assertIn('Summits', self.client.get(path).get_data(as_text=True), path)
@@ -12738,10 +12738,19 @@ class AppTest(unittest.TestCase):
 
     self.login(self.bob)
     inside()
+    # The account menu has them on every page, also for somebody in no club.
+    self.bob.player = False
+    self.bob.clubs = []
+    self.bob.put()
+    link = '<a class="account-item " href="/summits/">'
+    for path in ('/', '/clubs/', '/profile/'):
+      self.assertIn(link, self.client.get(path).get_data(as_text=True), path)
+    # A founder who has been to none knows nothing of them.
     self.alice.founder = True
     self.alice.put()
     self.login(self.alice)
-    inside()
+    outside()
+    self.assertEqual(self.client.get('/summits/').status_code, 404)
     # Taken out of it, Bob sees them no more.
     summit_db.user_keys = []
     summit_db.put()
@@ -12781,12 +12790,12 @@ class AppTest(unittest.TestCase):
 
     self.login(self.admin)
     self.assertIn('/admin/summits/', self.client.get('/admin/').get_data(as_text=True))
-    # Who is in none is listed apart; founders and admins see them anyway.
+    # Who is in none is listed apart, founders too; admins see them anyway.
     page = self.client.get('/admin/summits/').get_data(as_text=True)
     listed, out = page.split('Not in any summit')
     self.assertIn('Porto', listed)
     self.assertIn('Carol', out)
-    self.assertNotIn('Alice', out)
+    self.assertIn('Alice', out)
     self.assertNotIn('Bob', out)
     self.assertEqual(self.client.get('/admin/summits/new/').status_code, 200)
     self.assertEqual(self.client.post('/admin/summits/new/', data=data).status_code, 302)
@@ -12795,7 +12804,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(summit_db.user_keys, [self.bob.key, self.carol.key])
     self.assertFalse(summit_db.founding)
     page = self.client.get('/admin/summits/').get_data(as_text=True)
-    self.assertNotIn('Not in any summit', page.replace('Carol', ''))
+    self.assertNotIn('Carol', page.split('Not in any summit')[1])
     # The same again gets an address of its own.
     self.client.post('/admin/summits/new/', data=data)
     self.assertIsNotNone(model.Summit.get_by_id('lisabona-2027-2'))
@@ -12814,37 +12823,34 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(model.Summit.get_by_id('porto'))
     self.assertEqual(self.client.get('/admin/summits/porto/').status_code, 404)
 
-  def test_summit_photos_are_added_by_whoever_was_there(self):
+  def test_summit_photos_are_added_by_whoever_has_been_to_any(self):
     self.add_summits()
     model = self.model
-    summit_db = model.Summit.get_by_id('vienna')
-    summit_db.user_keys = [self.bob.key]
-    summit_db.put()
-    self.carol.founder = True  # sees the summit, but wasn't there
-    self.carol.put()
+    for ref, user_db in (('vienna', self.bob), ('porto', self.carol)):
+      summit_db = model.Summit.get_by_id(ref)
+      summit_db.user_keys = [user_db.key]
+      summit_db.put()
 
     def add():
       return self.client.post(
         '/summits/vienna/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')}
       ).status_code
 
-    for user_db, status in ((self.alice, 404), (self.carol, 403), (self.bob, 302)):
+    # Carol was at another one, and that is enough.
+    for user_db, status in ((self.alice, 404), (self.bob, 302), (self.carol, 302)):
       self.login(user_db)
       self.assertEqual(add(), status, user_db.username)
       page = self.client.get('/summits/vienna/').get_data(as_text=True)
       self.assertEqual('data-summit-upload' in page, status == 302)
-    photo_db = model.SummitPhoto.query().get()
-    path = '/summits/vienna/photos/%d/' % photo_db.key.id()
-    self.login(self.carol)
+    self.assertEqual(model.SummitPhoto.query().count(), 2)
+    path = '/summits/vienna/photos/%d/' % model.SummitPhoto.query().get().key.id()
     self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
+    # Taking them out too; the cover is the admins' to pick.
     page = self.client.get('/summits/vienna/').get_data(as_text=True)
     self.assertNotIn(path + 'cover/', page)
-    self.assertNotIn(path + 'delete/', page)
-    self.assertEqual(self.client.post(path + 'delete/').status_code, 403)
-    # Bob takes photos out as he likes; the cover is the admins' to pick.
-    self.login(self.bob)
+    self.assertIn(path + 'delete/', page)
     self.assertEqual(self.client.post(path + 'delete/').status_code, 302)
-    self.assertEqual(model.SummitPhoto.query().count(), 0)
+    self.assertEqual(model.SummitPhoto.query().count(), 1)
 
   def test_summit_photos_and_covers_are_for_whoever_has_been_to_one(self):
     import io

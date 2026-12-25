@@ -2020,7 +2020,7 @@ EN = {
   'χλμ.': 'km',
   'μ.': 'm',
   # The summits (/summits/)
-  'Τις βάζουν και τις βγάζουν όσοι ήταν εκεί. Τις βλέπουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever was there adds and removes them. Whoever has been to at least one summit sees them.',
+  'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever has been to at least one summit sees, adds and removes them.',
   'Όλα τα summit στον χάρτη, με τις φωτογραφίες τους και ποιοι ήταν εκεί. Τα βλέπουν όσοι έχουν πάει έστω σε ένα.': 'All the summits on the map, with their photos and who was there. Whoever has been to at least one sees them.',
   'Αυτό είναι τώρα το εξώφυλλο.': 'This is the cover now.',
   'Από την Αράχωβα, εκεί που έγινε το Poures Club, μέχρι σήμερα.': 'From Arachova, where the Poures Club was established, to today.',

@@ -111,6 +111,10 @@
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
             # endif
             <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
+            ## For some it is the only thing they are in, so it can't be only in History.
+            # if sees_summits(me)
+              <a class="account-item {{'active' if page == 'summits-page'}}" href="{{url_for('summit_list')}}"><span class="bi bi-fw bi-map"></span> Summits</a>
+            # endif
             # if sees_panta_rhei(me)
               <a class="account-item {{'active' if page == 'panta-rhei'}}" href="{{url_for('panta_rhei')}}"><span class="bi bi-fw bi-hourglass-split"></span> {{_('Τα πάντα ρει')}}</a>
             # endif
