@@ -383,6 +383,9 @@ def signin_user_db(user_db):
   is_new = flask.session.pop('new-user', False)
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
+    # Picked before they signed in: theirs from now on, unless they have one.
+    if not user_db.picked_lang and i18n.cookie_lang():
+      user_db.pick_lang(i18n.cookie_lang())
     user_db.put_async()
     task.sign_in_notification(user_db)
     if is_new:
