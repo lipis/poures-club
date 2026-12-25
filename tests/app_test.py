@@ -13015,6 +13015,9 @@ class AppTest(unittest.TestCase):
     def ballot():
       return model.SummitBallot.get_by_id('next', use_cache=False).cities
 
+    def votes(user_db):
+      return model.SummitVote.get_by_id(user_db.key.id(), use_cache=False).cities
+
     def page():
       return self.client.get('/summits/vote/').get_data(as_text=True)
 
@@ -13029,10 +13032,11 @@ class AppTest(unittest.TestCase):
 
     self.assertEqual(post(city='vienna'), 302)
     self.assertIn('1 από 2 ψήφισαν', page())
-    self.assertEqual(post(city='zagreb'), 302)  # it moves: still one vote
-    self.assertEqual(model.SummitVote.query().count(), 1)
+    self.assertEqual(post(city='zagreb'), 302)  # as many as they like
+    self.assertEqual(post(city='zagreb'), 302)  # a tap that arrives twice
+    self.assertEqual(post(city='vienna', back='1'), 302)
     self.assertEqual(post(city='sofia'), 302)  # not on the ballot
-    self.assertEqual(model.SummitVote.get_by_id(self.alice.key.id()).city, 'zagreb')
+    self.assertEqual(votes(self.alice), ['zagreb'])
     self.assertEqual(post(), 400)
 
     # The open phones hear only what is new.
@@ -13044,13 +13048,28 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(live).status_code, 200)
     self.assertIn('Ισοπαλία', page())
     post(city='zagreb')
+    self.assertEqual(votes(self.bob), ['vienna', 'zagreb'])
     self.assertIn('Πάμε Zagreb!', page())
+    post(city='vienna', back='1')
 
     # A city with votes stays on the ballot.
     post('cities/remove/', city=['vienna', 'zagreb'])
     self.assertEqual(ballot(), ['zagreb'])
     post(city='zagreb', back='1')
     self.assertIn('1 από 2 ψήφισαν', page())
+
+  def test_the_first_votes_for_a_summit_had_one_city(self):
+    class OldVote(ndb.Model):
+      city = ndb.StringProperty()
+
+      @classmethod
+      def _get_kind(cls):
+        return 'SummitVote'
+
+    OldVote(id=7, city='vienna').put(use_cache=False, use_memcache=False)
+    ndb.Model._kind_map['SummitVote'] = self.model.SummitVote
+    vote_db = self.model.SummitVote.get_by_id(7, use_cache=False, use_memcache=False)
+    self.assertEqual(vote_db.cities, ['vienna'])
 
   def test_summits_are_for_whoever_has_been_to_one(self):
     self.add_summits()

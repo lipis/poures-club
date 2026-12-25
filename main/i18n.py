@@ -2037,7 +2037,7 @@ EN = {
   'Μόνο για τους ιδρυτές': 'Founders only',
   'Πού πάμε;': 'Where to next?',
   'Ψήφισε για το επόμενο summit': 'Vote for the next summit',
-  'Το επόμενο summit το αποφασίζουμε εδώ. Μία ψήφος ο καθένας, και την αλλάζεις όποτε θες.': 'This is where we decide on the next summit. One vote each, and you can change it any time.',
+  'Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις σου αρέσουν, και άλλαξε γνώμη όποτε θες.': 'This is where we decide on the next summit. Vote for every city you like, and change your mind any time.',
   'Πάμε {city}!': "We're going to {city}!",
   'Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.': "It's a tie! Somebody has to change their mind.",
   '{n} από {all} ψήφισαν': '{n} of {all} have voted',
