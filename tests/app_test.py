@@ -4413,6 +4413,7 @@ class AppTest(unittest.TestCase):
           '3': {'value': 1198.9, 'date': '2025-10-18', 'activity': 20728345514, 'name': '5k PB'}
         }
       },
+      'totals': {'mcjojos': {'lifetime': 5000000}},
     }
     self.addCleanup(garmin_club._cache.clear)
     garmin_club._cache[garmin_club.RECORDS_PATH] = data_file
@@ -4469,6 +4470,97 @@ class AppTest(unittest.TestCase):
     # Leaving both clubs drops the id.
     self.client.post('/profile/', data=dict(data, clubs=['poker'], garmin='MCJojos'))
     self.assertEqual(self.alice.key.get(use_cache=False, use_memcache=False).garmin, '')
+
+  def test_garmin_notice_says_what_is_missing(self):
+    import garmin_club
+
+    data = {'people': {'shut': {}, 'no-total': {'3': {'value': 1200.0}}}}
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = data
+    shown_to_all = 'σε όλους, όχι μόνο στα μέλη'
+    self.alice.clubs = ['marathon']
+    self.alice.put()
+    self.login(self.alice)
+    # Before they add it, they read who will see it.
+    self.assertIn(shown_to_all, self.page('/clubs/marathon/'))
+    for garmin, notice in (
+      ('new-one', 'Το Garmin σου περιμένει το επόμενο τράβηγμα'),
+      ('shut', 'Τα ρεκόρ σου είναι κρυφά στο Garmin'),
+      ('no-total', 'Λείπει η συνολική σου απόσταση'),
+    ):
+      self.alice.garmin = garmin
+      self.alice.put()
+      for url in ('/clubs/marathon/', '/profile/'):
+        page = self.page(url)
+        self.assertIn(notice, page)
+        self.assertIn(shown_to_all, page)
+        # Their link is in: nothing to copy.
+        self.assertNotIn('Αντέγραψε εδώ', page)
+    # All there: nothing to say. And it's never about someone else.
+    data['totals'] = {'no-total': {'lifetime': 5000}}
+    self.assertNotIn('club-invite', self.page('/clubs/marathon/'))
+    self.alice.garmin = 'shut'
+    self.alice.put()
+    self.login(self.bob)
+    self.assertNotIn('Τα ρεκόρ σου είναι κρυφά', self.page('/clubs/marathon/'))
+
+  def test_admins_hear_when_a_garmin_needs_a_pull(self):
+    import garmin_club
+
+    sent = self.mock_webpush()
+    self.addCleanup(garmin_club._cache.clear)
+    data = {'updated': '2026-12-24', 'people': {'known': {'3': {'value': 1200.0}}, 'shut': {}}}
+    garmin_club._cache[garmin_club.RECORDS_PATH] = data
+    self.alice.admin = True
+    self.alice.put()
+    self.turn_on_push(self.alice)
+    self.run_tasks()
+    sent.clear()
+    neo = self.member_of('neo', 'marathon')
+    self.login(neo)
+    add = lambda value: self.client.post('/clubs/marathon/connect/', data={'value': value})
+
+    def news():
+      self.run_tasks()
+      titles = [payload['title'] for _, payload, _ in sent]
+      sent.clear()
+      return titles
+
+    # A typo put right before it goes out is told once, and nothing is told
+    # about one that was pulled already.
+    add('neo-tpyo')
+    add('neo-runs')
+    self.run_tasks()
+    self.assertIn('neo-runs', sent[0][1]['body'])
+    self.assertTrue(sent[0][1]['url'].endswith('/admin/user/%s/update/' % neo.key.id()))
+    self.assertEqual(news(), ['Neo added their Garmin'])
+    add('known')
+    self.assertEqual(news(), [])
+    # The profile too, but only when it's a new one.
+    form = {'nickname': 'Neo', 'name': 'Neo', 'username': 'neo', 'clubs': ['marathon']}
+    for _ in range(2):
+      self.client.post('/profile/', data=dict(form, garmin='neo-bikes'))
+    self.assertEqual(news(), ['Neo added their Garmin'])
+    # Hidden, and then they say it's public: once until the next pull.
+    add('shut')
+    self.assertEqual(news(), [])
+    button = 'action="/clubs/garmin/public/"'
+    self.assertIn(button, self.page('/clubs/marathon/'))
+    tell = lambda: self.client.post('/clubs/garmin/public/', data={'club': 'marathon'})
+    self.assertTrue(tell().location.endswith('/clubs/marathon/'))
+    tell()
+    self.assertEqual(news(), ['Neo made their Garmin public'])
+    page = self.page('/clubs/marathon/')
+    self.assertNotIn(button, page)
+    self.assertIn('Το είπαμε στους admin', page)
+    data['updated'] = '2026-12-31'
+    self.assertIn(button, self.page('/clubs/marathon/'))
+    # Nothing missing, nothing to tell.
+    data['totals'] = {'shut': {'lifetime': 5000}}
+    data['people']['shut'] = {'3': {'value': 1200.0}}
+    tell()
+    self.assertEqual(news(), [])
+    self.assertEqual(self.client.get('/clubs/garmin/public/').status_code, 405)
 
   def test_private_birthday(self):
     from datetime import timedelta

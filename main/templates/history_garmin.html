@@ -34,13 +34,18 @@
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()
       # set answer = connect_answer(club) if joined else {}
-      # if not joined or not me.garmin or answer.done
+      # if not joined or not me.garmin or answer.done or garmin_missing
         <section class="story-card club-invite" id="join">
-          <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'smartwatch'}}" aria-hidden="true"></span>
+          <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'eye-slash' if joined and garmin_missing == 'records' else 'smartwatch'}}" aria-hidden="true"></span>
           # if answer.done
             <div class="club-invite-text" role="status">
               <h2>{{_('Το Garmin σου μπήκε')}}</h2>
-              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}{% if garmin_missing %} {{joining.garmin_missing_text(garmin_missing)}}{% endif %}</p>
+            </div>
+          # elif joined and me.garmin
+            <div class="club-invite-text">
+              <h2>{{joining.garmin_missing_title(garmin_missing)}}</h2>
+              <p>{{joining.garmin_missing_text(garmin_missing)}}</p>
             </div>
           # elif joined
             <div class="club-invite-text">
@@ -50,6 +55,7 @@
             <div class="club-invite-more">
               {{joining.connect_form(club, answer, _('Βάλε το Garmin σου'), 'connect.garmin.com/modern/profile/', _('το id σου'))}}
               {{joining.garmin_steps()}}
+              {{joining.garmin_public()}}
             </div>
           # else
             <div class="club-invite-text">
@@ -57,6 +63,14 @@
               <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
             </div>
             {% call joining.join_button(club, me) %}{{_('Μπες στο club')}}{% endcall %}
+          # endif
+          # if joined and me.garmin and garmin_missing
+            <a class="btn btn-primary" href="{{profile_url(me.garmin)}}" target="_blank" rel="noopener">{{_('Άνοιξε το Garmin σου')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>
+            <div class="club-invite-more">
+              {{joining.garmin_steps(linked=true, open=garmin_missing == 'records')}}
+              {{joining.garmin_public_now(club, garmin_told(me))}}
+              {{joining.garmin_public()}}
+            </div>
           # endif
         </section>
       # endif

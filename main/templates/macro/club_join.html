@@ -35,16 +35,60 @@
   </form>
 # endmacro
 
-## How to make the records of a Garmin profile public.
-# macro garmin_steps()
-  <details class="garmin-steps">
+## How to make the records of a Garmin profile public. linked: their Garmin is
+## in already, so there is no link left to copy.
+# macro garmin_steps(linked=false, open=false)
+  <details class="garmin-steps"{{' open' if open}}>
     <summary><span class="bi bi-info-square"></span> {{_('Πώς μπαίνουν τα ρεκόρ σου')}}</summary>
     <ol>
       <li>{{_('Στο connect.garmin.com άνοιξε το προφίλ σου και πάτα «Edit Profile».')}}</li>
       <li>{{_('Στο «Show On Profile» τσέκαρε τα «Personal Records» και «Lifetime Totals» και πάτα «Save».')}}</li>
       <li>{{_('Στο «Privacy Settings» βάλε το «Profile» στο «Everyone».')}}</li>
-      <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+      # if not linked
+        <li>{{_('Αντέγραψε εδώ τον σύνδεσμο του προφίλ σου.')}}</li>
+      # endif
     </ol>
     <p>{{_('Χωρίς δημόσια ρεκόρ, δεν μπαίνεις στην κατάταξη.')}}</p>
   </details>
+# endmacro
+
+## Before and after they add it: what we take from Garmin and who sees it.
+# macro garmin_public()
+  <p class="garmin-public"><span class="bi bi-globe2" aria-hidden="true"></span> {{_('Παίρνουμε τα ρεκόρ και τη συνολική απόσταση που έχεις δημόσια στο Garmin και τα δείχνουμε εδώ σε όλους, όχι μόνο στα μέλη. Αν δεν θες, κλείσ’ τα στο Garmin ή βγάλε το Garmin από το προφίλ σου.')}}</p>
+# endmacro
+
+## Garmin doesn't tell us when they open it, so they do: the admins get a
+## notification to pull again.
+# macro garmin_public_now(key, told)
+  # if told
+    <p class="garmin-told" role="status"><span class="bi bi-check-square-fill" aria-hidden="true"></span> {{_('Το είπαμε στους admin. Τα ρεκόρ σου μπαίνουν με το επόμενο τράβηγμα.')}}</p>
+  # else
+    <form class="garmin-tell" method="POST" action="{{url_for('garmin_public')}}" hx-swap="innerHTML show:none">
+      {{club_tap_form().csrf_token}}
+      <input type="hidden" name="club" value="{{key}}">
+      <button type="submit" class="btn btn-default">{{_('Είναι δημόσια τώρα')}}</button>
+    </form>
+  # endif
+# endmacro
+
+## What is left to do on Garmin, for the member it's about and nobody else.
+## missing is garmin_club.missing(their id).
+# macro garmin_missing_title(missing)
+  # if missing == 'pull'
+{{_('Το Garmin σου περιμένει το επόμενο τράβηγμα')}}
+  # elif missing == 'records'
+{{_('Τα ρεκόρ σου είναι κρυφά στο Garmin')}}
+  # elif missing == 'total'
+{{_('Λείπει η συνολική σου απόσταση')}}
+  # endif
+# endmacro
+
+# macro garmin_missing_text(missing)
+  # if missing == 'pull'
+{{_('Δες τώρα ότι είναι δημόσια τα ρεκόρ σου, αλλιώς δεν θα μπουν στην κατάταξη.')}}
+  # elif missing == 'records'
+{{_('Γι’ αυτό δεν είσαι στην κατάταξη. Κάν’ τα δημόσια και μπαίνουν με το επόμενο τράβηγμα.')}}
+  # elif missing == 'total'
+{{_('Τα ρεκόρ σου μπήκαν. Τσέκαρε και το «Lifetime Totals» στο Garmin και μπαίνει κι αυτή με το επόμενο τράβηγμα.')}}
+  # endif
 # endmacro

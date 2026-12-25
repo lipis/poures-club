@@ -63,6 +63,17 @@ class GarminClubTest(unittest.TestCase):
     row = garmin_club.rankings(garmin_club.MARATHON, [('x', 'ann')], data)[2]['rows'][0]
     self.assertEqual(row['url'], garmin_club.profile_url('x'))
 
+  def test_missing(self):
+    data = garmin_club.snapshot({'All': [pr(3, 1200)], 'records-only': [pr(9, 500)], 'shut': []})
+    data['totals'] = garmin_club.snapshot_totals({'All': {'lifetime': 5000}})
+    missing = lambda garmin_id: garmin_club.missing(garmin_id, data)
+    self.assertEqual(missing('ALL'), '')
+    self.assertEqual(missing('records-only'), 'total')
+    self.assertEqual(missing('shut'), 'records')
+    self.assertEqual(missing('someone-new'), 'pull')
+    self.assertEqual(missing(''), '')
+    self.assertEqual(missing(None), '')
+
   def test_rankings(self):
     data = garmin_club.snapshot(
       {

@@ -24,6 +24,7 @@ import requests
 import captains
 import clubs
 import config
+import garmin_club
 import i18n
 import model
 
@@ -270,6 +271,46 @@ def joined(user_key, club_key):
     body = _('{name} είναι μέσα.', name=user_db.nickname or user_db.name)
     url = flask.url_for('club_manage', key=club_key)
   return send(captain_db, title, body, url, tag=tag)
+
+
+def queue_garmin(user_db, before):
+  """A member put in a Garmin that isn't in the last pull (before: what they
+  had): the admins hear it's time for one, after JOINED_DELAY for typos."""
+  if user_db.garmin != before and garmin_club.missing(user_db.garmin) == 'pull':
+    deferred.defer(garmin_added, user_db.key, user_db.garmin, _countdown=JOINED_DELAY)
+
+
+def garmin_added(user_key, garmin_id):
+  if not config.CONFIG_DB_LOADED:
+    config.load_config_db()
+  user_db = user_key.get()
+  if not user_db or not user_db.active or user_db.garmin != garmin_id:
+    return 0
+  if not memcache.add('garmin-%s-%s' % (user_key.id(), garmin_id.lower()), 1, time=JOINED_QUIET):
+    return 0
+  return tell_admins_to_pull(user_db, '%s added their Garmin')
+
+
+def tell_admins_to_pull(user_db, title):
+  with in_lang(user_db):  # a deferred task has no page of its own for url_for
+    url = flask.url_for('user_update', user_id=user_db.key.id())
+  return to_admins(
+    title % (user_db.nickname or user_db.name),
+    'Pull Garmin to get their public records: %s' % user_db.garmin,
+    url,
+    tag='garmin-%s' % user_db.key.id(),
+    skip=user_db.key.id(),
+  )
+
+
+def garmin_opened(user_key):
+  """They say what was hidden is public now: Garmin doesn't tell us."""
+  if not config.CONFIG_DB_LOADED:
+    config.load_config_db()
+  user_db = user_key.get()
+  if not user_db or not user_db.active or not user_db.garmin:
+    return 0
+  return tell_admins_to_pull(user_db, '%s made their Garmin public')
 
 
 def match_logged(match_db, logger_db, user_db, opponent_db):
