@@ -1,12 +1,11 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
-members"): add or remove members. Founders do the same for every club but
-Tennis (clubs.runs). Tennis is the ranking, so the Tennis owner
+members"): add or remove members. Tennis is the ranking, so whoever runs it
 puts members on it (which lifts Prospect) or takes them off. Matches and Elo
 stay with the admin.
 
 The captain can also hand the club over to another of its members (Lipis,
 2026-12-22), who gets a notification, and send a message to everybody in it.
-Founders can't: it isn't theirs to give or to speak for."""
+Founders do all of this too, in every club (Lipis, 2026-12-25; clubs.runs)."""
 
 import flask
 import flask_wtf
@@ -49,12 +48,6 @@ ACTIONS = ('add', 'remove', 'captain')
 
 def can_manage(user_db, key):
   return bool(user_db) and bool(user_db.admin or clubs.runs(user_db, key))
-
-
-def leads(user_db, key):
-  """The captain, who can give the club away and speak for it, and the admin,
-  who can do both anywhere."""
-  return bool(user_db) and bool(user_db.admin or (user_db.active and key in user_db.owns))
 
 
 def club_for(key):
@@ -113,10 +106,23 @@ def captain_of(key):
   return clubs.owners(model.User.query(model.User.owns == key)).get(key)
 
 
+def as_founder(key):
+  """Whether the reader runs this club only because they are a founder: a dict
+  with its captain (None: there isn't one), else None. macro/founder_note.html
+  says so wherever they are about to do something."""
+  me = auth.current_user_db() if auth.is_logged_in() else None
+  if not me or not me.founder or not clubs.runs(me, key) or key in me.owns:
+    return None
+  return {'captain': captain_of(key)}
+
+
+app.jinja_env.globals['as_founder'] = as_founder
+
+
 def hand_over_page(me, club, to_key):
-  """The captain's (or the admin's) tap on "Make captain", after the confirm."""
+  """The tap of whoever runs the club on "Make captain", after the confirm."""
   key, _icon, name = club
-  # A captain gives away their own; the admin moves it from whoever has it.
+  # A captain gives away their own; founders and admins move it from whoever has it.
   from_db = me if key in me.owns else captain_of(key)
   done = hand_over(key, from_db.key if from_db else None, to_key)
   if not done:
@@ -174,18 +180,13 @@ def club_manage(key):
   if not can_manage(me, key):
     flask.abort(403)
 
-  leading = leads(me, key)
   form = ClubMemberForm()
   sending = form.action.data == 'send'
-  if sending and not leading:
-    flask.abort(403)
   if not sending and form.validate_on_submit():
     member_db = model.User.get_by_id(form.user_id.data or 0)
     if not member_db or form.action.data not in ACTIONS:
       flask.abort(400)
     if form.action.data == 'captain':
-      if not leading:
-        flask.abort(403)
       return hand_over_page(me, club, member_db.key)
     was_in = key in member_db.club_tags_keys()
     recount = apply_action(member_db, key, form.action.data)
@@ -217,17 +218,15 @@ def club_manage(key):
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
   message_form = ClubMessageForm()
-  hear, off = [], []
-  if leading:
-    on = push.on_keys()
-    others = [db for db in inside if db.key != me.key]
+  on = push.on_keys()
+  others = [db for db in inside if db.key != me.key]
+  hear = [db for db in others if db.key in on]
+  if sending and message_form.validate_on_submit():
+    if send_to_club(me, key, message_form.message.data, hear):
+      return flask.redirect(flask.url_for('club_manage', key=key))
+    on = push.on_keys()  # a device that is gone was just deleted
     hear = [db for db in others if db.key in on]
-    if sending and message_form.validate_on_submit():
-      if send_to_club(me, key, message_form.message.data, hear):
-        return flask.redirect(flask.url_for('club_manage', key=key))
-      on = push.on_keys()  # a device that is gone was just deleted
-      hear = [db for db in others if db.key in on]
-    off = [db for db in others if db.key not in on]
+  off = [db for db in others if db.key not in on]
 
   return flask.render_template(
     'club_manage.html',
@@ -238,12 +237,11 @@ def club_manage(key):
     form=form,
     owner_db=owner_db,
     me=me,
-    leading=leading,
     message_form=message_form,
     signature=push.club_signature(key, me),
     hear=hear,
     off_names=util.names_of(off),
-    heirs=[db for db in inside if not owner_db or db.key != owner_db.key] if leading else [],
+    heirs=[db for db in inside if not owner_db or db.key != owner_db.key],
     mine=bool(owner_db) and owner_db.key == me.key,
     members=inside,
     outside=outside,

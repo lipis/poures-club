@@ -192,20 +192,27 @@ def titles(user_key):
 # Who may do what
 ###############################################################################
 def is_captain(user_db):
-  """The Tennis club's owner runs the Slams together with the admins."""
+  """The Tennis club's own captain: who hears what a Slam needs done, with the
+  admins. The founders can do all of it too, but aren't called for it."""
   return bool(user_db and user_db.key and user_db.active and clubs.TENNIS in (user_db.owns or []))
 
 
 def can_manage(user_db, slam_db=None):
-  """Admins and the Tennis captain create Slams and can do anything a
-  player could do for themselves. A demo is the admins' alone."""
+  """Admins and whoever runs the Tennis club (its captain, the founders) create
+  Slams and can do anything a player could do for themselves. A demo is the
+  admins' alone."""
   if not user_db or not user_db.key or not user_db.active:
     return False
   if user_db.admin:
     return True
   if slam_db is not None and slam_db.demo:
     return False
-  return is_captain(user_db)
+  return clubs.runs(user_db, clubs.TENNIS)
+
+
+def is_called(user_db):
+  """Who gets the notifications for whoever runs the Slams."""
+  return bool(is_captain(user_db) or (user_db.active and user_db.admin))
 
 
 def can_play(user_db):

@@ -1,0 +1,108 @@
+# How it works
+
+## The clubs
+
+The site is one crew with many clubs. A member can be in as many as they like.
+Tennis always comes first; the rest are the undercard.
+
+| Club | What it has |
+| --- | --- |
+| Tennis | ranking, matches, head-to-heads, records, challenges, Slams, the Race |
+| Poker | live nights on everybody's phone, an Elo ranking, records |
+| Chess | games between members on chess.com, refreshed every week |
+| Marathon, Cycling | rankings of the members' public Garmin records |
+| Agents | a page for the ones who play with AI |
+| Warcraft III | where it all started, in 2002 |
+
+Some more are only a name so far: padel, beach volley, 3 on 3.
+
+## Who is who
+
+| | Who they are | What they can do |
+| --- | --- | --- |
+| Visitor | not signed in | look at everything that is public |
+| Prospect | just signed up | join clubs, look around |
+| Member | in the crew | the same, and be part of their clubs |
+| Player | a member of the Tennis club | log matches, challenge, enter Slams |
+| Captain | one per club | run that club: its members, its events, a message to everybody |
+| Founder | was there at the start | whatever a captain can, in every club |
+| Admin | runs the site | everything |
+
+Sign-in is with Google only. Joining a club is one tap on its page. Tennis is
+the exception: its captain, a founder or an admin puts you on the ranking. Whoever leaves
+the ranking keeps their history, and their page says "Retired".
+
+## The tennis ranking
+
+It's the classic Elo of chess with two rules of our own:
+
+- Everyone starts at 1500, and K is 32.
+- **Every set counts.** A 2-1 is two wins and a loss. A 1-1 is fine too.
+- **A whole day is rated at once**, with the Elo everyone had that morning. The
+  order of the matches doesn't matter.
+- After 60 days without a match a player is inactive until they play again.
+  Their Elo stays.
+- The two players, or whoever logged the match, can fix it for 3 days. After
+  that, only an admin.
+
+Matches are the only truth. Change an old one and everything after it is
+worked out again. The rules on court are on the site, at `/rules/`.
+
+## Challenges
+
+Any player can challenge any other. They accept, or say no with one of a few
+ready-made excuses. The players arrange the match themselves. A challenge goes
+away when the match is logged, or after two weeks. It leaves no trace.
+
+## Slams
+
+A Slam is a real tournament that lasts for weeks. One at a time, run by the
+Tennis captain, a founder or an admin.
+
+1. **Sign up.** The top two of the ranking have a place waiting and confirm it.
+   It can be free, or have a small entry fee.
+2. **The draw.** Live on everybody's phone, ten minutes in all. It can be a
+   knockout, groups or a double elimination; the site suggests one by how many
+   are in.
+3. **The matches.** No deadlines. Best of three at least. They are normal
+   matches and count for the ranking like any other.
+4. **The end.** The site says who pays whom, in as few payments as possible.
+   The winner takes it all, or 70/30 with the runner-up.
+
+Someone drops out? An alternate takes their place, or it's a walkover.
+
+## The Race and the Finals
+
+From January 1 to November 30 every set you win earns the Elo points it was
+worth, and a lost set costs nothing. A Slam gives a bonus: 150 to the champion,
+90 to the runner-up, 45 to each losing semi-finalist. In December the best 4 or
+8 play the Finals. The Race never touches anybody's Elo.
+
+## Poker nights
+
+Texas Hold'em at home: cash games, freezeouts and rebuy tournaments. Any poker
+member can host.
+
+- Everyone at the table follows the night on their phone and taps for
+  themselves. The host can tap for anyone.
+- Friends without an account join as guests, from a link or a QR code.
+- The site keeps the pot, the clock, the blinds, who is out and who gets paid.
+  A night closes only when the money adds up.
+- Only tournaments count for the poker Elo. The money never does.
+- Everyone can see who played and who won. Amounts are for the poker club.
+- The club's house rules are for its members, who can suggest a change and
+  vote on it.
+
+The site only counts. The money is on the table, in real life.
+
+## The rest
+
+- **Phone notifications**, for whoever turns them on. The site sends no email.
+- **Year in review**, for the club and for each player, from Christmas Day.
+- **Birthdays**, day and month, for signed-in members.
+- **Panta Rhei**, your own life counted in seconds, weeks and club numbers.
+- **A tour** of the clubs, and pictures to share of matches, draws and players.
+- **Seasonal looks**: the tennis pages follow the tour's surfaces, the poker
+  pages put up lights for Christmas. Looks only.
+
+There are a few more things to find. We won't say where.

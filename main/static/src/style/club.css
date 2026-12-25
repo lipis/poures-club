@@ -9,9 +9,12 @@
       margin: 2px 0 6px;
       font-weight: 800;
     }
-    p {
+    p:not(.founder-note) {
       margin: 0;
       color: var(--ui-muted);
+    }
+    .founder-note {
+      margin-bottom: 0;
     }
   }
   .cm-icon {

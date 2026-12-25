@@ -190,8 +190,7 @@ def open_clubs(user_db=None, tennis=None):
 
 def manageable(user_db):
   """[(key, icon, name)] of every club this member can run the members of:
-  all of them for an admin, all but Tennis for a founder, their own for an
-  owner. The account menu only lists the ones they are in."""
+  all of them for an admin or a founder, their own for an owner. The account menu only lists the ones they are in."""
   if not user_db:
     return []
   return [c for c in club_keys.CLUBS if user_db.admin or club_keys.runs(user_db, c[0])]
@@ -393,12 +392,14 @@ def club_poker():
   nights = None
   if poker_store.is_member(me):
     can_demo = poker_store.can_demo(me)
+    new_year = poker_store.new_year_start(me)
     nights = {
       'upcoming': [n for n in poker_store.upcoming() if poker_store.knows(me, n)],
       'demo': poker_store.demo() if can_demo else None,
       'can_demo': can_demo,
       'can_host': poker_store.can_host(me),
-      'new_year': poker_store.new_year_start(me),
+      # The year that is ending, as in the night's name.
+      'new_year': poker_store.to_local(new_year).year - 1 if new_year else None,
       'form': flask_wtf.FlaskForm(),
     }
   ratings, per_night = poker_store.elo(played)

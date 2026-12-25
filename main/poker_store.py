@@ -42,10 +42,12 @@ LIST = 50  # how many nights the lists look at
 KEEP_DAYS = 30  # how long a deleted night can come back
 # Nights with a name, back every year.
 NEW_YEAR = 'new-year'
-SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα'}
+SPECIALS = {NEW_YEAR: 'Η Πρωτοχρονιάτικη Πόκα {year}'}
 NEW_YEAR_OPENS = 20  # December: from then on it can be opened
 NEW_YEAR_HOUR = 2  # 1 January, 02:00 Greek time
+NEW_YEAR_LAST = 7  # January: the last day it can still be opened
 NEW_YEAR_MAX = (50, 100)  # euros: at first, and after poker.LATER hours
+START_HOUR = 20  # when a night starts, unless its host says
 PLACE_DAYS = 2  # the place is confirmed by two days before
 SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
 # A demo starts with this many at the table, its host too (Lipis, 2026-12-24).
@@ -119,7 +121,11 @@ def by_ref(ref):
   """A night from its address: the id of a real one or the token of the demo."""
   ref = ref or ''
   if ref.isdigit():
-    night_db = model.PokerNight.get_by_id(int(ref))
+    night_db = None
+    if len(ref) == 4:  # a special night's year (PokerNight.year)
+      night_db = model.PokerNight.get_by_id(int(ref) + 1)
+    # A special night was once at the year it starts in: links to it still work.
+    night_db = night_db or model.PokerNight.get_by_id(int(ref))
     return night_db if night_db and not night_db.demo else None
   if ref.startswith('demo-') and len(ref) > 5:
     night_db = model.PokerNight.query(model.PokerNight.token == ref[5:]).get()
@@ -385,6 +391,15 @@ def clear_deleted(now):
 ###############################################################################
 # A new night
 ###############################################################################
+def suggested_start(now):
+  """Today at eight; already past it, the next quarter of an hour."""
+  local = to_local(now).replace(tzinfo=None)
+  if local.hour < START_HOUR:
+    return local.replace(hour=START_HOUR, minute=0, second=0, microsecond=0)
+  local += timedelta(minutes=15 - local.minute % 15)
+  return local.replace(second=0, microsecond=0)
+
+
 def create(
   user_db,
   starts_at,
@@ -492,25 +507,31 @@ def fill_demo(players, regular_ids, now):
 
 ###############################################################################
 # Η Πρωτοχρονιάτικη Πόκα (Lipis, 2026-12-23): a cash game every 1 January at
-# 02:00, its place confirmed by two days before
+# 02:00, its place confirmed by two days before. It counts as the year that is
+# ending, one a year, and can still be opened until the end of 7 January
+# (Lipis, 2026-12-25)
 ###############################################################################
 def new_year_start(user_db, now=None):
   """When the coming New Year's night starts (UTC), for whoever may open it:
   the captain, the founders and the admins, from 20 December until one of
-  them does."""
+  them does, at the latest on 7 January. Opened after its usual hour, it is
+  for that same evening; its host can change it."""
   now = now or datetime.utcnow()
   local = to_local(now)
   year = local.year + (local.month == 12)
   start = to_utc(datetime(year, 1, 1, NEW_YEAR_HOUR))
   opens = to_utc(datetime(year - 1, 12, NEW_YEAR_OPENS))
-  if not runs_club(user_db) or not opens <= now < start:
+  closes = to_utc(datetime(year, 1, NEW_YEAR_LAST + 1))
+  if not runs_club(user_db) or not opens <= now < closes:
     return None
-  return None if model.PokerNight.get_by_id(year) else start
+  if model.PokerNight.get_by_id(year):
+    return None
+  return start if now < start else to_utc(suggested_start(now))
 
 
 def open_new_year(user_db, start):
   """Whoever opens it is its host; the blinds are the last cash game's. Its id
-  is its year, so there is one a season even if two press together."""
+  is the year it starts in, so there is one a year even if two press together."""
   last_db = last_of_kind('cash')
   first_max, later_max = NEW_YEAR_MAX
   return create(
@@ -552,8 +573,11 @@ def places_due(today):
 
 
 def name_text(night_db):
-  """The name of a special night, in the reader's language, or ''."""
-  return i18n.gettext(SPECIALS[night_db.special]) if night_db.special in SPECIALS else ''
+  """The name of a special night, in the reader's language, or ''. It carries
+  the year that is ending (Lipis, 2026-12-25)."""
+  if night_db.special not in SPECIALS:
+    return ''
+  return i18n.gettext(SPECIALS[night_db.special], year=night_db.year)
 
 
 def own_place(user_key):
@@ -686,7 +710,12 @@ def user_dbs(night_db):
 
 
 def when_text(night_db):
-  return local_text(to_local(night_db.starts_at))
+  """A special night says its year too: its name has the year before it."""
+  local = to_local(night_db.starts_at)
+  if not night_db.special:
+    return local_text(local)
+  day = i18n.format_date(local.date(), 'weekday')
+  return '%s %d, %s' % (day, local.year, local.strftime('%H:%M'))
 
 
 def local_text(local):

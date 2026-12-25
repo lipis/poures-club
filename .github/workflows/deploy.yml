@@ -5,7 +5,7 @@ name: Deploy
 # - Run it by hand from the Actions tab ("Run workflow") to deploy any branch;
 #   without "promote" it goes to the version "preview", which gets no traffic.
 # - All the deploys of a week go into one version, named like 2026-w52.
-# One-time Google Cloud setup: see "Deploy from GitHub" in README.md.
+# One-time Google Cloud setup: see docs/your-own-club.md.
 
 on:
   workflow_dispatch:

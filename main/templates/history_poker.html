@@ -64,11 +64,11 @@
           # else
             <p class="soon">{{_('Καμία βραδιά στον ορίζοντα.')}}</p>
           # endif
-          ## Once a year, from 20 December until whoever runs the club presses it.
+          ## Once a year, from 20 December to 7 January, until whoever runs the club presses it.
           # if nights.new_year
             <form method="POST" action="{{url_for('poker_new_year')}}" class="poker-new-year">
               {{nights.form.csrf_token}}
-              <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε την Πρωτοχρονιάτικη Πόκα')}}</button>
+              <button type="submit" class="btn btn-danger btn-lg btn-block"><span class="bi bi-stars" aria-hidden="true"></span> {{_('Άνοιξε την Πρωτοχρονιάτικη Πόκα {year}', year=nights.new_year)}}</button>
             </form>
           # endif
           # if nights.can_host

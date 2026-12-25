@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
+# from 'macro/founder_note.html' import founder_note with context
 
 # macro action(db, name, label, icon, style='default', ask='')
   <form method="POST" action="{{url_for('club_manage', key=club[0])}}">
@@ -50,10 +51,11 @@
               {{_('Πρόσθεσε ή βγάλε μέλη από το club.')}}
             # endif
           </p>
+          {{founder_note(key)}}
         </div>
       </header>
 
-      # if leading and (hear or off_names)
+      # if hear or off_names
         ## It looks like the notification it becomes (push.club_signature).
         <section class="cm-card cm-send">
           <h2>{{_('Στείλε στο club')}}</h2>
@@ -139,7 +141,7 @@
               # set who = db.nickname or db.name
               # call row(db, anchor=False)
                 # if mine
-                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο {new} ή ο admin το γυρίζει πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
+                  {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Εσύ μένεις μέλος, και μόνο {new}, οι ιδρυτές ή ο admin το γυρίζουν πίσω. Σίγουρα;', club=_(name), name=who, **words))}}
                 # else
                   {{action(db, 'captain', _('Όρισε {whom}', **words), 'lightning-charge-fill', ask=_('{New} στο club {club} θα είναι: {name}. Σίγουρα;', club=_(name), name=who, **words))}}
                 # endif
