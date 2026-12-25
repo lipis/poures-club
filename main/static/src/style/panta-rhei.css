@@ -229,6 +229,11 @@
   .flow-row .flow-count i {
     width: 5.3em;
   }
+  /* The way to the next number, to the second. */
+  [data-until] {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .flow-bar {
     overflow: hidden;
     height: 3px;
@@ -263,6 +268,40 @@
       &:focus-visible {
         color: inherit;
       }
+    }
+  }
+  /* The hour they were born, folded away. */
+  .flow-hour {
+    font-size: 14px;
+    summary {
+      padding: 6px 0;
+      cursor: pointer;
+      list-style: none;
+      @media (--phone) {
+        padding: 12px 0;
+      }
+      &::-webkit-details-marker {
+        display: none;
+      }
+      b {
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0 6px;
+    }
+    .form-control {
+      width: 130px;
+    }
+    small {
+      flex: 1 0 100%;
+      font-size: 13px;
     }
   }
 
@@ -344,6 +383,11 @@
         display: block;
         font-size: 20px;
         line-height: 1.25;
+      }
+      em {
+        display: block;
+        font-style: normal;
+        font-weight: 700;
       }
     }
     .flow-number {
@@ -462,7 +506,7 @@
     b {
       font-weight: 700;
     }
-    span {
+    li > span {
       grid-column: 1 / -1;
       color: var(--oc-gray-7);
       font-size: 14px;
@@ -474,6 +518,7 @@
       font-size: 14px;
       font-style: normal;
       font-weight: 700;
+      text-align: right;
     }
     .flow-bar {
       grid-column: 1 / -1;

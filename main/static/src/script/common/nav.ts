@@ -67,6 +67,8 @@ let htmxBusy: Element | null = null;
 // The page htmx is about to swap in for a form, until its <html> classes
 // are on.
 let arriving: string | null = null;
+// Where the old page was scrolled to, until that page is in.
+let stood: number | null = null;
 // The page a click is waiting for.
 let waiting: string | null = null;
 // The visitor asked the browser to save data: nothing is fetched ahead.
@@ -558,6 +560,7 @@ export const initNav = (pageReady: () => void): void => {
       rememberScroll();
       leavePage();
       arriving = detail.xhr.responseText;
+      stood = window.scrollY;
       // A page a form asked for (a filter, a search) is kept like any other.
       if (detail.requestConfig?.verb === 'get' && detail.xhr.status === 200) {
         const path = pathOf(new URL(detail.xhr.responseURL));
@@ -581,6 +584,16 @@ export const initNav = (pageReady: () => void): void => {
   };
   document.body.addEventListener('htmx:beforeHistoryUpdate', dressHtml);
   document.body.addEventListener('htmx:afterSwap', dressHtml);
+
+  // It starts where the old page stood, and htmx then goes to its top unless
+  // the form asks to stay (show:none). Left alone it can end up a whole page
+  // further down: the pressed button still has the focus when htmx takes it
+  // out, and with that the browser may lay out both pages, one above the
+  // other, and scroll to keep its place in the old one.
+  document.body.addEventListener('htmx:afterSwap', () => {
+    if (stood !== null) window.scrollTo(0, stood);
+    stood = null;
+  });
 
   document.body.addEventListener('htmx:afterSettle', (event) => {
     const {detail} = event as HtmxEvent;

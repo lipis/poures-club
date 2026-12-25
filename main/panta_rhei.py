@@ -3,10 +3,11 @@ hours, days, weeks, months and years at once. The clock is that of Lipis's
 Time Flies (github.com/lipis/time-flies); timers for anything but a birthday
 stay over there (Lipis, 2026-12-23). What the clubs make of it is in worlds.py.
 
-It counts from the birthday on the member's profile. A page shows its own
-member's life; somebody else's opens once they let the others in
-(User.world_open), and to the admins, who have the birthdays anyway. None of
-it is for Prospects.
+It counts from the birthday on the member's profile, and from the hour they
+were born if they give it on the page (User.birth_time); until then, from noon.
+A page shows its own member's life; somebody else's opens once they let the
+others in (User.world_open), and to the admins, who have the birthdays anyway.
+None of it is for Prospects.
 
 Moments are naive UTC, as in the datastore, and days are Greek days. No App
 Engine imports here; tests in tests/panta_rhei_test.py.
@@ -22,6 +23,7 @@ from zoneinfo import ZoneInfo
 import i18n
 
 ATHENS = ZoneInfo('Europe/Athens')
+NOON = time(12)
 DAY = 24 * 60 * 60
 YEAR = 365.25 * DAY  # on average, and so is a month: for the counter only
 
@@ -81,23 +83,44 @@ def midnight(day):
   return to_utc(datetime.combine(day, time()))
 
 
-def born(birthday):
-  """The profile has no hour, so it is noon. That way a number of days falls
-  on its own day in winter and in summer time."""
-  return to_utc(datetime.combine(birthday, time(12)))
+def born(user_db):
+  """When a member was born, in Greek time, or None. Without the hour it is
+  noon, so that nothing is more than half a day off."""
+  if not user_db.birthday:
+    return None
+  hour = NOON if user_db.birth_time is None else user_db.birth_time
+  return datetime.combine(user_db.birthday, hour)
 
 
-def anniversary(birthday, years):
-  """That birthday's day; 29 Feb -> 1 Mar."""
+def anniversary(day, years):
+  """That birthday; 29 Feb -> 1 Mar."""
   try:
-    return birthday.replace(year=birthday.year + years)
+    return day.replace(year=day.year + years)
   except ValueError:
-    return birthday.replace(year=birthday.year + years, month=3, day=1)
+    return day.replace(year=day.year + years, month=3, day=1)
 
 
 def stamp(at):
   """Milliseconds since 1970, for the browser."""
   return int((at - datetime(1970, 1, 1)) / timedelta(milliseconds=1))
+
+
+def hour(at):
+  """'03:00' in Greece, or '01:37:04' for what comes on a second."""
+  local = to_local(at)
+  return local.strftime('%H:%M:%S' if local.second else '%H:%M')
+
+
+def moment(at):
+  """'23 Φεβρουαρίου 2025, 03:00', in the language of the moment."""
+  return '%s, %s' % (i18n.format_date(to_local(at)), hour(at))
+
+
+def countdown(left):
+  """'06:55:12', without the whole days in it. The browser takes over from
+  there (site/panta-rhei.ts)."""
+  minutes, seconds = divmod(left.seconds, 60)
+  return '%02d:%02d:%02d' % (*divmod(minutes, 60), seconds)
 
 
 ###############################################################################

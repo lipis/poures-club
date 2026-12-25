@@ -4,9 +4,11 @@ poker player for four of a kind, and a cyclist wants to know how far the Moon
 is. A world is what the club sees in today, and the marks of a life: the ones
 that went by and the ones it is coming to.
 
-The marks are the same for everyone, so they are tables here; only their days
-are a member's own. The words never say "you", "he" or "she": a member reads
-their own worlds and the others'.
+The marks are the same for everyone, so they are tables here; only their
+moments are a member's own. All of it goes by the one clock of the page, the
+seconds since they were born: a number is there when the clock gets to it, and
+not at midnight. The words never say "you", "he" or "she": a member reads their
+own worlds and the others'.
 
 No App Engine imports here; tests in tests/worlds_test.py.
 """
@@ -26,9 +28,9 @@ SHOWN = 3  # marks a world shows before today and after it
 # When a life comes to a number: at 2,400 weeks, at 384,400 kilometres, or at
 # 40 years and 40 days.
 When = namedtuple('When', 'number unit days', defaults=(0,))
-# title is the number, note what the club sees in it, left the days until then
-# (less than 0 once it's behind).
-Mark = namedtuple('Mark', 'day left title note')
+# at is the moment, and left the time until then (less than 0 once it's behind).
+# title is the number, note what the club sees in it.
+Mark = namedtuple('Mark', 'at left title note')
 # What the club sees in today: a number, what it counts, and how. line says it
 # in a few words, for the list of the others. Poker has cards in place of the
 # number and the Garmin clubs distances under it. live: the number is the hours
@@ -36,8 +38,8 @@ Mark = namedtuple('Mark', 'day left title note')
 Today = namedtuple('Today', 'number what note line cards distances live', defaults=((), (), ''))
 Card = namedtuple('Card', 'rank suit')
 Distance = namedtuple('Distance', 'icon name done share')
-# reached are the marks of this very day, all day long. share: how much of the
-# way from the last mark to the next one is behind.
+# reached are the marks of this very day, all day long, whatever their hour.
+# share: how much of the way from the last mark to the next one is behind.
 World = namedtuple('World', 'key icon name today reached passed coming share')
 
 CLUBS = {key: (icon, name) for key, icon, name in clubs.CLUBS}
@@ -51,38 +53,39 @@ amount = panta_rhei.amount
 # A life, and when it comes to a number
 ###############################################################################
 class Life:
-  def __init__(self, birthday, now):
-    self.birthday = birthday
+  """born is in Greek time (panta_rhei.born)."""
+
+  def __init__(self, born, now):
+    self.born = born
     self.now = now
-    self.start = panta_rhei.born(birthday)
+    self.start = panta_rhei.to_utc(born)
     self.today = panta_rhei.to_local(now).date()
     self.midnight = panta_rhei.midnight(self.today)
     self.tomorrow = panta_rhei.midnight(self.today + timedelta(days=1))
 
-  @property
-  def days(self):
-    """By the calendar: a hand of cards lasts the whole day, and the clock
-    gets to that number at noon."""
-    return max((self.today - self.birthday).days, 0)
-
-  @property
-  def weeks(self):
-    return self.days // 7
-
-  @property
-  def years(self):
-    years = self.today.year - self.birthday.year
-    return max(years - (panta_rhei.anniversary(self.birthday, years) > self.today), 0)
-
   def whole(self, unit):
-    """The hours or the minutes so far, as on the clock."""
+    """The weeks, the days, the hours or the minutes so far, as on the clock."""
     step = timedelta(seconds=panta_rhei.BY_KEY[unit].seconds)
     return max((self.now - self.start) // step, 0)
 
+  @property
+  def days(self):
+    return self.whole('days')
+
+  @property
+  def weeks(self):
+    return self.whole('weeks')
+
+  @property
+  def years(self):
+    """These go by the calendar, from one birthday to the next."""
+    years = self.today.year - self.born.year
+    return max(years - (self.at(When(years, 'years')) > self.now), 0)
+
   def at(self, when):
     if when.unit == 'years':
-      day = panta_rhei.anniversary(self.birthday, when.number)
-      return panta_rhei.born(day + timedelta(days=when.days))
+      birthday = panta_rhei.anniversary(self.born, when.number)
+      return panta_rhei.to_utc(birthday + timedelta(days=when.days))
     unit = 'hours' if when.unit == KM else when.unit
     return self.start + timedelta(seconds=when.number * panta_rhei.BY_KEY[unit].seconds)
 
@@ -250,19 +253,20 @@ def _poker_marks():
 
 def poker_today(life):
   days = life.days
-  tomorrow = hand(days + 1)
+  following = hand(days + 1)
   note = _(
-    'Κάθε ψηφίο ένα φύλλο: {days} ζωής. Αύριο: {hand}.',
+    'Κάθε ψηφίο ένα φύλλο: {days} ζωής. Επόμενο χέρι στις {time}: {hand}.',
     days=amount(days, 'days'),
-    hand=tomorrow[:1].lower() + tomorrow[1:],
+    time=panta_rhei.hour(life.at(When(days + 1, 'days'))),
+    hand=following[:1].lower() + following[1:],
   )
   return Today(num(days), hand(days), note, hand(days), cards=cards(days))
 
 
 def best_hands(people, now):
-  """Whose days make the best hand today, out of [(who, birthday)]. More than
+  """Whose days make the best hand right now, out of [(who, born)]. More than
   one when they split it, and nobody without somebody to beat."""
-  dealt = [(who, strength(Life(birthday, now).days)) for who, birthday in people]
+  dealt = [(who, strength(Life(born, now).days)) for who, born in people]
   if len(dealt) < 2:
     return []
   best = max(found for _who, found in dealt)
@@ -549,9 +553,7 @@ def _timed(life, key):
 
 
 def _say(life, at, when, note):
-  day = panta_rhei.to_local(at).date()
-  text = note() if callable(note) else _(note)
-  return Mark(day, (day - life.today).days, _title(when), text)
+  return Mark(at, at - life.now, _title(when), note() if callable(note) else _(note))
 
 
 def _world(life, key):
@@ -580,16 +582,16 @@ def _known(keys):
   return [key for key in clubs.KEYS if key in keys and key in WORLDS]
 
 
-def of(birthday, keys, now):
+def of(born, keys, now):
   """The worlds of a member in these clubs, in club order."""
-  life = Life(birthday, now)
+  life = Life(born, now)
   return [_world(life, key) for key in _known(keys)]
 
 
-def front(birthday, keys, now):
+def front(born, keys, now):
   """The world a member's page opens on: the club whose number comes next, so
   it changes by itself over the years. None for a member in no club."""
-  life = Life(birthday, now)
+  life = Life(born, now)
   soonest = None
   for key in _known(keys):
     coming = [at for at in (life.at(when) for when, _note in WORLDS[key][0]) if at >= life.midnight]
@@ -598,9 +600,9 @@ def front(birthday, keys, now):
   return _world(life, soonest[1]) if soonest else None
 
 
-def due(birthday, keys, day):
+def due(born, keys, day):
   """[(club, its name, mark)] that a life comes to on this Greek day."""
-  life = Life(birthday, panta_rhei.born(day))
+  life = Life(born, panta_rhei.midnight(day))
   found, told = [], set()
   for key in _known(keys):
     for mark in _world(life, key).reached:

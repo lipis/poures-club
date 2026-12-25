@@ -26,8 +26,8 @@ The short list. If you want to change something here, talk about it first.
 - Emails are for sign-in and the profile picture. Only the admins see them.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
-- Members see the day and month of a birthday. The year is for you and the
-  admins, unless you open your Panta Rhei page.
+- Members see the day and month of a birthday. The year, and the hour if you
+  gave it, are for you and the admins, unless you open your Panta Rhei page.
 - Poker amounts stay in the poker club.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.

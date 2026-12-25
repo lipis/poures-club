@@ -15,6 +15,7 @@ import warnings
 from collections import namedtuple
 from datetime import datetime
 from datetime import date
+from datetime import time
 from datetime import timedelta
 
 warnings.simplefilter('ignore')
@@ -4862,10 +4863,12 @@ class AppTest(unittest.TestCase):
     return page[page.index('<div class="flow"') : page.index('<footer')] if status == 200 else page
 
   def lived(self, user_db, days, *club_keys, **values):
-    """That many days old today, in these clubs."""
-    import slam_store
+    """Just became that many days old, in these clubs."""
+    import panta_rhei
 
-    user_db.birthday = slam_store.today() - timedelta(days=days)
+    born = panta_rhei.to_local(datetime.utcnow() - timedelta(days=days))
+    user_db.birthday = born.date()
+    user_db.birth_time = born.time().replace(second=0, microsecond=0)
     user_db.clubs = list(club_keys)
     user_db.populate(**values)
     user_db.put()
@@ -4948,6 +4951,56 @@ class AppTest(unittest.TestCase):
     self.assertIn('<h1>Panta Rhei</h1>', page)
     self.assertEqual(len(re.findall('id="world-[^"]+"', page)), len(clubs.KEYS))
     self.assertEqual(re.findall('[α-ωά-ώΑ-Ω]+', page), [])
+
+  def test_panta_rhei_goes_by_the_hour_they_were_born(self):
+    self.alice.birthday, self.alice.clubs = date(1985, 12, 5), ['tennis', 'poker']
+    self.alice.put()
+    self.login(self.alice)
+    page = self.flow('/panta-rhei/?club=tennis')
+    self.assertIn('Μετράμε από το μεσημέρι.', page)
+    self.assertIn('data-flow="502624800000"', page)
+    # 2,500 weeks later, and it says when.
+    self.assertIn('2.500 εβδομάδες · 3 Νοεμβρίου 2033, 12:00', page)
+
+    # She gives the hour, stays where she was, and every number moves.
+    response = self.client.post('/panta-rhei/', data={'birth_time': '14:35', 'club': 'tennis'})
+    self.assertEqual(response.headers['Location'], '/panta-rhei/?club=tennis')
+    page = self.flow('/panta-rhei/?club=tennis')
+    self.assertIn('Μετράμε από τις 14:35.', page)
+    self.assertIn('data-flow="502634100000"', page)
+    self.assertIn('2.500 εβδομάδες · 3 Νοεμβρίου 2033, 14:35', page)
+    # It opens nothing, and only the page of hers has the form.
+    self.assertFalse(self.fresh(self.alice).world_open)
+    self.client.post('/panta-rhei/', data={'open': 1})
+    self.assertEqual(self.fresh(self.alice).birth_time, time(14, 35))
+    self.assertIn('Τη βλέπουν και τα μέλη που μπαίνουν στον κόσμο σου.', self.flow())
+    self.login(self.bob)
+    page = self.flow('/panta-rhei/alice/?club=tennis')
+    self.assertIn('3 Νοεμβρίου 2033, 14:35', page)
+    for words in ('flow-hour', 'birth_time', 'Μετράμε'):
+      self.assertNotIn(words, page)
+
+    # Midnight is an hour too, nonsense isn't one, and an empty one is noon.
+    self.login(self.alice)
+    self.client.post('/panta-rhei/', data={'birth_time': '00:00'})
+    self.assertIn('Μετράμε από τις 00:00.', self.flow())
+    for nonsense in ('25:00', 'noon', '14.35', '14:35:10'):
+      response = self.client.post('/panta-rhei/', data={'birth_time': nonsense})
+      self.assertEqual(response.status_code, 400)
+    self.assertEqual(self.fresh(self.alice).birth_time, time())
+    self.client.post('/panta-rhei/', data={'birth_time': ''})
+    self.assertIsNone(self.fresh(self.alice).birth_time)
+    self.assertIn('Μετράμε από το μεσημέρι.', self.flow())
+    self.login(self.bob)
+    self.assertIn('Μετράμε από το μεσημέρι.', self.flow('/panta-rhei/alice/'))
+
+    # Whoever takes their birthday off takes the hour with it.
+    alice = self.fresh(self.alice)
+    alice.birth_time = time(14, 35)
+    alice.put()
+    alice.birthday = None
+    alice.put()
+    self.assertIsNone(self.fresh(self.alice).birth_time)
 
   def test_panta_rhei_without_a_birthday_or_a_club(self):
     self.login(self.carol)
@@ -5037,14 +5090,23 @@ class AppTest(unittest.TestCase):
     self.flow('/panta-rhei/nobody/', status=404)
 
   def test_the_day_of_a_number(self):
+    import panta_rhei
+
     self.lived(self.alice, 16384, 'agents', 'poker', world_open=True)
     self.lived(self.bob, 12000, 'tennis', world_open=True)
     # Her page opens on the club that has it, and says so at the top.
     self.login(self.alice)
     page = self.flow()
     self.assertIn('<div class="flow" data-world="agents"', page)
-    self.assertIn('<p class="flow-mark"><b>2¹⁴ = 16K</b> Σήμερα, 16.384 μέρες</p>', page)
-    self.assertEqual(page.count('class="flow-mark"'), 1)
+    [strip] = re.findall('<p class="flow-mark">(.*?)</p>', page, re.DOTALL)
+    at = panta_rhei.to_utc(panta_rhei.born(self.alice)) + timedelta(days=16384)
+    self.assertIn('<b>2¹⁴ = 16K</b>', strip)
+    self.assertIn('16.384 μέρες · Σήμερα στις %s' % panta_rhei.hour(at), strip)
+    self.assertNotIn('data-until', strip)  # it's here
+    # The next ones have their hour, and the first of them a countdown.
+    coming = page[page.index('Έρχονται') : page.index('Πέρασαν')]
+    self.assertRegex(coming, r'data-until="\d{13}">\d\d:\d\d:\d\d<')
+    self.assertRegex(coming, r'<span>[^<]+ · \d+ \S+ \d{4}, \d\d:\d\d(:\d\d)?</span>')
     # The others see it on her card, before anybody else's.
     self.make_user('aaron')
     self.lived(self.model.User.get_by('username', 'aaron'), 12000, 'tennis', world_open=True)
@@ -5101,7 +5163,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual({endpoint.rsplit('/', 1)[1] for endpoint, _, _ in sent}, {'alice'})
     [told] = self.pushes(sent, 'alice')
     self.assertEqual(told['title'], 'Καρέ εξάρια')
-    self.assertEqual(told['body'], 'Πόκερ: σήμερα κλείνεις 16.666 μέρες.')
+    self.assertEqual(told['body'], 'Πόκερ: σήμερα κλείνεις 16.666 μέρες στις 11:00.')
     self.assertTrue(told['url'].endswith('/panta-rhei/?club=poker'))
     # Till midnight, for a phone that is off.
     self.assertEqual(sent[0][2]['ttl'], 13 * 60 * 60)
@@ -5115,11 +5177,12 @@ class AppTest(unittest.TestCase):
 
     # In the member's language, two clubs on one day.
     self.bob.birthday, self.bob.clubs = born, ['tennis', 'chess']
+    self.bob.birth_time = time(14, 35)
     self.bob.put()
     self.assertEqual(push.numbers(morning(date(2029, 3, 17))), 2)
     [told] = self.pushes(sent, 'bob')
     self.assertEqual(told['title'], 'A Grand Slam and an ATP 500 · Grandmaster')
-    self.assertEqual(told['body'], 'Tennis, Chess: your life reaches 2,500 weeks today.')
+    self.assertEqual(told['body'], 'Tennis, Chess: your life reaches 2,500 weeks at 13:35 today.')
 
     self.login(self.bob)
     self.assertEqual(self.client.get('/admin/cron/panta-rhei/').status_code, 403)

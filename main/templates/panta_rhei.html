@@ -22,19 +22,23 @@
   <img class="flow-face" src="{{db.avatar_url_size(size * 2)}}" alt="" width="{{size}}" height="{{size}}" loading="lazy">
 # endmacro
 
+## The way to a number: to the second, unless it is years.
+# macro way(mark)
+  # set days = mark.left.days
+  # if days < 1000
+    {{_('Σε {time}', time=panta_rhei.amount(days, 'days') if days else '')}} <span data-until="{{panta_rhei.stamp(mark.at)}}">{{panta_rhei.countdown(mark.left)}}</span>
+  # else
+    {{_('Σε {time}', time=panta_rhei.amount((days / 365.25)|round|int, 'years'))}}
+  # endif
+# endmacro
+
 ## share goes to the next one only: how far it is, and how much is behind.
 # macro mark_row(mark, share=None)
   <li>
     <b>{{mark.note}}</b>
-    <span>{{mark.title}} · {{mark.day|date_text}}</span>
+    <span>{{mark.title}} · {{panta_rhei.moment(mark.at)}}</span>
     # if share is not none
-      <em>
-        # if mark.left == 1
-          {{_('Αύριο')}}
-        # else
-          {{_('Σε {time}', time=amount(mark.left, 'days') if mark.left < 1000 else amount((mark.left / 365.25)|round|int, 'years'))}}
-        # endif
-      </em>
+      <em>{{way(mark)}}</em>
       {{bar(share)}}
     # endif
   </li>
@@ -101,8 +105,29 @@
           </div>
         # endif
         <div class="flow-foot">
-          # if start is not none
-            <span>{{_('Η ώρα δεν είναι στο προφίλ, οπότε μετράμε από το μεσημέρι.')}}</span>
+          # if start is not none and mine
+            ## The hour they were born, for the times to be exact. An empty
+            ## one is noon again.
+            <details class="flow-hour">
+              <summary>
+                # if user_db.birth_time is none
+                  {{_('Μετράμε από το μεσημέρι.')}} <b>{{_('Βάλε την ώρα που γεννήθηκες')}}</b>
+                # else
+                  {{_('Μετράμε από τις {time}.', time=user_db.birth_time.strftime('%H:%M'))}} <b>{{_('Αλλαγή')}}</b>
+                # endif
+              </summary>
+              <form method="post" action="{{url_for('panta_rhei_save')}}" hx-swap="innerHTML show:none">
+                {{club_tap_form().csrf_token}}
+                <input type="hidden" name="club" value="{{shown or ''}}">
+                <input class="form-control" type="time" name="birth_time" value="{{user_db.birth_time.strftime('%H:%M') if user_db.birth_time is not none}}" aria-label="{{_('Η ώρα που γεννήθηκες')}}">
+                <button type="submit" class="btn btn-default">{{_('Αποθήκευση')}}</button>
+                # if user_db.world_open
+                  <small>{{_('Τη βλέπουν και τα μέλη που μπαίνουν στον κόσμο σου.')}}</small>
+                # endif
+              </form>
+            </details>
+          # elif start is not none and user_db.birth_time is none
+            <span>{{_('Μετράμε από το μεσημέρι.')}}</span>
           # endif
           ## Lipis's own, where all this comes from. Quiet, like lipis/privent
           ## on the summits.
@@ -127,7 +152,13 @@
               <div class="flow-today" data-world="{{world.key}}">
                 <h2>{{world.name}}</h2>
                 # for mark in world.reached
-                  <p class="flow-mark"><b>{{mark.note}}</b> {{_('Σήμερα')}}, {{mark.title}}</p>
+                  <p class="flow-mark">
+                    <b>{{mark.note}}</b>
+                    <span>{{mark.title}} · {{_('Σήμερα στις {time}', time=panta_rhei.hour(mark.at))}}</span>
+                    # if mark.left.days >= 0
+                      <em>{{way(mark)}}</em>
+                    # endif
+                  </p>
                 # endfor
                 # if today.cards
                   <div class="flow-cards" aria-hidden="true">
@@ -161,7 +192,7 @@
                 # endif
                 # if world.key == 'poker' and crowned_dbs
                   <p class="flow-crown">
-                    👑 {{_('Το καλύτερο χέρι της μέρας')}}:
+                    👑 {{_('Το καλύτερο χέρι αυτή την ώρα')}}:
                     {% for db in crowned_dbs %}{{', ' if not loop.first}}<a href="{{url_for('panta_rhei_member', username=db.username, club='poker')}}">{{db.nickname or db.name}}</a>{% endfor %}
                     ({{best_hand|lower}})
                   </p>
@@ -234,7 +265,7 @@
     <section class="flow-others" id="others">
       <h2>{{_('Οι κόσμοι των άλλων')}}</h2>
       # if mine and start is not none
-        <form class="flow-card flow-door {{'is-open' if user_db.world_open}}" method="post" action="{{url_for('panta_rhei_open')}}" hx-swap="innerHTML show:none">
+        <form class="flow-card flow-door {{'is-open' if user_db.world_open}}" method="post" action="{{url_for('panta_rhei_save')}}" hx-swap="innerHTML show:none">
           {{club_tap_form().csrf_token}}
           <input type="hidden" name="club" value="{{shown or ''}}">
           <input type="hidden" name="open" value="{{0 if user_db.world_open else 1}}">
@@ -242,14 +273,14 @@
             <span class="bi bi-unlock-fill" aria-hidden="true"></span>
             <span>
               <b>{{_('Ο κόσμος σου είναι ανοιχτός')}}</b>
-              <small>{{_('Τα άλλα μέλη μπαίνουν, και βλέπουν πόσο χρονών είσαι.')}}</small>
+              <small>{{_('Τα άλλα μέλη μπαίνουν, και βλέπουν πότε γεννήθηκες.')}}</small>
             </span>
             <button type="submit" class="btn btn-default">{{_('Κλείδωσέ τον')}}</button>
           # else
             <span class="bi bi-lock-fill" aria-hidden="true"></span>
             <span>
               <b>{{_('Ο κόσμος σου είναι κλειδωμένος')}}</b>
-              <small>{{_('Μπαίνεις μόνο εσύ, και οι admin. Αν τον ανοίξεις, τα μέλη βλέπουν και πόσο χρονών είσαι.')}}</small>
+              <small>{{_('Μπαίνεις μόνο εσύ, και οι admin. Αν τον ανοίξεις, τα μέλη βλέπουν και πότε γεννήθηκες.')}}</small>
             </span>
             <button type="submit" class="btn btn-primary">{{_('Άνοιξέ τον')}}</button>
           # endif

@@ -15,16 +15,21 @@ import i18n
 import panta_rhei
 import worlds
 
-# Made up, like everybody here.
-BORN = date(1981, 4, 18)
-NOW = datetime(2026, 12, 23, 22, 0)
-LEAP = date(1980, 2, 29)
+# Made up, like everybody here. Noon is where a life without an hour begins:
+# in the summer that is, so its days change at 11:00 all winter.
+BORN = datetime(1981, 4, 18, 12)
+LEAP = datetime(1980, 2, 29, 12)
+NOW = datetime(2026, 12, 23, 22, 0)  # midnight in Greece
 GREEK = re.compile('[\u0370-\u03ff\u1f00-\u1fff]')
 
 
 def life(days, now=NOW):
-  """Somebody who is that many days old."""
-  return worlds.Life(panta_rhei.to_local(now).date() - timedelta(days=days), now)
+  """Somebody who has just become that many days old."""
+  return worlds.Life(born(days, now), now)
+
+
+def born(days, now=NOW):
+  return panta_rhei.to_local(now).replace(tzinfo=None) - timedelta(days=days)
 
 
 def one(key, birthday=BORN, now=NOW):
@@ -45,36 +50,46 @@ def words(birthday, now):
 
 
 class LifeTest(unittest.TestCase):
-  def test_days_change_at_midnight_in_greece(self):
-    at = panta_rhei.midnight(date(2026, 12, 24))
+  def test_days_change_with_the_clock_and_not_at_midnight(self):
+    at = panta_rhei.to_utc(datetime(2026, 12, 24, 11))
     self.assertEqual(worlds.Life(BORN, at - timedelta(seconds=1)).days, 16685)
     self.assertEqual(worlds.Life(BORN, at).days, 16686)
     self.assertEqual(worlds.Life(BORN, at).weeks, 2383)
+    # And that much later for who was born that much later.
+    later = timedelta(hours=2, minutes=35)
+    self.assertEqual(worlds.Life(BORN + later, at).days, 16685)
+    self.assertEqual(worlds.Life(BORN + later, at + later).days, 16686)
 
   def test_years_change_on_the_birthday(self):
-    def years(birthday, day):
-      return worlds.Life(birthday, panta_rhei.midnight(day)).years
+    def years(birthday, *now):
+      return worlds.Life(birthday, panta_rhei.to_utc(datetime(*now))).years
 
-    self.assertEqual(years(BORN, date(2026, 4, 17)), 44)
-    self.assertEqual(years(BORN, date(2026, 4, 18)), 45)
-    self.assertEqual(years(LEAP, date(2027, 2, 28)), 46)
-    self.assertEqual(years(LEAP, date(2027, 3, 1)), 47)
-    self.assertEqual(years(LEAP, date(2028, 2, 29)), 48)
+    self.assertEqual(years(BORN, 2026, 4, 18, 11, 59), 44)
+    self.assertEqual(years(BORN, 2026, 4, 18, 12), 45)
+    self.assertEqual(years(LEAP, 2027, 2, 28, 23), 46)
+    self.assertEqual(years(LEAP, 2027, 3, 1, 12), 47)
+    self.assertEqual(years(LEAP, 2028, 2, 29, 12), 48)
 
   def test_when_a_life_comes_to_a_number(self):
-    def day(number, unit, days=0):
-      at = worlds.Life(BORN, NOW).at(worlds.When(number, unit, days))
-      return panta_rhei.to_local(at).date()
+    def at(number, unit, days=0, birthday=BORN):
+      moment = worlds.Life(birthday, NOW).at(worlds.When(number, unit, days))
+      return panta_rhei.to_local(moment).replace(tzinfo=None)
 
-    self.assertEqual(day(16666, 'days'), date(2026, 12, 4))
-    self.assertEqual(day(2500, 'weeks'), date(2029, 3, 17))
-    self.assertEqual(day(40, 'years', 40), date(2021, 5, 28))
-    self.assertEqual(day(384400, worlds.KM), date(2025, 2, 23))
-    self.assertEqual(day(384400, 'hours'), date(2025, 2, 23))
+    self.assertEqual(at(16666, 'days'), datetime(2026, 12, 4, 11))
+    self.assertEqual(at(2500, 'weeks'), datetime(2029, 3, 17, 11))
+    self.assertEqual(at(40, 'years', 40), datetime(2021, 5, 28, 12))
+    self.assertEqual(at(384400, worlds.KM), datetime(2025, 2, 23, 3))
+    self.assertEqual(at(384400, 'hours'), datetime(2025, 2, 23, 3))
+    # To the second, and all of it by the hour they were born.
+    self.assertEqual(at(2**30, 'seconds'), datetime(2015, 4, 28, 1, 37, 4))
+    late = BORN.replace(hour=23, minute=5)
+    self.assertEqual(at(2**30, 'seconds', birthday=late), datetime(2015, 4, 28, 12, 42, 4))
+    self.assertEqual(at(384400, worlds.KM, birthday=late), datetime(2025, 2, 23, 14, 5))
+    self.assertEqual(at(40, 'years', birthday=late), datetime(2021, 4, 18, 23, 5))
 
-  def test_a_life_has_begun_before_it_is_noon(self):
+  def test_a_life_has_begun_before_its_hour(self):
     morning = datetime(2026, 12, 23, 6)
-    today = worlds.Life(date(2026, 12, 23), morning)
+    today = worlds.Life(datetime(2026, 12, 23, 12), morning)
     self.assertEqual((today.days, today.weeks, today.years, today.whole('hours')), (0, 0, 0, 0))
 
 
@@ -99,7 +114,7 @@ class WorldsTest(unittest.TestCase):
     self.assertEqual(worlds.of(BORN, ['a-club-that-closed'], NOW), [])
 
   def test_marks_are_in_order_each_on_its_own_moment(self):
-    for birthday in (BORN, LEAP, date(1999, 1, 5)):
+    for birthday in (BORN, LEAP, datetime(1999, 1, 5, 23, 59)):
       for key in clubs.KEYS:
         timed = worlds._timed(worlds.Life(birthday, NOW), key)
         moments = [at for at, _when, _note in timed]
@@ -109,42 +124,47 @@ class WorldsTest(unittest.TestCase):
         world = one(key, birthday)
         self.assertTrue(world.coming, key)
         self.assertLessEqual(max(len(world.coming), len(world.passed)), worlds.SHOWN)
-        self.assertTrue(all(mark.left > 0 for mark in world.coming))
-        self.assertTrue(all(mark.left == 0 for mark in world.reached))
-        self.assertTrue(all(mark.left < 0 for mark in world.passed))
+        marks = world.reached + world.coming + world.passed
+        self.assertTrue(all(mark.left == mark.at - NOW for mark in marks))
+        self.assertTrue(all(mark.left > timedelta() for mark in world.coming))
+        self.assertTrue(all(mark.left < timedelta() for mark in world.passed))
         self.assertTrue(0 <= world.share <= 1)
 
   def test_any_age_has_its_worlds(self):
     for years in range(111):
-      for world in worlds.of(date(2026 - years, 3, 3), clubs.KEYS, NOW):
+      for world in worlds.of(datetime(2026 - years, 3, 3, 12), clubs.KEYS, NOW):
         self.assertTrue(world.today.number and world.today.line and world.today.note, world.key)
         self.assertTrue(world.coming or world.passed)
     # Born this very morning, and a birthday that is still to come.
-    for birthday in (date(2026, 12, 24), date(2027, 5, 1)):
+    for birthday in (datetime(2026, 12, 24, 12), datetime(2027, 5, 1, 12)):
       self.assertEqual(len(worlds.of(birthday, clubs.KEYS, NOW)), len(clubs.KEYS))
 
   def test_a_mark_is_today_for_the_whole_day(self):
-    day = date(2026, 12, 4)
-    midnight = panta_rhei.midnight(day)
+    midnight = panta_rhei.midnight(date(2026, 12, 4))
+    at = midnight + timedelta(hours=11)
 
     def world(hours):
       return one('poker', now=midnight + timedelta(hours=hours))
 
-    # The clock gets there at noon, but the whole day is the number's.
-    for hours in (0, 11, 13, 23.9):
+    def mark(hours):
+      return worlds.Mark(at, timedelta(hours=hours), '16.666 μέρες', 'Καρέ εξάρια')
+
+    # The clock gets there at 11:00, but the whole day is the number's.
+    for hours in (0, 10, 11, 23):
       now = world(hours)
-      self.assertEqual(now.reached, [worlds.Mark(day, 0, '16.666 μέρες', 'Καρέ εξάρια')])
+      self.assertEqual(now.reached, [mark(11 - hours)])
+      self.assertEqual(now.today.what == 'Καρέ εξάρια', hours >= 11)
       self.assertEqual(now.coming[0][2:], ('17.111 μέρες', 'Καρέ άσοι'))
       # The way to the next one starts over.
       self.assertLess(now.share, 0.01)
-    before, after = world(-0.1), world(24)
+    before, after = world(-1), world(24)
     self.assertEqual((before.reached, after.reached), ([], []))
-    self.assertEqual(before.coming[0], worlds.Mark(day, 1, '16.666 μέρες', 'Καρέ εξάρια'))
-    self.assertEqual(after.passed[0], worlds.Mark(day, -1, '16.666 μέρες', 'Καρέ εξάρια'))
+    self.assertEqual(before.coming[0], mark(12))
+    self.assertEqual(after.passed[0], mark(-13))
     self.assertGreater(before.share, 0.99)
 
   def test_every_text_has_its_english(self):
-    ages = [date(year, month, 3) for year in range(1930, 2027, 4) for month in (1, 6, 9)]
+    ages = [datetime(year, month, 3, 12) for year in range(1930, 2027, 4) for month in (1, 6, 9)]
     greek = {text for birthday in ages for text in words(birthday, NOW)}
     self.assertTrue(any('Καρέ' in text for text in greek))
     self.speak('en')
@@ -170,11 +190,11 @@ class ClubsTest(unittest.TestCase):
     world = one('tennis')
     self.assertEqual(world.today.line, '2.383 βαθμοί')
     self.assertEqual(
-      [(mark.day, mark.title, mark.note) for mark in world.coming],
+      [(panta_rhei.moment(mark.at), mark.title, mark.note) for mark in world.coming],
       [
-        (date(2029, 3, 17), '2.500 εβδομάδες', 'Ένα Grand Slam και ένα ATP 500'),
-        (date(2038, 10, 16), '3.000 εβδομάδες', 'Ένα Grand Slam και ένα Masters 1000'),
-        (date(2041, 4, 18), '60 χρόνια', '6-0, bagel'),
+        ('17 Μαρτίου 2029, 11:00', '2.500 εβδομάδες', 'Ένα Grand Slam και ένα ATP 500'),
+        ('16 Οκτωβρίου 2038, 12:00', '3.000 εβδομάδες', 'Ένα Grand Slam και ένα Masters 1000'),
+        ('18 Απριλίου 2041, 12:00', '60 χρόνια', '6-0, bagel'),
       ],
     )
     self.assertEqual(world.passed[1].title, '40 χρόνια και 40 μέρες')
@@ -243,6 +263,11 @@ class ClubsTest(unittest.TestCase):
       [card.rank + card.suit[0] for card in worlds.cards(16085)], ['As', '6h', '10d', '8c', '5s']
     )
 
+  def test_the_next_hand_comes_at_its_hour(self):
+    note = 'Κάθε ψηφίο ένα φύλλο: 16.685 μέρες ζωής. Επόμενο χέρι στις %s: τρία εξάρια.'
+    self.assertEqual(one('poker').today.note, note % '11:00')
+    self.assertEqual(one('poker', BORN + timedelta(minutes=95)).today.note, note % '12:35')
+
   def test_poker_waits_for_four_of_a_kind(self):
     marks = {when.number: note for when, note in worlds.WORLDS['poker'][0]}
     for days in (6666, 10000, 14444, 16666, 17111, 20000, 21222, 29999):
@@ -258,11 +283,6 @@ class ClubsTest(unittest.TestCase):
       self.assertNotIn(days, marks)
 
   def test_the_best_hand_of_the_day(self):
-    today = panta_rhei.to_local(NOW).date()
-
-    def born(days):
-      return today - timedelta(days=days)
-
     pair, fours, sames = born(16685), born(16666), born(18566)
     self.assertEqual(worlds.best_hands([('a', pair), ('b', fours)], NOW), ['b'])
     self.assertEqual(worlds.best_hands([('a', pair), ('c', sames)], NOW), ['a', 'c'])
@@ -326,7 +346,7 @@ class ClubsTest(unittest.TestCase):
     self.assertEqual(hero(2000), ('Level 6', '2.000 / 2.700 XP'))
     self.assertEqual(hero(5400), ('Level 10', '5.400 XP'))
     for years, upkeep in ((50, '50/100, No'), (51, '51/100, Low'), (81, '81/100, High')):
-      note = worlds.warcraft_today(worlds.Life(date(2026 - years, 5, 1), NOW)).note
+      note = worlds.warcraft_today(worlds.Life(datetime(2026 - years, 5, 1, 12), NOW)).note
       self.assertIn('%s Upkeep' % upkeep, note)
 
   def test_courts_points_and_games(self):
@@ -357,6 +377,10 @@ class DueTest(unittest.TestCase):
     self.assertEqual(self.told([], day), [])
     for other in (date(2026, 12, 3), date(2026, 12, 5)):
       self.assertEqual(self.told(clubs.KEYS, other), [])
+    # Born right after a midnight in the summer time, it comes before one.
+    early = BORN.replace(hour=0, minute=30)
+    self.assertEqual(self.told(['poker'], date(2026, 12, 3), early), [hand])
+    self.assertEqual(self.told(['poker'], day, early), [])
 
   def test_a_lap_of_the_world_is_told_once(self):
     day = date(2027, 1, 5)
@@ -373,13 +397,14 @@ class DueTest(unittest.TestCase):
     )
 
   def test_every_mark_is_told_on_the_day_the_page_says(self):
-    for birthday in (BORN, LEAP):
+    for birthday in (BORN, LEAP, BORN.replace(hour=0, minute=30), LEAP.replace(hour=23)):
       for key in clubs.KEYS:
         for mark in one(key, birthday).coming:
-          self.assertIn((key, mark.title, mark.note), self.told([key], mark.day, birthday))
+          day = panta_rhei.to_local(mark.at).date()
+          self.assertIn((key, mark.title, mark.note), self.told([key], day, birthday))
 
   def test_a_few_a_year_not_more(self):
-    for birthday in (BORN, LEAP, date(1999, 1, 5)):
+    for birthday in (BORN, LEAP, datetime(1999, 1, 5, 12)):
       for key in clubs.KEYS:
         timed = worlds._timed(worlds.Life(birthday, NOW), key)
         grown = [at.year for at, _when, _note in timed if at.year >= birthday.year + 18]

@@ -37,10 +37,10 @@ def insiders_only(f):
 
 
 def crowned(user_dbs, now):
-  """Whoever has the best poker hand of the day, out of the poker players who
+  """Whoever has the best poker hand right now, out of the poker players who
   let the others see theirs."""
   players = [
-    (user_db, user_db.birthday)
+    (user_db, panta_rhei.born(user_db))
     for user_db in user_dbs
     if user_db.world_open
     and panta_rhei.has_world(user_db)
@@ -56,9 +56,10 @@ def glance(user_db, crowned_dbs, now):
   keys = user_db.club_tags_keys()
   if any(user_db.key == crowned_db.key for crowned_db in crowned_dbs):
     keys = [clubs.POKER]
-  world = worlds.front(user_db.birthday, keys, now)
+  born = panta_rhei.born(user_db)
+  world = worlds.front(born, keys, now)
   if not world:
-    return None, panta_rhei.amount(worlds.Life(user_db.birthday, now).days, 'days')
+    return None, panta_rhei.amount(worlds.Life(born, now).days, 'days')
   if world.reached:
     return world, '🎉 %s' % world.reached[0].note
   return world, world.today.line
@@ -89,16 +90,20 @@ def life_page(user_db):
   title = 'Τα πάντα ρει'
   if not mine:
     title = '%s, %s' % (user_db.nickname or user_db.name, i18n.gettext(title))
+  born = panta_rhei.born(user_db)
   start, found, shown = None, [], None
-  if user_db.birthday:
+  if born:
     keys = user_db.club_tags_keys()
-    start = panta_rhei.born(user_db.birthday)
-    found = worlds.of(user_db.birthday, keys, now)
+    start = panta_rhei.to_utc(born)
+    found = worlds.of(born, keys, now)
     shown = flask.request.args.get('club')
     if shown not in [world.key for world in found]:
-      shown = worlds.front(user_db.birthday, keys, now).key if found else None
+      shown = worlds.front(born, keys, now).key if found else None
   user_dbs = model.User.query(model.User.active == True).fetch()  # noqa: E712
   crowned_dbs = crowned(user_dbs, now)
+  best_hand = ''
+  if crowned_dbs:
+    best_hand = worlds.hand(worlds.Life(panta_rhei.born(crowned_dbs[0]), now).days)
   return flask.render_template(
     'panta_rhei.html',
     html_class='panta-rhei',
@@ -114,11 +119,11 @@ def life_page(user_db):
       row for row in neighbours(viewer_db, user_dbs, crowned_dbs, now) if row[0].key != user_db.key
     ],
     crowned_dbs=crowned_dbs,
-    best_hand=worlds.hand(worlds.Life(crowned_dbs[0].birthday, now).days) if crowned_dbs else '',
+    best_hand=best_hand,
     # The way back to their own, on somebody else's page.
     my_card=glance(viewer_db, crowned_dbs, now) if viewer_db.birthday and not mine else None,
     told=mine and push.has_devices(viewer_db),
-    amount=panta_rhei.amount,
+    panta_rhei=panta_rhei,
   )
 
 
@@ -129,21 +134,30 @@ def panta_rhei_page():
 
 
 @ndb.transactional()
-def set_open(user_key, is_open):
+def save(user_key, name, value):
   user_db = user_key.get(use_cache=False)
-  if user_db.world_open != is_open:
-    user_db.world_open = is_open
+  if getattr(user_db, name) != value:
+    setattr(user_db, name, value)
     user_db.put()
 
 
-@app.route('/panta-rhei/', methods=['POST'], endpoint='panta_rhei_open')
+@app.route('/panta-rhei/', methods=['POST'], endpoint='panta_rhei_save')
 @insiders_only
-def panta_rhei_open():
-  """A member lets the others into their worlds, or locks the door again."""
+def panta_rhei_save():
+  """The two things a member says here: the hour they were born, or nothing
+  for noon again, and whether the others may come into their worlds."""
+  form = flask.request.form
   if not ClubTapForm().validate_on_submit():
     flask.abort(400)
-  set_open(auth.current_user_key(), flask.request.form.get('open') == '1')
-  return flask.redirect(flask.url_for('panta_rhei', club=flask.request.form.get('club') or None))
+  if 'birth_time' in form:
+    try:
+      hour = datetime.strptime(form['birth_time'], '%H:%M').time() if form['birth_time'] else None
+    except ValueError:
+      flask.abort(400)
+    save(auth.current_user_key(), 'birth_time', hour)
+  else:
+    save(auth.current_user_key(), 'world_open', form.get('open') == '1')
+  return flask.redirect(flask.url_for('panta_rhei', club=form.get('club') or None))
 
 
 @app.route('/panta-rhei/<username>/', endpoint='panta_rhei_member')
