@@ -5,7 +5,8 @@ The founders put cities on the ballot (summit_cities.py) and each votes for as
 many as they like: a tap votes for a city, another one takes it back. Everyone
 sees who voted for what, and the open phones follow along (site/summits.ts asks
 /summits/vote/live/ every few seconds). A city leaves the ballot only while
-nobody has voted for it."""
+nobody has voted for it. Those to add start with the most in the middle for the
+countries the founders live in, and leave out wherever there was a summit."""
 
 import functools
 import hashlib
@@ -14,6 +15,7 @@ import flask
 from google.appengine.ext import ndb
 
 import auth
+import countries
 import model
 import summit_cities
 import summits
@@ -21,6 +23,7 @@ import summits
 from main import app
 
 from .summit import SummitTapForm
+from .summit import all_summits
 from .summit import can_read
 
 BALLOT = 'next'
@@ -62,6 +65,9 @@ def tally(me):
   }
   counts = {key: sum(key in votes for votes in picked.values()) for key in keys}
   first = summit_cities.leaders(counts)
+  homes = {countries.clean(db.country) for db in voters}
+  # Only for whoever may know of the summits.
+  summit_dbs = all_summits() if can_read(me) else []
   waiting = [db for db in voters if not picked[db.key]]
   state = keys + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
   return {
@@ -69,7 +75,8 @@ def tally(me):
     'rows': [
       {
         'city': city,
-        'distance': summit_cities.distance(city),
+        'trips': summit_cities.trips(city, homes),
+        'been': summit_cities.been(city, summit_dbs),
         'people': [db for db in voters if city.key in picked[db.key]],
         'mine': city.key in picked.get(me.key, []),
         'first': city.key in first,
@@ -81,6 +88,7 @@ def tally(me):
     'first': summit_cities.known(first),
     'waiting': waiting,
     'voters': len(voters),
+    'homes': homes,
   }
 
 
@@ -90,15 +98,21 @@ def summit_vote():
   me = auth.current_user_db()
   vote = tally(me)
   taken = {row['city'].key for row in vote['rows']}
-  # ?cities=a,b ticks them for the first ballot, so a link can suggest them.
-  suggested = flask.request.args.get('cities', '').split(',') if not taken else []
+  summit_dbs = all_summits()
+  others = [
+    city
+    for city in summit_cities.CITIES
+    if city.key not in taken and not summit_cities.been(city, summit_dbs)
+  ]
+  # ?cities=a,b ticks them, so a link can suggest them.
+  asked = flask.request.args.get('cities', '').split(',')
   return flask.render_template(
     'summit_vote.html',
     html_class='summits-page',
     title='Next summit',
     vote=vote,
-    others=[city for city in summit_cities.CITIES if city.key not in taken],
-    suggested=suggested,
+    others=summit_cities.middle_first(others, vote['homes']),
+    suggested=[city.key for city in others if city.key in asked],
     form=SummitTapForm(),
     sees_all=can_read(me),
   )
