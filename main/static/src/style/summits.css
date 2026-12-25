@@ -564,6 +564,9 @@
     &[open] {
       flex-basis: 100%;
     }
+    summary::-webkit-details-marker {
+      display: none;
+    }
     .summit-pick {
       margin: 0;
     }
