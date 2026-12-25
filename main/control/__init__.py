@@ -11,8 +11,6 @@ from .match_my import *
 from .player import *
 from .h2h import *
 from .match import *
-from .day import *
-from .elo import *
 from .progress import *
 from .og import *
 from .logo import *

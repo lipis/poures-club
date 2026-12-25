@@ -1,5 +1,5 @@
-/* Admin lists and edit pages: one look for Members, Matches, Days, */
-/* Elo and the rest (cards like the profile page, chips like the filters). */
+/* Admin lists and edit pages: one look for Members */
+/* and the rest (cards like the profile page, chips like the filters). */
 
 /* Lists --------------------------------------------------------------------- */
 .ul-header {
@@ -52,15 +52,6 @@
   &::-webkit-scrollbar {
     display: none;
   }
-}
-.ul-sort-label {
-  flex: none;
-  margin-right: 2px;
-  color: var(--oc-gray-6);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .ul-chip {
   display: inline-flex;
@@ -215,12 +206,6 @@
       color: var(--oc-white);
     }
   }
-}
-
-.ul-sort .ul-chip {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 13px;
 }
 
 .ul-list-head {
@@ -490,8 +475,7 @@
   .ul-header {
     margin: 0;
   }
-  > .text-muted,
-  > .admin-toolbar {
+  > .text-muted {
     margin-top: 12px;
   }
 }
@@ -526,37 +510,6 @@
   }
   &.grass {
     background: color-mix(in srgb, var(--oc-green-5) 14%, transparent);
-  }
-}
-.ul-row .ul-faces {
-  display: flex;
-  flex: none;
-  img {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: var(--oc-gray-2);
-    object-fit: cover;
-    box-shadow: 0 0 0 2px var(--oc-white);
-    & + img {
-      margin-left: -8px;
-    }
-  }
-}
-.ul-num {
-  color: var(--oc-gray-9);
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.ul-diff {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  &.up {
-    color: var(--ui-win);
-  }
-  &.down {
-    color: var(--ui-loss);
   }
 }
 .ul-badge {
@@ -690,58 +643,6 @@
   gap: 0 16px;
 }
 
-/* Pick-one or pick-many chips, the same as the profile's club chips. */
-.admin-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  label {
-    margin: 0;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  input + span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 40px;
-    padding: 6px 14px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-card);
-    color: var(--oc-gray-7);
-  }
-  input:checked + span {
-    border-color: var(--oc-teal-6);
-    background: var(--oc-teal-0);
-    color: var(--oc-teal-9);
-  }
-  input:focus-visible + span {
-    outline: 2px solid var(--oc-blue-5);
-    outline-offset: 2px;
-  }
-  .chip-hard input:checked + span {
-    border-color: var(--oc-blue-5);
-    background: var(--oc-blue-0);
-    color: var(--oc-blue-8);
-  }
-  .chip-clay input:checked + span {
-    border-color: var(--oc-orange-5);
-    background: var(--oc-orange-0);
-    color: var(--oc-orange-8);
-  }
-  .chip-grass input:checked + span {
-    border-color: var(--oc-green-6);
-    background: var(--oc-green-0);
-    color: var(--oc-green-8);
-  }
-}
-
 /* Delete lives apart, at the bottom, in red. */
 .admin-danger {
   display: flex;
@@ -827,20 +728,6 @@
     color: var(--oc-gray-9);
     font-weight: 700;
   }
-}
-.admin-matches .ul-title {
-  font-size: 16px;
-  color: var(--oc-gray-7);
-}
-.ul-sub .by-other {
-  color: var(--oc-orange-8);
-}
-
-/* Match edit: player and sets side by side, twice. */
-.admin-score {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px;
-  gap: 0 16px;
 }
 
 /* Merge members: tap the one to keep. */
@@ -979,12 +866,9 @@
 /* Dashboard: the same sections as the bar, grouped in cards. */
 .admin-groups {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 8px;
-  @media (--tablet-down) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   @media (--phone) {
     grid-template-columns: minmax(0, 1fr);
   }

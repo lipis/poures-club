@@ -34,21 +34,21 @@ class MyYearTest(unittest.TestCase):
   def arts(self, player, **kwargs):
     return [slide.art for slide in my_year.slides(self.stats[player], **kwargs)]
 
-  def test_the_spotlight_is_christmas_to_january_6(self):
+  def test_the_spotlight_is_christmas_to_january_7(self):
     for day, year in (
       (date(2026, 12, 24), None),
       (date(2026, 12, 25), 2026),
       (date(2026, 12, 31), 2026),
-      (date(2027, 1, 6), 2026),
-      (date(2027, 1, 7), None),
+      (date(2027, 1, 7), 2026),
+      (date(2027, 1, 8), None),
       (date(2027, 7, 1), None),
     ):
       self.assertEqual(my_year.featured(day), year, day)
     for day, year in (
       (date(2026, 11, 30), None),
       (date(2026, 12, 1), 2026),
-      (date(2027, 1, 6), 2026),
-      (date(2027, 1, 7), None),
+      (date(2027, 1, 7), 2026),
+      (date(2027, 1, 8), None),
     ):
       self.assertEqual(my_year.tree_year(day), year, day)
     self.assertFalse(my_year.is_ready(2026, date(2026, 12, 24)))
