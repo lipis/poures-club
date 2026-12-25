@@ -70,7 +70,7 @@
               <tr>
                 <td>{{name(row)}} {{pills(row)}}</td>
                 {{facts(row)}}
-                <td><span class="when">{{row.left}} day{{'s' if row.left != 1}} left</span> <span class="by">{{'deleted by ' + row.by if row.by else 'nobody played'}}</span></td>
+                <td><span class="when">{{row.left}} day{{'s' if row.left != 1}} left{{',' if not row.by}}</span> <span class="by">{{'deleted by ' + row.by if row.by else 'nobody played'}}</span></td>
                 <td class="more">
                   <form method="POST" action="{{url_for('admin_poker_restore', deleted_id=row.id)}}">
                     {{form.csrf_token}}

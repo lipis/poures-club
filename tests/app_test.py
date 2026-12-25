@@ -11973,7 +11973,7 @@ class AppTest(unittest.TestCase):
     )
     url = '/poker/%s/' % done_db.ref
     pages = ('/clubs/poker/', '/alice/', '/admin/')
-    before = done_db.key.get(use_cache=False).to_dict(exclude=['modified'])
+    before = done_db.key.get(use_cache=False).to_dict(exclude=['modified', 'touched'])
     self.login(self.admin)
 
     def look():
@@ -12007,7 +12007,9 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post(back_url)
     self.assertIn('is back.', self.client.get('/admin/poker/').get_data(as_text=True))
-    self.assertEqual(done_db.key.get(use_cache=False).to_dict(exclude=['modified']), before)
+    self.assertEqual(
+      done_db.key.get(use_cache=False).to_dict(exclude=['modified', 'touched']), before
+    )
     self.assertEqual((look(), poker_store.elo()), (shown, ratings))
     self.assertIsNone(deleted_db.key.get(use_cache=False))
     self.assertEqual(self.client.post(back_url).status_code, 302)  # a second tap
@@ -12081,6 +12083,12 @@ class AppTest(unittest.TestCase):
     )
     self.assertLess(night_db.seconds, 60)  # to the last tap, not the day after
 
+    # The admins read about it on their home page and in the list of nights.
+    self.login(self.admin)
+    self.assertIn('Closed by itself', self.client.get('/admin/').get_data(as_text=True))
+    self.assertIn('Closed by itself', self.client.get('/admin/poker/').get_data(as_text=True))
+    self.login(self.alice)
+
     # Its host can't open it again, only an admin; what the site did goes.
     page = self.client.get(url).get_data(as_text=True)
     self.assertIn('Έκλεισε μόνη της', page)
@@ -12109,6 +12117,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNotNone(coming_db.key.get(use_cache=False))
     self.login(self.admin)
     self.assertIn('nobody played', self.client.get('/admin/poker/').get_data(as_text=True))
+    self.assertIn('Removed by itself', self.client.get('/admin/').get_data(as_text=True))
     (deleted_db,) = self.model.DeletedNight.query().fetch()
     self.assertTrue(poker_store.restore(deleted_db))
     # New Year's can be played until 7 January, so it waits for that.

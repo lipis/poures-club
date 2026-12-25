@@ -1403,7 +1403,7 @@ def admin_state(night_db, now):
   if night_db.status == 'live':
     return 'Live', 'ok'
   if night_db.status == 'closed':
-    return 'Finished', ''
+    return ('Closed by itself', 'warn') if night_db.forgotten else ('Finished', '')
   return ('Coming', 'ok') if night_db.starts_at > now else ('Not started', 'warn')
 
 

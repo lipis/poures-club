@@ -51,6 +51,7 @@ def activity_rows(user_dbs):
     challenges=latest(model.Challenge, model.Challenge.modified),
     slams=model.Slam.query().order(-model.Slam.modified).fetch(activity.SIZE * 2),
     nights=model.PokerNight.query().order(-model.PokerNight.modified).fetch(activity.SIZE * 2),
+    deleted_nights=latest(model.DeletedNight, model.DeletedNight.created),
     meetings=latest(model.Meeting, model.Meeting.created),
   )
   keys = set()

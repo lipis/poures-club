@@ -109,11 +109,12 @@
                 # elif row.kind == 'poker'
                   # set host = users.get(db.user_key)
                   # set name = 'Poker tournament' if db.tournament else 'Poker night'
-                  <a class="ul-link" href="{{url_for('poker_night', ref=db.ref)}}">
-                    <span class="ul-lead"><span class="bi bi-suit-spade"></span></span>
+                  # set said = {'finished': 'Finished', 'forgotten': 'Closed by itself, nobody touched it for a day', 'unplayed': 'Removed by itself, nobody played'}
+                  <a class="ul-link" href="{{url_for('admin_poker') if row.what == 'unplayed' else url_for('poker_night', ref=db.ref)}}">
+                    <span class="ul-lead"><span class="bi bi-{{'hourglass-bottom' if row.what in ('forgotten', 'unplayed') else 'suit-spade'}}"></span></span>
                     <span class="ul-text">
                       <span class="ul-title"><b>{{name}}</b>{{' · %s' % db.place if db.place}}</span>
-                      <span class="ul-sub">{{'Finished' if row.what == 'finished' else 'New, for %s' % db.starts_at.strftime('%-d %b')}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
+                      <span class="ul-sub">{{said.get(row.what) or 'New, for %s' % db.starts_at.strftime('%-d %b')}}{{' · host %s' % (host.nickname or host.name) if host}}</span>
                     </span>
                 # elif row.kind == 'meetings'
                   # set by = users.get(db.user_key)
