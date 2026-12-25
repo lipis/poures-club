@@ -1708,6 +1708,8 @@ EN = {
   'Έκλεισε μόνη της, αφού δεν την άγγιξε κανείς για {n} ώρες.': 'It closed by itself, as nobody had touched it for {n} hours.',
   'Όσοι έπαιζαν ακόμα μοιράστηκαν ό,τι είχε μείνει, ανάλογα με το τι είχαν βάλει.': 'Whoever was still playing shared what was left, by what they had put in.',
   'αυτόματα': 'automatically',
+  'Τελείωσε η βραδιά πόκερ;': 'Is the poker night over?',
+  'Κλείσ’ τη εσύ, αλλιώς κλείνει μόνη της γύρω στις {time}.': 'Close it yourself, or it closes by itself around {time}.',
   'Αυτό το κάνουν μόνο οι admins.': 'Only the admins can do that.',
   'Κινήσεις': 'Moves',
   'Παλιότερες': 'Earlier',

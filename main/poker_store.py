@@ -364,21 +364,56 @@ def reopen(night_db):
 # Nights nobody closed (Lipis, 2026-12-25: "if nobody touches the thing, they
 # just assume that everything ended")
 ###############################################################################
-def is_forgotten(night_db, now):
-  """No tap, and no other change, for poker.FORGOTTEN hours, counted from its
-  start at the earliest. The demo is for playing with, so it stays."""
+def closes_at(night_db):
+  """When it closes by itself (UTC): after poker.FORGOTTEN hours without a tap
+  or any other change, counted from its start at the earliest. None: it
+  doesn't. The demo is for playing with, so it stays."""
   if night_db.demo or night_db.status == 'closed':
-    return False
-  last = max(night_db.modified, night_db.starts_at)
+    return None
+  # Nights from before 2026-12-25 don't say when they were touched.
+  last = max(night_db.touched or night_db.modified, night_db.starts_at)
   if night_db.special and not poker.live(night_db.actions):
     last = max(last, new_year_closes(night_db.key.id()))  # it can still be played
-  return now - last >= timedelta(hours=poker.FORGOTTEN)
+  return last + timedelta(hours=poker.FORGOTTEN)
+
+
+def is_forgotten(night_db, now):
+  at = closes_at(night_db)
+  return bool(at and at <= now)
+
+
+def is_quiet(night_db, now):
+  """Money on the table and nobody has touched it for poker.REMIND hours."""
+  at = closes_at(night_db)
+  before = timedelta(hours=poker.FORGOTTEN - poker.REMIND)
+  return bool(at and at - before <= now < at and poker.live(night_db.actions))
+
+
+def unclosed():
+  return model.PokerNight.query(model.PokerNight.status.IN(['open', 'live'])).fetch()
+
+
+def remind(now):
+  """The nights about to close by themselves whose host and admins haven't
+  heard yet (push.poker_quiet()). Each comes once, until somebody touches it."""
+  return [db for db in unclosed() if is_quiet(db, now) and _remind(db.key, now)]
+
+
+@ndb.transactional()
+def _remind(night_key, now):
+  night_db = night_key.get(use_cache=False)
+  if not night_db or night_db.reminded or not is_quiet(night_db, now):
+    return False
+  night_db.reminded = True
+  night_db.by_site = True
+  night_db.put()
+  night_db.by_site = False
+  return True
 
 
 def close_forgotten(now):
   """Every hour. Returns (how many closed, how many were set aside)."""
-  query = model.PokerNight.query(model.PokerNight.status.IN(['open', 'live']))
-  done = [_close_forgotten(db.key, now) for db in query.fetch() if is_forgotten(db, now)]
+  done = [_close_forgotten(db.key, now) for db in unclosed() if is_forgotten(db, now)]
   return done.count('closed'), done.count('deleted')
 
 

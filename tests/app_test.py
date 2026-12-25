@@ -12175,11 +12175,46 @@ class AppTest(unittest.TestCase):
     self.assertEqual(set(poker_stats.money_of(night_db).values()), {(2000, 2000)})
     self.assertEqual(poker_store.elo_of(night_db), {})
 
+  def test_poker_the_host_and_the_admins_hear_before_a_night_closes(self):
+    import poker_store
+    import push
+
+    self.poker_players()
+    sent = self.mock_webpush()
+    self.subscribe(self.alice, self.bob, self.admin)
+    night_db = self.started_night()
+    url = '/poker/%d/' % night_db.key.id()
+    self.started_night()  # nobody paid: nothing to close
+
+    def quiet(hours):
+      del sent[:]
+      count = push.poker_quiet(datetime.utcnow() + timedelta(hours=hours))
+      return count, sorted(endpoint.split('/')[-1] for endpoint, _payload, _more in sent)
+
+    me = 'u%d' % self.alice.key.id()
+    self.act(url, do='buy', player=me, amount='20')
+    before = night_db.key.get(use_cache=False).touched
+    self.assertEqual(quiet(11.9), (0, []))
+    self.assertEqual(quiet(12.1), (2, ['admin', 'alice']))
+    self.assertIn(url, sent[0][1]['url'])
+    self.assertIn('κλείνει μόνη της', sent[0][1]['body'])
+    self.assertEqual(quiet(13.1), (0, []))  # once
+    # Telling them is not a tap: it still closes a day after the last one.
+    self.assertEqual(night_db.key.get(use_cache=False).touched, before)
+    # A tap starts the day, and the reminder, again.
+    self.act(url, do='buy', player=me, amount='10')
+    self.assertEqual(quiet(12.1)[0], 2)
+    self.assertEqual(quiet(24.1), (0, []))
+    self.assertEqual(poker_store.close_forgotten(datetime.utcnow() + timedelta(hours=24.1)), (1, 1))
+    self.assertEqual(quiet(12.1), (0, []))
+
   def test_poker_the_forgotten_nights_job_runs_every_hour(self):
     self.login(self.alice)
     self.assertEqual(self.client.get('/admin/cron/poker-forgotten/').status_code, 403)
     response = self.client.get('/admin/cron/poker-forgotten/', headers={'X-Appengine-Cron': 'true'})
-    self.assertEqual(response.get_data(as_text=True), 'cron.poker-forgotten closed=0 deleted=0')
+    self.assertEqual(
+      response.get_data(as_text=True), 'cron.poker-forgotten closed=0 deleted=0 told=0'
+    )
 
   def test_poker_a_demo_or_new_year_night_comes_back_only_if_there_is_no_other(self):
     from datetime import datetime

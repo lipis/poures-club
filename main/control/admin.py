@@ -459,10 +459,15 @@ def admin_cron_poker():
 @app.route('/admin/cron/poker-forgotten/')
 @auth.cron_required
 def admin_cron_poker_forgotten():
-  """Every hour: the poker nights nobody closed (poker_store.close_forgotten)."""
-  line = 'cron.poker-forgotten closed=%d deleted=%d' % poker_store.close_forgotten(
-    datetime.utcnow()
-  )
+  """Every hour: the poker nights nobody closed. First their host and the
+  admins hear about it (push.poker_quiet), hours later they close by themselves
+  (poker_store.close_forgotten)."""
+  import push
+
+  now = datetime.utcnow()
+  closed, deleted = poker_store.close_forgotten(now)
+  told = push.poker_quiet(now)
+  line = 'cron.poker-forgotten closed=%d deleted=%d told=%d' % (closed, deleted, told)
   logging.info(line)
   return line
 

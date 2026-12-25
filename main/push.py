@@ -480,6 +480,32 @@ def poker_invite(night_key, user_id):
   return send(user_db, title, body, url, tag='poker-invite-%s' % night_db.ref)
 
 
+def poker_quiet(now):
+  """A night nobody has touched for a while: its host and the admins hear that
+  it will close by itself, so that one of them closes it right (Lipis,
+  2026-12-25). Returns how many heard."""
+  import poker_store
+
+  _ = i18n.gettext
+  sent = 0
+  for night_db in poker_store.remind(now):
+    at = poker_store.closes_at(night_db)
+    admin_dbs = model.User.query(model.User.admin == True).fetch()  # noqa: E712
+    host_db = night_db.user_key.get() if night_db.user_key else None
+    people = dict((db.key, db) for db in admin_dbs + ([host_db] if host_db else []))
+    for user_db in people.values():
+      with in_lang(user_db):
+        title = _('Τελείωσε η βραδιά πόκερ;')
+        body = _(
+          'Κλείσ’ τη εσύ, αλλιώς κλείνει μόνη της γύρω στις {time}.',
+          time=poker_store.to_local(at).strftime('%H:%M'),
+        )
+        url = flask.url_for('poker_night', ref=night_db.ref)
+      tag = 'poker-quiet-%s' % night_db.ref
+      sent += bool(send(user_db, title, body, url, tag=tag, ttl=ttl_until(at, now)))
+  return sent
+
+
 def poker_places(today):
   import poker_store
 

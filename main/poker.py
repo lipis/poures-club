@@ -37,6 +37,7 @@ MAX_LIMIT = 500  # euros: no max above this (a typo guard)
 UNDO_SECONDS = 60  # a player takes back their own last tap within a minute
 SEATS = 9  # a table
 FORGOTTEN = 24  # hours without a tap, and a night closes by itself (Lipis, 2026-12-25)
+REMIND = 12  # hours without a tap, and its host and the admins hear that it will
 BUY_STEP = 10  # euros: buy-ins and top-ups go in tens (Lipis, 2026-12-20)
 OUT_STEP = 5  # euros: whoever leaves takes a multiple of five (Lipis, 2026-12-20)
 GUEST_NAME = 30  # longest guest name
