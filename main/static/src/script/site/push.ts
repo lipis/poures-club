@@ -1,14 +1,95 @@
-// Phone notifications (push.py) for challenges and matches: the one switch on /profile/.
+// Phone notifications (push.py) for this device: the bell in the header, which is
+// on every page, and the box with the switch on /profile/ and the Admin home.
 // - Android and computers: one tap, the browser asks, done.
 // - iPhone/iPad: only once the site is on the Home Screen (iOS 16.4+), so outside
-//   the app the box says how, with a link to /app/.
+//   the app the box says how and the bell opens /app/.
 // - Turning them on saves this device (POST /app/push/) and the server sends a first
 //   notification right away; turning them off deletes this device only.
-// The box states (data-state): ios, denied, off, on; .busy while it works. No box: not supported.
-export const initPush = (): void => {
-  const box = document.getElementById('push');
-  if (!box) return;
-  const nav = window.navigator;
+// - The bell turns them on by itself. To turn them off it opens the box: a stray
+//   tap must not cut anybody off.
+// - A notification that arrives while the site is open rings the bell (sw.js).
+// The states (data-state): ios, denied, off, on; .busy while it works. Not
+// supported: no box and no bell.
+type State = 'ios' | 'denied' | 'off' | 'on';
+
+const RING_MS = 1200;
+
+// What this device was last found to be, so that the bell is right at once on
+// every page htmx swaps in.
+let state: State | null = null;
+let busy = false;
+// The device is saved again once per visit, so that "on" is true on the server too.
+let kept = false;
+
+const nav = window.navigator;
+
+const parts = (): HTMLElement[] =>
+  ['push', 'push-bell']
+    .map((id) => document.getElementById(id))
+    .filter((part) => part !== null);
+
+const paint = (): void => {
+  if (!state) return;
+  for (const part of parts()) {
+    const arriving = part.hidden && window.location.hash === `#${part.id}`;
+    part.dataset.state = state;
+    part.hidden = false;
+    // The page couldn't open at #push while the box was still hidden.
+    if (arriving && window.scrollY === 0) part.scrollIntoView();
+    part.classList.toggle('busy', busy);
+    const button = part.querySelector<HTMLButtonElement>('[data-push-toggle]');
+    if (button) button.disabled = busy;
+  }
+  const bell = document.getElementById('push-bell');
+  if (!bell) return;
+  const label = bell.getAttribute(`data-label-${state}`) || '';
+  bell.title = label;
+  bell.setAttribute('aria-label', label);
+  if (state === 'ios') bell.setAttribute('href', '/app/');
+};
+
+const set = (next: State): void => {
+  state = next;
+  busy = false;
+  paint();
+};
+
+const ring = (): void => {
+  const bell = document.getElementById('push-bell');
+  if (!bell) return;
+  bell.classList.remove('ringing');
+  void bell.offsetWidth; // starts the animation over
+  bell.classList.add('ringing');
+  window.setTimeout(() => bell.classList.remove('ringing'), RING_MS);
+};
+
+const serverKey = (raw: string) =>
+  Uint8Array.from(
+    window.atob(
+      raw.replace(/-/g, '+').replace(/_/g, '/') +
+        '='.repeat((4 - (raw.length % 4)) % 4),
+    ),
+    (c) => c.charCodeAt(0),
+  );
+
+const save = (body: object): Promise<void> =>
+  window
+    .fetch('/app/push/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    })
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+    });
+
+const registration = () =>
+  nav.serviceWorker
+    .register('/sw.js', {scope: '/'})
+    .then(() => nav.serviceWorker.ready);
+
+const look = (): void => {
   const isIOS =
     /iphone|ipad|ipod/i.test(nav.userAgent) ||
     (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
@@ -19,19 +100,6 @@ export const initPush = (): void => {
     'serviceWorker' in nav &&
     'PushManager' in window &&
     'Notification' in window;
-  const button = box.querySelector<HTMLButtonElement>('[data-push-toggle]');
-  if (!button) return;
-  const set = (state: string): void => {
-    box.dataset.state = state;
-    box.hidden = false;
-    box.classList.remove('busy');
-    button.disabled = false;
-  };
-  const busy = (): void => {
-    box.classList.add('busy');
-    button.disabled = true;
-  };
-
   if (!supported) {
     if (isIOS && !standalone) set('ios');
     return;
@@ -40,76 +108,95 @@ export const initPush = (): void => {
     set('denied');
     return;
   }
-
-  const raw = box.dataset.key || '';
-  const key = Uint8Array.from(
-    window.atob(
-      raw.replace(/-/g, '+').replace(/_/g, '/') +
-        '='.repeat((4 - (raw.length % 4)) % 4),
-    ),
-    (c) => c.charCodeAt(0),
-  );
-  const save = (body: object): Promise<void> =>
-    window
-      .fetch('/app/push/', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(body),
-      })
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-      });
-  const registration = () =>
-    nav.serviceWorker
-      .register('/sw.js', {scope: '/'})
-      .then(() => nav.serviceWorker.ready);
-
   registration()
     .then((reg) => reg.pushManager.getSubscription())
     .then((sub) => {
-      // Keep the server in step: a device that's on here is saved there too.
-      if (sub)
-        save({on: true, subscription: sub.toJSON(), quiet: true}).catch(
-          () => {},
-        );
+      if (busy) return;
+      if (sub && !kept) {
+        kept = true;
+        save({on: true, subscription: sub.toJSON(), quiet: true}).catch(() => {
+          kept = false;
+        });
+      }
       set(sub ? 'on' : 'off');
     })
-    .catch(() => set('off'));
+    .catch(() => {
+      if (!busy) set('off');
+    });
+};
 
-  button.addEventListener('click', () => {
-    const turnOn = box.dataset.state !== 'on';
-    busy();
-    if (turnOn) {
-      // Ask in the tap itself: Safari only asks from a tap.
-      window.Notification.requestPermission()
-        .then((permission) => {
-          if (permission !== 'granted') throw new Error(permission);
-          return registration();
-        })
-        .then((reg) =>
-          reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: key,
-          }),
-        )
-        .then((sub) => save({on: true, subscription: sub.toJSON()}))
-        .then(() => set('on'))
-        .catch(() =>
-          set(window.Notification.permission === 'denied' ? 'denied' : 'off'),
-        );
-    } else {
-      registration()
-        .then((reg) => reg.pushManager.getSubscription())
-        .then((sub) => {
-          if (!sub) return null;
-          const endpoint = sub.endpoint;
-          return sub
-            .unsubscribe()
-            .then(() => save({on: false, endpoint: endpoint}));
-        })
-        .then(() => set('off'))
-        .catch(() => set('on'));
-    }
+const turnOn = (key: string): void => {
+  busy = true;
+  paint();
+  // Ask in the tap itself: Safari only asks from a tap.
+  window.Notification.requestPermission()
+    .then((permission) => {
+      if (permission !== 'granted') throw new Error(permission);
+      return registration();
+    })
+    .then((reg) =>
+      reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: serverKey(key),
+      }),
+    )
+    .then((sub) => save({on: true, subscription: sub.toJSON()}))
+    .then(() => {
+      kept = true;
+      set('on');
+      ring();
+    })
+    .catch(() =>
+      set(window.Notification.permission === 'denied' ? 'denied' : 'off'),
+    );
+};
+
+const turnOff = (): void => {
+  busy = true;
+  paint();
+  registration()
+    .then((reg) => reg.pushManager.getSubscription())
+    .then((sub) => {
+      if (!sub) return null;
+      const endpoint = sub.endpoint;
+      return sub.unsubscribe().then(() => save({on: false, endpoint}));
+    })
+    .then(() => set('off'))
+    .catch(() => set('on'));
+};
+
+/** Once per visit. */
+export const initPushOnce = (): void => {
+  // Allowed or blocked in the browser's settings meanwhile.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !busy && parts().length)
+      look();
   });
+  nav.serviceWorker?.addEventListener('message', (event) => {
+    if (event.data === 'push') ring();
+  });
+};
+
+export const initPush = (): void => {
+  if (!parts().length) return;
+  paint();
+  if (!state) look();
+
+  const box = document.getElementById('push');
+  box?.querySelector('[data-push-toggle]')?.addEventListener('click', () => {
+    if (state === 'on') turnOff();
+    else turnOn(box.dataset.key || '');
+  });
+
+  const bell = document.getElementById('push-bell');
+  bell?.addEventListener(
+    'click',
+    (event) => {
+      if (!busy && state !== 'off') return; // a link: to the box, or to /app/
+      event.preventDefault();
+      event.stopImmediatePropagation(); // before htmx follows the link
+      if (!busy) turnOn(bell.dataset.key || '');
+    },
+    true,
+  );
 };

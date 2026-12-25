@@ -1,5 +1,5 @@
-"""Phone notifications (push.py): the switch on /profile/ saves or deletes
-this device's subscription. Turning them on sends a first one right away."""
+"""Phone notifications (push.py): the bell in the header and the switch on
+/profile/ save or delete this device's subscription. Turning them on sends a first one right away."""
 
 import flask
 
@@ -7,6 +7,20 @@ import auth
 import push
 
 from main import app
+
+
+def push_bell_key():
+  """For the bell in the header: the key a browser needs to turn the
+  notifications on, for the active members only. Never breaks a page."""
+  try:
+    user_db = auth.current_user_db() if auth.is_logged_in() else None
+    return push.public_key() if user_db and user_db.active else ''
+  except Exception:
+    app.logger.exception('push.bell failed')
+    return ''
+
+
+app.jinja_env.globals['push_bell_key'] = push_bell_key
 
 
 @app.route('/app/push/', methods=['POST'])
@@ -18,7 +32,7 @@ def push_subscription():
   if data.get('on'):
     if not push.subscribe(user_db, data.get('subscription')):
       flask.abort(400)
-    if not data.get('quiet'):  # the profile page re-saves a device that's on, quietly
+    if not data.get('quiet'):  # a visit re-saves a device that's on, quietly
       push.test(user_db)
   else:
     push.unsubscribe(user_db, data.get('endpoint'))

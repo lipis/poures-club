@@ -914,6 +914,7 @@ EN = {
   'Οι ειδοποιήσεις άνοιξαν': 'Notifications are on',
   'Θα μαθαίνεις εδώ για προκλήσεις και αγώνες.': "You'll hear about challenges and matches here.",
   'Ειδοποιήσεις': 'Notifications',
+  'Οι ειδοποιήσεις είναι ανοιχτές': 'Notifications are on',
   'Ανοιχτές σε αυτή τη συσκευή': 'On for this device',
   'Προκλήσεις και αγώνες στο κινητό': 'Challenges and matches on your phone',
   'Τα νέα των club στο κινητό': 'Club news on your phone',

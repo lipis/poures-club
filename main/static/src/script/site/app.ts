@@ -14,7 +14,7 @@ import {initMatches} from './matches';
 import {initPantaRhei} from './panta-rhei';
 import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
-import {initPush} from './push';
+import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
@@ -105,5 +105,6 @@ export const initApp = (): void => {
   initCommon();
   initInstall();
   initEggs();
+  initPushOnce();
   initPage();
 };
