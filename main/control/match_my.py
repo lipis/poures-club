@@ -119,11 +119,11 @@ class MatchUpdateForm(flask_wtf.FlaskForm):
   )
   player1_sets = wtforms.IntegerField(
     model.Match.player1_sets._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=9)],
+    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0)],
   )
   player2_sets = wtforms.IntegerField(
     model.Match.player2_sets._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0, max=9)],
+    [wtforms.validators.Optional(), wtforms.validators.NumberRange(min=0)],
   )
   comments = wtforms.TextAreaField(
     model.Match.comments._verbose_name,
@@ -175,6 +175,11 @@ def match_submit(match_id=0):
   form = MatchUpdateForm(obj=match_db)
 
   user_dbs = model.User.players()
+  # An old match can be of somebody who is no longer a player, or a member.
+  here = {u.key for u in user_dbs}
+  for key in (match_db.player1_key, match_db.player2_key) if match_id else ():
+    if key not in here:
+      user_dbs.append(former.member(key))
   # Active players by rank first, then everyone else by name.
   max_players = config.MAX_PLAYERS
   user_dbs = sorted(
@@ -215,6 +220,10 @@ def match_submit(match_id=0):
       form.player2_key.errors.append(_('Διάλεξε διαφορετικό παίχτη'))
     if form.player1_sets.data == form.player2_sets.data == 0:
       form.player2_sets.errors.append(_('Δεν γίνεται 0 - 0'))
+    # Three sets win a best of five: no more than that for a player, and no 3-3.
+    sets = sorted([form.player1_sets.data, form.player2_sets.data])
+    if sets[1] > config.MAX_SETS or sets[0] == config.MAX_SETS:
+      form.player2_sets.errors.append(_('Το πολύ best of five: αν συνεχίσατε, είναι νέος αγώνας'))
     if not form.errors:
       form.player1_key.data = (
         ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
@@ -259,6 +268,7 @@ def match_submit(match_id=0):
     match_db=match_db,
     player_choices=player_choices,
     today=date.today(),
+    max_sets=config.MAX_SETS,
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,
   )

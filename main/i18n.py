@@ -254,6 +254,7 @@ EN = {
   'Δεν γίνεται μελλοντική ημερομηνία': "The date can't be in the future",
   'Διάλεξε διαφορετικό παίχτη': 'Pick a different player',
   'Δεν γίνεται 0 - 0': "It can't be 0 - 0",
+  'Το πολύ best of five: αν συνεχίσατε, είναι νέος αγώνας': "Best of five at most: if you kept playing, that's a new match",
   'Ο αγώνας καταγράφηκε. Η βαθμολογία ενημερώνεται σε λίγα δευτερόλεπτα.': 'Match logged. The ranking updates in a few seconds.',
   'Το ματς διαγράφτηκε.': 'The match was deleted.',
   'Μόνο οι παίχτες του αγώνα μπορούν να τον αλλάξουν.': 'Only the players of a match can change it.',

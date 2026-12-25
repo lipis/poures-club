@@ -342,6 +342,25 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-matches-end', page)
     self.assertIn('1 Μαΐου 2024', page)
 
+  def test_any_admin_fixes_any_match_from_the_site(self):
+    # No admin pages for matches, days and Elo: the pencil on the match does it.
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2024, 5, 1))
+    match_db = self.model.Match.query().get()
+    self.bob.key.delete()  # not a member any more: still on the match
+    url = '/%d/update/' % match_db.key.id()
+    self.login(self.admin)
+    self.assertIn('href="%s"' % url, self.client.get('/').get_data(as_text=True))
+    for gone in ('/admin/match/', '/admin/day/', '/admin/elo/'):
+      self.assertEqual(self.client.get(gone).status_code, 404, gone)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-key="%s"' % match_db.player2_key.urlsafe().decode(), page)
+    self.submit(
+      self.admin, self.alice, self.bob, 2, 1, day=date(2024, 5, 1), match_id=match_db.key.id()
+    )
+    match_db = self.fresh(match_db)
+    self.assertEqual((match_db.player1_sets, match_db.player2_sets), (2, 1))
+    self.assertEqual(match_db.player2_key, self.bob.key)
+
   def test_the_full_list_follows_every_change(self):
     import match_cache
 
@@ -573,9 +592,6 @@ class AppTest(unittest.TestCase):
     for url in [
       '/admin/',
       '/admin/auth/',
-      '/admin/match/',
-      '/admin/day/',
-      '/admin/elo/',
       '/admin/check/',
       '/admin/hidden/',
       '/api/v1/admin/match/?limit=-1',
@@ -1363,52 +1379,18 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.elos()['alice'], 1516.0)
     self.assertEqual(self.model.Day.query().count(), 1)
 
-  def test_admin_splits_long_matches_and_keeps_the_elo(self):
-    yesterday = date.today() - timedelta(days=1)
-    self.submit(self.admin, self.alice, self.bob, 5, 3, day=yesterday)
-    self.submit(self.admin, self.bob, self.carol, 4, 0, day=yesterday)
-    self.submit(self.admin, self.alice, self.carol, 2, 1)
-    before = self.elos()
-    self.login(self.admin)
-    page = self.client.get('/admin/match/split/')
-    self.assertEqual(page.status_code, 200)
-    self.assertIn(b'3-2 + 2-1', page.data)
-    self.assertIn(b'2 to split', self.client.get('/admin/').data)
-
-    # One with a chosen split, then the rest in one go.
-    long_db = self.model.Match.query(
-      self.model.Match.player1_key == self.alice.key, self.model.Match.date == yesterday
-    ).get()
-    bad = self.client.post('/admin/match/%d/split/' % long_db.key.id(), data={'split': '3-3 + 2-0'})
-    self.assertEqual(bad.status_code, 302)
-    self.assertEqual(self.model.Match.query().count(), 3)
-    self.client.post('/admin/match/%d/split/' % long_db.key.id(), data={'split': '3-1 + 2-2'})
-    self.run_tasks()
-    self.client.post('/admin/match/split/all/')
-    self.run_tasks()
-
-    scores = sorted(
-      (m.date, m.player1_key.get().username, m.player1_sets, m.player2_sets)
-      for m in self.model.Match.query()
-    )
-    self.assertEqual(
-      scores,
-      sorted(
-        [
-          (yesterday, 'alice', 3, 1),
-          (yesterday, 'alice', 2, 2),
-          (yesterday, 'bob', 3, 0),
-          (yesterday, 'bob', 1, 0),
-          (date.today(), 'alice', 2, 1),
-        ]
-      ),
-    )
-    for match_db in self.model.Match.query():
-      self.assertNotEqual(match_db.elo1, 0)
-    after = self.elos()
-    for name in before:
-      self.assertAlmostEqual(after[name], before[name], places=6)
-    self.assertIn(b'Nothing to split', self.client.get('/admin/match/split/').data)
+  def test_a_match_is_best_of_five_at_most(self):
+    for sets1, sets2 in ((4, 0), (5, 3), (2, 4), (3, 3)):
+      for user_db in (self.alice, self.admin):
+        page = self.submit(user_db, self.alice, self.bob, sets1, sets2).get_data(as_text=True)
+        self.assertIn('Το πολύ best of five', page.split('<script>')[0], (sets1, sets2))
+    self.assertEqual(self.model.Match.query().count(), 0)
+    for sets1, sets2 in ((3, 2), (0, 3), (2, 2), (1, 0)):
+      self.assertEqual(self.submit(self.alice, self.alice, self.bob, sets1, sets2).status_code, 302)
+    match_db = self.model.Match.query().get()
+    self.submit(self.admin, self.alice, self.bob, 4, 1, match_id=match_db.key.id())
+    self.assertLessEqual(self.fresh(match_db).player1_sets, 3)
+    self.assertEqual(self.client.get('/admin/match/split/').status_code, 404)
 
   def test_records_page(self):
     self.assertEqual(self.client.get('/records/').status_code, 200)  # no matches yet
@@ -1612,8 +1594,8 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('home-mine', self.client.get('/').get_data(as_text=True))
     self.client.post('/%d/delete/' % match_db.key.id())
     self.assertIsNotNone(self.fresh(match_db))
-    self.submit(self.admin, self.alice, self.bob, 5, 0, day=old_day, match_id=match_db.key.id())
-    self.assertEqual(self.fresh(match_db).player1_sets, 5)
+    self.submit(self.admin, self.alice, self.bob, 3, 0, day=old_day, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 3)
 
   def test_edit_window_is_configurable(self):
     yesterday = date.today() - timedelta(days=1)
@@ -1632,11 +1614,11 @@ class AppTest(unittest.TestCase):
     match_db.put()
     self.addCleanup(setattr, self.config, 'EDIT_DAYS', self.config.EDIT_DAYS)
     self.config.EDIT_DAYS = 1
-    self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
+    self.submit(self.alice, self.alice, self.bob, 3, 0, day=yesterday, match_id=match_db.key.id())
     self.assertEqual(self.fresh(match_db).player1_sets, 1)
     self.config.EDIT_DAYS = 2
-    self.submit(self.alice, self.alice, self.bob, 4, 0, day=yesterday, match_id=match_db.key.id())
-    self.assertEqual(self.fresh(match_db).player1_sets, 4)
+    self.submit(self.alice, self.alice, self.bob, 3, 0, day=yesterday, match_id=match_db.key.id())
+    self.assertEqual(self.fresh(match_db).player1_sets, 3)
 
   def test_new_sign_ups_are_users_not_players(self):
     import auth
@@ -2615,7 +2597,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('Η σειρά σας', page)
       self.assertNotIn('b3-ours', page)
       # Last year's sets don't count, and the order of the match doesn't matter.
-      self.submit(self.alice, self.alice, self.bob, 5, 0, day=date(2023, 3, 1))
+      self.submit(self.alice, self.alice, self.bob, 3, 0, day=date(2023, 3, 1))
       self.submit(self.alice, self.alice, self.bob, 3, 1, day=date(2024, 3, 1))
       self.submit(self.bob, self.bob, self.alice, 2, 1, day=date(2024, 3, 2))
       self.submit(self.bob, self.bob, self.carol, 1, 0, day=date(2024, 3, 3))
@@ -8142,7 +8124,7 @@ class AppTest(unittest.TestCase):
     # An admin edit that says nothing about the Slam keeps it counting.
     self.login(self.admin)
     self.client.post(
-      '/admin/match/%d/update/' % match_id,
+      '/%d/update/' % match_id,
       data={
         'date': date.today().isoformat(),
         'player1_key': a.key.urlsafe(),
@@ -8160,7 +8142,7 @@ class AppTest(unittest.TestCase):
     )
     # Moved before the draw day: it can't be the Slam match.
     self.client.post(
-      '/admin/match/%d/update/' % match_id,
+      '/%d/update/' % match_id,
       data={
         'date': (date.today() - timedelta(days=3)).isoformat(),
         'player1_key': a.key.urlsafe(),

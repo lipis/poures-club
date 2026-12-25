@@ -21,7 +21,7 @@
     <input type="hidden" name="{{side}}" value="{{key_field.data or ''}}">
     <div class="board-sets">
       <button type="button" class="step" data-step="-1" aria-label="{{_('Λιγότερα')}}">−</button>
-      <input type="number" inputmode="numeric" min="0" max="9" name="{{sets_field.name}}" value="{{sets_field.data or 0}}" aria-label="{{_('Σετ')}}">
+      <input type="number" inputmode="numeric" min="0" max="{{max_sets}}" name="{{sets_field.name}}" value="{{sets_field.data or 0}}" aria-label="{{_('Σετ')}}">
       <button type="button" class="step" data-step="1" aria-label="{{_('Περισσότερα')}}">+</button>
     </div>
   </div>
@@ -150,6 +150,7 @@
   var summary = document.getElementById('log-summary');
   var picker = form.querySelector('.log-picker');
   var SIDES = ['player1_key', 'player2_key'];
+  var MAX_SETS = {{max_sets}};
   var PLACEHOLDER = {{_('Διάλεξε παίχτη')|tojson}};
 
   function keyOf(side) { return form.querySelector('input[name=' + side + ']').value; }
@@ -264,7 +265,7 @@
   form.querySelectorAll('.board-sets .step').forEach(function (b) {
     b.addEventListener('click', function () {
       var input = b.parentNode.querySelector('input');
-      input.value = Math.max(0, Math.min(9, (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
+      input.value = Math.max(0, Math.min(MAX_SETS, (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10)));
       update();
     });
   });
@@ -328,8 +329,9 @@
     var p1 = keyOf(SIDES[0]), p2 = keyOf(SIDES[1]);
     var surface = form.querySelector('input[name=surface]:checked');
     if (surface) form.setAttribute('data-surface', surface.value);
-    var ok = p1 && p2 && p1 !== p2 && !(s1 === 0 && s2 === 0);
-    summary.innerHTML = p1 && p2
+    var tooLong = Math.max(s1, s2) > MAX_SETS || (s1 === MAX_SETS && s2 === MAX_SETS);
+    var ok = p1 && p2 && p1 !== p2 && !(s1 === 0 && s2 === 0) && !tooLong;
+    summary.innerHTML = tooLong ? esc({{_('Το πολύ best of five: αν συνεχίσατε, είναι νέος αγώνας')|tojson}}) : p1 && p2
       ? '<strong>' + esc(nick(SIDES[0])) + '</strong> ' + s1 + '–' + s2 + ' <strong>' + esc(nick(SIDES[1])) + '</strong>' +
         (surface ? ' · ' + esc(surface.parentNode.textContent.trim()) : '')
       : {{_('Διάλεξε δύο παίχτες')|tojson}};
