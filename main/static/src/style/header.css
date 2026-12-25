@@ -167,6 +167,114 @@ html {
   }
 }
 
+/* Notifications on this device (site/push.ts sets data-state and .busy). On: a */
+/* full teal bell with a green light. Off: a grey one, struck out, in a dashed */
+/* frame like an empty socket. Turning on sends out a signal, and the bell */
+/* swings when it connects and whenever a notification lands. */
+.push-bell {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px dashed var(--oc-gray-5);
+  border-radius: 9px;
+  color: var(--oc-gray-6);
+  font-size: 16px;
+  transition: color 0.3s, background 0.3s, border-color 0.3s;
+  &[hidden],
+  .push-bell-on {
+    display: none;
+  }
+  .bi {
+    transform-origin: 50% 10%;
+  }
+  &:hover,
+  &:focus {
+    border-color: var(--oc-gray-6);
+    color: var(--oc-gray-8);
+    text-decoration: none;
+  }
+  &:focus:not(:focus-visible) {
+    outline: 0;
+  }
+  &.busy,
+  &[data-state='on'] {
+    border: 1px solid color-mix(in srgb, var(--oc-teal-7) 30%, transparent);
+    background: var(--oc-teal-0);
+    color: var(--oc-teal-7);
+    .push-bell-on {
+      display: inline;
+    }
+    .push-bell-off {
+      display: none;
+    }
+  }
+  &[data-state='on']:hover,
+  &[data-state='on']:focus {
+    background: var(--oc-teal-1);
+    color: var(--oc-teal-8);
+  }
+  /* The light. */
+  &[data-state='on']:after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--oc-white);
+    border-radius: 4px;
+    background: var(--oc-green-6);
+  }
+  /* The signal. */
+  &:before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border: 2px solid var(--oc-teal-5);
+    border-radius: 9px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.busy:before {
+    opacity: 0.6;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &.busy:before {
+      animation: push-bell-signal 0.9s ease-out infinite;
+    }
+    &.ringing:before {
+      animation: push-bell-signal 0.6s ease-out 2;
+    }
+    &.ringing .bi {
+      animation: push-bell-swing 1.2s ease-in-out;
+    }
+  }
+}
+
+@keyframes push-bell-signal {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes push-bell-swing {
+  15% { transform: rotate(22deg); }
+  30% { transform: rotate(-18deg); }
+  45% { transform: rotate(13deg); }
+  60% { transform: rotate(-9deg); }
+  75% { transform: rotate(5deg); }
+  90% { transform: rotate(-2deg); }
+}
+
 /* Language: inside the account menu for members, in the footer for visitors. */
 .lang-switch {
   display: flex;
@@ -219,6 +327,18 @@ html {
 /* aside (the logo stays). */
 @media (max-width: 379px) {
   .topbar-brand-name {
+    display: none;
+  }
+}
+
+/* Members have more in the bar. While What's new or the app chip is there the */
+/* name steps aside sooner, and next to a badge or a meeting What's new is only */
+/* its spark. */
+@media (max-width: 479px) {
+  .topbar-member:has(.whats-new-chip, .install-chip) .topbar-brand-name {
+    display: none;
+  }
+  .topbar-actions:has(.push-bell):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
     display: none;
   }
 }

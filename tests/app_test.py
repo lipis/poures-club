@@ -6817,6 +6817,13 @@ class AppTest(unittest.TestCase):
     self.login(dave)
     self.assertIn('id="push"', self.client.get('/profile/').get_data(as_text=True))
 
+  def test_push_bell_in_the_header_of_every_member(self):
+    self.assertNotIn('push-bell', self.client.get('/').get_data(as_text=True))
+    self.login(self.bob)
+    page = self.client.get('/').get_data(as_text=True)
+    key = re.search(r'id="push-bell"[^>]* data-key="([^"]+)"', page).group(1)
+    self.assertEqual(key, self.config.CONFIG_DB.push_public_key)
+
   def test_push_on_sends_a_first_one_and_off_deletes_the_device(self):
     sent = self.mock_webpush()
     self.assertEqual(self.turn_on_push(self.bob).get_json(), {'on': True, 'devices': True})

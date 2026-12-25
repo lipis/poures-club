@@ -62,13 +62,18 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     data = {title: event.data ? event.data.text() : ''};
   }
-  event.waitUntil(self.registration.showNotification(data.title || 'Poures Club', {
+  const shown = self.registration.showNotification(data.title || 'Poures Club', {
     body: data.body || '',
     tag: data.tag || undefined,
     renotify: Boolean(data.tag && data.again),
     icon: {{logo_png|tojson}},
     data: {url: data.url || '/'},
-  }));
+  });
+  // The bell in the header rings on the pages that are open (site/push.ts).
+  const rung = self.clients.matchAll({type: 'window', includeUncontrolled: true})
+    .then((windows) => windows.forEach((client) => client.postMessage('push')))
+    .catch(() => {});
+  event.waitUntil(Promise.all([shown, rung]));
 });
 
 // A tap opens the page, in an open window of the site if there is one.

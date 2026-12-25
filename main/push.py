@@ -1,6 +1,7 @@
 """Phone notifications (Web Push) for challenges, matches and club meetings.
 
-A member turns them on with one tap on /profile/ (control/push.py); each
+A member turns them on with one tap on the bell in the header or on
+/profile/ (control/notify.py); each
 phone or computer is a model.PushSubscription. Android and computers get them
 in the browser; an iPhone gets them once the site is on its Home Screen
 (iOS 16.4 and later). No app store and no outside service: the browsers'
