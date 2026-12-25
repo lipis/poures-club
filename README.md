@@ -14,9 +14,9 @@ Made by [Lipis](https://lipis.dev).
 
 ---
 
-> 🎾 **Got your own tennis crew?** Fork it and make it yours:
+> 🎾 **Got your own crew?** Fork it and make it yours:
 > [docs/your-own-club.md](docs/your-own-club.md).
 >
-> 🛠️ **Fancy a hit on the code?** Start at [docs/](docs/).
+> 🛠️ **Fancy a hit on the code?** Start at [docs/](docs/README.md).
 >
 > 🤖 **An AI agent?** Read [AGENTS.md](AGENTS.md) first.

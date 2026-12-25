@@ -2,7 +2,7 @@
 """Save Garmin Connect personal records as main/garmin/records.json.
 
 Garmin has no open feed, so the records are pulled from a signed-in Garmin
-Connect page (see docs/garmin.md) into a JSON file of
+Connect page (the steps are below) into a JSON file of
 {garmin id: [personal record dicts]}. This keeps only what the Marathon and
 Cycling pages show:
 
@@ -10,6 +10,28 @@ Cycling pages show:
 
 totals.json is {garmin id: {"lifetime": metres}}. Without it the totals already
 saved stay, for the people who are still in raw.json.
+
+The steps, by hand. Only what is public counts: no public, no data.
+
+1. Get the ids from https://poures.club/clubs/garmin/ids.json.
+2. In a signed-in Garmin Connect tab send every request with the header
+   connect-csrf-token set to the page's meta[name="csrf-token"]. For each id:
+   - /gc-api/userprofile-service/socialProfile/<id>. You may follow the member
+     and see more than everyone does, so unless profileVisibility is "public"
+     and showPersonalRecords is true, save the id with an empty list. A private
+     profile answers with an error or nothing: leave it out.
+   - /gc-api/personalrecord-service/personalrecord/prs/<id>?includeHistory=false
+     has the records.
+   - For each record, /gc-api/activity-service/activity/<activityId>. Copy onto
+     the record eventTypeDTO.typeKey as eventType, accessControlRuleDTO.typeKey
+     as access (the name, link and numbers of an activity are kept only when it
+     is "public"), and from summaryDTO distance, duration and averageHR as
+     distance, duration and hr.
+   Save {id: [records]} as raw.json.
+3. Only when profileVisibility is "public" and showLifetimeTotals is true, save
+   totalDistance from /gc-api/userstats-service/statistics/<id> (all sports
+   together) in totals.json.
+4. Run this script and open a pull request. Don't commit the two files.
 """
 
 import json

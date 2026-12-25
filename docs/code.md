@@ -1,0 +1,97 @@
+# The code
+
+Python 3.14 and Flask on Google App Engine, with its datastore. The front end is
+plain CSS and TypeScript built by Vite, and htmx swaps the pages in place.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/), Node.js 22 and pnpm. No Google
+account: the cloud parts are faked on your computer.
+
+    pnpm install
+    pnpm dev              # http://127.0.0.1:8080/
+
+Sign in with any made-up email and tick "administrator". It starts empty: add a
+few members, put them in Tennis and log some matches. Your data is in
+`temp/storage/`; delete it to start again.
+
+    python3 run.py -t     # the tests
+    uv run ruff check --fix . && uv run ruff format .
+    pnpm fix && pnpm check && pnpm build
+
+## Where things are
+
+    main/            the app
+      *.py           the rules of each feature, most with no App Engine in them
+      model/         what is saved
+      control/       the pages, one file per area
+      templates/     HTML (Jinja)
+      static/src/    CSS (style/) and TypeScript (script/)
+      config.py      the club's name and numbers
+      i18n.py        the English for every Greek text
+      cron.yaml      the daily and weekly jobs
+      old/           the 2023 site, read-only
+    tests/           one file per feature
+    bin/             scripts you run by hand
+
+Every feature starts with a comment on top of its file that says how it works
+and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `poker.py`,
+`poker_tour.py`, `clubs.py`, `push.py`.
+
+## Send a change
+
+1. Branch from the latest `main` and name it after the change, like
+   `poker-break-color`.
+2. Keep it small. Add tests for anything with logic in it.
+3. Open a pull request that says what changes in plain words, with a picture if
+   you can see it. Use made-up players.
+4. The `test` check must pass. Merging puts it live at once.
+
+**AI agents, also:** open it as a draft, never push to `main`, and merge only
+when the owner says so. Don't bring back what
+[decisions.md](decisions.md) took out. Don't add anything that needs a manual
+step in the Google Cloud console.
+
+## House style
+
+- **Phones first**, about 375px wide, then big screens up to 2560px. Nothing runs
+  off the screen.
+- **Two page widths**: `.container` for almost everything, `.container-fluid` for
+  the few pages that need the whole screen. Fill the width with columns
+  (`layout.css`), don't narrow it.
+- **Colours** only from `open-color.css` (`var(--oc-*)`), mostly teal and blue.
+- **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
+  rounded rectangles.
+- **Text** is Inter, headings and big numbers Manrope (`typography.css`).
+- **Words**: Greek inside `_()`, with its English in `i18n.py` in the same change.
+  Greek says παίχτης, club, No. 1, η παρέα, Πουρές and Πουρέδων. Admin pages are
+  in English. Never mention languages on the site.
+- **Admin tables**: the whole row opens, and Delete hides behind the dots.
+
+## Easy to get wrong
+
+- **A GET never changes anything.** Pages are fetched ahead, as soon as a link is
+  touched. Saving is always a POST.
+- **Never query all the matches.** Use `match_cache`.
+- **Elo is worked out, not edited.** `task.py` rebuilds it day by day from the
+  earliest match that changed. After changing `K_FACTOR` or `START_ELO`, run the
+  recalibration from Admin.
+- **Scripts live across pages.** Start things in `initPage()`, use `every()`,
+  `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
+  Sign-in, downloads and live tables need `hx-boost="false"`.
+- **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
+  `sees_money_page` for poker money, `show_poker_rules()` for the poker rules,
+  `can_see`, `can_read` or `knows` for private pages. Then make sure the sitemap,
+  the share pictures and What's new don't give it away.
+- **Poker taps can arrive twice.** Every button carries `poker.mark()`; keep it.
+- **A changed poker house rule** adds one to `rule_changes.EDITION`.
+- **Club keys and usernames are addresses.** Never rename a key in `clubs.py`.
+- **A new club** needs its line in `clubs.py`; one with a page also needs its
+  icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
+  in `og_scenes.py`. The tests tell you what is missing.
+- **What's new** is for things members will enjoy, not for admin work.
+- **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.
+
+Need more? The longer docs we had before went feature by feature. They are in the
+history, not kept up to date: `git show 1c4b11b:docs/tennis.md`, and the same for
+`poker.md`, `extras.md` and `architecture.md`.
