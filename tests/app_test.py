@@ -11988,13 +11988,18 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(when(self.alice, opens - timedelta(minutes=1)))
     self.assertEqual(when(self.alice, opens), start)
     self.assertEqual(when(self.alice, start - timedelta(minutes=30)), start)
-    self.assertIsNone(when(self.alice, start))
+    # Not opened by then, it still can be until the end of 7 January.
+    self.assertEqual(when(self.alice, start), datetime(2027, 1, 1, 18))  # 20:00 in Athens
+    self.assertEqual(when(self.alice, datetime(2027, 1, 7, 21, 50)), datetime(2027, 1, 7, 22))
+    self.assertIsNone(when(self.alice, datetime(2027, 1, 7, 22)))
     self.assertIsNone(when(self.bob, opens))  # neither the captain nor an admin
 
     button = 'action="/poker/new-year/"'
     self.login(self.alice)
     with mock.patch.object(poker_store, 'new_year_start', return_value=start):
-      self.assertIn(button, self.client.get('/clubs/poker/').get_data(as_text=True))
+      page = self.client.get('/clubs/poker/').get_data(as_text=True)
+      self.assertIn(button, page)
+      self.assertIn('Άνοιξε την Πρωτοχρονιάτικη Πόκα 2026', page)
       url = self.client.post('/poker/new-year/').headers['Location']
     night_db = poker_store.by_ref(url.split('/')[-2])
     self.assertEqual((night_db.kind, night_db.starts_at), ('cash', start))
@@ -12002,15 +12007,20 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(when(self.alice, opens))  # opened: the button is gone
     # One a season, even when two press together.
     self.assertEqual(poker_store.open_new_year(self.bob, start).user_key, self.alice.key)
-    self.assertEqual(url[-6:], '/2027/')
+    self.assertEqual(url[-6:], '/2026/')
+    self.assertIsNone(when(self.alice, datetime(2027, 1, 5)))
+    # Opened late or moved, it is still the night of the year before.
+    self.assertEqual(self.client.get('/poker/2027/').status_code, 200)  # its first address
+    self.assertEqual(self.client.get('/poker/2025/').status_code, 404)
     self.assertEqual(when(self.alice, datetime(2027, 12, 21)), datetime(2028, 1, 1))
     with mock.patch.object(slam_store, 'today', return_value=date(2026, 12, 23)):
       page = self.client.get(url).get_data(as_text=True)
-      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα!</h1>', page)
-      self.assertIn('Παρασκευή 1 Ιανουαρίου, 02:00', page)
+      self.assertIn('<h1>Η Πρωτοχρονιάτικη Πόκα 2026!</h1>', page)
+      self.assertIn('Παρασκευή 1 Ιανουαρίου 2027, 02:00', page)
+      self.assertIn('Η τελευταία πόκα του 2026</span>', page)
       self.assertIn('Η γιάφκα επιβεβαιώνεται ως Τετάρτη 30 Δεκεμβρίου', page)
       page = self.client.get('/clubs/poker/').get_data(as_text=True)
-      self.assertIn('Η Πρωτοχρονιάτικη Πόκα', page)
+      self.assertIn('Η Πρωτοχρονιάτικη Πόκα 2026', page)
     # The next cash game doesn't start from it.
     self.assertIsNone(poker_store.last_of_kind('cash'))
 
@@ -12019,7 +12029,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(push, 'send', side_effect=lambda *args, **kw: sent.append(args) or True):
       self.assertEqual(push.poker_places(date(2026, 12, 29)), 0)
       self.assertEqual(push.poker_places(date(2026, 12, 30)), 1)
-      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα')
+      self.assertEqual(sent[0][1], 'Η Πρωτοχρονιάτικη Πόκα 2026')
       self.assertTrue(sent[0][3].endswith(url + 'edit/'))
       # No place is picked for the host: saving something else leaves it open.
       self.assertEqual(self.poker_where(url + 'edit/'), ('', ''))
@@ -12075,7 +12085,7 @@ class AppTest(unittest.TestCase):
     dave.put()
     night_db = poker_store.open_new_year(self.alice, datetime(2027, 1, 1))
     url = '/poker/%s/' % night_db.ref
-    name = 'Η Πρωτοχρονιάτικη Πόκα'
+    name = 'Η Πρωτοχρονιάτικη Πόκα 2026'
     state = lambda: night_db.key.get().invited  # noqa: E731
 
     def sees(user_db):
