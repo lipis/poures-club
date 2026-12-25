@@ -20,7 +20,7 @@
 # endmacro
 
 # block admin_actions
-  <div class="admin-poker-new">
+  <div class="admin-events-new">
     <a class="btn btn-primary btn-sm" href="{{url_for('poker_new')}}"><span class="bi bi-plus-lg"></span> New night</a>
     <a class="btn btn-default btn-sm" href="{{url_for('poker_new', demo=1)}}"><span class="bi bi-cone-striped"></span> New demo</a>
   </div>
@@ -32,8 +32,8 @@
 
 # block admin_content
   # if rows or deleted
-    <section class="admin-card admin-poker-card">
-      <table class="admin-poker-table">
+    <section class="admin-card admin-events-card">
+      <table class="admin-events">
         <thead>
           <tr><th>Night</th><th>When</th><th>Yavka</th><th>Players</th><th>Buy-ins</th><th>Made</th><th></th></tr>
         </thead>

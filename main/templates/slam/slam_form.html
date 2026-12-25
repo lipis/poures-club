@@ -58,6 +58,9 @@
             ## The form posts to its own address, which drops the ?finals=1.
             <input type="hidden" name="finals" value="1">
           # endif
+          # if from_admin
+            <input type="hidden" name="admin" value="1">
+          # endif
           # if form.places
             <div class="form-group">
               <span class="control-label">{{_(form.places.label.text)}}</span>
@@ -188,7 +191,7 @@
                 {{_('Άνοιξε τις συμμετοχές')}}
               # endif
             </button>
-            <a class="btn btn-link" href="{{slam_url(slam_db) if slam_db else url_for('slam_list')}}">{{_('Άκυρο')}}</a>
+            <a class="btn btn-link" href="{{url_for('admin_slams') if from_admin else slam_url(slam_db) if slam_db else url_for('slam_list')}}">{{_('Άκυρο')}}</a>
           </div>
           # if not slam_db and finals
             <p class="help-block">{{_('Με το που στηθούν, οι παίχτες της κατάταξης παίρνουν ειδοποίηση. Όποιος προκρίνεται καλείται να επιβεβαιώσει μόλις κλείσει το Race.')}}</p>
