@@ -1,0 +1,10 @@
+## A founder who acts in a club that isn't theirs is told so: they are using
+## what a founder may do, over its captain (Lipis, 2026-12-25). Nothing for the
+## captain, and nothing for whoever isn't a founder.
+# macro founder_note(key)
+  # set acting = as_founder(key)
+  # if acting
+    # set captain = acting.captain
+    <p class="founder-note"><img src="/p/img/founder-mark.svg" alt=""> <span>{{_('Εδώ κάνεις κουμάντο σαν ιδρυτής.')}} {% if captain %}{{captain_title(key)}}: <b>{{captain.nickname or captain.name}}</b>{% endif %}</span></p>
+  # endif
+# endmacro

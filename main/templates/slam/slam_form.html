@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
+# from 'macro/founder_note.html' import founder_note with context
 
 # macro demo_tick(finals_closed)
   <div class="slam-form-demo form-columns-all {{'has-error' if form.demo.errors}}">
@@ -22,7 +23,7 @@
 # block content
   <div class="slam slam-edit">
     <div class="slam-card">
-      <span class="slam-card-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Admin και αρχηγός του Τένις')}}</span>
+      <span class="slam-card-kicker"><span class="bi bi-lightning-charge-fill"></span> {{_('Admin, ιδρυτές και αρχηγός του Τένις')}}</span>
       # if slam_db
         <h1>{{_('Αλλαγή: {name}', name=slam_db.name)}}</h1>
       # elif finals
@@ -30,6 +31,8 @@
       # else
         <h1>{{_('Νέο Slam')}}</h1>
       # endif
+
+      {{founder_note('tennis') if not (slam_db and slam_db.demo)}}
 
       ## Why the real Finals can't be set up right now, when they can't.
       # set finals_closed = ''
