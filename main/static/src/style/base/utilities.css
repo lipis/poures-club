@@ -37,8 +37,6 @@ button.close {
 .btn-group-vertical > .btn-group:after,
 .nav:before,
 .nav:after,
-.pager:before,
-.pager:after,
 .panel-body:before,
 .panel-body:after {
   display: table;
@@ -50,7 +48,6 @@ button.close {
 .row:after,
 .btn-group-vertical > .btn-group:after,
 .nav:after,
-.pager:after,
 .panel-body:after {
   clear: both;
 }

@@ -1,15 +1,11 @@
 from google.appengine.ext import ndb
 import flask
-import flask_wtf
-import wtforms
 
 import importlib
 import re
 import zlib
 
 import auth
-import challenges
-import club_notify
 import config
 import eggs
 import former
@@ -17,7 +13,6 @@ import i18n
 import match_cache
 import match_split
 import model
-import push
 import slam_store
 import task
 import util
@@ -197,151 +192,6 @@ def match_story(match_id):
       player1_db, player2_db
     )
   return response
-
-
-###############################################################################
-# Admin List
-###############################################################################
-@app.route('/admin/match/')
-@auth.admin_required
-def admin_match_list():
-  match_dbs, match_cursor = model.Match.get_dbs(
-    order=util.param('order') or '-modified',
-  )
-  user_keys = set()
-  for match_db in match_dbs:
-    user_keys.update(
-      k for k in (match_db.player1_key, match_db.player2_key, match_db.user_key) if k
-    )
-  users = dict((db.key, db) for db in ndb.get_multi(list(user_keys)) if db)
-  return flask.render_template(
-    'match/admin_match_list.html',
-    html_class='admin-match-list',
-    title='Matches',
-    match_dbs=match_dbs,
-    users=users,
-    next_url=util.generate_next_url(match_cursor),
-    api_url=flask.url_for('api.admin.match.list'),
-  )
-
-
-###############################################################################
-# Admin Update
-###############################################################################
-
-
-class MatchUpdateAdminForm(flask_wtf.FlaskForm):
-  date = wtforms.DateField(
-    model.Match.date._verbose_name,
-    [wtforms.validators.DataRequired()],
-  )
-  player1_key = wtforms.SelectField(
-    model.Match.player1_key._verbose_name,
-    [wtforms.validators.DataRequired()],
-    choices=[],
-  )
-  player2_key = wtforms.SelectField(
-    model.Match.player2_key._verbose_name,
-    [wtforms.validators.DataRequired()],
-    choices=[],
-  )
-  surface = wtforms.SelectField(
-    model.Match.surface._verbose_name,
-    [wtforms.validators.DataRequired()],
-    choices=[(c, c.title()) for c in model.Match.surface._choices],
-  )
-  player1_sets = wtforms.IntegerField(
-    model.Match.player1_sets._verbose_name,
-    [wtforms.validators.Optional()],
-  )
-  player2_sets = wtforms.IntegerField(
-    model.Match.player2_sets._verbose_name,
-    [wtforms.validators.Optional()],
-  )
-  comments = wtforms.TextAreaField(
-    model.Match.comments._verbose_name,
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=500)],
-    filters=[util.strip_filter],
-  )
-
-
-@app.route('/admin/match/create/', methods=['GET', 'POST'])
-@app.route('/admin/match/<int:match_id>/update/', methods=['GET', 'POST'])
-@auth.admin_required
-def admin_match_update(match_id=0):
-  if match_id:
-    match_db = model.Match.get_by_id(match_id)
-  else:
-    match_db = model.Match(user_key=auth.current_user_key())
-
-  if not match_db:
-    flask.abort(404)
-
-  form = MatchUpdateAdminForm(obj=match_db)
-
-  user_dbs, user_cursor = model.User.get_dbs(limit=-1)
-  form.player1_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
-  form.player2_key.choices = [(c.key.urlsafe().decode(), c.name) for c in user_dbs]
-  if flask.request.method == 'GET' and not form.errors:
-    form.player1_key.data = (
-      match_db.player1_key.urlsafe().decode() if match_db.player1_key else None
-    )
-    form.player2_key.data = (
-      match_db.player2_key.urlsafe().decode() if match_db.player2_key else None
-    )
-
-  if form.validate_on_submit():
-    old_date = match_db.date if match_db.key else None
-    is_new = not match_db.key
-    form.player1_key.data = (
-      ndb.Key(urlsafe=form.player1_key.data) if form.player1_key.data else None
-    )
-    form.player2_key.data = (
-      ndb.Key(urlsafe=form.player2_key.data) if form.player2_key.data else None
-    )
-    form.populate_obj(match_db)
-    match_db.put()
-    task.task_calculate_day(match_db.date, old_date)
-    if is_new:
-      club_notify.queue_match_logged(match_db)
-      push.queue_club_match(match_db)
-      challenges.match_logged(match_db)
-    # A new match of two players due to meet in the Slam counts for it; an
-    # edited one stays as it was (the Slam page has the switch).
-    in_slam = slam_store.safely(
-      slam_store.match_saved, match_db, True if is_new else None, delay=club_notify.MATCH_DELAY
-    )
-    if in_slam:
-      flask.flash('Counts for %s.' % in_slam[0].name, category='info')
-    return flask.redirect(flask.url_for('admin_match_list', order='-modified'))
-
-  return flask.render_template(
-    'match/admin_match_update.html',
-    title='Edit match' if match_db.key else 'New match',
-    html_class='admin-match-update',
-    form=form,
-    match_db=match_db,
-    back_url_for='admin_match_list',
-    api_url=flask.url_for(
-      'api.admin.match', match_key=match_db.key.urlsafe().decode() if match_db.key else ''
-    ),
-  )
-
-
-###############################################################################
-# Admin Delete
-###############################################################################
-@app.route('/admin/match/<int:match_id>/delete/', methods=['POST'])
-@auth.admin_required
-def admin_match_delete(match_id):
-  match_db = model.Match.get_by_id(match_id)
-  if not match_db:
-    flask.abort(404)
-  match_db.key.delete()
-  task.task_calculate_day(match_db.date)
-  slam_store.safely(slam_store.match_deleted, match_id, delay=club_notify.MATCH_DELAY)
-  flask.flash('Match deleted.', category='success')
-  return flask.redirect(flask.url_for('admin_match_list'))
 
 
 ###############################################################################

@@ -36,7 +36,7 @@
             <tr class="surface-row-{{m.surface}}">
               <td class="text-nowrap has-corner">
                 <span class="surface-corner {{m.surface}}">{{m.surface}}</span>
-                <a href="{{url_for('admin_match_update', match_id=m.key.id())}}">{{m.date.strftime('%Y-%m-%d')}}</a>
+                <a href="{{url_for('match_submit', match_id=m.key.id())}}">{{m.date.strftime('%Y-%m-%d')}}</a>
                 <small class="text-muted">{{m.date.strftime('%a')}}</small>
               </td>
               <td class="admin-match">

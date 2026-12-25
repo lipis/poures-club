@@ -466,29 +466,6 @@
 
 /* Lists --------------------------------------------------------------------- */
 
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.admin-legend {
-  color: var(--ui-muted);
-  font-size: 12px;
-}
-
-.by-other-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--oc-orange-6);
-  margin-right: 4px;
-  vertical-align: 1px;
-}
-
 .admin-table {
   > tbody > tr > td {
     vertical-align: middle;
@@ -511,9 +488,6 @@
     &.down {
       color: var(--ui-loss);
     }
-  }
-  .by-other {
-    color: var(--oc-orange-8);
   }
   > tbody > tr.warning > td {
     background: var(--oc-yellow-0);

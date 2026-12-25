@@ -150,8 +150,7 @@ def get_or_create_day(day, day_dbs):
 @ndb.transactional
 def create_day(day):
   """Get or create the Day of a date in a transaction, so two tasks for the
-  same date can't both create one. The id is the date as a number (20261217),
-  which keeps the admin URLs (/admin/day/<int:day_id>/) working."""
+  same date can't both create one. The id is the date as a number (20261217)."""
   day_key = ndb.Key(model.Day, int(day.strftime('%Y%m%d')))
   day_db = day_key.get()
   if not day_db:

@@ -175,6 +175,11 @@ def match_submit(match_id=0):
   form = MatchUpdateForm(obj=match_db)
 
   user_dbs = model.User.players()
+  # An old match can be of somebody who is no longer a player, or a member.
+  here = {u.key for u in user_dbs}
+  for key in (match_db.player1_key, match_db.player2_key) if match_id else ():
+    if key not in here:
+      user_dbs.append(former.member(key))
   # Active players by rank first, then everyone else by name.
   max_players = config.MAX_PLAYERS
   user_dbs = sorted(

@@ -74,7 +74,7 @@
                   # set p1 = users.get(db.player1_key)
                   # set p2 = users.get(db.player2_key)
                   # set by = users.get(db.user_key)
-                  <a class="ul-link" href="{{url_for('admin_match_update', match_id=db.key.id())}}">
+                  <a class="ul-link" href="{{url_for('match_submit', match_id=db.key.id())}}">
                     <span class="ul-lead {{db.surface}}"><b>{{db.date.day}}</b><small>{{db.date.strftime('%b')}}</small></span>
                     <span class="ul-text">
                       <span class="ul-title">
@@ -238,12 +238,6 @@
       {{admin_link('Poker', 'suit-spade', url_for('admin_poker'), 'Every night and the demo')}}
       {{admin_link('Summits', 'flag', url_for('admin_summit_list'), 'And who was there')}}
       {{admin_link('Sign-in', 'key', url_for('admin_auth'), 'Google')}}
-    </section>
-    <section class="admin-group">
-      <h3>Tennis</h3>
-      {{admin_link('Matches', 'trophy', url_for('admin_match_list'), '%d matches' % stats.matches)}}
-      {{admin_link('Days', 'calendar3', url_for('admin_day_list'), '%d days' % stats.days)}}
-      {{admin_link('Elo', 'graph-up', url_for('admin_elo_list'), 'Per-day ratings')}}
     </section>
     <section class="admin-group">
       <h3>Tools</h3>

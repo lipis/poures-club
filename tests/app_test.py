@@ -342,6 +342,25 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-matches-end', page)
     self.assertIn('1 Μαΐου 2024', page)
 
+  def test_any_admin_fixes_any_match_from_the_site(self):
+    # No admin pages for matches, days and Elo: the pencil on the match does it.
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2024, 5, 1))
+    match_db = self.model.Match.query().get()
+    self.bob.key.delete()  # not a member any more: still on the match
+    url = '/%d/update/' % match_db.key.id()
+    self.login(self.admin)
+    self.assertIn('href="%s"' % url, self.client.get('/').get_data(as_text=True))
+    for gone in ('/admin/match/', '/admin/day/', '/admin/elo/'):
+      self.assertEqual(self.client.get(gone).status_code, 404, gone)
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertIn('data-key="%s"' % match_db.player2_key.urlsafe().decode(), page)
+    self.submit(
+      self.admin, self.alice, self.bob, 2, 1, day=date(2024, 5, 1), match_id=match_db.key.id()
+    )
+    match_db = self.fresh(match_db)
+    self.assertEqual((match_db.player1_sets, match_db.player2_sets), (2, 1))
+    self.assertEqual(match_db.player2_key, self.bob.key)
+
   def test_the_full_list_follows_every_change(self):
     import match_cache
 
@@ -573,9 +592,6 @@ class AppTest(unittest.TestCase):
     for url in [
       '/admin/',
       '/admin/auth/',
-      '/admin/match/',
-      '/admin/day/',
-      '/admin/elo/',
       '/admin/check/',
       '/admin/hidden/',
       '/api/v1/admin/match/?limit=-1',
@@ -8081,7 +8097,7 @@ class AppTest(unittest.TestCase):
     # An admin edit that says nothing about the Slam keeps it counting.
     self.login(self.admin)
     self.client.post(
-      '/admin/match/%d/update/' % match_id,
+      '/%d/update/' % match_id,
       data={
         'date': date.today().isoformat(),
         'player1_key': a.key.urlsafe(),
@@ -8099,7 +8115,7 @@ class AppTest(unittest.TestCase):
     )
     # Moved before the draw day: it can't be the Slam match.
     self.client.post(
-      '/admin/match/%d/update/' % match_id,
+      '/%d/update/' % match_id,
       data={
         'date': (date.today() - timedelta(days=3)).isoformat(),
         'player1_key': a.key.urlsafe(),

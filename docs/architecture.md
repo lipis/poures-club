@@ -253,6 +253,10 @@ Who is who, who may do what, and who gets told about it.
   phone it can't reach for a day (`push.TTL`); news that is over sooner takes
   its own `ttl` (`push.ttl_until`).
   iPhones get them only from the Home Screen app (iOS 16.4+).
+- Matches, days and Elo have no admin pages of their own: days and Elo are
+  worked out from the matches, and an admin gets Edit on every match
+  on the homepage and on its page (`can_change_match()` in
+  `control/match_my.py`), at any age.
 - The Admin home (`/admin/`) is the control room of the whole club, not of
   tennis: who is in, what is coming up, the last 30 days and a row for every
   club (`control_room.py`). The Elo and ranking tools sit further down. A club
