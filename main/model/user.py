@@ -208,8 +208,8 @@ class User(model.Base):
   def managed_clubs(self):
     """[(key, icon, name, owner)] of the clubs this member can manage.
 
-    Owners manage the clubs they own. The admin manages every club and the
-    founders every club but Tennis, so their menus list the clubs they are in
+    Owners manage the clubs they own. The admins and the founders
+    manage every club, so their menus list the clubs they are in
     too and walk the same flow; the Clubs page links to the rest.
     """
     owned = set(clubs.clean(self.owns))

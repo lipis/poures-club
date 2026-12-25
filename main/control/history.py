@@ -190,8 +190,7 @@ def open_clubs(user_db=None, tennis=None):
 
 def manageable(user_db):
   """[(key, icon, name)] of every club this member can run the members of:
-  all of them for an admin, all but Tennis for a founder, their own for an
-  owner. The account menu only lists the ones they are in."""
+  all of them for an admin or a founder, their own for an owner. The account menu only lists the ones they are in."""
   if not user_db:
     return []
   return [c for c in club_keys.CLUBS if user_db.admin or club_keys.runs(user_db, c[0])]

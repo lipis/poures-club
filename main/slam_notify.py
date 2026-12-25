@@ -59,9 +59,7 @@ def send_all(slam_key, kind, user_ids, data):
     return
   if user_ids is None:
     if kind == 'short':
-      user_dbs = [
-        u for u in model.User.query(model.User.active == True) if slam_store.can_manage(u)
-      ]  # noqa: E712
+      user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.is_called(u)]  # noqa: E712
     else:
       user_dbs = [u for u in model.User.players() if u.active]
     user_ids = [user_db.key.id() for user_db in user_dbs]
@@ -87,9 +85,9 @@ def send_one(slam_key, kind, user_id, data):
 
 
 def queue_setup(year):
-  """Asks whoever runs the Slams to set the Poures Finals of a year's Race
+  """Asks the Tennis captain and the admins to set the Poures Finals of a year's Race
   up. Returns how many are asked."""
-  user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.can_manage(u)]  # noqa: E712
+  user_dbs = [u for u in model.User.query(model.User.active == True) if slam_store.is_called(u)]  # noqa: E712
   for user_db in user_dbs:
     deferred.defer(send_setup, user_db.key.id(), year)
   return len(user_dbs)
@@ -98,7 +96,7 @@ def queue_setup(year):
 def send_setup(user_id, year):
   club_notify.ensure_config()
   user_db = model.User.get_by_id(user_id)
-  if not user_db or not slam_store.can_manage(user_db) or slam_store.finals(year):
+  if not user_db or not slam_store.is_called(user_db) or slam_store.finals(year):
     return
   _ = i18n.gettext
   with push.in_lang(user_db):

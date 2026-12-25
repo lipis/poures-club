@@ -1,5 +1,6 @@
 # extends 'base.html'
 # import 'macro/slam.html' as sl with context
+# from 'macro/founder_note.html' import founder_note with context
 
 # macro status_text()
   # if slam_db.status == 'open' and not signups_open
@@ -331,6 +332,11 @@
         <span class="bi bi-eye-slash"></span>
         <span><b>Demo.</b> {{_('Το βλέπει μόνο όποιος έχει αυτό το link. Κανείς δεν ειδοποιείται και τίποτα δεν μετράει: ούτε αγώνες, ούτε Elo, ούτε λεφτά.')}}</span>
       </div>
+    # endif
+
+    ## The tools are next to every name and match, so it is said up here.
+    # if manager and not slam_db.demo and slam_db.status != 'finished'
+      {{founder_note('tennis')}}
     # endif
 
     <header class="slam-hero {{'slam-hero-finals' if slam_db.finals_year}} slam-hero-{{slam_db.status}}">
@@ -1056,7 +1062,7 @@
       <section class="slam-card slam-manage slam-manage-bar">
         <div class="slam-card-head">
           <h2><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση')}}</h2>
-          <span class="slam-hint">{{_('Μόνο οι admin και ο αρχηγός του Τένις το βλέπουν')}}</span>
+          <span class="slam-hint">{{_('Μόνο οι admin, οι ιδρυτές και ο αρχηγός του Τένις το βλέπουν')}}</span>
         </div>
         <p>{{_('Μπορείς να κάνεις ό,τι θα έκανε ένας παίχτης μόνος του: να τον βάλεις ή να τον βγάλεις, να πατήσεις την κλήρωση, να ορίσεις ποιος αγώνας μετράει, να τον αποσύρεις, να επιβεβαιώσεις πληρωμές. Τα εργαλεία είναι δίπλα σε κάθε όνομα και αγώνα.')}}</p>
         # if slam_db.demo
