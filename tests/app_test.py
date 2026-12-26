@@ -3297,10 +3297,10 @@ class AppTest(unittest.TestCase):
 
     link = lambda: tag('image').removeprefix('http://localhost')
     friend = self.make_user(my_runs.OWNER, admin=True)
-    self.make_user(road.RIDER)
+    self.member_of(road.RIDER, name='Full Name', nickname='Nick')
     face = photo.square_jpeg(self._image((60, 60)).getvalue())
     with (
-      mock.patch.object(avatars, 'one', return_value=face),
+      mock.patch.object(avatars, 'one', return_value=face) as faces,
       mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card) as card,
     ):
       self.login(friend)
@@ -3308,7 +3308,7 @@ class AppTest(unittest.TestCase):
       self.put_road(runs, [self.a_ride(3, '2025-06-02', 90000)])
       first = link()
       self.assertIn('/og/1.png?v=', first)
-      self.assertIn(': 142 χλμ. με τα πόδια και με το ποδήλατο', tag('title'))
+      self.assertIn('Full Name: 142 χλμ. με τα πόδια και με το ποδήλατο', tag('title'))
       self.assertIn('2 τρεξίματα και 1 ποδηλατάδες', tag('description'))
       picture = self.client.get(first)
       self.assertEqual((picture.status_code, picture.mimetype), (200, 'image/png'))
@@ -3316,7 +3316,8 @@ class AppTest(unittest.TestCase):
       self.assertEqual(card.call_count, 1)
       self.assertEqual(len(card.call_args.args[0]), 3)
       words = card.call_args.kwargs
-      self.assertEqual((words['name'], words['big']), ('Kicker el', '142'))
+      self.assertEqual((words['name'], words['big']), ('Full Name', '142'))
+      self.assertEqual(faces.call_args.args[0].username, road.RIDER)
       self.assertEqual(words['line'], '2 τρεξίματα, 1 ποδηλατάδες')
       # A new file has a new one, at an address that the chat apps don't know yet.
       self.login(friend)
