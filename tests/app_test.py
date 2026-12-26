@@ -3213,7 +3213,7 @@ class AppTest(unittest.TestCase):
     import own_pages
 
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
-    for username, own in own_pages.PAGES.items():
+    for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
         page, picture = flask.url_for(own.page), flask.url_for(own.picture)
       for user_db in (None, self.alice, self.admin, *owners.values()):
@@ -3227,6 +3227,53 @@ class AppTest(unittest.TestCase):
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_the_bet(self):
+    from unittest import mock
+
+    import bet
+
+    urls = ['/the-bet/', '/og/the-bet.png']
+    first = self.make_user(bet.SIDES[0].username)
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody to play
+    second = self.make_user(bet.SIDES[1].username)
+
+    def play(one, two, sets1, sets2, day):
+      self.model.Match(
+        player1_key=one.key,
+        player2_key=two.key,
+        player1_sets=sets1,
+        player2_sets=sets2,
+        date=day,
+        surface='hard',
+        user_key=one.key,
+      ).put()
+
+    def score():
+      html = self.client.get('/the-bet/').get_data(as_text=True)
+      return re.findall(r'<b>(\d+)</b>', html), html
+
+    self.assertEqual(score()[0], ['0', '0'])
+    play(first, second, 3, 1, date(2026, 1, 1))
+    play(second, first, 3, 2, date(2026, 1, 2))
+    play(first, self.alice, 3, 0, date(2026, 1, 3))  # not part of it
+    numbers, html = score()
+    self.assertEqual(numbers, ['5', '4'])
+    self.assertIn('Πληρώνει όποιος χάσει', html)
+    self.assertIn('noindex', html)
+    self.assertEqual(self.client.get(urls[1]).mimetype, 'image/png')
+
+    sides = tuple(side._replace(goal=goal) for side, goal in zip(bet.SIDES, (50, 6)))
+    with mock.patch.object(bet, 'SIDES', sides):
+      self.assertIn('Ο επόμενος αγώνας μπορεί', score()[1])
+      play(second, first, 3, 0, date(2026, 1, 4))
+      self.assertIn('Πληρώνει: %s' % first.nickname, score()[1])
+
+    self.login(self.admin)
+    self.assertIn('href="/the-bet/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/clubs/', '/clubs/tennis/', '/whats-new/', '/sitemap.xml'):
+      self.assertNotIn('the-bet', self.client.get(url).get_data(as_text=True), url)
 
   def test_road_opens_for_everybody(self):
     import my_runs

@@ -291,7 +291,7 @@ def player_profile(username):
     streaks=streaks,
     challenge=challenge,
     whatsapp=whatsapp,
-    own_page=own_pages.on_profile(user_db, viewer_db),
+    own_pages=own_pages.on_profile(user_db, viewer_db),
     today=date.today().isoformat(),
   )
 

@@ -655,6 +655,65 @@ def faceoff(
   return _png(img)
 
 
+# The bet ------------------------------------------------------------------------
+BET_NIGHT = ((13, 20, 48), (52, 18, 62))  # the top and the bottom of the sky
+BET_SUN = (201, 42, 42)  # oc-red-9
+BET_GOLD = (255, 224, 102)  # oc-yellow-3
+BET_RICE = (248, 249, 250)  # oc-gray-0
+# The fish and its lines: salmon, tuna, prawn.
+BET_FISH = (
+  ((253, 126, 20), (255, 216, 168)),
+  ((224, 49, 49), (255, 107, 107)),
+  ((255, 232, 204), (255, 107, 107)),
+)
+
+
+@functools.cache
+def _nigiri(kind, width):
+  """A piece of sushi, drawn four times as big for smooth lines."""
+  unit = width * 4 / 120
+  box = lambda *sides: [side * unit for side in sides]
+  img = Image.new('RGBA', (width * 4, round(66 * unit)), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(img)
+  fish, lines = BET_FISH[kind % len(BET_FISH)]
+  draw.rounded_rectangle(box(13, 28, 107, 62), radius=15 * unit, fill=BET_RICE)
+  draw.rounded_rectangle(box(4, 6, 116, 40), radius=17 * unit, fill=fish)
+  for x in (28, 48, 68, 88):
+    draw.line(box(x, 12, x + 7, 34), fill=lines, width=round(4 * unit))
+  return img.resize((width, round(img.height / 4)), Image.LANCZOS)
+
+
+def bet_card(sides, brand='Poures Club'):
+  """The Bet (bet.py): the score of the two in front of a red sun, and the sushi
+  that each has left. sides are dicts with name, photo, sets, goal and pieces."""
+  img = Image.composite(
+    Image.new('RGB', (WIDTH, HEIGHT), BET_NIGHT[1]),
+    Image.new('RGB', (WIDTH, HEIGHT), BET_NIGHT[0]),
+    Image.linear_gradient('L').resize((WIDTH, HEIGHT)),
+  ).convert('RGBA')
+  mid = WIDTH // 2
+  img.paste(BET_SUN, (mid - 190, 110), _rounded_mask(380, 100))
+  draw = ImageDraw.Draw(img)
+  _header(img, draw, brand, 'The Bet', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
+  size, top, wide = 190, 140, 62
+  for side, x in zip(sides, (PAD + 150, WIDTH - PAD - 150), strict=True):
+    _framed(img, avatar(size, side['photo'], side['name']), x - size // 2, top, border=6)
+    text, font = _fit(draw, side['name'], 'bold', 40, 320, min_size=26)
+    draw.text((x, top + size + 26), text, font=font, fill=WHITE, anchor='mt')
+    left = x - (min(side['pieces'], 5) * (wide + 6) - 6) // 2
+    for n in range(side['pieces']):
+      row, column = divmod(n, 5)
+      img.alpha_composite(_nigiri(n, wide), (left + column * (wide + 6), 426 + row * 44))
+    draw.text(
+      (x, HEIGHT - 76), '→ %d' % side['goal'], font=_font('bold', 32), fill=BET_GOLD, anchor='mm'
+    )
+  score = '%d–%d' % tuple(side['sets'] for side in sides)
+  score, font = _fit(draw, score, 'bold', 124, 460)
+  draw.text((mid, 300), score, font=font, fill=WHITE, anchor='mm')
+  draw.text((mid, HEIGHT - 76), 'για σούσι', font=_font('bold', 32), fill=WHITE, anchor='mm')
+  return _png(img)
+
+
 # Year in review ---------------------------------------------------------------
 
 

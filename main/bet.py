@@ -1,0 +1,80 @@
+"""The Bet, the hidden page /the-bet/: two members play each other for a sushi dinner.
+Each has a number of sets to reach against the other, and whoever gets there first
+wins it. The sets are the ones of their matches, so a new match moves the score by
+itself, and a corrected one corrects it.
+
+A piece of sushi on somebody's board is a set that they still need: the first empty
+board wins. Whoever loses pays for the dinner.
+
+The restaurant, the order and the prices are at the end; the map is
+templates/bit/bet_map.svg, drawn once from OpenStreetMap.
+"""
+
+import collections
+
+Side = collections.namedtuple('Side', 'username goal')
+SIDES = (Side('mike', 350), Side('lipis', 100))
+
+BEST_OF = 3  # sets that win a match: as many as one match can bring
+MOST_PIECES = 10  # on a board; with more to go, it is full
+
+
+def settled(rows, goals):
+  """Who won the bet, 0 or 1, and on which day, or (None, None). rows are the
+  matches between the two, oldest first: [(date, sets of 0, sets of 1)]."""
+  before = [0, 0]
+  for day, *sets in rows:
+    now = [before[n] + sets[n] for n in (0, 1)]
+    there = [n for n in (0, 1) if now[n] >= goals[n]]
+    if len(there) == 2:
+      # Both in one match, and its last set went to whoever won it. If they needed
+      # that one, the other was there already.
+      winner = 0 if sets[0] > sets[1] else 1
+      needed_all = goals[winner] - before[winner] == sets[winner]
+      return (1 - winner if needed_all else winner), day
+    if there:
+      return there[0], day
+    before = now
+  return None, None
+
+
+def standing(rows, goals):
+  """The score: {sets, left, pieces, winner, day, last, one_match}. last is the
+  latest match, and one_match says that the next one can settle it."""
+  sets = [sum(row[n + 1] for row in rows) for n in (0, 1)]
+  left = [max(0, goals[n] - sets[n]) for n in (0, 1)]
+  winner, day = settled(rows, goals)
+  return {
+    'sets': sets,
+    'left': left,
+    'pieces': [min(n, MOST_PIECES) for n in left],
+    'winner': winner,
+    'day': day,
+    'last': rows[-1] if rows else None,
+    'one_match': winner is None and min(left) <= BEST_OF,
+  }
+
+
+###############################################################################
+# The dinner
+###############################################################################
+PLACE = 'Tsuru Japanese Pub & Grill'
+ADDRESS = 'Χρυσοστόμου Σμύρνης 1-3'
+PLACE_URL = 'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7'
+
+# What two people could have: (how many, what, the price of one in euros), from the
+# menu that the place has online for deliveries, in December 2026.
+ORDER = (
+  (1, 'Edamame', 7),
+  (1, 'Tsuru Roll', 14),
+  (1, 'Edo Roll', 13),
+  (1, 'Fresh Salmon Roll', 12),
+  (4, 'Nigiri', 3),
+  (1, 'Sashimi Sake', 8),
+  (2, 'Asahi', 6),
+  (1, 'Dubao', 10),
+)
+
+
+def bill():
+  return sum(many * price for many, _, price in ORDER)

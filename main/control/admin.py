@@ -250,6 +250,7 @@ def hidden_pages():
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   pages.append(('1', 'road_page', {}, 'og_road', ''))
   pages.append(('2', 'duo_page', {}, 'og_duo', ''))
+  pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages
 
 
