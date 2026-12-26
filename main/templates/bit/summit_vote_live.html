@@ -1,9 +1,9 @@
 ## The part of the founders' vote that changes: site/summits.ts swaps it in.
 <div data-vote-step="{{vote.step}}">
   <p class="vote-now" role="status">
-    # if not vote.waiting and vote.first|length == 1
+    # if vote.first|length == 1 and (vote.closed or not vote.waiting)
       <b>🎉 {{_('Πάμε {city}!', city=vote.first[0].name)}}</b>
-    # elif not vote.waiting
+    # elif vote.first|length > 1 and (vote.days_left < 0 or not vote.waiting)
       <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
     # else
       <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - vote.waiting|length, all=vote.voters)}}</b>
@@ -13,6 +13,17 @@
         # endfor
       </span>
     # endif
+    <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span>
+      # if vote.closed
+        {{_('Η ψηφοφορία έκλεισε στις {day}', day=vote.last_day|date_text('day'))}}
+      # elif vote.days_left > 0
+        {{_('Ψηφίζουμε μέχρι τις {day}', day=vote.last_day|date_text('day'))}} · {{_('1 μέρα') if vote.days_left == 1 else _('{n} μέρες', n=vote.days_left)}}
+      # elif vote.days_left == 0
+        {{_('Τελευταία μέρα για ψήφο!')}}
+      # else
+        {{_('Ψηφίζουμε μέχρι να βγει μία πόλη')}}
+      # endif
+    </span>
   </p>
   <div class="summits-layout">
     <div class="summits-side">
@@ -37,19 +48,25 @@
             <p class="vote-been"><span class="bi bi-geo-alt-fill"></span> {{_('Έχουμε ξαναπάει: {years}', years=row.been|join(', '))}}</p>
           # endif
           <p class="vote-facts">
-            <span class="vote-trips" title="{{_('Σε ευθεία γραμμή')}}">
-              # for home, km in row.trips
-                <span><span class="fi fi-{{home}}"></span> {{_('{km} χλμ.', km=km)}}</span>
-              # endfor
-            </span>
-            <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name|urlencode}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a>
+            # for start, home, km, flights in row.trips
+              <a href="{{flights}}" target="_blank" rel="noopener" title="{{_('Πτήσεις στο Kayak: {start} προς {city}', start=start.city, city=city.name)}}"><span class="fi fi-{{home}}" aria-hidden="true"></span> <b>{{start.airport}}</b> <small>{{_('{km} χλμ.', km=km)}}</small></a>
+            # endfor
           </p>
+          # if row.casino
+            <p class="vote-casino">
+              <span><span class="bi bi-{{'suit-spade-fill' if row.casino.poker else 'dice-5-fill'}}"></span> <a href="{{row.casino.url}}" target="_blank" rel="noopener">{{row.casino.name}}</a></span>
+              # if row.casino.poker
+                <span>{{_('Τουρνουά πόκερ')}}</span>
+              # endif
+            </p>
+          # endif
           <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (vote.voters or 1)}}%"></i></div>
           <div class="vote-faces">
             # for db in row.people
               <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
             # endfor
           </div>
+          # if not vote.closed
           <form method="POST" action="{{url_for('summit_vote_cast')}}" hx-swap="show:none">
             {{form.csrf_token}}
             <input type="hidden" name="city" value="{{city.key}}">
@@ -64,6 +81,7 @@
               {{form.csrf_token}}
               <button name="city" value="{{city.key}}">{{_('Βγάλ’ την από τις επιλογές')}}</button>
             </form>
+          # endif
           # endif
         </article>
       # endfor

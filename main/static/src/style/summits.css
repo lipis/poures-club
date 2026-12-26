@@ -629,6 +629,11 @@
     margin: 0 0 14px;
     font-size: 18px;
   }
+  .vote-deadline {
+    color: var(--oc-orange-8);
+    font-size: 15px;
+    font-weight: 700;
+  }
   .vote-waiting {
     display: flex;
     align-items: center;
@@ -711,18 +716,52 @@
   .vote-city-first .vote-count {
     color: var(--oc-orange-7);
   }
-  .vote-facts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 10px;
+  .vote-facts,
+  .vote-casino {
     color: var(--oc-gray-6);
     font-size: 13px;
   }
-  .vote-trips {
+  /* The same three columns on every card, so that they line up. */
+  .vote-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 10px;
+    a {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      column-gap: 6px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    small {
+      grid-column: 2;
+      color: var(--oc-gray-6);
+      font-size: 12px;
+    }
+  }
+  .vote-casino {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 10px;
+    > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+  .vote-top h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    .fi {
+      flex: none;
+    }
+  }
+  .vote-picks .fi {
+    flex: none;
   }
   .vote-been {
     color: var(--oc-orange-8);
@@ -778,13 +817,27 @@
         display: none;
       }
     }
-    form:not(:has(:checked)) .btn {
+    form:not(.vote-day):not(:has(:checked)) .btn {
       display: none;
+    }
+  }
+  .vote-clock .led-clock {
+    margin: 0 0 16px;
+  }
+  .vote-day {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    input {
+      width: auto;
+      min-width: 0;
+      max-width: 100%;
     }
   }
   .vote-picks {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 8px;
     margin: 14px 0;
     label {

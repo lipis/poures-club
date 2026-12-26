@@ -13021,7 +13021,48 @@ class AppTest(unittest.TestCase):
     self.admin.put()
     self.assertIn('/summits/vote/', self.client.get('/summits/').get_data(as_text=True))
 
+  def vote_open_for(self, days):
+    from unittest import mock
+
+    import slam_store
+
+    # The view has the name of its module, and takes its place in control.
+    summit_vote = sys.modules['control.summit_vote']
+    last_day = slam_store.today() + timedelta(days=days)
+    self.enterContext(mock.patch.object(summit_vote, 'LAST_DAY', last_day))
+
+  def test_the_vote_for_a_summit_closes(self):
+    for user_db in (self.alice, self.bob):
+      user_db.founder = True
+      user_db.put()
+    self.login(self.alice)
+
+    def page():
+      return self.client.get('/summits/vote/').get_data(as_text=True)
+
+    def vote(city, **data):
+      self.client.post('/summits/vote/', data={'city': city, **data})
+
+    self.vote_open_for(3)
+    self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
+    vote('vienna')
+    self.assertIn('Ψηφίζουμε μέχρι τις', page())
+    self.assertIn('· 3 μέρες', page())
+    vote('zagreb')
+    self.vote_open_for(-1)  # a tie: it goes on
+    self.assertIn('Ισοπαλία!', page())
+    vote('zagreb', back=1)
+    closed = page()
+    self.assertIn('Πάμε Vienna!', closed)
+    self.assertIn('Η ψηφοφορία έκλεισε', closed)
+    self.assertNotIn('Ψηφίζω', closed)
+    vote('zagreb')
+    self.client.post('/summits/vote/cities/', data={'city': 'brno'})
+    self.assertEqual(self.model.SummitBallot.get_by_id('next').cities, ['vienna', 'zagreb'])
+    self.assertIn('Πάμε Vienna!', page())
+
   def test_founders_vote_for_the_next_summit(self):
+    self.vote_open_for(9)
     model = self.model
     for user_db in (self.alice, self.bob):
       user_db.founder = True
@@ -13077,6 +13118,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('1 από 2 ψήφισαν', page())
 
   def test_the_summit_vote_leaves_out_where_we_have_been(self):
+    self.vote_open_for(9)
     self.add_summits()
     self.alice.founder = True
     self.alice.put()
@@ -13092,7 +13134,51 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.assertIn('Έχουμε ξαναπάει: 2020', self.client.get(url).get_data(as_text=True))
 
+  def test_the_founders_count_down_to_the_first_hand(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+
+    def post(at):
+      return self.client.post('/summits/vote/day/', data={'at': at}).status_code
+
+    def home():
+      return self.client.get('/rules/').get_data(as_text=True)
+
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.assertEqual(post('some day'), 400)
+    at = datetime.now() + timedelta(days=40, hours=12)
+    self.assertEqual(post(at.strftime('%Y-%m-%dT%H:%M')), 302)
+    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
+    self.assertIn('data-countdown', self.client.get('/summits/vote/').get_data(as_text=True))
+    self.login(self.bob)
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.assertEqual(post(''), 404)
+    self.login(self.alice)
+    self.assertEqual(post(''), 302)  # the day is open again
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    post('2020-01-01T19:00')  # it was dealt
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+
+  def test_the_tennis_players_count_down_to_the_draw(self):
+    at = datetime.now() + timedelta(days=9, hours=12)
+    slam_db = self.model.Slam(name='Open', draw_at=at)
+    slam_db.put()
+    label = 'Μέχρι την κλήρωση του Slam: 9 μέρες'
+    self.login(self.alice)
+    self.assertIn(label, self.client.get('/rules/').get_data(as_text=True))
+    self.alice.clubs = []
+    self.alice.put()
+    self.assertNotIn(label, self.client.get('/rules/').get_data(as_text=True))
+    self.alice.clubs = ['tennis']
+    self.alice.put()
+    slam_db.status = 'draw'
+    slam_db.put()
+    self.assertNotIn(label, self.client.get('/rules/').get_data(as_text=True))
+
   def test_the_first_votes_for_a_summit_had_one_city(self):
+    self.vote_open_for(9)
+
     class OldVote(ndb.Model):
       city = ndb.StringProperty()
 

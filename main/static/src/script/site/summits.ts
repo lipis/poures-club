@@ -2,6 +2,7 @@
 // founders' vote for the next one (/summits/vote/), which follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
+import {ledCountdown} from '../common/led';
 import {visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 
@@ -135,6 +136,9 @@ const initVote = (live: HTMLElement): void => {
 
 export const initSummits = (): void => {
   all<HTMLElement>('[data-vote-live]').forEach(initVote);
+  all<HTMLElement>('.vote-clock [data-countdown]').forEach((clock) => {
+    ledCountdown(clock);
+  });
   all<HTMLFormElement>('[data-summit-upload]').forEach(initUpload);
   all<HTMLDialogElement>('[data-summit-viewer]').forEach(initViewer);
 };

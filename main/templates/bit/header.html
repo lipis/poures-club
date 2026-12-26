@@ -38,6 +38,12 @@
   </div>
 # endmacro
 
+## The days left, or the hour once there are less than one.
+# macro count_chip(left, href, icon, label, extra_class='')
+  # set text = _('{n} μέρες', n=left.days) if left.days > 1 else (_('1 μέρα') if left.days else left.local.strftime('%H:%M'))
+  <a class="count-chip {{extra_class}}" href="{{href}}" title="{{label}}: {{text}}" aria-label="{{label}}: {{text}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span class="count-chip-short">{{left.days or text}}</span><span class="count-chip-long">{{text}}</span></a>
+# endmacro
+
 # macro manage_links(managed, manages_slam, short=False)
   # for key, icon, name, owner in managed
     <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
@@ -72,6 +78,17 @@
       # if coming
         # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('' if coming.is_in else '. ' + _('Είσαι μέσα;'))
         <a class="meeting-sign {{'meeting-sign-in' if coming.is_in}}" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt=""></a>
+      # endif
+      ## How long until the next Slam's draw, for the tennis players, and until
+      ## the first hand of the next summit, for the founders. Phones have room
+      ## for the sooner one.
+      # set draw = next_draw()
+      # set hand = first_hand()
+      # if draw
+        {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if hand and hand.at < draw.at else ''))}}
+      # endif
+      # if hand
+        {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), 'count-chip-later' if draw and draw.at <= hand.at else '')}}
       # endif
       ## Admins: who came in with Google these last days, one tap from the list.
       # set sign_ups = new_sign_ups()

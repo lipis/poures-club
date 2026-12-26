@@ -7,6 +7,7 @@ i18n.EN; the names of the cities are in English, like those of the summits.
 """
 
 import collections
+import datetime
 import math
 
 import countries
@@ -16,20 +17,24 @@ City = collections.namedtuple('City', 'key name country lat lon blurb')
 CITIES = [
   City('belgrade', 'Belgrade', 'rs', 44.787, 20.457, 'Μπαρ που επιπλέουν στον Δούναβη'),
   City('bologna', 'Bologna', 'it', 44.494, 11.343, 'Ζυμαρικά, στοές και φοιτητόκοσμος'),
+  City('brno', 'Brno', 'cz', 49.195, 16.607, 'Κρυφά μπαρ και τσέχικες μπίρες'),
   City('bucharest', 'Bucharest', 'ro', 44.427, 26.103, 'Παλιά πόλη που δεν κοιμάται'),
   City('budapest', 'Budapest', 'hu', 47.498, 19.040, 'Ιαματικά λουτρά και μπαρ σε παλιές αυλές'),
   City('gdansk', 'Gdańsk', 'pl', 54.352, 18.647, 'Λιμάνι στη Βαλτική και μπίρες'),
+  City('innsbruck', 'Innsbruck', 'at', 47.269, 11.404, 'Οι Άλπεις πάνω από την παλιά πόλη'),
   City('istanbul', 'Istanbul', 'tr', 41.009, 28.978, 'Δύο ήπειροι και ατελείωτο φαγητό'),
   City('krakow', 'Kraków', 'pl', 50.061, 19.937, 'Τεράστια πλατεία και μπαρ στα υπόγεια'),
   City('ljubljana', 'Ljubljana', 'si', 46.056, 14.506, 'Μικρή και πράσινη, με τις Άλπεις δίπλα'),
+  City('lugano', 'Lugano', 'ch', 46.004, 8.951, 'Λίμνη, βουνά και ιταλικό φαγητό'),
   City('milan', 'Milan', 'it', 45.464, 9.19, 'Απεριτίβο στα κανάλια και San Siro'),
   City('munich', 'Munich', 'de', 48.137, 11.575, 'Μπιραρίες και οι Άλπεις μια ώρα δρόμος'),
+  City('nuremberg', 'Nuremberg', 'de', 49.453, 11.077, 'Κάστρο, λουκάνικα και κόκκινη μπίρα'),
+  City('pilsen', 'Pilsen', 'cz', 49.747, 13.378, 'Η πόλη που έβγαλε την πίλσνερ'),
   City('plovdiv', 'Plovdiv', 'bg', 42.150, 24.750, 'Ρωμαϊκό θέατρο και στενά με μπαρ'),
   City('salzburg', 'Salzburg', 'at', 47.8, 13.045, 'Κάστρο, βουνά και μπίρα από μοναστήρι'),
   City('sarajevo', 'Sarajevo', 'ba', 43.856, 18.413, 'Τσεβάπι και βουνά γύρω γύρω'),
   City('skopje', 'Skopje', 'mk', 41.998, 21.435, 'Παλιό παζάρι και ένα φαράγγι δίπλα'),
   City('sofia', 'Sofia', 'bg', 42.698, 23.322, 'Το βουνό πάνω από την πόλη'),
-  City('tirana', 'Tirana', 'al', 41.327, 19.819, 'Χρώματα, καφέδες και θάλασσα κοντά'),
   City('trieste', 'Trieste', 'it', 45.65, 13.777, 'Καφές, θάλασσα και τρεις χώρες δίπλα δίπλα'),
   City('venice', 'Venice', 'it', 45.438, 12.327, 'Κανάλια, στενά και κρασί στο πόδι'),
   City('vienna', 'Vienna', 'at', 48.208, 16.374, 'Καφέ, σνίτσελ και μουσική'),
@@ -37,15 +42,77 @@ CITIES = [
   City('wroclaw', 'Wrocław', 'pl', 51.108, 17.038, 'Νησάκια, γέφυρες και νάνοι στους δρόμους'),
   City('zagreb', 'Zagreb', 'hr', 45.815, 15.982, 'Καφές στην πλατεία, παλιά πόλη στον λόφο'),
 ]
+
+# The casino of each city, or the one near it, and whether it runs poker
+# tournaments (checked in December 2026).
+Casino = collections.namedtuple('Casino', 'name url poker')
+CASINOS = {
+  'belgrade': Casino('Grand Casino Admiral', 'https://grandcasinoadmiral.rs/', True),
+  'brno': Casino('Casino Atlantis', 'https://www.casinoatlantis.cz/poker/turnaje', True),
+  'bucharest': Casino("Gentlemen's Poker Club", 'https://gpc.ro/en/', True),
+  'budapest': Casino('Las Vegas Casino Corvin', 'https://lasvegascasino.hu/en/', False),
+  'innsbruck': Casino(
+    'Casino Innsbruck', 'https://www.casinos.at/en/casinos/innsbruck/games/poker', True
+  ),
+  'ljubljana': Casino('Grand Casino Mons', 'https://casinoji.si/mons/', False),
+  'lugano': Casino("Casinò Campione d'Italia", 'https://casinocampioneditalia.it/', True),
+  'milan': Casino("Casinò Campione d'Italia", 'https://casinocampioneditalia.it/', True),
+  'munich': Casino(
+    'Spielbank Bad Wiessee',
+    'https://www.spielbanken-bayern.de/spielbanken/bad-wiessee/pokerturniere-in-bad-wiessee',
+    True,
+  ),
+  'nuremberg': Casino("King's, Rozvadov", 'https://kings-resort.com/poker', True),
+  'pilsen': Casino("King's, Rozvadov", 'https://kings-resort.com/poker', True),
+  'salzburg': Casino(
+    'Casino Salzburg', 'https://www.casinos.at/en/casinos/salzburg/games/poker', True
+  ),
+  'sarajevo': Casino('Coloseum Club', 'https://coloseum-club.com/', False),
+  'sofia': Casino('Palms Royale', 'https://palmsroyalesofia.com/en/poker', True),
+  'trieste': Casino('Grand Casino Lipica', 'https://casinoji.si/en/lipica/', False),
+  'venice': Casino("Ca' Noghera", 'https://www.casinovenezia.it/en/sede/ca-noghera', False),
+  'vienna': Casino('Casino Wien', 'https://www.casinos.at/en/casinos/wien', False),
+  'zagreb': Casino('Grand Casino Admiral', 'https://www.grandcasinoadmiral.hr/', True),
+}
 BY_KEY = {city.key: city for city in CITIES}
 
-# Where a trip starts from in each country of countries.py: its big airport for us.
+# The airport a trip starts from in each country of countries.py.
+Home = collections.namedtuple('Home', 'airport city lat lon')
 HOMES = {
-  'gr': (40.520, 22.971),
-  'cy': (34.875, 33.625),
-  'dk': (55.618, 12.656),
-  'de': (50.033, 8.571),
-  'ch': (47.458, 8.548),
+  'gr': Home('SKG', 'Thessaloniki', 40.520, 22.971),
+  'cy': Home('LCA', 'Larnaca', 34.875, 33.625),
+  'dk': Home('CPH', 'Copenhagen', 55.618, 12.656),
+  'de': Home('FRA', 'Frankfurt', 50.033, 8.571),
+  'ch': Home('GVA', 'Geneva', 46.238, 6.109),
+}
+# The airport (or all of a city's: MIL) to fly to for each city.
+AIRPORTS = {
+  'belgrade': 'BEG',
+  'bologna': 'BLQ',
+  'brno': 'VIE',
+  'bucharest': 'BUH',
+  'budapest': 'BUD',
+  'gdansk': 'GDN',
+  'innsbruck': 'INN',
+  'istanbul': 'IST',
+  'krakow': 'KRK',
+  'ljubljana': 'LJU',
+  'lugano': 'MIL',
+  'milan': 'MIL',
+  'munich': 'MUC',
+  'nuremberg': 'NUE',
+  'pilsen': 'PRG',
+  'plovdiv': 'SOF',
+  'salzburg': 'SZG',
+  'sarajevo': 'SJJ',
+  'skopje': 'SKP',
+  'sofia': 'SOF',
+  'trieste': 'TRS',
+  'venice': 'VCE',
+  'vienna': 'VIE',
+  'warsaw': 'WAW',
+  'wroclaw': 'WRO',
+  'zagreb': 'ZAG',
 }
 SAME_PLACE = 40  # km: a summit this close to a city was in it
 
@@ -69,10 +136,20 @@ def trips(city, homes):
   """[(country, kilometres to the nearest ten)] from each of these countries,
   in the order of countries.py."""
   return [
-    (home, int(round(distance(HOMES[home], (city.lat, city.lon)), -1)))
+    (home, int(round(distance(HOMES[home][2:], (city.lat, city.lon)), -1)))
     for home in countries.COUNTRIES
     if home in homes
   ]
+
+
+def flights(home, city, day):
+  """Kayak, filled in: there the day before `day` and back three days after."""
+  return 'https://www.kayak.com/flights/%s-%s/%s/%s?sort=bestflight_a' % (
+    HOMES[home].airport,
+    AIRPORTS[city.key],
+    day - datetime.timedelta(days=1),
+    day + datetime.timedelta(days=3),
+  )
 
 
 def middle_first(cities, homes):

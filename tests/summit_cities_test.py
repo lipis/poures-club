@@ -1,5 +1,6 @@
 """The cities of the founders' vote (main/summit_cities.py)."""
 
+import datetime
 import os
 import sys
 import unittest
@@ -25,6 +26,11 @@ class SummitCitiesTest(unittest.TestCase):
     keys = [city.key for city in summit_cities.known(['zagreb', 'x', 'vienna', 'zagreb'])]
     self.assertEqual(keys, ['zagreb', 'vienna'])
 
+  def test_every_casino_is_in_a_city_of_the_list(self):
+    self.assertLessEqual(set(summit_cities.CASINOS), set(summit_cities.BY_KEY))
+    for casino in summit_cities.CASINOS.values():
+      self.assertTrue(casino.url.startswith('https://'), casino.name)
+
   def test_every_country_of_a_member_has_a_home(self):
     self.assertEqual(set(summit_cities.HOMES), set(countries.COUNTRIES))
 
@@ -33,6 +39,14 @@ class SummitCitiesTest(unittest.TestCase):
     trips = summit_cities.trips(vienna, {'cy', 'gr'})
     self.assertEqual([home for home, _ in trips], ['gr', 'cy'])
     self.assertAlmostEqual(trips[0][1], 1000, delta=30)
+
+  def test_flights(self):
+    self.assertEqual(set(summit_cities.AIRPORTS), set(summit_cities.BY_KEY))
+    vienna = summit_cities.BY_KEY['vienna']
+    self.assertEqual(
+      summit_cities.flights('gr', vienna, datetime.date(2030, 3, 1)),
+      'https://www.kayak.com/flights/SKG-VIE/2030-02-28/2030-03-04?sort=bestflight_a',
+    )
 
   def test_the_middle_comes_first(self):
     cities = summit_cities.known(['istanbul', 'gdansk', 'vienna'])

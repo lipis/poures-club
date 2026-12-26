@@ -1,6 +1,7 @@
 # extends 'base.html'
 
 # block content
+  # set hand = first_hand()
   <div class="row history-page summits">
     <div class="col-xs-12">
       <header class="history-hero">
@@ -8,6 +9,15 @@
         <div class="history-kicker">{{_('Μόνο για τους ιδρυτές')}}</div>
         <h1>{{_('Πού πάμε;')}}</h1>
         <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις σου αρέσουν, και άλλαξε γνώμη όποτε θες.')}}</p>
+        # if hand
+          # set units = [
+            [_('μέρα'), _('μέρες')],
+            [_('ώρα'), _('ώρες')],
+            [_('λεπτό'), _('λεπτά')],
+            [_('δεύτερο'), _('δεύτερα')],
+          ]
+          <div class="vote-clock" title="{{_('Μέχρι το πρώτο χέρι')}}: {{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}"><div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'></div></div>
+        # endif
         # if sees_all
           <nav class="history-toc"><a href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}}</a></nav>
         # endif
@@ -19,21 +29,36 @@
         </div>
       # endif
 
-      # if others
+      # if others and not vote.closed
         <details class="story-card vote-add" {{'open' if not vote.rows or suggested}}>
           <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
           <form method="POST" action="{{url_for('summit_vote_add')}}">
             {{form.csrf_token}}
-            <p class="muted">{{_('Πρώτες όσες είναι πιο στη μέση για όλους μας. Όπου έχουμε ξαναπάει, λείπουν.')}}</p>
+            <p class="muted">{{_('Πρώτες όσες είναι πιο στη μέση για όλους μας. Όπου έχουμε ξαναπάει, λείπουν. Το μπαστούνι λέει ότι έχει τουρνουά πόκερ.')}}</p>
             <div class="vote-picks">
               # for city in others
                 <label>
                   <input type="checkbox" name="city" value="{{city.key}}" {{'checked' if city.key in suggested}}>
                   <span class="fi fi-{{city.country}}" aria-hidden="true"></span> {{city.name}}
+                  # if casinos[city.key].poker
+                    <span class="bi bi-suit-spade-fill" title="{{_('Τουρνουά πόκερ')}}"></span>
+                  # endif
                 </label>
               # endfor
             </div>
             <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Πρόσθεσε') if vote.rows else _('Ξεκινάμε')}}</button>
+          </form>
+        </details>
+      # endif
+
+      # if vote.rows
+        # set at = suggested_at or (hand.local if hand)
+        <details class="story-card vote-add" {{'open' if suggested_at}}>
+          <summary><span class="bi bi-calendar-event"></span> {{_('Άλλαξε τη μέρα') if hand else _('Πότε είναι το πρώτο χέρι;')}}</summary>
+          <form class="vote-day" method="POST" action="{{url_for('summit_vote_day')}}">
+            {{form.csrf_token}}
+            <input class="form-control" type="datetime-local" name="at" aria-label="{{_('Πότε είναι το πρώτο χέρι;')}}" value="{{at.strftime('%Y-%m-%dT%H:%M') if at}}">
+            <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
           </form>
         </details>
       # endif
