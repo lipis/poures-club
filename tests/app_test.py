@@ -165,7 +165,7 @@ class AppTest(unittest.TestCase):
     response = self.client.get('/?utm_source=app')
     self.assertEqual(response.location, '/clubs/agents/?utm_source=app')
     html = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertEqual(self.menu(html), ['/clubs/agents/', '/history/', '/clubs/', '/clubs/tennis/'])
+    self.assertEqual(self.menu(html), ['/clubs/agents/', '/clubs/', '/clubs/tennis/', '/history/'])
     self.assertIn('bday-card', html)
     self.assertIn('data-tour-card', html)
     # Those cards are on their homepage only.
@@ -187,7 +187,7 @@ class AppTest(unittest.TestCase):
     neo = self.member_of('neo', 'agents', 'poker', 'padel')
     self.login(neo)
     html = self.client.get('/').get_data(as_text=True)
-    self.assertEqual(self.menu(html), ['/', '/history/', '/clubs/', '/clubs/tennis/'])
+    self.assertEqual(self.menu(html), ['/', '/clubs/', '/clubs/tennis/', '/history/'])
     self.assertIn('Κανένα Meeting ακόμα', html)
     self.assertIn('Καμία βραδιά ακόμα', html)
     self.assertIn('Padel', html)
@@ -1044,8 +1044,8 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/').get_data(as_text=True)
     tabbar = page[page.index('<nav class="tabbar"') :]
     tabbar = tabbar[: tabbar.index('</nav>')]
-    self.assertIn('href="/clubs/"', tabbar)
-    self.assertIn('href="/rules/"', tabbar)
+    # Clubs sits in the middle and History at the end.
+    self.assertEqual(self.menu(page), ['/', '/race/', '/clubs/', '/rules/', '/history/'])
     self.assertEqual(tabbar.count('<a '), 5)
     # Rules is also in the top bar and in the footer.
     self.assertIn('<a class="" href="/rules/"', page)
