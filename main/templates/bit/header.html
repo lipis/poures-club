@@ -38,9 +38,9 @@
   </div>
 # endmacro
 
-## The days left, or the hour once there are less than one.
-# macro count_chip(left, href, icon, label, extra_class='')
-  # set text = _('{n} μέρες', n=left.days) if left.days > 1 else (_('1 μέρα') if left.days else left.local.strftime('%H:%M'))
+## The days left, or once there are less than one the hour (or `today`).
+# macro count_chip(left, href, icon, label, extra_class='', today='')
+  # set text = _('{n} μέρες', n=left.days) if left.days > 1 else (_('1 μέρα') if left.days else today or left.local.strftime('%H:%M'))
   <a class="count-chip {{extra_class}}" href="{{href}}" title="{{label}}: {{text}}" aria-label="{{label}}: {{text}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span class="count-chip-short">{{left.days or text}}</span><span class="count-chip-long">{{text}}</span></a>
 # endmacro
 
@@ -80,15 +80,21 @@
         <a class="meeting-sign {{'meeting-sign-in' if coming.is_in}}" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt=""></a>
       # endif
       ## How long until the next Slam's draw, for the tennis players, and until
-      ## the first hand of the next summit, for the founders. Phones have room
-      ## for the sooner one.
+      ## the end of the vote for the next summit and then its first hand, for the
+      ## founders. Phones have room for the sooner one, or for the vote of
+      ## whoever hasn't voted.
       # set draw = next_draw()
-      # set hand = first_hand()
+      # set vote_ends = last_vote()
+      # set hand = none if vote_ends else first_hand()
+      # set summit = vote_ends or hand
+      # set summit_first = summit and (not draw or summit.at < draw.at or (vote_ends and not vote_ends.voted))
       # if draw
-        {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if hand and hand.at < draw.at else ''))}}
+        {{count_chip(draw, url_for('slam_current'), 'trophy-fill', _('Μέχρι την κλήρωση του Slam'), 'count-chip-slam' + (' count-chip-later' if summit_first else ''))}}
       # endif
-      # if hand
-        {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), 'count-chip-later' if draw and draw.at <= hand.at else '')}}
+      # if vote_ends
+        {{count_chip(vote_ends, url_for('summit_vote'), 'hourglass-split', _('Ψηφίζουμε για το επόμενο summit') if vote_ends.voted else _('Δεν ψήφισες ακόμα για το επόμενο summit'), ('' if vote_ends.voted else 'count-chip-vote') + ('' if summit_first else ' count-chip-later'), today=_('Σήμερα'))}}
+      # elif hand
+        {{count_chip(hand, url_for('summit_vote'), 'suit-spade-fill', _('Μέχρι το πρώτο χέρι'), '' if summit_first else 'count-chip-later')}}
       # endif
       ## Admins: who came in with Google these last days, one tap from the list.
       # set sign_ups = new_sign_ups()

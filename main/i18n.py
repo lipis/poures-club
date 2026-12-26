@@ -2073,6 +2073,8 @@ EN = {
   'Τελευταία μέρα για ψήφο!': 'Last day to vote!',
   'Ψηφίζουμε μέχρι να βγει μία πόλη': 'Voting goes on until one city wins',
   'Η ψηφοφορία έκλεισε στις {day}': 'The vote closed on {day}',
+  'Ψηφίζουμε για το επόμενο summit': 'Voting for the next summit',
+  'Δεν ψήφισες ακόμα για το επόμενο summit': "You haven't voted for the next summit yet",
   'Μέχρι το πρώτο χέρι': 'Until the first hand',
   'Μέχρι την κλήρωση του Slam': "Until the Slam's draw",
   'Άλλαξε τη μέρα': 'Change the day',

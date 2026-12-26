@@ -146,8 +146,8 @@ html {
   }
 }
 
-/* The days to the first hand of the next summit (founders) and to the draw of */
-/* the next Slam (tennis players). */
+/* The days to the end of the vote for the next summit or to its first hand */
+/* (founders), and to the draw of the next Slam (tennis players). */
 .count-chip {
   display: flex;
   flex: none;
@@ -172,6 +172,14 @@ html {
     &:hover,
     &:focus {
       background: var(--oc-green-9);
+    }
+  }
+  /* They haven't voted yet. */
+  &.count-chip-vote {
+    background: var(--oc-orange-9);
+    &:hover,
+    &:focus {
+      background: var(--oc-red-9);
     }
   }
   .count-chip-short {

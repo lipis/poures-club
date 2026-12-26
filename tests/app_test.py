@@ -13160,6 +13160,36 @@ class AppTest(unittest.TestCase):
     post('2020-01-01T19:00')  # it was dealt
     self.assertNotIn('Μέχρι το πρώτο χέρι', home())
 
+  def test_the_founders_count_down_to_the_end_of_the_vote(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+    self.vote_open_for(9)
+    not_yet = 'Δεν ψήφισες ακόμα για το επόμενο summit: 9 μέρες'
+    voted = 'Ψηφίζουμε για το επόμενο summit: 9 μέρες'
+
+    def home():
+      return self.client.get('/rules/').get_data(as_text=True)
+
+    self.assertNotIn(not_yet, home())  # no cities yet
+    self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
+    at = datetime.now() + timedelta(days=40, hours=12)
+    self.client.post('/summits/vote/day/', data={'at': at.strftime('%Y-%m-%dT%H:%M')})
+    self.assertIn(not_yet, home())
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.client.post('/summits/vote/', data={'city': 'vienna'})
+    self.assertIn(voted, home())
+    self.client.post('/summits/vote/', data={'city': 'vienna', 'back': '1'})
+    self.assertIn(not_yet, home())
+    self.vote_open_for(0)
+    self.assertIn('summit: Σήμερα', home())
+    self.vote_open_for(-1)
+    self.assertNotIn('επόμενο summit: ', home())
+    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
+    self.login(self.bob)
+    self.vote_open_for(9)
+    self.assertNotIn('επόμενο summit: ', home())
+
   def test_the_tennis_players_count_down_to_the_draw(self):
     at = datetime.now() + timedelta(days=9, hours=12)
     slam_db = self.model.Slam(name='Open', draw_at=at)
