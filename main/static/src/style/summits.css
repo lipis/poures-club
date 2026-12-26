@@ -821,15 +821,8 @@
       display: none;
     }
   }
-  .vote-clock,
-  .vote-clock h2 {
-    text-align: center;
-  }
-  .vote-clock {
-    p {
-      margin: 0;
-      color: var(--oc-gray-7);
-    }
+  .vote-clock .led-clock {
+    margin: 0 0 16px;
   }
   .vote-day {
     display: flex;

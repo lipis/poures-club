@@ -1,6 +1,7 @@
 # extends 'base.html'
 
 # block content
+  # set hand = first_hand()
   <div class="row history-page summits">
     <div class="col-xs-12">
       <header class="history-hero">
@@ -8,25 +9,19 @@
         <div class="history-kicker">{{_('Μόνο για τους ιδρυτές')}}</div>
         <h1>{{_('Πού πάμε;')}}</h1>
         <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις σου αρέσουν, και άλλαξε γνώμη όποτε θες.')}}</p>
+        # if hand
+          # set units = [
+            [_('μέρα'), _('μέρες')],
+            [_('ώρα'), _('ώρες')],
+            [_('λεπτό'), _('λεπτά')],
+            [_('δεύτερο'), _('δεύτερα')],
+          ]
+          <div class="vote-clock" title="{{_('Μέχρι το πρώτο χέρι')}}: {{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}"><div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'></div></div>
+        # endif
         # if sees_all
           <nav class="history-toc"><a href="{{url_for('summit_list')}}">{{_('Όλα τα summit')}}</a></nav>
         # endif
       </header>
-
-      # set hand = first_hand()
-      # if hand
-        # set units = [
-          [_('μέρα'), _('μέρες')],
-          [_('ώρα'), _('ώρες')],
-          [_('λεπτό'), _('λεπτά')],
-          [_('δεύτερο'), _('δεύτερα')],
-        ]
-        <section class="story-card vote-clock">
-          <h2>{{_('Μέχρι το πρώτο χέρι')}}</h2>
-          <div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'>{{hand.local.date()|date_text}}</div>
-          <p>{{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}</p>
-        </section>
-      # endif
 
       # if vote.rows
         <div data-vote-live="{{url_for('summit_vote_live')}}">
