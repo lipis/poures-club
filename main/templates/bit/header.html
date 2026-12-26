@@ -176,7 +176,7 @@
   </div>
 </header>
 
-## Phones show the same five tabs.
+## Phones show the same tabs.
 <nav class="tabbar" aria-label="{{_('Μενού')}}">
   # for endpoint, active, label, icon in sections
     <a class="{{'active' if active}}" href="{{url_for(endpoint)}}" {{'aria-current="page"'|safe if active}}>
@@ -184,4 +184,11 @@
       <span class="tabbar-label">{{_(label)}}</span>
     </a>
   # endfor
+  ## Admins: send this page to somebody (site/share-page.ts).
+  # if current_user.admin
+    <button type="button" data-share-page>
+      <span class="tabbar-icon"><span class="bi bi-share"></span></span>
+      <span class="tabbar-label">Share</span>
+    </button>
+  # endif
 </nav>

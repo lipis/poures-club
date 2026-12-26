@@ -657,13 +657,17 @@ html {
     box-shadow: 0 -1px 0 var(--oc-gray-3);
   }
 
-  > a {
+  > a,
+  > button {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
     align-items: center;
     gap: 3px;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     height: calc(var(--tabbar-height) - 10px);
     color: var(--oc-gray-6);
     -webkit-tap-highlight-color: transparent;
@@ -681,6 +685,14 @@ html {
         font-weight: 700;
       }
     }
+  }
+  /* Share is no page to be on: it doesn't stay dark after the tap. */
+  > button:is(:hover, :focus:not(:focus-visible)) {
+    color: var(--oc-gray-6);
+  }
+  /* The admins have one more: each takes the room its name needs. */
+  &:has(> button) > * {
+    flex-basis: auto;
   }
 }
 

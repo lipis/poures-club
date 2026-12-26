@@ -2471,6 +2471,14 @@ class AppTest(unittest.TestCase):
       page,
     )
 
+  def test_only_admins_share_the_page_from_the_bottom_bar(self):
+    self.assertNotIn('data-share-page', self.client.get('/').get_data(as_text=True))
+    self.login(self.alice)
+    self.assertNotIn('data-share-page', self.client.get('/').get_data(as_text=True))
+    self.login(self.admin)
+    for path in ('/', '/clubs/', '/admin/'):
+      self.assertIn('data-share-page', self.client.get(path).get_data(as_text=True))
+
   def test_new_sign_ups_badge(self):
     now = datetime.utcnow()
     old = now - timedelta(days=30)
