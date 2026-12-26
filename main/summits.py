@@ -9,6 +9,7 @@ i18n.EN.
 """
 
 import math
+from datetime import date, timedelta
 
 ###############################################################################
 # When: a year, and maybe its month or its season
@@ -66,6 +67,49 @@ def when(summit, _):
   if summit.period in _NAMES and not spans:
     return '%s %s' % (_(_NAMES[summit.period]), text)
   return text
+
+
+###############################################################################
+# The story: the photos of a summit in the order they were taken, day by day
+###############################################################################
+# Up to this many days it is one trip, and its days are counted: day 1, day 2.
+ONE_TRIP = 21
+
+
+def belongs(summit, day, today):
+  """A photo's day can be right for this summit. A camera with the wrong date,
+  or a scan of an old print, says a year that has nothing to do with it."""
+  last = today.year if summit.ongoing else max(summit.year_end or 0, summit.year)
+  # Into the next year: a winter ends in March, a New Year's Eve the day after.
+  end = date(last + 1, 3, 31) if summit.period == 'winter' else date(last + 1, 1, 15)
+  return date(summit.year, 1, 1) <= day <= min(end, today + timedelta(days=1))
+
+
+def story(summit, photos, today):
+  """[{'day', 'number', 'photos'}], first day first. The photos that don't say
+  when they were taken come last, with no day. `number` counts the days from
+  the first one, only when they are all of one trip."""
+  days, rest = {}, []
+  for photo in sorted(photos, key=lambda photo: photo.created):
+    day = photo.taken.date() if photo.taken else None
+    if day and belongs(summit, day, today):
+      days.setdefault(day, []).append(photo)
+    else:
+      rest.append(photo)
+  first, last = min(days, default=None), max(days, default=None)
+  one_trip = bool(days) and (last - first).days < ONE_TRIP
+  chapters = [
+    {
+      'day': day,
+      'number': (day - first).days + 1 if one_trip else None,
+      # One with only its day goes after those with their hour.
+      'photos': sorted(days[day], key=lambda photo: (not photo.taken_hour, photo.taken)),
+    }
+    for day in sorted(days)
+  ]
+  if rest:
+    chapters.append({'day': None, 'number': None, 'photos': rest})
+  return chapters
 
 
 ###############################################################################

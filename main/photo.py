@@ -7,6 +7,8 @@ avatar is smaller, so one 336px square serves them all sharply.
 """
 
 import io
+import re
+from datetime import datetime
 
 from PIL import Image
 from PIL import ImageOps
@@ -57,6 +59,47 @@ def _jpeg(image, quality=QUALITY):
   out = io.BytesIO()
   image.save(out, 'JPEG', quality=quality, optimize=True, progressive=True)
   return out.getvalue()
+
+
+# The camera writes when a photo was taken near the start of the file.
+HEAD = 256 * 1024
+EXIF_IFD, DATE_TAKEN, DATE_DIGITIZED = 0x8769, 0x9003, 0x9004
+# What phones call their photos: PXL_20240713_184502123.jpg, 20240713_184502.jpg,
+# IMG-20240713-WA0004.jpg (WhatsApp takes the camera's date out of the photo).
+NAMED = re.compile(
+  r'(?<!\d)(20\d{2})-?([01]\d)-?([0-3]\d)(?:[-_ ]([0-2]\d)([0-5]\d)([0-5]\d))?(?!\d{4})'
+)
+
+
+def _exif_date(raw):
+  at = raw.find(b'Exif\0\0', 0, HEAD)
+  if at < 0:
+    return None
+  exif = Image.Exif()
+  try:
+    exif.load(raw[at : at + HEAD])
+    tags = exif.get_ifd(EXIF_IFD)
+    text = str(tags.get(DATE_TAKEN) or tags.get(DATE_DIGITIZED) or '')
+    return datetime.strptime(text.strip('\0 ')[:19], '%Y:%m:%d %H:%M:%S')
+  except Exception:  # written by every camera there is, so anything can be in it
+    return None
+
+
+def taken(raw, filename=''):
+  """(when a photo was taken, whether the hour is known too), by the clock of
+  whoever took it. From what the camera wrote, or else from the name of the
+  file; (None, False) when neither says. `raw` can be only the start of it."""
+  at = _exif_date(raw)
+  if at:
+    return at, True
+  found = NAMED.search(filename or '')
+  if found:
+    parts = [int(part) for part in found.groups() if part]
+    try:
+      return datetime(*parts), len(parts) > 3
+    except ValueError:
+      pass
+  return None, False
 
 
 def square_jpeg(raw):

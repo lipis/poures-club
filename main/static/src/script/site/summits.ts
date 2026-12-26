@@ -8,6 +8,9 @@ import {every, pageSignal} from '../common/page';
 
 // The server keeps 1800px at most: sending more only makes the wait longer.
 const LONGEST = 1800;
+// Made smaller it no longer says when it was taken. The start of the file as
+// it was does, and the server reads it from there (photo.taken).
+const HEAD = 256 * 1024;
 
 /** The photo made smaller, or as it is when the browser can't read it. */
 const shrink = async (file: File): Promise<Blob> => {
@@ -49,6 +52,7 @@ const initUpload = (form: HTMLFormElement): void => {
       label.textContent = `${label.dataset.busy} ${i + 1}/${files.length}`;
       const data = new FormData(form);
       data.set('photos', await shrink(file), 'photo.jpg');
+      data.set('heads', file.slice(0, HEAD), file.name);
       try {
         const response = await fetch(form.action, {
           body: data,
@@ -77,11 +81,13 @@ const initUpload = (form: HTMLFormElement): void => {
 const initViewer = (box: HTMLDialogElement): void => {
   const links = all<HTMLAnchorElement>('[data-summit-photo]');
   const image = box.querySelector('img') as HTMLImageElement;
+  const caption = box.querySelector('[data-viewer-when]') as HTMLElement;
   let at = 0;
   const show = (index: number): void => {
     at = (index + links.length) % links.length;
     image.src = links[at].href;
     image.alt = links[at].querySelector('img')?.alt || '';
+    caption.textContent = links[at].dataset.summitPhoto || '';
   };
   links.forEach((link, index) => {
     link.addEventListener('click', (event) => {

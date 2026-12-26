@@ -13468,6 +13468,40 @@ class AppTest(unittest.TestCase):
     self.assertEqual(model.SummitImage.query().count(), 0)
     self.assertEqual(model.SummitPhoto.query().count(), 0)
 
+  def test_a_summit_is_told_day_by_day(self):
+    from PIL import Image
+
+    self.add_summits()
+    self.login(self.admin)
+
+    def dated(day):
+      exif = Image.Exif()
+      exif.get_ifd(0x8769)[0x9003] = '2014:07:%s 21:40:00' % day
+      return self.jpeg(exif=exif)
+
+    def add(**files):
+      self.client.post('/summits/camp-2014/photos/', data=files)
+
+    def page():
+      return self.client.get('/summits/camp-2014/').get_data(as_text=True)
+
+    # What doesn't say when it was taken looks as it always did.
+    add(photos=(io_bytes(self.jpeg()), 'a.jpg'))
+    self.assertNotIn('summit-day', page())
+    # As the form sends it, and as the script does: smaller, with the start of
+    # the file it was made from.
+    add(photos=(io_bytes(dated('14')), 'b.jpg'))
+    add(
+      photos=(io_bytes(self.jpeg()), 'photo.jpg'),
+      heads=(io_bytes(dated('13')[:2000]), 'IMG_1.jpg'),
+    )
+    parts = page().split('class="summit-day">')[1:]
+    self.assertEqual(
+      [part.split('<')[0] for part in parts],
+      ['Μέρα 1 · Κυριακή 13 Ιουλίου', 'Μέρα 2 · Δευτέρα 14 Ιουλίου', 'Χωρίς ημερομηνία'],
+    )
+    self.assertIn('data-summit-photo="Μέρα 1 · Κυριακή 13 Ιουλίου, 21:40"', parts[0])
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""

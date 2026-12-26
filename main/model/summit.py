@@ -33,6 +33,9 @@ class SummitPhoto(ndb.Model):
   user_key = ndb.KeyProperty(kind=model.User)  # who added it
   width = ndb.IntegerProperty()
   height = ndb.IntegerProperty()
+  # When it was taken, by the clock of whoever took it; none when it didn't say.
+  taken = ndb.DateTimeProperty()
+  taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too
   created = ndb.DateTimeProperty(auto_now_add=True)
 
 

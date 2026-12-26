@@ -426,6 +426,10 @@
       pointer-events: none;
     }
   }
+  .summit-day {
+    margin: 22px 0 0;
+    font-size: 20px;
+  }
   .summit-photos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
@@ -877,6 +881,25 @@
     height: 100%;
     object-fit: contain;
     pointer-events: none;
+  }
+  p {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
+    color: var(--oc-white);
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+    &:empty {
+      display: none;
+    }
   }
   button {
     position: absolute;

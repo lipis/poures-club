@@ -8,6 +8,17 @@
   </a>
 # endmacro
 
+## "Day 2 · Saturday 13 July", or the whole date when the days are far apart.
+# macro chapter_name(chapter)
+  {%- if chapter.number -%}
+    {{_('Μέρα {n}', n=chapter.number)}} · {{chapter.day|date_text('weekday')}}
+  {%- elif chapter.day -%}
+    {{chapter.day|date_text}}
+  {%- elif story|length > 1 -%}
+    {{_('Χωρίς ημερομηνία')}}
+  {%- endif -%}
+# endmacro
+
 # block content
   # set db = row.db
   <div class="row history-page summits">
@@ -84,34 +95,42 @@
           </form>
         # endif
         # if photos
-          <div class="summit-photos">
-            # for photo_db in photos
-              # set photo_id = photo_db.key.id()
-              <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
-                <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo>
-                  <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=loop.index)}}" loading="lazy">
-                </a>
-                <figcaption>
-                  # if can_cover
-                  <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
-                    {{form.csrf_token}}
-                    # if photo_id == db.cover
-                      <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
-                    # else
-                      <button class="btn btn-default btn-xs" name="cover" value="1"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
+          # set count = namespace(n=0)
+          # for chapter in story
+            # if chapter.day or story|length > 1
+              <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
+            # endif
+            <div class="summit-photos">
+              # for photo_db in chapter.photos
+                # set photo_id = photo_db.key.id()
+                # set count.n = count.n + 1
+                <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
+                  <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{chapter_name(chapter)}}{{(', ' + photo_db.taken.strftime('%H:%M')) if chapter.day and photo_db.taken_hour}}">
+                    <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=count.n)}}" loading="lazy">
+                  </a>
+                  <figcaption>
+                    # if can_cover
+                    <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
+                      {{form.csrf_token}}
+                      # if photo_id == db.cover
+                        <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
+                      # else
+                        <button class="btn btn-default btn-xs" name="cover" value="1"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
+                      # endif
+                    </form>
                     # endif
-                  </form>
-                  # endif
-                  <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
-                    {{form.csrf_token}}
-                    <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
-                  </form>
-                </figcaption>
-              </figure>
-            # endfor
-          </div>
+                    <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
+                      {{form.csrf_token}}
+                      <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
+                    </form>
+                  </figcaption>
+                </figure>
+              # endfor
+            </div>
+          # endfor
           <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
             <img alt="">
+            <p data-viewer-when></p>
             <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
             <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
             <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>

@@ -4,6 +4,7 @@ in all of them, and nobody else knows they exist. The admins are in too, since
 Admin > Summits is where they are written."""
 
 import functools
+from datetime import datetime
 
 import flask
 import flask_wtf
@@ -120,12 +121,14 @@ def summit_view(ref):
   ]
   users = users_of([summit_db] + other_dbs)
   row = show(summit_db, users)
+  photo_dbs = photos_of(summit_db)
   return flask.render_template(
     'summit.html',
     html_class='summits-page',
     title=row['name'],
     row=row,
-    photos=photos_of(summit_db),
+    photos=photo_dbs,
+    story=summits.story(summit_db, photo_dbs, datetime.now().date()),
     others=[show(db, users) for db in other_dbs],
     before=show(summit_dbs[at - 1]) if at > 0 else None,
     after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,
@@ -383,24 +386,31 @@ def drop_photo(photo_db):
 @readers_only
 def summit_photo_add(ref):
   """One or more photos. site/summits.ts sends them one by one, made smaller
-  on the phone; without it the form sends the files as they are."""
+  on the phone, which loses when each was taken, so the start of the file as it
+  was comes along in `heads`; without it the form sends the files as they are."""
   summit_db = get_summit(ref)
   me = auth.current_user_db()
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   added, failed = 0, 0
   room = MOST_PHOTOS - len(photos_of(summit_db))
-  for upload in flask.request.files.getlist('photos'):
+  heads = flask.request.files.getlist('heads')
+  for i, upload in enumerate(flask.request.files.getlist('photos')):
     if not upload.filename:
       continue
     if added >= room:
       failed += 1
       continue
     try:
-      full, thumb, (width, height) = photo.full_and_thumb(upload.read())
+      raw = upload.read()
+      full, thumb, (width, height) = photo.full_and_thumb(raw)
     except photo.PhotoError:
       failed += 1
       continue
+    if i < len(heads):
+      taken, taken_hour = photo.taken(heads[i].read(), heads[i].filename)
+    else:
+      taken, taken_hour = photo.taken(raw, upload.filename)
     photo_id = model.SummitPhoto.allocate_ids(size=1)[0]
     # The images first: a photo that is listed can always be shown.
     ndb.put_multi(
@@ -409,7 +419,15 @@ def summit_photo_add(ref):
         model.SummitImage(key=image_key(photo_id, 'thumb'), data=thumb),
       ]
     )
-    model.SummitPhoto(id=photo_id, summit=ref, user_key=me.key, width=width, height=height).put()
+    model.SummitPhoto(
+      id=photo_id,
+      summit=ref,
+      user_key=me.key,
+      width=width,
+      height=height,
+      taken=taken,
+      taken_hour=taken_hour,
+    ).put()
     added += 1
   if flask.request.headers.get('X-Photo-Upload'):
     return flask.jsonify(added=added, failed=failed)
