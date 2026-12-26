@@ -556,6 +556,38 @@
     height: auto;
     border-radius: 16px;
   }
+  /* As many as fit in a row, all of them as tall and none of them cut: each one
+     asks for and gets as much room as it is wide. */
+  .road-album {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 12px;
+    &::after {
+      content: '';
+      flex: 100 1 0;
+    }
+    figure {
+      flex: var(--wide) 1 calc(var(--wide) * 340px);
+      min-width: 0;
+      margin: 0;
+      @media (--phone) {
+        flex-basis: 100%;
+      }
+    }
+    figcaption {
+      margin-top: 8px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+  }
+  .road-side .road-album {
+    margin-top: 26px;
+  }
 
   /* Side by side -------------------------------------------------------------- */
   .road-together {

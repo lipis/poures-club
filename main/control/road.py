@@ -182,6 +182,8 @@ def page_data(data):
   races = road.same_races(runs, others)
   for row in races:
     row['photo'] = road.photo_of(photos, row['run'])
+  shown = {row['photo'] for row in both + races}
+  of_trips, album = road.album(photos, shown, trips, runs + rides)
   climbed = sum(run['up'] for run in runs)
   by_id = {ride['id']: ride for ride in rides}
   week = lambda rows: my_runs.best_days(rows, 7, lambda row: row['m'] / 1000)
@@ -189,6 +191,8 @@ def page_data(data):
     'version': data['version'],
     'words': data['words'][lang],
     'photos': photos,
+    'of_trips': of_trips,
+    'album': album,
     'friend': friend_db,
     'head_start': road.head_start(runs, others),
     'until': until,

@@ -372,6 +372,35 @@ class TwoTest(unittest.TestCase):
     self.assertEqual(road.photo_of(photos, two), 0)
     self.assertIsNone(road.photo_of(photos, one))
 
+  def test_every_other_photo_has_a_place(self):
+    on = lambda day, time='12:00': {'at': '2026-%s %s' % (day, time)}
+    trips = [
+      {'id': 1, 'days': [{'at': '2026-07-30 06:00', 'end': '2026-08-03 21:00'}]},
+      {
+        'id': 2,
+        'days': [
+          {'at': '2026-08-05 06:00', 'end': '2026-08-05 20:00'},
+          {'at': '2026-08-06 06:00', 'end': '2026-08-06 20:00'},
+        ],
+      },
+    ]
+    early, late = run(3, '2026-05-01', 9000, hour='07:00'), run(4, '2026-05-01', 5000, hour='19:00')
+    photos = [
+      on('05-01', '19:10'),  # at the later run of that day
+      on('05-01', '00:00'),  # somebody sent it without its time: the longest one
+      on('08-07'),  # there, on the morning after
+      on('08-05'),
+      on('07-29'),
+      on('08-01'),
+      on('04-01'),
+      on('08-09'),
+    ]
+    of_trips, others = road.album(photos, {5}, trips, [early, late])
+    self.assertEqual(of_trips, {1: [(4, None)], 2: [(3, None), (2, None)]})
+    self.assertEqual(others, [(6, None), (1, early), (0, late), (7, None)])
+    self.assertEqual(road.album(photos[:1], [], [], []), ({}, [(0, None)]))
+    self.assertEqual(road.album([], [], trips, [early]), ({}, []))
+
 
 if __name__ == '__main__':
   unittest.main()

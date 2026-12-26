@@ -25,6 +25,23 @@
 href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
 # endmacro
 
+# macro album(rows)
+  <div class="road-album">
+    # for index, run in rows
+      # set one = page.photos[index]
+      <figure style="--wide: {{'%.3f' % (one.width / one.height)}}">
+        {{photo(index, run.name if run else '')}}
+        <figcaption>
+          # if run
+            <a {{activity(run)|trim|safe}}>{{run.name}}</a>
+          # endif
+          <small>{{log.day_of(one)|date_text('short')}}</small>
+        </figcaption>
+      </figure>
+    # endfor
+  </div>
+# endmacro
+
 # block content
   <div class="row history-page my-runs road" data-my-runs data-road>
     <div class="col-xs-12">
@@ -154,6 +171,9 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
                   </li>
                 # endfor
               </ol>
+              # if trip.ride.id in page.of_trips
+                {{album(page.of_trips[trip.ride.id])}}
+              # endif
             </div>
           </section>
         # endfor
@@ -241,6 +261,13 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
                 </li>
               # endfor
             </ol>
+          </section>
+        # endif
+
+        # if page.album
+          <section class="story-card">
+            <h2>{{_('Φωτογραφίες')}}</h2>
+            {{album(page.album)}}
           </section>
         # endif
 

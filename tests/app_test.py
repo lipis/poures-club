@@ -3172,7 +3172,11 @@ class AppTest(unittest.TestCase):
         self.a_ride(7, '2025-09-02', 0, s=3600, path=''),
       ],
       trips=[self.a_trip(5, '2025-08-05')],
-      photos=[self.ROAD_PHOTO],
+      photos=[
+        dict(self.ROAD_PHOTO, at=at)
+        # Side by side, on the trip, on another ride and on a day with nothing.
+        for at in ('2025-06-01 05:10', '2025-08-05 12:00', '2025-09-01 12:00', '2024-03-03 12:00')
+      ],
     )
     # Without the runs of the other there is nothing to say about the two.
     page = self.put_road(**file).get_data(as_text=True)
@@ -3202,7 +3206,8 @@ class AppTest(unittest.TestCase):
         ('data-trip-line', 2),
         ('class="road-races"', 1),
         ('class="road-together"', 1),
-        ('class="road-photo"', 1),
+        ('class="road-photo"', 4),
+        ('class="road-album"', 2),
         ('class="run-medal"', 2),
       ):
         self.assertEqual(main.count(part), count, part)

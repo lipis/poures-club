@@ -12,6 +12,7 @@ A new file takes the place of the old one: it always has everything.
 """
 
 import base64
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import math
@@ -477,3 +478,28 @@ def photo_of(photos, run):
     if my_runs.run_of(photo['at'], [run]):
       return index
   return None
+
+
+def days_from(trip, day):
+  """How many days before a trip or after it, 0 for a day of it."""
+  first, last = trip['days'][0]['at'], trip['days'][-1]['end']
+  return max(
+    (date.fromisoformat(first[:10]) - day).days, (day - date.fromisoformat(last[:10])).days, 0
+  )
+
+
+def album(photos, shown, trips, rows):
+  """A place for each photo that isn't one of the indexes in shown: with its trip,
+  {trip id: [(index, None)]}, also on the day before it or after it, or else in the
+  album, [(index, the run or ride of that day or None)]. All as they were taken."""
+  of_trips, others = {}, []
+  for index in sorted(set(range(len(photos))) - set(shown), key=lambda n: photos[n]['at']):
+    day = my_runs.day_of(photos[index])
+    trip = min(trips, key=lambda trip: days_from(trip, day), default=None)
+    if trip and days_from(trip, day) <= 1:
+      of_trips.setdefault(trip['id'], []).append((index, None))
+      continue
+    of_day = [row for row in rows if my_runs.day_of(row) == day]
+    longest = max(of_day, key=lambda row: row['s'], default=None)
+    others.append((index, my_runs.run_of(photos[index]['at'], of_day) or longest))
+  return of_trips, others
