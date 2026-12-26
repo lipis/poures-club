@@ -1,5 +1,6 @@
-"""Every run of one member, on the hidden page /42195/. For everybody else, the
-admins too, it doesn't exist.
+"""Every run of one member, on the hidden page /42195/. An easter egg leads there
+(eggs.py): their own face at their sub-3 on the page of the Marathon club. Who
+finds it looks around, only its owner adds to it.
 
 The runs come from Garmin Connect and only the ones that are public there. The
 repository is public as well and a route starts at somebody's door, so they are
@@ -88,8 +89,15 @@ NEARBY = timedelta(hours=5)
 PICTURES = ('cover', 'medals')
 
 
-def can_see(user_db):
+def is_owner(user_db):
   return bool(user_db and user_db.active and user_db.admin and user_db.username == OWNER)
+
+
+def egg(boards):
+  """The sub-3 of the owner in the rankings of the Marathon club
+  (garmin_club.rankings()), or None: the face there is the easter egg."""
+  rows = [row for board in boards if board['key'] == 'marathon' for row in board['rows']]
+  return next((row for row in rows if is_owner(row['member']) and row['value'] < THREE_HOURS), None)
 
 
 ###############################################################################
