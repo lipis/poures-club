@@ -1,10 +1,11 @@
-// A summit's page (/summits/<id>/): adding photos and looking at them. And the
-// founders' vote for the next one (/summits/vote/), which follows along.
+// A summit's page (/summits/<id>/): adding photos; summit-film.ts shows them. And
+// the founders' vote for the next one (/summits/vote/), which follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {ledCountdown} from '../common/led';
 import {visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
+import {initViewer} from './summit-film';
 
 // The server keeps 1800px at most: sending more only makes the wait longer.
 const LONGEST = 1800;
@@ -75,40 +76,6 @@ const initUpload = (form: HTMLFormElement): void => {
       if (failed === files.length) return;
     }
     void visit(window.location.pathname);
-  });
-};
-
-const initViewer = (box: HTMLDialogElement): void => {
-  const links = all<HTMLAnchorElement>('[data-summit-photo]');
-  const image = box.querySelector('img') as HTMLImageElement;
-  const caption = box.querySelector('[data-viewer-when]') as HTMLElement;
-  let at = 0;
-  const show = (index: number): void => {
-    at = (index + links.length) % links.length;
-    image.src = links[at].href;
-    image.alt = links[at].querySelector('img')?.alt || '';
-    caption.textContent = links[at].dataset.summitPhoto || '';
-  };
-  links.forEach((link, index) => {
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-      event.preventDefault();
-      show(index);
-      box.showModal();
-    });
-  });
-  box.classList.toggle('is-single', links.length < 2);
-  box.addEventListener('click', (event) => {
-    const button = (event.target as Element).closest<HTMLElement>(
-      '[data-viewer]',
-    );
-    const step = Number(button?.dataset.viewer);
-    if (step) show(at + step);
-    else if (button || event.target === box) box.close();
-  });
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowLeft') show(at - 1);
-    if (event.key === 'ArrowRight') show(at + 1);
   });
 };
 
