@@ -13,16 +13,20 @@ import flask_wtf
 from google.appengine.ext import ndb
 
 import auth
+import avatars
 import garmin_club
 import i18n
 import model
 import my_runs
+import og_image
 import slam_store
 
 from i18n import gettext as _
 
 from main import app
 from .history import viewer
+from .og import brand
+from .og import png
 
 MOST_BYTES = 8 * 1024 * 1024  # of a file with runs
 
@@ -31,6 +35,14 @@ MOST_BYTES = 8 * 1024 * 1024  # of a file with runs
 FILES = {'film.mp4': 'video/mp4', 'cover.jpg': 'image/jpeg', 'medals.jpg': 'image/jpeg'}
 PART = 1000 * 1000
 SIP = 4 * PART
+
+# The line of a run on the picture of the link, and of one with a marathon in it:
+# the colour, oc-orange-7 or oc-yellow-6, and how much of it. The same as on the big
+# map of the page (my-runs.css, my-runs.ts).
+LINE = (247, 103, 7), 0.13
+LONG = (250, 176, 5), 0.35
+# Goes up when that picture changes, so that chat apps fetch the new one.
+PICTURE = 1
 
 
 class RunsForm(flask_wtf.FlaskForm):
@@ -89,6 +101,46 @@ def read_file(version, first, end):
   return data
 
 
+def picture_version(owner_db, data):
+  """Changes with whatever is on the picture of the link."""
+  face = avatars.version(owner_db)
+  return '%s-%d-%d-%d' % (data['until'], len(data['runs']), face, PICTURE)
+
+
+def picture(owner_db, data):
+  """The picture of a link to the page, drawn only when there is something new on
+  it. The words on it are always in Greek, like on all the others."""
+  version = picture_version(owner_db, data)
+  picture_db = model.RunPicture.get_by_id(owner_db.key.id())
+  if picture_db and picture_db.version == version:
+    return picture_db.data
+  runs = data['runs']
+  marathon = lambda run: my_runs.marathons(run['m']) > 0
+  routes = lambda wanted: (my_runs.decode(run['path']) for run in runs if marathon(run) == wanted)
+  total = my_runs.count(runs)
+  number = lambda value: f'{round(value):,}'.replace(',', '.')
+  photo = avatars.one(owner_db)
+  drawn = og_image.routes_card(
+    [(routes(False), *LINE), (routes(True), *LONG)],
+    my_runs.map_box(runs) or [0, 0, 1, 1],
+    name=owner_db.nickname or owner_db.name,
+    big=number(total['km']),
+    unit='χλμ.',
+    line='%s τρεξίματα' % number(total['runs']),
+    stats=[
+      ('Half', number(total['halves'])),
+      ('Full', number(total['marathons'])),
+      ('Ultra', number(total['ultras'])),
+    ],
+    photo=photo,
+    founder=owner_db.founder,
+    brand=brand(),
+  )
+  if photo:  # else its place has initials, for this time
+    model.RunPicture(id=owner_db.key.id(), version=version, data=drawn).put()
+  return drawn
+
+
 def seconds_ahead(point):
   return '%s%d″' % ('−' if point['ahead'] < 0 else '+', round(abs(point['ahead'])))
 
@@ -113,7 +165,7 @@ def my_runs_page(owner_db):
   mine = my_runs.is_owner(viewer())
   if not data and not mine:
     flask.abort(404)
-  page = {}
+  page, link = {}, {}
   if data:
     runs, until = data['runs'], my_runs.date.fromisoformat(data['until'])
     marathon = lambda run: my_runs.marathons(run['m'])
@@ -161,11 +213,25 @@ def my_runs_page(owner_db):
       'burned': sum(run['kcal'] for run in runs),
       'beats': sum(run['hr'] * run['s'] / 60 for run in runs),
     }
+    total = {key: i18n.format_number(page['total'][key]) for key in ('km', 'runs')}
+    link = {
+      'share_title': _(
+        '{name}: {km} χλμ. με τα πόδια', name=owner_db.nickname or owner_db.name, km=total['km']
+      ),
+      'description': _(
+        '{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.',
+        runs=total['runs'],
+        date=i18n.format_date(page['first']),
+      ),
+      'og_image': flask.url_for('og_my_runs', v=picture_version(owner_db, data)),
+      'og_image_alt': _('Όλες οι διαδρομές σε έναν χάρτη.'),
+    }
   return hidden(
     flask.render_template(
       'my_runs.html',
       html_class='my-runs-page',
       title='42.195',
+      **link,
       owner=owner_db,
       form=RunsForm() if mine else None,
       log=my_runs,
@@ -173,6 +239,17 @@ def my_runs_page(owner_db):
       page=page,
     )
   )
+
+
+@app.route('/og/42195.png')
+@with_owner
+def og_my_runs(owner_db):
+  data = saved(owner_db)
+  if not data:
+    flask.abort(404)
+  response = png(picture(owner_db, data), 86400)
+  response.headers['X-Robots-Tag'] = 'noindex'
+  return response
 
 
 @app.route('/42195/replay.json')
@@ -286,4 +363,6 @@ def my_runs_save(owner_db):
       flask.flash('The film is in.', category='success')
     else:
       flask.flash('The film is not whole yet, a file is missing.', category='warning')
+  if new:
+    picture(owner_db, data)  # ready before a chat asks for it
   return flask.redirect(flask.url_for('my_runs_page'))

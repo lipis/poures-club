@@ -13,7 +13,7 @@ import math
 import os
 import unicodedata
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 import og_scenes
 
@@ -300,23 +300,25 @@ def render(
       y += 32 + 10
 
   if stats:
-    x = PAD
-    top = HEIGHT - 72 - 104
-    for label, value in stats[:4]:
-      value_font = _font('bold', 40)
-      label_font = _font('medium', 22)
-      w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 48
-      if x + w > (og_scenes.LOOKS[theme].room if scene else WIDTH - 40):
-        break
-      draw.rounded_rectangle([x, top, x + w, top + 104], radius=16, fill=CHIP)
-      draw.text((x + 24, top + 22), label, font=label_font, fill=muted, anchor='lt')
-      draw.text((x + 24, top + 50), value, font=value_font, fill=WHITE, anchor='lt')
-      x += w + 16
+    _chips(draw, stats, muted, og_scenes.LOOKS[theme].room if scene else WIDTH - 40)
 
   img.alpha_composite(overlay)
-  out = io.BytesIO()
-  img.convert('RGB').save(out, 'PNG', optimize=True)
-  return out.getvalue()
+  return _png(img)
+
+
+def _chips(draw, stats, muted, room):
+  """Up to four numbers at the bottom, as many as fit before room."""
+  x, top = PAD, HEIGHT - 72 - 104
+  for label, value in stats[:4]:
+    value_font = _font('bold', 40)
+    label_font = _font('medium', 22)
+    w = max(draw.textlength(value, font=value_font), draw.textlength(label, font=label_font)) + 48
+    if x + w > room:
+      break
+    draw.rounded_rectangle([x, top, x + w, top + 104], radius=16, fill=CHIP)
+    draw.text((x + 24, top + 22), label, font=label_font, fill=muted, anchor='lt')
+    draw.text((x + 24, top + 50), value, font=value_font, fill=WHITE, anchor='lt')
+    x += w + 16
 
 
 # Players: photo cards for profiles, head-to-heads and matches ---------------
@@ -399,6 +401,13 @@ def _framed(img, picture, x, y, border=8):
   img.alpha_composite(picture, (x, y))
 
 
+def _founder_mark(img, size, x, y):
+  """The founder mark (static/img/founder-mark.svg), for the top left corner of
+  a founder's photo, like on the site."""
+  mark = Image.open(os.path.join(ASSETS, 'founder-mark.png')).convert('RGBA')
+  img.alpha_composite(mark.resize((size, size), Image.LANCZOS), (x, y))
+
+
 def _pill(draw, x, y, text, font, fill, color, anchor='l', height=None, pad=18):
   height = height or int(font.size * 1.9)
   w = draw.textlength(text, font=font) + pad * 2
@@ -478,13 +487,7 @@ def player_card(
   px, py = PAD, 150
   _framed(img, avatar(size, photo, name), px, py)
   if founder:
-    # The founder mark (static/img/founder-mark.svg) in the photo's top-left, like on the site.
-    mark = (
-      Image.open(os.path.join(ASSETS, 'founder-mark.png'))
-      .convert('RGBA')
-      .resize((92, 92), Image.LANCZOS)
-    )
-    img.alpha_composite(mark, (px + 16, py + 16))
+    _founder_mark(img, 92, px + 16, py + 16)
   if rank:
     _pill(
       draw,
@@ -848,6 +851,112 @@ def big3_card(rows, brand='Poures Club'):
     draw.text(
       (center, 480), '%d-%d' % (wins, losses), font=_font('bold', 96), fill=SHOUT, anchor='mm'
     )
+  return _png(img)
+
+
+# The card of every route: my-runs.css has the same colours for the map on the
+# page.
+EMBER = (73, 38, 41)  # oc-gray-9 with some oc-red-9, behind the map
+NIGHT = (23, 26, 29)  # oc-gray-9 with some black, for the rest
+ASH = (206, 212, 218)  # oc-gray-4
+ROUTES = 440, 24, 736, 582  # left, top, width, height: where the box of the map goes
+
+
+def _routes_light(layers, box):
+  """The routes of routes_card() as light on black."""
+  # Drawn at twice the size, for smooth lines.
+  sharp, pen = 2, 4
+  size = WIDTH * sharp, HEIGHT * sharp
+  south, west, north, east = box
+  left, top, wide, tall = (value * sharp for value in ROUTES)
+  squeeze = math.cos(math.radians((south + north) / 2))
+  zoom = min(wide / ((east - west) * squeeze or 1e-9), tall / (north - south or 1e-9))
+  x0 = left + wide / 2 - (west + east) / 2 * squeeze * zoom
+  y0 = top + tall / 2 + (south + north) / 2 * zoom
+
+  light = [Image.new('L', size) for _ in 'RGB']
+  for routes, colour, strength in layers:
+    # How many of them pass from every spot.
+    times = Image.new('L', size)
+    for route in routes:
+      spots = [(x0 + lon * squeeze * zoom, y0 - lat * zoom) for lat, lon in route]
+      if len(spots) < 2:
+        continue
+      xs, ys = [x for x, _ in spots], [y for _, y in spots]
+      # Only the part of the picture where this one is.
+      x1, x2 = max(0, int(min(xs)) - pen), min(size[0], int(max(xs)) + pen)
+      y1, y2 = max(0, int(min(ys)) - pen), min(size[1], int(max(ys)) + pen)
+      if x1 >= x2 or y1 >= y2:
+        continue
+      line = Image.new('L', (x2 - x1, y2 - y1))
+      ImageDraw.Draw(line).line(
+        [(x - x1, y - y1) for x, y in spots], fill=1, width=pen, joint='curve'
+      )
+      part = x1, y1, x2, y2
+      times.paste(ImageChops.add(times.crop(part), line), part)
+    for index, value in enumerate(colour):
+      add = times.point([min(255, round(count * strength * value)) for count in range(256)])
+      light[index] = ImageChops.add(light[index], add)
+  return Image.merge('RGB', [channel.reduce(sharp) for channel in light])
+
+
+def routes_card(
+  layers,
+  box,
+  name,
+  big,
+  unit='',
+  line='',
+  stats=None,
+  photo=None,
+  founder=False,
+  brand='Poures Club',
+):
+  """Share image of a page with every route of a member (control/my_runs.py): all
+  of them on one map, whose they are and how far it is.
+
+  layers: what is on the map, the lowest first, as (routes, colour, strength).
+  A route is a list of (lat, lon), and the routes may come from a generator, as
+  there can be a lot of them. Strength is how much of its colour one line has,
+  0 to 1: where many of them pass they pile up and burn brighter. box: the
+  (south, west, north, east) that has to be in sight.
+  big and unit: the number of it all. line: a few words under it.
+  """
+  # Brighter behind the map: the gradient of the page.
+  glow = Image.radial_gradient('L').resize((2200, 1260), Image.BICUBIC)
+  x, y = 1100 - int(WIDTH * 0.65), 630 - int(HEIGHT * 0.4)
+  glow = glow.crop((x, y, x + WIDTH, y + HEIGHT))
+  img = Image.composite(
+    Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, EMBER), glow
+  )
+  light = _routes_light(layers, box)
+  # They step back behind the words.
+  fade = Image.linear_gradient('L').rotate(90).resize(light.size)
+  fade = fade.point([min(255, 60 + round(value * 1.5)) for value in range(256)])
+  light = Image.composite(light, Image.new('RGB', light.size), fade)
+  halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
+  img = ImageChops.add(ImageChops.add(img, halo), light).convert('RGBA')
+
+  overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  draw = ImageDraw.Draw(overlay)
+  _header(img, draw, brand)
+  face = 96
+  img.alpha_composite(avatar(face, photo, name), (PAD, 134))
+  if founder:
+    _founder_mark(img, 32, PAD + 5, 139)
+  text, font = _fit(draw, name, 'bold', 48, 440)
+  draw.text((PAD + face + 24, 134 + face // 2), text, font=font, fill=WHITE, anchor='lm')
+  text, font = _fit(draw, big, 'bold', 156, 520)
+  draw.text((PAD - 6, 368), text, font=font, fill=WHITE, anchor='ls')
+  if unit:
+    after = PAD + draw.textlength(text, font=font) + 14
+    draw.text((after, 368), unit, font=_font('medium', 56), fill=WHITE, anchor='ls')
+  if line:
+    text, font = _fit(draw, line, 'medium', 32, 600, min_size=22)
+    draw.text((PAD, 396), text, font=font, fill=ASH, anchor='lt')
+  if stats:
+    _chips(draw, stats, ASH, WIDTH - 40)
+  img.alpha_composite(overlay)
   return _png(img)
 
 

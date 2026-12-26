@@ -2686,6 +2686,8 @@ EN = {
   'Τα μέλη βλέπουν τη μέρα και τον μήνα. Τη χρονιά τη δείχνεις εσύ, αφού έχεις ανοίξει τον κόσμο σου στο «Τα πάντα ρει».': 'Members see the day and month. The year shows too, because your world on Panta Rhei is open.',
   # The hidden page with every run (my_runs.py)
   '{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.': '{runs} runs since {date}. Every line is one of them.',
+  '{name}: {km} χλμ. με τα πόδια': '{name}: {km} km on foot',
+  'Όλες οι διαδρομές σε έναν χάρτη.': 'All the routes on one map.',
   'Σαν σήμερα, {year}': 'On this day in {year}',
   'σε {time}': 'in {time}',
   'Τρέξ’ τα όλα': 'Run them all',

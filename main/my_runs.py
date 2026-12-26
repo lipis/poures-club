@@ -777,32 +777,36 @@ def places(runs):
   return sorted(rows, key=lambda row: (-row['runs'], row['name']))
 
 
-def replay(runs):
-  """What the big map plays, for site/my-runs.ts: the box it shows (south,
-  west, north, east), where most of the running near the usual start is, and
-  every run in order."""
+def map_box(runs):
+  """What the big map shows (south, west, north, east): where most of the
+  running near the usual start is. None if no run has a route."""
   routes = [decode(run['path']) for run in runs]
   starts = [route[0] for route in routes if route]
-  box = None
-  if starts:
-    middle = lambda values: sorted(values)[len(values) // 2]
-    lat, lon = middle([lat for lat, _ in starts]), middle([lon for _, lon in starts])
-    near = [
-      point
-      for route in routes
-      for point in route[::4]
-      if abs(point[0] - lat) < NEAR and abs(point[1] - lon) < NEAR
-    ]
-    # The few that went far away would leave the rest a dot.
-    out = int(len(near) * EDGE)
-    ends = lambda values: (sorted(values)[out], sorted(values)[-1 - out])
-    south, north = ends([lat for lat, _ in near])
-    west, east = ends([lon for _, lon in near])
-    box = [south, west, north, east]
+  if not starts:
+    return None
+  middle = lambda values: sorted(values)[len(values) // 2]
+  lat, lon = middle([lat for lat, _ in starts]), middle([lon for _, lon in starts])
+  near = [
+    point
+    for route in routes
+    for point in route[::4]
+    if abs(point[0] - lat) < NEAR and abs(point[1] - lon) < NEAR
+  ]
+  # The few that went far away would leave the rest a dot.
+  out = int(len(near) * EDGE)
+  ends = lambda values: (sorted(values)[out], sorted(values)[-1 - out])
+  south, north = ends([lat for lat, _ in near])
+  west, east = ends([lon for _, lon in near])
+  return [south, west, north, east]
+
+
+def replay(runs):
+  """What the big map plays, for site/my-runs.ts: its box and every run in
+  order."""
   fastest = under_three(runs)
   special = {max(runs, key=lambda run: run['m'])['id'], fastest and fastest['run']['id']}
   return {
-    'box': box,
+    'box': map_box(runs),
     'runs': [
       {
         'day': run['at'][:10],

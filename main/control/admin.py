@@ -247,7 +247,7 @@ def hidden_pages():
     )
   )
   sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
-  pages.append(('42.195', 'my_runs_page', {}, None, sub3))
+  pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   return pages
 
 

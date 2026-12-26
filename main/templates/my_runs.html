@@ -42,7 +42,7 @@
               {{founder_name(owner, owner.nickname or owner.name)}}
             </a>
             <h1>{{total.km|num}} <small>{{_('χλμ.')}}</small></h1>
-            <p>{{_('{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.', runs=total.runs|num, date=page.first|date_text)}}</p>
+            <p>{{description}}</p>
             # for run in page.today[:1]
               <a class="run-today" href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">
                 <span class="bi bi-calendar-heart" aria-hidden="true"></span>
