@@ -9,7 +9,7 @@ nobody has voted for it. Those to add start with the most in the middle for the
 countries the founders live in, and leave out wherever there was a summit and
 wherever we know of no casino.
 
-The dates have a vote of their own, for the long weekends after Easter. The
+The dates have a vote of their own, for the long weekends of April and May. The
 first hand is dealt on the Thursday of the one ahead, and the page counts down to
 it. The founders' header counts down to the end of the vote, brighter until they
 have voted for both, and after that to the first hand.

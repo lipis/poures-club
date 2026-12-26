@@ -60,11 +60,23 @@ class SummitCitiesTest(unittest.TestCase):
     self.assertEqual(easter(2025), datetime.date(2025, 4, 20))
     self.assertEqual(easter(2026), datetime.date(2026, 4, 12))
     self.assertEqual(easter(2027), datetime.date(2027, 5, 2))
-    days = summit_cities.weekends(datetime.date(2027, 1, 31))
-    self.assertEqual((str(days[0]), str(days[-1])), ('2027-05-06', '2027-06-10'))
-    self.assertEqual({day.weekday() for day in days}, {3})
-    # Past this year's Easter, the next one.
-    self.assertEqual(summit_cities.weekends(datetime.date(2026, 12, 1)), days)
+    easter = summit_cities.catholic_easter
+    self.assertEqual(easter(2024), datetime.date(2024, 3, 31))
+    self.assertEqual(easter(2025), datetime.date(2025, 4, 20))
+    self.assertEqual(easter(2026), datetime.date(2026, 4, 5))
+    self.assertEqual(easter(2027), datetime.date(2027, 3, 28))
+    self.assertEqual(easter(2049), datetime.date(2049, 4, 18))
+
+    def starts(day):
+      return [date.strftime('%d/%m') for date in summit_cities.weekends(day)]
+
+    # Greek Easter is on 2 May.
+    days = ['01/04', '08/04', '15/04', '22/04', '06/05', '13/05', '20/05', '27/05']
+    self.assertEqual(starts(datetime.date(2027, 1, 31)), days)
+    self.assertEqual(starts(datetime.date(2026, 12, 1)), days)
+    # Easters on 5 and 12 April; the last weekend ends in May.
+    days = ['16/04', '23/04', '30/04', '07/05', '14/05', '21/05', '28/05']
+    self.assertEqual(starts(datetime.date(2026, 1, 31)), days)
 
   def test_the_middle_comes_first(self):
     cities = summit_cities.known(['istanbul', 'gdansk', 'vienna'])

@@ -3,7 +3,7 @@
 <div data-vote-step="{{vote.step}}">
   <p class="vote-now" role="status">
     {{standing(vote, vote.dates, vote.dates.closed, _('Πάμε {days}!', days=vote.dates.first and weekend_text(vote.weekends|selectattr('first')|first)|trim))}}
-    <span class="vote-waiting">{{_('Από Πέμπτη μέχρι Κυριακή, μετά το Πάσχα')}}</span>
+    <span class="vote-waiting">{{_('Από Πέμπτη μέχρι Κυριακή, εκτός Πάσχα')}}</span>
   </p>
   <div class="vote-weekends">
     # for row in vote.weekends

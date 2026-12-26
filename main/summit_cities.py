@@ -155,13 +155,26 @@ def orthodox_easter(year):
   return datetime.date(year, month, day + 1) + datetime.timedelta(days=13)
 
 
-def weekends(day, count=6):
-  """The Thursdays of the first long weekends after the next Greek Easter. The
-  Catholic one is never later, so they are clear of both."""
-  easter = orthodox_easter(day.year)
-  if easter <= day:
-    easter = orthodox_easter(day.year + 1)
-  return [easter + datetime.timedelta(days=4 + 7 * week) for week in range(count)]
+def catholic_easter(year):
+  """The Gauss and Meeus way, for any year."""
+  a, (b, c) = year % 19, divmod(year, 100)
+  moon = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+  week = (32 + 2 * (b % 4) + 2 * (c // 4) - moon - c % 4) % 7
+  late = (a + 11 * moon + 22 * week) // 451
+  month, day = divmod(moon + week - 7 * late + 114, 31)
+  return datetime.date(year, month, day + 1)
+
+
+def weekends(day):
+  """The Thursdays of the next April and May's long weekends, without the two
+  Easters."""
+  year = day.year if day < datetime.date(day.year, 4, 1) else day.year + 1
+  easters = (orthodox_easter(year), catholic_easter(year))
+  first = datetime.date(year, 4, 1)
+  thursday = first + datetime.timedelta(days=(3 - first.weekday()) % 7)
+  days = [thursday + datetime.timedelta(weeks=week) for week in range(9)]
+  ends = [(day, long_weekend(day)[1]) for day in days]
+  return [day for day, sunday in ends if sunday.month < 6 and sunday not in easters]
 
 
 def flights(home, city, day):

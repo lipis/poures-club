@@ -2044,7 +2044,7 @@ EN = {
   'Πόλεις': 'Cities',
   'Ημερομηνίες': 'Dates',
   'Πάμε {days}!': "We're going {days}!",
-  'Από Πέμπτη μέχρι Κυριακή, μετά το Πάσχα': 'Thursday to Sunday, after Easter',
+  'Από Πέμπτη μέχρι Κυριακή, εκτός Πάσχα': 'Thursday to Sunday, except Easter',
   'Μπορώ': 'I can',
   '{n} από {all} ψήφισαν': '{n} of {all} have voted',
   'Λείπουν': 'Still to vote',
