@@ -3060,6 +3060,268 @@ class AppTest(unittest.TestCase):
       if lang == 'en':
         self.assertNotRegex(stage, '[α-ωά-ώ]')
 
+  # The runs and the rides of one, next to those of the other ------------------
+  def put_road(self, runs, rides=(), **more):
+    """The form of that page, with a file of runs and rides."""
+    import io
+
+    words = {
+      lang: {'kicker': 'Kicker %s' % lang, 'letter': '%s <b> {n}' % lang, 'sign': 'Sign'}
+      for lang in ('el', 'en')
+    }
+    data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, 'words': words, **more}
+    return self.client.post(
+      '/1/',
+      data={'road': (io.BytesIO(json.dumps(data).encode()), 'road.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def a_ride(self, id, day, meters, **more):
+    return dict(self.a_run(id, day, meters, pace=150, laps=False), name='Ride <%d>' % id, **more)
+
+  def a_trip(self, id, day):
+    """Two days on the bike around the made-up sea."""
+    path = 'oa}~EoemoBowFozM_yFgdKf~Hc|T'
+    return {
+      'id': id,
+      'days': [
+        {'at': '%s 06:00' % day, 'end': '%s 19:00' % day, 'm': meters, 'path': path}
+        for meters in (100000, 203000)
+      ],
+      'names': [['Αρχή', 'Start'], ['Μέση', 'Middle'], ['Τέλος', 'End']],
+      'heights': [[0, 5], [1000, 900], [2000, 3]],
+      'land': [path],
+    }
+
+  ROAD_PHOTO = {'at': '2025-06-01 05:10', 'width': 30, 'height': 40, 'jpeg': '/9j/4AAQ'}
+
+  def road_parts(self):
+    """What the page has in the datastore, but for the one that knows the rest."""
+    names = [key.id() for key in self.model.RunLog.query().fetch(keys_only=True)]
+    names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
+    return sorted(name for name in names if str(name).startswith('road-'))
+
+  def test_road_is_only_for_two(self):
+    import my_runs
+    import road
+
+    self.assertEqual(self.client.get('/1/').status_code, 302)
+    friend = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    self.login(rider)
+    self.assertEqual(self.client.get('/1/').status_code, 404)  # nothing there yet
+    self.login(friend)
+    page = self.client.get('/1/').get_data(as_text=True)
+    self.assertIn('name="road"', page)
+    self.assertNotIn('data-run-replay', page)
+    for url in ('/1/replay.json', '/1/0-abc.jpg'):
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+    page = self.put_road([self.a_run(1, '2025-06-01', 5000)], photos=[self.ROAD_PHOTO])
+    self.assertIn('1 runs and 0 rides are in.', page.get_data(as_text=True))
+    [photo] = [name for name in self.road_parts() if '-photos-' in name]
+    urls = ['/1/', '/1/replay.json', '/1/0-%s.jpg' % photo.split('-')[1]]
+
+    for user_db in (friend, rider):
+      self.login(user_db)
+      for url in urls:
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, url)
+        self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+        self.assertTrue(response.headers['Cache-Control'].startswith('private'), url)
+    # The rider only looks.
+    self.assertNotIn('name="road"', self.client.get('/1/').get_data(as_text=True))
+    self.assertEqual(self.put_road([self.a_run(2, '2026-06-01', 5000)]).status_code, 404)
+
+    # Nobody else, not even an admin, can tell that it is there.
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      for url in urls:
+        self.assertEqual(self.client.get(url).status_code, 404, user_db.username)
+      self.assertEqual(self.put_road([self.a_run(2, '2026-06-01', 5000)]).status_code, 404)
+    for url in ('/admin/hidden/', '/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
+      self.assertNotIn('"/1/"', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('/1/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.client.get('/signout/')
+    for url in urls:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 302)
+      self.assertIn('/signin/', response.headers['Location'])
+    self.login(friend)
+    self.assertIn('href="/1/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+
+  def test_road(self):
+    import my_runs
+    import road
+
+    friend = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    self.login(friend)
+    hill = {'up': 1200, 'heights': [[0, 100], [2000, 1300], [4000, 100]]}
+    file = dict(
+      runs=[
+        self.a_run(1, '2015-06-01', 60000),
+        self.a_run(2, '2025-06-01', 10000, pace=280),
+        self.a_run(3, '2025-08-01', 10000, **hill),
+        self.a_run(4, '2025-08-02', 10000, **hill),
+      ],
+      rides=[
+        self.a_ride(5, '2025-08-05', 303000),
+        self.a_ride(6, '2025-09-01', 210000),
+        self.a_ride(7, '2025-09-02', 0, s=3600, path=''),
+      ],
+      trips=[self.a_trip(5, '2025-08-05')],
+      photos=[
+        dict(self.ROAD_PHOTO, at=at)
+        # Side by side, on the trip, on another ride and on a day with nothing.
+        for at in ('2025-06-01 05:10', '2025-08-05 12:00', '2025-09-01 12:00', '2024-03-03 12:00')
+      ],
+    )
+    # Without the runs of the other there is nothing to say about the two.
+    page = self.put_road(**file).get_data(as_text=True)
+    self.assertIn('4 runs and 3 rides are in.', page)
+    main = page[page.index('data-road') : page.index('class="footer"')]
+    for part in ('road-letter', 'road-races', 'road-together'):
+      self.assertNotIn(part, main)
+    self.assertIn('Λείπουν τα δικά σου τρεξίματα', main)
+
+    self.put_runs(
+      self.a_run(11, '2025-06-01', 10000),
+      self.a_run(12, '2025-06-10', 42200, pace=250, name='The same race'),
+    )
+    self.login(rider)
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get('/1/').get_data(as_text=True)
+      main = page[page.index('data-road') : page.index('class="footer"')]
+      self.assertIn('Kicker %s' % lang, main)
+      # They had run once before the first run of the other.
+      self.assertIn('%s &lt;b&gt; 1<' % lang, main)
+      self.assertNotIn('<b> 1', main)
+      for part, count in (
+        ('class="road-ridges"', 1),
+        ('class="road-days"', 1),
+        ('class="road-trip"', 1),
+        ('data-trip-line', 2),
+        ('class="road-races"', 1),
+        ('class="road-together"', 1),
+        ('class="road-photo"', 4),
+        ('class="road-album"', 2),
+        ('class="run-medal"', 2),
+      ):
+        self.assertEqual(main.count(part), count, part)
+      self.assertIn('<b>1–0</b>', main)
+      self.assertIn('The same race', main)
+      self.assertIn('Ride &lt;6&gt;', main)
+      self.assertNotIn('<6>', main)
+      self.assertEqual(json.loads(re.search(r"data-days='([^']*)'", main)[1]), [100000, 203000])
+      if lang == 'en':
+        self.assertNotRegex(main, '[α-ωά-ώ]')
+        self.assertIn('Start – End', main)
+        self.assertIn('At this pace I catch up with you in 2028.', main)
+      else:
+        self.assertIn('Αρχή – Τέλος', main)
+    replay = self.client.get('/1/replay.json').json
+    self.assertEqual(
+      [(run['name'][:4], run['ride'], run['special']) for run in replay['runs']],
+      [('Swim', False, False)] * 4 + [('Ride', True, True)] + [('Ride', True, False)] * 2,
+    )
+
+  def test_road_keeps_one_file(self):
+    import importlib
+    import io
+    from unittest import mock
+
+    import my_runs
+
+    control = importlib.import_module('control.road')
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    runs = [self.a_run(n, '2025-06-%02d' % n, 5000 + n) for n in range(1, 6)]
+    with mock.patch.object(control, 'ROWS', 2):
+      self.put_road(runs, [self.a_ride(9, '2025-06-09', 9000)], photos=[self.ROAD_PHOTO] * 2)
+    parts = self.road_parts()
+    self.assertEqual(
+      [name.split('-', 2)[2] for name in parts],
+      ['photos-0', 'photos-1', 'rides-0', 'runs-0', 'runs-1', 'runs-2'],
+    )
+    kms = [run['km'] for run in self.client.get('/1/replay.json').json['runs']]
+    self.assertEqual(kms, [5.001, 5.002, 5.003, 5.004, 5.005, 9])
+
+    # What is not such a file changes nothing.
+    for raw in (b'', b'not json', b'[]', b'{"runs": []}', b'\xff\xfe'):
+      page = self.client.post(
+        '/1/',
+        data={'road': (io.BytesIO(raw), 'road.json')},
+        content_type='multipart/form-data',
+        follow_redirects=True,
+      ).get_data(as_text=True)
+      self.assertIn('This is not a file of runs and rides.', page, raw)
+    self.assertIn(
+      'This is not a file of runs and rides.',
+      self.client.post('/1/', follow_redirects=True).get_data(as_text=True),
+    )
+    self.assertEqual(self.road_parts(), parts)
+
+    # A new one takes the place of all of it.
+    self.put_road(runs[:1])
+    self.assertEqual([name.split('-', 2)[2] for name in self.road_parts()], ['runs-0'])
+    self.assertFalse(set(self.road_parts()) & set(parts))
+    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+    # And when the code expects something else of it, the page asks for it again.
+    with mock.patch.object(control, 'EDITION', control.EDITION + 1):
+      page = self.client.get('/1/')
+      self.assertEqual(page.status_code, 200)
+      self.assertIn('name="road"', page.get_data(as_text=True))
+      self.assertEqual(self.client.get('/1/replay.json').status_code, 404)
+
+  def test_the_link_of_the_road_shares_its_routes(self):
+    from unittest import mock
+
+    import avatars
+    import my_runs
+    import og_image
+    import photo
+    import road
+
+    def link():
+      """The picture that a chat app finds, as it isn't signed in."""
+      self.client.get('/signout/')
+      page = self.client.get('/1/').headers['Location']
+      html = self.client.get(page).get_data(as_text=True)
+      return re.search(r'property="og:image" content="http://localhost([^"]+)"', html)[1]
+
+    self.assertIn('/og/page/default.png', link())
+    self.assertEqual(self.client.get('/og/1.png').status_code, 404)
+    friend = self.make_user(my_runs.OWNER, admin=True)
+    self.make_user(road.RIDER)
+    face = photo.square_jpeg(self._image((60, 60)).getvalue())
+    with (
+      mock.patch.object(avatars, 'one', return_value=face),
+      mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card) as card,
+    ):
+      self.login(friend)
+      runs = [self.a_run(1, '2025-06-01', 10000), self.a_run(2, '2025-06-08', 42200)]
+      self.put_road(runs, [self.a_ride(3, '2025-06-02', 90000)])
+      first = link()
+      self.assertIn('/og/1.png?v=', first)
+      picture = self.client.get(first)
+      self.assertEqual((picture.status_code, picture.mimetype), (200, 'image/png'))
+      # It was drawn with the file and is only read from then on.
+      self.assertEqual(card.call_count, 1)
+      self.assertEqual(len(card.call_args.args[0]), 3)
+      words = card.call_args.kwargs
+      self.assertEqual((words['name'], words['big']), ('Kicker el', '142'))
+      self.assertEqual(words['line'], '2 τρεξίματα, 1 ποδηλατάδες')
+      # Anybody can see it, so it doesn't say whose the routes are.
+      self.assertNotIn(road.RIDER, str({**words, 'photo': None}).lower())
+      # A new file has a new one, at an address that the chat apps don't know yet.
+      self.login(friend)
+      self.put_road(runs[:1])
+      self.assertNotEqual(link(), first)
+      self.assertEqual(card.call_count, 2)
+      self.assertEqual(self.model.RunPicture.query().count(), 1)
+
   def test_big3(self):
     import collections
 

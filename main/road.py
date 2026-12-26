@@ -1,0 +1,525 @@
+"""The runs and the rides of one member, on the hidden page /1/, next to those of
+the one who has /42195/ (my_runs.py). Only the two of them get in: a route starts
+at somebody's door. For everybody else, the admins too, it doesn't exist. Only
+what a link to it shows in a chat is for anybody, so that has no names on it.
+
+As over there, nothing of it is in the code. All of it comes in one file that the
+page takes and keeps in the datastore (control/road.py): the runs, the rides, the
+trips of many days, the photos and the few words on top. clean() has what is in it
+and does the slow drawings, once and for all.
+
+A new file takes the place of the old one: it always has everything.
+"""
+
+import base64
+from datetime import date
+from datetime import datetime
+from datetime import timedelta
+import math
+
+import my_runs
+
+RIDER = 'lypis'
+
+LONG_RIDE = 200000  # metres: a ride that gets a card of its own
+PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
+STEEP = 1000  # metres up in a day that make it a day on a mountain
+CHASE = timedelta(days=50 * 365)  # nobody runs after somebody for longer
+RIDGES = 40  # mountains in the picture of them all
+JUMP = 150  # metres up at once that are a mistake
+
+# The names on the map of a trip: how wide a letter is, how tall a line and how
+# far from its spot, on a map that is 1000 wide.
+LETTER, LINE, GAP = 12, 24, 14
+SIDES = {'top': (0, -1), 'right': (1, 0), 'left': (-1, 0), 'bottom': (0, 1)}
+
+# Two runs from the same start: this far apart at most, in degrees.
+SAME_START = 0.02
+# A city moves the start of its race around. For the same race, years later.
+SAME_RACE = 0.06
+SAME_TIME = timedelta(minutes=5)
+# Side by side: no more than this apart at the end, in seconds.
+SIDE_BY_SIDE = 60
+SAME_LENGTH = 0.03
+
+WORDS = ('kicker', 'letter', 'sign')
+
+
+def can_see(user_db):
+  if not user_db or not user_db.active:
+    return False
+  return user_db.username == RIDER or can_add(user_db)
+
+
+def can_add(user_db):
+  """The one who made it, who runs next to them on the page."""
+  return bool(user_db and user_db.active and user_db.admin and user_db.username == my_runs.OWNER)
+
+
+###############################################################################
+# The file
+###############################################################################
+def minute(text):
+  return datetime.strptime(text, '%Y-%m-%d %H:%M').strftime('%Y-%m-%d %H:%M')
+
+
+def clean_heights(rows):
+  """[[metres from the start, height]], as they go."""
+  heights = [[int(at), int(height)] for at, height in rows]
+  if len(heights) < 2 or heights != sorted(heights, key=lambda row: row[0]):
+    raise ValueError('Not a road')
+  if heights[0][0] == heights[-1][0]:
+    raise ValueError('Not a road')
+  return heights
+
+
+def clean_route(path):
+  my_runs.decode(path)
+  return path
+
+
+def clean_ride(row):
+  """One on the spot, indoors, has no metres."""
+  ride = {key: int(row.get(key) or 0) for key in ('id', 'm', 's', 'up', 'kcal')}
+  ride.update(
+    at=minute(row['at']),
+    name=str(row.get('name') or '')[:120],
+    path=clean_route(str(row.get('path') or '')),
+  )
+  return ride
+
+
+def clean_trip(row):
+  days = [
+    {
+      'at': minute(day['at']),
+      'end': minute(day['end']),
+      'm': int(day['m']),
+      'path': clean_route(day['path']),
+    }
+    for day in row['days']
+  ]
+  names = [[str(name)[:40] for name in pair] for pair in row['names']]
+  if not days or len(names) != len(days) + 1 or any(len(pair) != 2 for pair in names):
+    raise ValueError('Not a trip')
+  if any(day['m'] <= 0 or len(my_runs.decode(day['path'])) < 2 for day in days):
+    raise ValueError('Not a trip')
+  return {
+    'id': int(row['id']),
+    'days': [{key: day[key] for key in day if key != 'path'} for day in days],
+    'names': names,
+    'heights': clean_heights(row['heights']),
+    'map': trip_map([day['path'] for day in days], row.get('land') or [], names),
+  }
+
+
+def clean_photo(row):
+  photo = {key: int(row[key]) for key in ('width', 'height')}
+  jpeg = base64.b64decode(row['jpeg'], validate=True)
+  if not jpeg.startswith(b'\xff\xd8\xff') or len(jpeg) > PHOTO_BYTES or min(photo.values()) <= 0:
+    raise ValueError('Not a photo')
+  return dict(photo, at=minute(row['at'])), jpeg
+
+
+def clean(data):
+  """An uploaded file as (runs, rides, rest, JPEGs of the photos), or ValueError.
+
+  Runs are those of my_runs.clean(). The ones on a mountain come with their
+  `heights`, that go in the rest: {id: heights}. A trip is a ride of many days:
+  each day with its part of the road, names (Greek, English) of where each began
+  and of where the last one ended, and land, the coast around it. Words are
+  {language: {kicker, letter, sign}}."""
+  try:
+    found = my_runs.clean(data)
+    heights = {
+      str(int(row['id'])): clean_heights(row['heights'])
+      for row in data['runs']
+      if row.get('heights')
+    }
+    rides = [clean_ride(row) for row in data['rides']]
+    trips = [clean_trip(row) for row in data.get('trips') or []]
+    photos = [clean_photo(row) for row in data.get('photos') or []]
+    words = {
+      lang: {key: str(data['words'][lang][key])[:400] for key in WORDS} for lang in ('el', 'en')
+    }
+  except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
+    raise ValueError('Not a file of runs and rides') from error
+  if {trip['id'] for trip in trips} - {ride['id'] for ride in rides}:
+    raise ValueError('A trip that is not a ride')
+  by_time = lambda row: (row['at'], row['id'])
+  start = lambda trip: trip['days'][0]['at']
+  runs = sorted(found['runs'], key=by_time)
+  rides = sorted((ride for ride in rides if ride['s'] > 0), key=by_time)
+  rest = {
+    'until': found['until'],
+    # The latest year first, but the way there before the way back.
+    'trips': sorted(trips, key=lambda trip: (-int(start(trip)[:4]), start(trip))),
+    'long': long_rides(rides, trips),
+    'photos': [photo for photo, _ in photos],
+    'words': words,
+    'heights': heights,
+    'box': my_runs.map_box(runs),
+  }
+  return runs, rides, rest, [jpeg for _, jpeg in photos]
+
+
+###############################################################################
+# Feet and wheels
+###############################################################################
+def km(rows):
+  return sum(row['m'] for row in rows) / 1000
+
+
+def hours(rows):
+  return sum(row['s'] for row in rows) / 3600
+
+
+def years(runs, rides, until):
+  """The kilometres of each year on foot and on wheels and the metres up on foot,
+  the latest first, with how much of the most each is, in %."""
+  first = min(my_runs.day_of(row).year for row in runs[:1] + rides[:1])
+  rows = []
+  for year in range(until.year, first - 1, -1):
+    mine = lambda ran, year=year: [row for row in ran if row['at'].startswith('%d-' % year)]
+    up = sum(run['up'] for run in mine(runs))
+    rows.append({'year': year, 'run': km(mine(runs)), 'ride': km(mine(rides)), 'up': up})
+  most = max(row['run'] + row['ride'] for row in rows) or 1
+  highest = max(row['up'] for row in rows) or 1
+  for row in rows:
+    row.update(run_wide=100 * row['run'] / most, ride_wide=100 * row['ride'] / most)
+    row.update(up_wide=100 * row['up'] / highest)
+  return rows
+
+
+def replay(runs, rides, trips, box):
+  """What the big map plays, for site/my-runs.ts: as my_runs.replay(), with the
+  rides in between."""
+  names = {trip['id'] for trip in trips}
+  rows = [
+    {
+      'day': row['at'][:10],
+      'km': row['m'] / 1000,
+      'seconds': row['s'],
+      'halves': 0,
+      'marathons': my_runs.marathons(row['m']) if on_foot else 0,
+      'ultra': False,
+      'special': row['id'] in names,
+      'ride': not on_foot,
+      'name': row['name'],
+      'path': row['path'],
+      'at': row['at'],
+    }
+    for ran, on_foot in ((runs, True), (rides, False))
+    for row in ran
+  ]
+  return {'box': box, 'runs': sorted(rows, key=lambda row: row.pop('at'))}
+
+
+###############################################################################
+# Mountains
+###############################################################################
+def ridge(heights, low, high):
+  """The road of a run from the side, as an SVG path in a box of 100 x 100. It
+  closes outside of the box, so that a line around it is only seen on top."""
+  start, end = heights[0][0], heights[-1][0]
+  spots = [
+    (100 * (at - start) / (end - start), 100 * (high - up) / ((high - low) or 1))
+    for at, up in heights
+  ]
+  spots = [(-5, 110), (-5, spots[0][1]), *spots, (105, spots[-1][1]), (105, 110)]
+  return 'M%sZ' % ' '.join('%.1f,%.1f' % spot for spot in spots)
+
+
+def is_real(road):
+  """Whether nobody climbed a wall: the height of a watch may jump."""
+  return all(
+    abs(up - before) < max(JUMP, at - last) for (last, before), (at, up) in zip(road, road[1:])
+  )
+
+
+def top_of(road):
+  return max(height for _, height in road)
+
+
+def low_of(road):
+  return min(height for _, height in road)
+
+
+def mountains(runs, heights):
+  """The runs with the most metres up, the oldest first, each with its shape: one
+  behind the other they are a range. All at the same scale, each from its lowest."""
+  steep = [run for run in runs if is_real(heights.get(str(run['id'])) or [[0, 0], [0, JUMP]])]
+  steep = sorted(steep, key=lambda run: -run['up'])[:RIDGES]
+  if not steep:
+    return []
+  road = lambda run: heights[str(run['id'])]
+  tall = max(top_of(road(run)) - low_of(road(run)) for run in steep)
+  return [
+    {'run': run, 'shape': ridge(road(run), low_of(road(run)), low_of(road(run)) + tall)}
+    for run in sorted(steep, key=lambda run: run['at'])
+  ]
+
+
+def mountain_days(runs, heights):
+  """The most days in a row with a mountain in each, and what was run on them:
+  [{run, top, shape}], or nothing for less than two. On a tie the one with the
+  most metres up."""
+  days = {}
+  for run in runs:
+    if run['up'] >= STEEP and str(run['id']) in heights:
+      day = my_runs.day_of(run)
+      if day not in days or days[day]['up'] < run['up']:
+        days[day] = run
+  best, row = [], []
+  for day in sorted(days):
+    if row and my_runs.day_of(row[-1]) != day - timedelta(days=1):
+      row = []
+    row = row + [days[day]]
+    worth = lambda some: (len(some), sum(run['up'] for run in some))
+    best = max(best, row, key=worth)
+  if len(best) < 2:
+    return []
+  # From the sea, so that the higher mountain is the higher one.
+  roads = [heights[str(run['id'])] for run in best]
+  high = max(top_of(road) for road in roads)
+  return [
+    {'run': run, 'top': top_of(road), 'shape': ridge(road, 0, high)}
+    for run, road in zip(best, roads)
+  ]
+
+
+###############################################################################
+# Trips
+###############################################################################
+def name_sides(spots, names, road, width, height):
+  """On which side of its spot each name goes, so that it stays on the map and off
+  the other names, and covers as little of the road as it can. The two ends pick
+  first."""
+  sides, taken = [''] * len(names), []
+  for index in sorted(range(len(names)), key=lambda index: 0 < index < len(names) - 1):
+    (x, y), wide = spots[index], LETTER * len(names[index])
+    boxes = {}
+    for side, (right, down) in SIDES.items():
+      left = x + right * (wide / 2 + GAP) - wide / 2
+      top = y + down * (LINE / 2 + GAP) - LINE / 2
+      boxes[side] = (left, top, left + wide, top + LINE)
+
+    def cost(side, boxes=boxes):
+      left, top, right, bottom = boxes[side]
+      return (
+        left < 0 or top < 0 or right > width or bottom > height,
+        sum(left < box[2] and box[0] < right and top < box[3] and box[1] < bottom for box in taken),
+        sum(left < at < right and top < down < bottom for at, down in road),
+      )
+
+    sides[index] = min(SIDES, key=cost)
+    taken.append(boxes[sides[index]])
+  return sides
+
+
+def trip_map(paths, land, names, width=1000):
+  """The road of a trip with the land around it: {width, height, land, days,
+  whole, stops: [(x, y) in %], sides: those of the names, Greek and English}."""
+  routes = [my_runs.decode(path) for path in paths]
+  points = [point for route in routes for point in route]
+  lats, lons = [lat for lat, _ in points], [lon for _, lon in points]
+  south, north, west, east = min(lats), max(lats), min(lons), max(lons)
+  squeeze = math.cos(math.radians((south + north) / 2))
+  wide = (east - west) * squeeze or 1e-9
+  tall = north - south or 1e-9
+  # Room for the names, and never a thin strip nor a tower.
+  edge = 90
+  height = (width - 2 * edge) * tall / wide + 2 * edge
+  height = round(min(max(height, 0.42 * width), 0.8 * width))
+  scale = min((width - 2 * edge) / wide, (height - 2 * edge) / tall)
+  left, top = (width - wide * scale) / 2, (height - tall * scale) / 2
+  spot = lambda point: (
+    left + (point[1] - west) * squeeze * scale,
+    top + (north - point[0]) * scale,
+  )
+  draw = lambda route: 'M' + ' '.join('%.1f,%.1f' % spot(point) for point in route)
+
+  def coast(ring):
+    # It is only the background, so whole pixels will do.
+    spots = ['%.0f,%.0f' % spot(point) for point in ring]
+    return 'M%sZ' % ' '.join(one for one, last in zip(spots, [None, *spots]) if one != last)
+
+  stops = [spot(route[0]) for route in routes] + [spot(routes[-1][-1])]
+  return {
+    'width': width,
+    'height': height,
+    'land': ' '.join(coast(my_runs.decode(ring)) for ring in land),
+    'days': [draw(route) for route in routes],
+    'whole': draw(points),
+    'stops': [(100 * x / width, 100 * y / height) for x, y in stops],
+    'sides': [
+      name_sides(stops, some, [spot(point) for point in points], width, height)
+      for some in zip(*names, strict=True)
+    ],
+  }
+
+
+def tell_trip(trip, rides, lang):
+  """What the page needs of a trip: its ride, map, days and the road from the
+  side."""
+  ride = next(ride for ride in rides if ride['id'] == trip['id'])
+  english = lang == 'en'
+  names = [pair[english] for pair in trip['names']]
+  length = sum(day['m'] for day in trip['days'])
+  so_far, days = 0, []
+  for n, day in enumerate(trip['days']):
+    days.append(
+      dict(
+        day,
+        start=names[n],
+        stop=names[n + 1],
+        x=100 * so_far / length,
+        wide=100 * day['m'] / length,
+      )
+    )
+    so_far += day['m']
+  high, low = top_of(trip['heights']), min(0, low_of(trip['heights']))
+  return {
+    'ride': ride,
+    'first': my_runs.day_of(trip['days'][0]),
+    'names': names,
+    'days': days,
+    'high': high,
+    'map': trip['map'],
+    'sides': trip['map']['sides'][english],
+    'shape': ridge(trip['heights'], low, high),
+    'best': max(days, key=lambda day: day['m']),
+  }
+
+
+def long_rides(rides, trips):
+  """The rides of a day, or a day and a night, that were 200 km or more, the
+  latest first, each with its drawing: [[id, route]]."""
+  out = {trip['id'] for trip in trips}
+  return [
+    [ride['id'], (my_runs.drawing([my_runs.decode(ride['path'])]) or [''])[0]]
+    for ride in reversed(rides)
+    # A watch says 199.6 for 200.
+    if ride['m'] >= LONG_RIDE * 0.99 and ride['id'] not in out
+  ]
+
+
+###############################################################################
+# The two of them
+###############################################################################
+def start_of(run):
+  """Where it started, or None. Only the first point is decoded: it ends at the
+  second letter that has nothing more after it."""
+  ends = [at for at, letter in enumerate(run['path'][:20], 1) if ord(letter) - 63 < 32]
+  return my_runs.decode(run['path'][: ends[1]])[0] if len(ends) > 1 else None
+
+
+def near(one, two, far):
+  return bool(one and two and max(abs(one[0] - two[0]), abs(one[1] - two[1])) < far)
+
+
+def moment(run):
+  return datetime.fromisoformat(run['at'])
+
+
+def together(runs, others):
+  """The runs that both started at the same time and place, the latest first:
+  [{run, other, first}]. First is who finished well before the other: 'run',
+  'other', or None when it was side by side or one of them ran further."""
+  days = my_runs.by_day(others)
+  found = []
+  for run in reversed(runs):
+    for other in days.get(my_runs.day_of(run), []):
+      if abs(moment(run) - moment(other)) > SAME_TIME:
+        continue
+      if not near(start_of(run), start_of(other), SAME_START):
+        continue
+      first = None
+      ahead = other['s'] - run['s']
+      if abs(run['m'] - other['m']) <= SAME_LENGTH * run['m'] and abs(ahead) > SIDE_BY_SIDE:
+        first = 'run' if ahead > 0 else 'other'
+      found.append({'run': run, 'other': other, 'first': first})
+      break
+  return found
+
+
+def same_races(runs, others):
+  """The marathons that the other has run from the same start some year later, the
+  earliest first, each with the fastest of those: [{run, other, years,
+  routes}]."""
+  long = lambda ran: [run for run in ran if run['m'] >= my_runs.MARATHON]
+  found = []
+  for run in long(runs):
+    there = [
+      other
+      for other in long(others)
+      if other['at'][:4] > run['at'][:4] and near(start_of(run), start_of(other), SAME_RACE)
+    ]
+    if there:
+      other = min(there, key=lambda one: one['s'])
+      found.append(
+        {
+          'run': run,
+          'other': other,
+          'years': int(other['at'][:4]) - int(run['at'][:4]),
+          'routes': my_runs.drawing([my_runs.decode(one['path']) for one in (run, other)]),
+        }
+      )
+  return found
+
+
+def head_start(runs, others):
+  """How many runs there were before the first one of the other."""
+  return sum(run['at'] < others[0]['at'] for run in runs) if others else 0
+
+
+def caught_in(runs, others, until):
+  """The year in which the other will have run as many kilometres, if the distance
+  goes on closing as it has since the other's first run. None if it doesn't close,
+  if it already has or if it takes too long. Until is the last day that is known
+  of both: weeks without a run count too."""
+  if not others:
+    return None
+  first = others[0]['at']
+  meters = lambda ran, since='': sum(
+    run['m'] for run in ran if since <= run['at'] and my_runs.day_of(run) <= until
+  )
+  left = meters(runs) - meters(others)
+  closed = meters(others) - meters(runs, first)
+  if left <= 0 or closed <= 0:
+    return None
+  days = (until - my_runs.day_of(others[0])).days * left / closed
+  return (until + timedelta(days=days)).year if days <= CHASE.days else None
+
+
+def photo_of(photos, run):
+  """The index of the photo that was taken at that run, or None."""
+  for index, photo in enumerate(photos):
+    if my_runs.run_of(photo['at'], [run]):
+      return index
+  return None
+
+
+def days_from(trip, day):
+  """How many days before a trip or after it, 0 for a day of it."""
+  first, last = trip['days'][0]['at'], trip['days'][-1]['end']
+  return max(
+    (date.fromisoformat(first[:10]) - day).days, (day - date.fromisoformat(last[:10])).days, 0
+  )
+
+
+def album(photos, shown, trips, rows):
+  """A place for each photo that isn't one of the indexes in shown: with its trip,
+  {trip id: [(index, None)]}, also on the day before it or after it, or else in the
+  album, [(index, the run or ride of that day or None)]. All as they were taken."""
+  of_trips, others = {}, []
+  for index in sorted(set(range(len(photos))) - set(shown), key=lambda n: photos[n]['at']):
+    day = my_runs.day_of(photos[index])
+    trip = min(trips, key=lambda trip: days_from(trip, day), default=None)
+    if trip and days_from(trip, day) <= 1:
+      of_trips.setdefault(trip['id'], []).append((index, None))
+      continue
+    of_day = [row for row in rows if my_runs.day_of(row) == day]
+    longest = max(of_day, key=lambda row: row['s'], default=None)
+    others.append((index, my_runs.run_of(photos[index]['at'], of_day) or longest))
+  return of_trips, others

@@ -910,6 +910,8 @@ def routes_card(
   stats=None,
   photo=None,
   founder=False,
+  ground=EMBER,
+  crowded=False,
   brand='Poures Club',
 ):
   """Share image of a page with every route of a member (control/my_runs.py): all
@@ -921,18 +923,21 @@ def routes_card(
   0 to 1: where many of them pass they pile up and burn brighter. box: the
   (south, west, north, east) that has to be in sight.
   big and unit: the number of it all. line: a few words under it.
+  ground: the colour behind the map. crowded: so many of them are behind the words
+  that they have to step back more.
   """
   # Brighter behind the map: the gradient of the page.
   glow = Image.radial_gradient('L').resize((2200, 1260), Image.BICUBIC)
   x, y = 1100 - int(WIDTH * 0.65), 630 - int(HEIGHT * 0.4)
   glow = glow.crop((x, y, x + WIDTH, y + HEIGHT))
   img = Image.composite(
-    Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, EMBER), glow
+    Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, ground), glow
   )
   light = _routes_light(layers, box)
   # They step back behind the words.
   fade = Image.linear_gradient('L').rotate(90).resize(light.size)
-  fade = fade.point([min(255, 60 + round(value * 1.5)) for value in range(256)])
+  steps = (25 + 230 * (at / 160) ** 2 if crowded else 60 + at * 1.5 for at in range(256))
+  fade = fade.point([min(255, round(step)) for step in steps])
   light = Image.composite(light, Image.new('RGB', light.size), fade)
   halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
   img = ImageChops.add(ImageChops.add(img, halo), light).convert('RGBA')

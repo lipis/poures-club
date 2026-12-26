@@ -12,6 +12,7 @@ type Run = {
   marathons: number;
   ultra: boolean;
   special: boolean;
+  ride?: boolean;
   name: string;
   path: string;
 };
@@ -23,6 +24,8 @@ type Stop = [number, number, number]; // first frame, frames, place on the shelf
 
 // Each run's time on the map: a blur of them, and a good look at every marathon.
 const RUN_MS = 22;
+// And of all those together, where there are thousands.
+const BLUR_MS = 24000;
 const MARATHON_MS = 700;
 const ULTRA_MS = 1500;
 const SPECIAL_MS = 2800;
@@ -35,9 +38,9 @@ const STAGE_MS = 20000;
 const ENJOY_MS = 1400;
 const MORE_MS = 3200;
 
-const calm = (): boolean =>
+export const calm = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lang = (): string => document.documentElement.lang || 'el';
+export const lang = (): string => document.documentElement.lang || 'el';
 
 const clockText = (seconds: number): string => {
   const two = (value: number): string =>
@@ -49,7 +52,7 @@ const clockText = (seconds: number): string => {
 
 /** Calls step with the milliseconds since the last frame until it says false
  * or the page is left. */
-const animate = (step: (ms: number) => boolean): void => {
+export const animate = (step: (ms: number) => boolean): void => {
   const signal = pageSignal();
   let last = performance.now();
   const frame = (now: number): void => {
@@ -192,7 +195,9 @@ const initReplay = (root: HTMLElement): void => {
   const add = (index: number): void => {
     const long = runs[index].marathons > 0;
     under.globalCompositeOperation = 'lighter';
-    under.strokeStyle = ink(long ? '--long' : '--line');
+    under.strokeStyle = ink(
+      runs[index].ride ? '--ride' : long ? '--long' : '--line',
+    );
     under.globalAlpha = long ? 0.35 : 0.13;
     under.lineWidth = 1.3;
     trace(under, routes[index], place);
@@ -213,6 +218,14 @@ const initReplay = (root: HTMLElement): void => {
     set(
       'km',
       sum((run) => run.km),
+    );
+    set(
+      'run',
+      sum((run) => (run.ride ? 0 : run.km)),
+    );
+    set(
+      'ride',
+      sum((run) => (run.ride ? run.km : 0)),
     );
     set(
       'halves',
@@ -260,14 +273,19 @@ const initReplay = (root: HTMLElement): void => {
     clear(over);
     const run = runs[index];
     const route = routes[index];
-    name.textContent = run.marathons
-      ? `${run.name}, ${clockText(run.seconds)}`
-      : '';
+    const known = run.marathons > 0 || run.special;
+    // A trip of many days is its kilometres, a marathon its time.
+    const much = run.ride
+      ? `${Math.round(run.km).toLocaleString(lang())} ${name.dataset.unit}`
+      : clockText(run.seconds);
+    name.textContent = known ? `${run.name}, ${much}` : '';
     if (!route.length) return;
-    over.strokeStyle = ink(run.special ? '--best' : '--now');
+    over.strokeStyle = ink(
+      run.special ? '--best' : run.ride ? '--ride' : '--now',
+    );
     over.lineWidth = run.special ? 4 : run.marathons ? 3 : 2;
     // So has the longest one, that goes off the map.
-    const alone = run.marathons > 0 && (run.special || isAway(route));
+    const alone = known && (run.special || isAway(route));
     hero.classList.toggle('is-alone', alone);
     const to = alone ? fitBox(boxOf(route), spot(60)) : place;
     trace(over, route.slice(0, Math.max(2, route.length * part)), to);
@@ -310,10 +328,11 @@ const initReplay = (root: HTMLElement): void => {
       ({runs, box} = replay);
       routes = runs.map((run) => decode(run.path));
       let end = 0;
+      const blur = Math.min(RUN_MS, BLUR_MS / runs.length);
       ends = runs.map(({marathons, ultra, special}) => {
         if (special) end += SPECIAL_MS;
         else if (ultra) end += ULTRA_MS;
-        else end += marathons ? MARATHON_MS : RUN_MS;
+        else end += marathons ? MARATHON_MS : blur;
         return end;
       });
       fit();
