@@ -28,6 +28,8 @@
   </div>
 # endmacro
 
+# import 'macro/story.html' as stories with context
+
 # block content
   <div class="row history-page my-runs" data-my-runs>
     <div class="col-xs-12">
@@ -49,6 +51,7 @@
                 <span><b>{{_('Σαν σήμερα, {year}', year=run.at[:4])}}</b> {{run.name}}, {{km(run.m)|trim}} {{_('σε {time}', time=garmin.format_time(run.s))}}</span>
               </a>
             # endfor
+            {{stories.story_button('story')}}
           </div>
           ## The map is drawn under all of it, around this part.
           <div class="run-map" data-run-map><p data-run-name aria-hidden="true"></p></div>
@@ -64,6 +67,7 @@
             </dl>
           </div>
         </header>
+        {{stories.story_box('story', page.share, share_title, url_for('my_runs_page', _external=True))}}
 
         <section class="run-big">
           # for key, name, n, step, note in [

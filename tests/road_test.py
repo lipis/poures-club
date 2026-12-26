@@ -281,6 +281,42 @@ class TripTest(unittest.TestCase):
         self.assertTrue(0 < x < 100 and 0 < y < 100)
       self.assertTrue(found['land'].endswith('Z'))
 
+  def test_there_and_back_is_one_journey(self):
+    names = [['Α', 'A'], ['Β', 'B'], ['Γ', 'C'], ['Δ', 'D']]
+    trips = [
+      trip(1, '2026-06-01', names=names),  # three days each
+      trip(2, '2026-06-05', names=names[::-1]),
+      trip(3, '2026-06-20', names=names),
+      trip(4, '2025-06-01', names=names),
+    ]
+    for one in trips:
+      for n, day in enumerate(one['days']):
+        day['at'], day['end'] = (
+          day[key].replace('-01 ', '-0%d ' % (n + 1)) for key in ('at', 'end')
+        )
+    rides = [ride(n, '2026-01-01', 303000) for n in range(1, 5)]
+    ids = lambda rides: [[one['id'] for one in some] for some in road.journeys(trips, rides)]
+    self.assertEqual(ids(rides), [[3], [1, 2], [4]])
+    rides[1]['path'] = ''
+    self.assertEqual(ids(rides), [[3], [1], [4]])
+
+  def test_the_map_of_a_trip_goes_back_on_earth(self):
+    points = line(61, SEA, 0.02, 0.01)
+    _, rides, rest, _ = clean(
+      [run(1, '2026-01-01', 5000)],
+      [ride(2, '2026-01-02', 303000, path=encode(points))],
+      trips=[trip(2, '2026-01-02', north=0.01)],
+    )
+    [one] = rest['trips']
+    routes, land = road.on_earth(one, rides)
+    found = [point for route in routes for point in route]
+    for a, b in zip([found[0], found[-1]], [points[0], points[-1]], strict=True):
+      self.assertAlmostEqual(a[0], b[0], places=2)
+      self.assertAlmostEqual(a[1], b[1], places=2)
+    self.assertAlmostEqual(max(lat for lat, _ in land[0]), 37, places=1)
+    self.assertEqual(len(road.day_roads(one)), 3)
+    self.assertEqual(road.day_roads(one)[0][0], [0, 5])
+
   def test_the_names_stay_off_the_road(self):
     across = [(x, 200) for x in range(100, 901)]
     down = [(500, y) for y in range(100, 701)]
