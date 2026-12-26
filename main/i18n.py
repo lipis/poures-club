@@ -2163,7 +2163,7 @@ EN = {
   'Κάθε πόντος μετράει': 'Every point counts',
   'Στο 0-40 ή στο match point, το ίδιο τρέξιμο.': 'At 0-40 or at match point, he runs just the same.',
   '1.250 ρακέτες': '1,250 rackets',
-  'Δεν έσπασε ούτε μία. Να το θυμάσαι μετά το επόμενο διπλό σου.': 'He never smashed one. Remember that after your next double fault.',
+  'Δεν έσπασε ούτε μία. Να το θυμάσαι μετά το επόμενο διπλό λάθος σου.': 'He never smashed one. Remember that after your next double fault.',
   'Τα μπουκάλια στη σειρά': 'Bottles in line',
   'Δύο, μπροστά από τον πάγκο, με την ετικέτα προς το γήπεδο.': 'Two of them, in front of the bench, labels facing the court.',
   'Γράφει με το δεξί': 'He writes right-handed',
