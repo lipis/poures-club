@@ -2688,6 +2688,13 @@ EN = {
   '{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.': '{runs} runs since {date}. Every line is one of them.',
   '{name}: {km} χλμ. με τα πόδια': '{name}: {km} km on foot',
   'Όλες οι διαδρομές σε έναν χάρτη.': 'All the routes on one map.',
+  # Their story pictures (run_story.py)
+  'Η Κοινοποίηση αντιγράφει και τον σύνδεσμο της σελίδας. Στο Instagram βάλε το αυτοκόλλητο Link και κάνε επικόλληση.': 'Share also copies the link to the page. In Instagram add the Link sticker and paste.',
+  '{n} τρεξίματα': '{n} runs',
+  '{runs} τρεξίματα, {rides} ποδηλατάδες': '{runs} runs, {rides} rides',
+  'Έβερεστ': 'Everests',
+  '{start} – {end} και πίσω': '{start} – {end} and back',
+  '{n} μέρες, {up} μ. ανηφόρα': '{n} days, {up} m of climbing',
   'Σαν σήμερα, {year}': 'On this day in {year}',
   'σε {time}': 'in {time}',
   'Τρέξ’ τα όλα': 'Run them all',

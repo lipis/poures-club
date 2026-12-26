@@ -24,6 +24,7 @@ RIDER = 'lypis'  # whose they are
 LONG_RIDE = 200000  # metres: a ride that gets a card of its own
 PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
 STEEP = 1000  # metres up in a day that make it a day on a mountain
+REST_DAYS = 1  # between two trips that are one journey
 CHASE = timedelta(days=50 * 365)  # nobody runs after somebody for longer
 RIDGES = 40  # mountains in the picture of them all
 JUMP = 150  # metres up at once that are a mistake
@@ -311,11 +312,9 @@ def name_sides(spots, names, road, width, height):
   return sides
 
 
-def trip_map(paths, land, names, width=1000):
-  """The road of a trip with the land around it: {width, height, land, days,
-  whole, stops: [(x, y) in %], sides: those of the names, Greek and English}."""
-  routes = [my_runs.decode(path) for path in paths]
-  points = [point for route in routes for point in route]
+def trip_frame(points, width=1000):
+  """How the map of a trip is drawn: (its height, spot, point), where spot turns
+  (lat, lon) into (x, y) and point turns it back."""
   lats, lons = [lat for lat, _ in points], [lon for _, lon in points]
   south, north, west, east = min(lats), max(lats), min(lons), max(lons)
   squeeze = math.cos(math.radians((south + north) / 2))
@@ -331,6 +330,19 @@ def trip_map(paths, land, names, width=1000):
     left + (point[1] - west) * squeeze * scale,
     top + (north - point[0]) * scale,
   )
+  point = lambda spot: (
+    north - (spot[1] - top) / scale,
+    west + (spot[0] - left) / squeeze / scale,
+  )
+  return height, spot, point
+
+
+def trip_map(paths, land, names, width=1000):
+  """The road of a trip with the land around it: {width, height, land, days,
+  whole, stops: [(x, y) in %], sides: those of the names, Greek and English}."""
+  routes = [my_runs.decode(path) for path in paths]
+  points = [point for route in routes for point in route]
+  height, spot, _ = trip_frame(points, width)
   draw = lambda route: 'M' + ' '.join('%.1f,%.1f' % spot(point) for point in route)
 
   def coast(ring):
@@ -384,6 +396,53 @@ def tell_trip(trip, rides, lang):
     'shape': ridge(trip['heights'], low, high),
     'best': max(days, key=lambda day: day['m']),
   }
+
+
+def journeys(trips, rides):
+  """The trips as they were lived, the latest first: one that starts where another
+  has just ended goes on from it. Each is a list of trips. Only the ones whose ride
+  has a route, for on_earth()."""
+  found = []
+  routes = {ride['id'] for ride in rides if len(my_runs.decode(ride['path'])) > 1}
+  trips = [trip for trip in trips if trip['id'] in routes]
+  for trip in sorted(trips, key=lambda trip: trip['days'][0]['at']):
+    last = found[-1][-1] if found else None
+    if (
+      last
+      and last['names'][-1] == trip['names'][0]
+      and days_from(last, my_runs.day_of(trip['days'][0])) <= REST_DAYS + 1
+    ):
+      found[-1].append(trip)
+    else:
+      found.append([trip])
+  return found[::-1]
+
+
+def journey_id(journey):
+  return journey[0]['days'][0]['at'][:10]
+
+
+def on_earth(trip, rides):
+  """(the route of each day, the land around) of a trip as (lat, lon) again. Only
+  its map is kept, so they come back from there: it was drawn around the ride."""
+  ride = next(ride for ride in rides if ride['id'] == trip['id'])
+  _, _, point = trip_frame(my_runs.decode(ride['path']), trip['map']['width'])
+  lines = lambda path: [
+    [point(tuple(map(float, spot.split(',')))) for spot in line.strip(' Z').split()]
+    for line in path.split('M')[1:]
+  ]
+  return [lines(day)[0] for day in trip['map']['days']], lines(trip['map']['land'])
+
+
+def day_roads(trip):
+  """The road of each day of a trip from the side, [[metres of that day,
+  height]]."""
+  roads, start = [], 0
+  for day in trip['days']:
+    end = start + day['m']
+    roads.append([[at - start, height] for at, height in trip['heights'] if start <= at <= end])
+    start = end
+  return roads
 
 
 def long_rides(rides, trips):

@@ -19,6 +19,7 @@ import model
 import my_runs
 import og_image
 import road
+import run_story
 
 from i18n import gettext as _
 
@@ -26,6 +27,9 @@ from main import app
 from .history import viewer
 from .my_runs import LINE
 from .my_runs import LONG
+from .my_runs import story_address
+from .my_runs import story_answer
+from .my_runs import story_link
 from .og import brand
 from .og import png
 
@@ -112,6 +116,17 @@ def picture_version(rider_db, data):
   return '%s-%d-%d' % (data['version'], avatars.version(rider_db), PICTURE)
 
 
+def layers(runs, rides):
+  """The routes for a map of them all, the ones with a marathon on top."""
+  routes = lambda rows: (my_runs.decode(row['path']) for row in rows)
+  is_long = lambda run: run['m'] >= my_runs.MARATHON
+  return [
+    (routes(rides), *WHEELS),
+    (routes(run for run in runs if not is_long(run)), *FEET),
+    (routes(run for run in runs if is_long(run)), *FAR),
+  ]
+
+
 def picture(rider_db, data):
   """The picture of a link to the page, kept like the one of /42195/: whose they
   are, all the lines and what they add up to. In Greek, like the others."""
@@ -120,15 +135,9 @@ def picture(rider_db, data):
   if picture_db and picture_db.version == version:
     return picture_db.data
   runs, rides, photo = data['runs'], data['rides'], avatars.one(rider_db)
-  routes = lambda rows: (my_runs.decode(row['path']) for row in rows)
-  is_long = lambda run: run['m'] >= my_runs.MARATHON
   number = lambda value: f'{round(value):,}'.replace(',', '.')
   drawn = og_image.routes_card(
-    [
-      (routes(rides), *WHEELS),
-      (routes(run for run in runs if not is_long(run)), *FEET),
-      (routes(run for run in runs if is_long(run)), *FAR),
-    ],
+    layers(runs, rides),
     data['box'] or [0, 0, 1, 1],
     name=rider_db.name,
     big=number(road.km(runs) + road.km(rides)),
@@ -150,6 +159,80 @@ def picture(rider_db, data):
   return drawn
 
 
+def draw_story(rider_db, data, photo):
+  """All the routes, what they add up to and the mountains."""
+  runs, rides, number = data['runs'], data['rides'], i18n.format_number
+  mountains = road.mountains(runs, data['heights'])
+  return run_story.runs_story(
+    layers(runs, rides),
+    data['box'] or [0, 0, 1, 1],
+    name=rider_db.name,
+    big=number(road.km(runs) + road.km(rides)),
+    unit=_('χλμ.'),
+    line=_(
+      '{runs} τρεξίματα, {rides} ποδηλατάδες', runs=number(len(runs)), rides=number(len(rides))
+    ),
+    stats=[
+      (_('Με τα πόδια'), number(road.km(runs))),
+      (_('Με το ποδήλατο'), number(road.km(rides))),
+      (_('Έβερεστ'), number(sum(row['up'] for row in runs + rides) / my_runs.EVEREST)),
+    ],
+    photo=photo,
+    founder=rider_db.founder,
+    ground=FOREST,
+    hills=[data['heights'][str(row['run']['id'])] for row in mountains],
+    hills_line=_('{n} μέτρα ανηφόρα με τα πόδια', n=number(sum(run['up'] for run in runs))),
+    brand=brand(),
+    link=story_address(flask.url_for('road_page')),
+  )
+
+
+def draw_journey(rider_db, data, journey, photo):
+  """A journey by bike, day by day."""
+  rides, number = data['rides'], i18n.format_number
+  legs = [road.tell_trip(trip, rides, i18n.get_lang()) for trip in journey]
+  routes, land = [], []
+  for trip in journey:
+    days, coasts = road.on_earth(trip, rides)
+    routes += days
+    land += coasts
+  days = [day for leg in legs for day in leg['days']]
+  return run_story.trip_story(
+    routes,
+    land,
+    [
+      [
+        {'stop': day['stop'], 'km': number(day['m'] / 1000), 'road': side}
+        for day, side in zip(leg['days'], road.day_roads(trip), strict=True)
+      ]
+      for leg, trip in zip(legs, journey, strict=True)
+    ],
+    title=journey_title(legs),
+    big=number(sum(day['m'] for day in days) / 1000),
+    unit=_('χλμ.'),
+    lines=[
+      _(
+        '{n} μέρες, {up} μ. ανηφόρα',
+        n=len(days),
+        up=number(sum(leg['ride']['up'] for leg in legs)),
+      ),
+      ' – '.join(i18n.format_date(my_runs.day_of(day), 'short') for day in (days[0], days[-1])),
+    ],
+    name=rider_db.name,
+    photo=photo,
+    founder=rider_db.founder,
+    brand=brand(),
+    link=story_address(flask.url_for('road_page')),
+  )
+
+
+def journey_title(legs):
+  start, end = legs[0]['names'][0], legs[-1]['names'][-1]
+  if len(legs) > 1 and start == end:
+    return _('{start} – {end} και πίσω', start=start, end=legs[0]['names'][-1])
+  return '%s – %s' % (start, end)
+
+
 def hidden(response):
   response = flask.make_response(response)
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
@@ -167,7 +250,7 @@ def friend_runs():
   return friend_db, log_db.data['runs'], my_runs.date.fromisoformat(log_db.data['until'])
 
 
-def page_data(data):
+def page_data(rider_db, data):
   runs, rides, trips, photos = (data[key] for key in ('runs', 'rides', 'trips', 'photos'))
   until = my_runs.date.fromisoformat(data['until'])
   friend_db, others, others_until = friend_runs()
@@ -183,7 +266,18 @@ def page_data(data):
   climbed = sum(run['up'] for run in runs)
   by_id = {ride['id']: ride for ride in rides}
   week = lambda rows: my_runs.best_days(rows, 7, lambda row: row['m'] / 1000)
+  told = {trip['id']: road.tell_trip(trip, rides, lang) for trip in trips}
+  version = picture_version(rider_db, data)
+  # By trip: both ways of a journey have the same one.
+  stories = {}
+  for journey in road.journeys(trips, rides):
+    which = road.journey_id(journey)
+    story = story_link('road_journey_story', version, '%s.jpg' % which, which=which)
+    story.update(id='story-%s' % which, title=journey_title([told[trip['id']] for trip in journey]))
+    stories.update({trip['id']: story for trip in journey})
   return {
+    'share': story_link('road_story', version, '1.jpg'),
+    'stories': stories,
     'version': data['version'],
     'words': data['words'][lang],
     'photos': photos,
@@ -206,7 +300,7 @@ def page_data(data):
     'steep': sum(run['up'] >= road.STEEP for run in runs),
     'mountains': road.mountains(runs, data['heights']),
     'mountain_days': road.mountain_days(runs, data['heights']),
-    'trips': [road.tell_trip(trip, rides, lang) for trip in trips],
+    'trips': list(told.values()),
     'long_rides': [(by_id[ride_id], route) for ride_id, route in data['long']],
     'races': races,
     'together': both,
@@ -229,7 +323,7 @@ def road_page(rider_db):
     flask.abort(404)
   page, link = {}, {}
   if data:
-    page = page_data(data)
+    page = page_data(rider_db, data)
     link = {
       'share_title': _(
         '{name}: {km} χλμ. με τα πόδια και με το ποδήλατο',
@@ -270,6 +364,35 @@ def og_road(rider_db):
   response = png(picture(rider_db, data), 86400)
   response.headers['X-Robots-Tag'] = 'noindex'
   return response
+
+
+@app.route('/1/story.jpg')
+@with_rider
+def road_story(rider_db):
+  data = saved()
+  if not data:
+    flask.abort(404)
+  photo = avatars.one(rider_db)
+  version = picture_version(rider_db, data)
+  return story_answer(REST, version, photo, lambda: draw_story(rider_db, data, photo), '1.jpg')
+
+
+@app.route('/1/story-<which>.jpg')
+@with_rider
+def road_journey_story(rider_db, which):
+  data = saved()
+  found = road.journeys(data['trips'], data['rides']) if data else []
+  journey = next((some for some in found if road.journey_id(some) == which), None)
+  if not journey:
+    flask.abort(404)
+  photo = avatars.one(rider_db)
+  return story_answer(
+    '%s-%s' % (REST, which),
+    picture_version(rider_db, data),
+    photo,
+    lambda: draw_journey(rider_db, data, journey, photo),
+    '%s.jpg' % which,
+  )
 
 
 @app.route('/1/replay.json')

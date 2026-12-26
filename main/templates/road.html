@@ -42,6 +42,8 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
   </div>
 # endmacro
 
+# import 'macro/story.html' as stories with context
+
 # block content
   # set rider_name = rider.name.split()|first
   <div class="row history-page my-runs road" data-my-runs data-road>
@@ -64,6 +66,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
               # endif
               <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
             # endif
+            {{stories.story_button('story')}}
           </div>
           ## The map is drawn under all of it, around this part.
           <div class="run-map" data-run-map><p data-run-name data-unit="{{_('χλμ.')}}" aria-hidden="true"></p></div>
@@ -77,6 +80,10 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
             </dl>
           </div>
         </header>
+        {{stories.story_box('story', page.share, share_title, url_for('road_page', _external=True))}}
+        # for story in page.stories.values()|unique(attribute='id')
+          {{stories.story_box(story.id, story, story.title, url_for('road_page', _external=True) + '#trip-' + story.id[6:])}}
+        # endfor
 
         <section class="road-numbers">
           <div class="is-run"><b>{{page.runs|num}}</b> <span>{{_('τρεξίματα')}}</span></div>
@@ -130,7 +137,8 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
 
         # for trip in page.trips
           # set map = trip.map
-          <section class="road-trip" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
+          # set story = page.stories.get(trip.ride.id)
+          <section class="road-trip" id="trip-{{trip.first}}" data-road-trip data-days='{{trip.days|map(attribute='m')|list|tojson}}' data-unit="{{_('χλμ.')}}">
             <div class="road-trip-text">
               <div class="history-kicker">{{_('{n} μέρες στη σέλα', n=trip.days|length)}}</div>
               <h2>{{trip.names[0]}} – {{trip.names[-1]}}</h2>
@@ -141,6 +149,9 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
                 <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
                 <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
               </dl>
+              # if story
+                {{stories.story_button(story.id)}}
+              # endif
             </div>
             <div class="road-map" style="aspect-ratio: {{map.width}} / {{map.height}}" aria-hidden="true">
               <svg viewBox="0 0 {{map.width}} {{map.height}}">

@@ -863,13 +863,14 @@ ASH = (206, 212, 218)  # oc-gray-4
 ROUTES = 440, 24, 736, 582  # left, top, width, height: where the box of the map goes
 
 
-def _routes_light(layers, box):
-  """The routes of routes_card() as light on black."""
+def routes_light(layers, box, size=(WIDTH, HEIGHT), place=ROUTES):
+  """The routes of routes_card() as light on black, in a picture of that size with
+  the box in that place of it (left, top, width, height)."""
   # Drawn at twice the size, for smooth lines.
   sharp, pen = 2, 4
-  size = WIDTH * sharp, HEIGHT * sharp
+  size = size[0] * sharp, size[1] * sharp
   south, west, north, east = box
-  left, top, wide, tall = (value * sharp for value in ROUTES)
+  left, top, wide, tall = (value * sharp for value in place)
   squeeze = math.cos(math.radians((south + north) / 2))
   zoom = min(wide / ((east - west) * squeeze or 1e-9), tall / (north - south or 1e-9))
   x0 = left + wide / 2 - (west + east) / 2 * squeeze * zoom
@@ -899,6 +900,12 @@ def _routes_light(layers, box):
       add = times.point([min(255, round(count * strength * value)) for count in range(256)])
       light[index] = ImageChops.add(light[index], add)
   return Image.merge('RGB', [channel.reduce(sharp) for channel in light])
+
+
+def shine(img, light):
+  """The light on top of a picture, with a halo around it."""
+  halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
+  return ImageChops.add(ImageChops.add(img, halo), light)
 
 
 def routes_card(
@@ -934,14 +941,13 @@ def routes_card(
   img = Image.composite(
     Image.new('RGB', glow.size, NIGHT), Image.new('RGB', glow.size, ground), glow
   )
-  light = _routes_light(layers, box)
+  light = routes_light(layers, box)
   # They step back behind the words.
   fade = Image.linear_gradient('L').rotate(90).resize(light.size)
   steps = (25 + 230 * (at / 160) ** 2 if crowded else 60 + at * 1.5 for at in range(256))
   fade = fade.point([min(255, round(step)) for step in steps])
   light = Image.composite(light, Image.new('RGB', light.size), fade)
-  halo = light.filter(ImageFilter.GaussianBlur(7)).point([round(v * 0.55) for v in range(256)] * 3)
-  img = ImageChops.add(ImageChops.add(img, halo), light).convert('RGBA')
+  img = shine(img, light).convert('RGBA')
 
   overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
