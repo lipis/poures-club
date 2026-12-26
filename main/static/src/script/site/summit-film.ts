@@ -4,11 +4,16 @@
 // day, or a new year when they are years apart, first says its name on black.
 // It ends with the faces of whoever was there, and starts over.
 //
+// One at a time, a photo can also be deleted, and an admin can make it the
+// cover. The photos stay open; the page behind them catches up when they close.
+//
 // Everything that moves is an animation of the browser, and so is the clock
 // that brings the next photo. That way pausing stops it all where it is, and
 // the speed is changed in the middle of anything.
 import {all} from '../common/dom';
+import {refresh} from '../common/nav';
 import {pageSignal} from '../common/page';
+import {askFirst} from '../common/util';
 
 // From one photo to the next, and how long they take to change over.
 const SHOT_MS = 5000;
@@ -65,6 +70,11 @@ const savedSpeed = (): number => {
   }
 };
 
+const setIcon = (button: Element | null, name: string): void => {
+  const icon = button?.querySelector('.bi');
+  if (icon) icon.className = `bi bi-${name}`;
+};
+
 /** Takes back every animation of a part of the film. */
 const clear = (element: Element): void => {
   for (const animation of element.getAnimations({subtree: true})) {
@@ -84,11 +94,19 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const [name, day] = all('b, span', card);
   const play = part('[data-viewer="play"]');
   const pace = part('[data-viewer="speed"]');
+  const tools = part<HTMLFormElement>('.summit-viewer-tools');
+  const star = box.querySelector('[data-viewer="cover"]');
+  const bin = part('[data-viewer="delete"]');
+  const signal = pageSignal();
   const quiet = box.animate(null, QUIET_MS);
   let running: Animation[] = [];
   let clock: Animation | undefined;
   let swap: Animation | undefined;
   let at = 0;
+  // The photo that shows, or the last that did: that of `at` may be on its way.
+  let seen: HTMLAnchorElement | undefined;
+  // Something the page behind doesn't know yet.
+  let changed = false;
   let film = false;
   let paused = false;
   let speed = savedSpeed();
@@ -148,6 +166,16 @@ export const initViewer = (box: HTMLDialogElement): void => {
       run(cast, up, {duration});
     }
     return run(faces, null, {duration});
+  };
+
+  const count = (): void => {
+    box.classList.toggle('is-single', links.length < 2);
+  };
+
+  const showStar = (): void => {
+    const full = Boolean(seen?.matches('.is-cover'));
+    star?.setAttribute('aria-pressed', String(full));
+    setIcon(star, full ? 'star-fill' : 'star');
   };
 
   /** By hand it goes straight to the photo, without the name of its day. */
@@ -214,6 +242,10 @@ export const initViewer = (box: HTMLDialogElement): void => {
     fit(layer);
     layer.hidden = false;
     layers.reverse();
+    seen = link;
+    showStar();
+    // Closing it leaves them there, not where they started.
+    if (!film) link.scrollIntoView({block: 'nearest'});
     const swapped = (): void => {
       layer.classList.remove('is-wiped');
       // Unless it is already on its way back with another photo.
@@ -270,6 +302,84 @@ export const initViewer = (box: HTMLDialogElement): void => {
     void show(covered && by > 0 ? at : at + by, true);
   };
 
+  /** The page behind the photos shows what changed, once they are closed.
+  Photos that are going up do the same when they are done. */
+  const catchUp = async (): Promise<void> => {
+    const free = (): boolean =>
+      !box.open && !document.querySelector('.summit-upload.is-busy');
+    if (!changed || signal.aborted || !free()) return;
+    // The top of the page is taller with a cover: the photo they were at
+    // doesn't move.
+    const place = (): number | undefined =>
+      all<HTMLAnchorElement>('[data-summit-photo]')
+        .find(({href}) => href === seen?.href)
+        ?.getBoundingClientRect().top;
+    let before: number | undefined;
+    await refresh(false, () => {
+      before = place();
+      return free();
+    });
+    const after = place();
+    if (before !== undefined && after !== undefined) {
+      window.scrollBy(0, after - before);
+    }
+  };
+
+  /** Saves a change to a photo, at an address that starts like its own. */
+  const save = async (
+    link: HTMLAnchorElement,
+    what: 'cover' | 'delete',
+    value = '',
+  ): Promise<boolean> => {
+    const body = new FormData(tools);
+    body.set(what, value);
+    tools.classList.add('is-busy');
+    let done = false;
+    try {
+      const url = new URL(`${what}/`, link.href);
+      const {status} = await fetch(url, {body, method: 'POST'});
+      // Not found: somebody else deleted it first.
+      done = status === 204 || (what === 'delete' && status === 404);
+    } catch {
+      // No signal.
+    }
+    tools.classList.remove('is-busy');
+    if (!film) {
+      const text = done ? seen?.dataset.summitPhoto : tools.dataset.failed;
+      caption.textContent = text || '';
+    }
+    changed ||= done;
+    void catchUp();
+    return done;
+  };
+
+  const setCover = async (link: HTMLAnchorElement): Promise<void> => {
+    const on = !link.matches('.is-cover');
+    if (!(await save(link, 'cover', on ? '1' : ''))) return;
+    for (const one of links) {
+      one.classList.toggle('is-cover', on && one === link);
+    }
+    showStar();
+  };
+
+  const drop = async (link: HTMLAnchorElement): Promise<void> => {
+    // The next one may be on its way: it must not come while we ask.
+    turn += 1;
+    at = links.indexOf(link);
+    const {message = '', yes} = bin.dataset;
+    if (!(await askFirst(message, yes, true))) return;
+    if (!(await save(link, 'delete'))) return;
+    const index = links.indexOf(link);
+    links.splice(index, 1);
+    link.remove();
+    count();
+    // It is gone, although it shows until the next one is here.
+    if (seen === link) seen = undefined;
+    if (!links.length) box.close();
+    else if (index < at) at -= 1;
+    else if (index === at) void show(Math.min(at, links.length - 1));
+  };
+
   /** The screen of a phone stays on while the film plays. */
   const keepLight = (): void => {
     if (film && !paused && !document.hidden) {
@@ -296,8 +406,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
     }
     const plays = film && !paused;
     box.classList.toggle('is-film', film);
-    play.querySelector('.bi')?.classList.toggle('bi-pause-fill', plays);
-    play.querySelector('.bi')?.classList.toggle('bi-play-fill', !plays);
+    setIcon(play, plays ? 'pause-fill' : 'play-fill');
     play.setAttribute(
       'aria-label',
       (plays ? play.dataset.pause : play.dataset.play) || '',
@@ -340,21 +449,27 @@ export const initViewer = (box: HTMLDialogElement): void => {
     follow();
   };
 
-  links.forEach((link, index) => {
+  const open = (): void => {
+    seen = undefined;
+    showStar();
+    box.showModal();
+  };
+
+  for (const link of links) {
     link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      box.showModal();
-      void show(index);
+      open();
+      void show(links.indexOf(link));
     });
-  });
+  }
   for (const button of all('[data-summit-play]')) {
     button.addEventListener('click', () => {
-      box.showModal();
+      open();
       start(0);
     });
   }
-  box.classList.toggle('is-single', links.length < 2);
+  count();
   box.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>(
       '[data-viewer]',
@@ -368,6 +483,11 @@ export const initViewer = (box: HTMLDialogElement): void => {
         localStorage.setItem(SPEED_KEY, String(speed));
       } catch {
         // Private browsing: it is only for now.
+      }
+    } else if (tools.contains(button)) {
+      // Not before there is a photo, or while the last tap is being saved.
+      if (seen && !tools.matches('.is-busy')) {
+        void (what === 'cover' ? setCover(seen) : drop(seen));
       }
     } else if (button) box.close();
     // On the picture: the film stops and goes on, once its buttons are there.
@@ -386,8 +506,10 @@ export const initViewer = (box: HTMLDialogElement): void => {
     if (event.key === 'ArrowLeft') step(-1);
     if (event.key === 'ArrowRight') step(1);
   });
-  box.addEventListener('close', stop);
-  const signal = pageSignal();
+  box.addEventListener('close', () => {
+    stop();
+    void catchUp();
+  });
   signal.addEventListener('abort', stop);
   document.addEventListener(
     'visibilitychange',

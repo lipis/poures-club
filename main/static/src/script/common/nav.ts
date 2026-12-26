@@ -366,15 +366,18 @@ export const visit = async (href: string): Promise<void> => {
 };
 
 /** Loads the page on screen again, in place, where it is scrolled to (or from
- * its top). Nothing happens if it can't be had, or if the visitor is on their
- * way elsewhere. */
-export const refresh = async (top = false): Promise<void> => {
+ * its top). Nothing happens if it can't be had, if the visitor is on their way
+ * elsewhere, or if it isn't `wanted` any more once it is here. */
+export const refresh = async (
+  top = false,
+  wanted = (): boolean => true,
+): Promise<void> => {
   const path = herePath;
   const mine = turn;
   if (waiting || htmxBusy) return;
   pages.delete(path);
   const page = await fetchPage(path);
-  if (!page?.ok || mine !== turn || path !== herePath) return;
+  if (!page?.ok || mine !== turn || path !== herePath || !wanted()) return;
   takeTurn();
   if (page.path !== path) {
     history.replaceState({htmx: true}, '', page.path + location.hash);

@@ -215,7 +215,11 @@ def whole(low, high):
 
 
 class SummitTapForm(flask_wtf.FlaskForm):
-  """Only for the CSRF token of the buttons that have no fields of their own."""
+  """Only for the CSRF token of the buttons that have no fields of their own. It
+  outlasts a page left open on a phone: the usual hour doesn't."""
+
+  class Meta:
+    csrf_time_limit = 7 * 24 * 60 * 60  # seconds
 
 
 class SummitForm(flask_wtf.FlaskForm):
@@ -459,19 +463,18 @@ def get_photo(ref, photo_id):
 @app.route('/summits/<ref>/photos/<int:photo_id>/cover/', methods=['POST'])
 @auth.admin_required
 def summit_photo_cover(ref, photo_id):
-  """Makes a photo the cover, or takes it back."""
+  """Makes a photo the cover, or takes it back. site/summit-film.ts asks for
+  this and for the next one, with the photo open."""
   summit_db = get_summit(ref)
   get_photo(ref, photo_id)
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   if flask.request.form.get('cover'):
     summit_db.cover = photo_id
-    flask.flash(_('Αυτό είναι τώρα το εξώφυλλο.'), category='success')
   elif summit_db.cover == photo_id:
     summit_db.cover = None
-    flask.flash(_('Το summit δεν έχει πια εξώφυλλο.'), category='success')
   summit_db.put()
-  return flask.redirect(summit_url(ref))
+  return '', 204
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/delete/', methods=['POST'])
@@ -485,8 +488,7 @@ def summit_photo_delete(ref, photo_id):
     summit_db.cover = None
     summit_db.put()
   drop_photo(photo_db)
-  flask.flash(_('Η φωτογραφία διαγράφηκε.'), category='success')
-  return flask.redirect(summit_url(ref))
+  return '', 204
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/<size>.jpg')

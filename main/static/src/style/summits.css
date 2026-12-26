@@ -465,11 +465,9 @@
     margin: 10px 0 8px;
   }
   .summit-photo {
+    position: relative;
     min-width: 0;
-    margin: 0;
-    a {
-      display: block;
-    }
+    scroll-margin-bottom: 12px;
     img {
       display: block;
       width: 100%;
@@ -477,19 +475,18 @@
       border-radius: 12px;
       object-fit: cover;
     }
-    figcaption {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px;
-      margin-top: 6px;
+    /* The cover, for whoever can change it. */
+    .bi {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 6px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
+      color: var(--oc-yellow-5);
+      font-size: 14px;
+      line-height: 1;
     }
-    form {
-      margin: 0;
-    }
-  }
-  .summit-photo-cover .bi-star-fill {
-    color: var(--oc-yellow-7);
   }
 
   .summit-steps {
@@ -931,18 +928,23 @@
     display: none;
   }
   button {
-    position: absolute;
-    top: 50%;
-    z-index: 3;
-    display: grid;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 44px;
     height: 44px;
-    place-items: center;
     border: 0;
     border-radius: 12px;
     background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
     color: var(--oc-white);
     font-size: 20px;
+  }
+  > button {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
     transform: translateY(-50%);
   }
   [data-viewer='-1'] {
@@ -952,9 +954,31 @@
     right: 12px;
   }
   [data-viewer='close'] {
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top));
     right: 12px;
     transform: none;
+  }
+  .summit-viewer-tools {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top));
+    left: 12px;
+    z-index: 3;
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    transition: opacity 0.2s;
+    &.is-busy {
+      opacity: 0.5;
+    }
+  }
+  [data-viewer='cover'] {
+    width: auto;
+    padding: 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+    &[aria-pressed='true'] .bi {
+      color: var(--oc-yellow-5);
+    }
   }
   .summit-viewer-bar {
     position: absolute;
@@ -968,10 +992,7 @@
     gap: 8px;
     pointer-events: none;
     button {
-      position: static;
-      flex: none;
       pointer-events: auto;
-      transform: none;
     }
     p {
       margin: 0;
@@ -990,7 +1011,8 @@
     font-size: 16px;
     font-weight: 700;
   }
-  &.is-single [data-viewer]:not([data-viewer='close']),
+  &.is-single :is([data-viewer='-1'], [data-viewer='1'], [data-viewer='play']),
+  &.is-film .summit-viewer-tools,
   &:not(.is-film) [data-viewer='speed'] {
     display: none;
   }
