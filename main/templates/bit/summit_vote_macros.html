@@ -1,0 +1,27 @@
+## What the two votes of the founders share (summit_vote_live.html for the
+## cities, summit_vote_dates.html for the dates).
+# macro standing(vote, count, closed, winner)
+  # if count.first|length == 1 and (closed or not count.waiting)
+    <b>🎉 {{winner}}</b>
+  # elif count.first|length > 1 and (vote.days_left < 0 or not count.waiting)
+    <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
+  # else
+    <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - count.waiting|length, all=vote.voters)}}</b>
+    <span class="vote-waiting">{{_('Λείπουν')}}
+      # for db in count.waiting
+        <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+      # endfor
+    </span>
+  # endif
+# endmacro
+# macro votes(vote, people)
+  <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * people|length / (vote.voters or 1)}}%"></i></div>
+  <div class="vote-faces">
+    # for db in people
+      <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
+    # endfor
+  </div>
+# endmacro
+# macro weekend_text(row)
+  {{-row.start.day if row.start.month == row.end.month else row.start|date_text('day') + ' '}}–{{' ' if row.start.month != row.end.month}}{{row.end|date_text('day')-}}
+# endmacro
