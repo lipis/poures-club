@@ -13485,9 +13485,16 @@ class AppTest(unittest.TestCase):
     def page():
       return self.client.get('/summits/camp-2014/').get_data(as_text=True)
 
-    # What doesn't say when it was taken looks as it always did.
+    def named():
+      """What the film says before each photo: big, and small under it."""
+      links = [link.split('>')[0] for link in page().split('data-summit-photo="')[1:]]
+      return [re.findall(r' data-card(?:-small)?="(.*?)"', link) for link in links]
+
+    # What doesn't say when it was taken looks as it always did, and one photo
+    # is no film.
     add(photos=(io_bytes(self.jpeg()), 'a.jpg'))
     self.assertNotIn('summit-day', page())
+    self.assertNotIn('data-summit-play', page())
     # As the form sends it, and as the script does: smaller, with the start of
     # the file it was made from.
     add(photos=(io_bytes(dated('14')), 'b.jpg'))
@@ -13501,6 +13508,31 @@ class AppTest(unittest.TestCase):
       ['Μέρα 1 · Κυριακή 13 Ιουλίου', 'Μέρα 2 · Δευτέρα 14 Ιουλίου', 'Χωρίς ημερομηνία'],
     )
     self.assertIn('data-summit-photo="Μέρα 1 · Κυριακή 13 Ιουλίου, 21:40"', parts[0])
+    self.assertIn('data-summit-play', page())
+    self.assertEqual(
+      named(), [['Μέρα 1', 'Κυριακή 13 Ιουλίου'], ['Μέρα 2', 'Δευτέρα 14 Ιουλίου'], []]
+    )
+    # One that goes on over the years says which.
+    summit_db = self.model.Summit.get_by_id('camp-2014')
+    summit_db.ongoing = True
+    summit_db.put()
+    self.assertIn('class="summit-day">Μέρα 1 · Κυριακή 13 Ιουλίου 2014<', page())
+    # A photo from another time makes them all one stream, and each says its own.
+    exif = Image.Exif()
+    exif.get_ifd(0x8769)[0x9003] = '2019:08:03 10:00:00'
+    add(photos=(io_bytes(self.jpeg(exif=exif)), 'c.jpg'))
+    self.assertNotIn('summit-day', page())
+    self.assertEqual(page().count('class="summit-photos"'), 1)
+    self.assertEqual(
+      [part.split('"')[0] for part in page().split('data-summit-photo="')[1:]],
+      [
+        'Κυριακή 13 Ιουλίου 2014, 21:40',
+        'Δευτέρα 14 Ιουλίου 2014, 21:40',
+        'Σάββατο 3 Αυγούστου 2019, 10:00',
+        '',
+      ],
+    )
+    self.assertEqual(named(), [['2014'], ['2014'], ['2019'], []])
 
   def test_summit_photos_from_google_photos(self):
     from unittest import mock

@@ -8,14 +8,34 @@
   </a>
 # endmacro
 
-## "Day 2 · Saturday 13 July", or the whole date when the days are far apart.
+## "Saturday 13 July", with the year when the summit goes on over many.
+# macro day_name(day, year)
+  {{- day|date_text('weekday')}}{{(' %d' % day.year) if year -}}
+# endmacro
+
 # macro chapter_name(chapter)
-  {%- if chapter.number -%}
-    {{_('Μέρα {n}', n=chapter.number)}} · {{chapter.day|date_text('weekday')}}
-  {%- elif chapter.day -%}
-    {{chapter.day|date_text}}
-  {%- elif story|length > 1 -%}
+  {%- if chapter.day -%}
+    {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, many_years)}}
+  {%- else -%}
     {{_('Χωρίς ημερομηνία')}}
+  {%- endif -%}
+# endmacro
+
+## What the big photo says. In a stream there is no heading, so all of it.
+# macro shot_name(chapter, photo_db, taken)
+  {%- if chapter.day or story|length > 1 -%}
+    {{chapter_name(chapter)}}
+  {%- elif taken -%}
+    {{day_name(taken, True)}}
+  {%- endif -%}
+  {{- (', ' ~ taken.strftime('%H:%M')) if taken and photo_db.taken_hour -}}
+# endmacro
+
+## What the film says before it: the day, or the year when there are no days.
+# macro card_name(chapter, taken)
+  {%- if chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
+  {%- elif chapter.day %} data-card="{{day_name(chapter.day, many_years)}}"
+  {%- elif taken %} data-card="{{taken.year}}"
   {%- endif -%}
 # endmacro
 
@@ -33,6 +53,9 @@
             <p class="summit-tagline">{{row.tagline}}</p>
           # endif
           <p>{{cards.flag(row)}} {{row.when}}{{(' · ' + row.place) if row.place}}</p>
+          # if photos|length > 1
+            <button type="button" class="summit-play" data-summit-play><span class="bi bi-play-fill"></span> {{_('Δες την ιστορία')}}</button>
+          # endif
         </div>
       </header>
 
@@ -116,11 +139,11 @@
               <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
             # endif
             <div class="summit-photos">
-              # for photo_db in chapter.photos
+              # for photo_db, taken in chapter.photos
                 # set photo_id = photo_db.key.id()
                 # set count.n = count.n + 1
                 <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
-                  <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{chapter_name(chapter)}}{{(', ' + photo_db.taken.strftime('%H:%M')) if chapter.day and photo_db.taken_hour}}">
+                  <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{shot_name(chapter, photo_db, taken)}}"{{card_name(chapter, taken)}}>
                     <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=count.n)}}" loading="lazy">
                   </a>
                   <figcaption>
@@ -144,11 +167,17 @@
             </div>
           # endfor
           <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
-            <img alt="">
-            <p data-viewer-when></p>
+            <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+            <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+            <div class="summit-title" data-name="{{row.name}}" aria-hidden="true"><b></b><span></span></div>
             <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
             <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
             <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
+            <div class="summit-viewer-bar">
+              <button type="button" data-viewer="play" data-play="{{_('Συνέχεια')}}" data-pause="{{_('Παύση')}}" aria-label="{{_('Συνέχεια')}}" autofocus><span class="bi bi-play-fill"></span></button>
+              <p data-viewer-when></p>
+              <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
+            </div>
           </dialog>
         # endif
       </section>

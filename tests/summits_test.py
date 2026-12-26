@@ -76,7 +76,7 @@ class StoryTest(unittest.TestCase):
   def tell(self, summit, *photos, today=date(2024, 6, 1)):
     photos = [Photo(name, at, hour, i) for i, (name, at, hour) in enumerate(photos)]
     return [
-      (part['number'], part['day'], ''.join(photo.name for photo in part['photos']))
+      (part['number'], part['day'], ''.join(photo.name for photo, _ in part['photos']))
       for part in summits.story(summit, photos, today)
     ]
 
@@ -96,15 +96,41 @@ class StoryTest(unittest.TestCase):
       [(1, date(2014, 7, 12), 'abc'), (3, date(2014, 7, 14), 'd'), (None, None, 'xyz')],
     )
 
-  def test_years_apart_have_no_day_numbers(self):
-    told = self.tell(
-      sample('stockholm'),
-      ('b', datetime(2022, 1, 2, 9, 0), True),
-      ('a', datetime(2013, 7, 12, 9, 0), True),
-      ('x', datetime(2024, 9, 1, 9, 0), True),  # not yet
+  def test_only_the_photos_say_if_it_is_day_by_day(self):
+    # The same for one that goes on over the years and for one that was once.
+    for ref, year in (('stockholm', 2016), ('tokyo', 2016), ('camp-2014', 2014)):
+      first, tenth = ('a', datetime(year, 7, 3, 9, 0), True), datetime(year, 7, 12, 23, 0)
+      self.assertEqual(
+        self.tell(sample(ref), ('b', tenth, True), first),
+        [(1, date(year, 7, 3), 'a'), (10, date(year, 7, 12), 'b')],
+      )
+      # A day more and it is a stream, still in order.
+      self.assertEqual(
+        self.tell(
+          sample(ref),
+          ('x', None, False),
+          ('c', datetime(year, 7, 13, 1, 0), True),
+          ('b', tenth, True),
+          first,
+        ),
+        [(None, None, 'abcx')],
+      )
+
+  def test_years_apart_are_a_stream(self):
+    photos = [
+      Photo('b', datetime(2022, 1, 2, 9, 0), True, 0),
+      Photo('a', datetime(2013, 7, 12, 9, 0), True, 1),
+      Photo('x', datetime(2024, 9, 1, 9, 0), True, 2),  # not yet, so not true
+    ]
+    (part,) = summits.story(sample('stockholm'), photos, date(2024, 6, 1))
+    self.assertEqual(
+      [(photo.name, taken and taken.year) for photo, taken in part['photos']],
+      [('a', 2013), ('b', 2022), ('x', None)],
     )
-    self.assertEqual([number for number, _, _ in told], [None] * 3)
-    self.assertEqual([names for _, _, names in told], ['a', 'b', 'x'])
+
+  def test_one_day_alone_is_not_day_1(self):
+    at = datetime(2014, 7, 12, 9, 0)
+    self.assertEqual(self.tell(sample('camp-2014'), ('a', at, True)), [(None, at.date(), 'a')])
 
   def test_no_dates_or_no_photos(self):
     self.assertEqual(self.tell(sample('malta')), [])
