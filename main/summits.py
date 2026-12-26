@@ -121,6 +121,12 @@ def story(summit, photos, today):
   return days + ([{'day': None, 'number': None, 'photos': rest}] if rest else [])
 
 
+def in_a_row(count, most):
+  """How many faces go in a row of the film's credits, as even as they can be:
+  six are three and three, not five and one."""
+  return math.ceil(count / math.ceil(count / most)) if count else 0
+
+
 ###############################################################################
 # Where: the flag next to the name. ISO codes of flag-icons, with the
 # country's name in its own language (as in countries.py).

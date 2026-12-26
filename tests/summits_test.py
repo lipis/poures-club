@@ -132,6 +132,12 @@ class StoryTest(unittest.TestCase):
     at = datetime(2014, 7, 12, 9, 0)
     self.assertEqual(self.tell(sample('camp-2014'), ('a', at, True)), [(None, at.date(), 'a')])
 
+  def test_the_faces_of_the_credits_are_in_even_rows(self):
+    for most, rows in ((5, [0, 1, 5, 3, 4, 4, 5, 5, 4]), (3, [0, 1, 3, 3, 3, 3, 3, 3, 3])):
+      counts = [0, 1, 5, 6, 7, 8, 9, 10, 11]
+      self.assertEqual([summits.in_a_row(count, most) for count in counts], rows)
+    self.assertEqual(summits.in_a_row(4, 3), 2)
+
   def test_no_dates_or_no_photos(self):
     self.assertEqual(self.tell(sample('malta')), [])
     self.assertEqual(self.tell(sample('malta'), ('a', None, False)), [(None, None, 'a')])
