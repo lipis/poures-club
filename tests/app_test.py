@@ -3689,6 +3689,8 @@ class AppTest(unittest.TestCase):
     browsers = sorted(re.findall(r"[?:] '(\w+)'", picks))
     home = self.client.get('/').get_data(as_text=True)
     self.assertEqual(sorted(re.findall(r'data-install-share="(\w+)"', home)), browsers)
+    # Each one has a drawing of its bar, but Edge: its menu's place isn't known.
+    self.assertEqual(home.count('class="install-bar"'), len(browsers) - 1)
     # "All the ways to install" lands on the guides.
     self.assertIn('href="/app/#ways"', home)
     self.assertIn('id="ways"', self.client.get('/app/').get_data(as_text=True))

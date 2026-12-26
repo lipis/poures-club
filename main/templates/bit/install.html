@@ -14,6 +14,18 @@
 # set lines_glyph
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>
 # endset
+## A tiny drawing of the browser's bar, the button to tap in lime: left and
+## right of the address, or in the row of buttons under it (older Safari).
+# macro browser_bar(left='', inside='', right='', row=false)
+<span class="install-bar" aria-hidden="true">
+  # if row
+  <i class="bi bi-chevron-left"></i><i class="bi bi-chevron-right"></i><b>{{share_glyph}}</b><i class="bi bi-book"></i><i class="bi bi-copy"></i>
+  # else
+  <span class="install-bar-address">{{'<b>%s</b>'|safe|format(left) if left}}<span>poures.club</span>{{'<b>%s</b>'|safe|format(inside) if inside}}</span>
+  {{'<b>%s</b>'|safe|format(right) if right}}
+  # endif
+</span>
+# endmacro
 # if install_state().show or html_class == 'app-page'
 <div class="install-sheet" id="install-sheet" hx-preserve role="dialog" aria-labelledby="install-title" hidden
   data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}">
@@ -36,16 +48,19 @@
     <li data-install-share="safari">
       {{_('Πάτα')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
       <span class="install-hint">{{_('στη γραμμή του Safari, κάτω ή πάνω')}}</span>
+      {{browser_bar(row=true)}}
     </li>
     # for browser, glyph in (('safari26', dots_glyph), ('safari27', lines_glyph))
     <li data-install-share="{{browser}}" hidden>
       {{_('Πάτα')}} {{glyph}} {{_('δίπλα στη διεύθυνση και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
       <span class="install-hint">{{_('Αν βλέπεις κατευθείαν το {icon}, πάτα αυτό.', icon=share_glyph|trim)|safe}}</span>
+      {{browser_bar(left=glyph) if browser == 'safari27' else browser_bar(right=glyph)}}
     </li>
     # endfor
     <li data-install-share="chrome" hidden>
       {{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
       <span class="install-hint">{{_('δίπλα στη διεύθυνση, πάνω ή κάτω στην οθόνη')}}</span>
+      {{browser_bar(inside=share_glyph)}}
     </li>
     <li data-install-share="edge" hidden>
       {{_('Πάτα')}} {{lines_glyph}} {{_('και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}

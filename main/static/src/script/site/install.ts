@@ -261,6 +261,11 @@ export const initInstall = (): void => {
       .forEach((step) => {
         step.hidden = step.dataset.installShare !== iosBrowser;
       });
+    // The drawings are of an iPhone's bars; an iPad's are laid out differently.
+    if (!/iphone/i.test(ua))
+      sheet.querySelectorAll('.install-bar').forEach((bar) => {
+        bar.remove();
+      });
     const browser = sheet.querySelector('[data-install-browser]');
     if (browser) browser.textContent = isIOS ? 'Safari' : 'Chrome';
     sheet
