@@ -111,7 +111,8 @@ def tally(me):
   closed = days_left < 0 and len(first) == 1
   hand = first_hand()
   # With no day yet the flights are for some months from now.
-  day = hand['local'].date() if hand else slam_store.today() + datetime.timedelta(days=NO_DAY)
+  some_day = slam_store.today() + datetime.timedelta(days=NO_DAY)
+  day = hand['local'].date() if hand else summit_cities.long_weekend(some_day)[0]
   homes = {countries.clean(db.country) for db in voters}
   # Only for whoever may know of the summits.
   summit_dbs = all_summits() if can_read(me) else []
