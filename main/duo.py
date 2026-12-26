@@ -1,0 +1,227 @@
+"""The two big days of one member, on the hidden page /2/: their marathon on foot and
+their longest ride, and then what everything adds up to. Only they and the one who
+made the page can open it, for everybody else it isn't there (control/duo.py).
+
+It needs no file to start: the records of their Garmin (garmin_club.py) have both
+days and the total. A file with their runs and rides, kept in the datastore like the
+ones of /42195/ and /1/ and never in the code, brings the rest: the map of
+everything, the years, and the road of the two days, part by part. In it the run and
+the ride of those days have their `track`: [seconds from the start, metres, height,
+lat, lon] every few metres. clean() has what else is in it. A new file takes the
+place of the old one.
+"""
+
+import math
+
+import garmin_club
+import my_runs
+import road
+
+RIDER = 'topless'  # whose they are
+
+RUN_PART = 5000  # metres: how the marathon is cut
+RIDE_PART = 20000  # and the ride
+SAME = 0.99  # of a record: the watch and Garmin's records differ a little
+ROAD_POINTS = 600  # of a road from the side
+BESTS = ('1k', 'mile', '5k', '10k', 'half', '40k')
+
+
+def can_add(user_db):
+  return my_runs.is_owner(user_db)
+
+
+def can_see(user_db):
+  mine = bool(user_db and user_db.active and user_db.username == RIDER)
+  return mine or can_add(user_db)
+
+
+###############################################################################
+# The file
+###############################################################################
+def clean_track(rows):
+  track = []
+  for second, meters, height, lat, lon in rows:
+    row = [float(value) for value in (second, meters, height, lat, lon)]
+    if not all(map(math.isfinite, row)) or abs(row[3]) > 90 or abs(row[4]) > 180:
+      raise ValueError('Not a track')
+    track.append(row)
+  if any(one[0] > two[0] or one[1] > two[1] for one, two in zip(track, track[1:])):
+    raise ValueError('A track that goes back')
+  if len(track) < 2 or track[0][1] == track[-1][1]:
+    raise ValueError('Not a track')
+  return track
+
+
+def second_at(track, meters):
+  """When they got that far, in seconds from the start, stops included."""
+  return between([(row[1], row[0]) for row in track], meters)
+
+
+def meters_at(track, second):
+  """How far they were by then."""
+  return between([(row[0], row[1]) for row in track], second)
+
+
+def between(rows, at):
+  if at <= rows[0][0]:
+    return rows[0][1]
+  for (last, before), (now, value) in zip(rows, rows[1:]):
+    if at <= now:
+      return before + (value - before) * ((at - last) / (now - last) if now > last else 1)
+  return rows[-1][1]
+
+
+def stage(track, size, width=1000):
+  """What the page draws of a day: its map cut in parts of so many metres, the road
+  from the side and how long each part took. What is left at the end is a part of
+  its own, or goes with the last one when it is a short one."""
+  start, length = track[0][1], track[-1][1]
+  ends = [start + size * n for n in range(1, int((length - start) // size) + 1)]
+  if not ends or length - ends[-1] > size / 5:
+    ends.append(length)
+  ends[-1] = length
+  parts, pieces, before = [], [], start
+  for end in ends:
+    parts.append(
+      {
+        'from': before - start,
+        'to': end - start,
+        'length': end - before,
+        's': second_at(track, end) - second_at(track, before),
+      }
+    )
+    # From the last spot before it, so that the line has no gaps.
+    first = max((n for n, row in enumerate(track) if row[1] <= before), default=0)
+    last = next(n for n, row in enumerate(track) if row[1] >= end)
+    pieces.append([(row[3], row[4]) for row in track[first : max(last, first + 1) + 1]])
+    before = end
+  route = [(row[3], row[4]) for row in track]
+  lats, lons = [lat for lat, _ in route], [lon for _, lon in route]
+  wide = (max(lons) - min(lons)) * math.cos(math.radians(sum(lats) / len(lats)))
+  tall = (max(lats) - min(lats)) / (wide or 1e-9)
+  height = round(min(max(width * tall, 0.42 * width), 0.8 * width))
+  whole, *lines = my_runs.drawing([route, *pieces], width, height, 40)
+  heights = [[row[1], row[2]] for row in my_runs.thin(track, ROAD_POINTS)]
+  high, low = road.top_of(heights), min(0, road.low_of(heights))
+  return {
+    'width': width,
+    'height': height,
+    'whole': whole,
+    'lines': lines,
+    'parts': parts,
+    'high': high,
+    'shape': road.ridge(heights, low, high),
+    'elapsed': track[-1][0] - track[0][0],
+  }
+
+
+def longest(rows):
+  return max(rows, key=lambda row: row['m'], default=None)
+
+
+def clean(data):
+  """An uploaded file as (runs, rides, rest), or ValueError. It is {until, runs,
+  rides}, with the runs of my_runs.clean() and the rides of road.clean_ride()."""
+  try:
+    found = my_runs.clean(data)
+    rides = [road.clean_ride(row) for row in data['rides']]
+    tracks = {
+      int(row['id']): clean_track(row['track'])
+      for row in [*data['runs'], *data['rides']]
+      if row.get('track')
+    }
+  except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
+    raise ValueError('Not a file of runs and rides') from error
+  by_time = lambda row: (row['at'], row['id'])
+  runs = sorted(found['runs'], key=by_time)
+  rides = sorted((ride for ride in rides if ride['s'] > 0), key=by_time)
+  run, ride = longest(runs), longest(rides)
+  rest = {'until': found['until'], 'box': my_runs.map_box(runs), 'stages': {}, 'met': None}
+  for row, size in ((run, RUN_PART), (ride, RIDE_PART)):
+    if row and row['id'] in tracks:
+      rest['stages'][str(row['id'])] = stage(tracks[row['id']], size)
+  if ride and ride['id'] in tracks and run['m'] >= my_runs.MARATHON:
+    # Where the bike was when as much time had gone by as the marathon took.
+    track = tracks[ride['id']]
+    time = my_runs.marathon_time(run)
+    if time < track[-1][0] - track[0][0]:
+      rest['met'] = meters_at(track, track[0][0] + time) - track[0][1]
+  return runs, rides, rest
+
+
+###############################################################################
+# The two days
+###############################################################################
+def records_of(garmin_id, data=None):
+  """(their records on Garmin {key: record}, how many metres in all)."""
+  data = garmin_club.load() if data is None else data
+  person = (garmin_id or '').lower()
+  records = (data.get('people') or {}).get(person) or {}
+  keys = {
+    (club, key): records.get(str(type_id))
+    for club, rows in garmin_club.RECORDS.items()
+    for type_id, key, _, _ in rows
+  }
+  total = ((data.get('totals') or {}).get(person) or {}).get('lifetime') or 0
+  return {key: record for key, record in keys.items() if record}, total
+
+
+def day_of(records, rows, stages, club, least=0):
+  """One of the two days: {day, m, s, up, name, id, stage}, with None for what
+  nobody knows. It comes from the file, unless Garmin has a longer one among the
+  records: then that one isn't public, and there is only what the record says."""
+  record = records.get((club, 'farthest'))
+  row = longest(rows)
+  if row and row['m'] >= max(least, SAME * record['value'] if record else 0):
+    stage_of = stages.get(str(row['id']))
+    return dict(
+      {key: row[key] for key in ('id', 'm', 's', 'up', 'name', 'at')},
+      day=my_runs.day_of(row),
+      stage=stage_of,
+    )
+  if not record or record['value'] < least:
+    return None
+  climb = records.get((club, 'climb'))
+  return {
+    'id': record.get('activity'),
+    'm': record['value'],
+    's': record.get('duration'),
+    'up': climb['value'] if climb and climb['date'] == record['date'] else None,
+    'name': record.get('name') or '',
+    'at': None,
+    'day': garmin_club.parse_date(record.get('date')),
+    'stage': None,
+  }
+
+
+def two_days(records, runs=(), rides=(), stages=None):
+  """(the marathon, the ride), None for the one that isn't there. The marathon has
+  its time over 42.195 metres too."""
+  stages = stages or {}
+  run = day_of(records, runs, stages, garmin_club.MARATHON, my_runs.MARATHON)
+  ride = day_of(records, rides, stages, garmin_club.CYCLING)
+  if run:
+    best = records.get((garmin_club.MARATHON, 'marathon'))
+    if best and garmin_club.parse_date(best.get('date')) == run['day']:
+      run['time'] = best['value']
+    else:
+      row = longest(runs)
+      same = row and row['id'] == run['id']
+      run['time'] = my_runs.marathon_time(row) if same else run['s']
+  return run, ride
+
+
+def bests(records):
+  """[(name, time, day)] of the fastest on foot and on the bike."""
+  return [
+    (name, record['value'], garmin_club.parse_date(record.get('date')))
+    for club, rows in garmin_club.RECORDS.items()
+    for _, key, name, _ in rows
+    if key in BESTS and (record := records.get((club, key)))
+  ]
+
+
+def replay(runs, rides, box):
+  """What the big map plays: as road.replay(), with a good look at the ride."""
+  ride = longest(rides)
+  return road.replay(runs, rides, [ride] if ride else [], box)

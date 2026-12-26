@@ -2853,6 +2853,25 @@ EN = {
   'Δεν του βγήκε, και τώρα έχει κολλήσει με το padel. Για ένα σετ τον περιμένουμε.': 'It didn’t work out, and now he is hooked on padel. He is welcome for a set.',
   'Αρκετά διάβασες. Κάτσε στο τραπέζι και μην περιμένεις άσους, σαν τον Gus.': 'Enough reading. Sit at the table and don’t wait for aces, like Gus.',
   'Παίζει ακόμα. Οι αριθμοί είναι ως τον Δεκέμβριο του {year}.': 'He is still playing. The numbers are up to December {year}.',
+  # The hidden page with the two big days of one member (duo.py)
+  'Δύο μεγάλες μέρες': 'Two big days',
+  'Μία με τα πόδια και μία στη σέλα. Οι υπόλοιπες είναι από κάτω, όλες μαζί.': 'One on foot and one in the saddle. All the others are further down, added up.',
+  'Στην ίδια κλίμακα': 'To the same scale',
+  'Η βόλτα χωράει {n} μαραθώνιους.': 'The ride fits {n} marathons.',
+  'Ανάμεσα στις δύο μέρες πέρασαν {n} μέρες.': 'There were {n} days between the two.',
+  'Όση ώρα κράτησε ο μαραθώνιος, το ποδήλατο είχε φτάσει στο χιλιόμετρο {n}.': 'In the time the marathon took, the bike had reached kilometre {n}.',
+  'Ο μαραθώνιος': 'The marathon',
+  'Η μεγάλη βόλτα': 'The big ride',
+  'όλη η διαδρομή': 'the whole way',
+  'στον δρόμο': 'on the road',
+  'την ώρα': 'an hour',
+  'Κομμάτι κομμάτι': 'Part by part',
+  'Όλα μαζί': 'All together',
+  'όλα τα αθλήματα, από την αρχή': 'every sport, from the start',
+  'μαραθώνιοι στη σειρά': 'marathons in a row',
+  'Όλες οι διαδρομές': 'Every route',
+  '{runs} τρεξίματα και {rides} ποδηλατάδες από τις {date}. Κάθε γραμμή είναι μία από αυτές τις μέρες.': '{runs} runs and {rides} rides since {date}. Every line is one of those days.',
+  'Το αρχείο ή η φωτογραφία': 'The file or the photo',
 }
 
 

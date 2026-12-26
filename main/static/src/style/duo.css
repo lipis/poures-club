@@ -1,0 +1,206 @@
+/* The hidden /2/ (duo.py), on top of my-runs.css and road.css: the day on foot is
+   orange, the one on the bike cyan. */
+
+.duo {
+  .duo-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    margin: 12px 0 18px;
+    border-radius: 22px;
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--oc-orange-9) 62%, var(--oc-black)),
+      color-mix(in srgb, var(--oc-cyan-9) 55%, var(--oc-black)) 75%
+    );
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      min-height: 420px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 560px;
+      object-fit: cover;
+      object-position: 50% 30%;
+      @media (--phone) {
+        order: -1;
+        max-height: 440px;
+      }
+      /* Their profile picture is a small one. */
+      &.is-face {
+        align-self: center;
+        justify-self: center;
+        width: min(240px, 60%);
+        height: auto;
+        aspect-ratio: 1;
+        margin: 28px 0;
+        border-radius: 22%;
+      }
+    }
+    h1 {
+      margin: 16px 0 14px;
+      color: inherit;
+      font-size: clamp(42px, 6vw, 104px);
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      overflow-wrap: break-word;
+    }
+    h1 a {
+      color: inherit;
+    }
+    p {
+      max-width: 26em;
+      margin: 0;
+      font-size: clamp(17px, 1.6vw, 22px);
+      line-height: 1.4;
+      text-wrap: pretty;
+    }
+    .history-kicker {
+      border-radius: 8px;
+      background: var(--oc-yellow-4);
+    }
+  }
+  .duo-hero-text {
+    align-self: end;
+    padding: 26px 22px;
+    @media (--laptop-up) {
+      padding: 40px 36px;
+    }
+  }
+
+  .road-trip-text {
+    > a {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    p {
+      margin: 4px 0 0;
+      font-size: 17px;
+      opacity: 0.85;
+    }
+  }
+  .duo-run {
+    --ground: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--oc-orange-9) 80%, var(--oc-black)),
+      color-mix(in srgb, var(--oc-red-9) 50%, var(--oc-black))
+    );
+    --best: var(--oc-yellow-4);
+    .road-map {
+      background: color-mix(in srgb, var(--oc-black) 28%, transparent);
+    }
+    .road-line {
+      stroke: var(--oc-orange-3);
+      &.is-even {
+        stroke: var(--oc-yellow-4);
+      }
+    }
+    .road-stages li {
+      border-color: var(--oc-orange-3);
+      &:nth-child(even) {
+        border-color: var(--oc-yellow-4);
+      }
+    }
+  }
+  .duo-ride {
+    --ground: color-mix(in srgb, var(--oc-cyan-9) 62%, var(--oc-black));
+    .road-map {
+      background: color-mix(in srgb, var(--oc-black) 28%, transparent);
+    }
+  }
+  /* Without its road there are only its numbers. */
+  .road-trip.is-plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .duo-days {
+    @media (--tablet-up) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 18px;
+    }
+    @media (--laptop-up) {
+      .run-stage-big {
+        font-size: clamp(72px, 8vw, 170px);
+      }
+    }
+  }
+
+  .duo-scale p {
+    margin: 16px 0 0;
+    font-size: 17px;
+    text-wrap: pretty;
+  }
+  .duo-bar {
+    margin-top: 12px;
+    i {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      width: var(--wide);
+      height: 34px;
+      border-radius: 8px;
+      background: var(--run);
+    }
+    /* Another marathon is done. */
+    u {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--oc-white);
+    }
+    b {
+      display: block;
+      margin-top: 4px;
+      color: var(--oc-orange-9);
+    }
+    &.is-ride {
+      i {
+        background: var(--wheel);
+      }
+      b {
+        color: var(--oc-cyan-9);
+      }
+    }
+  }
+
+  .duo-all h2 {
+    margin: 28px 4px 10px;
+    text-align: left;
+  }
+  .run-hero h2 {
+    margin: 0 0 12px;
+    color: inherit;
+    font-size: clamp(28px, 3vw, 48px);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  .duo-bests {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    span,
+    b,
+    small {
+      display: block;
+    }
+    b {
+      font-size: 32px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    small {
+      color: var(--oc-gray-7);
+    }
+  }
+}

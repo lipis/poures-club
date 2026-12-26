@@ -15,6 +15,7 @@ import birthdays
 import clubs
 import config
 import control_room
+import duo
 import i18n
 import integrity
 import legends
@@ -249,6 +250,8 @@ def hidden_pages():
   sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   pages.append(('1', 'road_page', {}, 'og_road', ''))
+  if duo.can_see(auth.current_user_db()):
+    pages.append(('2', 'duo_page', {}, 'og_duo', 'only two can open it, nobody else sees it here'))
   return pages
 
 

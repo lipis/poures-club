@@ -30,6 +30,7 @@ from .review import *
 from .my_year import *
 from .my_runs import *
 from .road import *
+from .duo import *
 from .whats_new import *
 from .challenge import *
 from .club import *
