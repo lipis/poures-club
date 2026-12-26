@@ -75,18 +75,37 @@ def log(*rows, until='2026-12-31'):
   return my_runs.merge(None, my_runs.clean(data))['runs']
 
 
-class LogTest(unittest.TestCase):
-  def test_who_gets_in(self):
-    class Member:
-      username, admin, active = my_runs.OWNER, True, True
+class Member:
+  username, admin, active = my_runs.OWNER, True, True
 
+
+class LogTest(unittest.TestCase):
+  def test_whose_they_are(self):
     owner = Member()
-    self.assertTrue(my_runs.can_see(owner))
-    self.assertFalse(my_runs.can_see(None))
+    self.assertTrue(my_runs.is_owner(owner))
+    self.assertFalse(my_runs.is_owner(None))
     for name, value in (('username', 'somebody'), ('admin', False), ('active', False)):
       other = Member()
       setattr(other, name, value)
-      self.assertFalse(my_runs.can_see(other), name)
+      self.assertFalse(my_runs.is_owner(other), name)
+
+  def test_the_egg_is_the_sub_3_of_the_owner(self):
+    owner, other = Member(), Member()
+    other.username = 'somebody'
+
+    def boards(*rows, key='marathon'):
+      rows = [{'member': member, 'value': value} for member, value in rows]
+      half = {'key': 'half', 'rows': [{'member': owner, 'value': 5000}]}
+      return [half, {'key': key, 'rows': rows}]
+
+    for place, rows in enumerate(([(owner, 10799.9)], [(other, 9000), (owner, 10700)])):
+      found = my_runs.egg(boards(*rows))
+      self.assertIs(found['member'], owner)
+      self.assertEqual(found['value'], rows[place][1])
+    self.assertIsNone(my_runs.egg(boards((owner, 10800))))
+    self.assertIsNone(my_runs.egg(boards((other, 9000))))
+    self.assertIsNone(my_runs.egg(boards((owner, 10700), key='farthest')))
+    self.assertIsNone(my_runs.egg([]))
 
   def test_a_file_that_is_not_one(self):
     good = run(1, '2026-01-01', 5000)

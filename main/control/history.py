@@ -21,6 +21,7 @@ import match_cache
 import meetings
 import mentors
 import model
+import my_runs
 import poker_club
 import poker_stats
 import poker_store
@@ -557,6 +558,7 @@ def club_garmin(club):
     ),
     og_image_alt=i18n.gettext(page['picture']),
     boards=boards + [total],
+    egg=my_runs.egg(boards) if eggs.is_on(me) else None,
     ranked=any(board['rows'] for board in boards + [total]),
     hidden=club_keys.member_order(garmin_club.hidden(club, linked), club),
     pending=club_keys.member_order(garmin_club.pending(linked), club),

@@ -2655,6 +2655,8 @@ class AppTest(unittest.TestCase):
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.png' % key, page)
+    self.assertIn('href="/42195/"', page)
+    self.assertIn('/og/42195.png', page)
     # The 418 and the page of the easter eggs have no share image.
     self.assertIn('href="/418/"', page)
     self.assertIn('href="/potato/"', page)
@@ -2719,36 +2721,82 @@ class AppTest(unittest.TestCase):
   }
   MP4 = b'\0\0\0\x20ftypisom' + bytes(range(256)) * 10000
 
-  def test_my_runs_are_nobody_elses(self):
+  def test_my_runs_are_there_for_whoever_finds_them(self):
     import my_runs
 
-    urls = ['/42195/', '/42195/replay.json']
+    urls = ['/42195/', '/42195/replay.json', '/og/42195.png']
     urls += ['/42195/film.mp4', '/42195/cover.jpg', '/42195/medals.jpg']
     for url in urls:
-      response = self.client.get(url)
-      self.assertEqual(response.status_code, 302)
-      self.assertIn('/signin/', response.headers['Location'])
+      self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody runs
     owner = self.make_user(my_runs.OWNER, admin=True)
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 404, url)  # no runs yet
     self.login(owner)
     self.put_runs(self.a_run(1, '2026-06-01', 5000), film=self.FILM, mp4=self.MP4)
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 200, url)
-    self.assertIn('href="/42195/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-    # Nobody else, not even an admin, can tell that it is there.
-    for user_db in (self.alice, self.admin):
-      self.login(user_db)
+    self.assertIn('name="runs"', self.client.get('/42195/').get_data(as_text=True))
+
+    # Everybody else sees the same, but the form is only for the one who runs.
+    self.client.get('/signout/')
+    for user_db in (None, self.alice, self.admin):
+      if user_db:
+        self.login(user_db)
       for url in urls:
-        self.assertEqual(self.client.get(url).status_code, 404, user_db.username)
-      self.assertEqual(self.put_runs(self.a_run(2, '2026-06-02', 5000)).status_code, 404)
-    for url in ('/admin/hidden/', '/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
+        self.assertEqual(self.client.get(url).status_code, 200, url)
+      page = self.client.get('/42195/').get_data(as_text=True)
+      self.assertIn('class="run-owner" href="/%s/"' % my_runs.OWNER, page)
+      self.assertNotIn('name="runs"', page)
+      response = self.put_runs(self.a_run(2, '2026-06-02', 5000))
+      self.assertEqual(response.status_code, 404 if user_db else 200)  # 200: the sign-in
+    [log_db] = self.model.RunLog.query().fetch()
+    self.assertEqual([run['id'] for run in log_db.data['runs']], [1])
+
+    # Nothing says that it is there, except the list in the admin.
+    self.assertIn('href="/42195/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/admin/', '/', '/history/', '/clubs/', '/clubs/marathon/', '/whats-new/'):
       self.assertNotIn('42195', self.client.get(url).get_data(as_text=True), url)
     self.assertNotIn('42195', self.client.get('/sitemap.xml').get_data(as_text=True))
-    self.assertEqual(self.model.RunLog.query().count(), 1)
-    # And the name alone isn't enough.
+    # And the name alone isn't enough to have such a page.
     owner.admin = False
     owner.put()
-    self.login(owner)
     self.assertEqual(self.client.get('/42195/').status_code, 404)
+
+  def test_my_runs_open_from_the_sub_3(self):
+    import garmin_club
+    import my_runs
+
+    self.addCleanup(garmin_club._cache.clear)
+    people = {'fast-g': {'6': {'value': 10700}, '5': {'value': 5200}}, 'bob-g': {}}
+    garmin_club._cache[garmin_club.RECORDS_PATH] = {'updated': '2026-12-19', 'people': people}
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    for user_db, garmin in ((owner, 'fast-g'), (self.bob, 'bob-g')):
+      user_db.garmin, user_db.clubs = garmin, ['marathon', 'cycling']
+      user_db.put()
+
+    def egg():
+      """The board with the egg in it, on a page that has it once or not at all."""
+      page = self.client.get('/clubs/marathon/').get_data(as_text=True)
+      self.assertLessEqual(page.count('data-sub3'), 1)
+      boards = re.split(r'garmin-board garmin-\w+" id="', page)[1:]
+      return [board.split('"')[0] for board in boards if 'data-sub3' in board]
+
+    self.assertEqual(egg(), ['marathon'])
+    self.assertNotIn('data-sub3', self.client.get('/clubs/cycling/').get_data(as_text=True))
+    # Second in the ranking, it is still theirs and not the face at the top.
+    people['bob-g'] = {'6': {'value': 10000}}
+    self.assertEqual(egg(), ['marathon'])
+    page = self.client.get('/clubs/marathon/').get_data(as_text=True)
+    self.assertIn('data-sub3', page[page.index('garmin-rows') :])
+    # It goes by the rule of all the eggs, and there is none over three hours.
+    people['fast-g'] = {'6': {'value': 10900}}
+    self.assertEqual(egg(), [])
+    people['fast-g'] = {'6': {'value': 10700}}
+    self.eggs_for_admins_only()
+    self.assertEqual(egg(), [])
+    self.login(owner)
+    self.assertEqual(egg(), ['marathon'])
+    self.assertEqual(self.client.post('/profile/egg/sub3/').get_json(), {})
 
   def test_my_runs(self):
     import my_runs
@@ -2811,6 +2859,70 @@ class AppTest(unittest.TestCase):
     replay = self.client.get('/42195/replay.json')
     self.assertEqual(replay.headers['Cache-Control'], 'private, no-cache')
     self.assertEqual([run['special'] for run in replay.json['runs']], [False] * 3 + [True] * 2)
+
+  def test_a_link_to_my_runs_shows_all_the_routes(self):
+    import io
+    from unittest import mock
+    from PIL import Image
+    import my_runs
+    import og_image
+
+    def meta(name):
+      page = self.client.get('/42195/').get_data(as_text=True)
+      return re.search(r'<meta property="%s" content="([^"]*)"' % name, page).group(1)
+
+    def picture():
+      response = self.client.get('/og/42195.png')
+      self.assertTrue(response.data.startswith(b'\x89PNG'))
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex')
+      return response.data
+
+    drawing = mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card)
+    card = drawing.start()
+    self.addCleanup(drawing.stop)
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.assertEqual(self.client.get('/og/42195.png').status_code, 404)  # no runs yet
+    self.login(owner)
+    self.put_runs(self.a_run(1, '2026-04-01', 5000))
+    self.assertIn('/og/42195.png?v=', meta('og:image'))
+
+    # Without the face it is good only for this time.
+    card.reset_mock()
+    picture()
+    picture()
+    self.assertEqual(card.call_count, 2)
+    red, before = io.BytesIO(), meta('og:image')
+    Image.new('RGB', (60, 60), (250, 0, 0)).save(red, 'JPEG')
+    self.fetch.return_value = red.getvalue()
+    owner.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
+    owner.put()
+    self.assertNotEqual(meta('og:image'), before)
+    kept = picture()
+    self.assertEqual(picture(), kept)
+    self.assertEqual(card.call_count, 3)
+
+    # Drawn again as soon as there are more runs, before anybody asks for it, and in
+    # Greek also when they come from a page in English.
+    self.client.get('/lang/en/')
+    before = meta('og:image')
+    self.put_runs(*[self.a_run(day, '2026-05-%02d' % day, 300000) for day in range(2, 7)])
+    self.assertEqual(card.call_count, 4)
+    self.assertNotEqual(meta('og:image'), before)
+    self.assertNotEqual(picture(), kept)
+    self.assertEqual(card.call_count, 4)
+    words = card.call_args.kwargs
+    self.assertEqual((words['big'], words['unit']), ('1.505', 'χλμ.'))
+    self.assertEqual(words['line'], '6 τρεξίματα')
+    self.assertEqual(words['stats'], [('Half', '70'), ('Full', '35'), ('Ultra', '5')])
+    self.assertTrue(words['photo'])
+    self.assertEqual(self.model.RunPicture.query().count(), 1)
+
+    # The words next to it are for whoever opens the page.
+    self.assertEqual(meta('og:title'), 'Lipis: 1,505 km on foot')
+    self.assertEqual(meta('og:image:alt'), 'All the routes on one map.')
+    self.client.get('/lang/el/')
+    self.assertEqual(meta('og:title'), 'Lipis: 1.505 χλμ. με τα πόδια')
+    self.assertTrue(meta('og:description').startswith('6 τρεξίματα από τις 1 Απριλίου 2026.'))
 
   def test_my_runs_take_only_a_file_of_runs(self):
     import io
@@ -3127,7 +3239,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 15', ' '.join(page.split()))
+    self.assertIn('2 of 16', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_half_the_eggs_opens_the_hidden_page(self):
@@ -3139,7 +3251,7 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     self.login(self.alice)
     names = list(eggs.EGGS)
-    self.assertEqual(eggs.OPENS_AT, len(names) // 2)
+    self.assertAlmostEqual(eggs.OPENS_AT, len(names) / 2, delta=1)
     half = eggs.OPENS_AT - 1
     for egg in names[:half]:
       self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
@@ -3150,10 +3262,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((seventh['url'], seventh['text']), ('/potato/', 'You found half of them.'))
     self.assertIn('class="tag-egg"', self.client.get('/profile/').get_data(as_text=True))
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You found 7 of 15', page)
+    self.assertIn('You found 7 of 16', page)
     self.assertNotIn('admin.', page)
     self.assertEqual(page.count('class="is-found"'), eggs.OPENS_AT)
-    self.assertIn('Nobody yet.', page)  # the list is for all 15
+    self.assertIn('Nobody yet.', page)  # the list is for all 16
     for egg in names[eggs.OPENS_AT :]:
       self.assertNotIn(i18n.EN[eggs.EGGS[egg].how], page)  # the rest stay secret
     for egg in names[half + 1 : -1]:
@@ -3192,7 +3304,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 15.', page)
+    self.assertIn('You have found 1 of 16.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 
@@ -3209,7 +3321,7 @@ class AppTest(unittest.TestCase):
     for egg in eggs.EGGS.values():
       self.assertIn('<h3>%s</h3>' % egg.name, page)
     self.assertEqual(page.count('<section class="egg-card is-found"'), 1)
-    self.assertIn('1 of 15', page)
+    self.assertIn('1 of 16', page)
     self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
     self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
 

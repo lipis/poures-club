@@ -82,6 +82,25 @@
       background: var(--oc-orange-5);
     }
   }
+  /* Whose they are. */
+  .run-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--oc-white);
+    font-size: 20px;
+    font-weight: 700;
+    &:hover,
+    &:focus {
+      color: var(--oc-orange-3);
+    }
+    img {
+      width: 48px;
+      height: 48px;
+      border-radius: 22%;
+      object-fit: cover;
+    }
+  }
   .run-hero-text {
     padding: 28px 22px 0;
     @media (--laptop-up) {
