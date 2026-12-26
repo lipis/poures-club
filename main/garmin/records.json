@@ -1,5 +1,71 @@
 {
   "people": {
+    "7d4feafc-3384-45ed-b1d8-ebb6fa638db6": {
+      "1": {
+        "activity": null,
+        "date": "2024-10-09",
+        "name": "",
+        "race": false,
+        "value": 212.9
+      },
+      "2": {
+        "activity": null,
+        "date": "2024-10-14",
+        "name": "",
+        "race": false,
+        "value": 392.8
+      },
+      "3": {
+        "activity": null,
+        "date": "2024-10-17",
+        "name": "",
+        "race": false,
+        "value": 1311.4
+      },
+      "4": {
+        "activity": null,
+        "date": "2024-08-15",
+        "name": "",
+        "race": false,
+        "value": 2811.4
+      },
+      "5": {
+        "activity": null,
+        "date": "2024-09-15",
+        "name": "",
+        "race": false,
+        "value": 6549.3
+      },
+      "6": {
+        "activity": null,
+        "date": "2023-05-14",
+        "name": "",
+        "race": false,
+        "value": 15316.6
+      },
+      "7": {
+        "activity": null,
+        "date": "2023-05-14",
+        "name": "",
+        "race": false,
+        "value": 42834.4
+      },
+      "8": {
+        "activity": null,
+        "date": "2023-08-20",
+        "name": "",
+        "race": false,
+        "value": 19466.7
+      },
+      "9": {
+        "activity": null,
+        "date": "2023-08-20",
+        "name": "",
+        "race": false,
+        "value": 229.0
+      }
+    },
+    "8anos": {},
     "bc1a053a-de76-4ace-976e-14b37bac72d1": {
       "1": {
         "activity": null,
@@ -144,16 +210,22 @@
         "value": 84442.3
       },
       "8": {
-        "activity": null,
+        "activity": 10819202624,
         "date": "2023-04-02",
-        "name": "",
+        "distance": 25685.6,
+        "duration": 8667.6,
+        "hr": 89.0,
+        "name": "Egnatia Cycling",
         "race": false,
         "value": 25685.6
       },
       "9": {
-        "activity": null,
+        "activity": 14092174674,
         "date": "2024-02-23",
-        "name": "",
+        "distance": 21933.7,
+        "duration": 6753.5,
+        "hr": 112.0,
+        "name": "Pylaia eMountain Biking",
         "race": false,
         "value": 609.4
       }
@@ -390,7 +462,7 @@
   },
   "totals": {
     "bc1a053a-de76-4ace-976e-14b37bac72d1": {
-      "lifetime": 12376649
+      "lifetime": 12383371
     },
     "lipis": {
       "lifetime": 15941917
@@ -399,11 +471,11 @@
       "lifetime": 67157405
     },
     "mcjojos": {
-      "lifetime": 57363003
+      "lifetime": 57393267
     },
     "samanat": {
       "lifetime": 5753572
     }
   },
-  "updated": "2026-12-24"
+  "updated": "2026-12-26"
 }
