@@ -1060,6 +1060,7 @@ EN = {
   'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.': (
     'The 418: three taps on the teapot fill the glass.'
   ),
+  'Ο αδιαμφισβήτητος, στο σκάκι.': 'The undisputed one, in chess.',
   'Το τζιν που έγινε θέμα, και ο Magnus.': 'The jeans that made the news, and Magnus.',
   'Το μηχάνημα του 1997, και ο Kasparov.': 'The machine of 1997, and Kasparov.',
   'Βρέχει χρυσάφι, χωρίς εργάτες.': 'It rains gold, no peons needed.',
@@ -2136,7 +2137,7 @@ EN = {
   'Φθινόπωρο': 'Autumn',
   'Χειμώνας': 'Winter',
   'Στην καρδιά μας': 'In our hearts',
-  'Για τους Πουρέδες ο GOAT είναι ένας.': 'For the Poures there is one GOAT.',
+  'Για τον Λύπη ο GOAT είναι ένας.': 'For Lipis there is one GOAT.',
   '{count} Grand Slam': '{count} Grand Slams',
   'τίτλοι': 'titles',
   'τίτλοι στο χώμα': 'titles on clay',
