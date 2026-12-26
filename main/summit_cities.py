@@ -142,13 +142,21 @@ def trips(city, homes):
   ]
 
 
+def long_weekend(day):
+  """The Thursday and the Sunday of the week: when the summits are."""
+  monday = day - datetime.timedelta(days=day.weekday())
+  return monday + datetime.timedelta(days=3), monday + datetime.timedelta(days=6)
+
+
 def flights(home, city, day):
-  """Kayak, filled in: there the day before `day` and back three days after."""
+  """Kayak, filled in: there on the Thursday, or on `day` when that is sooner,
+  and back on the Sunday."""
+  thursday, sunday = long_weekend(day)
   return 'https://www.kayak.com/flights/%s-%s/%s/%s?sort=bestflight_a' % (
     HOMES[home].airport,
     AIRPORTS[city.key],
-    day - datetime.timedelta(days=1),
-    day + datetime.timedelta(days=3),
+    min(day, thursday),
+    sunday,
   )
 
 

@@ -43,9 +43,15 @@ class SummitCitiesTest(unittest.TestCase):
   def test_flights(self):
     self.assertEqual(set(summit_cities.AIRPORTS), set(summit_cities.BY_KEY))
     vienna = summit_cities.BY_KEY['vienna']
-    self.assertEqual(
-      summit_cities.flights('gr', vienna, datetime.date(2030, 3, 1)),
-      'https://www.kayak.com/flights/SKG-VIE/2030-02-28/2030-03-04?sort=bestflight_a',
+    # Thursday to Sunday, whichever of those days the first hand is on.
+    for day in (28, 29, 30, 31):
+      self.assertEqual(
+        summit_cities.flights('gr', vienna, datetime.date(2030, 3, day)),
+        'https://www.kayak.com/flights/SKG-VIE/2030-03-28/2030-03-31?sort=bestflight_a',
+      )
+    # A first hand sooner in the week isn't missed.
+    self.assertIn(
+      '/2030-03-26/2030-03-31', summit_cities.flights('gr', vienna, datetime.date(2030, 3, 26))
     )
 
   def test_the_middle_comes_first(self):
