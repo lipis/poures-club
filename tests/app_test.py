@@ -13746,12 +13746,16 @@ class AppTest(unittest.TestCase):
     self.assertEqual(model.SummitPhoto.query().count(), 2)
     path = '/summits/vienna/photos/%d/' % model.SummitPhoto.query().get().key.id()
     self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
-    # Taking them out too; the cover is the admins' to pick.
+    # Taking them out too; the cover is the admins' to pick. Both are once in
+    # the page, with the big photo.
     page = self.client.get('/summits/vienna/').get_data(as_text=True)
-    self.assertNotIn(path + 'cover/', page)
-    self.assertIn(path + 'delete/', page)
-    self.assertEqual(self.client.post(path + 'delete/').status_code, 302)
+    self.assertNotIn('data-viewer="cover"', page)
+    self.assertEqual(page.count('data-viewer="delete"'), 1)
+    self.assertEqual(self.client.post(path + 'cover/', data={'cover': '1'}).status_code, 403)
+    self.assertEqual(self.client.post(path + 'delete/').status_code, 204)
     self.assertEqual(model.SummitPhoto.query().count(), 1)
+    # The script goes on when somebody else was faster.
+    self.assertEqual(self.client.post(path + 'delete/').status_code, 404)
 
   def test_summit_photos_and_covers_are_for_whoever_has_been_to_one(self):
     import io
@@ -13788,7 +13792,16 @@ class AppTest(unittest.TestCase):
       with self.client.session_transaction() as session:
         session.clear()
 
-    self.client.post(path + 'cover/', data={'cover': '1'})
+    def starred():
+      """Which photos have the star of the cover, only for the admins."""
+      page = self.client.get('/summits/madrid/').get_data(as_text=True)
+      self.assertEqual(page.count('data-viewer="cover"'), 1)
+      self.assertEqual(page.count('bi-star-fill'), page.count('is-cover'))
+      return re.findall(r'is-cover" href="(.*?)full.jpg"', page)
+
+    self.assertEqual(starred(), [])
+    self.assertEqual(self.client.post(path + 'cover/', data={'cover': '1'}).status_code, 204)
+    self.assertEqual(starred(), [path])
     self.assertIn(path + 'thumb.jpg', self.client.get('/summits/').get_data(as_text=True))
     # Not even the cover is for anyone else.
     sign_out()
@@ -13809,6 +13822,25 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(model.Summit.get_by_id('madrid'))
     self.assertEqual(model.SummitImage.query().count(), 0)
     self.assertEqual(model.SummitPhoto.query().count(), 0)
+
+  def test_summit_photos_from_a_page_open_for_hours(self):
+    import time
+    from unittest import mock
+
+    self.add_summits()
+    self.login(self.admin)
+    self.client.post('/summits/vienna/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')})
+    path = '/summits/vienna/photos/%d/' % self.model.SummitPhoto.query().get().key.id()
+    self.app.config['WTF_CSRF_ENABLED'] = True
+    self.addCleanup(self.app.config.update, WTF_CSRF_ENABLED=False)
+    page = self.client.get('/summits/vienna/').get_data(as_text=True)
+    tools = page.split('class="summit-viewer-tools"')[1]
+    token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', tools).group(1)
+    later = time.time() + 10 * 3600
+    with mock.patch('itsdangerous.timed.time.time', return_value=later):
+      for what in ('cover', 'delete'):
+        response = self.client.post(path + what + '/', data={'csrf_token': token, 'cover': '1'})
+        self.assertEqual(response.status_code, 204)
 
   def test_a_summit_is_told_day_by_day(self):
     from PIL import Image
