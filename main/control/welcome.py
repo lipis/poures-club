@@ -185,19 +185,15 @@ def tennis_home(user_db, own_home=True):
     birthday_rows=club_home.birthday_rows(user_db) if own_home else [],
     viewer_db=user_db,
     share_title=i18n.gettext(
-      '{brand}, est. {year}: τένις με Elo',
+      '{brand}, est. {year}: τένις, πόκερ, σκάκι κι άλλα',
       brand=config.BRAND_NAME,
       year=config.FOUNDED_YEAR,
     ),
     description=i18n.gettext(
-      'Η βαθμολογία Elo, οι τελευταίοι αγώνες και οι μονομαχίες στο τένις μιας παρέας που είναι μαζί από το {year}. Και σκάκι, πόκερ και ό,τι άλλο παίζεται.',
+      'Μια παρέα που παίζει μαζί από το {year}: τένις με Elo, πόκερ, σκάκι, τρέξιμο, ποδήλατο, Warcraft III και ό,τι άλλο βρεθεί.',
       year=config.FOUNDED_YEAR,
     ),
-    og_image_alt=i18n.gettext(
-      'Η βαθμολογία του {brand}: οι τρεις πρώτοι και το Elo τους.',
-      brand=config.BRAND_NAME,
-    ),
-    og_image=flask.url_for('og_home', v='court-%d' % len(match_dbs)),
+    og_image_alt=i18n.gettext('Ένα κομμάτι από κάθε club των Πουρέδων γύρω από την πατάτα.'),
     own_home=own_home,
     match_dbs=match_dbs,
     match_batches=new_batches,
