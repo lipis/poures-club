@@ -89,7 +89,7 @@
       # if signed_in
         # set me = current_user.user_db
         ## Are the notifications on, on this device? Only the browser knows: site/push.ts
-        ## shows the bell and, while they are off, turns them on with one tap.
+        ## shows the bell while they are off and turns them on with one tap.
         # set bell_key = push_bell_key()
         # if bell_key
           <a class="push-bell" id="push-bell" href="{{url_for('profile')}}#push" data-key="{{bell_key}}" data-label-on="{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}" data-label-off="{{_('Άνοιξε τις ειδοποιήσεις')}}" data-label-ios="{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}}" data-label-denied="{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}" hidden><span class="bi bi-bell-fill push-bell-on" aria-hidden="true"></span><span class="bi bi-bell-slash push-bell-off" aria-hidden="true"></span></a>
