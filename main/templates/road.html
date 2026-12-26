@@ -43,6 +43,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
 # endmacro
 
 # block content
+  # set rider_name = rider.name.split()|first
   <div class="row history-page my-runs road" data-my-runs data-road>
     <div class="col-xs-12">
       # if page
@@ -50,6 +51,10 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
           <canvas data-run-lines aria-hidden="true"></canvas>
           <canvas data-run-now aria-hidden="true"></canvas>
           <div class="run-hero-text">
+            <a class="run-owner" href="{{url_for('player_profile', username=rider.username)}}">
+              {% call founder_avatar(rider) %}<img src="{{rider.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
+              {{founder_name(rider, rider.name)}}
+            </a>
             <div class="history-kicker"><span class="bi bi-heart-fill" aria-hidden="true"></span> {{page.words.kicker}}</div>
             <h1>{{(page.run_km + page.ride_km)|num}} <small>{{_('χλμ.')}}</small></h1>
             # if page.friend
@@ -198,12 +203,11 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
         # endif
 
         # if page.races
-          # set rider_name = name_of(rider)|trim
           # set friend_name = name_of(page.friend)|trim
           <section class="road-races">
             <div class="road-head">
               <h2>{{_('Στον ίδιο δρόμο, χρόνια μετά')}}</h2>
-              <p>{{_('Οι μαραθώνιοι που έτρεξες πρώτος, και ο {name} πίσω σου.', name=friend_name)}}</p>
+              <p>{{_('Οι ίδιοι μαραθώνιοι: πρώτα ο {first} και χρόνια μετά ο {second}.', first=rider_name, second=friend_name)}}</p>
             </div>
             # for row in page.races
               <article class="{{'has-photo' if row.photo is not none}}">
@@ -236,11 +240,11 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
           <section class="road-together">
             <div class="road-head">
               <h2>{{_('Μαζί')}}</h2>
-              <p>{{_('{n} φορές ξεκινήσατε την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
+              <p>{{_('{n} φορές ξεκίνησαν την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
             </div>
             # if page.wins or page.losses
               <div class="road-score">
-                <span>{{face(rider)}} {{name_of(rider)}}</span>
+                <span>{{face(rider)}} {{rider_name}}</span>
                 <b>{{page.wins}}–{{page.losses}}</b>
                 <span>{{name_of(page.friend)}} {{face(page.friend)}}</span>
                 <small>{{_('Μετράνε μόνο τα ίδια χιλιόμετρα, με πάνω από ένα λεπτό διαφορά.')}}</small>

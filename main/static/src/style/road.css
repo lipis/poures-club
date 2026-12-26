@@ -33,6 +33,11 @@
       color: var(--oc-cyan-4);
     }
   }
+  .run-hero .run-owner {
+    display: flex;
+    width: fit-content;
+    margin-bottom: 16px;
+  }
   .run-hero .road-letter {
     color: var(--oc-white);
     font-size: clamp(19px, 1.7vw, 25px);
@@ -504,8 +509,17 @@
       }
       @media (--tablet-up) {
         grid-template-columns: 260px minmax(0, 1fr);
+        /* The route over the times, until there is room for all three in a row. */
+        &.has-photo .road-photo {
+          grid-row: span 2;
+        }
+      }
+      @media (--laptop-up) {
         &.has-photo {
           grid-template-columns: minmax(0, 300px) 220px minmax(0, 1fr);
+          .road-photo {
+            grid-row: auto;
+          }
         }
       }
     }
@@ -610,6 +624,7 @@
       list-style: none;
       @media (--phone) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
       }
     }
     li {
@@ -627,6 +642,9 @@
       padding: 14px;
       border-radius: 14px;
       background: color-mix(in srgb, var(--oc-white) 9%, transparent);
+      @media (--phone) {
+        padding: 12px 10px;
+      }
       &:hover,
       &:focus {
         background: color-mix(in srgb, var(--oc-white) 16%, transparent);
@@ -650,8 +668,14 @@
     }
     li span {
       display: flex;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 8px 14px;
       margin-top: auto;
+      /* Both times next to each other from 360px up. */
+      @media (--phone) {
+        column-gap: 6px;
+        letter-spacing: -0.02em;
+      }
     }
     i {
       color: color-mix(in srgb, var(--oc-yellow-4) 80%, var(--oc-white));
@@ -697,11 +721,23 @@
       font-size: clamp(56px, 8vw, 130px);
       letter-spacing: -0.05em;
       line-height: 1;
+      white-space: nowrap;
     }
     small {
       grid-column: 1 / -1;
       text-align: center;
       opacity: 0.75;
+    }
+    /* The names go under the faces, or the score has no room between them. */
+    @media (--phone) {
+      column-gap: 12px;
+      span {
+        flex-direction: column-reverse;
+        gap: 6px;
+        &:first-child {
+          flex-direction: column;
+        }
+      }
     }
   }
 
