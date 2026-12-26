@@ -54,6 +54,18 @@ class SummitCitiesTest(unittest.TestCase):
       '/2030-03-26/2030-03-31', summit_cities.flights('gr', vienna, datetime.date(2030, 3, 26))
     )
 
+  def test_weekends(self):
+    easter = summit_cities.orthodox_easter
+    self.assertEqual(easter(2024), datetime.date(2024, 5, 5))
+    self.assertEqual(easter(2025), datetime.date(2025, 4, 20))
+    self.assertEqual(easter(2026), datetime.date(2026, 4, 12))
+    self.assertEqual(easter(2027), datetime.date(2027, 5, 2))
+    days = summit_cities.weekends(datetime.date(2027, 1, 31))
+    self.assertEqual((str(days[0]), str(days[-1])), ('2027-05-06', '2027-06-10'))
+    self.assertEqual({day.weekday() for day in days}, {3})
+    # Past this year's Easter, the next one.
+    self.assertEqual(summit_cities.weekends(datetime.date(2026, 12, 1)), days)
+
   def test_the_middle_comes_first(self):
     cities = summit_cities.known(['istanbul', 'gdansk', 'vienna'])
     first = [city.key for city in summit_cities.middle_first(cities, {'gr', 'de'})]

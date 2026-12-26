@@ -148,6 +148,22 @@ def long_weekend(day):
   return monday + datetime.timedelta(days=3), monday + datetime.timedelta(days=6)
 
 
+def orthodox_easter(year):
+  """Meeus, for the Julian calendar, 13 days behind until 2099."""
+  moon = (19 * (year % 19) + 15) % 30
+  month, day = divmod(moon + (2 * (year % 4) + 4 * (year % 7) - moon + 34) % 7 + 114, 31)
+  return datetime.date(year, month, day + 1) + datetime.timedelta(days=13)
+
+
+def weekends(day, count=6):
+  """The Thursdays of the first long weekends after the next Greek Easter. The
+  Catholic one is never later, so they are clear of both."""
+  easter = orthodox_easter(day.year)
+  if easter <= day:
+    easter = orthodox_easter(day.year + 1)
+  return [easter + datetime.timedelta(days=4 + 7 * week) for week in range(count)]
+
+
 def flights(home, city, day):
   """Kayak, filled in: there on the Thursday, or on `day` when that is sooner,
   and back on the Sunday."""
