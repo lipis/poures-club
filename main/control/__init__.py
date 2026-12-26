@@ -35,6 +35,7 @@ from .challenge import *
 from .club import *
 from .club_join import *
 from .meeting import *
+from .page_qr import *
 from .rule_change import *
 from .slam import *
 from .race import *

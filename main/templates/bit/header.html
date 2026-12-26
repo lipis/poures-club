@@ -186,9 +186,12 @@
   # endfor
   ## Admins: send this page to somebody (site/share-page.ts).
   # if current_user.admin
-    <button type="button" data-share-page>
+    <button type="button" data-share-page aria-label="Share, or hold for the QR code">
       <span class="tabbar-icon"><span class="bi bi-share"></span></span>
       <span class="tabbar-label">Share</span>
     </button>
   # endif
 </nav>
+# if current_user.admin
+  # include 'bit/page_qr.html'
+# endif

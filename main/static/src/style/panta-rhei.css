@@ -4,8 +4,9 @@
 /* A world's look, for whatever has its data-world: the whole page, the card of
    today, a tab, a member's card. White text sits on --from and --to, --shine
    is what glows on them, --accent stands on white, and --pattern is drawn over
-   the colours. */
-.panta-rhei [data-world] {
+   the colours. The screen with a page's QR code (page-qr.css) wears them too. */
+.panta-rhei [data-world],
+.page-qr[data-world] {
   --from: var(--oc-teal-9);
   --to: var(--oc-gray-9);
   --shine: var(--oc-teal-3);
