@@ -122,7 +122,8 @@ export const initViewer = (box: HTMLDialogElement): void => {
     layer.classList.toggle('is-whole', film && !fills);
   };
 
-  /** The faces of whoever was there roll up, or stand for less motion. */
+  /** The faces of whoever was there roll up, or stand for less motion. Gives
+  back a clock of its own: the roll stays where it ended. */
   const roll = (faces: HTMLElement): Animation => {
     const cast = faces.firstElementChild as HTMLElement;
     const screen = box.clientHeight;
@@ -130,19 +131,23 @@ export const initViewer = (box: HTMLDialogElement): void => {
     clear(card);
     caption.textContent = '';
     run(faces, FADE, {duration: paused ? 0 : CARD_OUT_MS});
+    let duration = ROLL_MS;
     if (calm()) {
       const size = Math.min(1, (screen * 0.9) / tall);
-      const stand = {
-        transform: `translateY(${(screen - tall) / 2}px) scale(${size})`,
-      };
-      return run(cast, [stand, stand], {duration: ROLL_MS});
+      const transform = `translateY(${(screen - tall) / 2}px) scale(${size})`;
+      const stand = {transform, opacity: 1};
+      const leave = {transform, opacity: 0};
+      run(cast, [stand, {...stand, offset: 0.9}, leave], {duration});
+    } else {
+      const from = screen * ROLL_FROM;
+      duration *= (from + tall) / screen;
+      const up = [
+        {transform: `translateY(${from}px)`},
+        {transform: 'translateY(-100%)'},
+      ];
+      run(cast, up, {duration});
     }
-    const from = screen * ROLL_FROM;
-    const up = [
-      {transform: `translateY(${from}px)`},
-      {transform: 'translateY(-100%)'},
-    ];
-    return run(cast, up, {duration: (ROLL_MS * (from + tall)) / screen});
+    return run(faces, null, {duration});
   };
 
   /** By hand it goes straight to the photo, without the name of its day. */
