@@ -2840,7 +2840,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 14', ' '.join(page.split()))
+    self.assertIn('2 of 15', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_half_the_eggs_opens_the_hidden_page(self):
@@ -2852,7 +2852,7 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     self.login(self.alice)
     names = list(eggs.EGGS)
-    self.assertEqual(eggs.OPENS_AT * 2, len(names))
+    self.assertEqual(eggs.OPENS_AT, len(names) // 2)
     half = eggs.OPENS_AT - 1
     for egg in names[:half]:
       self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
@@ -2863,10 +2863,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((seventh['url'], seventh['text']), ('/potato/', 'You found half of them.'))
     self.assertIn('class="tag-egg"', self.client.get('/profile/').get_data(as_text=True))
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You found 7 of 14', page)
+    self.assertIn('You found 7 of 15', page)
     self.assertNotIn('admin.', page)
     self.assertEqual(page.count('class="is-found"'), eggs.OPENS_AT)
-    self.assertIn('Nobody yet.', page)  # the list is for all 14
+    self.assertIn('Nobody yet.', page)  # the list is for all 15
     for egg in names[eggs.OPENS_AT :]:
       self.assertNotIn(i18n.EN[eggs.EGGS[egg].how], page)  # the rest stay secret
     for egg in names[half + 1 : -1]:
@@ -2905,7 +2905,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 14.', page)
+    self.assertIn('You have found 1 of 15.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 
@@ -2922,7 +2922,7 @@ class AppTest(unittest.TestCase):
     for egg in eggs.EGGS.values():
       self.assertIn('<h3>%s</h3>' % egg.name, page)
     self.assertEqual(page.count('<section class="egg-card is-found"'), 1)
-    self.assertIn('1 of 14', page)
+    self.assertIn('1 of 15', page)
     self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
     self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
 
@@ -13159,6 +13159,36 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Μέχρι το πρώτο χέρι', home())
     post('2020-01-01T19:00')  # it was dealt
     self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+
+  def test_the_founders_count_down_to_the_end_of_the_vote(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+    self.vote_open_for(9)
+    not_yet = 'Δεν ψήφισες ακόμα για το επόμενο summit: 9 μέρες'
+    voted = 'Ψηφίζουμε για το επόμενο summit: 9 μέρες'
+
+    def home():
+      return self.client.get('/rules/').get_data(as_text=True)
+
+    self.assertNotIn(not_yet, home())  # no cities yet
+    self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
+    at = datetime.now() + timedelta(days=40, hours=12)
+    self.client.post('/summits/vote/day/', data={'at': at.strftime('%Y-%m-%dT%H:%M')})
+    self.assertIn(not_yet, home())
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.client.post('/summits/vote/', data={'city': 'vienna'})
+    self.assertIn(voted, home())
+    self.client.post('/summits/vote/', data={'city': 'vienna', 'back': '1'})
+    self.assertIn(not_yet, home())
+    self.vote_open_for(0)
+    self.assertIn('summit: Σήμερα', home())
+    self.vote_open_for(-1)
+    self.assertNotIn('επόμενο summit: ', home())
+    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
+    self.login(self.bob)
+    self.vote_open_for(9)
+    self.assertNotIn('επόμενο summit: ', home())
 
   def test_the_tennis_players_count_down_to_the_draw(self):
     at = datetime.now() + timedelta(days=9, hours=12)

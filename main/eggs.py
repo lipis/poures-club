@@ -30,7 +30,8 @@ EGGS = {
   'maestro': Egg('maestro', 'Γρασίδι, και ο Roger.', '/roger/'),
   'ajde': Egg('ajde', 'Σκληρό γήπεδο, και ο Nole.', '/nole/'),
   '2008': Egg('2008', 'Εκείνος ο τελικός στο Wimbledon.', '/fedal/'),
-  'goat': Egg('goat', 'Και οι τρεις μαζί. Η κουβέντα δεν έκλεισε.', '/big3/'),
+  'big3': Egg('big3', 'Και οι τρεις μαζί. Η κουβέντα δεν έκλεισε.', '/big3/'),
+  'goat': Egg('goat', 'Ο αδιαμφισβήτητος, στο σκάκι.', '/magnus/'),
   'jeans': Egg('jeans', 'Το τζιν που έγινε θέμα, και ο Magnus.', '/magnus/'),
   'deepblue': Egg('deepblue', 'Το μηχάνημα του 1997, και ο Kasparov.', '/kasparov/'),
   'greedisgood': Egg('greedisgood', 'Βρέχει χρυσάφι, χωρίς εργάτες.', '/clubs/warcraft3/'),
@@ -40,8 +41,8 @@ EGGS = {
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }
 
-# So many open the hidden page: half of them (Lipis, 2026-12-24). A number, so
-# that nobody is locked out again when more eggs come.
+# So many open the hidden page: about half of them (Lipis, 2026-12-24). A
+# number, so that nobody is locked out again when more eggs come.
 OPENS_AT = 7
 
 # The site keeps sets, not games: so many sets to nothing is bagel enough,
@@ -150,13 +151,14 @@ GUIDE = (
       ('maestro', '', 'Grass blows by and Roger’s page opens.', ('μαέστρο',)),
       ('ajde', '', 'Hard court blows by and Nole’s page opens.', ('άιντε',)),
       ('2008', '', 'Rafa and Roger, the Wimbledon final.', ()),
-      ('goat', '', 'All three of them on one page.', ('big3', 'big three')),
+      ('big3', '', 'All three of them on one page.', ('big three',)),
     ),
   ),
   (
     'Chess words',
     'The same way, with a chess board in the wind.',
     (
+      ('goat', '', 'Magnus’s page opens: the undisputed one.', ()),
       ('jeans', '', 'Magnus’s page opens.', ()),
       ('deepblue', '', 'Kasparov’s page opens.', ()),
     ),
