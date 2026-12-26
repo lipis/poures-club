@@ -1,11 +1,12 @@
 """/42195/, every run of one member (my_runs.py). A hidden page: only an easter egg
-(eggs.py) and the list in the admin lead to it. Everybody may look, and only the
-one who runs may add to it."""
+(eggs.py), the list in the admin and its owner's own profile (own_pages.py) lead to
+it. Everybody may look, and only the one who runs may add to it."""
 
 import functools
 import io
 import itertools
 import json
+import re
 import uuid
 
 import flask
@@ -19,6 +20,7 @@ import i18n
 import model
 import my_runs
 import og_image
+import run_story
 import slam_store
 
 from i18n import gettext as _
@@ -43,6 +45,7 @@ LINE = (247, 103, 7), 0.13
 LONG = (250, 176, 5), 0.35
 # Goes up when that picture changes, so that chat apps fetch the new one.
 PICTURE = 1
+STORY = 1  # the same for the story pictures
 
 
 class RunsForm(flask_wtf.FlaskForm):
@@ -101,6 +104,53 @@ def read_file(version, first, end):
   return data
 
 
+def layers(runs):
+  """The routes for a map of them all, the ones with a marathon on top."""
+  marathon = lambda run: my_runs.marathons(run['m']) > 0
+  routes = lambda wanted: (my_runs.decode(run['path']) for run in runs if marathon(run) == wanted)
+  return [(routes(False), *LINE), (routes(True), *LONG)]
+
+
+def story_link(endpoint, version, file, **kwargs):
+  """What the box with a story picture needs (macro/story.html)."""
+  url = functools.partial(
+    flask.url_for, endpoint, lang=i18n.get_lang(), v='%s-%d' % (version, STORY), **kwargs
+  )
+  return {'url': url(), 'download': url(download=1), 'file': file}
+
+
+def story_lang():
+  """The language a story picture is asked in, else the reader's."""
+  if flask.request.args.get('lang') in i18n.LANGUAGES:
+    flask.g.lang = flask.request.args['lang']
+  return i18n.get_lang()
+
+
+def story_address(url):
+  """The address of the page as it is written on its story picture."""
+  return re.sub(r'^www\.', '', flask.request.host) + url.rstrip('/')
+
+
+def story_answer(name, version, photo, draw, file):
+  """A story picture, kept like the picture of the link. draw() makes it."""
+  version = '%s-%d' % (version, STORY)
+  name = '%s-story-%s' % (name, story_lang())
+  picture_db = model.RunPicture.get_by_id(name)
+  if picture_db and picture_db.version == version:
+    drawn = picture_db.data
+  else:
+    drawn = draw()
+    if photo:  # else its place has initials, for this time
+      model.RunPicture(id=name, version=version, data=drawn).put()
+  response = hidden(flask.Response(drawn, mimetype='image/jpeg'))
+  # The address changes with the picture (v), so a copy can be kept long.
+  age = 86400 if flask.request.args.get('v') else 300
+  response.headers['Cache-Control'] = 'public, max-age=%d' % age
+  if flask.request.args.get('download'):
+    response.headers['Content-Disposition'] = 'attachment; filename="%s"' % file
+  return response
+
+
 def picture_version(owner_db, data):
   """Changes with whatever is on the picture of the link."""
   face = avatars.version(owner_db)
@@ -115,13 +165,11 @@ def picture(owner_db, data):
   if picture_db and picture_db.version == version:
     return picture_db.data
   runs = data['runs']
-  marathon = lambda run: my_runs.marathons(run['m']) > 0
-  routes = lambda wanted: (my_runs.decode(run['path']) for run in runs if marathon(run) == wanted)
   total = my_runs.count(runs)
   number = lambda value: f'{round(value):,}'.replace(',', '.')
   photo = avatars.one(owner_db)
   drawn = og_image.routes_card(
-    [(routes(False), *LINE), (routes(True), *LONG)],
+    layers(runs),
     my_runs.map_box(runs) or [0, 0, 1, 1],
     name=owner_db.nickname or owner_db.name,
     big=number(total['km']),
@@ -139,6 +187,39 @@ def picture(owner_db, data):
   if photo:  # else its place has initials, for this time
     model.RunPicture(id=owner_db.key.id(), version=version, data=drawn).put()
   return drawn
+
+
+def draw_story(owner_db, data, photo):
+  """The routes, what they add up to and the marathon under three hours."""
+  runs = data['runs']
+  total, three = my_runs.count(runs), my_runs.under_three(runs)
+  route = my_runs.decode(three['run']['path']) if three else []
+  number = i18n.format_number
+  return run_story.runs_story(
+    layers(runs),
+    my_runs.map_box(runs) or [0, 0, 1, 1],
+    name=owner_db.nickname or owner_db.name,
+    big=number(total['km']),
+    unit=_('χλμ.'),
+    line=_('{n} τρεξίματα', n=number(total['runs'])),
+    stats=[
+      ('Half', number(total['halves'])),
+      ('Full', number(total['marathons'])),
+      ('Ultra', number(total['ultras'])),
+    ],
+    photo=photo,
+    founder=owner_db.founder,
+    race={
+      'route': route,
+      'time': garmin_club.format_time(three['run']['s']),
+      'name': three['run']['name'],
+      'label': _('Κάτω από τρεις ώρες'),
+    }
+    if len(route) > 1
+    else None,
+    brand=brand(),
+    link=story_address(flask.url_for('my_runs_page')),
+  )
 
 
 def seconds_ahead(point):
@@ -183,6 +264,7 @@ def my_runs_page(owner_db):
       'first': my_runs.day_of(runs[0]),
       'last': my_runs.day_of(runs[-1]),
       'total': my_runs.total(runs, until),
+      'share': story_link('my_runs_story', picture_version(owner_db, data), '42195.jpg'),
       'three': three,
       'three_tips': three_tips,
       'long': long,
@@ -250,6 +332,22 @@ def og_my_runs(owner_db):
   response = png(picture(owner_db, data), 86400)
   response.headers['X-Robots-Tag'] = 'noindex'
   return response
+
+
+@app.route('/42195/story.jpg')
+@with_owner
+def my_runs_story(owner_db):
+  data = saved(owner_db)
+  if not data:
+    flask.abort(404)
+  photo = avatars.one(owner_db)
+  return story_answer(
+    owner_db.key.id(),
+    picture_version(owner_db, data),
+    photo,
+    lambda: draw_story(owner_db, data, photo),
+    '42195.jpg',
+  )
 
 
 @app.route('/42195/replay.json')

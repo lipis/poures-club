@@ -1,6 +1,6 @@
 """/2/, the two big days of one member (duo.py). A hidden page: only the list in the
-admin leads to it. Everybody with the address may look, and only the one who made it
-may add to it."""
+admin and their own profile (own_pages.py) lead to it. Everybody with the address may
+look, and only the one who made it may add to it."""
 
 import functools
 import hashlib

@@ -22,7 +22,7 @@ const fetchPicture = (button: HTMLElement): Promise<File | null> => {
   if (kept?.url === url) return kept.picture;
   const picture = fetch(url)
     .then((answer) => (answer.ok ? answer.blob() : null))
-    .then((blob) => (blob ? new File([blob], file, {type: 'image/png'}) : null))
+    .then((blob) => (blob ? new File([blob], file, {type: blob.type}) : null))
     .catch(() => null);
   kept = {url, picture};
   // One that didn't come is asked for again at the next tap.

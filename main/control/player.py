@@ -16,6 +16,7 @@ import former
 import i18n
 import match_cache
 import model
+import own_pages
 import poker_stats
 import poker_store
 import task
@@ -290,6 +291,7 @@ def player_profile(username):
     streaks=streaks,
     challenge=challenge,
     whatsapp=whatsapp,
+    own_page=own_pages.on_profile(user_db, viewer_db),
     today=date.today().isoformat(),
   )
 

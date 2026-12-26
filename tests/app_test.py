@@ -3179,6 +3179,26 @@ class AppTest(unittest.TestCase):
     names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
     return sorted(name for name in names if str(name).startswith('road-'))
 
+  def test_own_page_is_on_the_profile_of_its_member_only(self):
+    import flask
+    import own_pages
+
+    owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
+    for username, own in own_pages.PAGES.items():
+      with self.app.test_request_context():
+        page, picture = flask.url_for(own.page), flask.url_for(own.picture)
+      for user_db in (None, self.alice, self.admin, *owners.values()):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        html = self.client.get('/%s/' % username).get_data(as_text=True)
+        seen = self.assertIn if user_db == owners[username] else self.assertNotIn
+        seen('class="own-page" href="%s"' % page, html)
+        seen('src="%s"' % picture, html)
+    # Whoever has no page yet sees nothing about it.
+    self.login(self.alice)
+    self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
   def test_road_opens_for_everybody(self):
     import my_runs
     import road
@@ -3307,6 +3327,82 @@ class AppTest(unittest.TestCase):
       [(run['name'][:4], run['ride'], run['special']) for run in replay['runs']],
       [('Swim', False, False)] * 4 + [('Ride', True, True)] + [('Ride', True, False)] * 2,
     )
+
+  def test_stories_of_the_hidden_pages(self):
+    import io
+    from unittest import mock
+    from PIL import Image
+    import my_runs
+    import road
+    import run_story
+
+    def picture(url, **query):
+      response = self.client.get(url, query_string=query)
+      self.assertEqual(response.status_code, 200, url)
+      self.assertEqual(response.mimetype, 'image/jpeg')
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920))
+      return response
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    for url in ('/42195/story.jpg', '/1/story.jpg', '/1/story-2025-08-05.jpg'):
+      self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
+    self.login(owner)
+    # Nothing to be proud of, and then the marathon under three hours.
+    self.put_runs(self.a_run(1, '2026-04-01', 5000))
+    with mock.patch.object(run_story, 'runs_story', wraps=run_story.runs_story) as story:
+      picture('/42195/story.jpg')
+      self.assertIsNone(story.call_args.kwargs['race'])
+      self.put_runs(self.a_run(2, '2026-05-01', 42200, pace=250, name='The race'))
+      picture('/42195/story.jpg', lang='en')
+      self.assertEqual(story.call_args.kwargs['race']['name'], 'The race')
+      self.assertEqual(story.call_args.kwargs['line'], '2 runs')
+      self.assertEqual(story.call_args.kwargs['link'], 'localhost/42195')
+
+    back = self.a_trip(6, '2025-08-06')
+    back['names'] = back['names'][::-1]
+    self.put_road(
+      [self.a_run(1, '2025-06-01', 5000, up=900, heights=[[0, 100], [2000, 1300], [4000, 100]])],
+      [
+        self.a_ride(5, '2025-08-05', 303000),
+        self.a_ride(6, '2025-08-06', 303000),
+        self.a_ride(7, '2024-08-01', 303000),
+      ],
+      trips=[self.a_trip(5, '2025-08-05'), back, self.a_trip(7, '2024-08-01')],
+    )
+    self.client.get('/signout/')
+    picture('/1/story.jpg')
+    with mock.patch.object(run_story, 'trip_story', wraps=run_story.trip_story) as story:
+      # The way there and the way back are one.
+      picture('/1/story-2025-08-05.jpg', lang='en')
+      words = story.call_args.kwargs
+      self.assertEqual((words['title'], words['big']), ('Start – End and back', '606'))
+      self.assertEqual([len(leg) for leg in story.call_args.args[2]], [2, 2])
+      picture('/1/story-2024-08-01.jpg', lang='el')
+      self.assertEqual(story.call_args.kwargs['title'], 'Αρχή – Τέλος')
+      self.assertEqual(self.client.get('/1/story-2025-08-06.jpg').status_code, 404)
+
+      # With the face on it, it is drawn once for each language.
+      story.reset_mock()
+      red = io.BytesIO()
+      Image.new('RGB', (60, 60), (250, 0, 0)).save(red, 'JPEG')
+      self.fetch.return_value = red.getvalue()
+      rider.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
+      rider.put()
+      for lang in ('el', 'en', 'el', 'en'):
+        picture('/1/story-2024-08-01.jpg', lang=lang)
+      self.assertEqual(story.call_count, 2)
+    download = picture('/1/story.jpg', download=1).headers['Content-Disposition']
+    self.assertEqual(download, 'attachment; filename="1.jpg"')
+
+    page = self.client.get('/1/').get_data(as_text=True)
+    self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 3)
+    self.assertEqual(page.count('data-ask="story-2025-08-05"'), 2)
+    self.assertIn('/1/#trip-2025-08-05"', page)
+    self.assertIn('id="trip-2025-08-05"', page)
+    page = self.client.get('/42195/').get_data(as_text=True)
+    self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 1)
 
   def test_road_keeps_one_file(self):
     import importlib

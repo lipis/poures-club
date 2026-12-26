@@ -200,6 +200,19 @@
       font-size: 20px;
     }
   }
+  /* Next to the words, in the colour of glass: the orange one is for the map. */
+  .run-share {
+    width: fit-content;
+    margin-top: 22px;
+    background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+    color: var(--oc-white);
+    &:hover {
+      background: color-mix(in srgb, var(--oc-white) 26%, transparent);
+    }
+    .bi {
+      color: var(--oc-pink-4);
+    }
+  }
   .run-live {
     display: flex;
     gap: 6px 20px;
