@@ -1,6 +1,6 @@
 """/42195/, every run of one member (my_runs.py). A hidden page: only an easter egg
-(eggs.py) and the list in the admin lead to it. Everybody may look, and only the
-one who runs may add to it."""
+(eggs.py), the list in the admin and its owner's own profile (own_pages.py) lead to
+it. Everybody may look, and only the one who runs may add to it."""
 
 import functools
 import io

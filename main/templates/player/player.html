@@ -127,6 +127,18 @@
     </div>
   </section>
 
+  ## Only for whoever it was made for (own_pages.py). Until its picture is there,
+  ## the card is dark with its words.
+  # if own_page
+    <a class="own-page" href="{{url_for(own_page.page)}}">
+      <img src="{{url_for(own_page.picture)}}" width="1200" height="630" alt="">
+      <span class="own-page-text">
+        <b>{{_('Η δική σου σελίδα')}} <span class="bi bi-chevron-right"></span></b>
+        <small><span class="bi bi-lock"></span> {{_('Μόνο εσύ τη βλέπεις εδώ.')}}</small>
+      </span>
+    </a>
+  # endif
+
   # if user_db.founder and not tennis
     <section class="founder-card">
       <span class="founder-card-art" aria-hidden="true">🥔</span>

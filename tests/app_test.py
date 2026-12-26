@@ -3179,6 +3179,26 @@ class AppTest(unittest.TestCase):
     names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
     return sorted(name for name in names if str(name).startswith('road-'))
 
+  def test_own_page_is_on_the_profile_of_its_member_only(self):
+    import flask
+    import own_pages
+
+    owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
+    for username, own in own_pages.PAGES.items():
+      with self.app.test_request_context():
+        page, picture = flask.url_for(own.page), flask.url_for(own.picture)
+      for user_db in (None, self.alice, self.admin, *owners.values()):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        html = self.client.get('/%s/' % username).get_data(as_text=True)
+        seen = self.assertIn if user_db == owners[username] else self.assertNotIn
+        seen('class="own-page" href="%s"' % page, html)
+        seen('src="%s"' % picture, html)
+    # Whoever has no page yet sees nothing about it.
+    self.login(self.alice)
+    self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
   def test_road_opens_for_everybody(self):
     import my_runs
     import road
