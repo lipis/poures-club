@@ -358,8 +358,12 @@
   }
   .bet-map {
     position: relative;
-    display: block;
-    margin: auto 0;
+    display: grid;
+    flex: 1 0 auto;
+    overflow: hidden;
+    place-content: center;
+    aspect-ratio: 25 / 18;
+    container-type: size;
     svg {
       display: block;
       width: 100%;
@@ -375,6 +379,11 @@
       color: var(--oc-indigo-2);
       font-size: 11px;
     }
+  }
+  /* Next to a longer menu it grows, and its sides are cut. */
+  .bet-map-in {
+    position: relative;
+    width: max(100cqw, 100cqh * 25 / 18);
   }
   .bet-map-sea { fill: color-mix(in srgb, var(--oc-blue-9) 45%, var(--oc-black)); }
   .bet-map-park { fill: color-mix(in srgb, var(--oc-green-9) 30%, var(--night)); }
