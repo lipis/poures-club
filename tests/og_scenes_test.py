@@ -118,6 +118,21 @@ class CardsTest(unittest.TestCase):
       card = opened(og_image.render('Club', tiles=keys))
       self.assertGreater(distance(card, plain), 5, count)
 
+  def test_the_clubs_around_the_potato(self):
+    plain = opened(og_image.render('Club'))
+    for count in (5, 7, 8, 9):
+      keys = (list(og_scenes.LOOKS) * 2)[:count]
+      card = opened(og_image.render('Club', around=keys))
+      self.assertGreater(distance(card, plain), 5, count)
+
+  def test_faces_on_a_card(self):
+    plain = opened(og_image.render('Club'))
+    for count in (1, 2, 5, 9, 12, 17):
+      faces = [dict(name='Alice', photo=None)] * count
+      card = opened(og_image.render('Club', faces=faces))
+      box = ImageChops.difference(card.convert('RGB'), plain.convert('RGB')).getbbox()
+      self.assertGreaterEqual(box[0], 550, count)
+
   def test_the_numbers_stop_where_the_art_starts(self):
     many = [('Ημιμαραθώνιος', '1:34:07')] * 6
     for key, look in og_scenes.LOOKS.items():

@@ -1,7 +1,7 @@
 """Share images (Open Graph / Twitter cards) drawn on request from live data.
 
-Every card is 1200x630, in Open Color: teal court background, the logo, a yellow kicker
-pill, a big title and up to four stat chips. Nothing is pre-rendered, so new
+Every card is 1200x630, in Open Color: teal background (with court lines when it is
+about tennis), the logo, a yellow kicker pill, a big title and up to four stat chips. Nothing is pre-rendered, so new
 players, matches and Elo changes show up without a deploy. A club with a
 scene of its own (og_scenes.py) gets that in place of the court.
 """
@@ -9,6 +9,7 @@ scene of its own (og_scenes.py) gets that in place of the court.
 import collections
 import functools
 import io
+import math
 import os
 import unicodedata
 
@@ -44,8 +45,8 @@ def _logo(size):
 
 
 @functools.cache
-def _background(width=WIDTH, height=HEIGHT):
-  # Diagonal court-green gradient with faint court lines.
+def _background(width=WIDTH, height=HEIGHT, court=True):
+  # Diagonal green gradient, with faint court lines on the tennis cards.
   size = width, height
   mask = Image.linear_gradient('L').rotate(45, resample=Image.BICUBIC, expand=True)
   mask = mask.crop((mask.width // 4, mask.height // 4, mask.width * 3 // 4, mask.height * 3 // 4))
@@ -53,6 +54,8 @@ def _background(width=WIDTH, height=HEIGHT):
   img = Image.composite(
     Image.new('RGB', size, COURT_DARK), Image.new('RGB', size, COURT_LIGHT), mask
   )
+  if not court:
+    return img.convert('RGBA')
   overlay = Image.new('RGBA', size, (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
   for y in (int(height * 0.12), int(height * 0.88)):
@@ -146,6 +149,29 @@ def _club_tiles(img, keys):
   for index, key in enumerate(under):
     wide = (step * 4 - gap * len(under)) // len(under)
     tiles.append((key, left + index * (wide + gap), top + 2 * step, wide, size))
+  _paste_tiles(img, tiles)
+
+
+ALL_CLUBS = 636, 65, 158, 13  # left, top, a tile, gap
+
+
+def _all_clubs(img, keys):
+  """The potato in the middle and the clubs around it, all the same size. With
+  seven of them the last one is twice as wide, so there is no hole."""
+  left, top, size, gap = ALL_CLUBS
+  step = size + gap
+  spots = [(col, row) for row in range(3) for col in range(3) if (col, row) != (1, 1)]
+  tiles = []
+  for index, (key, (col, row)) in enumerate(zip(keys, spots)):
+    last = index == len(keys) - 1
+    wide = size * 2 + gap if last and col == 1 else size
+    tiles.append((key, left + col * step, top + row * step, wide, size))
+  _paste_tiles(img, tiles)
+  img.alpha_composite(_logo(size), (left + step, top + step))
+
+
+def _paste_tiles(img, tiles):
+  """tiles: (club key, left, top, width, height), rounded and with a shadow."""
   shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
   draw = ImageDraw.Draw(shadow)
   for _, x, y, wide, tall in tiles:
@@ -155,6 +181,25 @@ def _club_tiles(img, keys):
     mask = Image.new('L', (wide * 4, tall * 4), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, wide * 4 - 1, tall * 4 - 1], 88, fill=255)
     img.paste(og_scenes.tile(key, wide, tall), (x, y), mask.resize((wide, tall), Image.LANCZOS))
+
+
+FACES = 636, 65, 500, 24  # left, top, the whole square, gap
+
+
+def _faces(img, people):
+  """Framed photos in a square on the right, a short last row in its middle."""
+  left, top, side, gap = FACES
+  cols = math.ceil(math.sqrt(len(people)))
+  size = min(280, (side - gap * (cols - 1)) // cols)
+  step = size + gap
+  rows = [people[at : at + cols] for at in range(0, len(people), cols)]
+  y = top + (side - len(rows) * step + gap) // 2
+  for row in rows:
+    x = left + (side - len(row) * step + gap) // 2
+    for person in row:
+      _framed(img, avatar(size, person['photo'], person['name']), x, y, border=5)
+      x += step
+    y += step
 
 
 # The colours of the words on a card: the kicker pill and its text, the title
@@ -169,14 +214,14 @@ def has_look(theme):
   return theme in og_scenes.LOOKS
 
 
-def _look(theme, quiet=False):
+def _look(theme, quiet=False, court=True):
   """(a background to draw on, its Palette): a club's own scene (quiet keeps
-  only a hint of its art), or the plain court."""
+  only a hint of its art), or the plain one, with or without court lines."""
   if theme in og_scenes.LOOKS:
     look = og_scenes.LOOKS[theme]
     palette = Palette(look.accent, look.accent_text, look.title, look.muted)
     return og_scenes.background(theme, quiet), palette
-  return _background().copy(), COURT
+  return _background(court=court).copy(), COURT
 
 
 def render(
@@ -189,6 +234,8 @@ def render(
   icons=None,
   theme=None,
   tiles=None,
+  around=None,
+  faces=None,
 ):
   """Returns PNG bytes. stats is a list of (label, value) pairs.
 
@@ -196,15 +243,21 @@ def render(
   instead of the logo; icons: several, drawn as a grid there (first one is
   the main one). theme: a club key with a scene (og_scenes.LOOKS) puts that
   scene on the right in place of any icon. tiles: club keys, a piece of each
-  one's scene together on the right.
+  one's scene together on the right. around: the same, but all of one size
+  around the potato, for the cards of the whole site. faces: people to show
+  there, dicts with name and photo (the name only gives the initials).
   """
   scene = theme in og_scenes.LOOKS
-  img, (accent, accent_text, title_color, muted) = _look(theme)
+  img, (accent, accent_text, title_color, muted) = _look(theme, court=False)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
 
   if scene:
     pass
+  elif faces:
+    _faces(img, faces)
+  elif around:
+    _all_clubs(img, around)
   elif tiles:
     _club_tiles(img, tiles)
   elif icons:
@@ -219,6 +272,8 @@ def render(
 
   if scene:
     text_width = SCENE_TEXT
+  elif around or faces:
+    text_width = ALL_CLUBS[0] - PAD - 40
   elif tiles:
     text_width = CLUB_TILES[0] - PAD - 40
   elif icons:
@@ -402,6 +457,7 @@ def player_card(
   icons=None,
   founder=False,
   theme=None,
+  court=True,
 ):
   """Share image of a player's page: big framed photo with the rank on it, the
   name, stat chips and the recent form as win/loss tiles.
@@ -410,9 +466,10 @@ def player_card(
   icons: the member's other clubs. A card with tennis form shows them small,
   next to the kicker; without it they go bigger under the numbers.
   theme: the club whose look the card takes instead of the tennis court, for
-  a member whose first club is another one.
+  a member whose first club is another one. court: the lines of the court
+  behind it, for the tennis players.
   """
-  img, palette = _look(theme, quiet=True)
+  img, palette = _look(theme, quiet=True, court=court)
   overlay = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
   _header(img, draw, brand, kicker, palette, icons if form else None)
@@ -818,7 +875,7 @@ def club_screenshot(clubs, brand='Poures Club', kicker=''):
   width, height = 1080, 1920
   margin, gap, cols = 64, 24, 3
   center = width // 2
-  img = _background(width, height).copy()
+  img = _background(width, height, court=False).copy()
   overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
   draw = ImageDraw.Draw(overlay)
   img.alpha_composite(_logo(300), (center - 150, 100))

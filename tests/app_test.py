@@ -2113,22 +2113,40 @@ class AppTest(unittest.TestCase):
     self.assertEqual(render.call_args.kwargs['tiles'][0], 'tennis')
     self.assertEqual(len(render.call_args.kwargs['tiles']), 7)
 
-  def test_home_share_image_is_the_top_three_on_the_court(self):
+  def test_the_homepage_shares_all_the_clubs(self):
     from unittest import mock
 
     import og_image
 
+    html = self.client.get('/').get_data(as_text=True)
+    self.assertIn('/og/page/default.png?v=', html)
+    title = re.search(r'<meta property="og:title" content="([^"]*)"', html).group(1)
+    self.assertIn('πόκερ', title)
+    # The old address of the picture is still in the chats.
+    for url in ('/og/page/default.png', '/og/home.png'):
+      with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
+        self.assertEqual(self.client.get(url).status_code, 200)
+      self.assertIsNone(render.call_args.kwargs['theme'], url)
+      self.assertEqual(len(render.call_args.kwargs['around']), 7, url)
+
+  def test_the_link_of_the_vote_shares_the_faces_of_the_founders(self):
+    from unittest import mock
+
+    import og_image
+
+    # Without founders there is nobody to show.
+    self.assertEqual(self.client.get('/og/vote.png').status_code, 200)
+    self.alice.founder = True
+    self.alice.put()
+    page = self.client.get('/summits/vote/').headers['Location']
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('/og/vote.png?v=', html)
     with mock.patch.object(og_image, 'render', wraps=og_image.render) as render:
-      self.assertEqual(self.client.get('/og/home.png').status_code, 200)
-    self.assertEqual(render.call_args.kwargs['theme'], 'tennis')
-    for rank, (name, elo) in enumerate([('Alice', 1600.0), ('Bob', 1500.0)], 1):
-      user_db = self.make_user(name.lower())
-      user_db.populate(clubs=['tennis'], elo=elo, rank=rank)
-      user_db.put()
-    with mock.patch.object(og_image, 'podium_card', wraps=og_image.podium_card) as card:
-      self.assertEqual(self.client.get('/og/home.png').status_code, 200)
-    self.assertEqual([p['name'] for p in card.call_args.args[1]], ['Alice', 'Bob'])
-    self.assertEqual(card.call_args.kwargs['theme'], 'tennis')
+      self.assertEqual(self.client.get('/og/vote.png').status_code, 200)
+    self.assertEqual([face['name'] for face in render.call_args.kwargs['faces']], ['Alice'])
+    # Only the vote: the summits themselves stay out of it.
+    page = self.client.get('/summits/').headers['Location']
+    self.assertNotIn('/og/vote.png', self.client.get(page).get_data(as_text=True))
 
   def test_warcraft_share_image_counts_the_races(self):
     from unittest import mock

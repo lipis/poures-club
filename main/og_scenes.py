@@ -918,10 +918,15 @@ TILES = {
   'warcraft3': (915, 165, 250),
 }
 
+# Another middle for a square tile, where the wide one would cut the summit.
+SQUARE_X = {'cycling': 1045}
+
 
 def tile(key, wide, tall):
   """The club's scene as a picture wide by tall pixels."""
   x, y, height = TILES[key]
+  if wide == tall:
+    x = SQUARE_X.get(key, x)
   width = height * wide / tall
   left = min(max(x - width / 2, 0), WIDTH - width)
   top = min(max(y - height / 2, 0), HEIGHT - height)

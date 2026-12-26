@@ -27,8 +27,9 @@ from main import app
 
 SURFACES = {'clay': 'Χώμα', 'hard': 'Σκληρό', 'grass': 'Γρασίδι'}
 
-# html_class -> (title, kicker, subtitle); None title means the brand name.
-# A page of one club goes on the club's scene, see PAGE_CLUBS.
+# html_class -> (title, kicker, subtitle). A page of one club goes on the
+# club's scene, see PAGE_CLUBS. 'default' is the homepage and every page with
+# no line here: it is about all the clubs, not only tennis (Lipis, 2026-12-26).
 PAGES = {
   'rules': ('Κανόνες', 'Τένις · Elo', 'Πώς παίζεται: αγώνες, σετ, Elo και κατάταξη.'),
   'progress-page': ('Εξέλιξη', 'Τένις · Elo', 'Το Elo κάθε παίχτη στον χρόνο, από την πρώτη μέρα.'),
@@ -39,17 +40,21 @@ PAGES = {
   'history-page': (
     'Ιστορία',
     'Από το {year}',
-    'Οι Πουρέδες από το {year} και τα χρόνια του τένις.',
+    'Οι Πουρέδες από το {year} και ό,τι έχουμε παίξει μαζί.',
   ),
   'clubs-page': (
     'Club',
     'Από το {year}',
-    'Τένις με Elo και ό,τι άλλο παίζουμε μαζί από το {year}.',
+    'Τένις, πόκερ, σκάκι και ό,τι άλλο παίζουμε μαζί.',
   ),
   'whats-new': ('Τι νέο', 'Νέα', 'Ό,τι καινούριο έχει το site, σε μία σελίδα.'),
   'challenges': ('Προκλήσεις', 'Τένις', 'Προκάλεσε σε αγώνα όποιον δεν παίζεις συχνά.'),
   'app-page': ('Εφαρμογή', 'Στο κινητό', 'Η βαθμολογία στην οθόνη του κινητού σου, με ένα πάτημα.'),
-  'default': (None, 'Τένις · Elo', 'Βαθμολογία Elo, αγώνες και κανόνες. Poures, est. {year}.'),
+  'default': (
+    'Ό,τι παίζεται',
+    'Από το {year}',
+    'Τένις, πόκερ, σκάκι, τρέξιμο, ποδήλατο και Warcraft III.',
+  ),
 }
 
 
@@ -64,14 +69,18 @@ PAGE_CLUBS = {
   'poker-night-page': club_keys.POKER,
 }
 # Goes up when these pictures change, so chat apps fetch the new ones.
-PAGES_VERSION = 4
+PAGES_VERSION = 5
 
 
 @app.template_global()
 def og_page_url(html_class, next_url=None):
   """The picture of a page with none of its own. The link of a poker night
-  takes a chat app to the sign-in page, which then shows the night's picture."""
-  if html_class == 'auth' and urlsplit(next_url or '').path.startswith('/poker/'):
+  takes a chat app to the sign-in page, which then shows the night's picture,
+  and the link of the founders' vote does the same with their faces."""
+  next_path = urlsplit(next_url or '').path if html_class == 'auth' else ''
+  if next_path.startswith('/summits/vote/'):
+    return flask.url_for('og_vote', v=PAGES_VERSION)
+  if next_path.startswith('/poker/'):
     html_class = 'poker-night-page'
   name = html_class if html_class in PAGES else 'default'
   return flask.url_for('og_page', name=name, v=PAGES_VERSION)
@@ -107,16 +116,16 @@ def og_page(name):
     flask.abort(404)
   title, kicker, subtitle = PAGES[name]
   year = config.FOUNDED_YEAR
+  scenes = [key for key in club_keys.KEYS if og_image.has_look(key)]
   return png(
     og_image.render(
-      title or brand(),
+      title,
       kicker=kicker.format(year=year),
       subtitle=subtitle.format(year=year),
       brand=brand(),
       theme=PAGE_CLUBS.get(name),
-      tiles=[key for key in club_keys.KEYS if og_image.has_look(key)]
-      if name == 'clubs-page'
-      else None,
+      tiles=scenes if name == 'clubs-page' else None,
+      around=scenes if name == 'default' else None,
     ),
     86400,
   )
@@ -124,47 +133,9 @@ def og_page(name):
 
 @app.route('/og/home.png')
 def og_home():
-  """The top three of the ranking on the tennis court."""
-  top = [p for p in model.User.ranked(10) if p.elo > 0 and p.active][:3]
-  photos = avatars.many(top)
-  podium = [
-    dict(name=p.nickname or p.name, photo=face(photos, p), line='Elo %s' % number(p.elo))
-    for p in top
-  ]
-  subtitle = 'Elo σε κάθε σετ, από το %s. Poures, est. %s.' % (tennis_year(), config.FOUNDED_YEAR)
-  if not podium:
-    return png(
-      og_image.render(
-        'Τένις',
-        kicker='Βαθμολογία',
-        subtitle=subtitle,
-        brand=brand(),
-        theme=club_keys.TENNIS,
-      ),
-      3600,
-    )
-  rows = match_cache.rows()
-  return png(
-    og_image.podium_card(
-      'Τένις',
-      podium,
-      stats=[
-        ('Αγώνες', number(len(rows))),
-        ('Σετ', number(sum((row[3] or 0) + (row[4] or 0) for row in rows))),
-      ],
-      subtitle=subtitle,
-      kicker='Βαθμολογία',
-      brand=brand(),
-      theme=club_keys.TENNIS,
-    ),
-    3600,
-  )
-
-
-def tennis_year():
-  """The year of the first match on the site."""
-  rows = match_cache.rows()
-  return rows[0][0].year if rows else config.FOUNDED_YEAR
+  """The homepage's picture until December 2026, the tennis top three. Links
+  already in the chats still ask for it, so they get the new one."""
+  return og_page('default')
 
 
 def face(photos, user_db):
@@ -256,6 +227,7 @@ def og_player(username):
       icons=club_icons(user_db, skip=club_keys.TENNIS if tennis else theme),
       founder=founder,
       theme=theme,
+      court=tennis,
     ),
     3600,
   )
@@ -373,6 +345,30 @@ def og_review(year):
   )
 
 
+@app.route('/og/vote.png')
+def og_vote():
+  """The founders' faces, for the link of their vote. Anyone can see this
+  picture, so it doesn't say what they vote on, nor who voted."""
+  founder_dbs = [
+    db
+    for db in importlib.import_module('control.history').founder_members()
+    if not (db.username or '').startswith('_')
+  ]
+  if not founder_dbs:
+    return og_page('default')
+  photos = avatars.many(founder_dbs)
+  return png(
+    og_image.render(
+      'Ψηφίζουμε',
+      kicker='Οι ιδρυτές',
+      subtitle='Η γνώμη σου μετράει.',
+      faces=[dict(name=db.nickname or db.name, photo=face(photos, db)) for db in founder_dbs],
+      brand=brand(),
+    ),
+    3600,
+  )
+
+
 # Club pages ------------------------------------------------------------------
 
 
@@ -381,17 +377,21 @@ def og_history():
   history = importlib.import_module('control.history')
   icons = [icon for icon, _, _, _ in history.CLUBS]
   today = date.today()
-  rows = match_cache.rows()
+  # A number of each club that keeps score, tennis first.
+  stats = [('Αγώνες τένις', number(len(match_cache.rows())))]
+  handles = chess_club.handles(history.chess_members())
+  games = chess_club.load([handle.lower() for handle, _, _ in handles])['games']
+  if games:
+    stats.append(('Παρτίδες σκάκι', number(games)))
+  nights = len(poker_store.played())
+  if nights:
+    stats.append(('Βραδιές πόκερ', number(nights)))
   return png(
     og_image.render(
       '%d χρόνια' % config.founded_years(today),
       kicker='Ιστορία · est. %s' % config.FOUNDED_YEAR,
-      subtitle='Από το Dec στη Ναυαρίνου μέχρι σήμερα, με το τένις πρώτο.',
-      stats=[
-        ('Club', number(len(club_keys.CLUBS))),
-        ('Αγώνες τένις', number(len(rows))),
-        ('Σετ', number(sum((row[3] or 0) + (row[4] or 0) for row in rows))),
-      ],
+      subtitle='Από το Dec στη Ναυαρίνου μέχρι σήμερα, ό,τι παίζεται.',
+      stats=stats,
       icons=icons,
       brand=brand(),
     ),

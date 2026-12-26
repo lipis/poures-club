@@ -80,7 +80,7 @@ def history():
       brand=config.BRAND_NAME,
       year=config.FOUNDED_YEAR,
     ),
-    og_image=flask.url_for('og_history', v='est-%s' % match_cache.generation()),
+    og_image=flask.url_for('og_history', v='clubs-%s' % match_cache.generation()),
     og_image_alt=i18n.gettext(
       'Τα club των Πουρέδων από το {year}, με το τένις πρώτο.', year=config.FOUNDED_YEAR
     ),
