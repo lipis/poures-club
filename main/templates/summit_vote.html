@@ -1,14 +1,13 @@
 # extends 'base.html'
 
 # block content
-  # set hand = first_hand()
   <div class="row history-page summits">
     <div class="col-xs-12">
       <header class="history-hero">
         <div class="hero-art" aria-hidden="true">🗳️</div>
         <div class="history-kicker">{{_('Μόνο για τους ιδρυτές')}}</div>
         <h1>{{_('Πού πάμε;')}}</h1>
-        <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις σου αρέσουν, και άλλαξε γνώμη όποτε θες.')}}</p>
+        <p>{{_('Το επόμενο summit το αποφασίζουμε εδώ. Ψήφισε όσες πόλεις και ημερομηνίες σου κάνουν, και άλλαξε γνώμη όποτε θες.')}}</p>
         # if hand
           # set units = [
             [_('μέρα'), _('μέρες')],
@@ -24,6 +23,7 @@
       </header>
 
       # if vote.rows
+        <h2 class="vote-heading">{{_('Πόλεις')}}</h2>
         <div data-vote-live="{{url_for('summit_vote_live')}}">
           # include 'bit/summit_vote_live.html'
         </div>
@@ -52,15 +52,12 @@
       # endif
 
       # if vote.rows
-        # set at = suggested_at or (hand.local if hand)
-        <details class="story-card vote-add" {{'open' if suggested_at}}>
-          <summary><span class="bi bi-calendar-event"></span> {{_('Άλλαξε τη μέρα') if hand else _('Πότε είναι το πρώτο χέρι;')}}</summary>
-          <form class="vote-day" method="POST" action="{{url_for('summit_vote_day')}}">
-            {{form.csrf_token}}
-            <input class="form-control" type="datetime-local" name="at" aria-label="{{_('Πότε είναι το πρώτο χέρι;')}}" value="{{at.strftime('%Y-%m-%dT%H:%M') if at}}">
-            <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
-          </form>
-        </details>
+        <section class="vote-dates" id="dates">
+          <h2 class="vote-heading">{{_('Ημερομηνίες')}}</h2>
+          <div data-vote-live="{{url_for('summit_vote_dates_live')}}">
+            # include 'bit/summit_vote_dates.html'
+          </div>
+        </section>
       # endif
     </div>
   </div>

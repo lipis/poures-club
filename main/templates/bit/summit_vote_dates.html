@@ -1,0 +1,30 @@
+## The dates' part of the founders' vote: site/summits.ts swaps it in.
+# from 'bit/summit_vote_macros.html' import standing, votes, weekend_text
+<div data-vote-step="{{vote.step}}">
+  <p class="vote-now" role="status">
+    {{standing(vote, vote.dates, vote.dates.closed, _('Πάμε {days}!', days=vote.dates.first and weekend_text(vote.weekends|selectattr('first')|first)|trim))}}
+    <span class="vote-waiting">{{_('Από Πέμπτη μέχρι Κυριακή, εκτός Πάσχα')}}</span>
+  </p>
+  <div class="vote-weekends">
+    # for row in vote.weekends
+      <article class="vote-city {{'vote-city-mine' if row.mine}} {{'vote-city-first' if row.first}}">
+        <div class="vote-top">
+          <h3>{{weekend_text(row)|trim}}</h3>
+          <b class="vote-count">{{row.people|length}}</b>
+        </div>
+        {{votes(vote, row.people)}}
+        # if not vote.dates.closed
+          <form method="POST" action="{{url_for('summit_vote_weekend')}}" hx-swap="show:none">
+            {{form.csrf_token}}
+            <input type="hidden" name="weekend" value="{{row.key}}">
+            # if row.mine
+              <button class="btn btn-primary" name="back" value="1" title="{{_('Πάρ’ την πίσω')}}"><span class="bi bi-check-lg"></span> {{_('Η ψήφος σου')}}</button>
+            # else
+              <button class="btn btn-default"><span class="bi bi-hand-thumbs-up"></span> {{_('Μπορώ')}}</button>
+            # endif
+          </form>
+        # endif
+      </article>
+    # endfor
+  </div>
+</div>

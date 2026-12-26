@@ -1,18 +1,8 @@
-## The part of the founders' vote that changes: site/summits.ts swaps it in.
+## The cities' part of the founders' vote: site/summits.ts swaps it in.
+# from 'bit/summit_vote_macros.html' import standing, votes
 <div data-vote-step="{{vote.step}}">
   <p class="vote-now" role="status">
-    # if vote.first|length == 1 and (vote.closed or not vote.waiting)
-      <b>🎉 {{_('Πάμε {city}!', city=vote.first[0].name)}}</b>
-    # elif vote.first|length > 1 and (vote.days_left < 0 or not vote.waiting)
-      <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
-    # else
-      <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - vote.waiting|length, all=vote.voters)}}</b>
-      <span class="vote-waiting">{{_('Λείπουν')}}
-        # for db in vote.waiting
-          <img class="avatar" src="{{db.avatar_url_size(48)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
-        # endfor
-      </span>
-    # endif
+    {{standing(vote, vote, vote.closed, _('Πάμε {city}!', city=vote.first[0].name) if vote.first else '')}}
     <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span>
       # if vote.closed
         {{_('Η ψηφοφορία έκλεισε στις {day}', day=vote.last_day|date_text('day'))}}
@@ -60,12 +50,7 @@
               # endif
             </p>
           # endif
-          <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (vote.voters or 1)}}%"></i></div>
-          <div class="vote-faces">
-            # for db in row.people
-              <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
-            # endfor
-          </div>
+          {{votes(vote, row.people)}}
           # if not vote.closed
           <form method="POST" action="{{url_for('summit_vote_cast')}}" hx-swap="show:none">
             {{form.csrf_token}}
