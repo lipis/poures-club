@@ -1,7 +1,7 @@
 """The runs and the rides of one member, on the hidden page /1/, next to those of
-the one who has /42195/ (my_runs.py). Only the two of them get in: a route starts
-at somebody's door. For everybody else, the admins too, it doesn't exist. Only
-what a link to it shows in a chat is for anybody, so that has no names on it.
+the one who has /42195/ (my_runs.py). As over there, whoever has the address may
+look, so its words never say "you": only the letter on top does, to the one who
+rides.
 
 As over there, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/road.py): the runs, the rides, the
@@ -19,7 +19,7 @@ import math
 
 import my_runs
 
-RIDER = 'lypis'
+RIDER = 'lypis'  # whose they are
 
 LONG_RIDE = 200000  # metres: a ride that gets a card of its own
 PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
@@ -45,14 +45,8 @@ SAME_LENGTH = 0.03
 WORDS = ('kicker', 'letter', 'sign')
 
 
-def can_see(user_db):
-  if not user_db or not user_db.active:
-    return False
-  return user_db.username == RIDER or can_add(user_db)
-
-
 def can_add(user_db):
-  """The one who made it, who runs next to them on the page."""
+  """Only the one who made it, who runs next to them on the page."""
   return bool(user_db and user_db.active and user_db.admin and user_db.username == my_runs.OWNER)
 
 

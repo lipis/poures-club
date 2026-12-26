@@ -50,6 +50,10 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
           <canvas data-run-lines aria-hidden="true"></canvas>
           <canvas data-run-now aria-hidden="true"></canvas>
           <div class="run-hero-text">
+            <a class="run-owner" href="{{url_for('player_profile', username=rider.username)}}">
+              {% call founder_avatar(rider) %}<img src="{{rider.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
+              {{founder_name(rider, rider.nickname or rider.name)}}
+            </a>
             <div class="history-kicker"><span class="bi bi-heart-fill" aria-hidden="true"></span> {{page.words.kicker}}</div>
             <h1>{{(page.run_km + page.ride_km)|num}} <small>{{_('χλμ.')}}</small></h1>
             # if page.friend
@@ -203,7 +207,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
           <section class="road-races">
             <div class="road-head">
               <h2>{{_('Στον ίδιο δρόμο, χρόνια μετά')}}</h2>
-              <p>{{_('Οι μαραθώνιοι που έτρεξες πρώτος, και ο {name} πίσω σου.', name=friend_name)}}</p>
+              <p>{{_('Οι ίδιοι μαραθώνιοι: πρώτα ο {first} και χρόνια μετά ο {second}.', first=rider_name, second=friend_name)}}</p>
             </div>
             # for row in page.races
               <article class="{{'has-photo' if row.photo is not none}}">
@@ -236,7 +240,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
           <section class="road-together">
             <div class="road-head">
               <h2>{{_('Μαζί')}}</h2>
-              <p>{{_('{n} φορές ξεκινήσατε την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
+              <p>{{_('{n} φορές ξεκίνησαν την ίδια ώρα από το ίδιο μέρος.', n=page.together|length)}}</p>
             </div>
             # if page.wins or page.losses
               <div class="road-score">

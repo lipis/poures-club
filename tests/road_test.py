@@ -62,28 +62,20 @@ def clean(runs, rides=(), **more):
 
 
 class FileTest(unittest.TestCase):
-  def test_only_two_get_in(self):
+  def test_only_one_adds_to_it(self):
     class Member:
       def __init__(self, username, admin=False, active=True):
         self.username, self.admin, self.active = username, admin, active
 
-    rider, friend = Member(road.RIDER), Member(my_runs.OWNER, admin=True)
-    self.assertTrue(road.can_see(rider))
-    self.assertTrue(road.can_see(friend))
-    # Only the one who made it adds to it.
-    self.assertFalse(road.can_add(rider))
-    self.assertFalse(road.can_add(Member(road.RIDER, admin=True)))
-    self.assertTrue(road.can_add(friend))
+    self.assertTrue(road.can_add(Member(my_runs.OWNER, admin=True)))
     for other in (
       None,
-      Member('somebody'),
-      Member('somebody', admin=True),
       Member(None),
-      Member(road.RIDER, active=False),
+      Member('somebody', admin=True),
+      Member(road.RIDER, admin=True),
       Member(my_runs.OWNER),
       Member(my_runs.OWNER, admin=True, active=False),
     ):
-      self.assertFalse(road.can_see(other))
       self.assertFalse(road.can_add(other))
 
   def test_a_file_that_is_not_one(self):

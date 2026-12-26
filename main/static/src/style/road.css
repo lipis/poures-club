@@ -33,6 +33,11 @@
       color: var(--oc-cyan-4);
     }
   }
+  .run-hero .run-owner {
+    display: flex;
+    width: fit-content;
+    margin-bottom: 16px;
+  }
   .run-hero .road-letter {
     color: var(--oc-white);
     font-size: clamp(19px, 1.7vw, 25px);

@@ -76,15 +76,10 @@ PAGES_VERSION = 5
 def og_page_url(html_class, next_url=None):
   """The picture of a page with none of its own. The link of a poker night
   takes a chat app to the sign-in page, which then shows the night's picture,
-  and the link of the founders' vote does the same with their faces, and the one
-  of /1/ with all of its routes."""
+  and the link of the founders' vote does the same with their faces."""
   next_path = urlsplit(next_url or '').path if html_class == 'auth' else ''
   if next_path.startswith('/summits/vote/'):
     return flask.url_for('og_vote', v=PAGES_VERSION)
-  if next_path == '/1/':
-    routes = importlib.import_module('control.road').picture_url()
-    if routes:
-      return routes
   if next_path.startswith('/poker/'):
     html_class = 'poker-night-page'
   name = html_class if html_class in PAGES else 'default'
