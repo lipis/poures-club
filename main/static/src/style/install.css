@@ -145,8 +145,15 @@
     display: block;
     font-size: 13px;
     color: var(--oc-gray-6);
-    &:empty {
-      display: none;
+  }
+
+  ol.install-steps .install-note {
+    counter-increment: none;
+    padding-left: 0;
+    font-size: 13px;
+    color: var(--oc-gray-6);
+    &::before {
+      content: none;
     }
   }
 
