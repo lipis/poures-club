@@ -25,6 +25,11 @@ class SummitCitiesTest(unittest.TestCase):
     keys = [city.key for city in summit_cities.known(['zagreb', 'x', 'vienna', 'zagreb'])]
     self.assertEqual(keys, ['zagreb', 'vienna'])
 
+  def test_every_casino_is_in_a_city_of_the_list(self):
+    self.assertLessEqual(set(summit_cities.CASINOS), set(summit_cities.BY_KEY))
+    for casino in summit_cities.CASINOS.values():
+      self.assertTrue(casino.url.startswith('https://'), casino.name)
+
   def test_every_country_of_a_member_has_a_home(self):
     self.assertEqual(set(summit_cities.HOMES), set(countries.COUNTRIES))
 

@@ -24,12 +24,15 @@
           <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
           <form method="POST" action="{{url_for('summit_vote_add')}}">
             {{form.csrf_token}}
-            <p class="muted">{{_('Πρώτες όσες είναι πιο στη μέση για όλους μας. Όπου έχουμε ξαναπάει, λείπουν.')}}</p>
+            <p class="muted">{{_('Πρώτες όσες είναι πιο στη μέση για όλους μας. Όπου έχουμε ξαναπάει, λείπουν. Το μπαστούνι λέει ότι έχει τουρνουά πόκερ.')}}</p>
             <div class="vote-picks">
               # for city in others
                 <label>
                   <input type="checkbox" name="city" value="{{city.key}}" {{'checked' if city.key in suggested}}>
                   <span class="fi fi-{{city.country}}" aria-hidden="true"></span> {{city.name}}
+                  # if casinos[city.key].poker
+                    <span class="bi bi-suit-spade-fill" title="{{_('Τουρνουά πόκερ')}}"></span>
+                  # endif
                 </label>
               # endfor
             </div>

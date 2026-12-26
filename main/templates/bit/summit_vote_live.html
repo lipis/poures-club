@@ -44,6 +44,14 @@
             </span>
             <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name|urlencode}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a>
           </p>
+          # if row.casino
+            <p class="vote-casino">
+              <span><span class="bi bi-{{'suit-spade-fill' if row.casino.poker else 'dice-5-fill'}}"></span> <a href="{{row.casino.url}}" target="_blank" rel="noopener">{{row.casino.name}}</a></span>
+              # if row.casino.poker
+                <span>{{_('Τουρνουά πόκερ')}}</span>
+              # endif
+            </p>
+          # endif
           <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (vote.voters or 1)}}%"></i></div>
           <div class="vote-faces">
             # for db in row.people

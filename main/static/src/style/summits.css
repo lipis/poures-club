@@ -711,13 +711,17 @@
   .vote-city-first .vote-count {
     color: var(--oc-orange-7);
   }
-  .vote-facts {
+  .vote-facts,
+  .vote-casino {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 2px 10px;
     color: var(--oc-gray-6);
     font-size: 13px;
+  }
+  .vote-picks .fi {
+    flex: none;
   }
   .vote-trips {
     display: flex;

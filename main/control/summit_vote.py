@@ -6,7 +6,8 @@ many as they like: a tap votes for a city, another one takes it back. Everyone
 sees who voted for what, and the open phones follow along (site/summits.ts asks
 /summits/vote/live/ every few seconds). A city leaves the ballot only while
 nobody has voted for it. Those to add start with the most in the middle for the
-countries the founders live in, and leave out wherever there was a summit."""
+countries the founders live in, and leave out wherever there was a summit and
+wherever we know of no casino."""
 
 import functools
 import hashlib
@@ -75,6 +76,7 @@ def tally(me):
     'rows': [
       {
         'city': city,
+        'casino': summit_cities.CASINOS.get(city.key),
         'trips': summit_cities.trips(city, homes),
         'been': summit_cities.been(city, summit_dbs),
         'people': [db for db in voters if city.key in picked[db.key]],
@@ -102,7 +104,9 @@ def summit_vote():
   others = [
     city
     for city in summit_cities.CITIES
-    if city.key not in taken and not summit_cities.been(city, summit_dbs)
+    if city.key in summit_cities.CASINOS
+    and city.key not in taken
+    and not summit_cities.been(city, summit_dbs)
   ]
   # ?cities=a,b ticks them, so a link can suggest them.
   asked = flask.request.args.get('cities', '').split(',')
@@ -111,6 +115,7 @@ def summit_vote():
     html_class='summits-page',
     title='Next summit',
     vote=vote,
+    casinos=summit_cities.CASINOS,
     others=summit_cities.middle_first(others, vote['homes']),
     suggested=[city.key for city in others if city.key in asked],
     form=SummitTapForm(),
