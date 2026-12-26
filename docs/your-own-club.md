@@ -89,6 +89,8 @@ Turn on the daily backups too:
 
 1. Sign in with the Google account that owns the project. That makes you admin.
 2. Admin > Sign-in explains how to make the Google keys and takes them.
+   For the Google Photos button of the summits, also turn on the
+   [Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com).
 3. Add your friends, put them in Tennis and log the first match.
 4. Write your own house rules before the first argument, not after.
 

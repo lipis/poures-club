@@ -18,6 +18,7 @@ from .pwa import *
 from .history import *
 from .tour import *
 from .summit import *
+from .summit_google import *
 from .summit_vote import *
 from .world import *
 from .legend import *

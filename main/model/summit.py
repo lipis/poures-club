@@ -33,6 +33,7 @@ class SummitPhoto(ndb.Model):
   user_key = ndb.KeyProperty(kind=model.User)  # who added it
   width = ndb.IntegerProperty()
   height = ndb.IntegerProperty()
+  google_id = ndb.StringProperty()  # what Google Photos calls it, when picked there
   # When it was taken, by the clock of whoever took it; none when it didn't say.
   taken = ndb.DateTimeProperty()
   taken_hour = ndb.BooleanProperty(default=False)  # `taken` has the hour too
