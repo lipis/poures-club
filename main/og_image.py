@@ -762,6 +762,7 @@ LEGEND_LOOKS = {
   'big3': (52, 58, 64),  # oc-gray-8
   'night': (42, 57, 133),
   'red': (156, 49, 53),
+  'felt': (27, 93, 77),
 }
 SHOUT = (255, 224, 102)  # oc-yellow-3
 

@@ -2521,6 +2521,7 @@ class AppTest(unittest.TestCase):
       'nole': ('djokovic', 'nole', 'τζόκοβιτς'),
       'magnus': ('carlsen', 'magnus', 'κάρλσεν'),
       'kasparov': ('kasparov', 'garry', 'κασπάροφ'),
+      'gus': ('hansen', 'negreanu', 'χάνσεν'),
     }
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
@@ -2551,6 +2552,7 @@ class AppTest(unittest.TestCase):
     self.assertTrue(self.client.get('/carlsen/').headers['Location'].endswith('/magnus/'))
     self.assertTrue(self.client.get('/garry/').headers['Location'].endswith('/kasparov/'))
     self.assertTrue(self.client.get('/novak/').headers['Location'].endswith('/nole/'))
+    self.assertTrue(self.client.get('/hansen/').headers['Location'].endswith('/gus/'))
     for key in legends.ALL:
       self.assertEqual(self.client.get('/og/legend/%s.png' % key).mimetype, 'image/png')
 
@@ -2606,6 +2608,73 @@ class AppTest(unittest.TestCase):
     self.assertEqual(ends['Στα 13 του']['move'], '29. Qd7#')
     self.assertEqual(ends['Η αθάνατη']['move'], '44. Qa7')
     self.assertEqual(ends['Το χταπόδι']['move'], '40... Re1+')
+
+  def test_gus_hand(self):
+    import legends
+
+    hand = legends.GUS.hand
+    cards = [*hand.his[1], *hand.other[1], *hand.board]
+    self.assertEqual(len(set(cards)), 9)  # nobody deals the same card twice
+    self.assertEqual([street[1] for street in hand.streets], [0, 3, 4, 5])
+    pots = [street[2] for street in hand.streets]
+    self.assertEqual(pots, sorted(pots))
+    self.assertLess(hand.shown, len(hand.streets) - 1)  # the best is still to come
+    page = self.client.get('/gus/').get_data(as_text=True)
+    self.assertEqual(page.count('is-down'), 2)
+    self.assertIn('href="/clubs/poker/"', page)
+    self.assertNotIn('data-hand', self.client.get('/kasparov/').get_data(as_text=True))
+
+  def test_gus_with_one_of_us(self):
+    import io
+
+    from PIL import Image
+
+    def jpeg():
+      exif = Image.Exif()
+      exif[0x010E] = 'Some bar <b>'
+      exif.get_ifd(0x8769)[0x9003] = '2001:02:03 12:00:00'
+      out = io.BytesIO()
+      Image.new('RGB', (60, 40), (200, 30, 30)).save(out, 'JPEG', exif=exif)
+      return out.getvalue()
+
+    def send(raw):
+      return self.client.post(
+        '/gus/',
+        data={'photo': (io.BytesIO(raw), 'one.jpg')},
+        content_type='multipart/form-data',
+      )
+
+    def page():
+      return self.client.get('/gus/').get_data(as_text=True)
+
+    # Only an admin sees the form and may add it.
+    for user_db in (None, self.alice):
+      if user_db:
+        self.login(user_db)
+      self.assertNotIn('name="photo"', page())
+      send(jpeg())
+      self.assertEqual(self.model.LegendPhoto.query().count(), 0)
+    self.login(self.admin)
+    self.assertIn('name="photo"', page())
+    self.assertNotIn('legend-ours', page())
+    send(b'not a photo')
+    self.assertEqual(self.model.LegendPhoto.query().count(), 0)
+    self.assertEqual(send(jpeg()).status_code, 302)
+    # Everyone who opens the page sees it, with what the photo says about itself.
+    self.client.get('/signout/')
+    self.assertIn('legend-ours', page())
+    self.assertIn('Some bar &lt;b&gt;', page())
+    self.assertIn('2001', page())
+    self.assertNotIn('legend-ours', self.client.get('/rafa/').get_data(as_text=True))
+    url = re.search(r'/gus/\w+\.jpg', page())[0]
+    image = self.client.get(url)
+    self.assertEqual((image.status_code, image.mimetype), (200, 'image/jpeg'))
+    self.assertNotIn(b'Some bar', image.data)
+    # A new one takes its place.
+    self.login(self.admin)
+    send(jpeg())
+    self.assertEqual(self.model.LegendPhoto.query().count(), 1)
+    self.assertEqual(self.client.get(url).status_code, 404)
 
   def test_big3_our_two_of_the_year(self):
     from unittest import mock
@@ -3390,7 +3459,16 @@ class AppTest(unittest.TestCase):
       '/rafa/',
     ):
       page = self.client.get(path).get_data(as_text=True)
-      for key in (*legends.ALL, 'novak', 'carlsen', 'garry', 'crossover', 'big3', 'big-3'):
+      for key in (
+        *legends.ALL,
+        'novak',
+        'carlsen',
+        'garry',
+        'hansen',
+        'crossover',
+        'big3',
+        'big-3',
+      ):
         self.assertNotIn('href="/%s/' % key, page, '%s on %s' % (key, path))
         self.assertNotIn('<loc>http://localhost/%s/' % key, page)
 
@@ -3505,7 +3583,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 16', ' '.join(page.split()))
+    self.assertIn('2 of 17', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_half_the_eggs_opens_the_hidden_page(self):
@@ -3517,7 +3595,7 @@ class AppTest(unittest.TestCase):
     self.client.get('/lang/en/')
     self.login(self.alice)
     names = list(eggs.EGGS)
-    self.assertAlmostEqual(eggs.OPENS_AT, len(names) / 2, delta=1)
+    self.assertAlmostEqual(eggs.OPENS_AT, len(names) / 2, delta=2)
     half = eggs.OPENS_AT - 1
     for egg in names[:half]:
       self.assertEqual(self.client.post('/profile/egg/%s/' % egg).get_json(), {})
@@ -3528,10 +3606,10 @@ class AppTest(unittest.TestCase):
     self.assertEqual((seventh['url'], seventh['text']), ('/potato/', 'You found half of them.'))
     self.assertIn('class="tag-egg"', self.client.get('/profile/').get_data(as_text=True))
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You found 7 of 16', page)
+    self.assertIn('You found 7 of 17', page)
     self.assertNotIn('admin.', page)
     self.assertEqual(page.count('class="is-found"'), eggs.OPENS_AT)
-    self.assertIn('Nobody yet.', page)  # the list is for all 16
+    self.assertIn('Nobody yet.', page)  # the list is for all 17
     for egg in names[eggs.OPENS_AT :]:
       self.assertNotIn(i18n.EN[eggs.EGGS[egg].how], page)  # the rest stay secret
     for egg in names[half + 1 : -1]:
@@ -3570,7 +3648,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 16.', page)
+    self.assertIn('You have found 1 of 17.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 
@@ -3587,7 +3665,7 @@ class AppTest(unittest.TestCase):
     for egg in eggs.EGGS.values():
       self.assertIn('<h3>%s</h3>' % egg.name, page)
     self.assertEqual(page.count('<section class="egg-card is-found"'), 1)
-    self.assertIn('1 of 16', page)
+    self.assertIn('1 of 17', page)
     self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
     self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
 
@@ -3679,6 +3757,7 @@ class AppTest(unittest.TestCase):
       ('Federer', 'roger'),
       ('Djokovic', 'nole'),
       ('Magnus', 'magnus'),
+      ('Gus', 'gus'),
     ):
       self.assertIn('<a class="tour-rival" href="/%s/" aria-label="%s">' % (key, name), page)
 

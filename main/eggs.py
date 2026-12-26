@@ -35,6 +35,7 @@ EGGS = {
   'goat': Egg('goat', 'Ο αδιαμφισβήτητος, στο σκάκι.', '/magnus/'),
   'jeans': Egg('jeans', 'Το τζιν που έγινε θέμα, και ο Magnus.', '/magnus/'),
   'deepblue': Egg('deepblue', 'Το μηχάνημα του 1997, και ο Kasparov.', '/kasparov/'),
+  'allin': Egg('all in', 'Μάρκες παντού, και ο Gus.', '/gus/'),
   'greedisgood': Egg('greedisgood', 'Βρέχει χρυσάφι, χωρίς εργάτες.', '/clubs/warcraft3/'),
   'whosyourdaddy': Egg('whosyourdaddy', 'Οι ιδρυτές σε god mode.', '/clubs/warcraft3/'),
   'teapot': Egg('The teapot', 'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.', '/418/'),
@@ -170,6 +171,11 @@ GUIDE = (
       ('jeans', '', 'Magnus’s page opens.', ()),
       ('deepblue', '', 'Kasparov’s page opens.', ()),
     ),
+  ),
+  (
+    'Poker words',
+    'The same way, with chips in the wind.',
+    (('allin', '', 'Gus Hansen’s page opens.', ('all in', 'great dane')),),
   ),
   (
     'Warcraft III words',

@@ -21,6 +21,8 @@ const GRASS = ['--oc-green-6', '--oc-green-8', '--oc-lime-6'];
 const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
 // A chess board: the two squares and the pieces.
 const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
+// The chips of a poker table.
+const CHIPS = ['--oc-red-7', '--oc-teal-8', '--oc-gray-9', '--oc-yellow-5'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
@@ -179,6 +181,7 @@ const RAFA = word('vamos', open('/rafa/', CLAY));
 const ROGER = word('maestro', open('/roger/', GRASS));
 const NOLE = word('ajde', open('/nole/', HARD));
 const BIG3 = word('big3', open('/big3/', [...CLAY, ...GRASS, ...HARD]));
+const GUS = word('allin', open('/gus/', CHIPS));
 // Three ways to ask the teapot for coffee. What counts is pouring its tea.
 const COFFEE = open('/418/', TEA);
 const WORDS = new Map<string, () => void>([
@@ -194,6 +197,8 @@ const WORDS = new Map<string, () => void>([
   ['goat', word('goat', open('/magnus/', BOARD))],
   ['jeans', word('jeans', open('/magnus/', BOARD))],
   ['deepblue', word('deepblue', open('/kasparov/', BOARD))],
+  ['allin', GUS],
+  ['greatdane', GUS],
   ['418', COFFEE],
   ['coffee', COFFEE],
   ['καφες', COFFEE],

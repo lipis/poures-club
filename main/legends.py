@@ -1,5 +1,5 @@
-"""Hidden tributes to the legends: /rafa/, /roger/, /nole/ and /fedal/, and
-for chess /magnus/ and /kasparov/.
+"""Hidden tributes to the legends: /rafa/, /roger/, /nole/ and /fedal/, for
+chess /magnus/ and /kasparov/, and for poker /gus/.
 
 Lipis, 2026-12-22: "in our hearts nadal is the goat", "for nole of course the
 undisputed goat", and "all hidden": no page links here and search engines
@@ -16,6 +16,8 @@ rolandgarros.com, atptour.com, usopen.org and Wikipedia. Rafa and Roger have
 retired; Nole hasn't, so his are as of NOLE_UNTIL and need a look every year.
 So do Magnus's (MAGNUS_UNTIL), after the World Rapid and Blitz of late December.
 The chess ones come from Wikipedia, chess.com, chessgames.com and olimpbase.org.
+Those of Gus come from Wikipedia, pokernews.com, cardplayer.com and espn.com, and
+he still plays too (GUS_UNTIL).
 """
 
 import collections
@@ -29,6 +31,7 @@ import chess_club
 
 NOLE_UNTIL = 2026
 MAGNUS_UNTIL = 2026  # before that December's World Rapid and Blitz
+GUS_UNTIL = 2026
 
 # file in static/img/legends, what it shows, its page on Wikimedia Commons,
 # the photographer and the licence (both must stay on the page).
@@ -42,11 +45,12 @@ Photo = collections.namedtuple('Photo', 'file alt page author licence')
 # the note. titles: the heading over the slams. games: chess games to replay.
 # golds: everything else he won, shared firsts too, for the cabinet at the end of
 # the page: (group, look, ((event, years), ...)). trolling: Trolling, his jokes.
+# hand: a poker Hand to deal.
 Legend = collections.namedtuple(
   'Legend',
   'key name look kicker line shout lang photos slams numbers moments learn lessons play note'
-  ' until titles games golds trolling',
-  defaults=(None, '{count} Grand Slam', (), (), None),
+  ' until titles games golds trolling hand',
+  defaults=(None, '{count} Grand Slam', (), (), None, None),
 )
 
 # A famous game. side: his colour, the board is seen from there. moves: as in a
@@ -66,6 +70,13 @@ Game.__hash__ = lambda self: hash((self.key, self.moves))  # said is a dict
 # heading, text).
 Trolling = collections.namedtuple('Trolling', 'jokes respect game')
 
+# A famous poker hand, dealt street by street (site/hand.ts). his, other: (name,
+# two cards). board: the five cards, each (rank, suit) like the rest. streets:
+# (name, cards on the board, pot, his chance to win, the other's, text): the
+# chances are in %, over every way the board could still come. shown: the street
+# it opens at, with the best still to be dealt.
+Hand = collections.namedtuple('Hand', 'name where his other board streets shown')
+
 # What two of them did together. sides: (his page, his colour in the game, what
 # he said about the other). moments: (year, heading, text). game: on their own
 # pages too; the rest is only on the page of both, /crossover/. revenge: the
@@ -79,6 +90,7 @@ LICENCES = {
   'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
   'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
   'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
 }
 
 RAFA = Legend(
@@ -895,7 +907,142 @@ CROSSOVER = Crossover(
     ),
   ),
 )
-ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS)}
+
+GUS = Legend(
+  key='gus',
+  name='Gus Hansen',
+  look='felt',
+  kicker='Ο αγαπημένος του πόκερ',
+  line='The Great Dane. Παίζει ό,τι φύλλα του έρθουν.',
+  shout='All in!',
+  lang='en',
+  photos=(
+    Photo(
+      'gus-1.jpg',
+      'Ο Gus στο Λονδίνο, 2008',
+      'Gus_Hansen_2008.jpg',
+      'Nicolas Richoffer',
+      'CC BY-SA 4.0',
+    ),
+  ),
+  titles='{count} μεγάλοι τίτλοι',
+  slams=(
+    ('World Poker Tour', 'crown', (2002, 2003, 2004)),
+    ('Βραχιόλια WSOP', 'gold', (2010, 2026)),
+    ('Poker Superstars', 'rapid', (2005,)),
+    ('Aussie Millions', 'freestyle', (2007,)),
+    ('Poker Million', 'classical', (2010,)),
+  ),
+  numbers=(
+    (28, 'χρονών στον πρώτο τίτλο'),
+    (16, 'χρόνια από το ένα βραχιόλι στο άλλο'),
+    (747, 'παίχτες στη Μελβούρνη, και κέρδισε'),
+    (329, 'χέρια έπαιξε εκεί'),
+    (1500000, 'δολάρια Αυστραλίας για την πρώτη θέση'),
+    (575700, 'δολάρια σε ένα ποτ'),
+    ('4%', 'να το πάρει, και το πήρε'),
+    (61, 'η θέση του στο Main Event του 2007'),
+  ),
+  hand=Hand(
+    'Το κρυφό καρέ',
+    'High Stakes Poker, 2006',
+    ('Gus Hansen', (('5', 'diamond'), ('5', 'club'))),
+    ('Daniel Negreanu', (('6', 'spade'), ('6', 'heart'))),
+    (('9', 'club'), ('6', 'diamond'), ('5', 'heart'), ('5', 'spade'), ('8', 'spade')),
+    (
+      (
+        'Πριν το flop',
+        0,
+        11700,
+        18,
+        80,
+        'Ο Gus ανοίγει στα 2.100 με πεντάρια. Ο Daniel ανεβάζει στα 5.000 με εξάρια. Ο Gus πληρώνει.',
+      ),
+      (
+        'Flop',
+        3,
+        63700,
+        4,
+        94,
+        'Τρία ίδια και οι δύο, αλλά του Daniel είναι πιο μεγάλα. Ο Gus δεν το ξέρει και ανεβάζει στα 26.000. Μόνο ένα φύλλο τον σώζει.',
+      ),
+      (
+        'Turn',
+        4,
+        111700,
+        98,
+        2,
+        'Αυτό το φύλλο. Καρέ του πέντε, και ο Daniel με φουλ νομίζει ότι κερδίζει.',
+      ),
+      (
+        'River',
+        5,
+        575700,
+        100,
+        0,
+        'Ο Daniel ποντάρει 65.000 και ο Gus τα βάζει όλα. Ο Daniel το σκέφτεται πάνω από ένα λεπτό και πληρώνει.',
+      ),
+    ),
+    1,
+  ),
+  moments=(
+    (
+      2002,
+      'Το πρώτο WPT που έγινε ποτέ',
+      'Bellagio, Λας Βέγκας. Το World Poker Tour ξεκίνησε εκεί, και το πήρε αυτός.',
+    ),
+    (2004, 'Τρίτη χρονιά, τρίτο WPT', 'Μετά το Λας Βέγκας και το Λος Άντζελες, και η Καραϊβική.'),
+    (
+      2004,
+      'Με δέκα-οκτώ',
+      'Πλήρωσε all-in με 10♦ 8♦, γιατί με δεκάρι, είπε, δεν πάει πάσο. Απέναντι είχε εφτάρια. Στο flop ήρθε οχτάρι.',
+    ),
+    (
+      2007,
+      'Μελβούρνη, χέρι με χέρι',
+      'Μετά από κάθε χέρι ηχογραφούσε τι σκέφτηκε. Κέρδισε το Aussie Millions και το έκανε βιβλίο.',
+    ),
+    (2010, 'Το βραχιόλι', 'Λονδίνο, ένας εναντίον ενός, στο WSOP Europe.'),
+    (
+      2026,
+      'Και δεύτερο, στα 52',
+      'Μπαχάμες, Δεκέμβριος, εννιά παιχνίδια σε ένα τουρνουά. «Το ένα είναι τύχη, τα δύο σύμπτωση», είπε.',
+    ),
+  ),
+  learn='Τι μαθαίνουμε από τον Gus',
+  lessons=(
+    (
+      'lightning-charge',
+      'Πίεση, όλη την ώρα',
+      'Επιτίθεσαι και μαζεύεις μάρκες. Οι άσοι μπορεί να μην έρθουν ποτέ.',
+    ),
+    (
+      'eye',
+      'Παίζεις τα φύλλα του άλλου',
+      'Τα δικά σου τα ξέρεις ήδη. Κοίτα τι έχει αυτός, ή τι φοβάται.',
+    ),
+    (
+      'calculator',
+      'Τρέλα με μαθηματικά',
+      'Μοιάζει με τρέλα, αλλά έχει κάνει τον λογαριασμό. Πριν το πόκερ ήταν κορυφαίος στο backgammon.',
+    ),
+    (
+      'journal-text',
+      'Πες και τα λάθη σου',
+      'Στο βιβλίο του γράφει και τα χέρια που δεν έπαιξε καλά. Εσύ πες τουλάχιστον ένα.',
+    ),
+    (
+      'heart',
+      'Μικρός ήθελε να γίνει τενίστας',
+      'Δεν του βγήκε, και τώρα έχει κολλήσει με το padel. Για ένα σετ τον περιμένουμε.',
+    ),
+  ),
+  play='Αρκετά διάβασες. Κάτσε στο τραπέζι και μην περιμένεις άσους, σαν τον Gus.',
+  note='Παίζει ακόμα. Οι αριθμοί είναι ως τον Δεκέμβριο του {year}.',
+  until=GUS_UNTIL,
+)
+
+ALL = {one.key: one for one in (*PLAYERS, FEDAL, *CHESS, GUS)}
 
 
 def titles(legend):

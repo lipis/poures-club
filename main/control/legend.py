@@ -1,21 +1,35 @@
-"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/ and, for chess,
-/magnus/, /kasparov/ and /crossover/, the two together (legends.py), and
+"""The hidden tributes: /rafa/, /roger/, /nole/, /fedal/, for chess /magnus/,
+/kasparov/ and /crossover/, the two together, for poker /gus/ (legends.py), and
 /big3/, the three against each other (big3.py). Nothing on the site links to
 them but the players' photos in the tour, and search engines are told to leave
 them out."""
 
-import flask
+import uuid
 
+import flask
+import flask_wtf
+
+import auth
 import big3
 import config
 import i18n
 import legends
 import match_cache
+import model
 import og_image
+import photo
 import slam_store
 
 from main import app
+from .history import viewer
 from .og import png
+
+# The page with a member next to him (model.LegendPhoto).
+WITH_US = 'gus'
+
+
+class WithUsForm(flask_wtf.FlaskForm):
+  """Only for the CSRF token: the photo is read as it is."""
 
 
 def translated(positions):
@@ -29,12 +43,15 @@ def translated(positions):
 @app.route('/fedal/', defaults={'key': 'fedal'})
 @app.route('/magnus/', defaults={'key': 'magnus'})
 @app.route('/kasparov/', defaults={'key': 'kasparov'})
+@app.route('/gus/', defaults={'key': 'gus'})
 def legend(key):
   one = legends.ALL[key]
   crossover = legends.crossover(one)
   photos = list(one.photos)  # all that the page shows, for their credits
   if crossover:
     photos += [legends.ALL[k].photos[1] for k, _, _ in legends.CROSSOVER.sides if k != key]
+  me = viewer()
+  may_add = key == WITH_US and me and me.admin
   response = flask.make_response(
     flask.render_template(
       'legend.html',
@@ -44,6 +61,8 @@ def legend(key):
       og_image=flask.url_for('og_legend', key=key),
       legend=one,
       crossover=crossover,
+      with_us=with_us(key),
+      form=WithUsForm() if may_add else None,
       photos=photos,
       legends=legends,
       translated=translated,
@@ -69,7 +88,62 @@ def legend_garry():
   return flask.redirect(flask.url_for('legend', key='kasparov'))
 
 
-@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov):key>.png')
+@app.route('/hansen/')
+def legend_hansen():
+  return flask.redirect(flask.url_for('legend', key='gus'))
+
+
+def with_us(key):
+  """The photo of one of us with him: who, and the photo itself. None without
+  one, or when that member is gone."""
+  photo_db = model.LegendPhoto.get_by_id(key) if key == WITH_US else None
+  user_db = photo_db and photo_db.user_key.get()
+  if not user_db or not user_db.active:
+    return None
+  return {'user': user_db, 'photo': photo_db}
+
+
+@app.route('/gus/<version>.jpg')
+def legend_photo(version):
+  ours = with_us(WITH_US)
+  if not ours or ours['photo'].version != version:
+    flask.abort(404)
+  response = flask.Response(ours['photo'].data, mimetype='image/jpeg')
+  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+  # Every photo has its own address.
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  return response
+
+
+@app.route('/gus/', methods=['POST'])
+@auth.admin_required
+def legend_photo_save():
+  """An admin adds the photo of themselves with him, in the place of the one
+  before. The day and the place are read from the photo (its EXIF)."""
+  if not WithUsForm().validate_on_submit():
+    flask.abort(400)
+  upload = flask.request.files.get('photo')
+  raw = upload.read(photo.MAX_UPLOAD + 1) if upload else b''
+  try:
+    full, _thumb, (width, height) = photo.full_and_thumb(raw)
+  except photo.PhotoError:
+    flask.flash(i18n.gettext('Αυτό δεν είναι φωτογραφία.'), category='danger')
+    return flask.redirect(flask.url_for('legend', key=WITH_US))
+  taken, _hour = photo.taken(raw, upload.filename)
+  model.LegendPhoto(
+    id=WITH_US,
+    user_key=auth.current_user_key(),
+    version=uuid.uuid4().hex,
+    data=full,
+    width=width,
+    height=height,
+    taken=taken and taken.date(),
+    place=photo.described(raw),
+  ).put()
+  return flask.redirect(flask.url_for('legend', key=WITH_US) + '#with-us')
+
+
+@app.route('/og/legend/<any(rafa, roger, nole, fedal, magnus, kasparov, gus):key>.png')
 def og_legend(key):
   one = legends.ALL[key]
   shout = one.shout or '%d-%d' % legends.FEDAL_SCORE

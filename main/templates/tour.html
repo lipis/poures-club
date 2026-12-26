@@ -196,7 +196,11 @@
       <span class="tour-felt-meta"><span class="bi bi-clock"></span> 12:40 · Blinds 50 / 100</span>
       <div class="tour-seats">
         <span class="me">{{face()}}</span>
-        # for _i in range(5)
+        # for _i in range(2)
+          <span class="tour-back"><span class="bi bi-suit-spade-fill"></span></span>
+        # endfor
+        {{rival('Gus')}}
+        # for _i in range(2)
           <span class="tour-back"><span class="bi bi-suit-spade-fill"></span></span>
         # endfor
       </div>

@@ -1,4 +1,5 @@
-/* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/, /magnus/, /kasparov/): a hero in the
+/* The hidden tributes (/rafa/, /roger/, /nole/, /fedal/, /magnus/, /kasparov/,
+   /gus/): a hero in the
    colour of his surface with his photo and a big word, his Slams by year, his
    numbers, and the way back on court. */
 
@@ -23,6 +24,10 @@
 .legend-look-red {
   --look: var(--oc-red-9);
   --look-soft: var(--oc-red-1);
+}
+.legend-look-felt {
+  --look: var(--oc-teal-9);
+  --look-soft: var(--oc-teal-1);
 }
 
 /* Surfaces, on the cards and the tiles. */
@@ -494,6 +499,210 @@
     }
   }
 
+  /* A poker hand (site/hand.ts): the other one on top, the board, and him. */
+  .legend-hand {
+    padding: 18px;
+    border: 1px solid var(--oc-gray-2);
+    border-radius: 16px;
+    background: var(--oc-white);
+    margin-bottom: 32px;
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px 12px;
+      margin-bottom: 12px;
+      color: var(--oc-gray-7);
+      h3 {
+        color: var(--oc-gray-9);
+        font-size: 22px;
+      }
+    }
+    .legend-said {
+      padding-top: 12px;
+      @media (--tablet-up) {
+        min-height: 3.6em;
+      }
+    }
+    .legend-game-keys .btn {
+      @media (--tablet-up) {
+        flex: 0 0 72px;
+        order: 0;
+      }
+    }
+    .legend-game-keys .legend-play-btn {
+      @media (--tablet-up) {
+        flex: 0 0 280px;
+      }
+    }
+  }
+  .legend-felt {
+    display: grid;
+    gap: 18px;
+    padding: clamp(14px, 2.4vw, 32px);
+    border: 6px solid var(--oc-gray-8);
+    border-radius: 28px;
+    background: var(--hero);
+    color: var(--oc-white);
+    @media (--laptop-up) {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      /* Him on the left, like whoever comes first in a sentence. */
+      .legend-hole-his {
+        grid-area: 1 / 1;
+      }
+      .legend-flop {
+        grid-area: 1 / 2;
+      }
+    }
+  }
+  .legend-hole {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    > b {
+      margin-left: auto;
+      padding: 2px 10px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oc-black) 30%, transparent);
+      font-size: clamp(20px, 2vw, 28px);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.3s 0.2s;
+    }
+    &.is-ahead > b {
+      background: var(--oc-yellow-4);
+      color: var(--oc-gray-9);
+    }
+    @media (--laptop-up) {
+      flex-direction: column;
+      > b {
+        margin: 0;
+      }
+    }
+  }
+  .legend-pair {
+    display: flex;
+    .legend-card {
+      transform: rotate(-5deg);
+      & + .legend-card {
+        margin-left: -12px;
+        transform: rotate(5deg);
+      }
+    }
+  }
+  .legend-flop {
+    text-align: center;
+  }
+  .legend-pot {
+    margin-bottom: 12px;
+    font-weight: 600;
+    b {
+      color: var(--oc-yellow-4);
+      font-size: clamp(22px, 2.4vw, 34px);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .legend-community {
+    display: flex;
+    justify-content: center;
+    gap: clamp(5px, 0.8vw, 12px);
+    perspective: 700px;
+  }
+  .legend-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: clamp(48px, 5.4vw, 84px);
+    aspect-ratio: 5 / 7;
+    border-radius: 10px;
+    background: var(--oc-white);
+    box-shadow: 0 8px 14px -8px var(--oc-black);
+    color: var(--oc-gray-9);
+    font-size: clamp(22px, 2.6vw, 40px);
+    line-height: 1.05;
+    transition: transform 0.3s;
+    &.is-red {
+      color: var(--oc-red-7);
+    }
+    .bi {
+      font-size: 0.75em;
+    }
+    /* Its back, on top of it until it's dealt. */
+    &::after {
+      position: absolute;
+      inset: 0;
+      border: 3px solid var(--oc-white);
+      border-radius: inherit;
+      background: repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px);
+      content: '';
+      opacity: 0;
+      transition: opacity 0s 0.1s;
+      transition-delay: inherit;
+    }
+    &.is-down {
+      transform: rotateY(180deg);
+      &::after {
+        opacity: 1;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* One of us next to him, like a print on the table. */
+  .legend-ours {
+    display: grid;
+    align-items: center;
+    gap: 20px clamp(24px, 4vw, 56px);
+    margin: 8px 0 40px;
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 604px) 1fr;
+    }
+    img {
+      width: 100%;
+      height: auto;
+      border: 10px solid var(--oc-white);
+      border-radius: 14px;
+      box-shadow: 0 14px 34px -16px var(--oc-gray-9);
+      transform: rotate(-1.2deg);
+    }
+    h2 {
+      margin-bottom: 6px;
+      font-size: clamp(28px, 3.4vw, 52px);
+    }
+    p {
+      font-size: clamp(18px, 1.6vw, 24px);
+      font-weight: 600;
+    }
+    small {
+      display: block;
+      color: var(--oc-gray-7);
+      font-size: 16px;
+    }
+  }
+  .legend-add {
+    margin-top: 24px;
+    summary {
+      color: var(--oc-gray-7);
+      cursor: pointer;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    input[type='file'] {
+      max-width: 100%;
+    }
+  }
+
   .legend-numbers {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -908,6 +1117,15 @@
   .legend-shout {
     font-size: clamp(40px, 6.4vw, 112px);
   }
+}
+/* Three years in one row, not two and one. */
+.legend-look-felt .legend-slams-grid > :first-child ol {
+  @media (--tablet-up) {
+    grid-template-columns: repeat(var(--years), 1fr);
+  }
+}
+.legend-look-felt .legend-hero-photo {
+  object-position: 50% 3%;
 }
 .legend-look-red .legend-hero-photo {
   @media (--tablet-up) {

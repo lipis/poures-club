@@ -31,7 +31,13 @@ from .welcome import poker_elo
 # The opponent in the made-up examples, and their Elo.
 RIVAL_ELO = 1540
 # Whose photo opens their hidden page (legends.py).
-RIVAL_PAGES = {'Nadal': 'rafa', 'Federer': 'roger', 'Djokovic': 'nole', 'Magnus': 'magnus'}
+RIVAL_PAGES = {
+  'Nadal': 'rafa',
+  'Federer': 'roger',
+  'Djokovic': 'nole',
+  'Magnus': 'magnus',
+  'Gus': 'gus',
+}
 # How Magnus Carlsen beat Sergey Karjakin for the 2016 world title: 50.Qh6+
 # and Black, the reader here, resigned. Then the squares of that move, and the
 # pieces each side had taken.
