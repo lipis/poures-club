@@ -66,13 +66,15 @@ PLACE_URL = 'https://maps.app.goo.gl/T2tewz9BKyi8PVfN7'
 # menu that the place has online for deliveries, in December 2026.
 ORDER = (
   (1, 'Edamame', 7),
+  (1, 'King Shrimp', 11),
+  (1, 'King Shrimp Tempura Roll', 13),
   (1, 'Tsuru Roll', 14),
-  (1, 'Edo Roll', 13),
   (1, 'Fresh Salmon Roll', 12),
-  (4, 'Nigiri', 3),
-  (1, 'Sashimi Sake', 8),
-  (2, 'Asahi', 6),
+  (2, 'Nigiri Shrimp', 3),
+  (1, 'Sashimi Salmon', 8),
+  (1, 'Sashimi Tuna', 8),
   (1, 'Dubao', 10),
+  (1, 'Sake, Sho Chiku Bai', 9),
 )
 
 
