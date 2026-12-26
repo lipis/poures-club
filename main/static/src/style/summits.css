@@ -382,6 +382,28 @@
       }
     }
   }
+  .summit-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 10px 18px 10px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    font-size: 16px;
+    font-weight: 700;
+    .bi {
+      color: var(--oc-teal-7);
+      font-size: 22px;
+      line-height: 1;
+    }
+    &:hover,
+    &:focus-visible {
+      background: var(--oc-lime-3);
+    }
+  }
   .summit-back {
     display: table;
     margin-bottom: 8px;
@@ -425,6 +447,10 @@
       opacity: 0.7;
       pointer-events: none;
     }
+  }
+  .summit-day {
+    margin: 22px 0 0;
+    font-size: 20px;
   }
   .summit-photos {
     display: grid;
@@ -875,20 +901,33 @@
   max-width: none;
   height: 100%;
   max-height: none;
+  overflow: hidden;
   padding: 0;
   border: 0;
   background: color-mix(in srgb, var(--oc-black) 92%, transparent);
-  img {
+  .summit-shot {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    overflow: hidden;
     pointer-events: none;
+    &[hidden] {
+      display: none;
+    }
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+  .summit-shot-back {
+    display: none;
   }
   button {
     position: absolute;
     top: 50%;
+    z-index: 3;
     display: grid;
     width: 44px;
     height: 44px;
@@ -911,8 +950,161 @@
     right: 12px;
     transform: none;
   }
-  &.is-single [data-viewer]:not([data-viewer='close']) {
+  .summit-viewer-bar {
+    position: absolute;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    button {
+      position: static;
+      flex: none;
+      pointer-events: auto;
+      transform: none;
+    }
+    p {
+      margin: 0;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--oc-gray-9) 65%, transparent);
+      color: var(--oc-white);
+      font-weight: 700;
+      text-align: center;
+      &:empty {
+        display: none;
+      }
+    }
+  }
+  [data-viewer='speed'] {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  &.is-single [data-viewer]:not([data-viewer='close']),
+  &:not(.is-film) [data-viewer='speed'] {
     display: none;
+  }
+
+  /* In the film (summit-film.ts) a photo fills the screen. One that would lose
+     too much of itself is whole, over a blurred copy. */
+  &.is-film,
+  .is-whole {
+    background: var(--oc-black);
+  }
+  .summit-shot.is-filled img {
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+  .summit-shot.is-whole .summit-shot-back {
+    display: block;
+    object-fit: cover;
+    filter: blur(28px) brightness(0.5);
+    transform: scale(1.2);
+  }
+  .is-wiped {
+    mask: linear-gradient(90deg, var(--oc-black) 40%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+  }
+  .summit-title,
+  .summit-credits {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    background: var(--oc-black);
+    color: var(--oc-white);
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+    pointer-events: none;
+    span {
+      color: var(--oc-gray-4);
+      font-size: clamp(17px, 2.4vw, 28px);
+      font-weight: 600;
+    }
+  }
+  .summit-title {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 10px;
+    padding: 24px;
+    b {
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(34px, 10.5vw, 104px);
+      font-weight: 800;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+    span {
+      /* Between the arrows. */
+      padding: 0 40px;
+    }
+  }
+  .summit-credits > div {
+    display: grid;
+    justify-items: center;
+    gap: 28px;
+  }
+  /* As wide as the faces of one row (summits.in_a_row). */
+  .summit-cast {
+    --face: clamp(80px, 12vw, 150px);
+    --gap: clamp(16px, 3vw, 40px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 28px var(--gap);
+    width: calc(var(--phone) * (var(--face) + var(--gap)));
+    @media (min-width: 768px) {
+      width: calc(var(--wide) * (var(--face) + var(--gap)));
+    }
+    figure {
+      width: var(--face);
+      margin: 0;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 22%;
+      background: var(--oc-gray-8);
+      object-fit: cover;
+    }
+    figcaption {
+      margin: 8px -8px 0;
+      font-size: clamp(15px, 1.6vw, 19px);
+      font-weight: 700;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+  }
+  button,
+  .summit-viewer-bar {
+    transition: opacity 0.4s;
+  }
+  &.is-quiet {
+    cursor: none;
+    button,
+    .summit-viewer-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+  /* They stay for a mouse that rests on one of them. */
+  @media (hover: hover) {
+    &.is-quiet:has(button:hover) {
+      cursor: auto;
+      button,
+      .summit-viewer-bar {
+        opacity: 1;
+      }
+      button {
+        pointer-events: auto;
+      }
+    }
   }
 }
 

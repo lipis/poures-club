@@ -8,6 +8,37 @@
   </a>
 # endmacro
 
+## "Saturday 13 July", with the year when the summit goes on over many.
+# macro day_name(day, year)
+  {{- day|date_text('weekday')}}{{(' %d' % day.year) if year -}}
+# endmacro
+
+# macro chapter_name(chapter)
+  {%- if chapter.day -%}
+    {{(_('Μέρα {n}', n=chapter.number) ~ ' · ') if chapter.number}}{{day_name(chapter.day, many_years)}}
+  {%- else -%}
+    {{_('Χωρίς ημερομηνία')}}
+  {%- endif -%}
+# endmacro
+
+## What the big photo says. In a stream there is no heading, so all of it.
+# macro shot_name(chapter, photo_db, taken)
+  {%- if chapter.day or story|length > 1 -%}
+    {{chapter_name(chapter)}}
+  {%- elif taken -%}
+    {{day_name(taken, True)}}
+  {%- endif -%}
+  {{- (', ' ~ taken.strftime('%H:%M')) if taken and photo_db.taken_hour -}}
+# endmacro
+
+## What the film says before it: the day, or the year when there are no days.
+# macro card_name(chapter, taken)
+  {%- if chapter.number %} data-card="{{_('Μέρα {n}', n=chapter.number)}}" data-card-small="{{day_name(chapter.day, many_years)}}"
+  {%- elif chapter.day %} data-card="{{day_name(chapter.day, many_years)}}"
+  {%- elif taken %} data-card="{{taken.year}}"
+  {%- endif -%}
+# endmacro
+
 # block content
   # set db = row.db
   <div class="row history-page summits">
@@ -22,6 +53,9 @@
             <p class="summit-tagline">{{row.tagline}}</p>
           # endif
           <p>{{cards.flag(row)}} {{row.when}}{{(' · ' + row.place) if row.place}}</p>
+          # if photos|length > 1
+            <button type="button" class="summit-play" data-summit-play><span class="bi bi-play-fill"></span> {{_('Δες την ιστορία')}}</button>
+          # endif
         </div>
       </header>
 
@@ -84,37 +118,66 @@
           </form>
         # endif
         # if photos
-          <div class="summit-photos">
-            # for photo_db in photos
-              # set photo_id = photo_db.key.id()
-              <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
-                <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo>
-                  <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=loop.index)}}" loading="lazy">
-                </a>
-                <figcaption>
-                  # if can_cover
-                  <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
-                    {{form.csrf_token}}
-                    # if photo_id == db.cover
-                      <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
-                    # else
-                      <button class="btn btn-default btn-xs" name="cover" value="1"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
+          # set count = namespace(n=0)
+          # for chapter in story
+            # if chapter.day or story|length > 1
+              <h3 class="summit-day">{{chapter_name(chapter)}}</h3>
+            # endif
+            <div class="summit-photos">
+              # for photo_db, taken in chapter.photos
+                # set photo_id = photo_db.key.id()
+                # set count.n = count.n + 1
+                <figure class="summit-photo {{'summit-photo-cover' if photo_id == db.cover}}">
+                  <a href="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='full')}}" hx-boost="false" target="_blank" data-summit-photo="{{shot_name(chapter, photo_db, taken)}}"{{card_name(chapter, taken)}}>
+                    <img src="{{url_for('summit_photo', ref=row.id, photo_id=photo_id, size='thumb')}}" alt="{{_('Φωτογραφία {n}', n=count.n)}}" loading="lazy">
+                  </a>
+                  <figcaption>
+                    # if can_cover
+                    <form method="POST" action="{{url_for('summit_photo_cover', ref=row.id, photo_id=photo_id)}}">
+                      {{form.csrf_token}}
+                      # if photo_id == db.cover
+                        <button class="btn btn-default btn-xs"><span class="bi bi-star-fill"></span> {{_('Εξώφυλλο')}}</button>
+                      # else
+                        <button class="btn btn-default btn-xs" name="cover" value="1"><span class="bi bi-star"></span> {{_('Κάν’ την εξώφυλλο')}}</button>
+                      # endif
+                    </form>
                     # endif
-                  </form>
-                  # endif
-                  <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
-                    {{form.csrf_token}}
-                    <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
-                  </form>
-                </figcaption>
-              </figure>
-            # endfor
-          </div>
+                    <form method="POST" action="{{url_for('summit_photo_delete', ref=row.id, photo_id=photo_id)}}">
+                      {{form.csrf_token}}
+                      <button class="btn btn-danger btn-xs btn-confirm" data-message="{{_('Να διαγραφεί η φωτογραφία;')}}" data-yes="{{_('Διαγραφή')}}" title="{{_('Διαγραφή')}}" aria-label="{{_('Διαγραφή')}}"><span class="bi bi-trash"></span></button>
+                    </form>
+                  </figcaption>
+                </figure>
+              # endfor
+            </div>
+          # endfor
           <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
-            <img alt="">
+            <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+            <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+            # if row.people
+              <div class="summit-credits" aria-hidden="true">
+                <div>
+                  <span>{{_('Πρωταγωνιστούν')}}</span>
+                  <div class="summit-cast" style="--phone: {{rows_of[0]}}; --wide: {{rows_of[1]}}">
+                    # for person in row.people
+                      <figure>
+                        <img src="{{person.avatar_url_size(320)}}" alt="" loading="lazy">
+                        <figcaption>{{person.nickname or person.name}}</figcaption>
+                      </figure>
+                    # endfor
+                  </div>
+                </div>
+              </div>
+            # endif
+            <div class="summit-title" data-name="{{row.name}}" aria-hidden="true"><b></b><span></span></div>
             <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
             <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
             <button type="button" data-viewer="close" aria-label="{{_('Κλείσιμο')}}"><span class="bi bi-x-lg"></span></button>
+            <div class="summit-viewer-bar">
+              <button type="button" data-viewer="play" data-play="{{_('Συνέχεια')}}" data-pause="{{_('Παύση')}}" aria-label="{{_('Συνέχεια')}}" autofocus><span class="bi bi-play-fill"></span></button>
+              <p data-viewer-when></p>
+              <button type="button" data-viewer="speed" title="{{_('Ταχύτητα')}}" aria-label="{{_('Ταχύτητα')}}">1×</button>
+            </div>
           </dialog>
         # endif
       </section>
