@@ -129,6 +129,7 @@ def summit_view(ref):
     row=row,
     photos=photo_dbs,
     story=summits.story(summit_db, photo_dbs, datetime.now().date()),
+    many_years=summits.goes_on(summit_db),
     others=[show(db, users) for db in other_dbs],
     before=show(summit_dbs[at - 1]) if at > 0 else None,
     after=show(summit_dbs[at + 1]) if at + 1 < len(summit_dbs) else None,

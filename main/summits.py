@@ -8,6 +8,7 @@ Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
 """
 
+import itertools
 import math
 from datetime import date, timedelta
 
@@ -60,20 +61,26 @@ def years(summit, _):
   return str(summit.year)
 
 
+def goes_on(summit):
+  """One entry for many times over the years: "since 2006", "2014–2017"."""
+  return bool(summit.ongoing or (summit.year_end and summit.year_end > summit.year))
+
+
 def when(summit, _):
   """The same for members, with the month or the season."""
   text = years(summit, _)
-  spans = summit.ongoing or (summit.year_end and summit.year_end > summit.year)
-  if summit.period in _NAMES and not spans:
+  if summit.period in _NAMES and not goes_on(summit):
     return '%s %s' % (_(_NAMES[summit.period]), text)
   return text
 
 
 ###############################################################################
-# The story: the photos of a summit in the order they were taken, day by day
+# The story: the photos of a summit in the order they were taken
 ###############################################################################
-# Up to this many days it is one trip, and its days are counted: day 1, day 2.
-ONE_TRIP = 21
+# With up to so many days from the first photo to the last they are shown day by
+# day, and otherwise in one stream (Lipis, 2026-12-26). Only the photos say, so
+# a summit that goes on over the years can be either.
+FEW_DAYS = 10
 
 
 def belongs(summit, day, today):
@@ -86,30 +93,32 @@ def belongs(summit, day, today):
 
 
 def story(summit, photos, today):
-  """[{'day', 'number', 'photos'}], first day first. The photos that don't say
-  when they were taken come last, with no day. `number` counts the days from
-  the first one, only when they are all of one trip."""
-  days, rest = {}, []
+  """[{'day', 'number', 'photos'}], first day first, or one of them with no day
+  for a stream. `number` counts from the first day, unless it is the only one.
+  The photos that don't say when they were taken, or can't be right, come last.
+  `photos` are pairs: the photo, and when it was taken or None."""
+  dated, rest = [], []
   for photo in sorted(photos, key=lambda photo: photo.created):
-    day = photo.taken.date() if photo.taken else None
-    if day and belongs(summit, day, today):
-      days.setdefault(day, []).append(photo)
-    else:
-      rest.append(photo)
-  first, last = min(days, default=None), max(days, default=None)
-  one_trip = bool(days) and (last - first).days < ONE_TRIP
-  chapters = [
+    right = photo.taken and belongs(summit, photo.taken.date(), today)
+    (dated if right else rest).append(photo)
+  # One with only its day goes after those of that day with their hour.
+  dated.sort(key=lambda photo: (photo.taken.date(), not photo.taken_hour, photo.taken))
+  shots = [(photo, photo.taken) for photo in dated]
+  rest = [(photo, None) for photo in rest]
+  if not shots:
+    return [{'day': None, 'number': None, 'photos': rest}] if rest else []
+  first, last = shots[0][1].date(), shots[-1][1].date()
+  if (last - first).days >= FEW_DAYS:
+    return [{'day': None, 'number': None, 'photos': shots + rest}]
+  days = [
     {
       'day': day,
-      'number': (day - first).days + 1 if one_trip else None,
-      # One with only its day goes after those with their hour.
-      'photos': sorted(days[day], key=lambda photo: (not photo.taken_hour, photo.taken)),
+      'number': (day - first).days + 1 if last > first else None,
+      'photos': list(group),
     }
-    for day in sorted(days)
+    for day, group in itertools.groupby(shots, key=lambda shot: shot[1].date())
   ]
-  if rest:
-    chapters.append({'day': None, 'number': None, 'photos': rest})
-  return chapters
+  return days + ([{'day': None, 'number': None, 'photos': rest}] if rest else [])
 
 
 ###############################################################################

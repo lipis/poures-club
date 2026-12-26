@@ -13501,6 +13501,26 @@ class AppTest(unittest.TestCase):
       ['Μέρα 1 · Κυριακή 13 Ιουλίου', 'Μέρα 2 · Δευτέρα 14 Ιουλίου', 'Χωρίς ημερομηνία'],
     )
     self.assertIn('data-summit-photo="Μέρα 1 · Κυριακή 13 Ιουλίου, 21:40"', parts[0])
+    # One that goes on over the years says which.
+    summit_db = self.model.Summit.get_by_id('camp-2014')
+    summit_db.ongoing = True
+    summit_db.put()
+    self.assertIn('class="summit-day">Μέρα 1 · Κυριακή 13 Ιουλίου 2014<', page())
+    # A photo from another time makes them all one stream, and each says its own.
+    exif = Image.Exif()
+    exif.get_ifd(0x8769)[0x9003] = '2019:08:03 10:00:00'
+    add(photos=(io_bytes(self.jpeg(exif=exif)), 'c.jpg'))
+    self.assertNotIn('summit-day', page())
+    self.assertEqual(page().count('class="summit-photos"'), 1)
+    self.assertEqual(
+      [part.split('"')[0] for part in page().split('data-summit-photo="')[1:]],
+      [
+        'Κυριακή 13 Ιουλίου 2014, 21:40',
+        'Δευτέρα 14 Ιουλίου 2014, 21:40',
+        'Σάββατο 3 Αυγούστου 2019, 10:00',
+        '',
+      ],
+    )
 
 
 def slam_store_ids(slam_db):
