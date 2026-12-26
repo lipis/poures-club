@@ -8,12 +8,15 @@
 # set add_glyph
 <svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
 # endset
+# set dots_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4" /></svg>
+# endset
+# set lines_glyph
+<svg class="install-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>
+# endset
 # if install_state().show or html_class == 'app-page'
 <div class="install-sheet" id="install-sheet" hx-preserve role="dialog" aria-labelledby="install-title" hidden
-  data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}"
-  data-hint-safari="{{_('στη γραμμή του Safari, κάτω ή πάνω')}}"
-  data-hint-chrome="{{_('πάνω δεξιά, δίπλα στη διεύθυνση')}}"
-  data-hint-firefox="{{_('στο μενού ☰ κάτω δεξιά')}}">
+  data-auto="{{1 if install_state().auto else 0}}" data-signed-in="{{1 if install_state().show else 0}}">
   <button type="button" class="install-close" data-install-close aria-label="{{_('Κλείσιμο')}}">&times;</button>
   <div class="install-head">
     <img class="install-icon" src="{{logo_url('icon', 180)}}" alt="" width="56" height="56">
@@ -28,14 +31,30 @@
   </div>
 
   <ol class="install-mode install-steps" data-install-mode="ios">
-    <li>
+    ## Where Share is, one line per browser: install.ts shows the right one. The
+    ## Greek name differs too: Apple says Κοινή χρήση, Chrome Κοινοποίηση.
+    <li data-install-share="safari">
+      {{_('Πάτα')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
+      <span class="install-hint">{{_('στη γραμμή του Safari, κάτω ή πάνω')}}</span>
+    </li>
+    # for browser, glyph in (('safari26', dots_glyph), ('safari27', lines_glyph))
+    <li data-install-share="{{browser}}" hidden>
+      {{_('Πάτα')}} {{glyph}} {{_('δίπλα στη διεύθυνση και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
+      <span class="install-hint">{{_('Αν βλέπεις κατευθείαν το {icon}, πάτα αυτό.', icon=share_glyph|trim)|safe}}</span>
+    </li>
+    # endfor
+    <li data-install-share="chrome" hidden>
       {{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
-      <span class="install-hint" data-install-hint></span>
+      <span class="install-hint">{{_('δίπλα στη διεύθυνση, πάνω ή κάτω στην οθόνη')}}</span>
+    </li>
+    <li data-install-share="edge" hidden>
+      {{_('Πάτα')}} {{lines_glyph}} {{_('και μετά')}} <b>{{_('Κοινή χρήση')}}</b> {{share_glyph}}
     </li>
     <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
-      <span class="install-hint">{{_('Αν δεν φαίνεται, σύρε τη λίστα προς τα κάτω.')}}</span>
+      <span class="install-hint">{{_('Αν δεν φαίνεται, πάτα το βελάκι ⌄ ή σύρε τη λίστα.')}}</span>
     </li>
     <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b> {{_('πάνω δεξιά')}}</li>
+    <li class="install-note">{{_('Αν κρύφτηκε η γραμμή του browser, σύρε λίγο τη σελίδα προς τα κάτω.')}}</li>
   </ol>
 
   <div class="install-mode" data-install-mode="inapp">
@@ -53,7 +72,7 @@
     ✓ {{_('Έτοιμο! Θα το βρεις στην αρχική οθόνη σου.')}}
   </div>
 
-  <a class="install-more" href="{{url_for('pwa_install_page')}}">{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
+  <a class="install-more" href="{{url_for('pwa_install_page', _anchor='ways')}}">{{_('Όλοι οι τρόποι εγκατάστασης')}} ›</a>
 </div>
 # endif
 

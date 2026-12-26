@@ -3681,6 +3681,18 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('install-footer', home)
     self.assertEqual(self.client.post('/app/state/', json={'state': 'nope'}).status_code, 400)
 
+  def test_install_steps_for_every_iphone_browser(self):
+    self.login(self.alice)
+    source = os.path.join(os.path.dirname(__file__), '../main/static/src/script/site/install.ts')
+    with open(source, encoding='utf-8') as script:
+      picks = script.read().split('const iosBrowser =')[1].split(';')[0]
+    browsers = sorted(re.findall(r"[?:] '(\w+)'", picks))
+    home = self.client.get('/').get_data(as_text=True)
+    self.assertEqual(sorted(re.findall(r'data-install-share="(\w+)"', home)), browsers)
+    # "All the ways to install" lands on the guides.
+    self.assertIn('href="/app/#ways"', home)
+    self.assertIn('id="ways"', self.client.get('/app/').get_data(as_text=True))
+
   def test_install_card_for_signed_in_non_players(self):
     user_db = self.model.User(
       name='Dora', nickname='Dora', username='dora', email='dora@example.com', active=True

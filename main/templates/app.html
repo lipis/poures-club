@@ -31,7 +31,7 @@
     </ul>
 
     ## One card per device, side by side where they fit (install.css).
-    <div class="app-platforms">
+    <div class="app-platforms" id="ways">
     <section class="app-platform" data-platform="ios">
       <div class="app-platform-head">
         <span class="app-platform-icon bi bi-apple"></span>
@@ -40,10 +40,10 @@
       </div>
       <ol class="install-steps">
         <li>{{_('Άνοιξε το {url} στο Safari (ή στο Chrome).', url='poures.club')}}</li>
-        <li>{{_('Πάτα')}} <b>{{_('Κοινοποίηση')}}</b> {{share_glyph}}
-          <span class="install-hint">{{_('Safari: στη γραμμή κάτω ή πάνω. Chrome: πάνω δεξιά, δίπλα στη διεύθυνση.')}}</span></li>
+        <li>{{_('Πάτα')}} <b>{{_('Κοινή χρήση (ή Κοινοποίηση)')}}</b> {{share_glyph}}
+          <span class="install-hint">{{_('Safari: στη γραμμή του, ή στο μενού δίπλα στη διεύθυνση. Chrome: δίπλα στη διεύθυνση, πάνω ή κάτω στην οθόνη.')}}</span></li>
         <li>{{_('Επίλεξε')}} <b>{{_('Προσθήκη στην οθόνη Αφετηρίας')}}</b> {{add_glyph}}
-          <span class="install-hint">{{_('Αν δεν φαίνεται, σύρε τη λίστα προς τα κάτω.')}}</span></li>
+          <span class="install-hint">{{_('Αν δεν φαίνεται, πάτα το βελάκι ⌄ ή σύρε τη λίστα.')}}</span></li>
         <li>{{_('Πάτα')}} <b>{{_('Προσθήκη')}}</b>. {{_('Έτοιμο!')}}</li>
       </ol>
     </section>

@@ -3,7 +3,10 @@
 // - Android and desktop Chrome/Edge: keeps the browser's install prompt and fires it
 //   from our own buttons (header chip, sheet, /app/ page) in one tap.
 // - iPhone/iPad: no prompt exists, so the sheet shows the Share > Add to Home Screen
-//   steps, with the Share button's place for Safari, Chrome or Firefox.
+//   steps, with the Share button's place for each browser. Safari moved it into a
+//   menu next to the address in iOS 26 (•••) and iOS 27 (three lines), unless the
+//   tab bar is set to Bottom or Top. No button of ours can stand in for it: the
+//   share sheet a page opens isn't known to have Add to Home Screen.
 // - In-app browsers (Instagram, Facebook, Gmail...) can't install: ask to open the
 //   page in Safari/Chrome and offer to copy the link.
 // - Only signed-in members get the prompts: the header chip (always, until they install),
@@ -53,11 +56,17 @@ export const initInstall = (): void => {
     /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\/|LinkedInApp|Snapchat|TikTok|Twitter|\bwv\)/i.test(
       ua,
     );
-  const iosBrowser = /CriOS|EdgiOS/.test(ua)
-    ? 'chrome'
-    : /FxiOS/.test(ua)
-      ? 'firefox'
-      : 'safari';
+  // Safari's own version is the true one: the iOS in its user agent is frozen.
+  const safari = Number(/iphone.*version\/(\d+)/i.exec(ua)?.[1] ?? 0);
+  const iosBrowser = /EdgiOS/.test(ua)
+    ? 'edge'
+    : /CriOS|FxiOS/.test(ua)
+      ? 'chrome'
+      : safari >= 27
+        ? 'safari27'
+        : safari === 26
+          ? 'safari26'
+          : 'safari';
   let deferredPrompt: BeforeInstallPromptEvent | null = null;
   let installed = standalone;
 
@@ -247,17 +256,20 @@ export const initInstall = (): void => {
   };
 
   if (sheet) {
-    const hint = sheet.querySelector('[data-install-hint]');
-    if (hint)
-      hint.textContent =
-        sheet.dataset[
-          `hint${iosBrowser.charAt(0).toUpperCase()}${iosBrowser.slice(1)}`
-        ] || '';
+    sheet
+      .querySelectorAll<HTMLElement>('[data-install-share]')
+      .forEach((step) => {
+        step.hidden = step.dataset.installShare !== iosBrowser;
+      });
     const browser = sheet.querySelector('[data-install-browser]');
     if (browser) browser.textContent = isIOS ? 'Safari' : 'Chrome';
     sheet
       .querySelector('[data-install-close]')
       ?.addEventListener('click', () => hide(true));
+    // The sheet is kept across pages: it would cover the guide it opens.
+    sheet
+      .querySelector('.install-more')
+      ?.addEventListener('click', () => hide(false));
     const copy = sheet.querySelector<HTMLElement>('[data-install-copy]');
     if (copy) {
       copy.addEventListener('click', () => {
