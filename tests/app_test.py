@@ -2655,10 +2655,11 @@ class AppTest(unittest.TestCase):
     for key in (*legends.ALL, 'crossover', 'big3'):
       self.assertIn('href="/%s/"' % key, page)
       self.assertIn('/og/legend/%s.png' % key, page)
-    # The 418, the page of the easter eggs and the runs have no share image.
+    self.assertIn('href="/42195/"', page)
+    self.assertIn('/og/42195.png', page)
+    # The 418 and the page of the easter eggs have no share image.
     self.assertIn('href="/418/"', page)
     self.assertIn('href="/potato/"', page)
-    self.assertIn('href="/42195/"', page)
     # One quiet link at the end of the admin home, none in the menu.
     self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 
@@ -2723,7 +2724,7 @@ class AppTest(unittest.TestCase):
   def test_my_runs_are_there_for_whoever_finds_them(self):
     import my_runs
 
-    urls = ['/42195/', '/42195/replay.json']
+    urls = ['/42195/', '/42195/replay.json', '/og/42195.png']
     urls += ['/42195/film.mp4', '/42195/cover.jpg', '/42195/medals.jpg']
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody runs
@@ -2858,6 +2859,70 @@ class AppTest(unittest.TestCase):
     replay = self.client.get('/42195/replay.json')
     self.assertEqual(replay.headers['Cache-Control'], 'private, no-cache')
     self.assertEqual([run['special'] for run in replay.json['runs']], [False] * 3 + [True] * 2)
+
+  def test_a_link_to_my_runs_shows_all_the_routes(self):
+    import io
+    from unittest import mock
+    from PIL import Image
+    import my_runs
+    import og_image
+
+    def meta(name):
+      page = self.client.get('/42195/').get_data(as_text=True)
+      return re.search(r'<meta property="%s" content="([^"]*)"' % name, page).group(1)
+
+    def picture():
+      response = self.client.get('/og/42195.png')
+      self.assertTrue(response.data.startswith(b'\x89PNG'))
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex')
+      return response.data
+
+    drawing = mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card)
+    card = drawing.start()
+    self.addCleanup(drawing.stop)
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.assertEqual(self.client.get('/og/42195.png').status_code, 404)  # no runs yet
+    self.login(owner)
+    self.put_runs(self.a_run(1, '2026-04-01', 5000))
+    self.assertIn('/og/42195.png?v=', meta('og:image'))
+
+    # Without the face it is good only for this time.
+    card.reset_mock()
+    picture()
+    picture()
+    self.assertEqual(card.call_count, 2)
+    red, before = io.BytesIO(), meta('og:image')
+    Image.new('RGB', (60, 60), (250, 0, 0)).save(red, 'JPEG')
+    self.fetch.return_value = red.getvalue()
+    owner.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
+    owner.put()
+    self.assertNotEqual(meta('og:image'), before)
+    kept = picture()
+    self.assertEqual(picture(), kept)
+    self.assertEqual(card.call_count, 3)
+
+    # Drawn again as soon as there are more runs, before anybody asks for it, and in
+    # Greek also when they come from a page in English.
+    self.client.get('/lang/en/')
+    before = meta('og:image')
+    self.put_runs(*[self.a_run(day, '2026-05-%02d' % day, 300000) for day in range(2, 7)])
+    self.assertEqual(card.call_count, 4)
+    self.assertNotEqual(meta('og:image'), before)
+    self.assertNotEqual(picture(), kept)
+    self.assertEqual(card.call_count, 4)
+    words = card.call_args.kwargs
+    self.assertEqual((words['big'], words['unit']), ('1.505', 'χλμ.'))
+    self.assertEqual(words['line'], '6 τρεξίματα')
+    self.assertEqual(words['stats'], [('Half', '70'), ('Full', '35'), ('Ultra', '5')])
+    self.assertTrue(words['photo'])
+    self.assertEqual(self.model.RunPicture.query().count(), 1)
+
+    # The words next to it are for whoever opens the page.
+    self.assertEqual(meta('og:title'), 'Lipis: 1,505 km on foot')
+    self.assertEqual(meta('og:image:alt'), 'All the routes on one map.')
+    self.client.get('/lang/el/')
+    self.assertEqual(meta('og:title'), 'Lipis: 1.505 χλμ. με τα πόδια')
+    self.assertTrue(meta('og:description').startswith('6 τρεξίματα από τις 1 Απριλίου 2026.'))
 
   def test_my_runs_take_only_a_file_of_runs(self):
     import io

@@ -3,6 +3,7 @@ that og_image.py draws on them."""
 
 import io
 import os
+import random
 import sys
 import unittest
 
@@ -171,6 +172,67 @@ class CardsTest(unittest.TestCase):
     court = opened(og_image.podium_card('Σκάκι', podium, kicker='Club'))
     board = opened(og_image.podium_card('Σκάκι', podium, kicker='Club', theme='chess'))
     self.assertGreater(distance(board, court), 5)
+
+
+class RoutesTest(unittest.TestCase):
+  """The card of every route, made-up ones in the middle of the sea."""
+
+  BOX = (36, 18, 37, 19)
+
+  def draw(self, *routes, colour=(255, 0, 0), strength=1, box=BOX, **words):
+    layers = [(iter(routes), colour, strength)]
+    return og_image.routes_card(layers, box, **{'name': 'Alice', 'big': '1.234', **words})
+
+  def card(self, *routes, **more):
+    return opened(self.draw(*routes, **more)).convert('RGB')
+
+  def test_a_route_is_where_it_was_run(self):
+    empty = self.card()
+    self.assertEqual(empty.size, (og_image.WIDTH, og_image.HEIGHT))
+    changed = lambda *route: ImageChops.difference(self.card(route), empty).getbbox()
+    north = changed((36.9, 18.5), (36.9, 18.9))
+    south = changed((36.1, 18.5), (36.1, 18.9))
+    west = changed((36.1, 18.1), (36.9, 18.1))
+    self.assertLess(north[3], south[1])
+    self.assertLess(west[2], north[0])
+
+  def test_it_is_brighter_where_many_of_them_pass(self):
+    empty, route = self.card(), [(36.1, 18.1), (36.9, 18.9)]
+    one = distance(self.card(route, strength=0.2), empty)
+    four = distance(self.card(*[route] * 4, strength=0.2), empty)
+    self.assertGreater(one, 0)
+    self.assertGreater(four, one * 2)
+
+  def test_every_layer_has_its_colour(self):
+    empty, route = self.card(), [(36.1, 18.1), (36.9, 18.9)]
+    for index, colour in enumerate([(255, 0, 0), (0, 255, 0), (0, 0, 255)]):
+      light = ImageStat.Stat(ImageChops.difference(self.card(route, colour=colour), empty)).mean
+      self.assertEqual([value > 0 for value in light], [index == at for at in range(3)])
+
+  def test_routes_with_nothing_to_show(self):
+    far, spot = [(50, 5), (50.1, 5.1)], [(36.5, 18.5)]
+    self.assertEqual(distance(self.card([], spot, far), self.card()), 0)
+    # Somebody who never left the spot has a box of no size.
+    self.card(spot * 2, box=(36.5, 18.5, 36.5, 18.5))
+
+  def test_long_words_stay_off_the_map(self):
+    short = self.card(name='A', big='1', unit='χλμ.', line='1')
+    for words in ({'name': 'Dora Georgiou ' * 6}, {'big': '1.234.567.890'}, {'line': '1 ' * 60}):
+      long = self.card(**{'name': 'A', 'big': '1', 'unit': 'χλμ.', 'line': '1', **words})
+      self.assertLess(ImageChops.difference(long, short).getbbox()[2], 760, words)
+
+  def test_it_is_small_enough_for_a_chat(self):
+    # WhatsApp shows no picture of 600 KB or more.
+    dice = random.Random(42195)
+    routes = []
+    for _ in range(800):
+      route = [(36.5, 18.5)]
+      for _ in range(40):
+        lat, lon = route[-1]
+        route.append((lat + dice.uniform(-0.03, 0.03), lon + dice.uniform(-0.03, 0.03)))
+      routes.append(route)
+    size = len(self.draw(*routes, colour=(247, 103, 7), strength=0.13))
+    self.assertLess(size, 600 * 1000)
 
 
 if __name__ == '__main__':
