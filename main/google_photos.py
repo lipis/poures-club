@@ -1,7 +1,7 @@
 """Photos picked in Google Photos (Lipis, 2026-12-26): Google's own page to pick
 them in, the Photos Picker API. The site never sees anything but what was picked.
 
-https://developers.google.com/photos/picker/guides/get-started-picker
+https://developers.google.com/photos/picker/get-started-picker
 
 A session is one visit to that page: open it, ask until the picking is done,
 list what was picked, take the bytes, delete it. Every call needs the token of
@@ -21,6 +21,9 @@ import photo
 SCOPE = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly'
 API = 'https://photospicker.googleapis.com/v1/'
 TIMEOUT = 20
+# The token goes to Google and to nobody else. Which of these the photos come
+# from isn't in its docs.
+HOSTS = ('.googleusercontent.com', '.google.com', '.googleapis.com')
 
 
 class GooglePhotosError(Exception):
@@ -73,17 +76,13 @@ def close_session(token, session_id):
 
 
 def _bytes(token, url, most):
-  # The token goes to Google and to nobody else, whatever the answer said.
   parts = urlsplit(url)
-  if parts.scheme != 'https' or not (parts.hostname or '').endswith('.googleusercontent.com'):
-    raise GooglePhotosError('not Google')
+  if parts.scheme != 'https' or not (parts.hostname or '').endswith(HOSTS):
+    raise GooglePhotosError('not Google: %s' % parts.hostname)
   try:
+    # Sent on to another host, requests leaves the token out.
     with requests.get(
-      url,
-      headers={'Authorization': 'Bearer ' + token},
-      timeout=TIMEOUT,
-      stream=True,
-      allow_redirects=False,
+      url, headers={'Authorization': 'Bearer ' + token}, timeout=TIMEOUT, stream=True
     ) as response:
       if response.status_code != 200:
         raise GooglePhotosError('photo %s' % response.status_code)

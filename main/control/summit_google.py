@@ -43,10 +43,13 @@ google_photos_app = auth.create_oauth_app(
 
 
 def picking(ref):
-  """The picking of this member that is still open for this summit, or None."""
-  now = flask.session.get(PICKING) or {}
-  mine = now.get('user') == auth.current_user_id()  # a browser can be shared
-  return now if mine and now.get('ref') == ref and now.get('until', 0) > time.time() else None
+  """The picking of this member that is still open for this summit, or None. One
+  that is over, or of whoever had the browser before, is forgotten."""
+  now = flask.session.get(PICKING)
+  if now and (now['user'] != auth.current_user_id() or now['until'] < time.time()):
+    flask.session.pop(PICKING)
+    return None
+  return now if now and now['ref'] == ref else None
 
 
 def sorry(ref):

@@ -13622,8 +13622,20 @@ class AppTest(unittest.TestCase):
       summit_db = model.Summit.get_by_id('porto')
       summit_db.user_keys = [self.bob.key]
       summit_db.put()
+      done.clear()
+      pick()
+      self.assertIn('data-summit-google', html())
       self.login(self.bob)
+      self.assertNotIn('data-summit-google', html())
       self.assertEqual(add(1), {'gone': True})
+      # An hour later so does the same one.
+      pick()
+      self.assertIn('data-summit-google', html())
+      with self.client.session_transaction() as session:
+        session['google_photos'] = {**session['google_photos'], 'until': 1}
+      self.assertNotIn('data-summit-google', html())
+      with self.client.session_transaction() as session:
+        self.assertNotIn('google_photos', session)
       # Whoever says no to Google is back at the summit.
       where = self.client.post(page + 'google/').headers['Location']
       state = parse_qs(urlsplit(where).query)['state'][0]
