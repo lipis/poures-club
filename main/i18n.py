@@ -1060,6 +1060,7 @@ EN = {
   'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.': (
     'The 418: three taps on the teapot fill the glass.'
   ),
+  'Ο αδιαμφισβήτητος, στο σκάκι.': 'The undisputed one, in chess.',
   'Το τζιν που έγινε θέμα, και ο Magnus.': 'The jeans that made the news, and Magnus.',
   'Το μηχάνημα του 1997, και ο Kasparov.': 'The machine of 1997, and Kasparov.',
   'Βρέχει χρυσάφι, χωρίς εργάτες.': 'It rains gold, no peons needed.',
@@ -2136,7 +2137,7 @@ EN = {
   'Φθινόπωρο': 'Autumn',
   'Χειμώνας': 'Winter',
   'Στην καρδιά μας': 'In our hearts',
-  'Για τους Πουρέδες ο GOAT είναι ένας.': 'For the Poures there is one GOAT.',
+  'Για τον Λύπη ο GOAT είναι ένας.': 'For Lipis there is one GOAT.',
   '{count} Grand Slam': '{count} Grand Slams',
   'τίτλοι': 'titles',
   'τίτλοι στο χώμα': 'titles on clay',
@@ -2162,7 +2163,7 @@ EN = {
   'Κάθε πόντος μετράει': 'Every point counts',
   'Στο 0-40 ή στο match point, το ίδιο τρέξιμο.': 'At 0-40 or at match point, he runs just the same.',
   '1.250 ρακέτες': '1,250 rackets',
-  'Δεν έσπασε ούτε μία. Να το θυμάσαι μετά το επόμενο διπλό σου.': 'He never smashed one. Remember that after your next double fault.',
+  'Δεν έσπασε ούτε μία. Να το θυμάσαι μετά το επόμενο διπλό λάθος σου.': 'He never smashed one. Remember that after your next double fault.',
   'Τα μπουκάλια στη σειρά': 'Bottles in line',
   'Δύο, μπροστά από τον πάγκο, με την ετικέτα προς το γήπεδο.': 'Two of them, in front of the bench, labels facing the court.',
   'Γράφει με το δεξί': 'He writes right-handed',
