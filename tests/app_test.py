@@ -3204,6 +3204,53 @@ class AppTest(unittest.TestCase):
       self.assertIn('name="road"', page.get_data(as_text=True))
       self.assertEqual(self.client.get('/1/replay.json').status_code, 404)
 
+  def test_the_link_of_the_road_shares_its_routes(self):
+    from unittest import mock
+
+    import avatars
+    import my_runs
+    import og_image
+    import photo
+    import road
+
+    def link():
+      """The picture that a chat app finds, as it isn't signed in."""
+      self.client.get('/signout/')
+      page = self.client.get('/1/').headers['Location']
+      html = self.client.get(page).get_data(as_text=True)
+      return re.search(r'property="og:image" content="http://localhost([^"]+)"', html)[1]
+
+    self.assertIn('/og/page/default.png', link())
+    self.assertEqual(self.client.get('/og/1.png').status_code, 404)
+    friend = self.make_user(my_runs.OWNER, admin=True)
+    self.make_user(road.RIDER)
+    face = photo.square_jpeg(self._image((60, 60)).getvalue())
+    with (
+      mock.patch.object(avatars, 'one', return_value=face),
+      mock.patch.object(og_image, 'routes_card', wraps=og_image.routes_card) as card,
+    ):
+      self.login(friend)
+      runs = [self.a_run(1, '2025-06-01', 10000), self.a_run(2, '2025-06-08', 42200)]
+      self.put_road(runs, [self.a_ride(3, '2025-06-02', 90000)])
+      first = link()
+      self.assertIn('/og/1.png?v=', first)
+      picture = self.client.get(first)
+      self.assertEqual((picture.status_code, picture.mimetype), (200, 'image/png'))
+      # It was drawn with the file and is only read from then on.
+      self.assertEqual(card.call_count, 1)
+      self.assertEqual(len(card.call_args.args[0]), 3)
+      words = card.call_args.kwargs
+      self.assertEqual((words['name'], words['big']), ('Kicker el', '142'))
+      self.assertEqual(words['line'], '2 τρεξίματα, 1 ποδηλατάδες')
+      # Anybody can see it, so it doesn't say whose the routes are.
+      self.assertNotIn(road.RIDER, str({**words, 'photo': None}).lower())
+      # A new file has a new one, at an address that the chat apps don't know yet.
+      self.login(friend)
+      self.put_road(runs[:1])
+      self.assertNotEqual(link(), first)
+      self.assertEqual(card.call_count, 2)
+      self.assertEqual(self.model.RunPicture.query().count(), 1)
+
   def test_big3(self):
     import collections
 

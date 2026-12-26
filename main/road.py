@@ -1,6 +1,7 @@
 """The runs and the rides of one member, on the hidden page /1/, next to those of
 the one who has /42195/ (my_runs.py). Only the two of them get in: a route starts
-at somebody's door. For everybody else, the admins too, it doesn't exist.
+at somebody's door. For everybody else, the admins too, it doesn't exist. Only
+what a link to it shows in a chat is for anybody, so that has no names on it.
 
 As over there, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/road.py): the runs, the rides, the
@@ -155,7 +156,7 @@ def clean(data):
     'photos': [photo for photo, _ in photos],
     'words': words,
     'heights': heights,
-    'box': my_runs.replay(runs)['box'],
+    'box': my_runs.map_box(runs),
   }
   return runs, rides, rest, [jpeg for _, jpeg in photos]
 
