@@ -1,0 +1,131 @@
+/* The QR code of a page, all over the screen (bit/page_qr.html). Its colours
+   are the world of the page's club, from panta-rhei.css. */
+.page-qr {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  background: var(--pattern), linear-gradient(160deg, var(--from), var(--to));
+  color: var(--oc-white);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  &[data-world=''] {
+    --shine: var(--oc-lime-4);
+  }
+  &[data-world='agents'] {
+    color: var(--oc-green-3);
+    font-family: var(--agents-mono);
+  }
+  &[data-world='warcraft3'] {
+    color: var(--oc-yellow-3);
+  }
+  &::backdrop {
+    background: none;
+  }
+}
+
+.page-qr-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 100%;
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+  h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 26px;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+}
+.page-qr[data-world='agents'] h2 {
+  font-family: inherit;
+}
+.page-qr[data-world='warcraft3'] h2 {
+  font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+}
+
+.page-qr-face {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+/* White all around: a camera needs four squares of it to find the code. */
+.page-qr-card {
+  position: relative;
+  width: min(100%, 360px, 58vh);
+  aspect-ratio: 1;
+  padding: 32px;
+  border-radius: 24px;
+  background: var(--oc-white);
+  box-shadow: 0 0 0 4px var(--shine), 0 18px 50px color-mix(in srgb, var(--oc-black) 35%, transparent);
+}
+/* The code itself is the mask, so the colour is ours: the world's, darker. */
+.page-qr-code {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--from) 60%, var(--oc-black)), color-mix(in srgb, var(--to) 60%, var(--oc-black)));
+  mask: var(--code) center / 100% 100% no-repeat;
+}
+.page-qr-potato {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22%;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--oc-white);
+  transform: translate(-50%, -50%);
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+}
+
+.page-qr-link {
+  margin: 0;
+  color: var(--shine);
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-qr[open] {
+    animation: page-qr-in 0.2s ease-out;
+    .page-qr-potato svg {
+      animation: page-qr-hop 0.6s 0.2s ease-out;
+    }
+  }
+}
+@keyframes page-qr-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes page-qr-hop {
+  30% { transform: translateY(-12%) rotate(-8deg); }
+  60% { transform: translateY(0) rotate(5deg); }
+}
+
+/* Share: holding it is ours, not the phone's menu or a selection. */
+.tabbar > button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

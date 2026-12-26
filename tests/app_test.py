@@ -2479,6 +2479,35 @@ class AppTest(unittest.TestCase):
     for path in ('/', '/clubs/', '/admin/'):
       self.assertIn('data-share-page', self.client.get(path).get_data(as_text=True))
 
+  def test_page_qr_code_is_for_admins(self):
+    url = '/admin/page-qr.svg?page=/clubs/poker/'
+    self.assertEqual(self.client.get(url).status_code, 302)
+    self.login(self.alice)
+    self.assertEqual(self.client.get(url).status_code, 403)
+    self.assertNotIn('id="page-qr"', self.client.get('/').get_data(as_text=True))
+    self.login(self.admin)
+    response = self.client.get(url)
+    self.assertEqual(response.headers['Content-Type'], 'image/svg+xml')
+    # Our own pages only, and short enough to scan.
+    for page in ('', 'https://evil.example/', '/' + 'a' * 600):
+      response = self.client.get('/admin/page-qr.svg', query_string={'page': page})
+      self.assertEqual(response.status_code, 404, page)
+
+  def test_page_qr_screen_wears_the_club_of_the_page(self):
+    self.login(self.admin)
+    for path, world in (
+      ('/', ''),
+      ('/clubs/', ''),
+      ('/clubs/poker/', 'poker'),
+      ('/clubs/agents/', 'agents'),
+      ('/rules/', 'tennis'),
+      ('/rules/poker/', 'poker'),
+      ('/magnus/', 'chess'),
+      ('/%s/' % self.alice.username, self.alice.club_tags_keys()[0]),
+    ):
+      page = self.client.get(path).get_data(as_text=True)
+      self.assertIn('id="page-qr" data-world="%s"' % world, page, path)
+
   def test_new_sign_ups_badge(self):
     now = datetime.utcnow()
     old = now - timedelta(days=30)
