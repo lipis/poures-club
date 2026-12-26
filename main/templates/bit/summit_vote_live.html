@@ -38,7 +38,7 @@
           # endif
           <p class="vote-facts">
             # for start, home, km, flights in row.trips
-              <a href="{{flights}}" target="_blank" rel="noopener" title="{{_('Πτήσεις στο Kayak: {start} προς {city}', start=start.city, city=city.name)}}"><span class="fi fi-{{home}}" aria-hidden="true"></span> {{start.airport}} <small>{{_('{km} χλμ.', km=km)}}</small></a>
+              <a href="{{flights}}" target="_blank" rel="noopener" title="{{_('Πτήσεις στο Kayak: {start} προς {city}', start=start.city, city=city.name)}}"><span class="fi fi-{{home}}" aria-hidden="true"></span> <b>{{start.airport}}</b> <small>{{_('{km} χλμ.', km=km)}}</small></a>
             # endfor
           </p>
           # if row.casino
