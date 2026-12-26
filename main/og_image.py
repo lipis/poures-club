@@ -11,6 +11,7 @@ import functools
 import io
 import math
 import os
+import random
 import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -660,10 +661,13 @@ BET_NIGHT = ((13, 20, 48), (52, 18, 62))  # the top and the bottom of the sky
 BET_SUN = (201, 42, 42)  # oc-red-9
 BET_GOLD = (255, 224, 102)  # oc-yellow-3
 BET_RICE = (248, 249, 250)  # oc-gray-0
-# The fish and its lines: salmon, tuna, prawn.
+BET_WOOD = ((255, 216, 168), (244, 199, 145), (110, 48, 18))  # oc-orange-2, its grain, its side
+BET_BULBS = ((250, 82, 82), (252, 196, 25), (64, 192, 87), (51, 154, 240), (240, 101, 149))
+# The fish and its lines: salmon, tuna, egg, prawn, like on the page.
 BET_FISH = (
   ((253, 126, 20), (255, 216, 168)),
   ((224, 49, 49), (255, 107, 107)),
+  ((255, 212, 59), None),
   ((255, 232, 204), (255, 107, 107)),
 )
 
@@ -673,44 +677,105 @@ def _nigiri(kind, width):
   """A piece of sushi, drawn four times as big for smooth lines."""
   unit = width * 4 / 120
   box = lambda *sides: [side * unit for side in sides]
-  img = Image.new('RGBA', (width * 4, round(66 * unit)), (0, 0, 0, 0))
+  img = Image.new('RGBA', (width * 4, round(72 * unit)), (0, 0, 0, 0))
   draw = ImageDraw.Draw(img)
   fish, lines = BET_FISH[kind % len(BET_FISH)]
-  draw.rounded_rectangle(box(13, 28, 107, 62), radius=15 * unit, fill=BET_RICE)
-  draw.rounded_rectangle(box(4, 6, 116, 40), radius=17 * unit, fill=fish)
-  for x in (28, 48, 68, 88):
-    draw.line(box(x, 12, x + 7, 34), fill=lines, width=round(4 * unit))
+  draw.rounded_rectangle(box(13, 32, 107, 68), radius=15 * unit, fill=BET_RICE)
+  # Over the rice in an arch: thick in the middle, down to the two ends.
+  arch = lambda x, high: high + 25 * abs((x - 60) / 56) ** 2.4
+  tops = [(x * unit, arch(x, 6) * unit) for x in range(5, 116)]
+  draw.polygon(tops + [(x, y + 23 * unit) for x, y in reversed(tops)], fill=fish)
+  for x in (24, 44, 64, 84) if lines else ():
+    line = [((x + n) * unit, (arch(x + n, 9) + 2 * n) * unit) for n in range(9)]
+    draw.line(line, fill=lines, width=round(4 * unit), joint='curve')
+  if not lines:
+    draw.rectangle(box(50, 6, 70, 68), fill=(18, 44, 26))
   return img.resize((width, round(img.height / 4)), Image.LANCZOS)
+
+
+@functools.cache
+def _bet_scene():
+  """The night behind the bet: a red sun with its glow, the mountain, snow and a
+  string of lights. Drawn twice as big, for smooth lines."""
+  size = WIDTH * 2, HEIGHT * 2
+  img = Image.composite(
+    Image.new('RGB', size, BET_NIGHT[1]),
+    Image.new('RGB', size, BET_NIGHT[0]),
+    Image.linear_gradient('L').resize(size),
+  )
+  sun = [850, 130, 1550, 830]
+  glow = Image.new('L', (WIDTH // 2, HEIGHT // 2), 0)
+  ImageDraw.Draw(glow).rounded_rectangle([side // 4 for side in sun], radius=45, fill=170)
+  img.paste(BET_SUN, mask=glow.filter(ImageFilter.GaussianBlur(24)).resize(size, Image.BICUBIC))
+  draw = ImageDraw.Draw(img)
+  draw.rounded_rectangle(sun, radius=190, fill=(224, 49, 49))
+  # The mountain, its two sides falling away slower and slower, and its snow.
+  side = [(1090 - 1090 * (n / 40) ** 0.62, 600 + 480 * (n / 40) ** 0.5) for n in range(41)]
+  other = [(size[0] - x, y) for x, y in reversed(side)]
+  draw.polygon([*side, (0, size[1]), size, *other], fill=(22, 24, 58))
+  foot = [(960, 720), (1040, 690), (1100, 760), (1160, 700), (1220, 770), (1290, 695)]
+  slope = [point for point in side if point[1] < 720]
+  cap = [*reversed(slope), *[(size[0] - x, y) for x, y in slope]]
+  draw.polygon([*cap, (1440, 720), (1365, 750), *reversed(foot)], fill=(145, 158, 214))
+  flakes = random.Random(12)
+  for _ in range(170):
+    x, y, wide = flakes.randrange(size[0]), flakes.randrange(size[1]), flakes.choice((5, 6, 8, 11))
+    light = flakes.randrange(90, 230)
+    shade = tuple(round(c + (255 - c) * light / 255) for c in img.getpixel((x, y)))
+    draw.rounded_rectangle([x, y, x + wide, y + wide], radius=wide // 3, fill=shade)
+  hang = lambda x: 12 + 44 * math.sin(math.pi * (x % 400) / 400)
+  draw.line([(x, hang(x)) for x in range(0, size[0] + 1, 8)], fill=(43, 138, 62), width=5)
+  for n, x in enumerate(range(40, size[0], 80)):
+    y = hang(x)
+    draw.rounded_rectangle([x - 7, y - 2, x + 7, y + 12], radius=3, fill=(43, 138, 62))
+    bulb = BET_BULBS[n % len(BET_BULBS)]
+    draw.rounded_rectangle([x - 12, y + 10, x + 12, y + 44], radius=11, fill=bulb)
+  return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
+
+
+def _bet_board(img, x, y, width, pieces):
+  """A wooden board on its two feet, with the sushi that is left on it."""
+  draw = ImageDraw.Draw(img)
+  wood, grain, edge = BET_WOOD
+  for foot in (x + width // 8, x + width * 7 // 8 - 46):
+    draw.rectangle([foot, y + 100, foot + 46, y + 118], fill=edge)
+  draw.rounded_rectangle([x, y, x + width, y + 108], radius=12, fill=edge)
+  draw.rounded_rectangle([x, y, x + width, y + 100], radius=12, fill=wood)
+  for n in range(12, 96, 14):
+    draw.line([(x + 6, y + n), (x + width - 6, y + n + 6)], fill=grain, width=2)
+  if pieces:
+    step = min(82, (width - 24) // pieces)
+    wide = step - 6
+    left = x + (width - step * pieces + 6) // 2
+    for n in range(pieces):
+      piece = _nigiri(n, wide)
+      img.alpha_composite(piece, (left + n * step, y + (98 - piece.height) // 2))
 
 
 def bet_card(sides, brand='Poures Club'):
   """The Bet (bet.py): the score of the two in front of a red sun, and the sushi
-  that each has left. sides are dicts with name, photo, sets, goal and pieces."""
-  img = Image.composite(
-    Image.new('RGB', (WIDTH, HEIGHT), BET_NIGHT[1]),
-    Image.new('RGB', (WIDTH, HEIGHT), BET_NIGHT[0]),
-    Image.linear_gradient('L').resize((WIDTH, HEIGHT)),
-  ).convert('RGBA')
-  mid = WIDTH // 2
-  img.paste(BET_SUN, (mid - 190, 110), _rounded_mask(380, 100))
+  that each has left on their board. sides are dicts with name, photo, sets, goal,
+  left and pieces."""
+  img = _bet_scene().copy()
   draw = ImageDraw.Draw(img)
-  _header(img, draw, brand, 'The Bet', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
-  size, top, wide = 190, 140, 62
-  for side, x in zip(sides, (PAD + 150, WIDTH - PAD - 150), strict=True):
-    _framed(img, avatar(size, side['photo'], side['name']), x - size // 2, top, border=6)
+  _header(img, draw, brand, 'Για σούσι', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
+  mid, size, width = WIDTH // 2, 196, 490
+  draw.text((mid, 92), 'The Bet', font=_font('bold', 58), fill=BET_GOLD, anchor='mm')
+  for n, side in enumerate(sides):
+    x = (WIDTH - width - 120) * n + 60  # of the board
+    center = x + width // 2 - 90 + 180 * n
+    _framed(img, avatar(size, side['photo'], side['name']), center - size // 2, 124, border=6)
     text, font = _fit(draw, side['name'], 'bold', 40, 320, min_size=26)
-    draw.text((x, top + size + 26), text, font=font, fill=WHITE, anchor='mt')
-    left = x - (min(side['pieces'], 5) * (wide + 6) - 6) // 2
-    for n in range(side['pieces']):
-      row, column = divmod(n, 5)
-      img.alpha_composite(_nigiri(n, wide), (left + column * (wide + 6), 426 + row * 44))
-    draw.text(
-      (x, HEIGHT - 76), '→ %d' % side['goal'], font=_font('bold', 32), fill=BET_GOLD, anchor='mm'
-    )
+    draw.text((center, 338), text, font=font, fill=WHITE, anchor='mt')
+    _bet_board(img, x, 404, width, side['pieces'])
+    text = '%d σετ ακόμα ως τα %d' % (side['left'], side['goal'])
+    draw.text((x + width // 2, 566), text, font=_font('bold', 30), fill=WHITE, anchor='mm')
   score = '%d–%d' % tuple(side['sets'] for side in sides)
-  score, font = _fit(draw, score, 'bold', 124, 460)
-  draw.text((mid, 300), score, font=font, fill=WHITE, anchor='mm')
-  draw.text((mid, HEIGHT - 76), 'για σούσι', font=_font('bold', 32), fill=WHITE, anchor='mm')
+  score, font = _fit(draw, score, 'bold', 136, 470)
+  shadow = Image.new('RGBA', img.size, (0, 0, 0, 0))
+  ImageDraw.Draw(shadow).text((mid, 236), score, font=font, fill=(0, 0, 0, 150), anchor='mm')
+  img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(9)))
+  draw.text((mid, 230), score, font=font, fill=WHITE, anchor='mm')
   return _png(img)
 
 

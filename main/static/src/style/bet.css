@@ -468,3 +468,18 @@
     animation: none;
   }
 }
+
+/* Its picture on the members' homepage (bit/bet_card.html). */
+.bet-home {
+  display: block;
+  max-width: 720px;
+  margin: 0 0 18px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--oc-gray-9);
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
