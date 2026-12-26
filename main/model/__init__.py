@@ -20,3 +20,6 @@ from .summit import SummitPhoto
 from .summit import SummitImage
 from .summit_vote import SummitBallot
 from .summit_vote import SummitVote
+from .run_log import RunLog
+from .run_film import RunFilm
+from .run_film import RunFilmPart

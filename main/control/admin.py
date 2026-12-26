@@ -21,6 +21,7 @@ import legends
 import match_cache
 import meetings
 import model
+import my_runs
 import poker_store
 import push
 import slam_store
@@ -246,6 +247,8 @@ def hidden_pages():
       'the badge of whoever found half of the easter eggs. Only they and the admins get in',
     )
   )
+  if my_runs.can_see(auth.current_user_db()):
+    pages.append(('42.195', 'my_runs_page', {}, None, ''))
   return pages
 
 

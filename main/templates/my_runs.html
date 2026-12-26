@@ -1,0 +1,561 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro km(meters, decimals=1)
+{{(meters / 1000)|num(decimals)}} {{_('χλμ.')}}
+# endmacro
+
+# macro span(first, last)
+{{first|date_text('short')}} – {{last|date_text('short')}}
+# endmacro
+
+# macro ahead(seconds)
+{{'+' if seconds >= 0 else '−'}}{{seconds|abs|round|int}}″
+# endmacro
+
+# macro month(at)
+{{months_short()[at[5:7]|int - 1]}} {{at[:4]}}
+# endmacro
+
+# macro player(live)
+  <div class="run-stage-player">
+    <output data-stage-clock aria-live="off">{{live[0]}}</output>
+    <output class="run-stage-side" data-stage-side aria-live="off" data-unit="{{_('χλμ.')}}">{{live[1]}}</output>
+    <button type="button" class="run-play" data-stage-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Τρέξ’ το πάλι')}}</span></button>
+  </div>
+# endmacro
+
+# block content
+  <div class="row history-page my-runs" data-my-runs>
+    <div class="col-xs-12">
+      # if page
+        # set total = page.total
+        <header class="run-hero" data-run-replay="{{url_for('my_runs_replay')}}" data-months='{{months_short()|tojson}}'>
+          <canvas data-run-lines aria-hidden="true"></canvas>
+          <canvas data-run-now aria-hidden="true"></canvas>
+          <div class="run-hero-text">
+            <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για σένα')}}</div>
+            <h1>{{total.km|num}} <small>{{_('χλμ.')}}</small></h1>
+            <p>{{_('{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.', runs=total.runs|num, date=page.first|date_text)}}</p>
+            # for run in page.today[:1]
+              <a class="run-today" href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">
+                <span class="bi bi-calendar-heart" aria-hidden="true"></span>
+                <span><b>{{_('Σαν σήμερα, {year}', year=run.at[:4])}}</b> {{run.name}}, {{km(run.m)|trim}} {{_('σε {time}', time=garmin.format_time(run.s))}}</span>
+              </a>
+            # endfor
+          </div>
+          ## The map is drawn under all of it, around this part.
+          <div class="run-map" data-run-map><p data-run-name aria-hidden="true"></p></div>
+          <div class="run-player">
+            <button type="button" class="run-play" data-run-play data-pause="{{_('Παύση')}}" disabled><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Τρέξ’ τα όλα')}}</span></button>
+            <input type="range" min="0" max="{{total.runs}}" value="{{total.runs}}" data-run-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}" disabled>
+            <dl class="run-live">
+              <div><dt>{{_('Μέρα')}}</dt><dd data-run-live="day">{{page.last|date_text('short')}}</dd></div>
+              <div><dt>{{_('χλμ.')}}</dt><dd data-run-live="km">{{total.km|num}}</dd></div>
+              <div><dt>Half</dt><dd data-run-live="halves">{{total.halves}}</dd></div>
+              <div><dt>Full</dt><dd data-run-live="marathons">{{total.marathons}}</dd></div>
+              <div><dt>Ultra</dt><dd data-run-live="ultras">{{total.ultras}}</dd></div>
+            </dl>
+          </div>
+        </header>
+
+        <section class="run-big">
+          # for key, name, n, step, note in [
+            ('half', 'Half', total.halves, 50, (log.HALF / 1000)|num(1)),
+            ('marathon', 'Full', total.marathons, 10, (log.MARATHON / 1000)|num(1)),
+            ('ultra', 'Ultra', total.ultras, 5, '50+'),
+          ]
+            # set next = log.next_round(n, step)
+            <div class="story-card run-{{key}}">
+              <b>{{n}}</b>
+              <h2>{{name}} <small>{{note}} {{_('χλμ.')}}</small></h2>
+              <p>{{_('Άλλα {left} για τα {goal}', left=next.left, goal=next.goal)}}</p>
+              <span class="run-bar" aria-hidden="true"><i style="width: {{100 * (step - next.left) / step}}%"></i></span>
+            </div>
+          # endfor
+        </section>
+        <p class="run-how">{{_('Μετράνε όσα έβγαλαν τα πόδια: ένας μαραθώνιος είναι και δύο half, δύο μαραθώνιοι μαζί είναι τέσσερα.')}}</p>
+
+        # if page.film
+          # set film = page.film
+          <section class="run-film" data-run-film data-rate="{{film.frames / film.seconds}}" data-photos='{{film.photos|tojson}}'
+            data-stops='[{% for stop in film.stops %}[{{stop.frame}}, {{stop.frames}}, {{stop.place}}]{{', ' if not loop.last}}{% endfor %}]'>
+            <div class="run-film-text">
+              <div class="history-kicker">{{_('{n} δευτερόλεπτα', n=film.seconds|num(3))}}</div>
+              <h2>{{_('Το ίδιο πρόσωπο, {n} φορές', n=film.photos|length|num)}}</h2>
+              <p>{{_('Οι φωτογραφίες από τα τρεξίματά σου, η μία πάνω στην άλλη. Στα μετάλλια σταματάει: πάτα ένα και πάει εκεί.')}}</p>
+            </div>
+            <div class="run-film-play">
+              <div class="run-screen" style="aspect-ratio: {{film.width}} / {{film.height}}">
+                <video src="{{url_for('my_runs_file', name='film.mp4', v=page.files['film.mp4'])}}" poster="{{url_for('my_runs_file', name='cover.jpg', v=page.files['cover.jpg'])}}" width="{{film.width}}" height="{{film.height}}" preload="none" muted playsinline disablepictureinpicture></video>
+                <button type="button" data-film-play aria-label="{{_('Παίξε την ταινία')}}"><span class="bi bi-play-fill" aria-hidden="true"></span></button>
+              </div>
+              <p class="run-film-now"><b data-film-when>{{month(film.photos[0][1])|trim}}</b> <span data-film-much data-unit="{{_('χλμ.')}}">{% if film.photos[0][2] %}{{film.photos[0][2]|num}} {{_('χλμ.')}}{% endif %}</span></p>
+              <div class="run-film-bar">
+                <div>
+                  # for stop in film.shelf
+                    <i style="--at: {{'%.4f' % (stop.frame / film.frames)}}"></i>
+                  # endfor
+                  <input type="range" min="0" max="{{film.frames}}" value="0" data-film-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}">
+                </div>
+                <output data-film-clock aria-live="off">{{film.photos[0][0]|num(1)}}″</output>
+              </div>
+            </div>
+            <ol class="run-shelf" style="--medals: url({{url_for('my_runs_file', name='medals.jpg', v=page.files['medals.jpg'])}}); --of: {{film.medals}}">
+              # for stop in film.shelf
+                # set run = stop.run
+                <li>
+                  <button type="button" data-film-stop="{{loop.index0}}">
+                    # if stop.medal is none
+                      <i class="is-empty"><img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="" width="64" height="64"></i>
+                      <b>{{km(run.m)|trim}}</b>
+                      <span>{{_('Χωρίς μετάλλιο')}}</span>
+                    # else
+                      <i style="--n: {{stop.medal}}"></i>
+                      <b>{{garmin.format_time(run.s)}}</b>
+                      <span>{{stop.name or run.name}}</span>
+                    # endif
+                    <small>{{month(run.at)|trim}}</small>
+                  </button>
+                </li>
+              # endfor
+            </ol>
+          </section>
+        # endif
+
+        # set three = page.three
+        # if three
+          # set run = three.run
+          # set more = three.more
+          <section class="run-stage run-three" data-run-stage data-limit="{{log.THREE_HOURS}}" data-own="{{three.length|round|int}}"
+            data-laps='{{three.laps|tojson}}' data-ys='{{three.ys|tojson}}'>
+            <div class="run-stage-text">
+              <div class="history-kicker">{{_('Κάτω από τρεις ώρες')}}</div>
+              <b class="run-stage-big">{{garmin.format_time(run.s)}}</b>
+              <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">{{run.name}}</a>
+              <small>{{log.day_of(run)|date_text}}</small>
+              <dl>
+                <div class="is-best"><dt>{{_('περίσσεψαν')}}</dt><dd>{{three.spare|num}}″</dd></div>
+                <div><dt>{{_('το χιλιόμετρο')}}</dt><dd>{{garmin.format_time(log.pace(run))}}</dd></div>
+                <div><dt>{{_('πρώτο μισό')}}</dt><dd>{{garmin.format_time(three.halves[0])}}</dd></div>
+                <div><dt>{{_('δεύτερο μισό')}}</dt><dd>{{garmin.format_time(three.halves[1])}}</dd></div>
+                # if run.hr
+                  <div><dt>{{_('σφυγμοί')}}</dt><dd>{{run.hr}}</dd></div>
+                # endif
+              </dl>
+            </div>
+            # if three.map
+              <div class="run-stage-map" style="--shape: {{'%.3f' % (three.map.width / three.map.height)}}" aria-hidden="true">
+                <svg viewBox="0 0 {{three.map.width}} {{three.map.height}}">
+                  <defs><path id="run-three-route" d="{{three.map.path}}" pathLength="1" data-stage-route/></defs>
+                  <use class="run-ghost" href="#run-three-route"/>
+                  <use class="run-line" href="#run-three-route" data-stage-line/>
+                  <rect class="run-me" x="-7" y="-7" width="14" height="14" rx="4.5" data-stage-me/>
+                </svg>
+              </div>
+            # endif
+            <div class="run-stage-chart">
+              <div class="run-stage-head">
+                <div>
+                  <h2>{{_('Δευτερόλεπτα μπροστά από το τρίωρο')}}</h2>
+                  <p>
+                    # if three.least.ahead <= -1
+                      {{_('Στο {behind}ο χιλιόμετρο ήσουν {less}″ πίσω και στο {best}ο ήσουν {more}″ μπροστά.', behind=three.least.km|round|int, less=(-three.least.ahead)|num, best=three.most.km|round|int, more=three.most.ahead|num)}}
+                    # else
+                      {{_('Μπροστά από την αρχή, και στο {best}ο χιλιόμετρο ήσουν {more}″ μπροστά.', best=three.most.km|round|int, more=three.most.ahead|num)}}
+                    # endif
+                    # if more
+                      {{_('Όταν το Garmin έγραψε {km}, το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', km=(three.length / 1000)|num(1), meters=three.behind|num)}}
+                    # else
+                      {{_('Στον τερματισμό το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', meters=three.behind|num)}}
+                    # endif
+                  </p>
+                </div>
+                {{player([garmin.format_time(run.official if more else run.s), ahead(more.ahead if more else three.spare)|trim])}}
+              </div>
+              <div class="run-gap" data-stage-chart data-tips='{{page.three_tips|tojson}}'>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <clipPath id="run-ahead"><rect width="100" height="{{'%.2f' % three.zero}}"/></clipPath>
+                    <clipPath id="run-behind"><rect y="{{'%.2f' % three.zero}}" width="100" height="100"/></clipPath>
+                    <path id="run-gap-area" d="M0,{{'%.2f' % three.zero}} {% for point in three.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}{{'%.2f,%.2f' % (three.points[-1].x, three.zero)}}Z"/>
+                  </defs>
+                  <use class="run-ahead" href="#run-gap-area" clip-path="url(#run-ahead)"/>
+                  <use class="run-behind" href="#run-gap-area" clip-path="url(#run-behind)"/>
+                  <path class="run-gap-line" d="M0,{{'%.2f' % three.zero}} {% for point in three.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}"/>
+                </svg>
+                # if more
+                  <svg class="run-gap-more" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M{{'%.2f,%.2f' % (three.points[-1].x, three.points[-1].y)}} 100,{{'%.2f' % more.y}}"/></svg>
+                  <span class="run-gap-note is-more" style="right: {{'%.2f' % (100 - three.points[-1].x)}}%; top: {{'%.2f' % ((three.zero + more.y) / 2)}}%">+{{more.meters|num}} {{_('μ.')}}</span>
+                  <span class="run-gap-note is-below" style="left: 100%; top: {{'%.2f' % more.y}}%">{{ahead(more.ahead)|trim}}</span>
+                # endif
+                <span class="run-gap-zero {{'is-under' if more}}" style="top: {{'%.2f' % three.zero}}%"><i style="right: {{'%.2f' % (100 - three.points[-1].x)}}%">3:00:00</i></span>
+                # for point, side in [(three.most, 'over'), (three.least, 'below')]
+                  # if point.ahead >= 1 or point.ahead <= -1
+                    <span class="run-gap-note is-{{side}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{ahead(point.ahead)|trim}}</span>
+                  # endif
+                # endfor
+                <span class="run-runner" data-stage-runner hidden>🏃</span>
+              </div>
+              <div class="run-axis" aria-hidden="true">
+                # for km in range(0, (three.points[-1].km + 1)|int, 5)
+                  <span style="left: {{'%.2f' % (three.points[-1].x * km / three.points[-1].km)}}%">{{km}}{{' ' ~ _('χλμ.') if loop.last}}</span>
+                # endfor
+              </div>
+            </div>
+            # if more or run.video
+              <div class="run-more">
+                # if run.video
+                  <a class="run-video" href="https://www.youtube.com/watch?v={{run.video}}" target="_blank" rel="noopener" data-run-video="{{run.video}}" aria-label="{{_('Το βίντεο του αγώνα')}}">
+                    <img src="https://i.ytimg.com/vi/{{run.video}}/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" referrerpolicy="no-referrer">
+                    <span class="bi bi-play-fill" aria-hidden="true"></span>
+                  </a>
+                # endif
+                # if more
+                  <div>
+                    <b>+{{more.meters|num}} {{_('μ.')}}</b>
+                    <p>{{_('Το Garmin έγραψε sub 3, αλλά το {race} αποφάσισε να βάλει άλλα {meters} μέτρα.', race=run.place or run.name, meters=more.meters|num)}}</p>
+                    <dl>
+                      <div class="is-best"><dt>Garmin</dt><dd>{{garmin.format_time(run.s)}}</dd></div>
+                      <div><dt>{{run.place or run.name}}</dt><dd>{{garmin.format_time(run.official)}}</dd></div>
+                    </dl>
+                  </div>
+                # endif
+              </div>
+            # endif
+          </section>
+        # endif
+
+        # set long = page.long
+        # if long
+          # set run = long.run
+          <section class="run-stage run-long" data-run-stage data-start="{{run.at[11:]}}"
+            data-laps='{{long.laps|tojson}}' data-ys='{{long.ys|tojson}}'>
+            <div class="run-stage-text">
+              <div class="history-kicker">{{_('Το πιο μακρύ')}}</div>
+              <b class="run-stage-big">{{(run.m / 1000)|num(1)}} <small>{{_('χλμ.')}}</small></b>
+              <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">{{run.name}}</a>
+              <small>{{log.day_of(run)|date_text}}</small>
+              <dl>
+                # for seconds in long.marathons
+                  # if long.marathons|length > 1
+                    <div {{'class="is-best"'|safe if seconds == long.marathons|min}}><dt>{{_('{n}ος μαραθώνιος', n=loop.index)}}</dt><dd>{{garmin.format_time(seconds)}}</dd></div>
+                  # endif
+                # endfor
+                <div><dt>{{_('όλο μαζί')}}</dt><dd>{{garmin.format_time(run.s)}}</dd></div>
+                # if long.stops >= 60
+                  <div><dt>{{_('στάσεις')}}</dt><dd>{{(long.stops / 60)|num}}′</dd></div>
+                # endif
+                <div><dt>{{_('ανηφόρα')}}</dt><dd>{{run.up|num}} {{_('μ.')}}</dd></div>
+                # if run.hr
+                  <div><dt>{{_('σφυγμοί')}}</dt><dd>{{run.hr}}</dd></div>
+                # endif
+              </dl>
+            </div>
+            # if long.map
+              <div class="run-stage-map" style="--shape: {{'%.3f' % (long.map.width / long.map.height)}}" aria-hidden="true">
+                <svg viewBox="0 0 {{long.map.width}} {{long.map.height}}">
+                  <path class="run-ghost" d="{{long.map.path}}" data-stage-route/>
+                  # for piece, colour in long.map.pieces
+                    <path d="{{piece}}" style="stroke: {{colour}}" data-stage-piece/>
+                  # endfor
+                  <rect class="run-me" x="-4" y="-4" width="8" height="8" rx="2.5" data-stage-me/>
+                </svg>
+                # for (x, y), at in [(long.map.ends[0], long.start), (long.map.ends[1], long.finish)]
+                  <span style="left: {{'%.1f' % x}}%; top: {{'%.1f' % y}}%">{{at}}</span>
+                # endfor
+              </div>
+            # endif
+            <div class="run-stage-chart">
+              <div class="run-stage-head">
+                <div>
+                  <h2>{{_('Ξεκίνησες στις {start} και τερμάτισες στις {finish}', start=long.start, finish=long.finish)}}</h2>
+                  # if long.marathons|length == 2 and long.marathons[1] < long.marathons[0]
+                    <p>{{_('Ο δεύτερος μαραθώνιος βγήκε {time} πιο γρήγορος από τον πρώτο.', time=garmin.format_time(long.marathons[0] - long.marathons[1]))}}</p>
+                  # endif
+                </div>
+                {{player([long.finish, (run.m / 1000)|num ~ ' ' ~ _('χλμ.')])}}
+              </div>
+              <div class="run-land" data-stage-chart style="background-image: linear-gradient(to right{% for colour, x in long.sky %}, {{colour}} {{'%.1f' % x}}%{% endfor %})" data-tips='{{page.long_tips|tojson}}'>
+                # if long.start < '06:30' or long.start > '20:30'
+                  <span class="run-moon bi bi-moon-stars-fill" aria-hidden="true"></span>
+                # endif
+                # if '08:00' < long.finish < '19:00'
+                  <span class="run-sun bi bi-sun-fill" aria-hidden="true"></span>
+                # endif
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M-1,101 -1,{{'%.2f' % long.ys[0]}} {% for point in long.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}101,{{'%.2f' % long.ys[-1]}} 101,101Z"/>
+                </svg>
+                <span class="run-runner" data-stage-runner hidden>🏃</span>
+              </div>
+              <ol class="run-halves" style="--half: {{'%.3f' % (100 * log.HALF / run.m)}}%">
+                # for half in long.halves
+                  <li {{'class="is-best"'|safe if half.seconds == long.halves|map(attribute='seconds')|min}}><small>{{_('{n}ο half', n=loop.index)}}</small><b>{{garmin.format_time(half.seconds)}}</b><small>{{_('στις {time}', time=half.clock)}}</small></li>
+                # endfor
+              </ol>
+            </div>
+          </section>
+        # endif
+
+        <section class="story-card">
+          <h2>{{_('Από το πρώτο ως εδώ')}}</h2>
+          <ol class="run-story">
+            # for moment in page.story
+              # set run = moment.run
+              # set what = {
+                'first': _('Το πρώτο'),
+                'ten': _('Το πρώτο 10άρι'),
+                'half': _('Το πρώτο half'),
+                'thirty': _('Το πρώτο 30άρι'),
+                'marathon': _('Ο πρώτος μαραθώνιος'),
+                'ultra': _('Το πρώτο ultra'),
+                'under': _('Μαραθώνιος κάτω από {time}', time=garmin.format_time(moment.value)[:-3]),
+                'km': _('{km} χλμ. συνολικά', km=moment.value|num),
+                'longest': _('Το πιο μακρύ'),
+              }[moment.what]
+              <li class="step-{{log.step_of(run.m)}}">
+                <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">
+                  <small>{{_('Μέρα {n}', n=moment.day|num)}}</small>
+                  <b>{{what}}</b>
+                  <span>{{km(run.m)|trim}} {{_('σε {time}', time=garmin.format_time(run.s))}}</span>
+                  <small>{{log.day_of(run)|date_text}}</small>
+                </a>
+              </li>
+            # endfor
+          </ol>
+        </section>
+
+        # if page.wall
+          <section class="story-card run-wall" data-run-race>
+            <div class="run-head">
+              <div>
+                <h2>{{_('Όλοι οι μαραθώνιοι')}}</h2>
+                <p>{{_('Κάθε διαδρομή όπως την έτρεξες. Βάλ’ τους να τρέξουν μεταξύ τους, όλοι από την ίδια αφετηρία.')}}</p>
+              </div>
+              <div class="run-race-bar">
+                <output data-run-clock hidden></output>
+                <button type="button" class="btn btn-primary" data-run-start data-stop="{{_('Στοπ')}}"><span class="bi bi-flag-fill" aria-hidden="true"></span> <span>{{_('Εκκίνηση')}}</span></button>
+              </div>
+            </div>
+            <div class="run-medals">
+              # for row in page.wall
+                # set run = row.run
+                # set kind = 'is-big is-ultra' if run.m >= log.ULTRA else 'is-big is-three' if run.s < log.THREE_HOURS else ''
+                <a class="run-medal {{kind}} {{'is-top-%d' % row.place if row.place < 4}}" href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener" data-seconds="{{run.s}}" data-marathon="{{row.marathon|round|int}}">
+                  <span class="run-place" title="{{_('Θέση στον μαραθώνιο')}}">{{row.place}}</span>
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <defs><path id="route-{{run.id}}" d="{{row.route}}" pathLength="1"/></defs>
+                    <use class="run-ghost" href="#route-{{run.id}}"/>
+                    <use class="run-line" href="#route-{{run.id}}"/>
+                  </svg>
+                  <b>{{garmin.format_time(run.s)}}</b>
+                  <span class="run-name">{{run.name|replace(' - Marathon', '')}}</span>
+                  <small>{{log.day_of(run)|date_text('short')}} · {{km(run.m)|trim}}</small>
+                </a>
+              # endfor
+            </div>
+          </section>
+        # endif
+
+        <div class="run-pair">
+          <section class="story-card">
+            <h2>{{_('Οι χρονιές')}}</h2>
+            <div class="run-scroll">
+              <table class="run-years">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>{{_('χλμ.')}}</th>
+                    <th class="run-wide">{{_('Φορές')}}</th>
+                    <th>Half</th>
+                    <th>30+</th>
+                    <th>Full</th>
+                    <th>Ultra</th>
+                    <th class="run-wide">{{_('χλμ. τη μέρα')}}</th>
+                    <th>{{_('τη βδομάδα')}}</th>
+                    <th class="run-wide">{{_('Half κάθε')}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  # for row in page.years
+                    <tr>
+                      <th>{{row.year}}</th>
+                      <td><b>{{row.km|num}}</b></td>
+                      <td class="run-wide">{{row.runs}}</td>
+                      <td>{{row.halves}}</td>
+                      <td>{{row.thirties}}</td>
+                      <td>{{row.marathons}}</td>
+                      <td>{{row.ultras or '–'}}</td>
+                      <td class="run-wide">{{row.day|num(1)}}</td>
+                      <td>{{row.week|num(1)}}</td>
+                      <td class="run-wide">{% if row.every %}{{_('{n} μέρες', n=row.every|num(1))}}{% else %}–{% endif %}</td>
+                    </tr>
+                  # endfor
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>{{_('Όλα')}}</th>
+                    <td><b>{{total.km|num}}</b></td>
+                    <td class="run-wide">{{total.runs}}</td>
+                    <td>{{total.halves}}</td>
+                    <td>{{total.thirties}}</td>
+                    <td>{{total.marathons}}</td>
+                    <td>{{total.ultras}}</td>
+                    <td class="run-wide">{{total.day|num(1)}}</td>
+                    <td>{{total.week|num(1)}}</td>
+                    <td class="run-wide">{% if total.every %}{{_('{n} μέρες', n=total.every|num(1))}}{% else %}–{% endif %}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            # if page.years[0].running
+              <p class="run-note">{{_('Με αυτόν τον ρυθμό το {year} κλείνει στα {km} χλμ.', year=page.years[0].year, km=page.years[0].heading|num)}}</p>
+            # endif
+          </section>
+
+          # set most = page.lines|map(attribute='km')|map('last')|max
+          <section class="story-card">
+            <h2>{{_('Η μία χρονιά κόντρα στην άλλη')}}</h2>
+            <div class="run-lines" data-run-years='{{page.lines|tojson}}' data-most="{{most}}">
+              <div class="run-plot">
+                <svg viewBox="0 0 366 100" preserveAspectRatio="none" aria-hidden="true">
+                  # for line in page.lines
+                    <polyline class="{{'is-now' if loop.last}}" style="--age: {{loop.revindex0}}" points="{% for km in line.km %}{{loop.index0}},{{'%.2f' % (100 - 100 * km / most)}} {% endfor %}"/>
+                  # endfor
+                </svg>
+                <span class="run-cross" hidden></span>
+              </div>
+              # for line in page.lines
+                <span class="run-end {{'is-now' if loop.last}}" style="top: {{'%.1f' % page.labels[line.year]}}%"><b>{{line.year}}</b> {{line.km[-1]|num}}</span>
+              # endfor
+            </div>
+            <div class="run-months" aria-hidden="true">{% for name in months_short() %}<span>{{name}}</span>{% endfor %}</div>
+          </section>
+        </div>
+
+        <section class="story-card">
+          <h2>{{_('Μέρα με τη μέρα')}}</h2>
+          <div class="run-calendars">
+            # for year in page.calendar
+              <figure>
+                <figcaption>{{year.year}}</figcaption>
+                <svg viewBox="0 0 530 80" role="img" aria-label="{{year.year}}">
+                  # for column in year.months
+                    <text x="{{column * 10}}" y="7">{{months_short()[loop.index0]}}</text>
+                  # endfor
+                  # for cell in year.cells
+                    <rect x="{{cell.column * 10}}" y="{{cell.row * 10 + 11}}" width="8.6" height="8.6" rx="1.6"{% if cell.step %} class="step-{{cell.step}}" data-tip="{{cell.day|date_text}}|{{cell.km|num(1)}} {{_('χλμ.')}}|{{cell.name}}"{% endif %}/>
+                  # endfor
+                </svg>
+              </figure>
+            # endfor
+            <ul class="run-key">
+              # for low, key in log.STEPS
+                <li><i class="step-{{key}}"></i> {{ {'short': '< 10', 'ten': '10+', 'half': 'Half', 'thirty': '30+', 'marathon': 'Full', 'ultra': 'Ultra'}[key] }}</li>
+              # endfor
+            </ul>
+          </div>
+        </section>
+
+        # if page.paces.marks
+          <section class="story-card">
+            <h2>{{_('Από half και πάνω')}}</h2>
+            <p class="run-note">{{_('Ο ρυθμός του καθενός, ανά χιλιόμετρο. Όσο πιο ψηλά, τόσο πιο γρήγορα.')}}</p>
+            <div class="run-paces">
+              # for seconds, y in page.paces.lines
+                <span class="run-rule" style="top: {{'%.1f' % y}}%"><i>{{garmin.format_time(seconds)}}</i></span>
+              # endfor
+              # for year, x, middle in page.paces.years
+                <span class="run-year" style="left: {{'%.1f' % x}}%"></span>
+                <span class="run-year-name" style="left: {{'%.1f' % middle}}%">{{year}}</span>
+              # endfor
+              # for mark in page.paces.marks|sort(attribute='run.m')
+                <a tabindex="-1" class="step-{{mark.step}}" style="left: {{'%.2f' % mark.x}}%; top: {{'%.2f' % mark.y}}%" href="{{garmin.ACTIVITY_URL % mark.run.id}}" target="_blank" rel="noopener" data-tip="{{log.day_of(mark.run)|date_text}}|{{km(mark.run.m)|trim}}, {{garmin.format_time(mark.run.s)}}, {{garmin.format_pace(log.pace(mark.run))}}|{{mark.run.name}}">{% if three and mark.run.id == three.run.id %}<i>{{garmin.format_time(mark.run.s)}}</i>{% elif long and mark.run.id == long.run.id %}<i>{{km(mark.run.m)|trim}}</i>{% endif %}</a>
+              # endfor
+            </div>
+            <ul class="run-key">
+              <li><i class="step-half"></i> Half</li>
+              <li><i class="step-thirty"></i> 30+</li>
+              <li><i class="step-marathon"></i> Full</li>
+              <li><i class="step-ultra"></i> Ultra</li>
+            </ul>
+          </section>
+        # endif
+
+        <div class="run-pair">
+          # if page.bests
+            <section class="story-card">
+              <h2>{{_('Τα πιο γρήγορα')}}</h2>
+              <div class="run-bests">
+                # for meters, seconds, run in page.bests
+                  <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">
+                    <span>{{ {21098: 'Half', 42195: 'Full'}.get(meters) or '%dK' % (meters // 1000) }}</span>
+                    <b>{{garmin.format_time(seconds)}}</b>
+                    <small>{{garmin.format_pace(seconds / meters * 1000)}} · {{run.name}}, {{log.day_of(run)|date_text('short')}}</small>
+                  </a>
+                # endfor
+              </div>
+            </section>
+          # endif
+
+          <section class="story-card">
+            <h2>{{_('Τα πιο τρελά')}}</h2>
+            <ul class="run-crazy">
+              # if page.fortnight[0] > 1
+                <li><b>{{page.fortnight[0]}}</b> <span>{{_('μαραθώνιοι σε δύο εβδομάδες')}}<small>{{span(page.fortnight[1], page.fortnight[2])}}</small></span></li>
+              # endif
+              <li><b>{{page.week[0]|num}}</b> <span>{{_('χλμ. σε εφτά μέρες')}}<small>{{span(page.week[1], page.week[2])}}</small></span></li>
+              <li><b>{{page.month[0]|num}}</b> <span>{{_('χλμ. σε τριάντα μέρες')}}<small>{{span(page.month[1], page.month[2])}}</small></span></li>
+              # if page.streak[0] > 1
+                <li><b>{{page.streak[0]}}</b> <span>{{_('μέρες στη σειρά')}}<small>{{span(page.streak[1], page.streak[2])}}</small></span></li>
+              # endif
+              # if page.half_streak[0] > 1
+                <li><b>{{page.half_streak[0]}}</b> <span>{{_('μέρες στη σειρά με half ή παραπάνω')}}<small>{{span(page.half_streak[1], page.half_streak[2])}}</small></span></li>
+              # endif
+              <li><b>{{(page.climbed / log.EVEREST)|num(1)}}</b> <span>{{_('φορές το Έβερεστ')}}<small>{{_('{n} μέτρα ανηφόρα', n=page.climbed|num)}}</small></span></li>
+              <li><b>{{(100 * total.km / log.EARTH)|num}}%</b> <span>{{_('του γύρου της Γης')}}<small>{{_('{n} βήματα', n=page.steps|num)}}</small></span></li>
+              # if page.burned
+                <li><b>{{(page.burned / log.POTATO)|num}}</b> <span>{{_('πατάτες, όλες καμένες')}}<small>{{_('{n} θερμίδες', n=page.burned|num)}}</small></span></li>
+              # endif
+              # if page.beats
+                <li><b>{{(page.beats / 1000000)|num(1)}} {{_('εκ.')}}</b> <span>{{_('χτύποι της καρδιάς')}}<small>{{_('{n} το λεπτό', n=(page.beats / total.hours / 60)|num)}}</small></span></li>
+              # endif
+              <li><b>{{(total.hours / 24)|num}}</b> <span>{{_('μέρες τρέξιμο, μέρα και νύχτα')}}<small>{{_('{n} ώρες', n=total.hours|num)}}</small></span></li>
+            </ul>
+          </section>
+        </div>
+
+        # if page.places
+          <section class="story-card">
+            <h2>{{_('Όπου έχεις τρέξει')}}</h2>
+            <div class="run-places">
+              # for place in page.places
+                <figure>
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    # for route in place.routes
+                      <path d="{{route}}"/>
+                    # endfor
+                  </svg>
+                  <figcaption><b>{{place.name}}</b> <small>{{place.runs}} × · {{place.km|num}} {{_('χλμ.')}}</small></figcaption>
+                </figure>
+              # endfor
+            </div>
+          </section>
+        # endif
+        <div class="run-tip" data-run-tip hidden></div>
+      # endif
+
+      <details class="story-card run-update" {{'open' if not page}}>
+        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else '42.195'}}</summary>
+        <form method="POST" action="{{url_for('my_runs_save')}}" enctype="multipart/form-data">
+          {{form.csrf_token}}
+          <input type="file" name="runs" accept=".json,application/json,.mp4,video/mp4" multiple required aria-label="{{_('Τα αρχεία με τα τρεξίματα')}}">
+          <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλε τα τρεξίματα')}}</span></button>
+        </form>
+      </details>
+    </div>
+  </div>
+# endblock
