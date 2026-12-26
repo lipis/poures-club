@@ -1,0 +1,461 @@
+/* The hidden /the-bet/ (bet.py): a Japanese night over the score, the sushi that is
+   left on each board, the menu on paper and the city at night. */
+
+.bet {
+  --night: color-mix(in srgb, var(--oc-indigo-9) 38%, var(--oc-black));
+  --gold: var(--oc-yellow-3);
+  margin: 12px 0 30px;
+
+  .bet-night {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 64px 14px 26px;
+    border-radius: 22px;
+    background: linear-gradient(var(--night), color-mix(in srgb, var(--oc-grape-9) 45%, var(--oc-black)));
+    color: var(--oc-white);
+    text-align: center;
+    @media (--tablet-up) {
+      padding: 72px 40px 36px;
+    }
+  }
+  .bet-sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .bet-sun {
+    position: absolute;
+    top: 96px;
+    left: 50%;
+    width: clamp(190px, 26vw, 340px);
+    aspect-ratio: 1;
+    border-radius: 26%;
+    background: linear-gradient(var(--oc-red-7), var(--oc-red-9));
+    box-shadow: 0 0 90px color-mix(in srgb, var(--oc-red-8) 55%, transparent);
+    transform: translateX(-50%);
+  }
+  .bet-fuji {
+    position: absolute;
+    bottom: 0;
+    left: -10%;
+    width: 120%;
+    height: 62%;
+    fill: color-mix(in srgb, var(--oc-indigo-9) 30%, var(--oc-black));
+    .bet-snowcap {
+      fill: var(--oc-indigo-3);
+      opacity: 0.3;
+    }
+  }
+  .xmas-lights {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+  /* Flakes on a tile of 240px, which falls by one tile and starts again. */
+  .bet-snow {
+    position: absolute;
+    inset: -240px 0 0;
+    background: url('/p/img/christmas/snow.svg') 0 0 / 240px;
+    opacity: 0.45;
+    animation: bet-fall 16s linear infinite;
+    &.is-near {
+      inset: -360px 0 0;
+      background-position: 90px 0;
+      background-size: 360px;
+      opacity: 0.7;
+      animation: bet-fall-near 13s linear infinite;
+    }
+  }
+  .bet-lantern {
+    position: absolute;
+    top: 0;
+    left: 5%;
+    display: none;
+    margin-top: 84px;
+    padding: 20px 16px;
+    border: solid var(--oc-gray-9);
+    border-width: 8px 0;
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--oc-red-9), var(--oc-red-6), var(--oc-red-9));
+    box-shadow: 0 0 60px color-mix(in srgb, var(--oc-orange-6) 60%, transparent);
+    color: var(--oc-yellow-1);
+    font-size: 30px;
+    line-height: 1.15;
+    transform-origin: 50% -90px;
+    animation: bet-swing 5s ease-in-out infinite alternate;
+    &::before {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      width: 2px;
+      height: 90px;
+      background: var(--oc-gray-6);
+    }
+    &.is-right {
+      right: 5%;
+      left: auto;
+      animation-delay: -2.5s;
+    }
+    @media (--laptop-up) {
+      display: block;
+    }
+  }
+
+  h1 {
+    margin: 0 0 18px;
+    color: var(--gold);
+    font-size: clamp(38px, 5vw, 72px);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .bet-score {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
+    align-items: center;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .bet-player {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    grid-area: 1 / 1;
+    color: var(--oc-white);
+    font-size: clamp(16px, 2vw, 24px);
+    font-weight: 700;
+    &.is-second {
+      grid-column: 3;
+    }
+    img {
+      width: clamp(68px, 13vw, 150px);
+      aspect-ratio: 1;
+      border: 3px solid var(--oc-white);
+      border-radius: 22%;
+      background: var(--oc-white);
+      object-fit: cover;
+    }
+    &.is-winner img {
+      border-color: var(--gold);
+      box-shadow: 0 0 40px var(--gold);
+    }
+  }
+  .bet-sets {
+    display: flex;
+    grid-area: 1 / 2;
+    gap: 0.12em;
+    align-items: center;
+    margin: 0;
+    font-family: var(--font-heading, inherit);
+    font-size: clamp(44px, 9vw, 116px);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    text-shadow: 0 2px 18px color-mix(in srgb, var(--oc-black) 45%, transparent);
+    i {
+      font-style: normal;
+      opacity: 0.7;
+    }
+  }
+  .bet-say {
+    margin: 20px auto 24px;
+    font-size: clamp(18px, 2vw, 25px);
+    font-weight: 700;
+    text-wrap: balance;
+    text-shadow: 0 1px 10px var(--oc-black);
+  }
+
+  .bet-boards {
+    display: grid;
+    gap: 14px;
+    max-width: 1100px;
+    margin: 0 auto;
+    @media (--tablet-up) {
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+  }
+  .bet-board {
+    display: flex;
+    flex-direction: column;
+    p {
+      margin: 16px 0 0;
+      font-size: 17px;
+    }
+    p b {
+      color: var(--gold);
+    }
+  }
+  /* The wooden board, on its two feet. */
+  .bet-pieces {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    min-height: 92px;
+    margin-bottom: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: repeating-linear-gradient(
+      2deg,
+      var(--oc-orange-2) 0 9px,
+      color-mix(in srgb, var(--oc-orange-3) 60%, var(--oc-orange-2)) 9px 12px
+    );
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--oc-orange-9) 55%, var(--oc-black)), 0 22px 30px -8px var(--oc-black);
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 12%;
+      width: 9%;
+      height: 10px;
+      background: color-mix(in srgb, var(--oc-orange-9) 40%, var(--oc-black));
+    }
+    &::after {
+      right: 12%;
+      left: auto;
+    }
+  }
+  .bet-piece {
+    width: clamp(62px, 6.4vw, 92px);
+    overflow: visible;
+    filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--oc-black) 35%, transparent));
+  }
+  .bet-empty {
+    font-size: 48px;
+    line-height: 1;
+  }
+  .bet-rice {
+    fill: var(--oc-gray-0);
+    stroke: var(--oc-gray-3);
+    stroke-width: 2;
+  }
+  .bet-fish {
+    fill: var(--fish);
+  }
+  .bet-fat {
+    fill: none;
+    stroke: var(--fat);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .is-salmon { --fish: var(--oc-orange-6); --fat: var(--oc-orange-2); }
+  .is-tuna { --fish: var(--oc-red-8); --fat: var(--oc-red-5); }
+  .is-egg { --fish: var(--oc-yellow-4); }
+  .is-prawn { --fish: var(--oc-orange-1); --fat: var(--oc-red-5); }
+  .bet-nori { fill: color-mix(in srgb, var(--oc-green-9) 35%, var(--oc-black)); }
+  .bet-hat { fill: var(--oc-red-8); }
+  .bet-fur { fill: var(--oc-white); stroke: var(--oc-gray-3); }
+  .bet-hint {
+    max-width: 34em;
+    margin: 20px auto 0;
+    color: var(--oc-indigo-1);
+    text-wrap: balance;
+  }
+
+  .bet-pair {
+    display: grid;
+    gap: 18px;
+    margin-top: 18px;
+    @media (--laptop-up) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    }
+  }
+
+  /* The menu: thick paper with a gold line around it. */
+  .bet-card {
+    padding: 12px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--oc-yellow-0) 55%, var(--oc-white));
+    color: var(--oc-gray-9);
+    text-align: center;
+  }
+  .bet-card-in {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    padding: 24px 18px;
+    border: 4px double var(--oc-yellow-7);
+    border-radius: 13px;
+    > small {
+      color: var(--oc-red-9);
+      font-weight: 700;
+    }
+    h2 {
+      margin: 6px 0 16px;
+      font-size: clamp(26px, 2.6vw, 38px);
+    }
+    dl {
+      margin: 0;
+    }
+    dl div {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 5px 0;
+      font-size: 16px;
+    }
+    /* The dots between a dish and its price. */
+    dt {
+      display: flex;
+      flex: 1;
+      gap: 8px;
+      align-items: baseline;
+      font-weight: 500;
+      text-align: left;
+      &::after {
+        content: '';
+        flex: 1;
+        border-bottom: 2px dotted var(--oc-yellow-7);
+      }
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .is-total {
+      margin-top: 8px;
+      font-size: 21px;
+      dt,
+      dd {
+        font-weight: 800;
+      }
+    }
+    .bet-pays {
+      margin: 14px 0 6px;
+      color: var(--oc-red-9);
+      font-size: 19px;
+      font-weight: 800;
+    }
+    .bet-note {
+      margin: 0;
+      color: var(--oc-gray-7);
+      font-size: 13px;
+      text-wrap: balance;
+    }
+  }
+
+  .bet-place {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--night);
+    color: var(--oc-white);
+    &:hover,
+    &:focus {
+      text-decoration: none;
+    }
+  }
+  .bet-map {
+    position: relative;
+    display: block;
+    margin: auto 0;
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    > small {
+      position: absolute;
+      right: 10px;
+      bottom: 6px;
+      color: var(--oc-indigo-2);
+      font-size: 11px;
+    }
+  }
+  .bet-map-sea { fill: color-mix(in srgb, var(--oc-blue-9) 45%, var(--oc-black)); }
+  .bet-map-park { fill: color-mix(in srgb, var(--oc-green-9) 30%, var(--night)); }
+  .bet-map-small { stroke: color-mix(in srgb, var(--oc-indigo-3) 34%, var(--night)); stroke-width: 2.5; }
+  .bet-map-mid { stroke: color-mix(in srgb, var(--oc-yellow-4) 50%, var(--night)); stroke-width: 5; }
+  .bet-map-big { stroke: color-mix(in srgb, var(--oc-yellow-4) 78%, var(--night)); stroke-width: 7; }
+  .bet-spot {
+    position: absolute;
+    font-size: clamp(11px, 1vw, 15px);
+    font-weight: 700;
+    white-space: nowrap;
+    text-shadow: 0 0 4px var(--oc-black), 0 0 4px var(--oc-black), 0 0 8px var(--oc-black);
+    transform: translate(-50%, -50%);
+    /* On either side of the pin. */
+    &.is-left {
+      transform: translate(-100%, -50%);
+    }
+    &.is-right {
+      transform: translate(0, -50%);
+    }
+    &.is-sea {
+      color: var(--oc-blue-2);
+      font-size: clamp(14px, 1.5vw, 22px);
+      font-weight: 500;
+      letter-spacing: 0.12em;
+    }
+  }
+  /* Its tip is on the spot: the middle of the map, 56% down (bit/bet_map.svg). */
+  .bet-pin {
+    position: absolute;
+    top: 56%;
+    left: 50%;
+    padding: 5px 8px;
+    border: 2px solid var(--oc-white);
+    border-radius: 12px;
+    background: var(--oc-red-8);
+    font-size: clamp(18px, 2vw, 28px);
+    line-height: 1.1;
+    transform: translate(-50%, calc(-100% - 9px));
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(100% - 1px);
+      left: 50%;
+      border: 9px solid transparent;
+      border-top-color: var(--oc-white);
+      border-bottom: 0;
+      transform: translateX(-50%);
+    }
+  }
+  .bet-where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 14px 18px;
+    b {
+      color: var(--gold);
+      font-size: 19px;
+    }
+  }
+  .bet-more {
+    margin: 20px 0 0;
+    text-align: center;
+  }
+}
+
+@keyframes bet-swing {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+@keyframes bet-fall {
+  to { transform: translateY(240px); }
+}
+@keyframes bet-fall-near {
+  to { transform: translateY(360px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bet .bet-lantern,
+  .bet .bet-snow {
+    animation: none;
+  }
+}

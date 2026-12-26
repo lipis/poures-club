@@ -1,0 +1,124 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## A piece of sushi, one of four kinds; in the holidays the first one has a hat.
+# macro nigiri(kind, hat=false)
+  <svg class="bet-piece is-{{['salmon', 'tuna', 'egg', 'prawn'][kind % 4]}}" viewBox="0 0 120 84">
+    <rect class="bet-rice" x="13" y="42" width="94" height="34" rx="15"/>
+    <path class="bet-fish" d="M5 48C8 28 32 20 60 20s52 8 55 28c1 8-6 10-13 8-26-7-58-7-84 0-7 2-14 0-13-8z"/>
+    # if kind % 4 == 2
+      <path class="bet-nori" d="M50 20.4h20V76H50z"/>
+    # else
+      <path class="bet-fat" d="M28 27c5 8 5 16 1 25M47 21c6 9 6 18 2 28M68 20.500c6 9 6 18 2 28.500M88 25c5 8 5 16 2 26"/>
+    # endif
+    # if hat
+      <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
+      <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
+      <rect class="bet-fur" x="79" y="4" width="11" height="11" rx="4"/>
+    # endif
+  </svg>
+# endmacro
+
+# block content
+  # set first, second = players
+  # set won = now.winner is not none
+  <div class="bet">
+    <section class="bet-night">
+      <div class="bet-sky" aria-hidden="true">
+        <i class="bet-sun"></i>
+        <svg class="bet-fuji" viewBox="0 0 1000 260" preserveAspectRatio="none"><path d="M0 260C220 230 340 120 430 34q12-10 26-4l18 8 22-12 20 14 26-10q14-4 26 8C660 128 790 232 1000 260z"/><path class="bet-snowcap" d="M430 34q12-10 26-4l18 8 22-12 20 14 26-10q14-4 26 8l46 47-34-8-26 20-28-24-26 26-30-24-24 18-22-14-28 12z"/></svg>
+        # if christmas
+          <i class="bet-snow"></i><i class="bet-snow is-near"></i>
+          <i class="xmas-lights"></i>
+        # endif
+        <b class="bet-lantern">寿<br>司</b><b class="bet-lantern is-right">寿<br>司</b>
+      </div>
+
+      <h1>The Bet</h1>
+      <div class="bet-score">
+        # for player in players
+          <a class="bet-player {{'is-second' if loop.last}} {{'is-winner' if now.winner == loop.index0}}" href="{{url_for('player_profile', username=player.username)}}">
+            <img src="{{player.avatar_url_size(320)}}" alt="">
+            <span>{{player.nickname}}</span>
+          </a>
+        # endfor
+        <p class="bet-sets"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></p>
+      </div>
+      <p class="bet-say">
+        # if won
+          {{_('Το στοίχημα κρίθηκε στις {date}: το κερδίζει ο παίχτης {name}!', date=now.day|date_text, name=players[now.winner].nickname)}}
+        # elif now.one_match
+          {{_('Ο επόμενος αγώνας μπορεί να τα κρίνει όλα.')}}
+        # else
+          {{_('Όποιος φτάσει πρώτος τα σετ του, κερδίζει το δείπνο.')}}
+        # endif
+      </p>
+
+      <div class="bet-boards">
+        # for player in players
+          # set n = loop.index0
+          <div class="bet-board {{'is-second' if n}}">
+            <div class="bet-pieces" aria-hidden="true">
+              # for piece in range(now.pieces[n])
+                {{nigiri(piece + n, christmas and loop.first)}}
+              # else
+                <span class="bet-empty">🥢</span>
+              # endfor
+            </div>
+            <p><b>{{player.nickname}}</b> {{_('{n} σετ ακόμα ως τα {goal}', n=now.left[n], goal=bet.SIDES[n].goal)}}</p>
+          </div>
+        # endfor
+      </div>
+      <p class="bet-hint">{{_('Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.')}}</p>
+    </section>
+
+    <div class="bet-pair">
+      <section class="bet-card">
+        <div class="bet-card-in">
+          <small>{{_('Χριστουγεννιάτικο ιαπωνικό δείπνο') if christmas else _('Ιαπωνικό δείπνο')}}</small>
+          <h2>{{_('Τραπέζι για δύο')}}</h2>
+          <dl>
+            # for many, what, price in bet.ORDER
+              <div><dt>{{'%d × ' % many if many > 1}}{{what}}</dt><dd>{{many * price}} €</dd></div>
+            # endfor
+            <div class="is-total"><dt>{{_('Για δύο, περίπου')}}</dt><dd>{{bet.bill()}} €</dd></div>
+          </dl>
+          <p class="bet-pays">
+            # if won
+              {{_('Πληρώνει: {name}', name=players[1 - now.winner].nickname)}}
+            # else
+              {{_('Πληρώνει όποιος χάσει.')}}
+            # endif
+          </p>
+          <p class="bet-note">{{_('Επίσημο ντύσιμο. Οι τιμές είναι από το μενού του για το σπίτι, Δεκέμβριος 2026.')}}</p>
+        </div>
+      </section>
+
+      <a class="bet-place" href="{{bet.PLACE_URL}}" target="_blank" rel="noopener">
+        <span class="bet-map">
+          # include 'bit/bet_map.svg'
+          <span class="bet-spot" style="left: 54%; top: 62.4%">{{_('Λευκός Πύργος')}}</span>
+          <span class="bet-spot is-left" style="left: 44%; top: 46.6%">{{_('Αριστοτέλους')}}</span>
+          <span class="bet-spot is-right" style="left: 58.5%; top: 44.6%">{{_('Ροτόντα')}}</span>
+          <span class="bet-spot is-sea" style="left: 24%; top: 74%">{{_('Θερμαϊκός')}}</span>
+          <span class="bet-pin" aria-hidden="true">🍣</span>
+          <small>© OpenStreetMap</small>
+        </span>
+        <span class="bet-where">
+          <b>{{bet.PLACE}}</b>
+          <span>{{_(bet.ADDRESS)}}, {{_('Θεσσαλονίκη')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></span>
+        </span>
+      </a>
+    </div>
+
+    <p class="bet-more">
+      # if now.last
+        {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}
+      # endif
+      <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>
+    </p>
+  </div>
+# endblock
