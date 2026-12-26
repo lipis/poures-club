@@ -2123,6 +2123,7 @@ EN = {
   'Διάλεξε στο Google Photos': 'Pick in Google Photos',
   'Το Google Photos δεν άνοιξε. Δοκίμασε ξανά.': 'Google Photos didn’t open. Try again.',
   'Δες την ιστορία': 'Watch the story',
+  'Πρωταγωνιστούν': 'Starring',
   'Ταχύτητα': 'Speed',
   'Χωρίς ημερομηνία': 'No date',
   'Φωτογραφίες': 'Photos',

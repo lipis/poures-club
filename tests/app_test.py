@@ -13563,6 +13563,14 @@ class AppTest(unittest.TestCase):
       ],
     )
     self.assertEqual(named(), [['2014'], ['2014'], ['2019'], []])
+    # The film ends with whoever was there, and just ends when nobody is known.
+    self.assertNotIn('summit-credits', page())
+    summit_db = self.model.Summit.get_by_id('camp-2014')
+    summit_db.user_keys = [self.bob.key, self.alice.key]
+    summit_db.put()
+    credits = page().split('class="summit-credits"')[1].split('class="summit-title"')[0]
+    self.assertIn('--phone: 2; --wide: 2', credits)
+    self.assertEqual(re.findall('<figcaption>(.*?)<', credits), ['Bob', 'Alice'])
 
   def test_summit_photos_from_google_photos(self):
     from unittest import mock

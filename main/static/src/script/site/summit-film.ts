@@ -2,6 +2,7 @@
 // of them as a film that plays by itself. In the film each photo is slowly
 // zoomed in, the Ken Burns effect, and they change over in a few ways. A new
 // day, or a new year when they are years apart, first says its name on black.
+// It ends with the faces of whoever was there, and starts over.
 //
 // Everything that moves is an animation of the browser, and so is the clock
 // that brings the next photo. That way pausing stops it all where it is, and
@@ -17,6 +18,9 @@ const STILL_MS = 180;
 const CARD_IN_MS = 500;
 const CARD_STAY_MS = 1300;
 const CARD_OUT_MS = 1100;
+// The credits roll up the height of the screen in this, from this far down it.
+const ROLL_MS = 8000;
+const ROLL_FROM = 0.6;
 // How far each is zoomed in, and to where, in turn: faces are rarely low.
 const CLOSER = 1.18;
 const TOWARDS = ['34% 36%', '66% 34%', '50% 30%', '38% 56%', '62% 54%'];
@@ -76,6 +80,7 @@ export const initViewer = (box: HTMLDialogElement): void => {
   const layers = all('.summit-shot', box);
   const caption = part('[data-viewer-when]');
   const card = part('.summit-title');
+  const credits = box.querySelector<HTMLElement>('.summit-credits');
   const [name, day] = all('b, span', card);
   const play = part('[data-viewer="play"]');
   const pace = part('[data-viewer="speed"]');
@@ -117,6 +122,34 @@ export const initViewer = (box: HTMLDialogElement): void => {
     layer.classList.toggle('is-whole', film && !fills);
   };
 
+  /** The faces of whoever was there roll up, or stand for less motion. Gives
+  back a clock of its own: the roll stays where it ended. */
+  const roll = (faces: HTMLElement): Animation => {
+    const cast = faces.firstElementChild as HTMLElement;
+    const screen = box.clientHeight;
+    const tall = cast.offsetHeight;
+    clear(card);
+    caption.textContent = '';
+    run(faces, FADE, {duration: paused ? 0 : CARD_OUT_MS});
+    let duration = ROLL_MS;
+    if (calm()) {
+      const size = Math.min(1, (screen * 0.9) / tall);
+      const transform = `translateY(${(screen - tall) / 2}px) scale(${size})`;
+      const stand = {transform, opacity: 1};
+      const leave = {transform, opacity: 0};
+      run(cast, [stand, {...stand, offset: 0.9}, leave], {duration});
+    } else {
+      const from = screen * ROLL_FROM;
+      duration *= (from + tall) / screen;
+      const up = [
+        {transform: `translateY(${from}px)`},
+        {transform: 'translateY(-100%)'},
+      ];
+      run(cast, up, {duration});
+    }
+    return run(faces, null, {duration});
+  };
+
   /** By hand it goes straight to the photo, without the name of its day. */
   const show = async (index: number, byHand = false): Promise<void> => {
     turn += 1;
@@ -124,7 +157,17 @@ export const initViewer = (box: HTMLDialogElement): void => {
     clock?.cancel();
     // Somebody is faster than the change to this one.
     if (/running|paused/.test(swap?.playState || '')) swap?.finish();
-    at = (index + links.length) % links.length;
+    const next = (): void => {
+      if (mine === turn) void show(at + 1);
+    };
+    // In the film the credits come after the last one.
+    const places = links.length + (film && credits ? 1 : 0);
+    at = (index + places) % places;
+    if (credits && at === links.length) {
+      clock = roll(credits);
+      clock.onfinish = next;
+      return;
+    }
     const link = links[at];
     const [before, layer] = layers;
     const [back, image] = all<HTMLImageElement>('img', layer);
@@ -157,9 +200,6 @@ export const initViewer = (box: HTMLDialogElement): void => {
     await ready.catch(() => {});
     if (mine !== turn || !box.open) return;
 
-    const next = (): void => {
-      if (mine === turn) void show(at + 1);
-    };
     const tell = (): void => {
       caption.textContent = link.dataset.summitPhoto || '';
     };
@@ -179,9 +219,11 @@ export const initViewer = (box: HTMLDialogElement): void => {
       // Unless it is already on its way back with another photo.
       if (layers[1] === before) before.hidden = true;
     };
-    if (named || paused || card.getAnimations().length) {
-      // Behind the name of a day nobody sees them change.
+    const covers = [card, credits].filter((one) => one?.getAnimations().length);
+    if (named || paused || covers.length) {
+      // Behind the name of a day, or the credits, nobody sees them change.
       if (!named) clear(card);
+      if (credits) clear(credits);
       swapped();
     } else {
       const frames = film && !calm() ? SWAPS[at % SWAPS.length] : FADE;

@@ -169,6 +169,21 @@
           <dialog class="summit-viewer" data-summit-viewer aria-label="{{_('Φωτογραφίες')}}">
             <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
             <div class="summit-shot" hidden><img class="summit-shot-back" alt=""><img alt=""></div>
+            # if row.people
+              <div class="summit-credits" aria-hidden="true">
+                <div>
+                  <span>{{_('Πρωταγωνιστούν')}}</span>
+                  <div class="summit-cast" style="--phone: {{rows_of[0]}}; --wide: {{rows_of[1]}}">
+                    # for person in row.people
+                      <figure>
+                        <img src="{{person.avatar_url_size(320)}}" alt="" loading="lazy">
+                        <figcaption>{{person.nickname or person.name}}</figcaption>
+                      </figure>
+                    # endfor
+                  </div>
+                </div>
+              </div>
+            # endif
             <div class="summit-title" data-name="{{row.name}}" aria-hidden="true"><b></b><span></span></div>
             <button type="button" data-viewer="-1" aria-label="{{_('Προηγούμενο')}}"><span class="bi bi-chevron-left"></span></button>
             <button type="button" data-viewer="1" aria-label="{{_('Επόμενο')}}"><span class="bi bi-chevron-right"></span></button>
