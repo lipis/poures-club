@@ -27,6 +27,7 @@ from .lang import *
 from .photo import *
 from .review import *
 from .my_year import *
+from .my_runs import *
 from .whats_new import *
 from .challenge import *
 from .club import *

@@ -2661,6 +2661,151 @@ class AppTest(unittest.TestCase):
     # One quiet link at the end of the admin home, none in the menu.
     self.assertEqual(self.client.get('/admin/').get_data(as_text=True).count('/admin/hidden/'), 1)
 
+  # Every run of one member -----------------------------------------------------
+  def a_run(self, id, day, meters, pace=300, laps=True, **more):
+    """A made-up run in the middle of the sea, as bin/my_runs.js has it."""
+    parts = [1000] * (meters // 1000) + ([meters % 1000] if meters % 1000 else [])
+    return {
+      'id': id,
+      'at': '%s 05:00' % day,
+      'm': meters,
+      's': meters * pace // 1000,
+      'up': 40,
+      'hr': 150,
+      'kcal': 300,
+      'steps': 5000,
+      'place': 'The sea',
+      'name': "Swim & 'run' <%d>" % id,
+      'best': {'1000': 250},
+      # Four spots around 36.5, 18.5.
+      'path': 'oa}~EoemoBowFozM_yFgdKf~Hc|T',
+      'laps': [[m, pace * m / 1000, pace * m / 1000 + 20, 150, 3, 1] for m in parts]
+      if laps and meters >= 42195
+      else [],
+      **more,
+    }
+
+  def put_runs(self, *runs, **more):
+    import io
+
+    raw = json.dumps({'until': '2026-06-30', 'runs': runs, **more}).encode()
+    return self.client.post(
+      '/42195/',
+      data={'runs': (io.BytesIO(raw), 'runs.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def test_my_runs_are_nobody_elses(self):
+    import my_runs
+
+    urls = ('/42195/', '/42195/replay.json')
+    for url in urls:
+      response = self.client.get(url)
+      self.assertEqual(response.status_code, 302)
+      self.assertIn('/signin/', response.headers['Location'])
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    self.assertEqual(self.put_runs(self.a_run(1, '2026-06-01', 5000)).status_code, 200)
+    self.assertIn('href="/42195/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    # Nobody else, not even an admin, can tell that it is there.
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      for url in urls:
+        self.assertEqual(self.client.get(url).status_code, 404, user_db.username)
+      self.assertEqual(self.put_runs(self.a_run(2, '2026-06-02', 5000)).status_code, 404)
+    for url in ('/admin/hidden/', '/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
+      self.assertNotIn('42195', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('42195', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.assertEqual(self.model.RunLog.query().count(), 1)
+    # And the name alone isn't enough.
+    owner.admin = False
+    owner.put()
+    self.login(owner)
+    self.assertEqual(self.client.get('/42195/').status_code, 404)
+
+  def test_my_runs(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page = self.client.get('/42195/').get_data(as_text=True)
+    self.assertIn('name="runs"', page)
+    self.assertNotIn('data-run-replay', page)
+    self.assertEqual(self.client.get('/42195/replay.json').status_code, 404)
+
+    # A short one, a half and a marathon in 3:30: nothing under three hours yet.
+    page = self.put_runs(
+      self.a_run(1, '2025-06-01', 5000),
+      self.a_run(2, '2025-07-01', 21100),
+      self.a_run(3, '2026-06-01', 42200),
+    ).get_data(as_text=True)
+    self.assertIn('3 new runs, 3 in all.', page)
+    self.assertNotIn('run-three', page)
+    self.assertIn('run-long', page)
+    # Then two more, and one of those again with another name.
+    page = self.put_runs(
+      self.a_run(3, '2026-06-01', 42200, name='The first'),
+      self.a_run(4, '2026-06-10', 42200, pace=250),
+      self.a_run(5, '2026-06-20', 90000),
+    ).get_data(as_text=True)
+    self.assertIn('2 new runs, 5 in all.', page)
+    [log_db] = self.model.RunLog.query().fetch()
+    self.assertEqual([run['id'] for run in log_db.data['runs']], [1, 2, 3, 4, 5])
+    self.assertEqual(log_db.data['until'], '2026-06-30')
+
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      response = self.client.get('/42195/')
+      self.assertEqual(response.headers['X-Robots-Tag'], 'noindex, nofollow')
+      self.assertEqual(response.headers['Cache-Control'], 'private, no-cache')
+      page = response.get_data(as_text=True)
+      main = page[page.index('data-my-runs') : page.index('class="footer"')]
+      # Halves: 1 + 2 + 2 + 4. Marathons: 1 + 1 + 2.
+      counters = re.findall(r'<b>(\d+)</b>\s*<h2>(\w+)', main)
+      self.assertEqual(counters, [('9', 'Half'), ('4', 'Full'), ('1', 'Ultra')])
+      self.assertEqual(main.count('class="run-medal '), 3)
+      self.assertEqual(main.count('data-run-stage '), 2)
+      self.assertIn('2:55:50', main)
+      self.assertIn('Swim &amp; &#39;run&#39; &lt;4&gt;', main)
+      self.assertNotIn('<4>', main)
+      # What the scripts read is whole, with a tip for every lap.
+      for name in ('laps', 'ys', 'tips', 'months', 'run-years'):
+        for value in re.findall(r"data-%s='([^']*)'" % name, main):
+          self.assertTrue(json.loads(value), name)
+      laps = [json.loads(value) for value in re.findall(r"data-laps='([^']*)'", main)]
+      tips = [json.loads(value) for value in re.findall(r"data-tips='([^']*)'", main)]
+      self.assertEqual([len(one) for one in laps], [43, 90])
+      self.assertEqual([len(one) for one in tips], [43, 90])
+      if lang == 'en':
+        self.assertNotRegex(main, '[α-ωά-ώ]')
+        self.assertIn('21.1 km', main)
+      else:
+        self.assertIn('21,1 χλμ.', main)
+
+    replay = self.client.get('/42195/replay.json')
+    self.assertEqual(replay.headers['Cache-Control'], 'private, no-cache')
+    self.assertEqual([run['special'] for run in replay.json['runs']], [False] * 3 + [True] * 2)
+
+  def test_my_runs_take_only_a_file_of_runs(self):
+    import io
+
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.put_runs(self.a_run(1, '2026-06-01', 5000))
+    for raw in (b'', b'not json', b'[]', b'{"runs": []}', b'\xff\xfe'):
+      page = self.client.post(
+        '/42195/',
+        data={'runs': (io.BytesIO(raw), 'runs.json')},
+        content_type='multipart/form-data',
+        follow_redirects=True,
+      ).get_data(as_text=True)
+      self.assertIn('This is not a file of runs.', page, raw)
+    page = self.client.post('/42195/', follow_redirects=True).get_data(as_text=True)
+    self.assertIn('This is not a file of runs.', page)
+    [log_db] = self.model.RunLog.query().fetch()
+    self.assertEqual(len(log_db.data['runs']), 1)
+
   def test_big3(self):
     import collections
 
