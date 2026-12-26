@@ -1,7 +1,8 @@
-"""The easter eggs that depend on data: the bagel and the white rabbit. The
-rest (the potato and its words) is all in script/site/eggs.ts. Nothing on the
-site mentions any of them (Lipis, 2026-12-23). What each member has found is
-kept on their account and shows only in Admin > Members."""
+"""The easter eggs that depend on data: the bagel and the white rabbit, and the
+sub-3 (my_runs.py). The rest (the potato and its words) is all in
+script/site/eggs.ts. Nothing on the site mentions any of them (Lipis,
+2026-12-23). What each member has found is kept on their account and shows only
+in Admin > Members."""
 
 from datetime import date
 from datetime import datetime
@@ -38,6 +39,7 @@ EGGS = {
   'whosyourdaddy': Egg('whosyourdaddy', 'Οι ιδρυτές σε god mode.', '/clubs/warcraft3/'),
   'teapot': Egg('The teapot', 'Το 418: τρία πατήματα στην τσαγιέρα γεμίζουν το ποτήρι.', '/418/'),
   'bagel': Egg('The bagel', 'Δίπλα στο μηδέν, σε ένα 3-0.', '/'),
+  'sub3': Egg('The sub-3', 'Το πρόσωπο δίπλα στον μαραθώνιο κάτω από τρεις ώρες.', '/42195/'),
   'rabbit': Egg('The white rabbit', 'Τετάρτη βράδυ, μετά τις 22:00.', '/clubs/agents/'),
 }
 
@@ -141,6 +143,12 @@ GUIDE = (
       ('tour', 'Tap a rival in the tour.', 'The hidden page of that player opens.', ()),
       ('bagel', 'Tap the bagel next to the loser of a match.', 'It rolls off the screen.', ()),
       ('teapot', 'Tap the teapot three times.', 'It pours until the glass is full.', ()),
+      (
+        'sub3',
+        'Tap the face at the marathon under three hours, on the Marathon page.',
+        'The page with every run of that member opens.',
+        (),
+      ),
     ),
   ),
   (

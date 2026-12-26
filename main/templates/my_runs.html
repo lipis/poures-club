@@ -37,7 +37,10 @@
           <canvas data-run-lines aria-hidden="true"></canvas>
           <canvas data-run-now aria-hidden="true"></canvas>
           <div class="run-hero-text">
-            <div class="history-kicker"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Μόνο για σένα')}}</div>
+            <a class="run-owner" href="{{url_for('player_profile', username=owner.username)}}">
+              {% call founder_avatar(owner) %}<img src="{{owner.avatar_url_size(96)}}" alt="" width="48" height="48">{% endcall %}
+              {{founder_name(owner, owner.nickname or owner.name)}}
+            </a>
             <h1>{{total.km|num}} <small>{{_('χλμ.')}}</small></h1>
             <p>{{_('{runs} τρεξίματα από τις {date}. Κάθε γραμμή είναι ένα από αυτά.', runs=total.runs|num, date=page.first|date_text)}}</p>
             # for run in page.today[:1]
@@ -86,7 +89,7 @@
             <div class="run-film-text">
               <div class="history-kicker">{{_('{n} δευτερόλεπτα', n=film.seconds|num(3))}}</div>
               <h2>{{_('Το ίδιο πρόσωπο, {n} φορές', n=film.photos|length|num)}}</h2>
-              <p>{{_('Οι φωτογραφίες από τα τρεξίματά σου, η μία πάνω στην άλλη. Στα μετάλλια σταματάει: πάτα ένα και πάει εκεί.')}}</p>
+              <p>{{_('Οι φωτογραφίες από τα τρεξίματα, η μία πάνω στην άλλη. Στα μετάλλια σταματάει: πάτα ένα και πάει εκεί.')}}</p>
             </div>
             <div class="run-film-play">
               <div class="run-screen" style="aspect-ratio: {{film.width}} / {{film.height}}">
@@ -163,9 +166,9 @@
                   <h2>{{_('Δευτερόλεπτα μπροστά από το τρίωρο')}}</h2>
                   <p>
                     # if three.least.ahead <= -1
-                      {{_('Στο {behind}ο χιλιόμετρο ήσουν {less}″ πίσω και στο {best}ο ήσουν {more}″ μπροστά.', behind=three.least.km|round|int, less=(-three.least.ahead)|num, best=three.most.km|round|int, more=three.most.ahead|num)}}
+                      {{_('{less}″ πίσω στο {behind}ο χιλιόμετρο και {more}″ μπροστά στο {best}ο.', behind=three.least.km|round|int, less=(-three.least.ahead)|num, best=three.most.km|round|int, more=three.most.ahead|num)}}
                     # else
-                      {{_('Μπροστά από την αρχή, και στο {best}ο χιλιόμετρο ήσουν {more}″ μπροστά.', best=three.most.km|round|int, more=three.most.ahead|num)}}
+                      {{_('Μπροστά από την αρχή, με {more}″ στο {best}ο χιλιόμετρο.', best=three.most.km|round|int, more=three.most.ahead|num)}}
                     # endif
                     # if more
                       {{_('Όταν το Garmin έγραψε {km}, το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', km=(three.length / 1000)|num(1), meters=three.behind|num)}}
@@ -272,7 +275,7 @@
             <div class="run-stage-chart">
               <div class="run-stage-head">
                 <div>
-                  <h2>{{_('Ξεκίνησες στις {start} και τερμάτισες στις {finish}', start=long.start, finish=long.finish)}}</h2>
+                  <h2>{{_('Εκκίνηση στις {start}, τερματισμός στις {finish}', start=long.start, finish=long.finish)}}</h2>
                   # if long.marathons|length == 2 and long.marathons[1] < long.marathons[0]
                     <p>{{_('Ο δεύτερος μαραθώνιος βγήκε {time} πιο γρήγορος από τον πρώτο.', time=garmin.format_time(long.marathons[0] - long.marathons[1]))}}</p>
                   # endif
@@ -333,7 +336,7 @@
             <div class="run-head">
               <div>
                 <h2>{{_('Όλοι οι μαραθώνιοι')}}</h2>
-                <p>{{_('Κάθε διαδρομή όπως την έτρεξες. Βάλ’ τους να τρέξουν μεταξύ τους, όλοι από την ίδια αφετηρία.')}}</p>
+                <p>{{_('Η διαδρομή του καθενός. Βάλ’ τους να τρέξουν μεταξύ τους, όλοι από την ίδια αφετηρία.')}}</p>
               </div>
               <div class="run-race-bar">
                 <output data-run-clock hidden></output>
@@ -530,7 +533,7 @@
 
         # if page.places
           <section class="story-card">
-            <h2>{{_('Όπου έχεις τρέξει')}}</h2>
+            <h2>{{_('Τα μέρη')}}</h2>
             <div class="run-places">
               # for place in page.places
                 <figure>
@@ -548,14 +551,17 @@
         <div class="run-tip" data-run-tip hidden></div>
       # endif
 
-      <details class="story-card run-update" {{'open' if not page}}>
-        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else '42.195'}}</summary>
-        <form method="POST" action="{{url_for('my_runs_save')}}" enctype="multipart/form-data">
-          {{form.csrf_token}}
-          <input type="file" name="runs" accept=".json,application/json,.mp4,video/mp4" multiple required aria-label="{{_('Τα αρχεία με τα τρεξίματα')}}">
-          <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλε τα τρεξίματα')}}</span></button>
-        </form>
-      </details>
+      ## Only for the one who runs.
+      # if form
+        <details class="story-card run-update" {{'open' if not page}}>
+          <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else '42.195'}}</summary>
+          <form method="POST" action="{{url_for('my_runs_save')}}" enctype="multipart/form-data">
+            {{form.csrf_token}}
+            <input type="file" name="runs" accept=".json,application/json,.mp4,video/mp4" multiple required aria-label="{{_('Τα αρχεία με τα τρεξίματα')}}">
+            <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλε τα τρεξίματα')}}</span></button>
+          </form>
+        </details>
+      # endif
     </div>
   </div>
 # endblock

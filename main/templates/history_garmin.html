@@ -85,7 +85,7 @@
                 <p class="garmin-counts">{{_(board.note)}}</p>
               # endif
               <a class="garmin-top" href="{{top.url}}" target="_blank" rel="noopener">
-                {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                {% call founder_avatar(top.member) %}<img class="garmin-avatar" src="{{top.member.avatar_url_size(96)}}" alt="" loading="lazy" {{'data-sub3' if top is sameas egg}}>{% endcall %}
                 <span class="garmin-who">
                   <span class="garmin-line"><b>{{founder_name(top.member, top.member.nickname or top.member.name)}}</b>
                     # if top.race
@@ -121,7 +121,7 @@
                     <li>
                       <a href="{{row.url}}" target="_blank" rel="noopener" title="{{row.name or ''}}">
                         <span class="garmin-rank">{{loop.index + 1}}</span>
-                        {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy">{% endcall %}
+                        {% call founder_avatar(row.member) %}<img class="garmin-avatar" src="{{row.member.avatar_url_size(48)}}" alt="" loading="lazy" {{'data-sub3' if row is sameas egg}}>{% endcall %}
                         <span class="garmin-name">{{founder_name(row.member, row.member.nickname or row.member.name)}}</span>
                         # if row.race
                           <span class="garmin-race" title="{{row.name}}"><span class="bi bi-flag-fill"></span></span>
