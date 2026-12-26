@@ -2853,6 +2853,8 @@ EN = {
   'Δεν του βγήκε, και τώρα έχει κολλήσει με το padel. Για ένα σετ τον περιμένουμε.': 'It didn’t work out, and now he is hooked on padel. He is welcome for a set.',
   'Αρκετά διάβασες. Κάτσε στο τραπέζι και μην περιμένεις άσους, σαν τον Gus.': 'Enough reading. Sit at the table and don’t wait for aces, like Gus.',
   'Παίζει ακόμα. Οι αριθμοί είναι ως τον Δεκέμβριο του {year}.': 'He is still playing. The numbers are up to December {year}.',
+  'Η δική σου σελίδα': 'Your own page',
+  'Μόνο εσύ τη βλέπεις εδώ.': 'Only you see it here.',
 }
 
 

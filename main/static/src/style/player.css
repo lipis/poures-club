@@ -290,6 +290,42 @@
   }
 }
 
+/* The page made for a member, on their own profile (own_pages.py): its picture. */
+.own-page {
+  display: block;
+  max-width: 600px;
+  margin: 20px 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  text-decoration: none;
+  transition: box-shadow .15s;
+  &:hover,
+  &:focus {
+    color: var(--oc-white);
+    text-decoration: none;
+    box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .own-page-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+  }
+  small {
+    color: var(--oc-gray-5);
+    font-size: 13px;
+  }
+}
+
 /* Founders (set by the admin only) get a card on their page. */
 
 .founder-card {
