@@ -1,6 +1,6 @@
 // The hidden /42195/: every run drawn on one map in the order they happened,
-// all the marathons racing each other, and what a day or a run in the charts
-// was.
+// the film of the photos, all the marathons racing each other, and what a day
+// or a run in the charts was.
 import {all} from '../common/dom';
 import {later, pageSignal} from '../common/page';
 
@@ -18,6 +18,8 @@ type Run = {
 type Point = [number, number];
 type Box = [number, number, number, number]; // south, west, north, east
 type Replay = {box: Box | null; runs: Run[]};
+type Photo = [number, string, number]; // first frame, month, kilometres so far
+type Stop = [number, number, number]; // first frame, frames, place on the shelf
 
 // Each run's time on the map: a blur of them, and a good look at every marathon.
 const RUN_MS = 22;
@@ -28,6 +30,10 @@ const SPECIAL_MS = 2800;
 const RACE_MS = 15000;
 // The two runs with a stage of their own, from start to finish.
 const STAGE_MS = 20000;
+// If the finish was further than the watch: a moment to enjoy its time, and
+// then the rest of the road.
+const ENJOY_MS = 1400;
+const MORE_MS = 3200;
 
 const calm = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -426,6 +432,9 @@ const initStage = (stage: HTMLElement): void => {
     .map(Number);
   const length = laps.reduce((sum, [meters]) => sum + meters, 0);
   const finish = laps.reduce((sum, lap) => sum + lap[2], 0);
+  // Where the watch stopped. The rest of the road, if any, is one more lap.
+  const own = Number(stage.dataset.own) || length;
+  const watch = own < length - 1 ? finish - laps[laps.length - 1][2] : finish;
   const done = [clock.textContent, side.textContent];
   let time = 0;
   let turn = 0; // changes with every start, so the one before stops
@@ -452,8 +461,8 @@ const initStage = (stage: HTMLElement): void => {
 
   const show = (): void => {
     const [meters, low, lap] = at(time);
-    const part = meters / length;
-    runner.style.setProperty('--x', `${100 * part}%`);
+    const part = Math.min(meters / own, 1);
+    runner.style.setProperty('--x', `${(100 * meters) / length}%`);
     runner.style.top = `${low}%`;
     if (route && me) {
       const {x, y} = route.getPointAtLength(route.getTotalLength() * part);
@@ -465,8 +474,9 @@ const initStage = (stage: HTMLElement): void => {
     }
     if (limit) {
       const gap = Math.round(limit * part - time);
-      clock.textContent = clockText(time);
+      clock.textContent = clockText(Math.round(time));
       side.textContent = `${gap < 0 ? '−' : '+'}${Math.abs(gap)}″`;
+      side.classList.toggle('is-behind', gap < 0);
     } else {
       const minute = Math.floor(hours * 60 + minutes + time / 60);
       const two = (value: number): string => String(value).padStart(2, '0');
@@ -483,11 +493,14 @@ const initStage = (stage: HTMLElement): void => {
 
   const start = (): void => {
     const mine = ++turn;
+    let enjoy = ENJOY_MS;
     time = 0;
     runner.hidden = false;
     animate((ms) => {
       if (mine !== turn) return false;
-      time = Math.min(time + (ms / STAGE_MS) * finish, finish);
+      if (time < watch) time = Math.min(time + (ms / STAGE_MS) * watch, watch);
+      else if (enjoy > 0) enjoy -= ms;
+      else time = Math.min(time + (ms / MORE_MS) * (finish - watch), finish);
       show();
       if (time < finish) return true;
       stop();
@@ -508,6 +521,178 @@ const initStage = (stage: HTMLElement): void => {
   );
   seen.observe(chart);
   pageSignal().addEventListener('abort', () => seen.disconnect());
+};
+
+// The photos of all the runs, one on top of the other. The film stands still on
+// the medals; a tap on one goes there and stays.
+const initFilm = (root: HTMLElement): void => {
+  const film = root.querySelector<HTMLElement>('[data-run-film]');
+  const find = <T extends HTMLElement>(what: string): T | null =>
+    film?.querySelector<T>(what) || null;
+  const video = find<HTMLVideoElement>('video');
+  const play = find<HTMLButtonElement>('[data-film-play]');
+  const seek = find<HTMLInputElement>('[data-film-seek]');
+  const when = find('[data-film-when]');
+  const much = find('[data-film-much]');
+  const clock = find('[data-film-clock]');
+  const shelf = find('.run-shelf');
+  const icon = play?.querySelector('span');
+  if (!film || !video || !play || !seek || !when || !much) return;
+  if (!clock || !shelf || !icon) return;
+  const months: string[] = JSON.parse(
+    root.querySelector<HTMLElement>('[data-months]')?.dataset.months || '[]',
+  );
+  const rate = Number(film.dataset.rate); // frames a second
+  const photos: Photo[] = JSON.parse(film.dataset.photos || '[]');
+  const stops: Stop[] = JSON.parse(film.dataset.stops || '[]');
+  const medals = all('[data-film-stop]', shelf);
+  let wanted = 0; // where to go once the film is here, in seconds
+  let until = 0; // where to stay for the medal they tapped
+  let last: HTMLElement | undefined;
+
+  const show = (): void => {
+    const time = video.currentTime;
+    const frame = Math.floor(time * rate + 0.01);
+    const stop = stops.find(
+      ([from, frames]) => frame >= from && frame < from + frames,
+    );
+    const medal = stop && medals[stop[2]];
+    if (medal) {
+      when.textContent = medal.querySelector('span')?.textContent || '';
+      much.textContent = medal.querySelector('b')?.textContent || '';
+    } else {
+      const [, month, km] =
+        photos.findLast(([from]) => from <= frame) || photos[0];
+      const [year, name] = month.split('-');
+      when.textContent = `${months[Number(name) - 1]} ${year}`;
+      // The first photos are older than the runs.
+      much.textContent = km
+        ? `${km.toLocaleString(lang())} ${much.dataset.unit}`
+        : '';
+    }
+    seek.value = String(frame);
+    const digits = video.ended ? 3 : 1;
+    clock.textContent = `${time.toLocaleString(lang(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })}″`;
+    if (medal === last) return;
+    film.classList.toggle('is-medal', Boolean(medal));
+    last?.classList.remove('is-on');
+    medal?.classList.add('is-on');
+    last = medal;
+    // On a phone the shelf is one long row.
+    if (medal) {
+      const left = medal.offsetLeft + medal.offsetWidth / 2;
+      shelf.scrollTo({
+        behavior: calm() ? 'instant' : 'smooth',
+        left: left - shelf.clientWidth / 2,
+      });
+    }
+  };
+
+  /** Goes to a moment of the film. The first time it has to come first. */
+  const go = (time: number): void => {
+    film.classList.add('is-started');
+    if (video.readyState) {
+      video.currentTime = time;
+      return;
+    }
+    wanted = time;
+    if (video.preload !== 'auto') {
+      video.preload = 'auto';
+      video.load();
+    }
+  };
+  const start = (): void => {
+    film.classList.add('is-started');
+    film.classList.toggle('is-waiting', video.readyState < 3);
+    video.play().catch(() => film.classList.remove('is-waiting'));
+  };
+
+  video.addEventListener('loadedmetadata', () => {
+    if (wanted) video.currentTime = wanted;
+    wanted = 0;
+  });
+  video.addEventListener('play', () => {
+    film.classList.add('is-playing');
+    icon.className = 'bi bi-pause-fill';
+    animate(() => {
+      if (until && video.currentTime >= until) video.pause();
+      show();
+      return !video.paused;
+    });
+  });
+  video.addEventListener('pause', () => {
+    film.classList.remove('is-playing');
+    icon.className = `bi bi-${video.ended ? 'arrow-counterclockwise' : 'play-fill'}`;
+    show();
+  });
+  video.addEventListener('waiting', () => film.classList.add('is-waiting'));
+  for (const event of ['playing', 'seeked', 'error']) {
+    video.addEventListener(event, () => {
+      film.classList.remove('is-waiting');
+      show();
+    });
+  }
+  play.addEventListener('click', () => {
+    until = 0;
+    if (video.paused) start();
+    else video.pause();
+  });
+  seek.addEventListener('input', () => {
+    until = 0;
+    video.pause();
+    go(Math.min((Number(seek.value) + 0.5) / rate, video.duration || Infinity));
+  });
+  for (const [place, medal] of medals.entries()) {
+    medal.addEventListener('click', () => {
+      const [from, frames] = stops.find((stop) => stop[2] === place) || [0, 1];
+      // Closest to it a little before the end.
+      until = (from + frames * 0.8) / rate;
+      go((from + 0.5) / rate);
+      start();
+      play.scrollIntoView({
+        behavior: calm() ? 'instant' : 'smooth',
+        block: 'nearest',
+      });
+    });
+  }
+};
+
+// YouTube's player comes in the place of the picture once they tap it.
+const initVideo = (root: HTMLElement): void => {
+  const link = root.querySelector<HTMLAnchorElement>('[data-run-video]');
+  link?.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const player = document.createElement('iframe');
+    player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.runVideo}?autoplay=1&rel=0`;
+    player.title = link.getAttribute('aria-label') || '';
+    player.allow = 'autoplay; encrypted-media; picture-in-picture';
+    player.allowFullscreen = true;
+    // It doesn't play for a page that won't say where it is.
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.className = link.className;
+    link.replaceWith(player);
+  });
+};
+
+// A film takes its time to go up.
+const initSend = (root: HTMLElement): void => {
+  const button = root.querySelector<HTMLButtonElement>('[data-run-send]');
+  const word = button?.querySelector('span:last-child');
+  if (!button || !word) return;
+  const before = word.textContent;
+  button.form?.addEventListener('htmx:xhr:progress', (event) => {
+    const {loaded, total} = (event as CustomEvent).detail;
+    button.disabled = true;
+    if (total) word.textContent = `${Math.floor((100 * loaded) / total)}%`;
+  });
+  button.form?.addEventListener('htmx:afterRequest', () => {
+    button.disabled = false;
+    word.textContent = before;
+  });
 };
 
 // What a mark is, next to it: the first line of data-tip strong.
@@ -618,7 +803,10 @@ export const initMyRuns = (): void => {
   const root = document.querySelector<HTMLElement>('[data-my-runs]');
   if (!root) return;
   initReplay(root);
+  initFilm(root);
   for (const stage of all('[data-run-stage]', root)) initStage(stage);
+  initVideo(root);
   initRace(root);
   initTips(root);
+  initSend(root);
 };

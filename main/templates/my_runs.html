@@ -12,6 +12,14 @@
 {{first|date_text('short')}} – {{last|date_text('short')}}
 # endmacro
 
+# macro ahead(seconds)
+{{'+' if seconds >= 0 else '−'}}{{seconds|abs|round|int}}″
+# endmacro
+
+# macro month(at)
+{{months_short()[at[5:7]|int - 1]}} {{at[:4]}}
+# endmacro
+
 # macro player(live)
   <div class="run-stage-player">
     <output data-stage-clock aria-live="off">{{live[0]}}</output>
@@ -71,10 +79,58 @@
         </section>
         <p class="run-how">{{_('Μετράνε όσα έβγαλαν τα πόδια: ένας μαραθώνιος είναι και δύο half, δύο μαραθώνιοι μαζί είναι τέσσερα.')}}</p>
 
+        # if page.film
+          # set film = page.film
+          <section class="run-film" data-run-film data-rate="{{film.frames / film.seconds}}" data-photos='{{film.photos|tojson}}'
+            data-stops='[{% for stop in film.stops %}[{{stop.frame}}, {{stop.frames}}, {{stop.place}}]{{', ' if not loop.last}}{% endfor %}]'>
+            <div class="run-film-text">
+              <div class="history-kicker">{{_('{n} δευτερόλεπτα', n=film.seconds|num(3))}}</div>
+              <h2>{{_('Το ίδιο πρόσωπο, {n} φορές', n=film.photos|length|num)}}</h2>
+              <p>{{_('Οι φωτογραφίες από τα τρεξίματά σου, η μία πάνω στην άλλη. Στα μετάλλια σταματάει: πάτα ένα και πάει εκεί.')}}</p>
+            </div>
+            <div class="run-film-play">
+              <div class="run-screen" style="aspect-ratio: {{film.width}} / {{film.height}}">
+                <video src="{{url_for('my_runs_file', name='film.mp4', v=page.files['film.mp4'])}}" poster="{{url_for('my_runs_file', name='cover.jpg', v=page.files['cover.jpg'])}}" width="{{film.width}}" height="{{film.height}}" preload="none" muted playsinline disablepictureinpicture></video>
+                <button type="button" data-film-play aria-label="{{_('Παίξε την ταινία')}}"><span class="bi bi-play-fill" aria-hidden="true"></span></button>
+              </div>
+              <p class="run-film-now"><b data-film-when>{{month(film.photos[0][1])|trim}}</b> <span data-film-much data-unit="{{_('χλμ.')}}">{% if film.photos[0][2] %}{{film.photos[0][2]|num}} {{_('χλμ.')}}{% endif %}</span></p>
+              <div class="run-film-bar">
+                <div>
+                  # for stop in film.shelf
+                    <i style="--at: {{'%.4f' % (stop.frame / film.frames)}}"></i>
+                  # endfor
+                  <input type="range" min="0" max="{{film.frames}}" value="0" data-film-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}">
+                </div>
+                <output data-film-clock aria-live="off">{{film.photos[0][0]|num(1)}}″</output>
+              </div>
+            </div>
+            <ol class="run-shelf" style="--medals: url({{url_for('my_runs_file', name='medals.jpg', v=page.files['medals.jpg'])}}); --of: {{film.medals}}">
+              # for stop in film.shelf
+                # set run = stop.run
+                <li>
+                  <button type="button" data-film-stop="{{loop.index0}}">
+                    # if stop.medal is none
+                      <i class="is-empty"><img src="/p/img/logo.svg?{{config.CURRENT_VERSION_ID}}" alt="" width="64" height="64"></i>
+                      <b>{{km(run.m)|trim}}</b>
+                      <span>{{_('Χωρίς μετάλλιο')}}</span>
+                    # else
+                      <i style="--n: {{stop.medal}}"></i>
+                      <b>{{garmin.format_time(run.s)}}</b>
+                      <span>{{stop.name or run.name}}</span>
+                    # endif
+                    <small>{{month(run.at)|trim}}</small>
+                  </button>
+                </li>
+              # endfor
+            </ol>
+          </section>
+        # endif
+
         # set three = page.three
         # if three
           # set run = three.run
-          <section class="run-stage run-three" data-run-stage data-limit="{{log.THREE_HOURS}}"
+          # set more = three.more
+          <section class="run-stage run-three" data-run-stage data-limit="{{log.THREE_HOURS}}" data-own="{{three.length|round|int}}"
             data-laps='{{three.laps|tojson}}' data-ys='{{three.ys|tojson}}'>
             <div class="run-stage-text">
               <div class="history-kicker">{{_('Κάτω από τρεις ώρες')}}</div>
@@ -105,40 +161,71 @@
               <div class="run-stage-head">
                 <div>
                   <h2>{{_('Δευτερόλεπτα μπροστά από το τρίωρο')}}</h2>
-                  # set best = {'best': three.most.km|round|int, 'more': three.most.ahead|num, 'meters': three.behind|num}
-                  # if three.least.ahead <= -1
-                    <p>{{_('Στο {behind}ο χιλιόμετρο ήσουν {less}″ πίσω. Στο {best}ο ήσουν {more}″ μπροστά, και στον τερματισμό το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', behind=three.least.km|round|int, less=(-three.least.ahead)|num, **best)}}</p>
-                  # else
-                    <p>{{_('Μπροστά από την αρχή. Στο {best}ο χιλιόμετρο ήσουν {more}″ μπροστά, και στον τερματισμό το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', **best)}}</p>
-                  # endif
+                  <p>
+                    # if three.least.ahead <= -1
+                      {{_('Στο {behind}ο χιλιόμετρο ήσουν {less}″ πίσω και στο {best}ο ήσουν {more}″ μπροστά.', behind=three.least.km|round|int, less=(-three.least.ahead)|num, best=three.most.km|round|int, more=three.most.ahead|num)}}
+                    # else
+                      {{_('Μπροστά από την αρχή, και στο {best}ο χιλιόμετρο ήσουν {more}″ μπροστά.', best=three.most.km|round|int, more=three.most.ahead|num)}}
+                    # endif
+                    # if more
+                      {{_('Όταν το Garmin έγραψε {km}, το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', km=(three.length / 1000)|num(1), meters=three.behind|num)}}
+                    # else
+                      {{_('Στον τερματισμό το τρίωρο ήταν ακόμα {meters} μέτρα πίσω.', meters=three.behind|num)}}
+                    # endif
+                  </p>
                 </div>
-                {{player([garmin.format_time(run.s), '+%d″' % three.spare|round])}}
+                {{player([garmin.format_time(run.official if more else run.s), ahead(more.ahead if more else three.spare)|trim])}}
               </div>
               <div class="run-gap" data-stage-chart data-tips='{{page.three_tips|tojson}}'>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                   <defs>
                     <clipPath id="run-ahead"><rect width="100" height="{{'%.2f' % three.zero}}"/></clipPath>
                     <clipPath id="run-behind"><rect y="{{'%.2f' % three.zero}}" width="100" height="100"/></clipPath>
-                    <path id="run-gap-area" d="M0,{{'%.2f' % three.zero}} {% for point in three.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}100,{{'%.2f' % three.zero}}Z"/>
+                    <path id="run-gap-area" d="M0,{{'%.2f' % three.zero}} {% for point in three.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}{{'%.2f,%.2f' % (three.points[-1].x, three.zero)}}Z"/>
                   </defs>
                   <use class="run-ahead" href="#run-gap-area" clip-path="url(#run-ahead)"/>
                   <use class="run-behind" href="#run-gap-area" clip-path="url(#run-behind)"/>
                   <path class="run-gap-line" d="M0,{{'%.2f' % three.zero}} {% for point in three.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}"/>
                 </svg>
-                <span class="run-gap-zero" style="top: {{'%.2f' % three.zero}}%"><i>3:00:00</i></span>
+                # if more
+                  <svg class="run-gap-more" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M{{'%.2f,%.2f' % (three.points[-1].x, three.points[-1].y)}} 100,{{'%.2f' % more.y}}"/></svg>
+                  <span class="run-gap-note is-more" style="right: {{'%.2f' % (100 - three.points[-1].x)}}%; top: {{'%.2f' % ((three.zero + more.y) / 2)}}%">+{{more.meters|num}} {{_('μ.')}}</span>
+                  <span class="run-gap-note is-below" style="left: 100%; top: {{'%.2f' % more.y}}%">{{ahead(more.ahead)|trim}}</span>
+                # endif
+                <span class="run-gap-zero {{'is-under' if more}}" style="top: {{'%.2f' % three.zero}}%"><i style="right: {{'%.2f' % (100 - three.points[-1].x)}}%">3:00:00</i></span>
                 # for point, side in [(three.most, 'over'), (three.least, 'below')]
                   # if point.ahead >= 1 or point.ahead <= -1
-                    <span class="run-gap-note is-{{side}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{'+' if point.ahead >= 0 else '−'}}{{point.ahead|abs|round|int}}″</span>
+                    <span class="run-gap-note is-{{side}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{ahead(point.ahead)|trim}}</span>
                   # endif
                 # endfor
                 <span class="run-runner" data-stage-runner hidden>🏃</span>
               </div>
               <div class="run-axis" aria-hidden="true">
                 # for km in range(0, (three.points[-1].km + 1)|int, 5)
-                  <span style="left: {{'%.2f' % (100 * km / three.points[-1].km)}}%">{{km}}{{' ' ~ _('χλμ.') if loop.last}}</span>
+                  <span style="left: {{'%.2f' % (three.points[-1].x * km / three.points[-1].km)}}%">{{km}}{{' ' ~ _('χλμ.') if loop.last}}</span>
                 # endfor
               </div>
             </div>
+            # if more or run.video
+              <div class="run-more">
+                # if run.video
+                  <a class="run-video" href="https://www.youtube.com/watch?v={{run.video}}" target="_blank" rel="noopener" data-run-video="{{run.video}}" aria-label="{{_('Το βίντεο του αγώνα')}}">
+                    <img src="https://i.ytimg.com/vi/{{run.video}}/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy" referrerpolicy="no-referrer">
+                    <span class="bi bi-play-fill" aria-hidden="true"></span>
+                  </a>
+                # endif
+                # if more
+                  <div>
+                    <b>+{{more.meters|num}} {{_('μ.')}}</b>
+                    <p>{{_('Το Garmin έγραψε sub 3, αλλά το {race} αποφάσισε να βάλει άλλα {meters} μέτρα.', race=run.place or run.name, meters=more.meters|num)}}</p>
+                    <dl>
+                      <div class="is-best"><dt>Garmin</dt><dd>{{garmin.format_time(run.s)}}</dd></div>
+                      <div><dt>{{run.place or run.name}}</dt><dd>{{garmin.format_time(run.official)}}</dd></div>
+                    </dl>
+                  </div>
+                # endif
+              </div>
+            # endif
           </section>
         # endif
 
@@ -465,8 +552,8 @@
         <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else '42.195'}}</summary>
         <form method="POST" action="{{url_for('my_runs_save')}}" enctype="multipart/form-data">
           {{form.csrf_token}}
-          <input type="file" name="runs" accept=".json,application/json" required aria-label="{{_('Το αρχείο με τα τρεξίματα')}}">
-          <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλε τα τρεξίματα')}}</button>
+          <input type="file" name="runs" accept=".json,application/json,.mp4,video/mp4" multiple required aria-label="{{_('Τα αρχεία με τα τρεξίματα')}}">
+          <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλε τα τρεξίματα')}}</span></button>
         </form>
       </details>
     </div>

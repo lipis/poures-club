@@ -10,12 +10,19 @@ only the latest runs adds to the ones already there.
 A distance counts by what is in the legs: a marathon is also two halves, and a
 run of 100 km is two marathons and four halves. The chart, the calendar and the
 wall show runs, so there it is one.
+
+A file can also bring a film of the photos from all those runs, as fast as they
+go but for the medals, where it stands still: clean_film() has what the page
+needs to know about it. The film itself is an mp4 next to that file, and lives in
+the datastore too, in pieces (model/run_film.py).
 """
 
+import base64
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import math
+import re
 
 OWNER = 'lipis'
 
@@ -69,6 +76,17 @@ NEAR = 0.6  # degrees around the usual start: what the big map may show
 EDGE = 0.05  # of the points there on each side that may stay out of it
 HOOD = 0.06  # degrees: the runs of a place that fit in one small map
 
+# What a file may add by hand to a run, as Garmin can't: the seconds it took by
+# the race itself, how many metres after the end of the run its finish was, and
+# its video on YouTube.
+EXTRAS = ('official', 'extra', 'video')
+
+# A photo is from the run it was taken in, else from the nearest one, if it is
+# no further away than this.
+NEARBY = timedelta(hours=5)
+# The pictures that come with the film: its cover, and all the medals in a row.
+PICTURES = ('cover', 'medals')
+
 
 def can_see(user_db):
   return bool(user_db and user_db.active and user_db.admin and user_db.username == OWNER)
@@ -82,7 +100,7 @@ def clean(data):
   whatever else Garmin knew: up, hr, kcal, steps, place, name, best {metres:
   seconds} and path, its route as an encoded polyline. A marathon or longer has
   its laps too: [metres, seconds, seconds with the stops, heart rate, metres up,
-  metres down]."""
+  metres down]. And see EXTRAS."""
   try:
     runs = []
     for row in data['runs']:
@@ -99,6 +117,11 @@ def clean(data):
       }
       for key in ('up', 'hr', 'kcal', 'steps'):
         run[key] = int(row.get(key) or 0)
+      for key in EXTRAS:
+        if row.get(key):
+          run[key] = str(row[key]) if key == 'video' else int(row[key])
+      if not re.fullmatch(r'[\w-]{11}', run.get('video', '-' * 11), re.ASCII):
+        raise ValueError('Not a video')
       decode(run['path'])
       for lap in run['laps']:
         if len(lap) != 6 or not all(map(math.isfinite, lap)) or min(lap[:2]) <= 0:
@@ -114,9 +137,13 @@ def clean(data):
 
 
 def merge(old, new):
-  """The new file on top of what is already there, oldest run first."""
+  """The new file on top of what is already there, oldest run first. A run that
+  comes again straight from Garmin keeps its EXTRAS."""
   old = old or {'until': '', 'runs': []}
-  runs = {run['id']: run for run in old['runs'] + new['runs']}
+  runs = {run['id']: run for run in old['runs']}
+  for run in new['runs']:
+    before = runs.get(run['id'], {})
+    runs[run['id']] = {key: before[key] for key in EXTRAS if key in before} | run
   found = sorted(runs.values(), key=lambda run: (run['at'], run['id']))
   return {'until': max(new['until'], old['until'], found[-1]['at'][:10]), 'runs': found}
 
@@ -454,7 +481,10 @@ def stage_map(run, width=300):
 
 def under_three(runs):
   """The fastest marathon under three hours against somebody who runs exactly
-  three: how many seconds ahead it was all along. None while there is none."""
+  three: how many seconds ahead it was all along. None while there is none.
+
+  That is by the watch. The finish may have been a little further (EXTRAS), and
+  past the three hours: then the chart goes on to there."""
   fast = [run for run in runs if run['m'] >= MARATHON and run['s'] < THREE_HOURS and run['laps']]
   if not fast:
     return None
@@ -467,22 +497,36 @@ def under_three(runs):
   ]
   most = max(points, key=lambda point: point['ahead'])
   least = min(points, key=lambda point: point['ahead'])
-  top, bottom = most['ahead'] + 12, min(least['ahead'], 0) - 12
+  more = None
+  if run.get('extra') and run.get('official', 0) > THREE_HOURS:
+    more = {
+      'meters': run['extra'],
+      'seconds': run['official'] - time,
+      'ahead': THREE_HOURS - run['official'],
+    }
+  top = most['ahead'] + 12
+  bottom = min(least['ahead'], more['ahead'] if more else 0, 0) - 12
   down = lambda ahead: 100 * (top - ahead) / (top - bottom)
+  whole = length + (more['meters'] if more else 0)
   for point in points:
-    point.update(x=100 * point['km'] * 1000 / length, y=down(point['ahead']))
+    point.update(x=100 * point['km'] * 1000 / whole, y=down(point['ahead']))
+  if more:
+    more['y'] = down(more['ahead'])
   half = passed(run['laps'], length / 2)
   return {
     'run': run,
+    'more': more,
+    'length': length,
     'spare': THREE_HOURS - time,
-    # How far behind the three hours were at the finish, in metres.
+    # How far behind the three hours were at the end of it, in metres.
     'behind': length * (THREE_HOURS - time) / THREE_HOURS,
     'halves': (half, time - half),
     'points': points,
     # What the page plays: metres, seconds, seconds with the stops, and how low
     # the line is before the first lap and after each.
-    'laps': [[lap[0], lap[1], lap[1]] for lap in run['laps']],
-    'ys': [down(0)] + [point['y'] for point in points],
+    'laps': [[lap[0], lap[1], lap[1]] for lap in run['laps']]
+    + ([[more['meters'], more['seconds'], more['seconds']]] if more else []),
+    'ys': [down(0)] + [point['y'] for point in points] + ([more['y']] if more else []),
     'zero': down(0),
     'most': most,
     'least': least,
@@ -532,6 +576,99 @@ def longest(runs):
     'ys': [point['y'] for point in points],
     'sky': [(light(run, point.get('at', 0)), point['x']) for point in points[::2]],
     'map': picture,
+  }
+
+
+###############################################################################
+# The film of the photos
+###############################################################################
+def clean_film(data):
+  """The film of an uploaded file, as (film, pictures), or ValueError. A film is
+  {frames, seconds, width, height, photos, stops}. Photos has when each was taken
+  and its first frame, [[at, frame]]. Stops are the ones it stands still on,
+  [{photo, frame, frames, name, medal}]: the photo's index, the name to show if
+  Garmin's is a poor one, and which of the medals it is, if there is one. The
+  pictures are JPEGs (PICTURES)."""
+  try:
+    film = {key: int(data[key]) for key in ('frames', 'width', 'height')}
+    film['seconds'] = float(data['seconds'])
+    film['photos'] = [
+      [datetime.strptime(at, '%Y-%m-%d %H:%M').strftime('%Y-%m-%d %H:%M'), int(frame)]
+      for at, frame in data['photos']
+    ]
+    film['stops'] = [
+      {
+        'photo': int(stop['photo']),
+        'frame': int(stop['frame']),
+        'frames': int(stop['frames']),
+        'name': str(stop.get('name') or '')[:120],
+        'medal': None if stop.get('medal') is None else int(stop['medal']),
+      }
+      for stop in data['stops']
+    ]
+    pictures = {name: base64.b64decode(data[name], validate=True) for name in PICTURES}
+  except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as error:
+    raise ValueError('Not a film') from error
+  starts = [frame for _, frame in film['photos']]
+  if (
+    min(film['frames'], film['width'], film['height'], film['seconds']) <= 0
+    or not math.isfinite(film['seconds'])
+    or not starts
+    or starts[0] != 0
+    or starts != sorted(set(starts))
+    or starts[-1] >= film['frames']
+    or any(
+      not 0 <= stop['photo'] < len(starts)
+      or not 0 <= stop['frame'] < stop['frame'] + stop['frames'] <= film['frames']
+      or (stop['medal'] or 0) < 0
+      for stop in film['stops']
+    )
+    or any(not picture.startswith(b'\xff\xd8\xff') for picture in pictures.values())
+  ):
+    raise ValueError('Not a film')
+  return film, pictures
+
+
+def is_film(head):
+  """Whether a file that starts like this is an mp4."""
+  return head[4:8] == b'ftyp'
+
+
+def run_of(at, runs):
+  """The run that a photo is from, or None."""
+  moment = datetime.fromisoformat(at)
+
+  def away(run):
+    start = datetime.fromisoformat(run['at'])
+    return max(start - moment, moment - start - timedelta(seconds=run['s']), timedelta())
+
+  nearest = min(runs, key=away, default=None)
+  return nearest if nearest and away(nearest) <= NEARBY else None
+
+
+def timelapse(film, runs):
+  """What the page plays: every photo as [its first frame, its month, the
+  kilometres so far], and the stops with their run and its place on the shelf.
+  That has one stop for each run."""
+  photos, so_far, index = [], 0, 0
+  for at, frame in film['photos']:
+    while index < len(runs) and runs[index]['at'] <= at:
+      so_far += runs[index]['m'] / 1000
+      index += 1
+    photos.append([frame, at[:7], round(so_far)])
+  stops, shelf = [], []
+  for stop in film['stops']:
+    run = run_of(film['photos'][stop['photo']][0], runs)
+    if run:
+      # Two photos with the same medal are one on the shelf.
+      if not shelf or shelf[-1]['run'] is not run:
+        shelf.append(dict(stop, run=run))
+      stops.append(dict(stop, run=run, place=len(shelf) - 1))
+  return {
+    'photos': photos,
+    'stops': stops,
+    'shelf': shelf,
+    'medals': 1 + max((stop['medal'] or 0 for stop in stops), default=0),
   }
 
 

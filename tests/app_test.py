@@ -2685,28 +2685,54 @@ class AppTest(unittest.TestCase):
       **more,
     }
 
-  def put_runs(self, *runs, **more):
+  def put_runs(self, *runs, mp4=None, **more):
+    """The form with a file of runs and what else it has, with an mp4 or both."""
     import io
 
-    raw = json.dumps({'until': '2026-06-30', 'runs': runs, **more}).encode()
+    files = []
+    if runs:
+      more = {'until': '2026-06-30', 'runs': runs, **more}
+    if more:
+      files.append((io.BytesIO(json.dumps(more).encode()), 'runs.json'))
+    if mp4:
+      files.append((io.BytesIO(mp4), 'film.mp4'))
     return self.client.post(
       '/42195/',
-      data={'runs': (io.BytesIO(raw), 'runs.json')},
+      data={'runs': files},
       content_type='multipart/form-data',
       follow_redirects=True,
     )
 
+  # A made-up film: the middle of it is on a photo with a medal.
+  FILM = {
+    'frames': 100,
+    'seconds': 42.195,
+    'width': 80,
+    'height': 100,
+    'photos': [['2026-01-01 05:10', 0], ['2026-06-10 08:10', 10], ['2026-06-20 11:00', 50]],
+    'stops': [
+      {'photo': 1, 'frame': 10, 'frames': 40, 'medal': 0, 'name': 'The <gold> one'},
+      {'photo': 2, 'frame': 50, 'frames': 40},
+    ],
+    'cover': '/9j/4AAQ',
+    'medals': '/9j/4AAR',
+  }
+  MP4 = b'\0\0\0\x20ftypisom' + bytes(range(256)) * 10000
+
   def test_my_runs_are_nobody_elses(self):
     import my_runs
 
-    urls = ('/42195/', '/42195/replay.json')
+    urls = ['/42195/', '/42195/replay.json']
+    urls += ['/42195/film.mp4', '/42195/cover.jpg', '/42195/medals.jpg']
     for url in urls:
       response = self.client.get(url)
       self.assertEqual(response.status_code, 302)
       self.assertIn('/signin/', response.headers['Location'])
     owner = self.make_user(my_runs.OWNER, admin=True)
     self.login(owner)
-    self.assertEqual(self.put_runs(self.a_run(1, '2026-06-01', 5000)).status_code, 200)
+    self.put_runs(self.a_run(1, '2026-06-01', 5000), film=self.FILM, mp4=self.MP4)
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 200, url)
     self.assertIn('href="/42195/"', self.client.get('/admin/hidden/').get_data(as_text=True))
     # Nobody else, not even an admin, can tell that it is there.
     for user_db in (self.alice, self.admin):
@@ -2805,6 +2831,121 @@ class AppTest(unittest.TestCase):
     self.assertIn('This is not a file of runs.', page)
     [log_db] = self.model.RunLog.query().fetch()
     self.assertEqual(len(log_db.data['runs']), 1)
+
+  def test_my_runs_have_a_film(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    page = self.put_runs(
+      self.a_run(4, '2026-06-10', 42200, pace=250),
+      self.a_run(5, '2026-06-20', 90000),
+      mp4=self.MP4,
+    ).get_data(as_text=True)
+    # The mp4 says nothing about what is in it.
+    self.assertIn('The film is not whole yet, a file is missing.', page)
+    self.assertNotIn('data-run-film', page)
+    self.assertEqual(self.client.get('/42195/film.mp4').status_code, 404)
+    page = self.put_runs(film={'frames': 100}).get_data(as_text=True)
+    self.assertIn('This is not a file of runs.', page)
+    self.assertNotIn('data-run-film', page)
+    page = self.put_runs(film=self.FILM).get_data(as_text=True)
+    self.assertIn('The film is in.', page)
+    self.assertNotIn('new runs', page)
+
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get('/42195/').get_data(as_text=True)
+      film = page[page.index('data-run-film') : page.index('data-run-stage ')]
+      stops = json.loads(re.search(r"data-stops='([^']*)'", film)[1])
+      photos = json.loads(re.search(r"data-photos='([^']*)'", film)[1])
+      self.assertEqual(stops, [[10, 40, 0], [50, 40, 1]])
+      self.assertEqual(photos, [[0, '2026-01', 0], [10, '2026-06', 42], [50, '2026-06', 132]])
+      # A medal with its name and time, and the longest run that gave none.
+      self.assertEqual(film.count('data-film-stop'), 2)
+      self.assertIn('The &lt;gold&gt; one', film)
+      self.assertIn('2:55:50', film)
+      self.assertEqual(film.count('is-empty'), 1)
+      self.assertIn({'el': '42,195 δευτερόλεπτα', 'en': '42.195 seconds'}[lang], film)
+      if lang == 'en':
+        self.assertNotRegex(film, '[α-ωά-ώ]')
+
+  def test_my_runs_send_the_film_in_parts(self):
+    import importlib
+    from unittest import mock
+
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.put_runs(self.a_run(1, '2026-06-01', 5000), film=self.FILM, mp4=self.MP4)
+    size = len(self.MP4)
+    self.assertEqual(self.model.RunFilmPart.query().count(), 3 + 2)
+
+    def ask(bytes_range=None, name='film.mp4'):
+      headers = {'Range': bytes_range} if bytes_range else {}
+      return self.client.get('/42195/' + name, headers=headers)
+
+    whole = ask()
+    self.assertEqual((whole.status_code, whole.data), (200, self.MP4))
+    self.assertEqual((whole.mimetype, whole.headers['Accept-Ranges']), ('video/mp4', 'bytes'))
+    self.assertEqual(whole.headers['Cache-Control'], 'private, max-age=31536000, immutable')
+    self.assertEqual(whole.headers['X-Robots-Tag'], 'noindex, nofollow')
+    self.assertNotIn('Vary', whole.headers)
+    # What each browser asks for: two bytes to see if it can, a piece across two
+    # parts, the end, and whatever is left.
+    for asked, first, end in (
+      ('bytes=0-1', 0, 2),
+      ('bytes=999990-1000009', 999990, 1000010),
+      ('bytes=1000000-1999999', 1000000, 2000000),
+      ('bytes=-5', size - 5, size),
+      ('bytes=0-%d' % (size - 1), 0, size),
+      ('bytes=2000001-', 2000001, size),
+      ('bytes=2000001-99999999', 2000001, size),
+    ):
+      part = ask(asked)
+      self.assertEqual((part.status_code, part.data), (206, self.MP4[first:end]), asked)
+      self.assertEqual(part.headers['Content-Range'], 'bytes %d-%d/%d' % (first, end - 1, size))
+    self.assertEqual(ask('bytes=%d-' % size).status_code, 416)
+    # All the rest of a long one comes a few seconds at a time.
+    with mock.patch.object(importlib.import_module('control.my_runs'), 'SIP', 1500000):
+      part = ask('bytes=500000-')
+    self.assertEqual(part.data, self.MP4[500000:2000000])
+    self.assertEqual(part.headers['Content-Range'], 'bytes 500000-1999999/%d' % size)
+    self.assertEqual(ask(name='cover.jpg').data, b'\xff\xd8\xff\xe0\x00\x10')
+    self.assertEqual(ask(name='medals.jpg').mimetype, 'image/jpeg')
+
+    # A new one takes its place and leaves nothing of the old behind.
+    tag = whole.headers['ETag']
+    self.put_runs(mp4=self.MP4[:1500000])
+    self.assertEqual(ask().data, self.MP4[:1500000])
+    self.assertNotEqual(ask().headers['ETag'], tag)
+    self.assertEqual(self.model.RunFilmPart.query().count(), 2 + 2)
+    self.put_runs(film=self.FILM)
+    self.assertEqual(self.model.RunFilmPart.query().count(), 2 + 2)
+
+  def test_my_runs_have_the_rest_of_the_road(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    race = self.a_run(4, '2026-06-10', 42200, pace=250)
+    page = self.put_runs(race).get_data(as_text=True)
+    self.assertNotIn('run-more', page)
+    self.assertNotIn('youtube', page)
+    race.update(official=10875, extra=600, video='a-Video_123')
+    self.put_runs(race)
+    for lang in ('el', 'en'):
+      self.client.get('/lang/%s/' % lang)
+      page = self.client.get('/42195/').get_data(as_text=True)
+      stage = page[page.index('run-three') : page.index('run-long')]
+      self.assertIn('href="https://www.youtube.com/watch?v=a-Video_123"', stage)
+      self.assertIn('2:55:50', stage)
+      self.assertIn('3:01:15', stage)
+      self.assertIn('−75″', stage)
+      [laps] = [json.loads(value) for value in re.findall(r"data-laps='([^']*)'", stage)]
+      [tips] = [json.loads(value) for value in re.findall(r"data-tips='([^']*)'", stage)]
+      self.assertEqual((len(laps), len(tips), laps[-1]), (44, 44, [600, 325, 325]))
+      self.assertEqual(tips[-1], {'el': '+600 μ.|−75″|9:02/km', 'en': '+600 m|−75″|9:02/km'}[lang])
+      if lang == 'en':
+        self.assertNotRegex(stage, '[α-ωά-ώ]')
 
   def test_big3(self):
     import collections

@@ -2,10 +2,13 @@
 own list of hidden pages in the admin, and nobody else gets in."""
 
 import functools
+import io
 import json
+import uuid
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 
 import auth
 import garmin_club
@@ -18,7 +21,13 @@ from i18n import gettext as _
 
 from main import app
 
-MOST_BYTES = 8 * 1024 * 1024
+MOST_BYTES = 8 * 1024 * 1024  # of a file with runs
+
+# What the film is made of, and in what pieces it is saved and sent. A player that
+# asks for all the rest of it gets the next few seconds, and asks again.
+FILES = {'film.mp4': 'video/mp4', 'cover.jpg': 'image/jpeg', 'medals.jpg': 'image/jpeg'}
+PART = 1000 * 1000
+SIP = 4 * PART
 
 
 class RunsForm(flask_wtf.FlaskForm):
@@ -40,11 +49,27 @@ def saved():
   return log_db.data if log_db else None
 
 
+def saved_film():
+  """The film once all of it is here, else None."""
+  film_db = model.RunFilm.get_by_id(auth.current_user_db().key.id())
+  return film_db if film_db and film_db.data and set(FILES) <= set(film_db.files) else None
+
+
+def part_keys(version, first, end):
+  """Where the bytes from first up to end of a file are."""
+  numbers = range(first // PART, (end - 1) // PART + 1)
+  return [ndb.Key(model.RunFilmPart, '%s-%d' % (version, number)) for number in numbers]
+
+
 def private(response):
   response = flask.make_response(response)
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   response.headers['Cache-Control'] = 'private, no-cache'
   return response
+
+
+def seconds_ahead(point):
+  return '%s%d″' % ('−' if point['ahead'] < 0 else '+', round(abs(point['ahead'])))
 
 
 def lap_tips(points, what):
@@ -71,20 +96,27 @@ def my_runs_page():
     km = lambda run: run['m'] / 1000
     lines = my_runs.race_of_years(runs, until)
     three, long = my_runs.under_three(runs), my_runs.longest(runs)
-    ahead = lambda point: '%s%d″' % ('−' if point['ahead'] < 0 else '+', round(abs(point['ahead'])))
+    three_tips = lap_tips(three['points'], seconds_ahead) if three else []
+    if three and three['more']:
+      more = three['more']
+      pace = garmin_club.format_pace(more['seconds'] / more['meters'] * 1000)
+      three_tips.append('|'.join(['+%d %s' % (more['meters'], _('μ.')), seconds_ahead(more), pace]))
+    film_db = saved_film()
     page = {
       'until': until,
       'first': my_runs.day_of(runs[0]),
       'last': my_runs.day_of(runs[-1]),
       'total': my_runs.total(runs, until),
       'three': three,
-      'three_tips': lap_tips(three['points'], ahead) if three else [],
+      'three_tips': three_tips,
       'long': long,
       'long_tips': lap_tips(
         long['points'][1:], lambda point: my_runs.clock(long['run'], point['at'])
       )
       if long
       else [],
+      'film': film_db and film_db.data | my_runs.timelapse(film_db.data, runs),
+      'files': film_db and {name: version for name, (version, _size) in film_db.files.items()},
       'story': my_runs.story(runs),
       'years': my_runs.years(runs, until),
       'lines': lines,
@@ -127,23 +159,104 @@ def my_runs_replay():
   return private(flask.jsonify(my_runs.replay(data['runs'])))
 
 
+@app.route('/42195/<any("film.mp4", "cover.jpg", "medals.jpg"):name>')
+@owner_only
+def my_runs_file(name):
+  film_db = saved_film()
+  if not film_db:
+    flask.abort(404)
+  version, size = film_db.files[name]
+  asked = flask.request.range
+  span = asked.range_for_length(size) if asked else (0, size)
+  if not span:
+    flask.abort(416)
+  first, end = span
+  if asked and asked.ranges[0][1] is None:
+    end = min(end, first + SIP)
+  parts = ndb.get_multi(part_keys(version, first, end))
+  if not all(parts):  # a new one is just taking its place
+    flask.abort(404)
+  skip = first // PART * PART
+  data = b''.join(part.data for part in parts)[first - skip : end - skip]
+  response = private(flask.Response(data, 206 if asked else 200, mimetype=FILES[name]))
+  response.headers['Accept-Ranges'] = 'bytes'
+  if asked:
+    response.headers['Content-Range'] = 'bytes %d-%d/%d' % (first, end - 1, size)
+  # The address has the version in it, so the browser can keep it for good, also
+  # when their cookies change (Flask would say no to that).
+  response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+  response.set_etag(version)
+  flask.session.accessed = False
+  return response
+
+
+def store(file):
+  """Saves a file in its pieces: [version, bytes]."""
+  version, size = uuid.uuid4().hex, 0
+  for number, data in enumerate(iter(lambda: file.read(PART), b'')):
+    model.RunFilmPart(id='%s-%d' % (version, number), data=data).put()
+    size += len(data)
+  return [version, size]
+
+
+def save_film(data, files):
+  """The new facts and files of the film in the place of the ones it had."""
+  member = auth.current_user_db().key.id()
+  film_db = model.RunFilm.get_by_id(member) or model.RunFilm(id=member)
+  old = [film_db.files[name] for name in files if name in film_db.files]
+  film_db.data = data or film_db.data
+  film_db.files = film_db.files | {name: store(file) for name, file in files.items()}
+  film_db.put()
+  for version, size in old:
+    ndb.delete_multi(part_keys(version, 0, size))
+
+
+def read_uploads(uploads):
+  """What came with the form: the runs, the film's facts and the film's files.
+  Raises ValueError for anything else."""
+  runs, film, files = None, None, {}
+  for upload in uploads:
+    head = upload.read(16)
+    upload.seek(0)
+    if my_runs.is_film(head):
+      files['film.mp4'] = upload
+      continue
+    raw = upload.read(MOST_BYTES + 1)
+    if len(raw) > MOST_BYTES:
+      raise ValueError('Too big')
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+      raise ValueError('Not a file of runs')
+    if 'film' in data:
+      film, pictures = my_runs.clean_film(data['film'])
+      files.update({'%s.jpg' % name: io.BytesIO(jpeg) for name, jpeg in pictures.items()})
+    if 'runs' in data or not film:
+      runs = my_runs.clean(data)
+  if not runs and not files:
+    raise ValueError('Nothing in it')
+  return runs, film, files
+
+
 @app.route('/42195/', methods=['POST'])
 @owner_only
 def my_runs_save():
   if not RunsForm().validate_on_submit():
     flask.abort(400)
-  upload = flask.request.files.get('runs')
   try:
-    raw = upload.read(MOST_BYTES + 1) if upload else b''
-    if len(raw) > MOST_BYTES:
-      raise ValueError('Too big')
-    new = my_runs.clean(json.loads(raw))
+    new, film, files = read_uploads(flask.request.files.getlist('runs'))
   except ValueError:
     flask.flash('This is not a file of runs.', category='danger')
     return flask.redirect(flask.url_for('my_runs_page'))
-  old = saved()
-  data = my_runs.merge(old, new)
-  model.RunLog(id=auth.current_user_db().key.id(), data=data).put()
-  added = len(data['runs']) - len(old['runs'] if old else [])
-  flask.flash('%d new runs, %d in all.' % (added, len(data['runs'])), category='success')
+  if new:
+    old = saved()
+    data = my_runs.merge(old, new)
+    model.RunLog(id=auth.current_user_db().key.id(), data=data).put()
+    added = len(data['runs']) - len(old['runs'] if old else [])
+    flask.flash('%d new runs, %d in all.' % (added, len(data['runs'])), category='success')
+  if files:
+    save_film(film, files)
+    if saved_film():
+      flask.flash('The film is in.', category='success')
+    else:
+      flask.flash('The film is not whole yet, a file is missing.', category='warning')
   return flask.redirect(flask.url_for('my_runs_page'))

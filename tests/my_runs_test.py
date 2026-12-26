@@ -1,3 +1,4 @@
+import base64
 from datetime import date
 import json
 import os
@@ -53,6 +54,22 @@ def run(id, day, meters, pace=300, **more):
   return row
 
 
+def film(photos, stops, frames=100, **more):
+  """A film with those photos, [(when, first frame)], as the file has it."""
+  jpeg = base64.b64encode(b'\xff\xd8\xff and so on').decode()
+  return {
+    'frames': frames,
+    'seconds': 4.2,
+    'width': 80,
+    'height': 100,
+    'photos': photos,
+    'stops': stops,
+    'cover': jpeg,
+    'medals': jpeg,
+    **more,
+  }
+
+
 def log(*rows, until='2026-12-31'):
   data = json.loads(json.dumps({'until': until, 'runs': rows}))
   return my_runs.merge(None, my_runs.clean(data))['runs']
@@ -89,6 +106,9 @@ class LogTest(unittest.TestCase):
       {'until': '2026-01-02', 'runs': [dict(good, laps=[[1000, 300]])]},
       {'until': '2026-01-02', 'runs': [dict(good, laps=[[1000, 0, 0, 0, 0, 0]])]},
       {'until': '2026-01-02', 'runs': [dict(good, laps=[[1000, float('nan'), 0, 0, 0, 0]])]},
+      {'until': '2026-01-02', 'runs': [dict(good, extra='some more')]},
+      {'until': '2026-01-02', 'runs': [dict(good, video='https://youtu.be/12345678901')]},
+      {'until': '2026-01-02', 'runs': [dict(good, video='"onclick="')]},
       {'until': '2026-01-02', 'runs': 'all of them'},
     ):
       with self.assertRaises(ValueError, msg=data):
@@ -124,6 +144,28 @@ class LogTest(unittest.TestCase):
 
 
 class CountingTest(unittest.TestCase):
+  def test_what_was_added_by_hand_stays(self):
+    by_hand = {'official': 11000, 'extra': 300, 'video': 'a-Video_123'}
+    old = my_runs.merge(
+      None, {'until': '2026-01-01', 'runs': log(run(1, '2026-01-01', 5000, **by_hand))}
+    )
+    self.assertEqual({key: old['runs'][0][key] for key in my_runs.EXTRAS}, by_hand)
+    # Garmin has the same run again, with another name and nothing of that.
+    new = my_runs.clean(
+      {
+        'until': '2026-01-02',
+        'runs': [run(1, '2026-01-01', 5000, name='New'), run(2, '2026-01-02', 5000)],
+      }
+    )
+    first, second = my_runs.merge(old, new)['runs']
+    self.assertEqual((first['name'], first['video'], first['extra']), ('New', 'a-Video_123', 300))
+    self.assertFalse(set(my_runs.EXTRAS) & set(second))
+    # And what they add later counts.
+    [again] = my_runs.merge(
+      old, {'until': '2026-01-01', 'runs': log(run(1, '2026-01-01', 5000, extra=400))}
+    )['runs']
+    self.assertEqual((again['extra'], again['official']), (400, 11000))
+
   def test_what_the_legs_did_counts(self):
     for meters, halves, marathons, step in (
       (9999, 0, 0, 'short'),
@@ -303,6 +345,25 @@ class StageTest(unittest.TestCase):
     self.assertLess(found['ys'][-1], found['zero'])
     self.assertAlmostEqual(found['points'][-1]['x'], 100)
 
+  def test_a_finish_further_than_the_watch(self):
+    race = run(1, '2026-01-01', 42200, pace=250, laps=laps(42200, 250))
+    self.assertIsNone(my_runs.under_three(log(race))['more'])
+    # The race has it under three hours too: nothing was lost.
+    under = my_runs.under_three(log(dict(race, official=10700, extra=500)))
+    self.assertIsNone(under['more'])
+    self.assertAlmostEqual(under['points'][-1]['x'], 100)
+    found = my_runs.under_three(log(dict(race, official=10860, extra=500)))
+    more = found['more']
+    self.assertEqual((more['meters'], more['seconds'], more['ahead']), (500, 10860 - 10550, -60))
+    self.assertAlmostEqual(found['spare'], 250)
+    # One more lap for the page to play, and it ends under the line.
+    self.assertEqual(found['laps'][-1], [500, 310, 310])
+    self.assertEqual(len(found['laps']), len(race['laps']) + 1)
+    self.assertEqual(len(found['ys']), len(found['laps']) + 1)
+    self.assertEqual(found['ys'][-1], more['y'])
+    self.assertTrue(found['zero'] < more['y'] < 100)
+    self.assertAlmostEqual(found['points'][-1]['x'], 100 * 42200 / 42700)
+
   def test_the_longest(self):
     short = run(1, '2026-01-01', 5000)
     self.assertIsNone(my_runs.longest(log(short)))
@@ -360,6 +421,96 @@ class StageTest(unittest.TestCase):
 
 
 class RouteTest(unittest.TestCase):
+  def test_a_film(self):
+    good = film(
+      [['2026-01-01 10:00', 0], ['2026-01-02 10:00', 1], ['2026-01-03 10:00', 31]],
+      [{'photo': 1, 'frame': 1, 'frames': 30, 'medal': 0, 'name': 'The gold one'}],
+    )
+    found, pictures = my_runs.clean_film(json.loads(json.dumps(good)))
+    self.assertEqual((found['frames'], found['seconds']), (100, 4.2))
+    self.assertEqual(found['photos'][2], ['2026-01-03 10:00', 31])
+    self.assertEqual((found['stops'][0]['medal'], found['stops'][0]['name']), (0, 'The gold one'))
+    self.assertEqual(set(pictures), {'cover', 'medals'})
+    self.assertTrue(all(jpeg.startswith(b'\xff\xd8') for jpeg in pictures.values()))
+    self.assertNotIn('cover', found)
+    stop = good['stops'][0]
+    for data in (
+      None,
+      {},
+      dict(good, frames=0),
+      dict(good, frames=31),
+      dict(good, seconds=float('inf')),
+      dict(good, height='tall'),
+      dict(good, photos=[]),
+      dict(good, photos=[['2026-01-01 10:00', 5]]),
+      dict(good, photos=[['2026-01-01', 0]]),
+      dict(good, photos=good['photos'][::-1]),
+      dict(good, stops=[dict(stop, photo=3)]),
+      dict(good, stops=[dict(stop, frames=100)]),
+      dict(good, stops=[dict(stop, frames=0)]),
+      dict(good, stops=[dict(stop, medal=-1)]),
+      dict(good, stops=[dict(stop, medal='gold')]),
+      dict(good, cover='<svg>'),
+      dict(good, medals=base64.b64encode(b'<svg>').decode()),
+    ):
+      with self.assertRaises(ValueError, msg=data):
+        my_runs.clean_film(data)
+    self.assertTrue(my_runs.is_film(b'\0\0\0\x20ftypisom'))
+    self.assertFalse(my_runs.is_film(b'{"until": "2026-01-01"}'))
+    self.assertFalse(my_runs.is_film(b''))
+
+  def test_whose_photo_it_is(self):
+    runs = log(
+      run(1, '2026-01-01', 10000, hour='08:00'),  # until 8:50
+      run(2, '2026-01-01', 10000, hour='18:00'),
+      run(3, '2026-01-02', 10000, hour='08:00'),
+    )
+    for at, id in (
+      ('2026-01-01 08:20', 1),
+      ('2026-01-01 09:30', 1),
+      ('2026-01-01 17:55', 2),
+      ('2026-01-01 14:30', 2),
+      ('2026-01-02 03:30', 3),
+      ('2026-01-01 02:30', None),
+      ('2026-01-05 08:00', None),
+    ):
+      found = my_runs.run_of(at, runs)
+      self.assertEqual(found and found['id'], id, at)
+    self.assertIsNone(my_runs.run_of('2026-01-01 08:20', []))
+
+  def test_the_film_knows_the_runs(self):
+    runs = log(
+      run(1, '2026-01-01', 10400), run(2, '2026-01-02', 10400), run(3, '2026-02-02', 50000)
+    )
+    found, _ = my_runs.clean_film(
+      film(
+        [
+          ['2025-12-31 10:00', 0],
+          ['2026-01-01 09:50', 1],
+          ['2026-01-02 10:00', 2],
+          ['2026-01-02 10:05', 22],
+          ['2026-01-20 10:00', 42],
+          ['2026-02-02 11:00', 62],
+        ],
+        [
+          {'photo': 2, 'frame': 2, 'frames': 20, 'medal': 0},
+          {'photo': 3, 'frame': 22, 'frames': 20},
+          {'photo': 4, 'frame': 42, 'frames': 20},
+          {'photo': 5, 'frame': 62, 'frames': 20, 'medal': 1},
+        ],
+      )
+    )
+    page = my_runs.timelapse(found, runs)
+    self.assertEqual([row[0] for row in page['photos']], [0, 1, 2, 22, 42, 62])
+    self.assertEqual([row[1] for row in page['photos']][::5], ['2025-12', '2026-02'])
+    self.assertEqual([row[2] for row in page['photos']], [0, 10, 21, 21, 21, 71])
+    # Two photos of one medal, one from no run at all, and another medal.
+    self.assertEqual(
+      [(stop['frame'], stop['place']) for stop in page['stops']], [(2, 0), (22, 0), (62, 1)]
+    )
+    self.assertEqual([stop['run']['id'] for stop in page['shelf']], [2, 3])
+    self.assertEqual(page['medals'], 2)
+
   def test_decode(self):
     # The example of Google's own page about it.
     self.assertEqual(
