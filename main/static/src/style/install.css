@@ -9,6 +9,9 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 20px;
+  /* The smallest iPhones: scroll it rather than lose its top. */
+  max-height: calc(100dvh - 24px - env(safe-area-inset-bottom));
+  overflow-y: auto;
   background: var(--oc-white);
   border: 1px solid var(--oc-gray-3);
   border-radius: 22px;
@@ -145,6 +148,55 @@
     display: block;
     font-size: 13px;
     color: var(--oc-gray-6);
+  }
+
+  /* The browser's bar in small, with the button to tap in lime. */
+  .install-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    max-width: 240px;
+    margin-top: 8px;
+    padding: 5px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 12px;
+    background: var(--oc-white);
+    color: var(--oc-gray-5);
+    font-size: 13px;
+    line-height: 1;
+    i {
+      flex: 1;
+      text-align: center;
+    }
+    b {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--oc-lime-4);
+    }
+    .install-glyph {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      stroke: var(--oc-teal-9);
+    }
+  }
+
+  .install-bar-address {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: 26px;
+    border-radius: 8px;
+    background: var(--oc-gray-1);
+    span {
+      flex: 1;
+      text-align: center;
+    }
   }
 
   ol.install-steps .install-note {
