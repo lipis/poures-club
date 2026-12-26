@@ -5745,6 +5745,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-world="%s" data-flow' % front, self.flow('/panta-rhei/?club=chess'))
 
     # One club needs no row of icons.
+    self.alice.clubs = ['chess']
+    self.alice.put()
     page = self.flow()
     self.assertNotIn('role="tab', page)
     self.assertIn('id="world-chess"', page)
