@@ -8,7 +8,8 @@ sees who voted for what, and the open phones follow along (site/summits.ts asks
 nobody has voted for it. Those to add start with the most in the middle for the
 countries the founders live in, and leave out wherever there was a summit and
 wherever we know of no casino. Once a founder says when the first hand is dealt,
-the page and the founders' header count down to it.
+the page counts down to it. The founders' header counts down to the end of the
+vote, brighter until they vote, and after that to the first hand.
 
 The vote closes after LAST_DAY, unless it is a tie: then it goes on until
 somebody changes their mind."""
@@ -64,6 +65,22 @@ def first_hand():
     return None
   ballot_db = model.SummitBallot.get_by_id(BALLOT)
   return slam_store.until(ballot_db.first_hand_at) if ballot_db else None
+
+
+def last_vote():
+  """How far the end of the vote is (slam_store.until), with `voted` for
+  whether they have, for the founders' header while there is a vote."""
+  me = auth.current_user_db()
+  if not can_vote(me):
+    return None
+  ends = datetime.datetime.combine(LAST_DAY + datetime.timedelta(days=1), datetime.time())
+  left = slam_store.until(slam_store.to_utc(ends))
+  cities = on_ballot() if left else []
+  if not cities:
+    return None
+  vote_db = model.SummitVote.get_by_id(me.key.id())
+  voted = bool(vote_db and {city.key for city in cities} & set(vote_db.cities))
+  return {**left, 'voted': voted}
 
 
 def typed_time(text):
@@ -254,3 +271,4 @@ def summit_vote_day():
 
 app.jinja_env.globals['votes_for_summit'] = can_vote
 app.jinja_env.globals['first_hand'] = first_hand
+app.jinja_env.globals['last_vote'] = last_vote
