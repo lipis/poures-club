@@ -13311,11 +13311,16 @@ class AppTest(unittest.TestCase):
     from unittest import mock
 
     import slam_store
+    import summit_cities
 
     # The view has the name of its module, and takes its place in control.
     summit_vote = sys.modules['control.summit_vote']
     last_day = slam_store.today() + timedelta(days=days)
     self.enterContext(mock.patch.object(summit_vote, 'LAST_DAY', last_day))
+    thursday = summit_cities.long_weekend(slam_store.today() + timedelta(days=41))[0]
+    weekends = [thursday + timedelta(weeks=week) for week in range(6)]
+    self.enterContext(mock.patch.object(summit_vote, 'WEEKENDS', weekends))
+    return [str(day) for day in weekends]
 
   def test_the_vote_for_a_summit_closes(self):
     for user_db in (self.alice, self.bob):
@@ -13420,37 +13425,58 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.assertIn('Έχουμε ξαναπάει: 2020', self.client.get(url).get_data(as_text=True))
 
-  def test_the_founders_count_down_to_the_first_hand(self):
-    self.alice.founder = True
-    self.alice.put()
+  def test_the_founders_vote_for_the_dates(self):
+    first, second = self.vote_open_for(-1)[:2]  # with no votes yet it goes on
+    self.alice.country = 'gr'
+    for user_db in (self.alice, self.bob):
+      user_db.founder = True
+      user_db.put()
     self.login(self.alice)
 
-    def post(at):
-      return self.client.post('/summits/vote/day/', data={'at': at}).status_code
+    def post(weekend, **data):
+      data['weekend'] = weekend
+      return self.client.post('/summits/vote/weekend/', data=data).status_code
 
-    def home():
-      return self.client.get('/rules/').get_data(as_text=True)
+    def get(path='/summits/vote/'):
+      return self.client.get(path).get_data(as_text=True)
 
-    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
-    self.assertEqual(post('some day'), 400)
-    at = datetime.now() + timedelta(days=40, hours=12)
-    self.assertEqual(post(at.strftime('%Y-%m-%dT%H:%M')), 302)
-    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
-    self.assertIn('data-countdown', self.client.get('/summits/vote/').get_data(as_text=True))
+    self.client.post('/summits/vote/cities/', data={'city': 'vienna'})
+    self.assertEqual(post('2020-01-02'), 400)
+    self.assertNotIn('data-countdown', get())
+    self.assertIn('SKG-VIE/%s/' % first, get())
+    self.vote_open_for(3)
+    self.assertEqual(post(second), 302)
+    self.assertEqual(post(second), 302)  # a tap that arrives twice
+    self.assertEqual(
+      self.model.SummitVote.get_by_id(self.alice.key.id(), use_cache=False).weekends, [second]
+    )
+    # The clock and the flights follow the weekend ahead.
+    self.assertIn('data-countdown', get())
+    self.assertNotIn('SKG-VIE/%s/' % first, get())
     self.login(self.bob)
-    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
-    self.assertEqual(post(''), 404)
-    self.login(self.alice)
-    self.assertEqual(post(''), 302)  # the day is open again
-    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
-    post('2020-01-01T19:00')  # it was dealt
-    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    step = re.search(r'data-vote-step="(\w+)"', get()).group(1)
+    post(first)
+    self.assertEqual(self.client.get('/summits/vote/live/?step=' + step).status_code, 200)
+    self.assertIn('Ισοπαλία!', get())
+    self.assertNotIn('data-countdown', get())
+    self.vote_open_for(-1)  # a tie: it goes on
+    self.assertNotIn('Μέχρι το πρώτο χέρι', get('/rules/'))
+    post(first, back='1')
+    self.assertIn('Μέχρι το πρώτο χέρι: ', get('/rules/'))
+    post(first)  # it closed
+    self.assertNotIn('Ισοπαλία!', get())
+    self.assertNotIn('Μπορώ', get())
+    self.admin.founder = False
+    self.admin.put()
+    self.login(self.admin)
+    self.assertEqual(post(first), 404)
+    self.assertNotIn('Μέχρι το πρώτο χέρι', get('/rules/'))
 
   def test_the_founders_count_down_to_the_end_of_the_vote(self):
     self.alice.founder = True
     self.alice.put()
     self.login(self.alice)
-    self.vote_open_for(9)
+    weekend = self.vote_open_for(9)[0]
     not_yet = 'Δεν ψήφισες ακόμα για το επόμενο summit: 9 μέρες'
     voted = 'Ψηφίζουμε για το επόμενο summit: 9 μέρες'
 
@@ -13459,9 +13485,8 @@ class AppTest(unittest.TestCase):
 
     self.assertNotIn(not_yet, home())  # no cities yet
     self.client.post('/summits/vote/cities/', data={'city': ['vienna', 'zagreb']})
-    at = datetime.now() + timedelta(days=40, hours=12)
-    self.client.post('/summits/vote/day/', data={'at': at.strftime('%Y-%m-%dT%H:%M')})
-    self.assertIn(not_yet, home())
+    self.client.post('/summits/vote/weekend/', data={'weekend': weekend})
+    self.assertIn(not_yet, home())  # not for a city
     self.assertNotIn('Μέχρι το πρώτο χέρι', home())
     self.client.post('/summits/vote/', data={'city': 'vienna'})
     self.assertIn(voted, home())
@@ -13471,7 +13496,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('summit: Σήμερα', home())
     self.vote_open_for(-1)
     self.assertNotIn('επόμενο summit: ', home())
-    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
+    self.assertRegex(home(), r'Μέχρι το πρώτο χέρι: \d\d μέρες')
     self.login(self.bob)
     self.vote_open_for(9)
     self.assertNotIn('επόμενο summit: ', home())

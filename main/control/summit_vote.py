@@ -7,11 +7,14 @@ sees who voted for what, and the open phones follow along (site/summits.ts asks
 /summits/vote/live/ every few seconds). A city leaves the ballot only while
 nobody has voted for it. Those to add start with the most in the middle for the
 countries the founders live in, and leave out wherever there was a summit and
-wherever we know of no casino. Once a founder says when the first hand is dealt,
-the page counts down to it. The founders' header counts down to the end of the
-vote, brighter until they vote, and after that to the first hand.
+wherever we know of no casino.
 
-The vote closes after LAST_DAY, unless it is a tie: then it goes on until
+The dates have a vote of their own, for the long weekends of April and May. The
+first hand is dealt on the Thursday of the one ahead, and the page counts down to
+it. The founders' header counts down to the end of the vote, brighter until they
+have voted for both, and after that to the first hand.
+
+Each vote closes after LAST_DAY, unless it is a tie: then it goes on until
 somebody changes their mind."""
 
 import datetime
@@ -36,7 +39,8 @@ from .summit import can_read
 
 BALLOT = 'next'
 LAST_DAY = datetime.date(2027, 1, 31)  # to vote, in Greece
-NO_DAY = 120  # days ahead
+WEEKENDS = summit_cities.weekends(LAST_DAY)  # their Thursdays
+FIRST_HAND = datetime.time(19)
 
 
 def can_vote(user_db):
@@ -58,13 +62,54 @@ def on_ballot():
   return summit_cities.known(ballot_db.cities) if ballot_db else []
 
 
+def all_votes():
+  """[(founder, their vote or None)], by name."""
+  voters = [
+    db
+    for db in model.User.query(model.User.founder == True)  # noqa: E712
+    if can_vote(db) and not (db.username or '').startswith('_')
+  ]
+  voters.sort(key=lambda db: (db.nickname or db.name).lower())
+  keys = [ndb.Key(model.SummitVote, db.key.id()) for db in voters]
+  return list(zip(voters, ndb.get_multi(keys)))
+
+
+def count_up(votes, keys, field):
+  """One of the two votes, for the cities or for the weekends."""
+  people = {
+    key: [db for db, vote_db in votes if vote_db and key in getattr(vote_db, field)] for key in keys
+  }
+  voted = {db.key for dbs in people.values() for db in dbs}
+  first = summit_cities.leaders({key: len(dbs) for key, dbs in people.items()})
+  return {
+    'people': people,
+    'first': first,
+    'waiting': [db for db, _ in votes if db.key not in voted],
+    'closed': days_left() < 0 and len(first) == 1,
+  }
+
+
+def days_left():
+  return (LAST_DAY - slam_store.today()).days
+
+
+def count_weekends(votes):
+  return count_up(votes, [str(day) for day in WEEKENDS], 'weekends')
+
+
+def deal(weekend):
+  """How far the first hand is (slam_store.until), on a weekend's Thursday."""
+  day = datetime.date.fromisoformat(weekend)
+  return slam_store.until(slam_store.to_utc(datetime.datetime.combine(day, FIRST_HAND)))
+
+
 def first_hand():
-  """How far the first hand of the coming summit is (slam_store.until), for
-  the founders: on the page and in their header."""
+  """How far the first hand of the coming summit is, for the founders' header:
+  once one weekend is ahead."""
   if not can_vote(auth.current_user_db()):
     return None
-  ballot_db = model.SummitBallot.get_by_id(BALLOT)
-  return slam_store.until(ballot_db.first_hand_at) if ballot_db else None
+  first = count_weekends(all_votes())['first']
+  return deal(first[0]) if len(first) == 1 else None
 
 
 def last_vote():
@@ -79,48 +124,32 @@ def last_vote():
   if not cities:
     return None
   vote_db = model.SummitVote.get_by_id(me.key.id())
-  voted = bool(vote_db and {city.key for city in cities} & set(vote_db.cities))
+  voted = bool(
+    vote_db
+    and {city.key for city in cities} & set(vote_db.cities)
+    and {str(day) for day in WEEKENDS} & set(vote_db.weekends)
+  )
   return {**left, 'voted': voted}
-
-
-def typed_time(text):
-  try:
-    return datetime.datetime.strptime(text or '', '%Y-%m-%dT%H:%M')
-  except ValueError:
-    return None
 
 
 def tally(me):
   """The vote as it stands, for the page and its live part."""
   cities = on_ballot()
-  voters = [
-    db
-    for db in model.User.query(model.User.founder == True)  # noqa: E712
-    if can_vote(db) and not (db.username or '').startswith('_')
-  ]
-  voters.sort(key=lambda db: (db.nickname or db.name).lower())
-  vote_dbs = ndb.get_multi([ndb.Key(model.SummitVote, db.key.id()) for db in voters])
-  keys = [city.key for city in cities]
-  picked = {
-    db.key: [key for key in keys if vote_db and key in vote_db.cities]
-    for db, vote_db in zip(voters, vote_dbs)
-  }
-  counts = {key: sum(key in votes for votes in picked.values()) for key in keys}
-  first = summit_cities.leaders(counts)
-  days_left = (LAST_DAY - slam_store.today()).days
-  closed = days_left < 0 and len(first) == 1
-  hand = first_hand()
-  # With no day yet the flights are for some months from now.
-  day = hand['local'].date() if hand else slam_store.today() + datetime.timedelta(days=NO_DAY)
+  votes = all_votes()
+  voters = [db for db, _ in votes]
+  by_city = count_up(votes, [city.key for city in cities], 'cities')
+  by_weekend = count_weekends(votes)
+  first = by_city['first']
+  # The flights are for the weekend ahead; in a tie, for the sooner one.
+  day = datetime.date.fromisoformat((by_weekend['first'] or list(by_weekend['people']))[0])
   homes = {countries.clean(db.country) for db in voters}
   # Only for whoever may know of the summits.
   summit_dbs = all_summits() if can_read(me) else []
-  waiting = [db for db in voters if not picked[db.key]]
-  state = (
-    [str(day) if hand else '', str(days_left)]
-    + keys
-    + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
-  )
+  state = [str(days_left())] + [
+    '%s:%s' % (key, ','.join(str(db.key.id()) for db in people))
+    for vote in (by_city, by_weekend)
+    for key, people in vote['people'].items()
+  ]
   return {
     'step': hashlib.sha256('|'.join(state).encode()).hexdigest()[:12],
     'rows': [
@@ -132,21 +161,33 @@ def tally(me):
           for home, km in summit_cities.trips(city, homes)
         ],
         'been': summit_cities.been(city, summit_dbs),
-        'people': [db for db in voters if city.key in picked[db.key]],
-        'mine': city.key in picked.get(me.key, []),
+        'people': by_city['people'][city.key],
+        'mine': me in by_city['people'][city.key],
         'first': city.key in first,
       }
       for city in cities
     ],
     'chart': summits.chart(cities, [city.name for city in cities]),
-    'counts': counts,
+    'counts': {key: len(people) for key, people in by_city['people'].items()},
     'first': summit_cities.known(first),
-    'waiting': waiting,
+    'waiting': by_city['waiting'],
+    'weekends': [
+      {
+        'key': key,
+        'start': datetime.date.fromisoformat(key),
+        'end': summit_cities.long_weekend(datetime.date.fromisoformat(key))[1],
+        'people': people,
+        'mine': me in people,
+        'first': key in by_weekend['first'],
+      }
+      for key, people in by_weekend['people'].items()
+    ],
+    'dates': by_weekend,
     'voters': len(voters),
     'homes': homes,
     'last_day': LAST_DAY,
-    'days_left': days_left,
-    'closed': closed,
+    'days_left': days_left(),
+    'closed': by_city['closed'],
   }
 
 
@@ -166,8 +207,6 @@ def summit_vote():
   ]
   # ?cities=a,b ticks them, so a link can suggest them.
   asked = flask.request.args.get('cities', '').split(',')
-  # So does ?at=2027-01-31T19:00 with the day.
-  at = typed_time(flask.request.args.get('at'))
   return flask.render_template(
     'summit_vote.html',
     html_class='summits-page',
@@ -176,7 +215,7 @@ def summit_vote():
     casinos=summit_cities.CASINOS,
     others=summit_cities.middle_first(others, vote['homes']),
     suggested=[city.key for city in others if city.key in asked],
-    suggested_at=at,
+    hand=first_hand(),
     form=SummitTapForm(),
     sees_all=can_read(me),
   )
@@ -185,11 +224,21 @@ def summit_vote():
 @app.route('/summits/vote/live/')
 @founders_only
 def summit_vote_live():
+  return live_part('bit/summit_vote_live.html')
+
+
+@app.route('/summits/vote/live/dates/')
+@founders_only
+def summit_vote_dates_live():
+  return live_part('bit/summit_vote_dates.html')
+
+
+def live_part(template):
   """204 while nothing changed since `step`."""
   vote = tally(auth.current_user_db())
   if flask.request.args.get('step') == vote['step']:
     return '', 204
-  return flask.render_template('bit/summit_vote_live.html', vote=vote, form=SummitTapForm())
+  return flask.render_template(template, vote=vote, form=SummitTapForm())
 
 
 def tapped():
@@ -208,17 +257,11 @@ def change_ballot(add=(), remove=()):
 
 
 @ndb.transactional()
-def change_day(at):
-  ballot_db = model.SummitBallot.get_or_insert(BALLOT)
-  ballot_db.first_hand_at = at
-  ballot_db.put()
-
-
-@ndb.transactional()
-def change_vote(user_id, key, back):
+def change_vote(user_id, field, key, back):
+  """The button says what it does, so a tap that arrives twice does it once."""
   vote_db = model.SummitVote.get_by_id(user_id) or model.SummitVote(id=user_id)
-  others = [city for city in vote_db.cities if city != key]
-  vote_db.cities = others if back else others + [key]
+  others = [other for other in getattr(vote_db, field) if other != key]
+  setattr(vote_db, field, others if back else others + [key])
   vote_db.put()
 
 
@@ -234,8 +277,7 @@ def summit_vote_cast():
     return flask.redirect(flask.url_for('summit_vote'))
   # Somebody took it off the ballot meanwhile: the page shows that.
   if key in [city.key for city in on_ballot()]:
-    # The button says what it does, so a tap that arrives twice does it once.
-    change_vote(me.key.id(), key, back=bool(flask.request.form.get('back')))
+    change_vote(me.key.id(), 'cities', key, back=bool(flask.request.form.get('back')))
   return flask.redirect(flask.url_for('summit_vote'))
 
 
@@ -256,17 +298,17 @@ def summit_vote_remove():
   return flask.redirect(flask.url_for('summit_vote'))
 
 
-@app.route('/summits/vote/day/', methods=['POST'])
+@app.route('/summits/vote/weekend/', methods=['POST'])
 @founders_only
-def summit_vote_day():
-  """Left empty, the day is open again."""
+def summit_vote_weekend():
   tapped()
-  text = flask.request.form.get('at')
-  at = typed_time(text)
-  if text and not at:
+  key = flask.request.form.get('weekend')
+  if key not in [str(day) for day in WEEKENDS]:
     flask.abort(400)
-  change_day(slam_store.to_utc(at))
-  return flask.redirect(flask.url_for('summit_vote'))
+  me = auth.current_user_db()
+  if not count_weekends(all_votes())['closed']:
+    change_vote(me.key.id(), 'weekends', key, back=bool(flask.request.form.get('back')))
+  return flask.redirect(flask.url_for('summit_vote') + '#dates')
 
 
 app.jinja_env.globals['votes_for_summit'] = can_vote

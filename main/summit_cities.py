@@ -142,13 +142,50 @@ def trips(city, homes):
   ]
 
 
+def long_weekend(day):
+  """The Thursday and the Sunday of the week: when the summits are."""
+  monday = day - datetime.timedelta(days=day.weekday())
+  return monday + datetime.timedelta(days=3), monday + datetime.timedelta(days=6)
+
+
+def orthodox_easter(year):
+  """Meeus, for the Julian calendar, 13 days behind until 2099."""
+  moon = (19 * (year % 19) + 15) % 30
+  month, day = divmod(moon + (2 * (year % 4) + 4 * (year % 7) - moon + 34) % 7 + 114, 31)
+  return datetime.date(year, month, day + 1) + datetime.timedelta(days=13)
+
+
+def catholic_easter(year):
+  """The Gauss and Meeus way, for any year."""
+  a, (b, c) = year % 19, divmod(year, 100)
+  moon = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+  week = (32 + 2 * (b % 4) + 2 * (c // 4) - moon - c % 4) % 7
+  late = (a + 11 * moon + 22 * week) // 451
+  month, day = divmod(moon + week - 7 * late + 114, 31)
+  return datetime.date(year, month, day + 1)
+
+
+def weekends(day):
+  """The Thursdays of the next April and May's long weekends, without the two
+  Easters."""
+  year = day.year if day < datetime.date(day.year, 4, 1) else day.year + 1
+  easters = (orthodox_easter(year), catholic_easter(year))
+  first = datetime.date(year, 4, 1)
+  thursday = first + datetime.timedelta(days=(3 - first.weekday()) % 7)
+  days = [thursday + datetime.timedelta(weeks=week) for week in range(9)]
+  ends = [(day, long_weekend(day)[1]) for day in days]
+  return [day for day, sunday in ends if sunday.month < 6 and sunday not in easters]
+
+
 def flights(home, city, day):
-  """Kayak, filled in: there the day before `day` and back three days after."""
+  """Kayak, filled in: there on the Thursday, or on `day` when that is sooner,
+  and back on the Sunday."""
+  thursday, sunday = long_weekend(day)
   return 'https://www.kayak.com/flights/%s-%s/%s/%s?sort=bestflight_a' % (
     HOMES[home].airport,
     AIRPORTS[city.key],
-    day - datetime.timedelta(days=1),
-    day + datetime.timedelta(days=3),
+    min(day, thursday),
+    sunday,
   )
 
 
