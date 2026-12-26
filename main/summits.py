@@ -8,7 +8,9 @@ Plain module: no App Engine imports. Greek source text with English in
 i18n.EN.
 """
 
+import itertools
 import math
+from datetime import date, timedelta
 
 ###############################################################################
 # When: a year, and maybe its month or its season
@@ -59,13 +61,70 @@ def years(summit, _):
   return str(summit.year)
 
 
+def goes_on(summit):
+  """One entry for many times over the years: "since 2006", "2014–2017"."""
+  return bool(summit.ongoing or (summit.year_end and summit.year_end > summit.year))
+
+
 def when(summit, _):
   """The same for members, with the month or the season."""
   text = years(summit, _)
-  spans = summit.ongoing or (summit.year_end and summit.year_end > summit.year)
-  if summit.period in _NAMES and not spans:
+  if summit.period in _NAMES and not goes_on(summit):
     return '%s %s' % (_(_NAMES[summit.period]), text)
   return text
+
+
+###############################################################################
+# The story: the photos of a summit in the order they were taken
+###############################################################################
+# With up to so many days from the first photo to the last they are shown day by
+# day, and otherwise in one stream (Lipis, 2026-12-26). Only the photos say, so
+# a summit that goes on over the years can be either.
+FEW_DAYS = 10
+
+
+def belongs(summit, day, today):
+  """A photo's day can be right for this summit. A camera with the wrong date,
+  or a scan of an old print, says a year that has nothing to do with it."""
+  last = today.year if summit.ongoing else max(summit.year_end or 0, summit.year)
+  # Into the next year: a winter ends in March, a New Year's Eve the day after.
+  end = date(last + 1, 3, 31) if summit.period == 'winter' else date(last + 1, 1, 15)
+  return date(summit.year, 1, 1) <= day <= min(end, today + timedelta(days=1))
+
+
+def story(summit, photos, today):
+  """[{'day', 'number', 'photos'}], first day first, or one of them with no day
+  for a stream. `number` counts from the first day, unless it is the only one.
+  The photos that don't say when they were taken, or can't be right, come last.
+  `photos` are pairs: the photo, and when it was taken or None."""
+  dated, rest = [], []
+  for photo in sorted(photos, key=lambda photo: photo.created):
+    right = photo.taken and belongs(summit, photo.taken.date(), today)
+    (dated if right else rest).append(photo)
+  # One with only its day goes after those of that day with their hour.
+  dated.sort(key=lambda photo: (photo.taken.date(), not photo.taken_hour, photo.taken))
+  shots = [(photo, photo.taken) for photo in dated]
+  rest = [(photo, None) for photo in rest]
+  if not shots:
+    return [{'day': None, 'number': None, 'photos': rest}] if rest else []
+  first, last = shots[0][1].date(), shots[-1][1].date()
+  if (last - first).days >= FEW_DAYS:
+    return [{'day': None, 'number': None, 'photos': shots + rest}]
+  days = [
+    {
+      'day': day,
+      'number': (day - first).days + 1 if last > first else None,
+      'photos': list(group),
+    }
+    for day, group in itertools.groupby(shots, key=lambda shot: shot[1].date())
+  ]
+  return days + ([{'day': None, 'number': None, 'photos': rest}] if rest else [])
+
+
+def in_a_row(count, most):
+  """How many faces go in a row of the film's credits, as even as they can be:
+  six are three and three, not five and one."""
+  return math.ceil(count / math.ceil(count / most)) if count else 0
 
 
 ###############################################################################
