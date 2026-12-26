@@ -2737,7 +2737,6 @@ EN = {
   'Μαραθώνιος κάτω από {time}': 'A marathon under {time}',
   '{km} χλμ. συνολικά': '{km} km in all',
   'Το πιο μακρύ': 'The longest',
-  'Μέρα {n}': 'Day {n}',
   'Half κάθε': 'A half every',
   'πατάτες, όλες καμένες': 'potatoes, all of them burned',
   '{n} θερμίδες': '{n} calories',
