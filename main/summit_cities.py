@@ -17,7 +17,6 @@ City = collections.namedtuple('City', 'key name country lat lon blurb')
 CITIES = [
   City('belgrade', 'Belgrade', 'rs', 44.787, 20.457, 'Μπαρ που επιπλέουν στον Δούναβη'),
   City('bologna', 'Bologna', 'it', 44.494, 11.343, 'Ζυμαρικά, στοές και φοιτητόκοσμος'),
-  City('brno', 'Brno', 'cz', 49.195, 16.607, 'Κρυφά μπαρ και τσέχικες μπίρες'),
   City('bucharest', 'Bucharest', 'ro', 44.427, 26.103, 'Παλιά πόλη που δεν κοιμάται'),
   City('budapest', 'Budapest', 'hu', 47.498, 19.040, 'Ιαματικά λουτρά και μπαρ σε παλιές αυλές'),
   City('gdansk', 'Gdańsk', 'pl', 54.352, 18.647, 'Λιμάνι στη Βαλτική και μπίρες'),
@@ -28,8 +27,6 @@ CITIES = [
   City('lugano', 'Lugano', 'ch', 46.004, 8.951, 'Λίμνη, βουνά και ιταλικό φαγητό'),
   City('milan', 'Milan', 'it', 45.464, 9.19, 'Απεριτίβο στα κανάλια και San Siro'),
   City('munich', 'Munich', 'de', 48.137, 11.575, 'Μπιραρίες και οι Άλπεις μια ώρα δρόμος'),
-  City('nuremberg', 'Nuremberg', 'de', 49.453, 11.077, 'Κάστρο, λουκάνικα και κόκκινη μπίρα'),
-  City('pilsen', 'Pilsen', 'cz', 49.747, 13.378, 'Η πόλη που έβγαλε την πίλσνερ'),
   City('plovdiv', 'Plovdiv', 'bg', 42.150, 24.750, 'Ρωμαϊκό θέατρο και στενά με μπαρ'),
   City('salzburg', 'Salzburg', 'at', 47.8, 13.045, 'Κάστρο, βουνά και μπίρα από μοναστήρι'),
   City('sarajevo', 'Sarajevo', 'ba', 43.856, 18.413, 'Τσεβάπι και βουνά γύρω γύρω'),
@@ -48,7 +45,6 @@ CITIES = [
 Casino = collections.namedtuple('Casino', 'name url poker')
 CASINOS = {
   'belgrade': Casino('Grand Casino Admiral', 'https://grandcasinoadmiral.rs/', True),
-  'brno': Casino('Casino Atlantis', 'https://www.casinoatlantis.cz/poker/turnaje', True),
   'bucharest': Casino("Gentlemen's Poker Club", 'https://gpc.ro/en/', True),
   'budapest': Casino('Las Vegas Casino Corvin', 'https://lasvegascasino.hu/en/', False),
   'innsbruck': Casino(
@@ -62,8 +58,6 @@ CASINOS = {
     'https://www.spielbanken-bayern.de/spielbanken/bad-wiessee/pokerturniere-in-bad-wiessee',
     True,
   ),
-  'nuremberg': Casino("King's, Rozvadov", 'https://kings-resort.com/poker', True),
-  'pilsen': Casino("King's, Rozvadov", 'https://kings-resort.com/poker', True),
   'salzburg': Casino(
     'Casino Salzburg', 'https://www.casinos.at/en/casinos/salzburg/games/poker', True
   ),
@@ -89,7 +83,6 @@ HOMES = {
 AIRPORTS = {
   'belgrade': 'BEG',
   'bologna': 'BLQ',
-  'brno': 'VIE',
   'bucharest': 'BUH',
   'budapest': 'BUD',
   'gdansk': 'GDN',
@@ -100,8 +93,6 @@ AIRPORTS = {
   'lugano': 'MIL',
   'milan': 'MIL',
   'munich': 'MUC',
-  'nuremberg': 'NUE',
-  'pilsen': 'PRG',
   'plovdiv': 'SOF',
   'salzburg': 'SZG',
   'sarajevo': 'SJJ',

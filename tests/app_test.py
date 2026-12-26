@@ -13349,7 +13349,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('Η ψηφοφορία έκλεισε', closed)
     self.assertNotIn('Ψηφίζω', closed)
     vote('zagreb')
-    self.client.post('/summits/vote/cities/', data={'city': 'brno'})
+    self.client.post('/summits/vote/cities/', data={'city': 'milan'})
     self.assertEqual(self.model.SummitBallot.get_by_id('next').cities, ['vienna', 'zagreb'])
     self.assertIn('Πάμε Vienna!', page())
 
