@@ -629,6 +629,11 @@
     margin: 0 0 14px;
     font-size: 18px;
   }
+  .vote-deadline {
+    color: var(--oc-orange-8);
+    font-size: 15px;
+    font-weight: 700;
+  }
   .vote-waiting {
     display: flex;
     align-items: center;

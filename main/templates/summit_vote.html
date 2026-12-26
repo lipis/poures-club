@@ -34,7 +34,7 @@
         </div>
       # endif
 
-      # if others
+      # if others and not vote.closed
         <details class="story-card vote-add" {{'open' if not vote.rows or suggested}}>
           <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
           <form method="POST" action="{{url_for('summit_vote_add')}}">

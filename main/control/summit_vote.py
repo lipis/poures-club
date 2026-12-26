@@ -8,7 +8,10 @@ sees who voted for what, and the open phones follow along (site/summits.ts asks
 nobody has voted for it. Those to add start with the most in the middle for the
 countries the founders live in, and leave out wherever there was a summit and
 wherever we know of no casino. Once a founder says when the first hand is dealt,
-the page and the founders' header count down to it."""
+the page and the founders' header count down to it.
+
+The vote closes after LAST_DAY, unless it is a tie: then it goes on until
+somebody changes their mind."""
 
 import datetime
 import functools
@@ -31,6 +34,7 @@ from .summit import all_summits
 from .summit import can_read
 
 BALLOT = 'next'
+LAST_DAY = datetime.date(2027, 1, 31)  # to vote, in Greece
 NO_DAY = 120  # days ahead
 
 
@@ -86,6 +90,8 @@ def tally(me):
   }
   counts = {key: sum(key in votes for votes in picked.values()) for key in keys}
   first = summit_cities.leaders(counts)
+  days_left = (LAST_DAY - slam_store.today()).days
+  closed = days_left < 0 and len(first) == 1
   hand = first_hand()
   # With no day yet the flights are for some months from now.
   day = hand['local'].date() if hand else slam_store.today() + datetime.timedelta(days=NO_DAY)
@@ -94,7 +100,7 @@ def tally(me):
   summit_dbs = all_summits() if can_read(me) else []
   waiting = [db for db in voters if not picked[db.key]]
   state = (
-    [str(day) if hand else '']
+    [str(day) if hand else '', str(days_left)]
     + keys
     + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
   )
@@ -121,6 +127,9 @@ def tally(me):
     'waiting': waiting,
     'voters': len(voters),
     'homes': homes,
+    'last_day': LAST_DAY,
+    'days_left': days_left,
+    'closed': closed,
   }
 
 
@@ -204,6 +213,8 @@ def summit_vote_cast():
     flask.abort(400)
   me = auth.current_user_db()
   key = cities[0].key
+  if tally(me)['closed']:
+    return flask.redirect(flask.url_for('summit_vote'))
   # Somebody took it off the ballot meanwhile: the page shows that.
   if key in [city.key for city in on_ballot()]:
     # The button says what it does, so a tap that arrives twice does it once.
@@ -214,7 +225,9 @@ def summit_vote_cast():
 @app.route('/summits/vote/cities/', methods=['POST'])
 @founders_only
 def summit_vote_add():
-  change_ballot(add=[city.key for city in tapped()])
+  cities = tapped()
+  if not tally(auth.current_user_db())['closed']:
+    change_ballot(add=[city.key for city in cities])
   return flask.redirect(flask.url_for('summit_vote'))
 
 

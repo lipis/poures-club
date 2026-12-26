@@ -1,9 +1,9 @@
 ## The part of the founders' vote that changes: site/summits.ts swaps it in.
 <div data-vote-step="{{vote.step}}">
   <p class="vote-now" role="status">
-    # if not vote.waiting and vote.first|length == 1
+    # if vote.first|length == 1 and (vote.closed or not vote.waiting)
       <b>🎉 {{_('Πάμε {city}!', city=vote.first[0].name)}}</b>
-    # elif not vote.waiting
+    # elif vote.first|length > 1 and (vote.days_left < 0 or not vote.waiting)
       <b>{{_('Ισοπαλία! Κάποιος πρέπει να αλλάξει γνώμη.')}}</b>
     # else
       <b>{{_('{n} από {all} ψήφισαν', n=vote.voters - vote.waiting|length, all=vote.voters)}}</b>
@@ -13,6 +13,17 @@
         # endfor
       </span>
     # endif
+    <span class="vote-deadline"><span class="bi bi-hourglass-split" aria-hidden="true"></span>
+      # if vote.closed
+        {{_('Η ψηφοφορία έκλεισε στις {day}', day=vote.last_day|date_text('day'))}}
+      # elif vote.days_left > 0
+        {{_('Ψηφίζουμε μέχρι τις {day}', day=vote.last_day|date_text('day'))}} · {{_('1 μέρα') if vote.days_left == 1 else _('{n} μέρες', n=vote.days_left)}}
+      # elif vote.days_left == 0
+        {{_('Τελευταία μέρα για ψήφο!')}}
+      # else
+        {{_('Ψηφίζουμε μέχρι να βγει μία πόλη')}}
+      # endif
+    </span>
   </p>
   <div class="summits-layout">
     <div class="summits-side">
@@ -55,6 +66,7 @@
               <img class="avatar" src="{{db.avatar_url_size(64)}}" alt="{{db.nickname or db.name}}" title="{{db.nickname or db.name}}">
             # endfor
           </div>
+          # if not vote.closed
           <form method="POST" action="{{url_for('summit_vote_cast')}}" hx-swap="show:none">
             {{form.csrf_token}}
             <input type="hidden" name="city" value="{{city.key}}">
@@ -69,6 +81,7 @@
               {{form.csrf_token}}
               <button name="city" value="{{city.key}}">{{_('Βγάλ’ την από τις επιλογές')}}</button>
             </form>
+          # endif
           # endif
         </article>
       # endfor
