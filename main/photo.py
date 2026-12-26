@@ -64,6 +64,7 @@ def _jpeg(image, quality=QUALITY):
 # The camera writes when a photo was taken near the start of the file.
 HEAD = 256 * 1024
 EXIF_IFD, DATE_TAKEN, DATE_DIGITIZED = 0x8769, 0x9003, 0x9004
+DESCRIPTION = 0x010E
 # What phones call their photos: PXL_20240713_184502123.jpg, 20240713_184502.jpg,
 # IMG-20240713-WA0004.jpg (WhatsApp takes the camera's date out of the photo).
 NAMED = re.compile(
@@ -100,6 +101,15 @@ def taken(raw, filename=''):
     except ValueError:
       pass
   return None, False
+
+
+def described(raw):
+  """What is written in a photo about itself: the description in its EXIF, or ''."""
+  try:
+    with Image.open(io.BytesIO(raw)) as image:
+      return str(image.getexif().get(DESCRIPTION) or '').strip('\0 ')[:100]
+  except Exception:  # as in _exif_date
+    return ''
 
 
 def square_jpeg(raw):

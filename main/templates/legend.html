@@ -17,6 +17,64 @@
 
 # import 'bit/legend_parts.html' as parts with context
 
+# macro card(one, down=false)
+  <span class="legend-card {{'is-red' if one[1] in ('heart', 'diamond')}} {{'is-down' if down}}"><b>{{one[0]}}</b><span class="bi bi-suit-{{one[1]}}-fill"></span></span>
+# endmacro
+
+## A poker hand (legends.Hand); site/hand.ts deals it.
+# macro hand(hand)
+  # set streets = []
+  # for name, cards, pot, his, other, text in hand.streets
+    # set _ignored = streets.append({'name': _(name), 'cards': cards, 'pot': pot|num, 'chances': [other, his], 'text': _(text)})
+  # endfor
+  # set now = streets[hand.shown]
+  <article class="legend-hand" data-hand data-at="{{hand.shown}}" data-streets="{{streets|tojson|forceescape}}">
+    <header><h3>{{_(hand.name)}}</h3><span>{{hand.where}}</span></header>
+    <div class="legend-felt">
+      # for name, cards in (hand.other, hand.his)
+        <div class="legend-hole {{'legend-hole-his' if loop.last}} {{'is-ahead' if now.chances[loop.index0] > 50}}" data-hand-seat>
+          <span class="legend-pair" aria-hidden="true">{{card(cards[0])}}{{card(cards[1])}}</span>
+          <span class="legend-hole-name">{{name}}</span>
+          <b data-hand-chance>{{now.chances[loop.index0]}}%</b>
+        </div>
+        # if loop.first
+          <div class="legend-flop">
+            <div class="legend-pot">Pot <b>$<span data-hand-pot>{{now.pot}}</span></b></div>
+            <div class="legend-community" aria-hidden="true">
+              # for one in hand.board
+                {{card(one, loop.index > now.cards)}}
+              # endfor
+            </div>
+          </div>
+        # endif
+      # endfor
+    </div>
+    <p class="legend-said" aria-live="polite"><b data-hand-name>{{now.name}}</b> <span data-hand-text>{{now.text}}</span></p>
+    <div class="legend-game-keys">
+      <button type="button" class="btn" data-hand-back title="{{_('Προηγούμενο φύλλο')}}" aria-label="{{_('Προηγούμενο φύλλο')}}"><span class="bi bi-chevron-left"></span></button>
+      <button type="button" class="btn legend-play-btn" data-hand-next data-again="{{_('Ξανά από την αρχή')}}"><span class="bi bi-suit-spade-fill"></span> <span>{{_('Το επόμενο φύλλο')}}</span></button>
+    </div>
+  </article>
+# endmacro
+
+## One of us next to him (model.LegendPhoto).
+# macro ours(user_db, photo_db)
+  # set who = user_db.nickname or user_db.name
+  <section class="legend-ours" id="with-us">
+    <img src="{{url_for('legend_photo', version=photo_db.version)}}" alt="Gus Hansen &amp; {{who}}" width="{{photo_db.width}}" height="{{photo_db.height}}" loading="lazy">
+    <div>
+      <h2>{{_('Και η απόδειξη')}}</h2>
+      <p>Gus Hansen &amp; {{who}}</p>
+      # if photo_db.place
+        <small>{{photo_db.place}}</small>
+      # endif
+      # if photo_db.taken
+        <small>{{photo_db.taken|date_text}}</small>
+      # endif
+    </div>
+  </section>
+# endmacro
+
 # block content
   <div class="row legend legend-look-{{legend.look}}">
     <div class="col-xs-12">
@@ -79,6 +137,17 @@
           <div><dt>{{_(label)}}</dt><dd>{{value if value is string else value|num}}</dd></div>
         # endfor
       </dl>
+
+      # if legend.hand
+        <section class="legend-slams">
+          <h2>{{_('Το χέρι')}}</h2>
+          {{hand(legend.hand)}}
+        </section>
+      # endif
+
+      # if with_us
+        {{ours(with_us.user, with_us.photo)}}
+      # endif
 
       # if legend.games
         <section class="legend-slams">
@@ -158,10 +227,23 @@
           <h2 lang="{{legend.lang or get_lang()}}">{{legend.shout or _('Και τώρα εσείς')}}</h2>
           <p>{{_(legend.play)}}</p>
         </div>
-        # if legend.games or show_challenges()
+        # if legend.hand
+          <a class="btn btn-lg legend-play-btn" href="{{url_for('club_poker')}}"><span class="bi bi-suit-spade-fill"></span> {{_('Πάμε στο τραπέζι')}}</a>
+        # elif legend.games or show_challenges()
           <a class="btn btn-lg legend-play-btn" href="{{url_for('club_chess' if legend.games else 'challenge_list')}}"><span class="bi bi-lightning-charge-fill"></span> {{_('Προκάλεσε κάποιον')}}</a>
         # endif
       </section>
+
+      # if form
+        <details class="legend-add" {{'open' if not with_us}}>
+          <summary><span class="bi bi-camera" aria-hidden="true"></span> {{_('Η φωτογραφία σου με τον Gus')}}</summary>
+          <form method="POST" action="{{url_for('legend_photo_save')}}" enctype="multipart/form-data">
+            {{form.csrf_token}}
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-label="{{_('Η φωτογραφία σου με τον Gus')}}">
+            <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλ’ τη')}}</button>
+          </form>
+        </details>
+      # endif
 
       <p class="legend-credits">
         # if legend.note
