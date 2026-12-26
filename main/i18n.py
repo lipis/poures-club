@@ -2071,7 +2071,6 @@ EN = {
   'Νησάκια, γέφυρες και νάνοι στους δρόμους': 'Islands, bridges and dwarfs in the streets',
   'Οι Άλπεις πάνω από την παλιά πόλη': 'The Alps right above the old town',
   'Λίμνη, βουνά και ιταλικό φαγητό': 'A lake, mountains and Italian food',
-  'Κάστρο, λουκάνικα και κόκκινη μπίρα': 'A castle, sausages and red beer',
   'Τουρνουά πόκερ': 'Poker tournaments',
   'Ψηφίζουμε μέχρι τις {day}': 'Vote by {day}',
   'Τελευταία μέρα για ψήφο!': 'Last day to vote!',
