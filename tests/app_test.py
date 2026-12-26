@@ -13502,6 +13502,139 @@ class AppTest(unittest.TestCase):
     )
     self.assertIn('data-summit-photo="Μέρα 1 · Κυριακή 13 Ιουλίου, 21:40"', parts[0])
 
+  def test_summit_photos_from_google_photos(self):
+    from unittest import mock
+    from urllib.parse import parse_qs, urlsplit
+    from PIL import Image
+
+    self.add_summits()
+    model = self.model
+    self.login(self.admin)
+    page = '/summits/camp-2014/'
+
+    def html():
+      return self.client.get(page).get_data(as_text=True)
+
+    self.assertNotIn(page + 'google/', html())  # no Google client, no button
+    self.config.CONFIG_DB.google_client_id = 'id'
+    self.config.CONFIG_DB.google_client_secret = 'secret'
+    self.addCleanup(setattr, self.config.CONFIG_DB, 'google_client_id', '')
+    self.addCleanup(setattr, self.config.CONFIG_DB, 'google_client_secret', '')
+    self.assertIn(page + 'google/', html())
+
+    summit_google = sys.modules['control.summit_google']
+    client = summit_google.google_photos_app._get_client()
+    client.server_metadata = {
+      'authorization_endpoint': 'https://accounts.google.com/auth',
+      'token_endpoint': 'https://oauth2.googleapis.com/token',
+      '_loaded_at': 1,
+    }
+    exif = Image.Exif()
+    exif.get_ifd(0x8769)[0x9003] = '2014:07:12 21:40:00'
+    dated, plain = self.jpeg(exif=exif), self.jpeg()
+
+    def item(id, kind='PHOTO', host='lh3.googleusercontent.com'):
+      return {
+        'id': id,
+        'type': kind,
+        'createTime': '2014-07-13T23:50:00Z',
+        'mediaFile': {'baseUrl': 'https://%s/%s' % (host, id), 'filename': id + '.jpg'},
+      }
+
+    items = [item('dated'), item('film', 'VIDEO'), item('plain'), item('bad', host='evil.test')]
+    done, calls = [], []
+
+    class Answer:
+      ok, status_code, text = True, 200, ''
+
+      def __init__(self, data=None, raw=b''):
+        self.data, self.content = data, raw or b'{}'
+
+      def json(self):
+        return self.data or {}
+
+      def iter_content(self, size):
+        return [self.content]
+
+      def __enter__(self):
+        return self
+
+      def __exit__(self, *args):
+        pass
+
+    def api(method, url, headers, **kwargs):
+      self.assertEqual(headers['Authorization'], 'Bearer tok')
+      calls.append((method, url.split('/v1/')[1]))
+      if method == 'POST':
+        return Answer({'id': 's1', 'pickerUri': 'https://photos.google.com/picker/s1'})
+      if url.endswith('mediaItems'):
+        return Answer({'mediaItems': items})
+      return Answer({'mediaItemsSet': bool(done)})
+
+    def get(url, **kwargs):
+      return Answer(raw=dated if '/dated' in url else plain)
+
+    def add(n):
+      return self.client.post(page + 'google/add/', data={'n': n}).get_json()
+
+    def pick():
+      where = self.client.post(page + 'google/').headers['Location']
+      asked = parse_qs(urlsplit(where).query)
+      # Only the photos, and back to the address that sign-in has.
+      self.assertEqual(asked['scope'], [google_photos.SCOPE])
+      self.assertTrue(asked['redirect_uri'][0].endswith('/api/auth/callback/google/'))
+      back = self.client.get(
+        '/api/auth/callback/google/', query_string={'state': asked['state'][0], 'code': 'c'}
+      ).headers['Location']
+      self.assertIn('/summits/google/back/', back)
+      return self.client.get(back).headers['Location']
+
+    import google_photos
+
+    self.assertEqual(add(0), {'gone': True})
+    with (
+      mock.patch.object(google_photos.requests, 'request', api),
+      mock.patch.object(google_photos.requests, 'get', get),
+      mock.patch.object(
+        client, 'fetch_access_token', lambda **kw: {'access_token': 'tok', 'expires_in': 3599}
+      ),
+    ):
+      self.assertTrue(pick().endswith(page + '#photos'))
+      self.assertIn('https://photos.google.com/picker/s1/autoclose', html())
+      self.assertEqual(add(0), {'waiting': True})
+      done.append(True)
+      self.assertEqual([add(n) for n in range(3)], [{'total': 3}] * 3)
+      self.assertEqual(calls[-1], ('DELETE', 'sessions/s1'))
+      self.assertIn('Κάποιες δεν ανέβηκαν', html())  # the one that isn't Google's
+      self.assertEqual(add(0), {'gone': True})
+      self.assertNotIn('data-summit-google', html())
+      photo_dbs = {db.google_id: db for db in model.SummitPhoto.query()}
+      self.assertEqual(set(photo_dbs), {'dated', 'plain'})
+      self.assertEqual(photo_dbs['dated'].taken, datetime(2014, 7, 12, 21, 40))
+      self.assertTrue(photo_dbs['dated'].taken_hour)
+      self.assertFalse(photo_dbs['plain'].taken_hour)
+      self.assertEqual(photo_dbs['plain'].taken, datetime(2014, 7, 13, 23, 50))
+      # Picked again they aren't doubled.
+      pick()
+      add(0)
+      self.assertEqual(model.SummitPhoto.query().count(), 2)
+      # Somebody else in the same browser starts from the beginning.
+      summit_db = model.Summit.get_by_id('porto')
+      summit_db.user_keys = [self.bob.key]
+      summit_db.put()
+      self.login(self.bob)
+      self.assertEqual(add(1), {'gone': True})
+      # Whoever says no to Google is back at the summit.
+      where = self.client.post(page + 'google/').headers['Location']
+      state = parse_qs(urlsplit(where).query)['state'][0]
+      back = '/summits/google/back/?error=access_denied&state=' + state
+      self.assertTrue(self.client.get(back).headers['Location'].endswith(page + '#photos'))
+      self.assertEqual(self.client.get(back).status_code, 404)
+      # And whoever knows nothing of the summits finds nothing here.
+      self.login(self.alice)
+      for path in (page + 'google/', page + 'google/add/'):
+        self.assertEqual(self.client.post(path).status_code, 404)
+
 
 def slam_store_ids(slam_db):
   """Ids of the matches that count for a Slam."""

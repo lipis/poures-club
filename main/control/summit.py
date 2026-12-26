@@ -382,6 +382,33 @@ def drop_photo(photo_db):
   ndb.delete_multi([image_key(photo_db.key.id(), size) for size in SIZES] + [photo_db.key])
 
 
+def summit_url(ref):
+  return flask.url_for('summit_view', ref=ref) + '#photos'
+
+
+def save_photo(summit_db, raw, taken, google_id=None):
+  """Raises photo.PhotoError. `taken` is what photo.taken says."""
+  full, thumb, (width, height) = photo.full_and_thumb(raw)
+  photo_id = model.SummitPhoto.allocate_ids(size=1)[0]
+  # The images first: a photo that is listed can always be shown.
+  ndb.put_multi(
+    [
+      model.SummitImage(key=image_key(photo_id, 'full'), data=full),
+      model.SummitImage(key=image_key(photo_id, 'thumb'), data=thumb),
+    ]
+  )
+  model.SummitPhoto(
+    id=photo_id,
+    summit=summit_db.key.id(),
+    user_key=auth.current_user_key(),
+    width=width,
+    height=height,
+    taken=taken[0],
+    taken_hour=taken[1],
+    google_id=google_id,
+  ).put()
+
+
 @app.route('/summits/<ref>/photos/', methods=['POST'])
 @readers_only
 def summit_photo_add(ref):
@@ -389,7 +416,7 @@ def summit_photo_add(ref):
   on the phone, which loses when each was taken, so the start of the file as it
   was comes along in `heads`; without it the form sends the files as they are."""
   summit_db = get_summit(ref)
-  me = auth.current_user_db()
+  auth.current_user_db()
   if not SummitTapForm().validate_on_submit():
     flask.abort(400)
   added, failed = 0, 0
@@ -401,39 +428,22 @@ def summit_photo_add(ref):
     if added >= room:
       failed += 1
       continue
+    raw = upload.read()
+    if i < len(heads):
+      taken = photo.taken(heads[i].read(), heads[i].filename)
+    else:
+      taken = photo.taken(raw, upload.filename)
     try:
-      raw = upload.read()
-      full, thumb, (width, height) = photo.full_and_thumb(raw)
+      save_photo(summit_db, raw, taken)
     except photo.PhotoError:
       failed += 1
       continue
-    if i < len(heads):
-      taken, taken_hour = photo.taken(heads[i].read(), heads[i].filename)
-    else:
-      taken, taken_hour = photo.taken(raw, upload.filename)
-    photo_id = model.SummitPhoto.allocate_ids(size=1)[0]
-    # The images first: a photo that is listed can always be shown.
-    ndb.put_multi(
-      [
-        model.SummitImage(key=image_key(photo_id, 'full'), data=full),
-        model.SummitImage(key=image_key(photo_id, 'thumb'), data=thumb),
-      ]
-    )
-    model.SummitPhoto(
-      id=photo_id,
-      summit=ref,
-      user_key=me.key,
-      width=width,
-      height=height,
-      taken=taken,
-      taken_hour=taken_hour,
-    ).put()
     added += 1
   if flask.request.headers.get('X-Photo-Upload'):
     return flask.jsonify(added=added, failed=failed)
   if failed:
     flask.flash(_('Κάποιες φωτογραφίες δεν μπήκαν. Δοκίμασε JPG ή PNG.'), category='danger')
-  return flask.redirect(flask.url_for('summit_view', ref=ref) + '#photos')
+  return flask.redirect(summit_url(ref))
 
 
 def get_photo(ref, photo_id):
@@ -458,7 +468,7 @@ def summit_photo_cover(ref, photo_id):
     summit_db.cover = None
     flask.flash(_('Το summit δεν έχει πια εξώφυλλο.'), category='success')
   summit_db.put()
-  return flask.redirect(flask.url_for('summit_view', ref=ref) + '#photos')
+  return flask.redirect(summit_url(ref))
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/delete/', methods=['POST'])
@@ -473,7 +483,7 @@ def summit_photo_delete(ref, photo_id):
     summit_db.put()
   drop_photo(photo_db)
   flask.flash(_('Η φωτογραφία διαγράφηκε.'), category='success')
-  return flask.redirect(flask.url_for('summit_view', ref=ref) + '#photos')
+  return flask.redirect(summit_url(ref))
 
 
 @app.route('/summits/<ref>/photos/<int:photo_id>/<size>.jpg')

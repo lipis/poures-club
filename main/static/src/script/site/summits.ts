@@ -78,6 +78,56 @@ const initUpload = (form: HTMLFormElement): void => {
   });
 };
 
+const PICKING_MS = 5000;
+
+/** They pick in Google's own page; this one waits, then brings the photos in
+one by one. */
+const initGoogle = (form: HTMLFormElement): void => {
+  const label = form.querySelector<HTMLElement>('[data-summit-label]');
+  if (!label) return;
+  const signal = pageSignal();
+  let asking = false;
+  const ask = async (
+    n: number,
+  ): Promise<{
+    error?: boolean;
+    gone?: boolean;
+    total?: number;
+    waiting?: boolean;
+  }> => {
+    const data = new FormData(form);
+    data.set('n', String(n));
+    try {
+      const response = await fetch(form.action, {body: data, method: 'POST'});
+      return response.ok ? await response.json() : {error: true};
+    } catch {
+      return {error: true};
+    }
+  };
+  const look = async (): Promise<void> => {
+    if (asking || document.visibilityState !== 'visible') return;
+    asking = true;
+    let answer = await ask(0);
+    if (signal.aborted) return;
+    if (answer.waiting || answer.error) {
+      asking = false;
+      return;
+    }
+    form.classList.add('is-busy');
+    const total = answer.total || 0;
+    for (let n = 1; n < total; n++) {
+      label.textContent = `${label.dataset.busy} ${n + 1}/${total}`;
+      answer = await ask(n);
+      // The same photo never goes in twice, so asking again is safe.
+      if (answer.error) await ask(n);
+    }
+    if (!signal.aborted) void visit(window.location.pathname);
+  };
+  every(look, PICKING_MS);
+  // Back from Google's page: no need to wait for the next round.
+  document.addEventListener('visibilitychange', look, {signal});
+};
+
 const initViewer = (box: HTMLDialogElement): void => {
   const links = all<HTMLAnchorElement>('[data-summit-photo]');
   const image = box.querySelector('img') as HTMLImageElement;
@@ -146,5 +196,6 @@ export const initSummits = (): void => {
     ledCountdown(clock);
   });
   all<HTMLFormElement>('[data-summit-upload]').forEach(initUpload);
+  all<HTMLFormElement>('[data-summit-google]').forEach(initGoogle);
   all<HTMLDialogElement>('[data-summit-viewer]').forEach(initViewer);
 };
