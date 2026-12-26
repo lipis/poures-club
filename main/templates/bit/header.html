@@ -1,9 +1,9 @@
 {%- set page = html_class or '' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
-  ('history', page in ('history-page', 'records-page', 'summits-page'), 'Ιστορία', 'book'),
   ('clubs', page == 'clubs-page' or request.endpoint == 'club_manage', 'Club', 'dice-5'),
   ('rules', page == 'rules', 'Κανόνες', 'list-ul'),
+  ('history', page in ('history-page', 'records-page', 'summits-page'), 'Ιστορία', 'book'),
 ] -%}
 ## The Slam that is on (or just ended) gets a place next to the ranking;
 ## with no Slam, the Race to the Poures Finals has it. From the day the Race
@@ -15,18 +15,18 @@
 {%- else -%}
   {%- set sections = sections[:1] + [('race', page == 'race-page', 'Race', 'flag')] + sections[1:] -%}
 {%- endif -%}
-## A member whose clubs are not tennis has them first and all of tennis last
-## (control/club_home.py). The Race, the Slams and the rules light up Tennis;
+## A member whose clubs are not tennis has them first and all of tennis
+## in one tab (control/club_home.py). The Race, the Slams and the rules light up Tennis;
 ## of the three only the rules have a link in their footer.
 # set home_tab = club_home_tab()
 # if home_tab
   # set on_home = request.endpoint == home_tab.endpoint
-  # set on_tennis = request.endpoint == 'club_tennis' or sections[1][1] or sections[4][1]
+  # set on_tennis = request.endpoint == 'club_tennis' or sections[1][1] or sections[3][1]
   # set sections = [
     (home_tab.endpoint, on_home, home_tab.name, home_tab.icon),
-    sections[2],
-    (sections[3][0], sections[3][1] and not on_home, sections[3][2], sections[3][3]),
+    (sections[2][0], sections[2][1] and not on_home, sections[2][2], sections[2][3]),
     ('club_tennis', on_tennis, 'Τένις', 'trophy'),
+    sections[4],
   ]
 # endif
 # set signed_in = current_user.id > 0
