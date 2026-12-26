@@ -1,4 +1,4 @@
-"""Cities near Greece the founders can put to the vote for the next summit
+"""Cities the founders can put to the vote for the next summit
 (control/summit_vote.py). Which of them are on the ballot is saved in the
 datastore, never here.
 
@@ -9,25 +9,45 @@ i18n.EN; the names of the cities are in English, like those of the summits.
 import collections
 import math
 
+import countries
+
 City = collections.namedtuple('City', 'key name country lat lon blurb')
 
 CITIES = [
   City('belgrade', 'Belgrade', 'rs', 44.787, 20.457, 'Μπαρ που επιπλέουν στον Δούναβη'),
+  City('bologna', 'Bologna', 'it', 44.494, 11.343, 'Ζυμαρικά, στοές και φοιτητόκοσμος'),
   City('bucharest', 'Bucharest', 'ro', 44.427, 26.103, 'Παλιά πόλη που δεν κοιμάται'),
   City('budapest', 'Budapest', 'hu', 47.498, 19.040, 'Ιαματικά λουτρά και μπαρ σε παλιές αυλές'),
+  City('gdansk', 'Gdańsk', 'pl', 54.352, 18.647, 'Λιμάνι στη Βαλτική και μπίρες'),
   City('istanbul', 'Istanbul', 'tr', 41.009, 28.978, 'Δύο ήπειροι και ατελείωτο φαγητό'),
+  City('krakow', 'Kraków', 'pl', 50.061, 19.937, 'Τεράστια πλατεία και μπαρ στα υπόγεια'),
   City('ljubljana', 'Ljubljana', 'si', 46.056, 14.506, 'Μικρή και πράσινη, με τις Άλπεις δίπλα'),
+  City('milan', 'Milan', 'it', 45.464, 9.19, 'Απεριτίβο στα κανάλια και San Siro'),
+  City('munich', 'Munich', 'de', 48.137, 11.575, 'Μπιραρίες και οι Άλπεις μια ώρα δρόμος'),
   City('plovdiv', 'Plovdiv', 'bg', 42.150, 24.750, 'Ρωμαϊκό θέατρο και στενά με μπαρ'),
+  City('salzburg', 'Salzburg', 'at', 47.8, 13.045, 'Κάστρο, βουνά και μπίρα από μοναστήρι'),
   City('sarajevo', 'Sarajevo', 'ba', 43.856, 18.413, 'Τσεβάπι και βουνά γύρω γύρω'),
   City('skopje', 'Skopje', 'mk', 41.998, 21.435, 'Παλιό παζάρι και ένα φαράγγι δίπλα'),
   City('sofia', 'Sofia', 'bg', 42.698, 23.322, 'Το βουνό πάνω από την πόλη'),
   City('tirana', 'Tirana', 'al', 41.327, 19.819, 'Χρώματα, καφέδες και θάλασσα κοντά'),
+  City('trieste', 'Trieste', 'it', 45.65, 13.777, 'Καφές, θάλασσα και τρεις χώρες δίπλα δίπλα'),
+  City('venice', 'Venice', 'it', 45.438, 12.327, 'Κανάλια, στενά και κρασί στο πόδι'),
   City('vienna', 'Vienna', 'at', 48.208, 16.374, 'Καφέ, σνίτσελ και μουσική'),
+  City('warsaw', 'Warsaw', 'pl', 52.23, 21.012, 'Μεγάλη πόλη, καλό φαγητό και νυχτερινή ζωή'),
+  City('wroclaw', 'Wrocław', 'pl', 51.108, 17.038, 'Νησάκια, γέφυρες και νάνοι στους δρόμους'),
   City('zagreb', 'Zagreb', 'hr', 45.815, 15.982, 'Καφές στην πλατεία, παλιά πόλη στον λόφο'),
 ]
 BY_KEY = {city.key: city for city in CITIES}
 
-THESSALONIKI = (40.640, 22.944)
+# Where a trip starts from in each country of countries.py: its big airport for us.
+HOMES = {
+  'gr': (40.520, 22.971),
+  'cy': (34.875, 33.625),
+  'dk': (55.618, 12.656),
+  'de': (50.033, 8.571),
+  'ch': (47.458, 8.548),
+}
+SAME_PLACE = 40  # km: a summit this close to a city was in it
 
 
 def known(keys):
@@ -35,15 +55,44 @@ def known(keys):
   return [BY_KEY[key] for key in dict.fromkeys(keys) if key in BY_KEY]
 
 
-def distance(city):
-  """Kilometres from Thessaloniki in a straight line, to the nearest ten."""
-  lat1, lon1 = map(math.radians, THESSALONIKI)
-  lat2, lon2 = math.radians(city.lat), math.radians(city.lon)
-  a = (
+def distance(a, b):
+  """Kilometres between two (lat, lon) in a straight line."""
+  lat1, lon1, lat2, lon2 = map(math.radians, a + b)
+  half = (
     math.sin((lat2 - lat1) / 2) ** 2
     + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
   )
-  return int(round(2 * 6371 * math.asin(math.sqrt(a)), -1))
+  return 2 * 6371 * math.asin(math.sqrt(half))
+
+
+def trips(city, homes):
+  """[(country, kilometres to the nearest ten)] from each of these countries,
+  in the order of countries.py."""
+  return [
+    (home, int(round(distance(HOMES[home], (city.lat, city.lon)), -1)))
+    for home in countries.COUNTRIES
+    if home in homes
+  ]
+
+
+def middle_first(cities, homes):
+  """The most in the middle first: where the longest trip is the shortest."""
+  return sorted(
+    cities, key=lambda city: (max((km for _, km in trips(city, homes)), default=0), city.name)
+  )
+
+
+def been(city, summits):
+  """The years there was already a summit in the city."""
+  return sorted(
+    {
+      summit.year
+      for summit in summits
+      if summit.lat is not None
+      and summit.lon is not None
+      and distance((city.lat, city.lon), (summit.lat, summit.lon)) < SAME_PLACE
+    }
+  )
 
 
 def leaders(counts):

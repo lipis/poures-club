@@ -719,6 +719,16 @@
     color: var(--oc-gray-6);
     font-size: 13px;
   }
+  .vote-trips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .vote-been {
+    color: var(--oc-orange-8);
+    font-size: 13px;
+    font-weight: 700;
+  }
   .vote-bar {
     overflow: hidden;
     height: 8px;

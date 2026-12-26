@@ -13076,6 +13076,22 @@ class AppTest(unittest.TestCase):
     post(city='zagreb', back='1')
     self.assertIn('1 από 2 ψήφισαν', page())
 
+  def test_the_summit_vote_leaves_out_where_we_have_been(self):
+    self.add_summits()
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+    url = '/summits/vote/?cities=vienna,zagreb'
+    page = self.client.get(url).get_data(as_text=True)
+    self.assertNotIn('value="vienna"', page)
+    self.assertIn('value="zagreb" checked', page)
+    # Already on the ballot it stays, and says so to whoever knows of the summits.
+    self.client.post('/summits/vote/cities/', data={'city': 'vienna'})
+    self.assertNotIn('Έχουμε ξαναπάει:', self.client.get(url).get_data(as_text=True))
+    self.alice.admin = True
+    self.alice.put()
+    self.assertIn('Έχουμε ξαναπάει: 2020', self.client.get(url).get_data(as_text=True))
+
   def test_the_first_votes_for_a_summit_had_one_city(self):
     class OldVote(ndb.Model):
       city = ndb.StringProperty()

@@ -33,7 +33,17 @@
             <b class="vote-count">{{row.people|length}}</b>
           </div>
           <p>{{_(city.blurb)}}</p>
-          <p class="vote-facts"><span>{{_('{km} χλμ. από τη Θεσσαλονίκη, σε ευθεία', km=row.distance)}}</span> <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a></p>
+          # if row.been
+            <p class="vote-been"><span class="bi bi-geo-alt-fill"></span> {{_('Έχουμε ξαναπάει: {years}', years=row.been|join(', '))}}</p>
+          # endif
+          <p class="vote-facts">
+            <span class="vote-trips" title="{{_('Σε ευθεία γραμμή')}}">
+              # for home, km in row.trips
+                <span><span class="fi fi-{{home}}"></span> {{_('{km} χλμ.', km=km)}}</span>
+              # endfor
+            </span>
+            <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name|urlencode}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a>
+          </p>
           <div class="vote-bar" aria-hidden="true"><i style="width: {{100 * row.people|length / (vote.voters or 1)}}%"></i></div>
           <div class="vote-faces">
             # for db in row.people

@@ -20,10 +20,11 @@
       # endif
 
       # if others
-        <details class="story-card vote-add" {{'open' if not vote.rows}}>
+        <details class="story-card vote-add" {{'open' if not vote.rows or suggested}}>
           <summary><span class="bi bi-plus-lg"></span> {{_('Πρόσθεσε πόλη') if vote.rows else _('Ποιες πόλεις βάζουμε;')}}</summary>
           <form method="POST" action="{{url_for('summit_vote_add')}}">
             {{form.csrf_token}}
+            <p class="muted">{{_('Πρώτες όσες είναι πιο στη μέση για όλους μας. Όπου έχουμε ξαναπάει, λείπουν.')}}</p>
             <div class="vote-picks">
               # for city in others
                 <label>

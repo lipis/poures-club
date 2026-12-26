@@ -6,9 +6,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main'))
 
+import countries
 import i18n
 import summit_cities
 import summits
+from summit_samples import SAMPLES
 
 
 class SummitCitiesTest(unittest.TestCase):
@@ -23,8 +25,26 @@ class SummitCitiesTest(unittest.TestCase):
     keys = [city.key for city in summit_cities.known(['zagreb', 'x', 'vienna', 'zagreb'])]
     self.assertEqual(keys, ['zagreb', 'vienna'])
 
-  def test_distance(self):
-    self.assertAlmostEqual(summit_cities.distance(summit_cities.BY_KEY['vienna']), 990, delta=30)
+  def test_every_country_of_a_member_has_a_home(self):
+    self.assertEqual(set(summit_cities.HOMES), set(countries.COUNTRIES))
+
+  def test_trips(self):
+    vienna = summit_cities.BY_KEY['vienna']
+    trips = summit_cities.trips(vienna, {'cy', 'gr'})
+    self.assertEqual([home for home, _ in trips], ['gr', 'cy'])
+    self.assertAlmostEqual(trips[0][1], 1000, delta=30)
+
+  def test_the_middle_comes_first(self):
+    cities = summit_cities.known(['istanbul', 'gdansk', 'vienna'])
+    first = [city.key for city in summit_cities.middle_first(cities, {'gr', 'de'})]
+    self.assertEqual(first[0], 'vienna')
+    self.assertEqual(len(summit_cities.middle_first(cities, set())), 3)
+
+  def test_been(self):
+    at = {sample.id: sample for sample in SAMPLES}
+    vienna, zagreb = summit_cities.known(['vienna', 'zagreb'])
+    self.assertEqual(summit_cities.been(vienna, SAMPLES), [at['vienna'].year])
+    self.assertEqual(summit_cities.been(zagreb, SAMPLES), [])
 
   def test_leaders(self):
     self.assertEqual(summit_cities.leaders({}), [])
