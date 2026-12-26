@@ -127,6 +127,15 @@ def finals(year, demo=False):
   return None
 
 
+def until(at, now=None):
+  """How far a moment is, for a countdown: {stamp, local, days, at}, or None
+  when there is none or it has passed."""
+  now = now or datetime.utcnow()
+  if not at or at <= now:
+    return None
+  return {'stamp': stamp(at), 'local': to_local(at), 'days': (at - now).days, 'at': at}
+
+
 def finals_name(year):
   return '%s Finals %d' % (config.BRAND_NAME.split()[0], year)
 

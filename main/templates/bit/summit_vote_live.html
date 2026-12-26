@@ -37,12 +37,9 @@
             <p class="vote-been"><span class="bi bi-geo-alt-fill"></span> {{_('Έχουμε ξαναπάει: {years}', years=row.been|join(', '))}}</p>
           # endif
           <p class="vote-facts">
-            <span class="vote-trips" title="{{_('Σε ευθεία γραμμή')}}">
-              # for home, km in row.trips
-                <span><span class="fi fi-{{home}}"></span> {{_('{km} χλμ.', km=km)}}</span>
-              # endfor
-            </span>
-            <a href="https://www.google.com/travel/flights?q=Flights%20to%20{{city.name|urlencode}}" target="_blank" rel="noopener">{{_('Πτήσεις')}}</a>
+            # for start, home, km, flights in row.trips
+              <a href="{{flights}}" target="_blank" rel="noopener" title="{{_('Πτήσεις στο Kayak: {start} προς {city}', start=start.city, city=city.name)}}"><span class="fi fi-{{home}}" aria-hidden="true"></span> {{start.airport}} <small>{{_('{km} χλμ.', km=km)}}</small></a>
+            # endfor
           </p>
           # if row.casino
             <p class="vote-casino">

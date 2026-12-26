@@ -146,6 +146,52 @@ html {
   }
 }
 
+/* The days to the first hand of the next summit (founders) and to the draw of */
+/* the next Slam (tennis players). */
+.count-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--oc-gray-9);
+  color: var(--oc-white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  &:hover,
+  &:focus {
+    background: var(--oc-gray-8);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+  &.count-chip-slam {
+    background: var(--oc-green-8);
+    &:hover,
+    &:focus {
+      background: var(--oc-green-9);
+    }
+  }
+  .count-chip-short {
+    display: none;
+  }
+  @media (max-width: 1299px) {
+    .count-chip-short {
+      display: inline;
+    }
+    .count-chip-long {
+      display: none;
+    }
+  }
+  @media (max-width: 1099px) {
+    &.count-chip-later {
+      display: none;
+    }
+  }
+}
+
 /* Admins: the new sign-ups of the last days. */
 .sign-ups-badge {
   display: flex;
@@ -330,12 +376,17 @@ html {
 /* name steps aside sooner, and next to a badge or a meeting What's new is only */
 /* its spark. */
 @media (max-width: 479px) {
-  .topbar-member:has(.whats-new-chip, .install-chip) .topbar-brand-name {
+  .topbar-member:has(.whats-new-chip, .install-chip, .count-chip) .topbar-brand-name {
     display: none;
   }
   .topbar-actions:has(.push-bell:not([hidden])):has(.sign-ups-badge, .meeting-sign) .whats-new-text {
     display: none;
   }
+}
+
+/* A countdown takes the words of the chips next to it, so that the menu fits. */
+.topbar-actions:has(.count-chip) :is(.whats-new-text, .install-chip-text) {
+  display: none;
 }
 
 @media (--tablet-up) and (--tablet-down) {
@@ -677,6 +728,11 @@ html {
   }
   .sign-ups-badge .bi {
     display: none;
+  }
+  .count-chip {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 13px;
   }
   /* The longest tab name ("Βαθμολογία") fits without being cut off. */
   .tabbar {

@@ -13,6 +13,21 @@
         # endif
       </header>
 
+      # set hand = first_hand()
+      # if hand
+        # set units = [
+          [_('μέρα'), _('μέρες')],
+          [_('ώρα'), _('ώρες')],
+          [_('λεπτό'), _('λεπτά')],
+          [_('δεύτερο'), _('δεύτερα')],
+        ]
+        <section class="story-card vote-clock">
+          <h2>{{_('Μέχρι το πρώτο χέρι')}}</h2>
+          <div data-countdown="{{hand.stamp}}" data-units='{{units|tojson}}'>{{hand.local.date()|date_text}}</div>
+          <p>{{_('{day} στις {time}', day=hand.local|date_text('weekday'), time=hand.local.strftime('%H:%M'))}}</p>
+        </section>
+      # endif
+
       # if vote.rows
         <div data-vote-live="{{url_for('summit_vote_live')}}">
           # include 'bit/summit_vote_live.html'
@@ -37,6 +52,18 @@
               # endfor
             </div>
             <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Πρόσθεσε') if vote.rows else _('Ξεκινάμε')}}</button>
+          </form>
+        </details>
+      # endif
+
+      # if vote.rows
+        # set at = suggested_at or (hand.local if hand)
+        <details class="story-card vote-add" {{'open' if suggested_at}}>
+          <summary><span class="bi bi-calendar-event"></span> {{_('Άλλαξε τη μέρα') if hand else _('Πότε είναι το πρώτο χέρι;')}}</summary>
+          <form class="vote-day" method="POST" action="{{url_for('summit_vote_day')}}">
+            {{form.csrf_token}}
+            <input class="form-control" type="datetime-local" name="at" aria-label="{{_('Πότε είναι το πρώτο χέρι;')}}" value="{{at.strftime('%Y-%m-%dT%H:%M') if at}}">
+            <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>
           </form>
         </details>
       # endif

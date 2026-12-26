@@ -13092,6 +13092,48 @@ class AppTest(unittest.TestCase):
     self.alice.put()
     self.assertIn('Έχουμε ξαναπάει: 2020', self.client.get(url).get_data(as_text=True))
 
+  def test_the_founders_count_down_to_the_first_hand(self):
+    self.alice.founder = True
+    self.alice.put()
+    self.login(self.alice)
+
+    def post(at):
+      return self.client.post('/summits/vote/day/', data={'at': at}).status_code
+
+    def home():
+      return self.client.get('/rules/').get_data(as_text=True)
+
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.assertEqual(post('some day'), 400)
+    at = datetime.now() + timedelta(days=40, hours=12)
+    self.assertEqual(post(at.strftime('%Y-%m-%dT%H:%M')), 302)
+    self.assertIn('Μέχρι το πρώτο χέρι: 40 μέρες', home())
+    self.assertIn('data-countdown', self.client.get('/summits/vote/').get_data(as_text=True))
+    self.login(self.bob)
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    self.assertEqual(post(''), 404)
+    self.login(self.alice)
+    self.assertEqual(post(''), 302)  # the day is open again
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+    post('2020-01-01T19:00')  # it was dealt
+    self.assertNotIn('Μέχρι το πρώτο χέρι', home())
+
+  def test_the_tennis_players_count_down_to_the_draw(self):
+    at = datetime.now() + timedelta(days=9, hours=12)
+    slam_db = self.model.Slam(name='Open', draw_at=at)
+    slam_db.put()
+    label = 'Μέχρι την κλήρωση του Slam: 9 μέρες'
+    self.login(self.alice)
+    self.assertIn(label, self.client.get('/rules/').get_data(as_text=True))
+    self.alice.clubs = []
+    self.alice.put()
+    self.assertNotIn(label, self.client.get('/rules/').get_data(as_text=True))
+    self.alice.clubs = ['tennis']
+    self.alice.put()
+    slam_db.status = 'draw'
+    slam_db.put()
+    self.assertNotIn(label, self.client.get('/rules/').get_data(as_text=True))
+
   def test_the_first_votes_for_a_summit_had_one_city(self):
     class OldVote(ndb.Model):
       city = ndb.StringProperty()

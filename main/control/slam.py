@@ -208,6 +208,14 @@ def current_slam():
   return flask.g.slam_current
 
 
+def next_draw():
+  """How far the draw of the coming Slam is (slam_store.until), for the
+  header of the tennis players."""
+  user_db = auth.current_user_db()
+  slam_db = current_slam() if user_db and user_db.active and user_db.is_player else None
+  return slam_store.until(slam_db.draw_at) if slam_db and slam_db.status == 'open' else None
+
+
 def slam_label(match_db):
   """The Slam a match counts for: dict(name, url, round, final, champion_key)
   or None. For the small label on match lists and the match page, and for
@@ -242,6 +250,7 @@ def slam_titles(user_db):
 
 app.jinja_env.globals.update(
   current_slam=current_slam,
+  next_draw=next_draw,
   slam_label=slam_label,
   slam_titles=slam_titles,
   slam_url=slam_url,

@@ -723,11 +723,6 @@
   .vote-picks .fi {
     flex: none;
   }
-  .vote-trips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-  }
   .vote-been {
     color: var(--oc-orange-8);
     font-size: 13px;
@@ -782,8 +777,42 @@
         display: none;
       }
     }
-    form:not(:has(:checked)) .btn {
+    form:not(.vote-day):not(:has(:checked)) .btn {
       display: none;
+    }
+  }
+  .vote-facts {
+    justify-content: flex-start;
+    gap: 2px 10px;
+    a {
+      padding: 4px 0;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    small {
+      color: var(--oc-gray-6);
+      font-weight: 400;
+    }
+  }
+  .vote-clock,
+  .vote-clock h2 {
+    text-align: center;
+  }
+  .vote-clock {
+    p {
+      margin: 0;
+      color: var(--oc-gray-7);
+    }
+  }
+  .vote-day {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    input {
+      width: auto;
+      min-width: 0;
+      max-width: 100%;
     }
   }
   .vote-picks {

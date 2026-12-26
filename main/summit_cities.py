@@ -7,6 +7,7 @@ i18n.EN; the names of the cities are in English, like those of the summits.
 """
 
 import collections
+import datetime
 import math
 
 import countries
@@ -75,13 +76,43 @@ CASINOS = {
 }
 BY_KEY = {city.key: city for city in CITIES}
 
-# Where a trip starts from in each country of countries.py: its big airport for us.
+# The airport a trip starts from in each country of countries.py.
+Home = collections.namedtuple('Home', 'airport city lat lon')
 HOMES = {
-  'gr': (40.520, 22.971),
-  'cy': (34.875, 33.625),
-  'dk': (55.618, 12.656),
-  'de': (50.033, 8.571),
-  'ch': (47.458, 8.548),
+  'gr': Home('SKG', 'Thessaloniki', 40.520, 22.971),
+  'cy': Home('LCA', 'Larnaca', 34.875, 33.625),
+  'dk': Home('CPH', 'Copenhagen', 55.618, 12.656),
+  'de': Home('FRA', 'Frankfurt', 50.033, 8.571),
+  'ch': Home('GVA', 'Geneva', 46.238, 6.109),
+}
+# The airport (or all of a city's: MIL) to fly to for each city.
+AIRPORTS = {
+  'belgrade': 'BEG',
+  'bologna': 'BLQ',
+  'brno': 'VIE',
+  'bucharest': 'BUH',
+  'budapest': 'BUD',
+  'gdansk': 'GDN',
+  'innsbruck': 'INN',
+  'istanbul': 'IST',
+  'krakow': 'KRK',
+  'ljubljana': 'LJU',
+  'lugano': 'MIL',
+  'milan': 'MIL',
+  'munich': 'MUC',
+  'nuremberg': 'NUE',
+  'pilsen': 'PRG',
+  'plovdiv': 'SOF',
+  'salzburg': 'SZG',
+  'sarajevo': 'SJJ',
+  'skopje': 'SKP',
+  'sofia': 'SOF',
+  'trieste': 'TRS',
+  'venice': 'VCE',
+  'vienna': 'VIE',
+  'warsaw': 'WAW',
+  'wroclaw': 'WRO',
+  'zagreb': 'ZAG',
 }
 SAME_PLACE = 40  # km: a summit this close to a city was in it
 
@@ -105,10 +136,20 @@ def trips(city, homes):
   """[(country, kilometres to the nearest ten)] from each of these countries,
   in the order of countries.py."""
   return [
-    (home, int(round(distance(HOMES[home], (city.lat, city.lon)), -1)))
+    (home, int(round(distance(HOMES[home][2:], (city.lat, city.lon)), -1)))
     for home in countries.COUNTRIES
     if home in homes
   ]
+
+
+def flights(home, city, day):
+  """Kayak, filled in: there the day before `day` and back three days after."""
+  return 'https://www.kayak.com/flights/%s-%s/%s/%s?sort=bestflight_a' % (
+    HOMES[home].airport,
+    AIRPORTS[city.key],
+    day - datetime.timedelta(days=1),
+    day + datetime.timedelta(days=3),
+  )
 
 
 def middle_first(cities, homes):

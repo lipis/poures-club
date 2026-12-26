@@ -7,8 +7,10 @@ sees who voted for what, and the open phones follow along (site/summits.ts asks
 /summits/vote/live/ every few seconds). A city leaves the ballot only while
 nobody has voted for it. Those to add start with the most in the middle for the
 countries the founders live in, and leave out wherever there was a summit and
-wherever we know of no casino."""
+wherever we know of no casino. Once a founder says when the first hand is dealt,
+the page and the founders' header count down to it."""
 
+import datetime
 import functools
 import hashlib
 
@@ -18,6 +20,7 @@ from google.appengine.ext import ndb
 import auth
 import countries
 import model
+import slam_store
 import summit_cities
 import summits
 
@@ -28,6 +31,7 @@ from .summit import all_summits
 from .summit import can_read
 
 BALLOT = 'next'
+NO_DAY = 120  # days ahead
 
 
 def can_vote(user_db):
@@ -49,6 +53,22 @@ def on_ballot():
   return summit_cities.known(ballot_db.cities) if ballot_db else []
 
 
+def first_hand():
+  """How far the first hand of the coming summit is (slam_store.until), for
+  the founders: on the page and in their header."""
+  if not can_vote(auth.current_user_db()):
+    return None
+  ballot_db = model.SummitBallot.get_by_id(BALLOT)
+  return slam_store.until(ballot_db.first_hand_at) if ballot_db else None
+
+
+def typed_time(text):
+  try:
+    return datetime.datetime.strptime(text or '', '%Y-%m-%dT%H:%M')
+  except ValueError:
+    return None
+
+
 def tally(me):
   """The vote as it stands, for the page and its live part."""
   cities = on_ballot()
@@ -66,18 +86,28 @@ def tally(me):
   }
   counts = {key: sum(key in votes for votes in picked.values()) for key in keys}
   first = summit_cities.leaders(counts)
+  hand = first_hand()
+  # With no day yet the flights are for some months from now.
+  day = hand['local'].date() if hand else slam_store.today() + datetime.timedelta(days=NO_DAY)
   homes = {countries.clean(db.country) for db in voters}
   # Only for whoever may know of the summits.
   summit_dbs = all_summits() if can_read(me) else []
   waiting = [db for db in voters if not picked[db.key]]
-  state = keys + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
+  state = (
+    [str(day) if hand else '']
+    + keys
+    + sorted('%s:%s' % (db.key.id(), ','.join(picked[db.key])) for db in voters)
+  )
   return {
     'step': hashlib.sha256('|'.join(state).encode()).hexdigest()[:12],
     'rows': [
       {
         'city': city,
         'casino': summit_cities.CASINOS.get(city.key),
-        'trips': summit_cities.trips(city, homes),
+        'trips': [
+          (summit_cities.HOMES[home], home, km, summit_cities.flights(home, city, day))
+          for home, km in summit_cities.trips(city, homes)
+        ],
         'been': summit_cities.been(city, summit_dbs),
         'people': [db for db in voters if city.key in picked[db.key]],
         'mine': city.key in picked.get(me.key, []),
@@ -110,6 +140,8 @@ def summit_vote():
   ]
   # ?cities=a,b ticks them, so a link can suggest them.
   asked = flask.request.args.get('cities', '').split(',')
+  # So does ?at=2027-01-31T19:00 with the day.
+  at = typed_time(flask.request.args.get('at'))
   return flask.render_template(
     'summit_vote.html',
     html_class='summits-page',
@@ -118,6 +150,7 @@ def summit_vote():
     casinos=summit_cities.CASINOS,
     others=summit_cities.middle_first(others, vote['homes']),
     suggested=[city.key for city in others if city.key in asked],
+    suggested_at=at,
     form=SummitTapForm(),
     sees_all=can_read(me),
   )
@@ -145,6 +178,13 @@ def change_ballot(add=(), remove=()):
   ballot_db = model.SummitBallot.get_or_insert(BALLOT)
   cities = [key for key in ballot_db.cities if key not in remove]
   ballot_db.cities = cities + [key for key in add if key not in cities]
+  ballot_db.put()
+
+
+@ndb.transactional()
+def change_day(at):
+  ballot_db = model.SummitBallot.get_or_insert(BALLOT)
+  ballot_db.first_hand_at = at
   ballot_db.put()
 
 
@@ -186,4 +226,18 @@ def summit_vote_remove():
   return flask.redirect(flask.url_for('summit_vote'))
 
 
+@app.route('/summits/vote/day/', methods=['POST'])
+@founders_only
+def summit_vote_day():
+  """Left empty, the day is open again."""
+  tapped()
+  text = flask.request.form.get('at')
+  at = typed_time(text)
+  if text and not at:
+    flask.abort(400)
+  change_day(slam_store.to_utc(at))
+  return flask.redirect(flask.url_for('summit_vote'))
+
+
 app.jinja_env.globals['votes_for_summit'] = can_vote
+app.jinja_env.globals['first_hand'] = first_hand

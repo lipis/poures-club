@@ -8,6 +8,7 @@ class SummitBallot(model.Base):
   (control/summit_vote.py). There is one, with the id 'next'."""
 
   cities = ndb.StringProperty(repeated=True)  # summit_cities.CITIES
+  first_hand_at = ndb.DateTimeProperty()  # UTC, once they settled on a day
 
 
 class SummitVote(model.Base):
