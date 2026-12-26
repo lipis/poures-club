@@ -22,6 +22,7 @@ import match_cache
 import meetings
 import model
 import my_runs
+import road
 import poker_store
 import push
 import slam_store
@@ -249,6 +250,8 @@ def hidden_pages():
   )
   if my_runs.can_see(auth.current_user_db()):
     pages.append(('42.195', 'my_runs_page', {}, None, ''))
+  if road.can_add(auth.current_user_db()):
+    pages.append(('1', 'road_page', {}, None, 'only the two who run on it get in'))
   return pages
 
 

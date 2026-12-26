@@ -7,6 +7,7 @@ import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
 import {initBig3} from './big3';
 import {initReplay} from './replay';
+import {initRoad} from './road';
 import {initEggs, initEggsPage} from './eggs';
 import {initInstall, installPage} from './install';
 import {initImageUpload, initPhotoNudge} from './photo';
@@ -93,6 +94,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initRoad();
   initRuleChanges();
   initSlam();
   initSlamForm();
