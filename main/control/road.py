@@ -165,16 +165,19 @@ def hidden(response):
 
 
 def friend_runs():
-  """The runs on /42195/ and whose they are: (member, runs), or (None, [])."""
+  """The runs on /42195/: (whose they are, the runs, the last day that is in), or
+  (None, [], None)."""
   friend_db = friend()
   log_db = model.RunLog.get_by_id(friend_db.key.id()) if friend_db else None
-  return (friend_db, log_db.data['runs']) if log_db else (None, [])
+  if not log_db:
+    return None, [], None
+  return friend_db, log_db.data['runs'], my_runs.date.fromisoformat(log_db.data['until'])
 
 
 def page_data(data):
   runs, rides, trips, photos = (data[key] for key in ('runs', 'rides', 'trips', 'photos'))
   until = my_runs.date.fromisoformat(data['until'])
-  friend_db, others = friend_runs()
+  friend_db, others, others_until = friend_runs()
   lang = i18n.get_lang()
   both = road.together(runs, others)
   for row in both:
@@ -195,6 +198,7 @@ def page_data(data):
     'album': album,
     'friend': friend_db,
     'head_start': road.head_start(runs, others),
+    'caught_in': road.caught_in(runs, others, min(until, others_until or until)),
     'until': until,
     'first': min(my_runs.day_of(rows[0]) for rows in (runs, rides) if rows),
     'last': max(my_runs.day_of(rows[-1]) for rows in (runs, rides) if rows),

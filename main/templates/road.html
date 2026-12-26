@@ -54,6 +54,9 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
             <h1>{{(page.run_km + page.ride_km)|num}} <small>{{_('χλμ.')}}</small></h1>
             # if page.friend
               <p class="road-letter">{{page.words.letter|replace('{n}', page.head_start|num)}}</p>
+              # if page.caught_in
+                <p class="road-chase">{{_('Με αυτόν τον ρυθμό σε φτάνω το {year}.', year=page.caught_in)}}</p>
+              # endif
               <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
             # endif
           </div>

@@ -366,6 +366,25 @@ class TwoTest(unittest.TestCase):
     self.assertEqual(road.head_start(runs, clean([run(9, '2024-01-01', 5000)])[0]), 3)
     self.assertEqual(road.head_start(runs, []), 0)
 
+  def test_the_year_of_catching_up(self):
+    runs = lambda *rows: clean([run(n, day, km * 1000) for n, (day, km) in enumerate(rows, 1)])[0]
+    until = date(2024, 12, 31)
+    before = runs(('2015-01-01', 500), ('2020-01-01', 100), ('2024-12-31', 100))
+    # 400 closer in five years, and 100 to go: a year and a quarter more.
+    after = runs(('2020-01-01', 100), ('2022-01-01', 200), ('2024-06-30', 300))
+    self.assertEqual(road.caught_in(before, after, until), 2026)
+    self.assertEqual(road.caught_in(before, after[:1] + runs(('2024-12-31', 200)), until), 2044)
+    # What only one of the two files can have doesn't count.
+    self.assertEqual(road.caught_in(before, after + runs(('2025-01-01', 900)), until), 2026)
+    # It doesn't close, it takes too long, it is closed, there is nobody.
+    for others in (after[:1] + runs(('2024-12-31', km)) for km in (50, 110)):
+      self.assertIsNone(road.caught_in(before, others, until))
+    self.assertIsNone(road.caught_in(after, before, until))
+    self.assertIsNone(road.caught_in(before, [], until))
+    self.assertIsNone(road.caught_in([], after, until))
+    # Their first run came after that day.
+    self.assertIsNone(road.caught_in(before, after, date(2019, 1, 1)))
+
   def test_the_photo_of_a_run(self):
     one, two = clean([run(1, '2026-01-01', 5000), run(2, '2026-02-01', 5000)])[0]
     photos = [{'at': '2026-02-01 09:10'}, {'at': '2026-03-01 09:10'}]

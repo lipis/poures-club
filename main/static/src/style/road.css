@@ -39,6 +39,14 @@
     line-height: 1.4;
     text-wrap: pretty;
   }
+  .run-hero .road-chase {
+    margin-top: 10px;
+    color: var(--oc-yellow-4);
+    font-size: clamp(16px, 1.4vw, 20px);
+    font-weight: 600;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
   .run-hero .road-sign {
     display: flex;
     align-items: center;

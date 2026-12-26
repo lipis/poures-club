@@ -3161,7 +3161,7 @@ class AppTest(unittest.TestCase):
     hill = {'up': 1200, 'heights': [[0, 100], [2000, 1300], [4000, 100]]}
     file = dict(
       runs=[
-        self.a_run(1, '2015-06-01', 42200),
+        self.a_run(1, '2015-06-01', 60000),
         self.a_run(2, '2025-06-01', 10000, pace=280),
         self.a_run(3, '2025-08-01', 10000, **hill),
         self.a_run(4, '2025-08-02', 10000, **hill),
@@ -3219,6 +3219,7 @@ class AppTest(unittest.TestCase):
       if lang == 'en':
         self.assertNotRegex(main, '[α-ωά-ώ]')
         self.assertIn('Start – End', main)
+        self.assertIn('At this pace I catch up with you in 2028.', main)
       else:
         self.assertIn('Αρχή – Τέλος', main)
     replay = self.client.get('/1/replay.json').json

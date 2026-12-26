@@ -24,6 +24,7 @@ RIDER = 'lypis'
 LONG_RIDE = 200000  # metres: a ride that gets a card of its own
 PHOTO_BYTES = 1000 * 1000  # the most of a photo, as an entity holds 1 MB
 STEEP = 1000  # metres up in a day that make it a day on a mountain
+CHASE = timedelta(days=50 * 365)  # nobody runs after somebody for longer
 RIDGES = 40  # mountains in the picture of them all
 JUMP = 150  # metres up at once that are a mistake
 
@@ -470,6 +471,25 @@ def same_races(runs, others):
 def head_start(runs, others):
   """How many runs there were before the first one of the other."""
   return sum(run['at'] < others[0]['at'] for run in runs) if others else 0
+
+
+def caught_in(runs, others, until):
+  """The year in which the other will have run as many kilometres, if the distance
+  goes on closing as it has since the other's first run. None if it doesn't close,
+  if it already has or if it takes too long. Until is the last day that is known
+  of both: weeks without a run count too."""
+  if not others:
+    return None
+  first = others[0]['at']
+  meters = lambda ran, since='': sum(
+    run['m'] for run in ran if since <= run['at'] and my_runs.day_of(run) <= until
+  )
+  left = meters(runs) - meters(others)
+  closed = meters(others) - meters(runs, first)
+  if left <= 0 or closed <= 0:
+    return None
+  days = (until - my_runs.day_of(others[0])).days * left / closed
+  return (until + timedelta(days=days)).year if days <= CHASE.days else None
 
 
 def photo_of(photos, run):

@@ -2793,6 +2793,7 @@ EN = {
   'Μετράνε μόνο τα ίδια χιλιόμετρα, με πάνω από ένα λεπτό διαφορά.': 'Only the same distance counts, with over a minute between you.',
   'Ανηφόρα με τα πόδια': 'Climbing on foot',
   'χλμ. τρέξιμο σε εφτά μέρες': 'km of running in seven days',
+  'Με αυτόν τον ρυθμό σε φτάνω το {year}.': 'At this pace I catch up with you in {year}.',
   'ποδηλατάδες που δεν πήγαν πουθενά': 'rides that went nowhere',
   'Το αρχείο': 'The file',
   'Βάλ’ το': 'Add it',
