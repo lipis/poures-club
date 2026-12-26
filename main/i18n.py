@@ -2073,7 +2073,6 @@ EN = {
   'Τσεβάπι και βουνά γύρω γύρω': 'Ćevapi, with mountains all around',
   'Παλιό παζάρι και ένα φαράγγι δίπλα': 'An old bazaar and a canyon next door',
   'Το βουνό πάνω από την πόλη': 'A mountain right above the city',
-  'Χρώματα, καφέδες και θάλασσα κοντά': 'Colours, coffee and the sea close by',
   'Καφέ, σνίτσελ και μουσική': 'Coffee houses, schnitzel and music',
   'Καφές στην πλατεία, παλιά πόλη στον λόφο': 'Coffee on the square, an old town on the hill',
   # The summits (/summits/)
