@@ -3,6 +3,7 @@ own list of hidden pages in the admin, and nobody else gets in."""
 
 import functools
 import io
+import itertools
 import json
 import uuid
 
@@ -66,6 +67,21 @@ def private(response):
   response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   response.headers['Cache-Control'] = 'private, no-cache'
   return response
+
+
+def read_file(version, first, end):
+  """The bytes from first up to end of a file, in pieces, or None if they are
+  gone. A few pieces at a time, as Safari asks for the whole film at once and the
+  server doesn't have the memory to hold it many times over."""
+  data = []
+  for keys in itertools.batched(part_keys(version, first, end), SIP // PART, strict=False):
+    parts = ndb.get_multi(keys)
+    if not all(parts):
+      return None
+    data += [part.data for part in parts]
+  data[-1] = data[-1][: (end - 1) % PART + 1]
+  data[0] = data[0][first % PART :]
+  return data
 
 
 def seconds_ahead(point):
@@ -173,12 +189,11 @@ def my_runs_file(name):
   first, end = span
   if asked and asked.ranges[0][1] is None:
     end = min(end, first + SIP)
-  parts = ndb.get_multi(part_keys(version, first, end))
-  if not all(parts):  # a new one is just taking its place
+  data = read_file(version, first, end)
+  if not data:  # a new one is just taking its place
     flask.abort(404)
-  skip = first // PART * PART
-  data = b''.join(part.data for part in parts)[first - skip : end - skip]
   response = private(flask.Response(data, 206 if asked else 200, mimetype=FILES[name]))
+  response.content_length = end - first
   response.headers['Accept-Ranges'] = 'bytes'
   if asked:
     response.headers['Content-Range'] = 'bytes %d-%d/%d' % (first, end - 1, size)

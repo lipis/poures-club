@@ -2904,6 +2904,7 @@ class AppTest(unittest.TestCase):
       part = ask(asked)
       self.assertEqual((part.status_code, part.data), (206, self.MP4[first:end]), asked)
       self.assertEqual(part.headers['Content-Range'], 'bytes %d-%d/%d' % (first, end - 1, size))
+      self.assertEqual(part.headers['Content-Length'], str(end - first))
     self.assertEqual(ask('bytes=%d-' % size).status_code, 416)
     # All the rest of a long one comes a few seconds at a time.
     with mock.patch.object(importlib.import_module('control.my_runs'), 'SIP', 1500000):
