@@ -21,7 +21,6 @@ import legends
 import match_cache
 import meetings
 import model
-import my_runs
 import road
 import poker_store
 import push
@@ -248,10 +247,10 @@ def hidden_pages():
       'the badge of whoever found half of the easter eggs. Only they and the admins get in',
     )
   )
-  if my_runs.can_see(auth.current_user_db()):
-    pages.append(('42.195', 'my_runs_page', {}, None, ''))
+  sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
+  pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   if road.can_add(auth.current_user_db()):
-    pages.append(('1', 'road_page', {}, None, 'only the two who run on it get in'))
+    pages.append(('1', 'road_page', {}, 'og_road', 'only the two who run on it get in'))
   return pages
 
 

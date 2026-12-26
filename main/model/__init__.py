@@ -23,3 +23,4 @@ from .summit_vote import SummitVote
 from .run_log import RunLog
 from .run_film import RunFilm
 from .run_film import RunFilmPart
+from .run_picture import RunPicture

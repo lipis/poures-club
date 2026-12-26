@@ -2,6 +2,7 @@
 // - Tap the logo seven times: the potato takes its sunglasses off, winks and
 //   asks for the password. On a keyboard a word works anywhere on the page.
 // - The bagel on a match (eggs.py) rolls away when it's tapped.
+// - The face at the sub-3 on the Marathon page opens a page of runs (my_runs.py).
 // - The white rabbit runs across the Agents page on Wednesday nights.
 // - The teapot of the 418 page (error.html) pours when it's tapped.
 import {all, on} from '../common/dom';
@@ -23,6 +24,8 @@ const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
+// The confetti of a finish line.
+const FINISH = ['--oc-orange-5', '--oc-red-7', '--oc-yellow-4'];
 
 // Members only: what they find is kept (eggs.py). At half of them, and at
 // the last one, the answer is the way into the hidden page.
@@ -140,9 +143,16 @@ const storm = (names: string[], from: 'side' | 'above'): void => {
 ///////////////////////////////////////////////////////////////////////////////
 // The words
 ///////////////////////////////////////////////////////////////////////////////
+// Once on the way there, a second press or word does nothing.
+let onTheWay = false;
 const open = (path: string, dust: string[]) => (): void => {
+  if (onTheWay) return;
+  onTheWay = true;
   storm(dust, 'side');
-  window.setTimeout(() => void visit(path), still() ? 0 : STORM_VISIT_MS);
+  window.setTimeout(
+    () => void visit(path).finally(() => (onTheWay = false)),
+    still() ? 0 : STORM_VISIT_MS,
+  );
 };
 
 // Typed away from the Warcraft page: the founders turn gold once it's there.
@@ -443,15 +453,23 @@ const initTeapot = (): void => {
   });
 };
 
+// One that sits in a row that is a link.
+const onTap = (egg: HTMLElement, run: () => void): void =>
+  egg.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    run();
+  });
+
 export const initEggsPage = (): void => {
   for (const bagel of all('[data-bagel]')) {
-    // It sits in the loser's row, which is a link.
-    bagel.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
+    onTap(bagel, () => {
       found('bagel');
       rollAway(bagel);
     });
+  }
+  for (const face of all('[data-sub3]')) {
+    onTap(face, word('sub3', open('/42195/', FINISH)));
   }
   initRabbit();
   initTeapot();

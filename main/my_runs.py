@@ -1,5 +1,6 @@
-"""Every run of one member, on the hidden page /42195/. For everybody else, the
-admins too, it doesn't exist.
+"""Every run of one member, on the hidden page /42195/. An easter egg leads there
+(eggs.py): their own face at their sub-3 on the page of the Marathon club. Who
+finds it looks around, only its owner adds to it.
 
 The runs come from Garmin Connect and only the ones that are public there. The
 repository is public as well and a route starts at somebody's door, so they are
@@ -88,8 +89,15 @@ NEARBY = timedelta(hours=5)
 PICTURES = ('cover', 'medals')
 
 
-def can_see(user_db):
+def is_owner(user_db):
   return bool(user_db and user_db.active and user_db.admin and user_db.username == OWNER)
+
+
+def egg(boards):
+  """The sub-3 of the owner in the rankings of the Marathon club
+  (garmin_club.rankings()), or None: the face there is the easter egg."""
+  rows = [row for board in boards if board['key'] == 'marathon' for row in board['rows']]
+  return next((row for row in rows if is_owner(row['member']) and row['value'] < THREE_HOURS), None)
 
 
 ###############################################################################
@@ -769,32 +777,36 @@ def places(runs):
   return sorted(rows, key=lambda row: (-row['runs'], row['name']))
 
 
-def replay(runs):
-  """What the big map plays, for site/my-runs.ts: the box it shows (south,
-  west, north, east), where most of the running near the usual start is, and
-  every run in order."""
+def map_box(runs):
+  """What the big map shows (south, west, north, east): where most of the
+  running near the usual start is. None if no run has a route."""
   routes = [decode(run['path']) for run in runs]
   starts = [route[0] for route in routes if route]
-  box = None
-  if starts:
-    middle = lambda values: sorted(values)[len(values) // 2]
-    lat, lon = middle([lat for lat, _ in starts]), middle([lon for _, lon in starts])
-    near = [
-      point
-      for route in routes
-      for point in route[::4]
-      if abs(point[0] - lat) < NEAR and abs(point[1] - lon) < NEAR
-    ]
-    # The few that went far away would leave the rest a dot.
-    out = int(len(near) * EDGE)
-    ends = lambda values: (sorted(values)[out], sorted(values)[-1 - out])
-    south, north = ends([lat for lat, _ in near])
-    west, east = ends([lon for _, lon in near])
-    box = [south, west, north, east]
+  if not starts:
+    return None
+  middle = lambda values: sorted(values)[len(values) // 2]
+  lat, lon = middle([lat for lat, _ in starts]), middle([lon for _, lon in starts])
+  near = [
+    point
+    for route in routes
+    for point in route[::4]
+    if abs(point[0] - lat) < NEAR and abs(point[1] - lon) < NEAR
+  ]
+  # The few that went far away would leave the rest a dot.
+  out = int(len(near) * EDGE)
+  ends = lambda values: (sorted(values)[out], sorted(values)[-1 - out])
+  south, north = ends([lat for lat, _ in near])
+  west, east = ends([lon for _, lon in near])
+  return [south, west, north, east]
+
+
+def replay(runs):
+  """What the big map plays, for site/my-runs.ts: its box and every run in
+  order."""
   fastest = under_three(runs)
   special = {max(runs, key=lambda run: run['m'])['id'], fastest and fastest['run']['id']}
   return {
-    'box': box,
+    'box': map_box(runs),
     'runs': [
       {
         'day': run['at'][:10],
