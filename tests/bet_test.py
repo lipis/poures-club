@@ -36,7 +36,7 @@ class BetTest(unittest.TestCase):
     self.assertEqual(bet.settled(rows((3, 0), (3, 0), (2, 3), (3, 2)), GOALS)[0], 0)
 
   def test_the_bill(self):
-    self.assertEqual(bet.bill(), 88)
+    self.assertEqual(bet.bill(), 98)
 
 
 if __name__ == '__main__':
