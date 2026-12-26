@@ -1,6 +1,6 @@
 """The two big days of one member, on the hidden page /2/: their marathon on foot and
-their longest ride, and then what everything adds up to. Only they and the one who
-made the page can open it, for everybody else it isn't there (control/duo.py).
+their longest ride, and then what everything adds up to. Whoever has the address may
+look, as on /42195/ and /1/, so its words never say "you".
 
 It needs no file to start: the records of their Garmin (garmin_club.py) have both
 days and the total. A file with their runs and rides, kept in the datastore like the
@@ -27,12 +27,8 @@ BESTS = ('1k', 'mile', '5k', '10k', 'half', '40k')
 
 
 def can_add(user_db):
+  """Only the one who made it."""
   return my_runs.is_owner(user_db)
-
-
-def can_see(user_db):
-  mine = bool(user_db and user_db.active and user_db.username == RIDER)
-  return mine or can_add(user_db)
 
 
 ###############################################################################

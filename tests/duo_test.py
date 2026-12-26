@@ -31,16 +31,15 @@ def clean(runs, rides=(), **more):
 
 
 class DuoTest(unittest.TestCase):
-  def test_who_opens_it(self):
+  def test_who_adds_to_it(self):
     class Member:
       def __init__(self, username, admin=False, active=True):
         self.username, self.admin, self.active = username, admin, active
 
     maker, rider = Member('lipis', admin=True), Member(duo.RIDER, admin=True)
-    self.assertTrue(duo.can_see(maker) and duo.can_see(rider) and duo.can_add(maker))
-    self.assertFalse(duo.can_add(rider))
-    for other in (None, Member('else', admin=True), Member(duo.RIDER, active=False)):
-      self.assertFalse(duo.can_see(other))
+    self.assertTrue(duo.can_add(maker))
+    for other in (None, rider, Member('else', admin=True), Member('lipis')):
+      self.assertFalse(duo.can_add(other))
 
   def test_the_days_of_the_records(self):
     records, total = duo.records_of('Them', data(**{'6': BEST, '7': RUN, '8': RIDE, '5': BEST}))

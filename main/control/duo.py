@@ -1,8 +1,9 @@
-"""/2/, the two big days of one member (duo.py). A hidden page: only the one it is
-about and the one who made it can open it, and see it in the list of the admin. For
-everybody else none of its addresses is there."""
+"""/2/, the two big days of one member (duo.py). A hidden page: only the list in the
+admin leads to it. Everybody with the address may look, and only the one who made it
+may add to it."""
 
 import functools
+import hashlib
 import itertools
 import json
 import uuid
@@ -49,13 +50,13 @@ class DuoForm(flask_wtf.FlaskForm):
   """Only for the CSRF token: the file is read as it is."""
 
 
-def for_two(f):
-  """Hands over the member it is about, to the two who can open it."""
+def with_rider(f):
+  """Hands over the member it is about, without whom there is no page."""
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
     rider_db = model.User.get_by('username', duo.RIDER)
-    if not rider_db or not rider_db.active or not duo.can_see(viewer()):
+    if not rider_db or not rider_db.active:
       flask.abort(404)
     return f(rider_db, *args, **kwargs)
 
@@ -135,27 +136,56 @@ def page_data(rider_db):
   return page
 
 
+def picture_facts(page):
+  """(the kilometres in all, the two days) on the picture of a link to the page. In
+  Greek, like the others."""
+  file, run, ride = page['file'], page['run'], page['ride']
+  stats = []
+  if run:
+    stats.append(('Μαραθώνιος', garmin_club.format_time(run['time'])))
+  if ride:
+    stats.append(('Στη σέλα', '%s χλμ.' % dotted(ride['m'] / 1000)))
+  return (file['run_km'] + file['ride_km'] if file else page['total']), stats
+
+
+def dotted(value):
+  return f'{round(value):,}'.replace(',', '.')
+
+
+def picture_version(rider_db, page):
+  """Changes with whatever is on that picture."""
+  total, stats = picture_facts(page)
+  said = repr((page['file'] and page['file']['version'], round(total), stats, rider_db.name))
+  said = hashlib.md5(said.encode('utf-8')).hexdigest()
+  return '%s-%d-%d' % (said, avatars.version(rider_db), PICTURE)
+
+
 @app.route('/2/')
-@for_two
+@with_rider
 def duo_page(rider_db):
+  page = page_data(rider_db)
   photo_db = model.RunPicture.get_by_id(PHOTO)
   return hidden(
     flask.render_template(
       'duo.html',
       html_class='duo-page',
       title='2',
+      share_title=_('{name}: δύο μεγάλες μέρες', name=rider_db.name),
+      description=_('Μία με τα πόδια και μία στη σέλα.'),
+      og_image=flask.url_for('og_duo', v=picture_version(rider_db, page)),
+      og_image_alt=_('Δύο μεγάλες μέρες'),
       rider=rider_db,
       photo_version=photo_db.version if photo_db else None,
       form=DuoForm() if duo.can_add(viewer()) else None,
       log=my_runs,
       garmin=garmin_club,
-      page=page_data(rider_db),
+      page=page,
     )
   )
 
 
 @app.route('/2/replay.json')
-@for_two
+@with_rider
 def duo_replay(rider_db):
   data = saved()
   if not data:
@@ -164,7 +194,7 @@ def duo_replay(rider_db):
 
 
 @app.route('/2/<version>.jpg')
-@for_two
+@with_rider
 def duo_photo(rider_db, version):
   photo_db = model.RunPicture.get_by_id(PHOTO)
   if not photo_db or photo_db.version != version:
@@ -175,25 +205,23 @@ def duo_photo(rider_db, version):
   return response
 
 
+def picture_response(data):
+  response = png(data, 86400)
+  response.headers['X-Robots-Tag'] = 'noindex'
+  return response
+
+
 @app.route('/og/2.png')
-@for_two
+@with_rider
 def og_duo(rider_db):
-  """The picture of the page, for the two: all the lines, once they are there, and
-  the two days in numbers. Kept, as it takes a while to draw."""
+  """The picture of a link to the page: all the lines, once they are there, and the
+  two days in numbers. Kept, as it takes a while to draw and a chat doesn't wait."""
   page = page_data(rider_db)
-  file, run, ride = page['file'], page['run'], page['ride']
-  number = lambda value: f'{round(value):,}'.replace(',', '.')
-  total = file['run_km'] + file['ride_km'] if file else page['total']
-  stats = []
-  if run:
-    stats.append(('Μαραθώνιος', garmin_club.format_time(run['time'])))
-  if ride:
-    stats.append(('Στη σέλα', '%s χλμ.' % number(ride['m'] / 1000)))
-  said = '%s-%s-%s' % (file and file['version'], round(total), stats)
-  version = '%s-%d-%d' % (said, avatars.version(rider_db), PICTURE)
+  file, (total, stats) = page['file'], picture_facts(page)
+  version = picture_version(rider_db, page)
   picture_db = model.RunPicture.get_by_id(REST)
   if picture_db and picture_db.version == version:
-    return hidden(png(picture_db.data, 0))
+    return picture_response(picture_db.data)
   layers = []
   if file:
     data = saved()
@@ -209,7 +237,7 @@ def og_duo(rider_db):
     layers,
     (file and file['box']) or [0, 0, 1, 1],
     name=rider_db.name,
-    big=number(total),
+    big=dotted(total),
     unit='χλμ.',
     line='Δύο μεγάλες μέρες, και όλες οι άλλες',
     stats=stats,
@@ -221,11 +249,11 @@ def og_duo(rider_db):
   )
   if face:  # else its place has initials, for this time
     model.RunPicture(id=REST, version=version, data=drawn).put()
-  return hidden(png(drawn, 0))
+  return picture_response(drawn)
 
 
 @app.route('/2/', methods=['POST'])
-@for_two
+@with_rider
 def duo_save(rider_db):
   """The file with the runs and the rides, or their photo: whichever it is."""
   if not duo.can_add(viewer()):

@@ -2854,6 +2854,8 @@ EN = {
   'Αρκετά διάβασες. Κάτσε στο τραπέζι και μην περιμένεις άσους, σαν τον Gus.': 'Enough reading. Sit at the table and don’t wait for aces, like Gus.',
   'Παίζει ακόμα. Οι αριθμοί είναι ως τον Δεκέμβριο του {year}.': 'He is still playing. The numbers are up to December {year}.',
   # The hidden page with the two big days of one member (duo.py)
+  '{name}: δύο μεγάλες μέρες': '{name}: two big days',
+  'Μία με τα πόδια και μία στη σέλα.': 'One on foot and one in the saddle.',
   'Δύο μεγάλες μέρες': 'Two big days',
   'Μία με τα πόδια και μία στη σέλα. Οι υπόλοιπες είναι από κάτω, όλες μαζί.': 'One on foot and one in the saddle. All the others are further down, added up.',
   'Στην ίδια κλίμακα': 'To the same scale',

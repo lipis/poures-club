@@ -3398,7 +3398,7 @@ class AppTest(unittest.TestCase):
       ],
     }
 
-  def test_duo_is_only_there_for_the_two(self):
+  def test_duo_opens_for_everybody(self):
     import duo
     import my_runs
 
@@ -3410,29 +3410,34 @@ class AppTest(unittest.TestCase):
     rider = self.make_user(duo.RIDER, admin=True)
     self.put_duo(json.dumps(self.duo_file()).encode())
     self.put_duo(self.png(), 'them.png')
+    self.assertIn('name="duo"', self.client.get('/2/').get_data(as_text=True))
     urls[2] = '/2/%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
-    for user_db in (maker, rider):
-      self.login(user_db)
-      for url in urls:
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200, url)
-        self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
-        self.assertIn('private', response.headers['Cache-Control'], url)
-      self.assertIn('href="/2/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-      form = 'name="duo"' in self.client.get('/2/').get_data(as_text=True)
-      self.assertEqual(form, user_db == maker)
-    # The one it is about doesn't add to it, and for the rest it isn't there.
-    self.assertEqual(self.put_duo(b'{}').status_code, 404)
-    for user_db in (self.alice, self.admin, None):
+
+    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
+    saved = self.client.get('/2/replay.json').json
+    for user_db in (None, self.alice, self.admin, rider):
       self.client.get('/signout/')
       if user_db:
         self.login(user_db)
       for url in urls:
-        self.assertEqual(self.client.get(url).status_code, 404, url)
-      self.assertEqual(self.put_duo(b'{}').status_code, 404)
-      for url in ('/', '/clubs/marathon/', '/clubs/cycling/', '/sitemap.xml', '/admin/hidden/'):
-        self.assertNotIn('/2/"', self.client.get(url).get_data(as_text=True), url)
-    self.login(maker)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, url)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
+      page = self.client.get('/2/').get_data(as_text=True)
+      self.assertNotIn('name="duo"', page)
+      self.assertEqual(self.put_duo(json.dumps(self.duo_file()).encode()).status_code, 404)
+      self.assertEqual(self.put_duo(self.png(), 'other.png').status_code, 404)
+    self.assertEqual(self.client.get('/2/replay.json').json, saved)
+    self.assertEqual(self.client.get(urls[2]).status_code, 200)
+
+    # A link to it has its own picture, and nothing leads there but the admin's list.
+    html = self.client.get('/2/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
+    self.assertRegex(html, r'og:image" content="[^"]*/og/2\.png\?v=')
+    self.login(self.admin)
+    self.assertIn('href="/2/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/clubs/', '/clubs/marathon/', '/clubs/cycling/', '/whats-new/'):
+      self.assertNotIn('"/2/"', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('/2/<', self.client.get('/sitemap.xml').get_data(as_text=True))
     rider.active = False
     rider.put()
     for url in urls:
