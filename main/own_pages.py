@@ -7,6 +7,7 @@ needs its line here, and one in hidden_pages() in control/admin.py."""
 
 import collections
 
+import duo
 import my_runs
 import road
 
@@ -15,6 +16,7 @@ OwnPage = collections.namedtuple('OwnPage', 'page picture')
 PAGES = {
   my_runs.OWNER: OwnPage('my_runs_page', 'og_my_runs'),
   road.RIDER: OwnPage('road_page', 'og_road'),
+  duo.RIDER: OwnPage('duo_page', 'og_duo'),
 }
 
 

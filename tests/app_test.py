@@ -3482,6 +3482,152 @@ class AppTest(unittest.TestCase):
       self.assertIn('name="road"', page.get_data(as_text=True))
       self.assertEqual(self.client.get('/1/replay.json').status_code, 404)
 
+  # The two big days of one member ---------------------------------------------
+  def put_duo(self, raw, name='duo.json'):
+    """The form of that page, with a file or a photo."""
+    import io
+
+    return self.client.post(
+      '/2/',
+      data={'duo': (io.BytesIO(raw), name)},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  # The marathon, the ride and the total of somebody made up.
+  DUO_RECORDS = {
+    'people': {
+      'them': {
+        '6': {'value': 15000.0, 'date': '2025-05-04', 'activity': None, 'name': ''},
+        '7': {'value': 42500.0, 'date': '2025-05-04', 'activity': None, 'name': ''},
+        '8': {'value': 130000.0, 'date': '2026-05-04', 'activity': None, 'name': ''},
+        '9': {'value': 777.0, 'date': '2026-05-04', 'activity': None, 'name': ''},
+      }
+    },
+    'totals': {'them': {'lifetime': 4321000}},
+  }
+
+  def duo_file(self):
+    track = lambda meters, seconds: [
+      [seconds * n / 20, meters * n / 20, 10 * n, 36.5 + n / 100, 18.5] for n in range(21)
+    ]
+    return {
+      'until': '2026-06-30',
+      'runs': [
+        self.a_run(1, '2025-05-04', 42500, track=track(42500, 15100)),
+        self.a_run(2, '2025-06-01', 5000),
+      ],
+      'rides': [
+        self.a_ride(3, '2026-05-04', 130000, track=track(130000, 21000)),
+        self.a_ride(4, '2026-05-05', 20000),
+      ],
+    }
+
+  def test_duo_opens_for_everybody(self):
+    import duo
+    import my_runs
+
+    urls = ['/2/', '/2/replay.json', '/2/abc.jpg', '/og/2.png']
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody rides
+    rider = self.make_user(duo.RIDER, admin=True)
+    self.put_duo(json.dumps(self.duo_file()).encode())
+    self.put_duo(self.png(), 'them.png')
+    self.assertIn('name="duo"', self.client.get('/2/').get_data(as_text=True))
+    urls[2] = '/2/%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
+
+    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
+    saved = self.client.get('/2/replay.json').json
+    for user_db in (None, self.alice, self.admin, rider):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in urls:
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, url)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
+      page = self.client.get('/2/').get_data(as_text=True)
+      self.assertNotIn('name="duo"', page)
+      self.assertEqual(self.put_duo(json.dumps(self.duo_file()).encode()).status_code, 404)
+      self.assertEqual(self.put_duo(self.png(), 'other.png').status_code, 404)
+    self.assertEqual(self.client.get('/2/replay.json').json, saved)
+    self.assertEqual(self.client.get(urls[2]).status_code, 200)
+
+    # A link to it has its own picture, and nothing leads there but the admin's list.
+    html = self.client.get('/2/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
+    self.assertRegex(html, r'og:image" content="[^"]*/og/2\.png\?v=')
+    self.login(self.admin)
+    self.assertIn('href="/2/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/', '/clubs/', '/clubs/marathon/', '/clubs/cycling/', '/whats-new/'):
+      self.assertNotIn('"/2/"', self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn('/2/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+    rider.active = False
+    rider.put()
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+
+  def png(self):
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new('RGB', (30, 40), 'red').save(out, 'PNG')
+    return out.getvalue()
+
+  def test_duo(self):
+    from unittest import mock
+
+    import duo
+    import garmin_club
+    import my_runs
+
+    rider = self.make_user(duo.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+
+    def main():
+      page = self.client.get('/2/').get_data(as_text=True)
+      return page[page.index('data-road') : page.index('class="footer"')]
+
+    # Without a Garmin and a file there is only who it is.
+    self.assertNotIn('road-trip', main())
+    rider.garmin = 'them'
+    rider.put()
+    with mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
+      for lang in ('el', 'en'):
+        self.client.get('/lang/%s/' % lang)
+        page = main()
+        for text in ('4:10:00', '130', '777', '365'):
+          self.assertIn(text, page)
+        self.assertIn({'el': '4.321', 'en': '4,321'}[lang], page)
+        self.assertNotIn('data-road-trip', page)
+        self.assertNotIn('data-run-replay', page)
+        self.assertNotIn('of None', page)
+      self.assertEqual(self.client.get('/2/replay.json').status_code, 404)
+      # What is neither a file nor a photo changes nothing.
+      for raw in (b'', b'{', b'{"runs": []}', b'not a photo'):
+        page = self.put_duo(raw).get_data(as_text=True)
+        self.assertRegex(page, 'This is not a file|That is not a photo')
+      page = self.put_duo(json.dumps(self.duo_file()).encode()).get_data(as_text=True)
+      self.assertIn('2 runs and 2 rides are in.', page)
+      self.assertIn('is-face', page)
+      self.assertNotIn('is-face', self.put_duo(self.png(), 'a.png').get_data(as_text=True))
+      page = main()
+      self.assertNotRegex(page, '[α-ωά-ώ]')
+      self.assertEqual(page.count('data-road-trip'), 2)
+      # Nine parts of 5 km, seven of 20 km.
+      self.assertEqual(page.count('data-trip-line'), 9 + 7)
+      self.assertEqual(page.count('data-trip-day='), 9 + 7)
+      self.assertIn('Ride &lt;3&gt;', page)
+      self.assertNotIn('<3>', page)
+      # The marathon in the file took 12,658 seconds, of the 21,000 of the ride.
+      self.assertIn('had reached kilometre 78.', page)
+      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+    replay = self.client.get('/2/replay.json').json['runs']
+    self.assertEqual([run['special'] for run in replay], [False, False, True, False])
+
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock
 
