@@ -4527,6 +4527,9 @@ class AppTest(unittest.TestCase):
         self.assertIn('1:05', page)
         self.assertNotIn('<la>', page)
         self.assertEqual(page.count('data-band-record'), 2)
+        # One song to turn on, and nothing plays before that.
+        self.assertIn('aria-checked="false" data-band-music="abc-EFG_123"', page)
+        self.assertNotIn('<iframe', page)
         # It is about somebody else: the footer names nobody.
         self.assertNotIn('Lipis', page[page.index('class="footer"') :])
         if lang != 'el':  # the file's own words are in English there
