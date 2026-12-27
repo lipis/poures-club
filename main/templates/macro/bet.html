@@ -248,6 +248,59 @@
   </a>
 # endmacro
 
+## The ticket of a bet with somebody (control/bet.py, ticket_with), at the bottom of the
+## screen while a page about them is read: what each of the two needs, and where the bet is.
+## Until it's set there is only the place of the stamp (Lipis, 2026-12-27: "It's an official
+## bet if it's settled"). face: a macro with the picture of a member.
+# macro ticket(shown, face)
+  # if shown
+    # set state, people, left = shown.state, shown.people, shown.left
+    # set names = [people[0].nickname or people[0].name, people[1].nickname or people[1].name]
+    # set unit = '\u00a0€' if shown.money else ''
+    <a class="bet-ticket" href="{{shown.url}}">
+      <span class="bet-ticket-paper">
+        <span class="bet-ticket-sides {{'is-money' if shown.money}}" role="img" aria-label="{{names|join(', ')}}: {{'%d €, %d €' % (left[0], left[1]) if shown.money else _('{a} και {b} σετ', a=left[0], b=left[1])}}">
+          {{face(people[0])}}
+          <b>{{left[0]}}{{unit}}</b>
+          <i>{{'–' if shown.money else _('σετ')}}</i>
+          <b>{{left[1]}}{{unit}}</b>
+          {{face(people[1])}}
+        </span>
+        # if state in ('can', 'max', 'answer', 'set')
+          <span class="btn">{{_('Βάλε στοίχημα') if state == 'can' else _('Δες τες') if state == 'max' else _('Απάντησε') if state == 'answer' else _('Σφράγισέ το')}}</span>
+        # else
+          <span class="bet-stamp {{'is-empty' if state in ('open', 'agreed')}}">{{_('Πρόταση') if state == 'open' else _('Κερνάς') if state == 'lost' else _('Κέρδισες') if state == 'won' else '🐔 ' ~ _('Κότα') if state == 'chicken' else _('Επίσημο')}}</span>
+        # endif
+        <span class="bet-ticket-say">
+          # if state == 'can'
+            {{_('Όποιος τα πάρει πρώτος, κερδίζει το δείπνο.')}}
+          # elif state == 'max'
+            {{_('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)}}
+          # elif state == 'answer'
+            {{_('{name} σου προτείνει ένα στοίχημα. Τι λες;', name=names[1])}}
+          # elif state == 'set'
+            {{_('Έδωσαν τα χέρια. Με τη σφραγίδα σου γίνεται επίσημο.')}}
+          # elif state == 'open'
+            {{_('Η πρότασή σου είναι στο τραπέζι. Μόλις κλείσει, γίνεται επίσημο.')}}
+          # elif state == 'agreed'
+            {{_('Δώσατε τα χέρια. Μένει η σφραγίδα του αρχηγού.')}}
+          # elif state == 'chicken'
+            {{_('Για μια εβδομάδα το βλέπουν όλοι. Μετά βάζετε το επόμενο.')}}
+          # elif state != 'on'
+            {{_('Λείπει μόνο η φωτογραφία') ~ '.' if not shown.money and shown.shown.table.bill else _('Πρώτα το δείπνο, και μετά το επόμενο στοίχημα.')}}
+          # elif shown.money
+            {{_('Τα λεφτά είναι στο τραπέζι. Τα κρίνει ο επόμενος αγώνας: {match}.', match=shown.shown.players|map(attribute='nickname')|join(' – '))}}
+          # elif shown.shown.now.one_match
+            {{_('Ο επόμενος αγώνας σας μπορεί να το κρίνει.')}}
+          # else
+            {{_('Μέρα {n}. Τόσα σετ σας λείπουν ακόμα.', n=shown.shown.days)}}
+          # endif
+        </span>
+      </span>
+    </a>
+  # endif
+# endmacro
+
 ## When the two last played, next to somebody to bet with.
 # macro played_hint(count, last)
   # if not count
