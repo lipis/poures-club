@@ -699,7 +699,7 @@ def _on_summit(x, y):
 
 @functools.cache
 def _bet_figure(name, width):
-  """The shelter, a climber or a shrimp: og/bet/ has the drawings of static/img/bet/ as png."""
+  """The shelter, a climber, a shrimp or a flag: og/bet/ has the drawings of static/img/bet/ as png."""
   img = Image.open(os.path.join(ASSETS, 'bet', name + '.png')).convert('RGBA')
   return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
 
@@ -772,7 +772,7 @@ def _bet_board(img, x, y, width, pieces, draw_piece):
 def bet_card(sides, brand='Poures Club'):
   """The Bet (bet.py): the two on their way to the shelter on the mountain, the score
   under it, and what each has left on their board, shrimps or nigiri. sides are dicts with
-  name, photo, sets, left, pieces and spot."""
+  name, photo, sets, left, pieces, spot and flag."""
   img = _bet_scene().copy()
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand, 'Για σούσι', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
@@ -787,6 +787,8 @@ def bet_card(sides, brand='Poures Club'):
     x = (WIDTH - width - 120) * n + 60  # of the board
     center = x + width // 2 - 90 + 180 * n
     _framed(img, avatar(size, side['photo'], side['name']), center - size // 2, 124, border=6)
+    flag = _bet_figure('flag-' + side['flag'], 60)
+    img.alpha_composite(flag, (center + size // 2 - 44, 124 + size - 38))
     text, font = _fit(draw, side['name'], 'bold', 40, 320, min_size=26)
     draw.text((center, 338), text, font=font, fill=WHITE, anchor='mt')
     _bet_board(img, x, 404, width, side['pieces'], _nigiri if n else _shrimp)

@@ -1,0 +1,30 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# from 'macro/bet.html' import face
+
+# block content
+  <div class="bet">
+    <h1 class="bet-title">The Bets</h1>
+    # for one, players, now in rows
+      <a class="bet-row bet-night" href="{{url_for(one.endpoint)}}">
+        <span class="bet-faces">
+          # for player in players
+            {{face(player, one.sides[loop.index0])}}
+          # endfor
+        </span>
+        <span class="bet-versus">
+          <b>{{players[0].nickname}} <i>vs</i> {{players[1].nickname}}</b>
+          <span>{{_(one.prize)}}</span>
+        </span>
+        <span class="bet-end">
+          <b>{{now.sets[0]}}–{{now.sets[1]}}</b>
+          <span>{{now.day.year if now.day else _('Παίζεται ακόμα')}}</span>
+        </span>
+      </a>
+    # endfor
+  </div>
+# endblock

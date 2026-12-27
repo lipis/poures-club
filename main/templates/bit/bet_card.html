@@ -1,6 +1,6 @@
 ## The bet on top of the homepage, for one day (bet.py): the score in the middle and
 ## what each has left at their side.
-# from 'macro/bet.html' import left_text, pieces, summit
+# from 'macro/bet.html' import face, left_text, pieces, summit
 # set shown_bet = bet_on_homepage()
 # if shown_bet
   # set now = shown_bet.now
@@ -13,7 +13,7 @@
     <span class="bet-score">
       # for player in shown_bet.players
         <span class="bet-player {{'is-second' if loop.last}}">
-          <img src="{{player.avatar_url_size(320)}}" alt="">
+          {{face(player, shown_bet.sides[loop.index0])}}
           <span>{{player.nickname}}</span>
         </span>
       # endfor

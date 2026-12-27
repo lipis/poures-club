@@ -1,4 +1,4 @@
-"""/the-bet/, two members and a dinner (bet.py). A hidden page: only the list in the
+"""/the-bet/, two members and a dinner, and /bets/, all the bets (bet.py). Hidden pages: only the list in the
 admin, their own profiles (own_pages.py) and, for one day, the homepage lead to it. Everybody with the address may look."""
 
 import importlib
@@ -24,9 +24,13 @@ from .road import hidden
 PICTURE = 5  # goes up when the picture of the page changes
 
 
-def players_and_standing():
+app.jinja_env.globals['bet_flags'] = bet.FLAGS
+
+
+def players_and_standing(sides=None):
   """The two of them and bet.standing(), or (None, None) without one of them."""
-  player_dbs = [model.User.get_by('username', side.username) for side in bet.SIDES]
+  sides = sides or bet.SIDES
+  player_dbs = [model.User.get_by('username', side.username) for side in sides]
   if not all(player_db and player_db.active for player_db in player_dbs):
     return None, None
   first_db, second_db = player_dbs
@@ -37,7 +41,7 @@ def players_and_standing():
     else (match_db.date, match_db.player2_sets or 0, match_db.player1_sets or 0)
     for match_db in reversed(match_dbs)
   ]
-  return player_dbs, bet.standing(rows, [side.goal for side in bet.SIDES])
+  return player_dbs, bet.standing(rows, [side.goal for side in sides])
 
 
 def score_text(player_dbs, now):
@@ -63,6 +67,7 @@ def on_homepage():
   return {
     'players': player_dbs,
     'now': now,
+    'sides': bet.SIDES,
     'christmas': is_christmas(),
   }
 
@@ -98,6 +103,25 @@ def bet_page():
   )
 
 
+@app.route('/bets/')
+def bets_page():
+  """Every bet: who against whom, and the year that it ended."""
+  rows = [(one, *players_and_standing(one.sides)) for one in bet.BETS]
+  rows = [row for row in rows if row[1]]
+  if not rows:
+    flask.abort(404)
+  return hidden(
+    flask.render_template(
+      'bets.html',
+      html_class='bet-page',
+      title='The Bets',
+      description=_('Τα στοιχήματα των Πουρέδων.'),
+      og_image=picture_url(*players_and_standing()),
+      rows=rows,
+    )
+  )
+
+
 @app.route('/og/the-bet.png')
 def og_bet():
   player_dbs, now = players_and_standing()
@@ -114,6 +138,7 @@ def og_bet():
           'left': now['left'][n],
           'pieces': now['pieces'][n],
           'spot': now['spots'][n],
+          'flag': bet.FLAGS[bet.SIDES[n].legend],
         }
         for n, player_db in enumerate(player_dbs)
       ],

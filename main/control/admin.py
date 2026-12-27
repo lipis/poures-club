@@ -11,6 +11,7 @@ import wtforms
 
 import activity
 import auth
+import bet
 import birthdays
 import clubs
 import config
@@ -229,6 +230,8 @@ def hidden_pages():
   pages = []
   for key, one in legends.ALL.items():
     ways = ['the photo in the tour'] if key in in_tour else []
+    if any(key == side.legend for side in bet.SIDES):
+      ways.append('the easter egg on a flag of the bet')
     if one in legends.CHESS:
       ways.append('the crossover on the other chess page')
     args = {'key': key}
@@ -251,6 +254,7 @@ def hidden_pages():
   pages.append(('1', 'road_page', {}, 'og_road', ''))
   pages.append(('2', 'duo_page', {}, 'og_duo', ''))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
+  pages.append(('The Bets', 'bets_page', {}, 'og_bet', 'the end of The Bet'))
   return pages
 
 

@@ -1,3 +1,11 @@
+## The photo of one of the two, with the flag that is an easter egg (eggs.ts).
+# macro face(player, side)
+  <span class="bet-face">
+    <img src="{{player.avatar_url_size(320)}}" alt="">
+    <span class="fi fi-{{bet_flags[side.legend]}}" {% if eggs_on() %}data-bet-flag="{{url_for('legend', key=side.legend)}}"{% endif %}></span>
+  </span>
+# endmacro
+
 ## A piece of sushi, one of four kinds; in the holidays the first one has a hat.
 # macro nigiri(kind, hat=false)
   <svg class="bet-piece is-{{['salmon', 'tuna', 'egg', 'prawn'][kind % 4]}}" viewBox="0 0 120 84">

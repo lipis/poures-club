@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import left_text, pieces, summit
+# from 'macro/bet.html' import face, left_text, pieces, summit
 
 # block content
   # set first, second = players
@@ -18,7 +18,7 @@
       <div class="bet-score">
         # for player in players
           <a class="bet-player {{'is-second' if loop.last}} {{'is-winner' if now.winner == loop.index0}}" href="{{url_for('player_profile', username=player.username)}}">
-            <img src="{{player.avatar_url_size(320)}}" alt="">
+            {{face(player, bet.SIDES[loop.index0])}}
             <span>{{player.nickname}}</span>
           </a>
         # endfor
@@ -93,7 +93,8 @@
       # if now.last
         {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}
       # endif
-      <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>
+      <a href="{{url_for('h2h', username1=first.username, username2=second.username)}}">{{_('Όλοι οι αγώνες τους')}}</a>.
+      <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}}</a>
     </p>
   </div>
 # endblock

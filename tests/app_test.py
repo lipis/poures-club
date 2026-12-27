@@ -3269,12 +3269,20 @@ class AppTest(unittest.TestCase):
     self.assertIn('Πληρώνει όποιος χάσει', html)
     self.assertIn('noindex', html)
     self.assertEqual(self.client.get(urls[1]).mimetype, 'image/png')
+    for side in bet.SIDES:
+      self.assertIn('data-bet-flag="/%s/"' % side.legend, html)
+      self.assertEqual(self.client.get('/%s/' % side.legend).status_code, 200)
+    bets = self.client.get('/bets/')
+    self.assertIn('noindex', bets.headers['X-Robots-Tag'])
+    self.assertIn('Παίζεται ακόμα', bets.get_data(as_text=True))
 
     sides = tuple(side._replace(goal=goal) for side, goal in zip(bet.SIDES, (50, 6)))
     with mock.patch.object(bet, 'SIDES', sides):
       self.assertIn('Ο επόμενος αγώνας μπορεί', score()[1])
       play(second, first, 3, 0, date(2026, 1, 4))
       self.assertIn('Πληρώνει: %s' % first.nickname, score()[1])
+      with mock.patch.object(bet, 'BETS', (bet.BETS[0]._replace(sides=sides),)):
+        self.assertIn('<span>2026</span>', self.client.get('/bets/').get_data(as_text=True))
 
     import slam_store
 
@@ -3952,7 +3960,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('🥚 2'), 1)
     self.assertEqual(page.count('🥚'), 1)
     page = self.client.get('/admin/user/%d/update/' % alice.key.id()).get_data(as_text=True)
-    self.assertIn('2 of 17', ' '.join(page.split()))
+    self.assertIn('2 of 18', ' '.join(page.split()))
     self.assertIn('The potato', page)
 
   def test_finding_half_the_eggs_opens_the_hidden_page(self):
@@ -3975,7 +3983,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual((seventh['url'], seventh['text']), ('/potato/', 'You found half of them.'))
     self.assertIn('class="tag-egg"', self.client.get('/profile/').get_data(as_text=True))
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You found 7 of 17', page)
+    self.assertIn('You found 7 of 18', page)
     self.assertNotIn('admin.', page)
     self.assertEqual(page.count('class="is-found"'), eggs.OPENS_AT)
     self.assertIn('Nobody yet.', page)  # the list is for all 17
@@ -4017,7 +4025,7 @@ class AppTest(unittest.TestCase):
     self.login(self.admin)
     self.client.post('/profile/egg/potato/')
     page = self.client.get('/potato/').get_data(as_text=True)
-    self.assertIn('You have found 1 of 17.', page)
+    self.assertIn('You have found 1 of 18.', page)
     self.assertEqual(page.count('class="is-found"'), 1)
     self.assertNotIn('greedisgood', page)
 
@@ -4034,7 +4042,7 @@ class AppTest(unittest.TestCase):
     for egg in eggs.EGGS.values():
       self.assertIn('<h3>%s</h3>' % egg.name, page)
     self.assertEqual(page.count('<section class="egg-card is-found"'), 1)
-    self.assertIn('1 of 17', page)
+    self.assertIn('1 of 18', page)
     self.assertIn('href="/match/%d/"' % match_db.key.id(), page)  # the latest bagel
     self.assertIn('/admin/eggs/', self.client.get('/admin/').get_data(as_text=True))
 

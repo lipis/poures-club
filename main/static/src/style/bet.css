@@ -148,8 +148,11 @@
     &.is-second {
       grid-column: 3;
     }
-    img {
+    .bet-face {
       width: clamp(68px, 13vw, 150px);
+    }
+    img {
+      width: 100%;
       aspect-ratio: 1;
       border: 3px solid var(--oc-white);
       border-radius: 22%;
@@ -159,6 +162,25 @@
     &.is-winner img {
       border-color: var(--gold);
       box-shadow: 0 0 40px var(--gold);
+    }
+  }
+  .bet-face {
+    position: relative;
+    display: block;
+    img {
+      display: block;
+    }
+    .fi {
+      position: absolute;
+      right: -7%;
+      bottom: -3%;
+      width: 34%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      margin: 0;
+      border: 2px solid var(--oc-white);
+      border-radius: 6px;
+      background-size: cover;
     }
   }
   .bet-sets {
@@ -277,6 +299,72 @@
     margin: 20px auto 0;
     color: var(--oc-indigo-1);
     text-wrap: balance;
+  }
+
+  /* All the bets (/bets/), one in each row. */
+  .bet-title {
+    color: inherit;
+  }
+  .bet-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 18px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 16px;
+    text-align: left;
+    &:hover,
+    &:focus {
+      color: var(--oc-white);
+      text-decoration: none;
+    }
+    @media (--tablet-up) {
+      grid-template-columns: auto 1fr auto;
+      gap: 24px;
+      padding: 22px 28px;
+    }
+    .bet-faces {
+      display: flex;
+      grid-row: 1 / 3;
+      gap: 12px;
+    }
+    .bet-face {
+      width: clamp(46px, 8vw, 92px);
+    }
+    img {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 22%;
+      background: var(--oc-white);
+      object-fit: cover;
+    }
+    .bet-versus,
+    .bet-end {
+      display: grid;
+      color: var(--oc-indigo-1);
+      font-size: 14px;
+    }
+    @media (--tablet-up) {
+      .bet-faces {
+        grid-row: auto;
+      }
+      .bet-end {
+        text-align: right;
+      }
+    }
+    b {
+      color: var(--oc-white);
+      font-size: clamp(17px, 2.4vw, 28px);
+      line-height: 1.25;
+    }
+    .bet-versus i {
+      color: var(--gold);
+      font-style: normal;
+    }
+    .bet-end b {
+      color: var(--gold);
+      white-space: nowrap;
+    }
   }
 
   .bet-pair {
@@ -558,7 +646,7 @@
         grid-column: 3;
       }
     }
-    .bet-player img {
+    .bet-player .bet-face {
       width: 120px;
     }
     .bet-sets {

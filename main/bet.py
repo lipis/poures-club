@@ -14,8 +14,16 @@ templates/bit/bet_map.svg, drawn once from OpenStreetMap.
 import collections
 from datetime import date
 
-Side = collections.namedtuple('Side', 'username goal')
-SIDES = (Side('mike', 350), Side('lipis', 100))
+# legend is whose fan they are: the flag on their photo opens his page (legends.py),
+# an easter egg.
+Side = collections.namedtuple('Side', 'username goal legend')
+SIDES = (Side('mike', 350, 'nole'), Side('lipis', 100, 'rafa'))
+FLAGS = {'nole': 'rs', 'rafa': 'es'}
+
+# Every bet there has been, the newest first, for /bets/ (Lipis, 2026-12-27): the
+# endpoint of its page, its two sides and what it is about. A new one needs its line.
+Bet = collections.namedtuple('Bet', 'endpoint sides prize')
+BETS = (Bet('bet_page', SIDES, 'Δείπνο με σούσι'),)
 
 HOMEPAGE_DAY = date(2026, 12, 27)  # when it is on top of the homepage
 
