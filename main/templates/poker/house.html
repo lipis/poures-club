@@ -1,0 +1,61 @@
+# extends 'base.html'
+# import 'macro/poker_house.html' as cards
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+## All of it with taps: every rule there is on one page, and each one that is
+## tapped is dealt on a card of the hand, which stays in sight (site/house.ts).
+## Without scripts the hand changes with Save.
+# block content
+  <div class="poker-night poker-edit">
+    <form class="poker-panel house-edit" method="POST" action="." autocomplete="off" hx-swap="innerHTML show:#houses:top" data-house="{{most}}">
+      {{form.csrf_token}}
+      <input type="hidden" name="order" value="{{picked|join(',')}}">
+      # if back
+        <input type="hidden" name="next" value="{{back}}">
+      # endif
+      <div class="house-edit-side">
+        <h1>{{house.name}}</h1>
+        <p class="house-lead">{{_('Έως {n} κανόνες, ένας σε κάθε φύλλο.', n=most)}}</p>
+        <div class="house-felt">
+          {{cards.hand(house, all_five=True)}}
+        </div>
+      </div>
+      <div class="house-edit-main">
+        # for key, question, with_it, without_it in supplies
+          <div class="house-topic">
+            <span class="control-label">{{_(question)}}</span>
+            <div class="slam-seg" role="radiogroup" aria-label="{{_(question)}}">
+              # for value, said, words in [('yes', True, 'Ναι'), ('no', False, 'Όχι')]
+                <label>
+                  <input type="radio" name="{{key}}" value="{{value}}" {{'checked' if has.get(key) == said}}>
+                  <span>{{_(words)}}</span>
+                </label>
+              # endfor
+            </div>
+          </div>
+        # endfor
+        # for topic, name, options in topics
+          <div class="house-topic">
+            <span class="control-label">{{_(name)}}</span>
+            <div class="slam-seg" role="group" aria-label="{{_(name)}}">
+              # for option, text in options
+                # set key = topic ~ '-' ~ option
+                <label>
+                  <input type="checkbox" name="rule" value="{{key}}" {{'checked' if key in picked}}>
+                  <span><img src="/p/img/house/{{key}}.svg" alt=""> {{_(text)}}</span>
+                </label>
+              # endfor
+            </div>
+          </div>
+        # endfor
+        <div class="poker-form-actions">
+          <button type="submit" class="btn btn-primary btn-lg"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Αποθήκευση')}}</button>
+          <a class="btn btn-link" href="{{back or url_for('club_poker', _anchor='houses')}}">{{_('Άκυρο')}}</a>
+        </div>
+      </div>
+    </form>
+  </div>
+# endblock
