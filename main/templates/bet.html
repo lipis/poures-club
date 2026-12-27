@@ -5,6 +5,7 @@
 # endblock
 
 # from 'macro/bet.html' import csrf, days_text, face, left_text, nag, pieces, polaroid, rules, summit with context
+# from 'macro/slip.html' import on_bet with context
 # import 'macro/google_photos.html' as google with context
 
 # block content
@@ -70,6 +71,18 @@
       </div>
       <p class="bet-hint">{{_('Κάθε σούσι είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.') if food.house == 'shelter' else _('Κάθε μπουκιά είναι ένα σετ που λείπει. Όποιος αδειάσει πρώτος το πιάτο του, κερδίζει.')}}</p>
     </section>
+
+    ## The money of the others on it (slips.py), for whoever can see that.
+    # set table = slips_on_bet(shown)
+    # if table and (table.rows or table.shown)
+      <section class="pick-card bet-money">
+        <div class="pick-card-head">
+          <h2>{{_('Τα λεφτά στο τραπέζι')}}</h2>
+          <a href="{{url_for('bets_page', _anchor='money')}}">{{_('Οι κανόνες')}} <span class="bi bi-chevron-right"></span></a>
+        </div>
+        {{on_bet(table)}}
+      </section>
+    # endif
 
     ## Before anybody says yes: the rules, what is on the table, and the answers.
     # if waits

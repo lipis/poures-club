@@ -1,27 +1,29 @@
-## Money on the next match (slips.py): the coupon, and every slip as a bill on the table.
-## All of it is only for who can see it: the Table (control/slip.py) is None for the rest.
+## Money on a bet (slips.py): its two sides to pick from, and every slip as a bill on the
+## table. All of it is only for who can see it: the Table (control/slip.py) is None for the
+## rest.
 # from 'macro/bet.html' import csrf with context
 
 # macro small_face(user_db)
   <img src="{{user_db.avatar_url_size(96)}}" alt="" loading="lazy">
 # endmacro
 
-## What a tap on one side of a match (slips.Side) asks first, and what it sends.
+## What a tap on one side of a bet (slips.Side) asks first, and what it sends.
 # macro side_ask(side)
   data-yes="{{_('Βάζω {n} €', n=side.euros)}}" data-message="{% if side.against %}{{_('Απέναντι: {name}.', name=side.against.people[0].nickname)}}&#10;{% endif %}{{_('Κερδίζει {player}: σε κερνάνε {n} €.', player=side.player.nickname, n=stakes.POT - side.euros)}}&#10;{{_('Χάνει: κερνάς {n} €.', n=side.euros)}}"
 # endmacro
 
 # macro side_fields(side)
   {{csrf()}}
+  <input type="hidden" name="bet" value="{{bets.ref_of(side.bet.db)}}">
   <input type="hidden" name="pick" value="{{side.player.username}}">
-  <input type="hidden" name="other" value="{{side.other.username}}">
   <input type="hidden" name="euros" value="{{side.euros}}">
   <input type="hidden" name="slip" value="{{side.against.db.key.id() if side.against else 0}}">
 # endmacro
 
-## A match of the coupon: a tap on one of the two says that they win.
-# macro coupon_row(row)
+## The two sides of a bet: a tap on one of the two says that they win it.
+# macro sides(row)
   <div class="slip-row">
+    <p>{{_('Ποιος κερδίζει το στοίχημα;')}}</p>
     # for side in row
       <form method="POST" action="{{url_for('slip_say')}}">
         {{side_fields(side)}}
@@ -58,21 +60,36 @@
   {{'%d €' % n if n else _('πάτσι')}}
 # endmacro
 
+# macro names(on)
+  {{on.players[0].nickname}} – {{on.players[1].nickname}}
+# endmacro
+
+## How it goes for the two of a bet that is on, in the order of their names.
+# macro now_text(shown)
+  # set chances = stakes.prices(bets.chance(shown.on.bet)) if shown.on.bet
+  # if not chances
+    {{_('Ο επόμενος αγώνας')}}
+  # elif shown.comeback
+    {{_('Ρεβάνς')}}, {{chances[0]}}% – {{chances[1]}}%
+  # else
+    {{_('Τώρα {a}% – {b}%', a=chances[0], b=chances[1])}}
+  # endif
+# endmacro
+
 ## A slip as the bill of a restaurant. side: the free one of a slip that waits, when
 ## whoever is looking can take it.
-# macro bill(shown, me, side=none)
-  # set stage, match, slip_id = shown.stage, shown.match, shown.db.key.id()
-  # set first, second = shown.players
+# macro bill(shown, table, side=none)
+  # set me, on, stage, slip_id = table.me, shown.on, shown.stage, shown.db.key.id()
+  # set first, second = on.players
   <article class="slip is-{{stage}}" id="slip-{{slip_id}}">
     <div class="slip-paper">
-      <a class="slip-match" href="{{url_for('h2h', username1=first.username, username2=second.username)}}">
-        # if match and stage != 'on'
-          # set turned = match.player1_key != first.key
-          <b>{{first.nickname}} {{match.player2_sets if turned else match.player1_sets}}–{{match.player1_sets if turned else match.player2_sets}} {{second.nickname}}</b>
-          <small>{{match.date|date_text('day')}}</small>
+      <a class="slip-match" href="{{bet_url(on.bet) if on.bet else url_for('h2h', username1=first.username, username2=second.username)}}">
+        # if on.score
+          <b>{{first.nickname}} {{on.score[0]}}–{{on.score[1]}} {{second.nickname}}</b>
+          <small>{{on.day|date_text('day')}}</small>
         # else
-          <b>{{first.nickname}} – {{second.nickname}}</b>
-          <small>{{_('Ρεβάνς') if shown.comeback else _('Ο επόμενος αγώνας')}}</small>
+          <b>{{names(on)}}</b>
+          <small>{{_('Ήταν ήδη στο γήπεδο') if stage == 'void' else now_text(shown)}}</small>
         # endif
       </a>
 
@@ -98,7 +115,7 @@
       <p class="slip-sum {{'is-due' if shown.behind is not none and stage != 'eaten'}}">
         # if shown.behind is not none
           <span>{{treats(shown, me)|trim}}</span> <strong>{{shown.owed}} €</strong>
-        # elif stage == 'even'
+        # elif stage in ('even', 'void')
           <span>{{_('Δεν κερνάει κανείς')}}</span> <strong>0 €</strong>
         # else
           <span>{{_('Σύνολο')}}</span> <strong>{{stakes.POT}} €</strong>
@@ -111,8 +128,8 @@
           <span>{{_('Αν κερδίσει {name}', name=shown.picks[1 - n].nickname)}} <b>{{shown.owed + shown.euros[n]}} €</b></span>
         </p>
       # endif
-      # if stage in ('even', 'eaten')
-        # set stamp = _('Πάτσι') if stage == 'even' else _('Φάγαμε')
+      # if stage in ('even', 'void', 'eaten')
+        # set stamp = _('Πάτσι') if stage == 'even' else _('Δεν μέτρησε') if stage == 'void' else _('Φάγαμε')
         <span class="slip-stamp {{'is-long' if stamp|length > 8}}" aria-hidden="true">{{stamp}}</span>
       # endif
 
@@ -122,21 +139,43 @@
           <button type="submit" class="btn btn-primary btn-block btn-confirm" {{side_ask(side)}}>{{_('Είμαι με {name}', name=side.player.nickname)}}</button>
         </form>
       # endif
-      {{comeback(shown, me)}}
+      {{comebacks(shown, table)}}
       {{fans(shown, me)}}
       {{foot(shown, me)}}
     </div>
   </article>
 # endmacro
 
-## For whoever is behind: with whom this time, and what it does to what they owe.
-# macro comeback(shown, me)
-  # for back in slips.comebacks(shown, me)
-    # if loop.first
-      <p class="slip-ask">{{_('Ρεβάνς στον επόμενο αγώνα;')}}</p>
+## For whoever is behind: on which bet, with whom this time, and what it does to what they
+## owe. The first bet is there to tap, and the others are one tap behind it.
+# macro comebacks(shown, table)
+  # if shown.stage == 'owed' and slips.is_behind(shown, table.me)
+    # set found = slips.comebacks(shown, table.me, table.bets)
+    # if shown.early
+      <p class="slip-early">{{_('Η ρεβάνς δεν μετράει: ήταν ήδη στο γήπεδο.')}}</p>
     # endif
+    # if found
+      {{comeback(shown, found[0])}}
+      # if found|length > 1
+        <details class="slip-more">
+          <summary>{{_('Ή σε άλλο στοίχημα')}}</summary>
+          # for options in found[1:]
+            {{comeback(shown, options)}}
+          # endfor
+        </details>
+      # endif
+    # else
+      <p class="slip-ask">{{_('Έφτασες τα {limit} €. Ώρα για δείπνο!', limit=stakes.POT) if shown.owed == stakes.POT else _('Ρεβάνς μόλις μπει το επόμενο στοίχημα.')}}</p>
+    # endif
+  # endif
+# endmacro
+
+# macro comeback(shown, options)
+  <p class="slip-ask">{{_('Ρεβάνς στο {bet};', bet=options[0].bet.players|map(attribute='nickname')|join(' – '))}}</p>
+  # for back in options
     <form method="POST" action="{{url_for('slip_comeback', slip_id=shown.db.key.id())}}">
       {{csrf()}}
+      <input type="hidden" name="bet" value="{{bets.ref_of(back.bet.db)}}">
       <input type="hidden" name="pick" value="{{back.player.username}}">
       <input type="hidden" name="win" value="{{back.win}}">
       <input type="hidden" name="lose" value="{{back.lose}}">
@@ -151,10 +190,6 @@
         </span>
       </button>
     </form>
-  # else
-    # if shown.stage == 'owed' and shown.owed == stakes.POT and slips.is_behind(shown, me)
-      <p class="slip-ask">{{_('Έφτασες τα {limit} €. Ώρα για δείπνο!', limit=stakes.POT)}}</p>
-    # endif
   # endfor
 # endmacro
 
@@ -211,8 +246,9 @@
 # endmacro
 
 ## A slip in one line, for the pages that lead to its bill in /bets/. The megaphone is for
-## whoever could be with the one who is behind.
-# macro strip(shown, me, side=none)
+## whoever could be with the one who is behind. here: the page is about that bet, so this
+## says who they are and not on what.
+# macro strip(shown, me, side=none, here=false)
   # set link = url_for('bets_page', _anchor='slip-%d' % shown.db.key.id())
   <div class="slip-strip">
     <a href="{{link}}">
@@ -224,7 +260,7 @@
         # endif
       # endfor
       <span class="slip-who">
-        <b>{{shown.players[0].nickname}} – {{shown.players[1].nickname}}</b>
+        <b>{{shown.people|select|map(attribute='nickname')|join(' – ') if here else names(shown.on)}}</b>
         <small>
           # if shown.behind is not none
             {{treats(shown, me)|trim}}{% if shown.comeback %}, {{_('ρεβάνς')}}{% endif %}
@@ -232,8 +268,10 @@
             {{_('Ποιος είναι με {name};', name=side.player.nickname)}}
           # elif shown.stage == 'open'
             {{_('Περιμένει ως {date}', date=slips.last_day(shown)|date_text('tiny'))}}
+          # elif here
+            {{shown.people[0].nickname}} {{_('πάει με {name}', name=shown.picks[0].nickname)}}
           # else
-            {{_('Ο επόμενος αγώνας')}}
+            {{now_text(shown)}}
           # endif
         </small>
       </span>
@@ -250,38 +288,33 @@
 # endmacro
 
 ## All of them on the cloth of the table: the bills, or a strip for each.
-# macro slip_table(table, strips=false)
+# macro slip_table(table, strips=false, here=false)
   <div class="slip-table {{'is-strips' if strips}}">
     # for shown in table.shown
-      {{(strip if strips else bill)(shown, table.me, table.sides[loop.index0])}}
+      # set side = table.sides[loop.index0]
+      {{strip(shown, table.me, side, here) if strips else bill(shown, table, side)}}
     # endfor
   </div>
 # endmacro
 
-## The matches that may be next, and the rules under them.
-# macro coupon(rows)
-  <section class="pick-card slip-coupon" id="coupon">
-    <div class="pick-card-head">
-      <h2>{{_('Το κουπόνι')}}</h2>
-      <span class="pick-hint">{{_('Ποιος κερδίζει τον επόμενο αγώνα;')}}</span>
-    </div>
-    <div class="slip-rows">
-      # for row in rows
-        {{coupon_row(row)}}
-      # endfor
-    </div>
-    <a class="pick-all" href="{{url_for('h2h_pick')}}">{{_('Άλλο ζευγάρι')}} <span class="bi bi-chevron-right"></span></a>
-    {{slip_rules()}}
-  </section>
+## The money on one bet: its two sides, or how it goes for whoever is in already.
+# macro on_bet(table)
+  # for two in table.rows.values()
+    {{sides(two)}}
+  # endfor
+  # if table.shown
+    {{slip_table(table, strips=true, here=true)}}
+  # endif
 # endmacro
 
 # macro slip_rules()
   <ul class="bet-rules">
-    <li><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Στο τραπέζι είναι πάντα {limit} €, όσο ένα δείπνο για δύο. Βάζεις όσο το ποσοστό του παίχτη σου: 68% να κερδίσει τον αγώνα, 68 €.', limit=stakes.POT)}}</li>
-    <li><span class="bi bi-trophy" aria-hidden="true"></span> {{_('Μετράει μόνο ποιος κερδίζει τον επόμενο αγώνα τους, μέσα σε δύο μήνες. Στην ισοπαλία περιμένουμε τον μεθεπόμενο.')}}</li>
-    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Όποιος παίζει ποντάρει μόνο στον εαυτό του. Μόλις αρχίσουν, δεν μπαίνει κανείς άλλος.')}}</li>
+    <li><span class="bi bi-person-check" aria-hidden="true"></span> {{_('Λεφτά μπαίνουν μόνο σε στοίχημα που ισχύει. Όποιος το παίζει ποντάρει μόνο στον εαυτό του.')}}</li>
+    <li><span class="bi bi-cash-stack" aria-hidden="true"></span> {{_('Στο τραπέζι είναι πάντα {limit} €, όσο ένα δείπνο για δύο. Βάζεις όσο το ποσοστό του παίχτη σου: 68% να κερδίσει το στοίχημα, 68 €.', limit=stakes.POT)}}</li>
+    <li><span class="bi bi-graph-up-arrow" aria-hidden="true"></span> {{_('Τα ποσοστά αλλάζουν σε κάθε αγώνα τους, κι ό,τι δεν πήρε κανείς ως τότε φεύγει. Όσα έχουν μπει μένουν όσα ήταν.')}}</li>
+    <li><span class="bi bi-hourglass-split" aria-hidden="true"></span> {{_('Μπήκες ενώ έπαιζαν; Δεν μετράει.')}}</li>
     <li><span class="bi bi-fork-knife" aria-hidden="true"></span> {{_('Έχασες; Κερνάς τόσα στο επόμενο δείπνο σας. Από το site δεν περνάνε λεφτά.')}}</li>
-    <li><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Όποιος χάσει έχει ρεβάνς στον επόμενο αγώνα τους, κι ο άλλος δεν λέει όχι. Κανείς δεν χρωστάει ποτέ πάνω από {limit} €.', limit=stakes.POT)}}</li>
+    <li><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> {{_('Όποιος χάσει έχει ρεβάνς σε όποιο στοίχημα παίζεται, κι ο άλλος δεν λέει όχι. Κανείς δεν χρωστάει ποτέ πάνω από {limit} €.', limit=stakes.POT)}}</li>
     <li><span class="bi bi-megaphone" aria-hidden="true"></span> {{_('Όλοι οι άλλοι είμαστε με αυτόν που χάνει.')}}</li>
   </ul>
 # endmacro

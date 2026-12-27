@@ -215,6 +215,7 @@ def tennis_home(user_db, own_home=True):
     moves=moves,
     days_seen=days_seen,
     my_recent_dbs=my_recent_dbs,
+    all_bets=all_bets,
     bet_on_top=bet_on_top,
     more_bets=len([shown for shown in unfinished if shown is not bet_on_top]),
     rally=rally_of(user_db, player_dbs),
