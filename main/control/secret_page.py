@@ -1,11 +1,13 @@
-"""The addresses of the personal pages (secret_pages.py), who gets in, and the tap that
-opens or closes one. In the code they are under /@<key>/; here that becomes their two
-words in every url_for(), and their two words become that in every request."""
+"""The addresses of the personal pages (secret_pages.py), who gets in, the tap that opens
+or closes one, and the form that gives it another address. In the code they are under
+/@<key>/; here that becomes their words in every url_for(), and their words become that
+in every request."""
 
 import functools
 
 import flask
 import flask_wtf
+from google.appengine.ext import ndb
 
 import auth
 import config
@@ -14,11 +16,13 @@ import model
 import my_runs
 import secret_pages
 import slam_store
+import util
 
 from main import app
 from .history import viewer
 
 INNER = '/@'
+LONGEST = 40  # letters of an address
 
 
 @functools.lru_cache(maxsize=4)
@@ -27,7 +31,16 @@ def words_with(secret):
 
 
 def words_of(key):
-  return words_with(config.SECRET_KEY)[key]
+  """The words in the address of a page: what an admin gave it, or the two it starts
+  with. A picture that has the address on it needs them in its version."""
+  page_db = model.SecretPage.get_by_id(key)
+  return page_db and page_db.words or words_with(config.SECRET_KEY)[key]
+
+
+@functools.cache
+def site_words():
+  """What the addresses of the rest of the site start with."""
+  return {rule.rule.split('/')[1] for rule in app.url_map.iter_rules()}
 
 
 def page_title(key):
@@ -38,10 +51,12 @@ def page_title(key):
 def page_at(path):
   """(key, the rest of the path) of a path like /sleepy-potato/..., or (None, '')."""
   first, slash, rest = path.lstrip('/').partition('/')
-  # Without its last slash the address is sent to the one that has it, as always.
-  if slash and '-' in first:
-    for key, words in words_with(config.SECRET_KEY).items():
-      if words == first.lower():
+  # Without its last slash the address is sent to the one that has it, as always. The
+  # rest of the site doesn't have to ask the datastore.
+  if slash and '-' in first and first not in site_words():
+    ndb.get_multi([ndb.Key(model.SecretPage, key) for key in secret_pages.PAGES])  # in one go
+    for key in secret_pages.PAGES:
+      if words_of(key) == first.lower():
         return key, rest.lstrip('/')
   return None, ''
 
@@ -160,8 +175,42 @@ def secret_page_save(key):
     flask.abort(404)
   if not TapForm().validate_on_submit():
     flask.abort(400)
-  model.SecretPage(id=key, open=flask.request.form.get('open') == '1').put()
+  save(key, open=flask.request.form.get('open') == '1')
   return '', 204
+
+
+@ndb.transactional
+def save(key, **values):
+  page_db = model.SecretPage.get_by_id(key) or model.SecretPage(id=key)
+  page_db.populate(**values)
+  page_db.put()
+
+
+@app.route('/admin/hidden/<any(%s):key>/' % ', '.join(secret_pages.PAGES), methods=['POST'])
+@auth.admin_required
+def secret_page_move(key):
+  """Gives the page another address, however it was typed: 'Sleepy Potato' will do. The
+  old one leads nowhere from then on."""
+  if not may_open(endpoint_of(key), auth.current_user_db()):
+    flask.abort(404)
+  if not TapForm().validate_on_submit():
+    flask.abort(400)
+  words = util.to_username(flask.request.form.get('words', '')).replace('.', '-')
+  others = [other for other in secret_pages.PAGES if other != key]
+  taken = {words_of(other) for other in others}
+  taken.update(words_with(config.SECRET_KEY)[other] for other in others)
+  if '-' not in words or len(words) > LONGEST:
+    flask.flash(
+      'An address takes two words or more, so that nobody guesses it, and up to %d letters.'
+      % LONGEST,
+      category='danger',
+    )
+  elif words in taken or words in site_words():
+    flask.flash('/%s/ is another page.' % words, category='danger')
+  elif words != words_of(key):
+    save(key, words=words)
+    flask.flash('The page is at /%s/ now.' % words, category='success')
+  return flask.redirect(flask.url_for('admin_hidden'))
 
 
 ###############################################################################

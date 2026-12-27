@@ -313,10 +313,11 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  color: var(--oc-gray-9);
-  &:hover,
-  &:focus {
+  &:has(> a:hover, > a:focus) {
     border-color: var(--oc-blue-3);
+  }
+  > a {
+    display: block;
     color: var(--oc-gray-9);
     text-decoration: none;
   }
@@ -325,20 +326,52 @@
     width: 100%;
     height: auto;
   }
-  > span {
+  > a > span {
     display: grid;
     justify-items: start;
     gap: 4px;
     padding: 12px 14px;
   }
+  code {
+    overflow-wrap: anywhere;
+  }
   /* As big as a share image. */
-  > .hidden-page-potato {
+  .hidden-page-potato {
     place-items: center;
     aspect-ratio: 1200 / 630;
     padding: 0;
     background: var(--oc-lime-4);
     img {
       width: 38%;
+    }
+  }
+  /* The address of a personal page can change. */
+  details {
+    border-top: 1px solid var(--ui-border);
+    font-size: 13px;
+  }
+  summary {
+    padding: 10px 14px;
+    color: var(--ui-muted);
+    cursor: pointer;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 14px 14px;
+  }
+  .form-control {
+    flex: 1 1 100%;
+  }
+  .btn-primary {
+    flex: 1;
+  }
+  [data-other-words] .bi {
+    display: inline-block;
+    transition: rotate .25s;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 }

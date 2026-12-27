@@ -14,7 +14,6 @@ import mentors
 import races
 import util
 import config
-import secret_pages
 
 
 # What `seen` used to be set to for a player with no matches.
@@ -368,8 +367,6 @@ class User(model.Base):
     username = (username or '').lower()
     # /<number>/ is a match page and /<year>/ a year in review.
     if not username or username.isdigit():
-      return True
-    if username in secret_pages.all_words(config.SECRET_KEY).values():
       return True
     if cls._route_usernames is None:
       cls._route_usernames = set(

@@ -357,6 +357,9 @@
     background: color-mix(in srgb, var(--oc-white) 18%, transparent);
     font-size: 13px;
     white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
   small {
     font-size: 13px;

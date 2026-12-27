@@ -34,6 +34,7 @@ from .my_runs import story_link
 from .og import brand
 from .og import png
 from .secret_page import page_title
+from .secret_page import words_of
 
 MOST_BYTES = 16 * 1024 * 1024  # of the file
 
@@ -116,6 +117,11 @@ def save(runs, rides, rest, jpegs):
 def picture_version(rider_db, data):
   """Changes with whatever is on the picture of the link."""
   return '%s-%d-%d' % (data['version'], avatars.version(rider_db), PICTURE)
+
+
+def story_version(rider_db, data):
+  """The same for the story pictures, which have the address of the page on them."""
+  return '%s-%s' % (picture_version(rider_db, data), words_of('road'))
 
 
 def layers(runs, rides):
@@ -269,7 +275,7 @@ def page_data(rider_db, data):
   by_id = {ride['id']: ride for ride in rides}
   week = lambda rows: my_runs.best_days(rows, 7, lambda row: row['m'] / 1000)
   told = {trip['id']: road.tell_trip(trip, rides, lang) for trip in trips}
-  version = picture_version(rider_db, data)
+  version = story_version(rider_db, data)
   # By trip: both ways of a journey have the same one.
   stories = {}
   for journey in road.journeys(trips, rides):
@@ -375,7 +381,7 @@ def road_story(rider_db):
   if not data:
     flask.abort(404)
   photo = avatars.one(rider_db)
-  version = picture_version(rider_db, data)
+  version = story_version(rider_db, data)
   return story_answer(REST, version, photo, lambda: draw_story(rider_db, data, photo), '1.jpg')
 
 
@@ -390,7 +396,7 @@ def road_journey_story(rider_db, which):
   photo = avatars.one(rider_db)
   return story_answer(
     '%s-%s' % (REST, which),
-    picture_version(rider_db, data),
+    story_version(rider_db, data),
     photo,
     lambda: draw_journey(rider_db, data, journey, photo),
     '%s.jpg' % which,

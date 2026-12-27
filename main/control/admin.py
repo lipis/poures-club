@@ -25,6 +25,7 @@ import meetings
 import model
 import poker_store
 import push
+import secret_pages
 import slam_store
 import util
 import task
@@ -273,6 +274,7 @@ def admin_hidden():
     demos.append((slam_db.name, 'Demo tournament', flask.url_for('slam_view', ref=slam_db.ref)))
   if poker_db:
     demos.append(('Demo poker night', 'Poker', flask.url_for('poker_night', ref=poker_db.ref)))
+  secret_page = importlib.import_module('control.secret_page')
   return flask.render_template(
     'admin/admin_hidden.html',
     title='Hidden pages',
@@ -280,6 +282,11 @@ def admin_hidden():
     back_url_for='admin',
     pages=hidden_pages(),
     demos=demos,
+    # Those with an address that can change.
+    secret_keys={secret_page.endpoint_of(key): key for key in secret_pages.PAGES},
+    longest=secret_page.LONGEST,
+    form=secret_page.TapForm(),
+    ideas=secret_pages.some_words(60),
   )
 
 
