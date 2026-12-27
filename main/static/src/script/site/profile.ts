@@ -44,6 +44,8 @@ export const initProfile = (): void => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     if (input.type !== 'checkbox' && input.type !== 'radio') return;
+    // Says nothing without what goes with it (macro/one_of.html).
+    if (input.dataset.waits !== undefined) return;
     const on = input.checked;
     // A club by invitation: once out, only somebody else brings them back.
     const {leave, yes} = input.dataset;

@@ -1,6 +1,7 @@
 # extends 'base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/google_contacts.html' as google
+# import 'macro/one_of.html' as picks
 # import 'macro/utils.html' as utils
 
 # block content
@@ -201,6 +202,13 @@
             </div>
             {{forms.field_errors(form.clubs)}}
             <p class="help-block">{{form.clubs.description}} <span class="bi bi-lightning-charge-fill"></span> Owner: one per club, ticking it moves it from whoever has it now.</p>
+            <div class="account-poker" id="poker-box" {{'hidden' if poker not in picked and not form.poker_username.data}}>
+              {% call picks.one_of('poker_site', form.poker_site.label.text, poker_sites, form.poker_site.data) %}
+                <div class="one-of-box">
+                  {{forms.text_field(form.poker_username, label=form.poker_username.label.text, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false')}}
+                </div>
+              {% endcall %}
+            </div>
             <div class="account-chess" id="chess-box" {{'hidden' if chess not in picked and not form.chess.data}}>
               {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/')}}
             </div>
@@ -274,6 +282,14 @@
 # block scripts
 <script>
 (function () {
+  // Where they play online shows once Poker is picked.
+  var pokerPick = document.querySelector('.account-clubs input[name="clubs"][value="{{poker}}"]');
+  var pokerBox = document.getElementById('poker-box');
+  if (pokerPick && pokerBox) {
+    pokerPick.addEventListener('change', function () {
+      pokerBox.hidden = !pokerPick.checked && !pokerBox.querySelector('[name="poker_username"]').value;
+    });
+  }
   // The chess.com username shows once Chess is picked.
   var chessPick = document.querySelector('.account-clubs .club-pick input[name="clubs"][value="{{chess}}"]');
   var chessBox = document.getElementById('chess-box');

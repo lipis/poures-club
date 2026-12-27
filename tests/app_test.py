@@ -10635,6 +10635,179 @@ class AppTest(unittest.TestCase):
     self.assertEqual(fresh(neo).garmin, 'MrAnderson')
     self.assertEqual(connect('agents', 'x').status_code, 404)
 
+  def poker_online_of(self, user_db):
+    user_db = user_db.key.get(use_cache=False, use_memcache=False)
+    return user_db.poker_site, user_db.poker_username
+
+  def test_the_poker_page_asks_where_they_play_online(self):
+    form = 'action="/clubs/poker/online/"'
+    say = lambda **data: self.client.post('/clubs/poker/online/', data=data)
+    self.member_of('trinity', 'poker', poker_site='pokerstars', poker_username='TheOne')
+    neo = self.member_of('neo', 'poker')
+    # Only its members are asked, and only they can answer.
+    self.assertNotIn(form, self.page('/clubs/poker/'))
+    self.login(self.alice)
+    self.assertNotIn(form, self.page('/clubs/poker/'))
+    say(poker_site='pokerstars', poker_username='Alice')
+    self.assertEqual(self.poker_online_of(self.alice), ('', ''))
+    self.login(neo)
+    self.assertIn(form, self.page('/clubs/poker/'))
+    # Refused: it asks again, with what they typed and what is wrong with it, once.
+    for site, typed, why in (
+      ('pokerstars', '', 'Διάλεξε πού παίζεις και γράψε το όνομά σου.'),
+      ('partypoker', 'Neo', 'Διάλεξε πού παίζεις και γράψε το όνομά σου.'),
+      ('ggpoker', 'neo@example.com', 'Αυτό είναι email.'),
+      ('ggpoker', 'x' * 41, 'Δεν μοιάζει με όνομα παίχτη.'),
+      ('pokerstars', 'theone', 'Αυτό το όνομα το έχει βάλει ήδη άλλο μέλος.'),
+    ):
+      with self.subTest(site=site, typed=typed):
+        say(poker_site=site, poker_username=typed)
+        page = self.page('/clubs/poker/')
+        self.assertIn(why, page)
+        self.assertIn('value="%s"' % typed, page)
+        picked = [site] if site != 'partypoker' else []
+        self.assertEqual(re.findall(r'value="(\w+)" checked', page), picked)
+        self.assertNotIn(why, self.page('/clubs/poker/'))
+        self.assertEqual(self.poker_online_of(neo), ('', ''))
+    # The same name on the other site is somebody else's, and that's fine.
+    say(poker_site='ggpoker', poker_username=' TheOne ')
+    self.assertEqual(self.poker_online_of(neo), ('ggpoker', 'TheOne'))
+    page = self.page('/clubs/poker/')
+    self.assertIn('Θα σε βρίσκουμε στο GGPoker', page)
+    self.assertIn('Εκεί σε λένε TheOne.', page)
+    self.assertNotIn(form, page)
+    page = self.page('/clubs/poker/')
+    self.assertNotIn('Θα σε βρίσκουμε', page)
+    self.assertNotIn(form, page)
+
+  def test_the_poker_page_takes_no_for_an_answer(self):
+    neo = self.member_of('neo', 'poker')
+    self.login(neo)
+    # Whatever is in the box by then.
+    self.client.post(
+      '/clubs/poker/online/',
+      data={'poker_site': 'pokerstars', 'poker_username': 'Neo', 'nowhere': '1'},
+    )
+    self.assertEqual(self.poker_online_of(neo), ('none', ''))
+    self.assertIn('Εντάξει, δεν σε ξαναρωτάμε', self.page('/clubs/poker/'))
+    self.assertNotIn('Παίζεις online;', self.page('/clubs/poker/'))
+
+  def test_poker_names_online_are_for_whoever_sees_the_money(self):
+    names = ['TheOne77', 'Agent Steak']
+    neo = self.member_of('neo', 'poker', poker_site='pokerstars', poker_username=names[0])
+    cypher = self.member_of(
+      'cypher', 'poker', poker_site='ggpoker', poker_username=names[1], prospect=True
+    )
+    tank = self.member_of('tank', 'poker', poker_site='none')
+    seen = lambda path='/clubs/poker/': [name for name in names if name in self.page(path)]
+    self.assertEqual(seen(), [])
+    for user_db, sees in (
+      (self.alice, []),  # not in the club
+      (cypher, []),  # a Prospect
+      (tank, names),
+      (neo, names),
+      (self.admin, names),
+    ):
+      with self.subTest(user_db.username):
+        self.login(user_db)
+        self.assertEqual(seen(), sees)
+    # Nowhere else, whoever is looking.
+    for path in ('/neo/', '/cypher/', '/clubs/', '/'):
+      self.assertEqual(seen(path), [], path)
+    self.assertFalse({'poker_site', 'poker_username'} & set(self.model.User.FIELDS))
+    # Whoever leaves the club takes it with them.
+    neo.clubs = ['tennis']
+    neo.put()
+    self.assertEqual(seen(), names[1:])
+
+  def test_one_poker_name_online_on_the_profile(self):
+    neo = self.member_of('neo', 'poker')
+    self.login(neo)
+
+    def save(club='poker', **data):
+      return self.client.post(
+        '/profile/',
+        data={'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', 'clubs': [club], **data},
+      )
+
+    page = self.page('/profile/')
+    self.assertRegex(page, r'id="poker-box" *>')
+    self.assertEqual(page.count('name="poker_site"'), 2)
+    # The pick alone says nothing: it waits for the button.
+    self.assertEqual(page.count('data-waits'), 2)
+    tap = {'name': 'poker_site', 'value': 'pokerstars', 'on': '1'}
+    self.assertEqual(self.client.post('/profile/auto/', data=tap).status_code, 400)
+    save(poker_site='pokerstars')
+    self.assertEqual(self.poker_online_of(neo), ('', ''))
+    save(poker_site='pokerstars', poker_username='TheOne')
+    self.assertEqual(self.poker_online_of(neo), ('pokerstars', 'TheOne'))
+    self.assertRegex(self.page('/profile/'), r'value="pokerstars" checked')
+    # One or the other: the new one takes its place.
+    save(poker_site='ggpoker', poker_username='Mr Anderson')
+    self.assertEqual(self.poker_online_of(neo), ('ggpoker', 'Mr Anderson'))
+    # Refused, and the one they had stays.
+    response = save(poker_site='ggpoker', poker_username='neo@example.com')
+    self.assertIn('Αυτό είναι email.', response.get_data(as_text=True))
+    self.assertEqual(self.poker_online_of(neo), ('ggpoker', 'Mr Anderson'))
+    save()  # a page from before this was here
+    self.assertEqual(self.poker_online_of(neo), ('ggpoker', 'Mr Anderson'))
+    # Emptied, it goes, and the Poker page doesn't start asking again.
+    save(poker_site='ggpoker', poker_username='')
+    self.assertEqual(self.poker_online_of(neo), ('none', ''))
+    self.assertNotIn('Παίζεις online;', self.page('/clubs/poker/'))
+    # Out of the club by a slip it waits for them. With the button it goes, even a
+    # wrong one, whose box is closed by then.
+    save(poker_site='pokerstars', poker_username='TheOne')
+    leave = {'name': 'clubs', 'value': 'poker', 'on': ''}
+    self.client.post('/profile/auto/', data=leave)
+    self.assertEqual(self.poker_online_of(neo), ('pokerstars', 'TheOne'))
+    self.assertRegex(self.page('/profile/'), r'id="poker-box" hidden')
+    self.assertEqual(
+      save('padel', poker_site='ggpoker', poker_username='neo@example.com').status_code, 302
+    )
+    self.assertEqual(self.poker_online_of(neo), ('', ''))
+
+  def test_the_poker_captains_name_online(self):
+    # Their club is locked on, so the form doesn't send it.
+    neo = self.member_of('neo', 'poker', owns=['poker'])
+    self.login(neo)
+    data = {'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', 'poker_site': 'pokerstars'}
+    page = self.client.post('/profile/', data=dict(data, poker_username='neo@example.com'))
+    self.assertRegex(page.get_data(as_text=True), r'id="poker-box" *>')
+    self.assertIn('Αυτό είναι email.', page.get_data(as_text=True))
+    self.client.post('/profile/', data=dict(data, poker_username='TheOne'))
+    self.assertEqual(self.poker_online_of(neo), ('pokerstars', 'TheOne'))
+
+  def test_admin_sets_a_poker_name_online(self):
+    self.member_of('trinity', 'poker', poker_site='pokerstars', poker_username='TheOne')
+    self.login(self.admin)
+
+    def save(site, username, club='poker'):
+      response = self.client.post(
+        '/admin/user/%d/update/' % self.bob.key.id(),
+        data={
+          'name': 'Bob',
+          'nickname': 'Bob',
+          'username': 'bob',
+          'email': 'bob@example.com',
+          'phone': '',
+          'active': 'y',
+          'clubs': [club],
+          'poker_site': site,
+          'poker_username': username,
+        },
+      )
+      return response.get_data(as_text=True), self.poker_online_of(self.bob)
+
+    page, saved = save('pokerstars', 'theone')
+    self.assertIn('Another member already has this name there.', page)
+    self.assertEqual(saved, ('', ''))
+    self.assertIn('Not a name at a poker table.', save('ggpoker', 'bob@example.com')[0])
+    self.assertEqual(save('ggpoker', 'TheOne')[1], ('ggpoker', 'TheOne'))
+    self.assertEqual(save('pokerstars', 'Bob')[1], ('pokerstars', 'Bob'))
+    # Out of the club, it goes.
+    self.assertEqual(save('pokerstars', 'Bob', 'tennis')[1], ('', ''))
+
   def test_the_tour_ends_with_clubs_to_join(self):
     self.assertNotIn('data-tour-join', self.page('/tour/'))
     self.member_of('trinity', 'agents')
@@ -10643,6 +10816,12 @@ class AppTest(unittest.TestCase):
     page = self.page('/tour/')
     self.assertIn('data-tour-join="marathon" aria-pressed="true"', page)
     self.assertIn('data-tour-join="chess" aria-pressed="false"', page)
+    # What a club asks for is one tap away, until they have answered.
+    self.assertRegex(page, r'href="/clubs/poker/" data-tour-needs="poker" *>')
+    self.assertRegex(page, r'href="/clubs/chess/" data-tour-needs="chess" hidden>')
+    neo.poker_site = 'none'
+    neo.put()
+    self.assertNotIn('data-tour-needs="poker"', self.page('/tour/'))
     # Not the ranking, a captain stays in their club, and the Agents call you.
     for key in ('tennis', 'poker', 'agents'):
       self.assertNotIn('data-tour-join="%s"' % key, page)

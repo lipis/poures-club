@@ -114,6 +114,9 @@ member can host.
   by itself a day after the last tap.
 - Only tournaments count for the poker Elo. The money never does.
 - Everyone can see who played and who won. Amounts are for the poker club.
+- Whoever plays online too says where, PokerStars or GGPoker, never both, and their
+  name there, so that the others find them. The names are for the same eyes as the
+  amounts.
 - The club's house rules are for its members, who can suggest a change and
   vote on it.
 

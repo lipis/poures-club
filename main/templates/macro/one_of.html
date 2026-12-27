@@ -1,0 +1,24 @@
+## One of a few, never two (Lipis, 2026-12-27): the pills to tap and, under
+## them, what goes with the picked one. The same everywhere a member picks the one
+## place something of theirs comes from.
+##
+## options are (key, icon, name) and picked is the key they have now. caller()
+## is what goes under the pills. A .one-of-box in it shows once something is
+## picked; a .one-of-boxes has a box for each pill, in the same order, and only
+## the picked one's shows (one-of.css).
+## waits: the keys whose pick says nothing without what is under it. A form that
+## saves every tap by itself (site/profile.ts) leaves those for its button.
+# macro one_of(name, label, options, picked='', waits=())
+  <fieldset class="one-of">
+    <legend class="control-label">{{label}}</legend>
+    <div class="club-picks">
+      # for key, icon, text in options
+        <label class="club-pick">
+          <input type="radio" name="{{name}}" value="{{key}}" {{'checked' if key == picked}} {{'data-waits' if key in waits}}>
+          <span><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{text}}</span>
+        </label>
+      # endfor
+    </div>
+    {{caller()}}
+  </fieldset>
+# endmacro

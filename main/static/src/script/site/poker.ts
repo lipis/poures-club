@@ -476,6 +476,30 @@ export const initPoker = (): void => {
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
+// The names they play with online (/clubs/poker/): a tap copies one, to look for
+// it on the site.
+export const initPokerNames = (): void => {
+  for (const button of document.querySelectorAll<HTMLElement>(
+    '[data-copy-name]',
+  )) {
+    const name = button.dataset.copyName || '';
+    const label = button.querySelector('.poker-name-online');
+    const say = (copied: boolean): void => {
+      if (label) label.textContent = copied ? button.dataset.done || '' : name;
+      button.classList.toggle('is-copied', copied);
+    };
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(name);
+      } catch {
+        return; // no clipboard here: the name is there to read
+      }
+      say(true);
+      later(() => say(false), 1500);
+    });
+  }
+};
+
 // The set-up form: every choice is a tap, and what hangs on it follows.
 export const initPokerForm = (): void => {
   // When: a day to tap fills the box in; one typed there lets go of the days.

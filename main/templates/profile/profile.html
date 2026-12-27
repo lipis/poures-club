@@ -1,6 +1,7 @@
 # extends 'profile/profile_base.html'
 # import 'macro/forms.html' as forms
 # import 'macro/club_join.html' as joining
+# import 'macro/one_of.html' as picks
 
 # block profile_content
   <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
@@ -65,6 +66,15 @@
           </label>
           ## What a club asks for sits right under it.
           # if key == tennis
+          # elif key == poker
+          <div class="account-poker club-box" id="poker-box" {{'hidden' if poker not in picked and not owned}}>
+            <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Πόκερ')}}</b>
+            {% call picks.one_of('poker_site', _(form.poker_site.label.text), poker_sites, form.poker_site.data, waits=poker_sites|map(attribute=0)|list) %}
+              <div class="one-of-box">
+                {{forms.text_field(form.poker_username, autocomplete='off', autocapitalize='none', autocorrect='off', spellcheck='false')}}
+              </div>
+            {% endcall %}
+          </div>
           # elif key == chess
           # set chess_on = chess in picked
           <div class="account-chess club-box" id="chess-box" {{'hidden' if not chess_on}}>
@@ -174,6 +184,14 @@
         garminBox.hidden = !garminPicks.some(function (p) { return p.checked; });
         if (!was && !garminBox.hidden) garminBox.querySelector('input').focus();
       });
+    });
+  }
+  // Where they play online shows once Poker is picked.
+  var pokerPick = document.querySelector('.club-pick input[name="clubs"][value="{{poker}}"]');
+  var pokerBox = document.getElementById("poker-box");
+  if (pokerPick && pokerBox) {
+    pokerPick.addEventListener('change', function () {
+      pokerBox.hidden = !pokerPick.checked;
     });
   }
   var warcraftPick = document.querySelector('.club-pick input[value="{{warcraft}}"]');
