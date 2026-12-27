@@ -245,6 +245,9 @@
   gap: 4px;
   /* Room on top for the tag of whoever serves. */
   padding: 46px 6px 12px;
+  > * {
+    flex: none;
+  }
 }
 .pad-serve {
   position: absolute;
@@ -277,6 +280,20 @@
   margin-top: 1.5dvh;
   padding: 9px 16px;
   font-size: 18px;
+}
+/* In a break on a small phone the word goes first, and then the face. */
+@container (max-height: 150px) {
+  .pad-what {
+    display: none;
+  }
+}
+@container (max-height: 90px) {
+  .pad-in img {
+    display: none;
+  }
+  .pad-number {
+    font-size: 52cqh;
+  }
 }
 .pad-swap {
   position: absolute;
@@ -368,6 +385,9 @@
     font-size: 16px;
     font-weight: 800;
     line-height: 1.15;
+    @media (max-width: 359px) {
+      font-size: 14.5px;
+    }
     &:active,
     &.is-tapped {
       background: var(--oc-lime-3);
@@ -382,6 +402,15 @@
   .pad-undo {
     background: var(--oc-gray-9);
     color: var(--oc-white);
+    /* Its longest name has the whole of a small button. */
+    @media (max-width: 359px) {
+      flex-grow: 1.4;
+      .bi {
+        display: block;
+        margin-bottom: 2px;
+        line-height: 1;
+      }
+    }
     &:active,
     &.is-tapped {
       background: var(--oc-gray-7);
