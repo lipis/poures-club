@@ -3,7 +3,8 @@ watching, the fans, and how one ends up as a normal match. The rules of the scor
 are in live_score.py, the pages in control/live.py.
 
 Who does what:
-- Anyone can watch, with or without an account.
+- Anyone can watch, with or without an account. Whoever is in the team of a player
+  (teams.py) does nothing else: nobody from a box is the umpire.
 - Any member of a club can open a match between two players of the Tennis club.
 - The two players, whoever opened it and whoever runs Tennis (its captain, the
   founders and the admins) can always keep the score, each from their own phone,
@@ -132,6 +133,11 @@ def is_member(user_db):
   )
 
 
+def only_watches(user_db):
+  """In somebody's team (teams.py)."""
+  return bool(user_db and user_db.outsider)
+
+
 def runs_club(user_db):
   return bool(user_db and user_db.active and (user_db.admin or clubs.runs(user_db, clubs.TENNIS)))
 
@@ -150,7 +156,7 @@ def is_umpire(user_db, live_db):
   """In the chair, on this phone."""
   if live_db.umpire_key:
     return bool(user_db and user_db.key == live_db.umpire_key)
-  return bool(live_db.umpire and has_link(live_db))
+  return bool(live_db.umpire and has_link(live_db) and not only_watches(user_db))
 
 
 def can_appoint(user_db, live_db):
@@ -162,7 +168,7 @@ def can_appoint(user_db, live_db):
 
 def can_sit(user_db, live_db):
   """Can take the empty chair: one of the two has shown them its QR code."""
-  if live_db.status != 'on' or live_db.has_umpire:
+  if live_db.status != 'on' or live_db.has_umpire or only_watches(user_db):
     return False
   return has_link(live_db) or (live_db.demo and runs_club(user_db))
 

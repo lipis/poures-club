@@ -13257,7 +13257,7 @@ class AppTest(unittest.TestCase):
 
     return live_score.replay(self.fresh(live_db).actions).text()
 
-  def time_passes(self, live_db, **ago):
+  def live_ago(self, live_db, **ago):
     """Everything that has happened in a live match happened so long before."""
     from datetime import datetime
     import live_score
@@ -13687,12 +13687,12 @@ class AppTest(unittest.TestCase):
     self.live_tap(played, 'serve-0', *['game-0'] * 7)
     decided = self.open_live(players=(self.admin, eve))
     self.live_tap(decided, 'serve-0', *['game-0'] * 12)
-    self.time_passes(decided, minutes=20)
+    self.live_ago(decided, minutes=20)
     self.client.get(path, headers=cron)
     self.assertEqual(self.fresh(decided).status, 'over')
     self.assertEqual([self.fresh(db).status for db in (empty, played)], ['on', 'on'])
     for live_db in (empty, played):
-      self.time_passes(live_db, hours=4)
+      self.live_ago(live_db, hours=4)
       live_db = self.fresh(live_db)
       live_db.created = live_db.created - timedelta(hours=4)
       live_db.put()
@@ -13721,11 +13721,82 @@ class AppTest(unittest.TestCase):
     self.live_tap(live_db, 'game-0')
     self.run_tasks()
     self.assertEqual(self.heard, [])
-    self.time_passes(live_db, minutes=5)
+    self.live_ago(live_db, minutes=5)
     self.live_tap(live_db, 'game-0', 'game-1')
     self.run_tasks()
     self.assertEqual([(one.to, one.url) for one in self.heard], [('carol', '/live/1/')])
     self.assertEqual(self.heard[0].title, 'LIVE: Alice – Bob')
+
+  def test_a_team_watches_its_player_live(self):
+    """Whoever is in a team hears that their player is on court, has a seat with their
+    face and a ticket, and touches nothing else."""
+    self.mock_webpush()
+    kenji, _ = self.in_team(self.bob)
+    ingrid, _ = self.in_team(self.carol, 'Ingrid Smash', 'no')
+    self.subscribe(kenji, ingrid, self.carol)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', 'game-0')
+    self.live_ago(live_db, minutes=5)
+    self.run_tasks()
+    self.heard.clear()
+    self.live_tap(live_db, 'game-0')
+    self.run_tasks()
+    self.assertEqual(sorted(one.to for one in self.heard), ['carol', 'kenji.drop'])
+
+    visitor = self.app.test_client()
+    self.assertIn('href="/kenji.drop/"', visitor.get('/live/1/').text)  # in the box
+    self.assertNotIn('is-here', visitor.get('/live/1/').text)
+    self.as_outsider(kenji)
+    ticket = self.client.post('/live/1/watch/').text
+    self.assertIn('Tennis fan No. 1<', ticket)
+    self.assertNotIn('/signin/', ticket)
+    kenji = self.fresh(kenji)
+    self.assertEqual((kenji.fan, kenji.outsider, kenji.clubs), (1, True, []))
+    page = self.page('/live/1/live/')
+    self.assertIn('Tennis fan No. 1<', page)
+    self.assertNotIn('/live/1/chair/', page)
+    page = visitor.get('/live/1/live/').text
+    self.assertIn('is-here', page)
+    self.assertRegex(page, r'<li><img[^>]*> Kenji Drop\s+<span class="team-flag fi fi-jp"')
+    # The umpire's chair is not for them, whoever shows them its code.
+    chair = self.client.get('/live/1/chair/?k=%s' % live_db.token).location
+    self.assertEqual(self.client.get(chair).location, '/live/1/')
+    self.assertEqual(self.flashes(), ['Όποιος είναι στο box δεν γίνεται διαιτητής.'])
+    self.assertNotIn('/live/1/chair/', self.page('/live/1/live/'))
+    self.client.post('/live/1/act/', data={'do': 'sit', 'name': 'Kenji'})
+    self.assertFalse(self.fresh(live_db).has_umpire)
+
+  def test_nobody_puts_money_on_a_match_that_has_started(self):
+    dave = self.slip_players()
+    self.say(self.carol, self.alice, self.bob)
+    self.login(dave)
+    seen = [
+      form for form in self.slip_forms('/alice/bob/', '/bets/match/') if form['pick'] == 'bob'
+    ]
+    live_db = self.open_live()
+    self.login(dave)
+    for path in ('/alice/bob/', '/bets/'):
+      self.assertEqual(self.slip_forms(path, '/bets/match/'), [], path)
+    self.client.post('/bets/match/', data=seen[0])
+    self.assertIn('Κάτι άλλαξε στο μεταξύ', self.flashes()[0])
+    self.assertIsNone(self.saved_slips()[0].taker_key)
+    # It never was, and there is still time.
+    self.login(self.alice)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'drop'})
+    self.login(dave)
+    self.client.post('/bets/match/', data=seen[0])
+    slip_db = self.saved_slips()[0]
+    self.assertEqual(slip_db.taker_key, dave.key)
+    # The match of today decides it, live or not, and the comeback waits for the next one.
+    self.time_passes(hours=1)
+    live_db = self.open_live()
+    self.live_tap(live_db, 'serve-0', *['game-1'] * 6)
+    self.client.post('/live/%s/act/' % live_db.ref, data={'do': 'save'})
+    self.run_tasks()
+    self.assertEqual(self.shown_slip(slip_db).stage, 'owed')
+    self.assertTrue(self.comeback_forms(slip_db))
+    self.open_live()
+    self.assertEqual(self.comeback_forms(slip_db), [])
 
   def test_a_live_match_on_the_other_pages(self):
     self.assertNotIn('live-chip', self.page('/rules/'))
@@ -13773,7 +13844,7 @@ class AppTest(unittest.TestCase):
     live_db = self.model.LiveMatch.query().get()
     self.assertEqual(self.live_tap(live_db, 'point-0').status_code, 403)
     self.login(self.admin)
-    self.time_passes(live_db, hours=5)
+    self.live_ago(live_db, hours=5)
     self.client.post(path + 'act/', data={'do': 'save'})
     self.run_tasks()
     self.assertEqual(self.model.Match.query().count(), 0)
@@ -22666,6 +22737,7 @@ class AppTest(unittest.TestCase):
       'outsider_details',
       'google_photos_add',
       'google_photos_ask',
+      'live_seen',  # a seat in the stand
       'photo_remove',
       'photo_upload',
       'push_subscription',

@@ -938,6 +938,7 @@ EN = {
   'Αυτός ο αγώνας δεν υπάρχει πια.': 'That match is gone.',
   'Το σκορ το κρατάνε οι δύο παίχτες και ο διαιτητής.': 'The two players and the umpire keep the score.',
   'Διαιτητή βάζει ένας από τους δύο παίχτες.': 'One of the two players picks the umpire.',
+  'Όποιος είναι στο box δεν γίνεται διαιτητής.': 'Nobody from the box can be the umpire.',
   '{name} κρατάει το σκορ του αγώνα σας. Να γίνει διαιτητής;': '{name} is keeping the score of your match. Make them the umpire?',
   'Σε έβαλαν διαιτητή. Η καρέκλα σε περιμένει.': "You're the umpire. The chair is waiting for you.",
   'Αγώνες live': 'Live matches',

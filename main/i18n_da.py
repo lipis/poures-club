@@ -705,6 +705,7 @@ DA = {
   'Αυτός ο αγώνας δεν υπάρχει πια.': 'Den kamp findes ikke længere.',
   'Το σκορ το κρατάνε οι δύο παίχτες και ο διαιτητής.': 'De to spillere og dommeren fører regnskab.',
   'Διαιτητή βάζει ένας από τους δύο παίχτες.': 'En af de to spillere vælger dommeren.',
+  'Όποιος είναι στο box δεν γίνεται διαιτητής.': 'Ingen fra boksen kan være dommer.',
   '{name} κρατάει το σκορ του αγώνα σας. Να γίνει διαιτητής;': '{name} fører regnskab i jeres kamp. Skal det være dommeren?',
   'Σε έβαλαν διαιτητή. Η καρέκλα σε περιμένει.': 'Du er dommer. Stolen venter på dig.',
   'Αγώνες live': 'Kampe live',

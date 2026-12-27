@@ -9,7 +9,8 @@ on the percentage, who's the favorite", "make it fair and fun", "to pay for the 
    chance that their player has: with a favorite of 68%, 68 € against 32 (stakes.py).
    Nobody picks an amount, and it stays as it was when the first one said it.
 3. Their next match decides, and only who wins it. After a draw it is the one after. One
-   that had started before the yes doesn't count.
+   that had started before the yes doesn't count, and while they are on court with the
+   score live (live_store.py) nobody puts money on them.
 4. No money goes through the site. Whoever lost treats the other to that much of their
    next dinner, and the other says when they have had it.
 5. Whoever is behind can always have a comeback, on the next match of the same two, and
@@ -206,6 +207,13 @@ def between(all_slips, first_db, second_db):
 Side = collections.namedtuple('Side', 'player other euros against can')
 
 
+def on_court(player_dbs):
+  """Whether these two are playing right now, where everybody sees the score."""
+  import live_store  # which needs club_notify, which needs this
+
+  return bool(live_store.of_players([player_db.key for player_db in player_dbs]))
+
+
 def side(all_slips, me_db, pick_db, other_db):
   against = None
   for shown in all_slips:  # the one that waits the longest is the last
@@ -219,7 +227,7 @@ def side(all_slips, me_db, pick_db, other_db):
 
 def row(all_slips, me_db, first_db, second_db):
   """The two sides of the next match of the two: first whoever is looking, or the favorite.
-  None when they can't bet on it, or have already."""
+  None when they can't bet on it, or have already, or it has started."""
   if not bets.can_take_part(me_db) or first_db.key == second_db.key:
     return None
   if not can_be_picked(first_db) or not can_be_picked(second_db):
@@ -227,6 +235,8 @@ def row(all_slips, me_db, first_db, second_db):
   for shown in all_slips:
     if shown.stage in ('open', 'on') and is_in(shown, me_db) and is_on(shown, first_db, second_db):
       return None
+  if on_court((first_db, second_db)):
+    return None
   if me_db.key == second_db.key or (me_db.key != first_db.key and second_db.elo > first_db.elo):
     first_db, second_db = second_db, first_db
   return [side(all_slips, me_db, *pair) for pair in ((first_db, second_db), (second_db, first_db))]
@@ -326,10 +336,10 @@ Comeback = collections.namedtuple('Comeback', 'player other less more win lose')
 
 def comebacks(shown, user_db):
   """What whoever is behind can pick from: either of the two, or only themselves when they
-  play. Nothing when they owe the whole dinner."""
+  play. Nothing when they owe the whole dinner, and it waits while the two are on court."""
   if shown.stage != 'owed' or not is_behind(shown, user_db):
     return []
-  if not all(can_be_picked(player_db) for player_db in shown.players):
+  if not all(can_be_picked(player_db) for player_db in shown.players) or on_court(shown.players):
     return []
   found = []
   for pick_db, other_db in (shown.players, shown.players[::-1]):

@@ -4,6 +4,7 @@
 # import 'live/stage.html' as court
 # import 'live/board.html' as board
 # import 'live/scenes.html' as scenes
+# import 'macro/team.html' as box
 # set event = score.event or {}
 <div class="live-part" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-event="{{event.kind or ''}}" data-side="{{event.side if event.side is defined}}" {{'data-ace' if event.ace}} {{'data-double' if event.double}} {{'data-rally' if score.rally_from}} {{'data-over' if not on}} data-call="{{call}}" data-spoken="{{spoken}}">
   <section class="live-screen" data-surface="{{live_db.surface}}" data-state="{{'over' if score.winner is not none else 'rest' if pause else 'play' if score.started else 'warm'}}" {{('data-big="%s"' % big.what)|safe if big}}>
@@ -113,6 +114,12 @@
             </div>
           # endif
         # endfor
+        ## The team of each. Whoever is in the stand has a red line around them.
+        # if boxes[0] or boxes[1]
+          {{box.faces(boxes[0], seated)}}
+          <span class="live-box">{{_('Στο box')}}</span>
+          {{box.faces(boxes[1], seated)}}
+        # endif
       </div>
     </section>
 
@@ -129,7 +136,7 @@
         <ul class="live-people">
           # for person in stand[:40]
             # if person.db
-              <li><img src="{{person.db.avatar_url_size(96)}}" alt=""> {{person.db.nickname}}</li>
+              <li><img src="{{person.db.avatar_url_size(96)}}" alt=""> {{person.db.nickname}}{% if person.db.outsider %} {{box.flag(person.db)}}{% endif %}</li>
             # elif person.fan
               <li class="is-fan"><span class="bi bi-ticket-perforated-fill" aria-hidden="true"></span> Fan {{person.fan}}</li>
             # else

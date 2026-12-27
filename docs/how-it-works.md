@@ -84,7 +84,8 @@ the QR code watches, with no account.
    in the chair, the club's potato is.
 5. **The stands.** Whoever watches takes a seat. If they aren't in the Tennis club they
    are a **tennis fan**: a ticket with a number of their own, in the order they came,
-   which stays theirs if they sign in. It makes nobody a member of anything.
+   which stays theirs if they sign in. It makes nobody a member of anything. The team of
+   a player hears that they are on court, and has their box.
 6. **The end.** The finished sets become a normal match, for the ranking, a bet or a
    Slam like any other. The broadcast stays, point by point. A match that everybody
    forgot ends by itself, three hours after the last tap.
@@ -133,7 +134,7 @@ say it, for a match of their own or of two others.
 2. **100 € on the table, always,** as much as a dinner for two. Each puts in the
    chance that their player has: with a favorite of 68%, 68 € against 32.
 3. **Their next match decides,** within 60 days, and only who wins it. A draw waits
-   for the one after.
+   for the one after. While the two are on court live, nobody can say it.
 4. **Whoever loses treats the other** to that much of their next dinner. No money
    goes through the site.
 5. **A comeback.** Whoever is behind can always have one on the next match of the

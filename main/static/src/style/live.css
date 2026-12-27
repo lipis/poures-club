@@ -620,7 +620,7 @@
     border-radius: 21px;
     object-fit: cover;
   }
-  &:last-child img {
+  .live-met + & img {
     border-color: var(--side-1);
   }
   b {
@@ -646,6 +646,13 @@
     color: var(--ui-muted);
     font-size: 13px;
   }
+}
+.live-box {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.live-pair .h2h-box {
+  margin-top: 10px;
 }
 
 /* Point by point. */

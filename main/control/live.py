@@ -17,6 +17,7 @@ import zlib
 
 import flask
 import flask_wtf
+from google.appengine.api import memcache
 from google.appengine.ext import ndb
 import markupsafe
 
@@ -34,6 +35,7 @@ import match_cache
 import model
 import og_live
 import slam_notify
+import teams
 import util
 
 from control import og
@@ -59,6 +61,7 @@ ERRORS = {
   'gone': 'Αυτός ο αγώνας δεν υπάρχει πια.',
   'not-yours': 'Το σκορ το κρατάνε οι δύο παίχτες και ο διαιτητής.',
   'not-player': 'Διαιτητή βάζει ένας από τους δύο παίχτες.',
+  'team': 'Όποιος είναι στο box δεν γίνεται διαιτητής.',
 }
 
 STATS = {
@@ -94,7 +97,9 @@ class LiveForm(flask_wtf.FlaskForm):
 # Helpers
 ###############################################################################
 def me_db():
-  user_db = auth.current_user_db() if auth.is_logged_in() else None
+  """Whoever is signed in. Somebody from a player's team too (teams.py): they have a
+  seat in the stand, and nothing here is for them but to watch."""
+  user_db = auth.account_db()
   return user_db if user_db and user_db.key else None
 
 
@@ -380,18 +385,38 @@ def viewer_of(user_db, live_db):
 
 
 def stand(here, user_db):
-  """The people of the stand: members with their face, for the members only, and
-  everybody else by the number on their ticket."""
+  """The people of the stand: members with their face, for the members only, whoever is
+  in a team with theirs, which everybody knows, and the rest by the number on their
+  ticket."""
   ids = sorted(int(who[1:]) for who in here if who[0] == 'u')
   sees_faces = live_store.is_member(user_db)
   found = []
   member_dbs = ndb.get_multi([ndb.Key(model.User, user_id) for user_id in ids])
   for member_db in member_dbs:
     if member_db:
-      found.append({'db': member_db if sees_faces else None, 'fan': member_db.fan})
+      is_known = sees_faces or member_db.outsider
+      found.append({'db': member_db if is_known else None, 'fan': member_db.fan})
   found += [{'db': None, 'fan': int(who[1:])} for who in sorted(here) if who[0] == 'f']
   found += [{'db': None, 'fan': None} for who in here if who[0] == 'v']
   return found
+
+
+def boxes(live_db):
+  """Who is in the team of each of the two, as in teams.box(). Every phone in the stand
+  asks for the page all the time, so it is looked up again only every few minutes."""
+  key = 'live:boxes:%s' % live_db.key.id()
+  found = memcache.get(key)
+  if found is None:
+    found = [
+      [(job.outsider.key, job.db.role) for job in teams.box(db)]
+      for db in former.members(live_db.player_keys)
+    ]
+    memcache.set(key, found, time=300)
+  dbs = {db.key: db for db in ndb.get_multi([key for box in found for key, _role in box]) if db}
+  return [
+    [{'outsider': dbs[key], 'role': teams.role_of(role)} for key, role in box if key in dbs]
+    for box in found
+  ]
 
 
 def tag_of(live_db, here, now):
@@ -431,12 +456,15 @@ def part(live_db, user_db, now=None, here=None, as_chair=False, error=None):
   score = seen['score']
   tabs = stat_tabs(score)
   crowd = live_store.crowd(live_db)
+  # When it is over, everybody who was there takes a seat again.
+  people = here if seen['on'] else set(crowd.people)
   return flask.render_template(
     'live/part.html',
     stage=live_stage,
     spots=live_stage.spots(score),
-    # When it is over, everybody who was there takes a seat again.
-    stand=stand(here if seen['on'] else set(crowd.people), user_db),
+    stand=stand(people, user_db),
+    seated={int(who[1:]) for who in people if who[0] == 'u'},
+    boxes=boxes(live_db),
     crowd=crowd,
     stats=tabs[0][1] if tabs else [],
     stat_tabs=tabs,
@@ -686,6 +714,9 @@ def live_seen(ref):
   return response
 
 
+live_seen.takes_outsiders = True  # see auth.outsiders_only_watch()
+
+
 @app.route('/live/<ref>/qr.svg')
 def live_code(ref):
   """The QR code of the stand: whoever scans it is in."""
@@ -756,7 +787,7 @@ def live_chair(ref):
     if live_db.has_umpire:
       flask.flash(_('Στην καρέκλα κάθεται ήδη κάποιος.'), category='info')
     else:
-      flask.flash(_(ERRORS['not-player']), category='info')
+      flask.flash(_(ERRORS['team' if user_db.outsider else 'not-player']), category='info')
     return flask.redirect(live_url(live_db))
   can_tap = live_store.can_tap(user_db, live_db)
   can_appoint = can_tap and live_store.can_appoint(user_db, live_db)

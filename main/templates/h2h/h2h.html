@@ -41,9 +41,9 @@
 
       ## Under each of them, their team in tennis.
       # if boxes[0] or boxes[1]
-        {{hero_box(boxes[0])}}
+        {{box.faces(boxes[0])}}
         <span class="h2h-label">{{_('Στο box')}}</span>
-        {{hero_box(boxes[1])}}
+        {{box.faces(boxes[1])}}
       # endif
     </div>
 
@@ -287,17 +287,6 @@
     # endif
     <span class="h2h-elo"><b>{{player_db.elo|num}}</b> Elo</span>
   </a>
-# endmacro
-
-
-# macro hero_box(jobs)
-  <span class="h2h-box">
-    # for job in jobs
-      <a href="{{url_for('player_profile', username=job.outsider.username)}}" title="{{job.outsider.nickname}} · {{_(job.role.name)}}"><img src="{{job.outsider.avatar_url_size(64)}}" alt="{{job.outsider.nickname}}">{{box.flag(job.outsider)}}</a>
-    # else
-      –
-    # endfor
-  </span>
 # endmacro
 
 

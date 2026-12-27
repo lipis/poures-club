@@ -705,6 +705,7 @@ ES = {
   'Αυτός ο αγώνας δεν υπάρχει πια.': 'Ese partido ya no existe.',
   'Το σκορ το κρατάνε οι δύο παίχτες και ο διαιτητής.': 'El marcador lo llevan los dos jugadores y el juez de silla.',
   'Διαιτητή βάζει ένας από τους δύο παίχτες.': 'Al juez de silla lo elige uno de los dos jugadores.',
+  'Όποιος είναι στο box δεν γίνεται διαιτητής.': 'Nadie del box puede ser juez de silla.',
   '{name} κρατάει το σκορ του αγώνα σας. Να γίνει διαιτητής;': '{name} lleva el marcador de vuestro partido. ¿Que haga de juez de silla?',
   'Σε έβαλαν διαιτητή. Η καρέκλα σε περιμένει.': 'Haces de juez de silla. La silla te espera.',
   'Αγώνες live': 'Partidos en directo',

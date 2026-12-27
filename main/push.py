@@ -546,20 +546,28 @@ def queue_club_match(match_db):
   deferred.defer(club_match, match_db.key, _countdown=club_notify.MATCH_DELAY)
 
 
+def fans_of(player_keys, but=()):
+  """Who hears about a match of these two, besides them: every active member with a
+  device on, and whoever is in the team of one of them. but: the keys of whoever knows."""
+  import teams
+
+  keys = on_keys() - {*player_keys, *but}
+  fans = [user_db for user_db in ndb.get_multi(list(keys)) if user_db and user_db.active]
+  if any(user_db.outsider for user_db in fans):
+    theirs = teams.keys_of(player_keys)
+    fans = [user_db for user_db in fans if not user_db.outsider or user_db.key in theirs]
+  return fans
+
+
 def club_match(match_key):
   import club_notify
-  import teams
 
   club_notify.ensure_config()
   _ = i18n.gettext
   match_db = match_key.get()
   if not match_db:
     return
-  player_keys = {match_db.player1_key, match_db.player2_key}
-  fans = [u for u in ndb.get_multi(list(on_keys() - player_keys)) if u and u.active]
-  if any(user_db.outsider for user_db in fans):
-    theirs = teams.keys_of(player_keys)
-    fans = [user_db for user_db in fans if not user_db.outsider or user_db.key in theirs]
+  fans = fans_of([match_db.player1_key, match_db.player2_key])
   if not fans:
     return
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
@@ -635,9 +643,8 @@ def live_umpire(live_key):
 
 
 def live_match(live_key):
-  """A match is being played right now (live_store.tell_if_on()): every member with a
-  device on can go and watch it. Those who are in it know. When it ends, the
-  notification with the result (club_match) comes on its own."""
+  """A match is being played right now (live_store.tell_if_on()): everybody who hears
+  how it ends (club_match) can go and watch it. Those who are in it know."""
   import club_notify
   import live_score
 
@@ -645,8 +652,7 @@ def live_match(live_key):
   live_db = live_key.get()
   if not live_db or live_db.status != 'on':
     return
-  keys = on_keys() - {*live_db.player_keys, live_db.user_key, live_db.umpire_key}
-  fans = [u for u in ndb.get_multi(list(keys)) if u and u.active]
+  fans = fans_of(live_db.player_keys, but=(live_db.user_key, live_db.umpire_key))
   player_dbs = ndb.get_multi(live_db.player_keys)
   if not fans or not all(player_dbs):
     return
