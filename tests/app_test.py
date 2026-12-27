@@ -3907,6 +3907,121 @@ class AppTest(unittest.TestCase):
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
     self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
 
+  def band_file(self, records=1):
+    import base64
+
+    import band
+
+    langs = {'el': 'Ένα <b>', 'en': 'Some <b>'}
+    words = {lang: dict.fromkeys(band.WORDS, text) for lang, text in langs.items()}
+    for lang in words:
+      words[lang]['buses'] = ['Bus "one" %s' % lang, "Bus 'two'"]
+    song = {'title': 'La <la>', 's': 65, 'video': 'abc-EFG_123', 'note': langs}
+    data = {
+      'name': 'A <Name>',
+      'band': 'The Band',
+      'since': 2006,
+      'door': '9X',
+      'words': words,
+      'years': [{'year': 2006, 'text': langs}],
+      'papers': [{'year': 2009, 'title': 'P', 'where': 'W', 'url': 'https://example.com/p'}],
+      'records': [
+        {'title': 'R', 'year': 2016, 'url': 'https://example.com/r', 'songs': [song]},
+      ]
+      * records,
+      'people': [{'name': 'N', 'plays': langs}],
+      'quote': {'text': 'Q', 'who': 'W', 'url': 'https://example.com/q'},
+      'links': [{'name': 'L', 'icon': 'globe2', 'url': 'https://example.com/l'}],
+    }
+    picture = base64.b64encode(self.png()).decode()
+    return data | {'pictures': dict.fromkeys(band.pictures(data), picture)}
+
+  def put_band(self, file):
+    import io
+
+    raw = file if isinstance(file, bytes) else json.dumps(file).encode()
+    return self.client.post(
+      '/4/',
+      data={'band': (io.BytesIO(raw), 'band.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def test_band(self):
+    from datetime import date
+    from unittest import mock
+
+    import my_runs
+    import slam_store
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    self.assertIn('name="band"', self.client.get('/4/').get_data(as_text=True))
+    self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
+    self.assertIn('href="/4/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
+      for lang in ('el', 'en'):
+        self.client.get('/lang/%s/' % lang)
+        response = self.client.get('/4/')
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'])
+        self.assertIn('<small>20 ', page)
+        self.assertIn('A &lt;Name&gt;', page)
+        self.assertIn('La &lt;la&gt;', page)
+        self.assertIn('1:05', page)
+        self.assertNotIn('<la>', page)
+        self.assertEqual(page.count('data-band-record'), 2)
+        # It is about somebody else: the footer names nobody.
+        self.assertNotIn('Lipis', page[page.index('class="footer"') :])
+    main = page[page.index('band-hero') : page.index('class="footer"')]
+    self.assertNotRegex(main, '[α-ωά-ώ]')
+    share = re.search(r'property="og:image" content="[^"]*(/4/share-[0-9a-f]{32}\.jpg)"', page)[1]
+    self.assertIn('property="og:image:type" content="image/jpeg"', page)
+    self.assertEqual(self.client.get(share).mimetype, 'image/jpeg')
+    self.assertEqual(self.client.get('/4/share-x.jpg').status_code, 404)
+    for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
+      self.assertNotRegex(self.client.get(url).get_data(as_text=True), '/4/["<]', url)
+
+    # A new file takes the place of the old one, with its pictures.
+    cover = re.search(r'/4/cover1-[0-9a-f]{32}\.jpg', page)[0]
+    self.assertEqual(self.client.get(cover).status_code, 200)
+    self.put_band(self.band_file())
+    self.assertEqual(self.client.get(cover).status_code, 404)
+    self.assertEqual(self.client.get(share).status_code, 404)
+
+    # For anybody else, the other admins too, it isn't there.
+    page = self.client.get('/4/').get_data(as_text=True)
+    cover = re.search(r'/4/cover0-[0-9a-f]{32}\.jpg', page)[0]
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_band(self.band_file()).status_code, 404)
+      for url in ('/4/', cover):
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+  def test_a_wrong_band_file(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    good = self.band_file()
+    song = good['records'][0]['songs'][0]
+    bad = (
+      b'',
+      b'{',
+      b'[]',
+      dict(good, records=[]),
+      dict(good, words={'en': good['words']['en']}),
+      dict(good, pictures={}),
+      dict(good, pictures=dict(good['pictures'], hero='eA==')),
+      dict(good, links=[{'name': 'L', 'icon': 'x', 'url': 'javascript:alert(1)'}]),
+      dict(good, links=[{'name': 'L', 'icon': 'x"', 'url': 'https://example.com/'}]),
+      dict(good, records=[dict(good['records'][0], songs=[dict(song, video='"><script>')])]),
+    )
+    for file in bad:
+      self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
+
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock
 

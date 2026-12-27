@@ -15,7 +15,7 @@
 <meta property="og:title" content="{{page_title}}">
 <meta property="og:description" content="{{page_description}}">
 <meta property="og:image" content="{{share_image}}">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image:type" content="{{'image/jpeg' if '.jpg' in share_image else 'image/png'}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{image_alt}}">
