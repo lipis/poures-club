@@ -104,6 +104,13 @@ def of(user_db):
   return _view(user_db, _saved().get(str(user_db.key.id())) or {})
 
 
+def swap_of(user_db, night_id):
+  """What the win of a night became: (the card that went, the one that came), or None."""
+  house = _saved().get(str(user_db.key.id())) or {}
+  used = dict(zip(house.get('won', []), house.get('swaps', []), strict=False))
+  return tuple(used[night_id][:2]) if night_id in used else None
+
+
 def _host(night_db):
   host_db = night_db.user_key.get() if night_db.user_key else None
   return host_db if poker_store.can_host(host_db) else None

@@ -31,6 +31,7 @@ import i18n
 import model
 
 TTL = 24 * 3600  # a notification nobody got within a day is stale
+GUS_TTL = 5 * 60  # and the hand against Gus is over long before that
 
 
 def ttl_until(until, now=None):
@@ -552,6 +553,26 @@ def poker_places(today):
       url = flask.url_for('poker_edit', ref=night_db.ref)
     sent += bool(send(host_db, title, body, url, tag='poker-place-%s' % night_db.ref))
   return sent
+
+
+def gus_dealt(night_key):
+  """The host of a poker night that is over sat down against Gus Hansen (poker_gus.py):
+  everybody else who was there hears it, to come and shout. Only while it lasts."""
+  import poker_gus
+  import poker_store
+
+  _ = i18n.gettext
+  night_db = night_key.get()
+  if not night_db or not poker_gus.thinking(night_db):
+    return
+  people = poker_store.user_dbs(night_db)
+  host_db = people.pop(int(night_db.gus['player'][1:]), None) or night_db.user_key.get()
+  for user_db in people.values():
+    with in_lang(user_db):
+      title = _('{name} απέναντι στον Gus Hansen', name=host_db.nickname or host_db.name)
+      body = _('Ένα χέρι, μία κίνηση. Έλα να φωνάξεις.')
+      url = flask.url_for('poker_night', ref=night_db.ref, _anchor='gus')
+    send(user_db, title, body, url, tag='poker-gus-%s' % night_db.ref, ttl=GUS_TTL)
 
 
 ###############################################################################

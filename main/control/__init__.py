@@ -51,5 +51,6 @@ from .race import *
 from .poker import *
 from .card_back import *
 from .poker_house import *
+from .gus_story import *
 from .hidden_page import *
 from . import notify

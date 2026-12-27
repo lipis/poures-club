@@ -10,6 +10,8 @@
 //   (control/champ.py).
 // - The white rabbit runs across the Agents page on Wednesday nights.
 // - The teapot of the 418 page (error.html) pours when it's tapped.
+// - After the hand against Gus Hansen (gus.ts), the face in the seat turns over to
+//   whoever really sat there.
 import {all, on} from '../common/dom';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';
@@ -27,7 +29,12 @@ const HARD = ['--oc-blue-5', '--oc-blue-7', '--oc-indigo-7'];
 // A chess board: the two squares and the pieces.
 const BOARD = ['--oc-green-7', '--oc-lime-2', '--oc-gray-8'];
 // The chips of a poker table.
-const CHIPS = ['--oc-red-7', '--oc-teal-8', '--oc-gray-9', '--oc-yellow-5'];
+export const CHIPS = [
+  '--oc-red-7',
+  '--oc-teal-8',
+  '--oc-gray-9',
+  '--oc-yellow-5',
+];
 // Tea leaves.
 const TEA = ['--oc-orange-8', '--oc-yellow-8', '--oc-lime-8'];
 export const GOLD = ['--oc-yellow-4', '--oc-yellow-5', '--oc-yellow-7'];
@@ -39,7 +46,7 @@ const FINISH = ['--oc-orange-5', '--oc-red-7', '--oc-yellow-4'];
 // Members only: what they find is kept (eggs.py). At half of them, and at
 // the last one, the answer is the way into the hidden page.
 const LAST_EGG_MS = 3500;
-const found = (egg: string): void => {
+export const found = (egg: string): void => {
   if (!document.querySelector('.topbar-member')) return;
   window
     .fetch(`/profile/egg/${egg}/`, {
