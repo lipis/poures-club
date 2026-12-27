@@ -13,6 +13,8 @@ The short list. If you want to change something here, talk about it first.
   rarely changes is a constant in the code.
 - **As few taps as possible, phones first.** Most people are on a phone, next to
   a court or a table.
+- **Photos come from Google Photos, or not at all.** Nobody uploads files. The
+  one exception is a profile picture taken with the phone there and then.
 - **Undo instead of "are you sure?"** Only what is gone for good asks first.
 - **Strict about results and money, easy about the rest.** The pot, the places
   and the scores must be right. The clock and the seats are up to the table.
@@ -35,6 +37,8 @@ The short list. If you want to change something here, talk about it first.
 - Poker amounts stay in the poker club.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.
+- A page made for one member has an address nobody can guess and starts closed.
+  Only they open it to whoever has the link, and they can close it again.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 

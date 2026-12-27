@@ -44,6 +44,25 @@
         # endfor
       </ul>
 
+      ## The personal pages: only the ones they found have a name.
+      # set known = pages|selectattr(3)|list
+      # if known
+        <section class="story-card">
+          <h2>{{_('Σελίδες της παρέας')}}</h2>
+          <p>{{_('Βρήκες {n} από τις {total}. Τρία γρήγορα πατήματα σε μια φωτογραφία, και ίσως ανοίξει κάτι.', n=known|selectattr(0, 'in', found_pages)|list|length, total=known|length)}}</p>
+          <ol class="egg-finders">
+            # for page, member, endpoint, _open in known if page in found_pages
+              <li>
+                <a href="{{url_for(endpoint)}}">
+                  {% call founder_avatar(member) %}<img src="{{member.avatar_url_size(96)}}" alt="" loading="lazy">{% endcall %}
+                  <span><b>{{founder_name(member, member.nickname or member.name)}}</b><small>{{found_pages[page]|date_text}}</small></span>
+                </a>
+              </li>
+            # endfor
+          </ol>
+        </section>
+      # endif
+
       <section class="story-card">
         <h2>{{_('Όσοι τα βρήκαν όλα')}}</h2>
         # if finders

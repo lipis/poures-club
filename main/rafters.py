@@ -1,11 +1,10 @@
-"""The marathons of one member, on the hidden page /3/, and everything they ran
+"""The marathons of one member, on a hidden page (secret_pages.py), and everything they ran
 before and after. The page hangs the distance from the ceiling, like the number of a
 player nobody will wear again, and counts the days since the last one.
 
-Unlike /1/ and /2/ only two see it: the one it is about and the one who made it
-(can_see()). The only routes in it are those of the marathons.
+The only routes in it are those of the marathons.
 
-As over there, nothing of it is in the code. All of it comes in one file that the
+As on the other ones, nothing of it is in the code. All of it comes in one file that the
 page takes and keeps in the datastore (control/rafters.py): clean() has what is in
 it. A new file takes the place of the old one: it always has everything. If there is
 one more marathon in it, the days start again by themselves.
@@ -40,10 +39,6 @@ SPORTS = ('ride', 'walk', 'padel', 'swim', 'row', 'tennis', 'other')
 def can_add(user_db):
   """Only the one who made it."""
   return my_runs.is_owner(user_db)
-
-
-def can_see(user_db):
-  return can_add(user_db) or bool(user_db and user_db.active and user_db.username == RIDER)
 
 
 ###############################################################################

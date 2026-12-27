@@ -1,4 +1,4 @@
-"""The runs and the rides of one member, on the hidden page /1/, next to those of
+"""The runs and the rides of one member, on a hidden page (secret_pages.py), next to those of
 the one who has /42195/ (my_runs.py). As over there, whoever has the address may
 look, so its words never say "you": only the letter on top does, to the one who
 rides.

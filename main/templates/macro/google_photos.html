@@ -1,0 +1,20 @@
+## A photo from Google Photos (control/google_photos.py) for the place `where`. The
+## button asks Google for the permission; back on the page it opens Google's own to
+## pick in, and site/google-photos.ts waits. A member picks for one place at a time.
+# macro button(where, label, look='btn-primary', more='')
+  # if config.CONFIG_DB.has_google
+    # set picking = google_picking(where)
+    <form class="google-photos" method="POST" action="{{url_for('google_photos_add' if picking else 'google_photos_ask')}}" hx-boost="false" {{'id=google-photos' if picking}}>
+      {{google_photos_form().csrf_token}}
+      <input type="hidden" name="where" value="{{where}}">
+      # if picking
+        <a class="btn btn-success {{more}}" href="{{picking.uri}}" target="_blank" rel="noopener">
+          <span class="bi bi-google" aria-hidden="true"></span> <span data-busy="{{_('Μισό λεπτό…')}}">{{_('Διάλεξε στο Google Photos')}}</span>
+        </a>
+      # else
+        <input type="hidden" name="next" value="{{request.path}}#google-photos">
+        <button class="btn {{look}} {{more}}"><span class="bi bi-google" aria-hidden="true"></span> {{label}}</button>
+      # endif
+    </form>
+  # endif
+# endmacro

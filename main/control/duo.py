@@ -1,6 +1,6 @@
-"""/2/, the two big days of one member (duo.py). A hidden page: only the list in the
-admin and their own profile (own_pages.py) lead to it. Everybody with the address may
-look, and only the one who made it may add to it."""
+"""The two big days of one member (duo.py). A hidden page: only the list in the
+admin and their own profile (own_pages.py) lead to it. Its address is a secret, who gets
+in is in control/secret_page.py, and only the one who made it may add to it."""
 
 import functools
 import hashlib
@@ -12,6 +12,7 @@ import flask
 import flask_wtf
 from google.appengine.ext import ndb
 
+import auth
 import avatars
 import duo
 import garmin_club
@@ -25,6 +26,7 @@ import road
 from i18n import gettext as _
 
 from main import app
+from .google_photos import Place
 from .history import viewer
 from .og import brand
 from .og import png
@@ -33,8 +35,9 @@ from .road import FEET
 from .road import FOREST
 from .road import WHEELS
 from .road import hidden
+from .secret_page import page_title
 
-MOST_BYTES = 20 * 1024 * 1024  # of the file or the photo
+MOST_BYTES = 20 * 1024 * 1024  # of the file
 
 # The file in the datastore: one entity knows the rest of it and how many there are
 # with so many runs or rides each, as an entity holds 1 MB.
@@ -171,7 +174,7 @@ def picture_version(rider_db, page):
   return '%s-%d-%d' % (said, avatars.version(rider_db), PICTURE)
 
 
-@app.route('/2/')
+@app.route('/@duo/')
 @with_rider
 def duo_page(rider_db):
   page = page_data(rider_db)
@@ -180,7 +183,7 @@ def duo_page(rider_db):
     flask.render_template(
       'duo.html',
       html_class='duo-page',
-      title='2',
+      title=page_title('duo'),
       share_title=_('{name}: δύο μεγάλες μέρες', name=rider_db.name),
       description=_('Μία με τα πόδια και μία στη σέλα.'),
       og_image=flask.url_for('og_duo', v=picture_version(rider_db, page)),
@@ -196,7 +199,7 @@ def duo_page(rider_db):
   )
 
 
-@app.route('/2/replay.json')
+@app.route('/@duo/replay.json')
 @with_rider
 def duo_replay(rider_db):
   data = saved()
@@ -205,7 +208,7 @@ def duo_replay(rider_db):
   return hidden(flask.jsonify(duo.replay(data['runs'], data['rides'], data['box'])))
 
 
-@app.route('/2/<version>.jpg')
+@app.route('/@duo/<version>.jpg')
 @with_rider
 def duo_photo(rider_db, version):
   photo_db = model.RunPicture.get_by_id(PHOTO)
@@ -223,7 +226,7 @@ def picture_response(data):
   return response
 
 
-@app.route('/og/2.png')
+@app.route('/@duo/link.png')
 @with_rider
 def og_duo(rider_db):
   """The picture of a link to the page: all the lines, once they are there, and the
@@ -264,30 +267,34 @@ def og_duo(rider_db):
   return picture_response(drawn)
 
 
-@app.route('/2/', methods=['POST'])
+@app.route('/@duo/', methods=['POST'])
 @with_rider
 def duo_save(rider_db):
-  """The file with the runs and the rides, or their photo: whichever it is."""
+  """The file with the runs and the rides."""
   if not duo.can_add(viewer()):
     flask.abort(404)
   if not DuoForm().validate_on_submit():
     flask.abort(400)
   upload = flask.request.files.get('duo')
   raw = upload.read(MOST_BYTES + 1) if upload else b''
-  if raw.lstrip()[:1] == b'{' and len(raw) <= MOST_BYTES:
-    try:
-      runs, rides, rest = duo.clean(json.loads(raw))
-    except ValueError:
-      flask.flash('This is not a file of runs and rides.', category='danger')
-    else:
-      save(runs, rides, rest)
-      flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
-    return flask.redirect(flask.url_for('duo_page'))
   try:
-    full = photo.full_and_thumb(raw)[0]
-  except photo.PhotoError:
-    flask.flash(_('Αυτό δεν είναι φωτογραφία.'), category='danger')
+    if len(raw) > MOST_BYTES:
+      raise ValueError('Too big')
+    runs, rides, rest = duo.clean(json.loads(raw))
+  except ValueError:
+    flask.flash('This is not a file of runs and rides.', category='danger')
   else:
-    model.RunPicture(id=PHOTO, version=uuid.uuid4().hex, data=full).put()
-    flask.flash('The photo is in.', category='success')
+    save(runs, rides, rest)
+    flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
   return flask.redirect(flask.url_for('duo_page'))
+
+
+class DuoPhoto(Place, name='duo'):
+  """The photo of the member it is about, in the place of the one before."""
+
+  def may_add(self):
+    return duo.can_add(auth.current_user_db())
+
+  def add(self, picked):
+    full = photo.full_and_thumb(picked.jpeg())[0]
+    model.RunPicture(id=PHOTO, version=uuid.uuid4().hex, data=full).put()

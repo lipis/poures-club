@@ -17,11 +17,11 @@ import auth
 import clubs
 import config
 from main import app
+from .secret_page import key_of
 
 # The pages that are a club's by the first word of their address. The ones
 # under /clubs/ have the club's own key as the second.
 CLUB_OF = {
-  '1': clubs.MARATHON,
   '42195': clubs.MARATHON,
   'big3': clubs.TENNIS,
   'bets-page': clubs.TENNIS,
@@ -43,6 +43,8 @@ CLUB_OF = {
   'slam': clubs.TENNIS,
   'slams': clubs.TENNIS,
 }
+# And the personal ones (secret_pages.py) by their key.
+CLUB_OF_SECRET = dict.fromkeys(('road', 'duo', 'rafters'), clubs.MARATHON)
 ICONS = {key: icon for key, icon, _name in clubs.CLUBS}
 LONGEST = 500  # letters of an address: a longer one is too fine to scan
 
@@ -53,6 +55,8 @@ def page_club(member=None):
     return next(iter(member.club_tags_keys()), '') if member else ''
   if flask.request.endpoint == 'h2h':
     return clubs.TENNIS
+  if key := key_of(flask.request.endpoint):
+    return CLUB_OF_SECRET.get(key, '')
   first, second = (flask.request.path.strip('/').split('/') + [''])[:2]
   if first in ('clubs', 'club'):
     return second if second in clubs.KEYS else ''

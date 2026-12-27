@@ -1,133 +1,10 @@
-// A summit's page (/summits/<id>/): adding photos; summit-film.ts shows them. And
-// the founders' vote for the next one (/summits/vote/), which follows along.
+// A summit's page (/summits/<id>/): its photos (summit-film.ts). And the founders'
+// vote for the next one (/summits/vote/), which follows along.
 import htmx from 'htmx.org';
 import {all} from '../common/dom';
 import {ledCountdown} from '../common/led';
-import {visit} from '../common/nav';
 import {every, pageSignal} from '../common/page';
 import {initViewer} from './summit-film';
-
-// The server keeps 1800px at most: sending more only makes the wait longer.
-const LONGEST = 1800;
-// Made smaller it no longer says when it was taken. The start of the file as
-// it was does, and the server reads it from there (photo.taken).
-const HEAD = 256 * 1024;
-
-/** The photo made smaller, or as it is when the browser can't read it. */
-const shrink = async (file: File): Promise<Blob> => {
-  try {
-    const bitmap = await createImageBitmap(file, {
-      imageOrientation: 'from-image',
-    });
-    const scale = Math.min(1, LONGEST / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext('2d');
-    if (!context) return file;
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return await new Promise((resolve) =>
-      canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.9),
-    );
-  } catch {
-    return file;
-  }
-};
-
-const initUpload = (form: HTMLFormElement): void => {
-  const input = form.querySelector<HTMLInputElement>('input[type=file]');
-  const label = form.querySelector<HTMLElement>('[data-summit-label]');
-  if (!input || !label) return;
-  const signal = pageSignal();
-  input.addEventListener('change', async () => {
-    const files = Array.from(input.files || []);
-    if (!files.length) return;
-    input.disabled = true;
-    form.classList.add('is-busy');
-    let failed = 0;
-    for (const [i, file] of files.entries()) {
-      label.textContent = `${label.dataset.busy} ${i + 1}/${files.length}`;
-      const data = new FormData(form);
-      data.set('photos', await shrink(file), 'photo.jpg');
-      data.set('heads', file.slice(0, HEAD), file.name);
-      try {
-        const response = await fetch(form.action, {
-          body: data,
-          headers: {'X-Photo-Upload': '1'},
-          method: 'POST',
-        });
-        const answer = response.ok ? await response.json() : {failed: 1};
-        failed += answer.failed;
-      } catch {
-        failed += 1;
-      }
-    }
-    // They left the page while the photos were going up: leave them there.
-    if (signal.aborted) return;
-    if (failed) {
-      form.classList.remove('is-busy');
-      input.disabled = false;
-      input.value = '';
-      label.textContent = label.dataset.failed || '';
-      if (failed === files.length) return;
-    }
-    void visit(window.location.pathname);
-  });
-};
-
-const PICKING_MS = 5000;
-
-/** They pick in Google's own page; this one waits, then brings the photos in
-one by one. */
-const initGoogle = (form: HTMLFormElement): void => {
-  const label = form.querySelector<HTMLElement>('[data-summit-label]');
-  if (!label) return;
-  const signal = pageSignal();
-  let asking = false;
-  const ask = async (
-    n: number,
-  ): Promise<{
-    error?: boolean;
-    gone?: boolean;
-    total?: number;
-    waiting?: boolean;
-  }> => {
-    const data = new FormData(form);
-    data.set('n', String(n));
-    try {
-      const response = await fetch(form.action, {body: data, method: 'POST'});
-      return response.ok ? await response.json() : {error: true};
-    } catch {
-      return {error: true};
-    }
-  };
-  const look = async (): Promise<void> => {
-    if (asking || document.visibilityState !== 'visible') return;
-    asking = true;
-    let answer = await ask(0);
-    if (signal.aborted) return;
-    if (answer.waiting || answer.error) {
-      asking = false;
-      return;
-    }
-    form.classList.add('is-busy');
-    const total = answer.total || 0;
-    for (let n = 1; n < total; n++) {
-      label.textContent = `${label.dataset.busy} ${n + 1}/${total}`;
-      answer = await ask(n);
-      // The same photo never goes in twice, so asking again is safe.
-      if (answer.error) await ask(n);
-    }
-    if (!signal.aborted) void visit(window.location.pathname);
-  };
-  every(look, PICKING_MS);
-  // Back from Google's page: no need to wait for the next round.
-  document.addEventListener('visibilitychange', look, {signal});
-};
 
 const VOTE_MS = 4000;
 
@@ -162,7 +39,5 @@ export const initSummits = (): void => {
   all<HTMLElement>('.vote-clock [data-countdown]').forEach((clock) => {
     ledCountdown(clock);
   });
-  all<HTMLFormElement>('[data-summit-upload]').forEach(initUpload);
-  all<HTMLFormElement>('[data-summit-google]').forEach(initGoogle);
   all<HTMLDialogElement>('[data-summit-viewer]').forEach(initViewer);
 };

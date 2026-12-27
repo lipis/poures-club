@@ -28,6 +28,9 @@ from google.appengine.ext import deferred  # noqa: E402
 from google.appengine.ext import ndb  # noqa: E402
 from google.appengine.ext import testbed  # noqa: E402
 
+from fake_google_photos import VIDEO  # noqa: E402
+from fake_google_photos import GooglePhotos  # noqa: E402
+
 
 def base64_decode(value):
   import base64
@@ -544,6 +547,15 @@ class AppTest(unittest.TestCase):
       user_db.put()
       out[handle.lower()] = user_db
     return out
+
+  def at(self, key):
+    """The secret address of a personal page."""
+    import control.secret_page
+
+    return '/%s/' % control.secret_page.words_of(key)
+
+  def share(self, key, opened=True):
+    self.model.SecretPage(id=key, open=opened).put()
 
   def login(self, user_db):
     with self.client.session_transaction() as session:
@@ -2757,41 +2769,32 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('data-hand', self.client.get('/kasparov/').get_data(as_text=True))
 
   def test_gus_with_one_of_us(self):
-    import io
-
     from PIL import Image
 
-    def jpeg():
-      exif = Image.Exif()
-      exif[0x010E] = 'Some bar <b>'
-      exif.get_ifd(0x8769)[0x9003] = '2001:02:03 12:00:00'
-      out = io.BytesIO()
-      Image.new('RGB', (60, 40), (200, 30, 30)).save(out, 'JPEG', exif=exif)
-      return out.getvalue()
-
-    def send(raw):
-      return self.client.post(
-        '/gus/',
-        data={'photo': (io.BytesIO(raw), 'one.jpg')},
-        content_type='multipart/form-data',
-      )
+    exif = Image.Exif()
+    exif[0x010E] = 'Some bar <b>'
+    exif.get_ifd(0x8769)[0x9003] = '2001:02:03 12:00:00'
+    raw = self.jpeg((60, 40), exif=exif)
+    google = GooglePhotos(self)
+    google.created = '2001-02-03T10:00:00Z'
 
     def page():
       return self.client.get('/gus/').get_data(as_text=True)
 
-    # Only an admin sees the form and may add it.
+    # Only an admin sees the button and may add it.
     for user_db in (None, self.alice):
       if user_db:
         self.login(user_db)
-      self.assertNotIn('name="photo"', page())
-      send(jpeg())
-      self.assertEqual(self.model.LegendPhoto.query().count(), 0)
+      self.assertNotIn('value="gus"', page())
+      self.assertEqual(google.ask('gus').status_code, 404 if user_db else 302)
+      self.assertEqual(self.client.post('/gus/').status_code, 405)
     self.login(self.admin)
-    self.assertIn('name="photo"', page())
+    self.assertIn('value="gus"', page())
     self.assertNotIn('legend-ours', page())
-    send(b'not a photo')
+    google.pick('gus', {'one': b'not a photo'})
+    self.assertIn('Δεν έγινε. Δοκίμασε ξανά.', page())
     self.assertEqual(self.model.LegendPhoto.query().count(), 0)
-    self.assertEqual(send(jpeg()).status_code, 302)
+    google.pick('gus', {'one': raw})
     # Everyone who opens the page sees it, with what the photo says about itself.
     self.client.get('/signout/')
     self.assertIn('legend-ours', page())
@@ -2804,7 +2807,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn(b'Some bar', image.data)
     # A new one takes its place.
     self.login(self.admin)
-    send(jpeg())
+    google.pick('gus', {'one': raw})
     self.assertEqual(self.model.LegendPhoto.query().count(), 1)
     self.assertEqual(self.client.get(url).status_code, 404)
 
@@ -3272,7 +3275,7 @@ class AppTest(unittest.TestCase):
     }
     data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, 'words': words, **more}
     return self.client.post(
-      '/1/',
+      self.at('road'),
       data={'road': (io.BytesIO(json.dumps(data).encode()), 'road.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3303,24 +3306,197 @@ class AppTest(unittest.TestCase):
     names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
     return sorted(name for name in names if str(name).startswith('road-'))
 
-  def test_own_page_is_on_the_profile_of_its_member_only(self):
+  def test_own_page_is_on_the_profile_for_its_member_and_the_admins(self):
     import flask
+    import control.secret_page
+    import my_runs
     import own_pages
+    import secret_pages
 
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
         page = flask.url_for(own)
-      for user_db in (None, self.alice, self.admin, *owners.values()):
-        self.client.get('/signout/')
-        if user_db:
-          self.login(user_db)
-        html = self.client.get('/%s/' % username).get_data(as_text=True)
-        seen = self.assertIn if user_db == owners[username] else self.assertNotIn
-        seen('class="own-page" href="%s"' % page, html)
+      key = control.secret_page.key_of(own)
+      for opened in (False, True) if key else (True,):
+        if key:
+          self.share(key, opened)
+        for user_db in (None, self.alice, self.admin, *owners.values()):
+          self.client.get('/signout/')
+          if user_db:
+            self.login(user_db)
+          html = self.client.get('/%s/' % username).get_data(as_text=True)
+          # A closed one only to who sees it anyway: the other admins don't hear of it.
+          may = user_db and user_db.admin
+          if not opened:
+            may = user_db and user_db.username in (username, my_runs.OWNER)
+          if own in own_pages.UNTOLD:
+            may = user_db and user_db.username == username
+          seen = self.assertIn if may else self.assertNotIn
+          seen('class="own-page" href="%s"' % page, html)
+          if not may:
+            self.assertNotIn(page, html)
+    self.assertLessEqual(set(secret_pages.PAGES.values()) - {None}, set(owners))
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_secret_words(self):
+    import control.secret_page
+    import secret_pages
+
+    words = secret_pages.all_words(b'one')
+    self.assertEqual(words, secret_pages.all_words(b'one'))
+    self.assertEqual(len(set(words.values())), len(secret_pages.PAGES))
+    self.assertNotEqual(words, secret_pages.all_words(b'two'))
+    for some in (secret_pages.FIRST, secret_pages.SECOND):
+      self.assertEqual(len(set(some)), len(some))
+      self.assertGreater(len(some), 90)
+      self.assertTrue(all(re.fullmatch('[a-z]+', word) for word in some))
+    # Nobody takes the address of a page as their username.
+    with self.app.test_request_context():
+      self.assertTrue(self.model.User.is_username_reserved(self.at('road').strip('/')))
+      self.assertFalse(self.model.User.is_username_reserved('some-potato'))
+    self.assertIsNone(control.secret_page.key_of('welcome'))
+
+  def test_sharing_a_secret_page(self):
+    from unittest import mock
+
+    import my_runs
+    import road
+    import secret_pages
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    self.login(maker)
+    self.put_road([self.a_run(1, '2025-06-01', 5000)])
+    page = self.at('road')
+    everything = [page, page + 'replay.json', page + 'link.png', page + 'story.jpg']
+    save = '/profile/page/road/'
+
+    def status(user_db, url=page):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      return self.client.get(url).status_code
+
+    # Closed: the two of them only. The address as it is in the code is nobody's.
+    for user_db in (None, self.alice, self.admin):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 404, url)
+    for user_db in (maker, rider):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 200, url)
+      for url in ('/@road/', '/@road/link.png', '/1/'):
+        self.assertEqual(status(user_db, url), 404, url)
+      self.assertEqual(status(user_db, page.rstrip('/')), 308)
+      self.assertTrue(self.client.get(page.rstrip('/')).location.endswith(page))
+    for other in (page.upper(), page + '/', '/' + page):
+      self.assertIn(status(rider, other), (200, 308), other)
+
+    # Only whoever it is about opens it, and closes it again.
+    for user_db in (self.alice, self.admin, maker):
+      self.login(user_db)
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
+    self.assertEqual(status(None), 404)
+    self.login(maker)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-page', html)
+    self.assertNotIn('data-secret-share', html)
+    # An admin's Share of any page would send a link that leads nowhere.
+    self.assertNotIn('data-share-page', html)
+    self.assertIn('data-share-page', self.client.get('/').get_data(as_text=True))
+    self.login(rider)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-share', html)
+    self.assertNotIn('data-secret-close', html)
+    self.assertNotIn('story-box', html)  # its story has the address on it
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 400)
+    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-close', html)
+    self.assertIn('story-box', html)
+    for user_db in (None, self.alice, self.admin):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 200, url)
+        cached = self.client.get(url).headers['Cache-Control']
+        self.assertIn('private', cached)
+        self.assertNotIn('public', cached)
+      self.assertNotIn('data-secret-page', self.client.get(page).get_data(as_text=True))
+    # What a chat finds has the address of the page, never the one in the code.
+    self.assertNotIn('/@', self.client.get(page).get_data(as_text=True))
+    self.assertIn('og:url" content="http://localhost%s"' % page, self.client.get(page).text)
+    self.login(maker)
+    self.assertIn('data-share-page', self.client.get(page).get_data(as_text=True))
+    self.login(rider)
+    self.assertEqual(self.client.post(save, data={'open': '0'}).status_code, 204)
+    self.assertEqual(status(None), 404)
+
+    # Without an account whoever made it shares it.
+    with mock.patch.dict(secret_pages.PAGES, {'road': None}):
+      self.assertTrue(secret_pages.may_share('road', maker))
+      self.assertFalse(secret_pages.may_share('road', rider))
+      self.assertFalse(secret_pages.is_about('road', None))
+
+  def test_the_photo_of_a_member_opens_their_page(self):
+    import eggs
+    import my_runs
+    import road
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    tap = lambda user_db: self.client.post('/profile/photo/%s/' % user_db.username).json
+
+    self.assertIn('data-photo', self.client.get('/%s/' % road.RIDER).get_data(as_text=True))
+    # Nothing for a closed page, for who sees it too, nor for whoever has none.
+    for user_db in (None, self.alice, maker, rider):
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(tap(rider), {})
+      self.assertEqual(tap(self.bob), {})
+    self.share('road')
+    self.client.get('/signout/')
+    self.assertEqual(tap(rider), {'url': self.at('road')})
+    self.assertEqual(tap(maker), {'url': '/42195/'})
+    self.login(self.alice)
+    for _ in range(2):
+      self.assertEqual(tap(rider), {'url': self.at('road')})
+    alice = self.alice.key.get()
+    self.assertEqual(list(eggs.pages_of(alice)), ['road'])
+    self.assertEqual(eggs.count(alice), 0)  # they have their own count
+    self.assertEqual(eggs.found_by(alice), [])
+    self.login(rider)
+    tap(rider)
+    self.assertEqual(eggs.pages_of(rider.key.get()), {})  # their own is no find
+    # Who found the sub-3 has been to /42195/.
+    eggs.found(self.bob.key, 'sub3', date(2026, 12, 27))
+    self.assertEqual(list(eggs.pages_of(self.bob.key.get())), [eggs.RUNS])
+
+    self.login(self.admin)
+    page = self.client.get('/admin/eggs/').get_data(as_text=True)
+    self.assertIn('0 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
+    self.assertIn('1 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
+    self.assertNotIn('Closed', page)
+    self.login(maker)
+    self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
+    tap(rider)
+    page = self.client.get('/potato/').get_data(as_text=True)
+    self.assertIn('Βρήκες 1 από τις 2', page)
+    self.assertIn(self.at('road'), page)
+
+    # Closed again, it leads nowhere and the other admins don't hear of it.
+    self.share('road', False)
+    self.login(self.alice)
+    self.assertEqual(tap(rider), {})
+    self.login(self.admin)
+    self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
+    self.assertIn('of 1 pages', self.client.get('/admin/eggs/').get_data(as_text=True))
+    self.login(maker)
+    self.assertIn('Closed', self.client.get('/admin/eggs/').get_data(as_text=True))
+    self.eggs_for_admins_only()
+    self.login(self.alice)
+    self.assertEqual(self.client.post('/profile/photo/lipis/').status_code, 404)
 
   def test_the_bet(self):
     from unittest import mock
@@ -3395,7 +3571,12 @@ class AppTest(unittest.TestCase):
     import my_runs
     import road
 
-    urls = ['/1/', '/1/replay.json', '/1/0-abc.jpg', '/og/1.png']
+    urls = [
+      self.at('road'),
+      self.at('road') + 'replay.json',
+      self.at('road') + '0-abc.jpg',
+      self.at('road') + 'link.png',
+    ]
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody rides
     friend = self.make_user(my_runs.OWNER, admin=True)
@@ -3403,16 +3584,17 @@ class AppTest(unittest.TestCase):
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
     self.login(friend)
-    page = self.client.get('/1/').get_data(as_text=True)
+    page = self.client.get(self.at('road')).get_data(as_text=True)
     self.assertIn('name="road"', page)
     self.assertNotIn('data-run-replay', page)
     page = self.put_road([self.a_run(1, '2025-06-01', 5000)], photos=[self.ROAD_PHOTO])
     self.assertIn('1 runs and 0 rides are in.', page.get_data(as_text=True))
     [photo] = [name for name in self.road_parts() if '-photos-' in name]
-    urls[2] = '/1/0-%s.jpg' % photo.split('-')[1]
-    self.assertIn('name="road"', self.client.get('/1/').get_data(as_text=True))
+    urls[2] = self.at('road') + '0-%s.jpg' % photo.split('-')[1]
+    self.assertIn('name="road"', self.client.get(self.at('road')).get_data(as_text=True))
 
-    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
+    # Once shared everybody looks, and nobody else adds to it: not an admin and not the rider.
+    self.share('road')
     self.client.get('/signout/')
     for user_db in (None, self.alice, self.admin, rider):
       if user_db:
@@ -3421,19 +3603,19 @@ class AppTest(unittest.TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
         self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
-      page = self.client.get('/1/').get_data(as_text=True)
+      page = self.client.get(self.at('road')).get_data(as_text=True)
       self.assertIn('class="run-owner" href="/%s/"' % road.RIDER, page)
       self.assertNotIn('name="road"', page)
       response = self.put_road([self.a_run(2, '2026-06-01', 5000)])
       self.assertEqual(response.status_code, 404 if user_db else 200)  # 200: the sign-in
-    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+    self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
 
-    # Nothing leads to it but the list in the admin.
+    # Nothing leads to it but the list in the admin and their profile.
     self.login(self.admin)
-    self.assertIn('href="/1/"', self.client.get('/admin/hidden/').get_data(as_text=True))
-    for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/', '/%s/' % road.RIDER):
-      self.assertNotIn('"/1/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/1/', self.client.get('/sitemap.xml').get_data(as_text=True))
+    self.assertIn(self.at('road'), self.client.get('/admin/hidden/').get_data(as_text=True))
+    for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
+      self.assertNotIn(self.at('road'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('road'), self.client.get('/sitemap.xml').get_data(as_text=True))
 
     # It goes with the one whose runs they are.
     rider.active = False
@@ -3483,7 +3665,7 @@ class AppTest(unittest.TestCase):
     self.login(rider)
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
-      page = self.client.get('/1/').get_data(as_text=True)
+      page = self.client.get(self.at('road')).get_data(as_text=True)
       main = page[page.index('data-road') : page.index('class="footer"')]
       self.assertIn('Kicker %s' % lang, main)
       # They had run once before the first run of the other.
@@ -3514,7 +3696,7 @@ class AppTest(unittest.TestCase):
         self.assertIn('At this pace I catch up with you in 2028.', main)
       else:
         self.assertIn('Αρχή – Τέλος', main)
-    replay = self.client.get('/1/replay.json').json
+    replay = self.client.get(self.at('road') + 'replay.json').json
     self.assertEqual(
       [(run['name'][:4], run['ride'], run['special']) for run in replay['runs']],
       [('Swim', False, False)] * 4 + [('Ride', True, True)] + [('Ride', True, False)] * 2,
@@ -3536,9 +3718,14 @@ class AppTest(unittest.TestCase):
       self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920))
       return response
 
+    self.share('road')
     owner = self.make_user(my_runs.OWNER, admin=True)
     rider = self.make_user(road.RIDER)
-    for url in ('/42195/story.jpg', '/1/story.jpg', '/1/story-2025-08-05.jpg'):
+    for url in (
+      '/42195/story.jpg',
+      self.at('road') + 'story.jpg',
+      self.at('road') + 'story-2025-08-05.jpg',
+    ):
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
     self.login(owner)
     # Nothing to be proud of, and then the marathon under three hours.
@@ -3564,16 +3751,16 @@ class AppTest(unittest.TestCase):
       trips=[self.a_trip(5, '2025-08-05'), back, self.a_trip(7, '2024-08-01')],
     )
     self.client.get('/signout/')
-    picture('/1/story.jpg')
+    picture(self.at('road') + 'story.jpg')
     with mock.patch.object(run_story, 'trip_story', wraps=run_story.trip_story) as story:
       # The way there and the way back are one.
-      picture('/1/story-2025-08-05.jpg', lang='en')
+      picture(self.at('road') + 'story-2025-08-05.jpg', lang='en')
       words = story.call_args.kwargs
       self.assertEqual((words['title'], words['big']), ('Start – End and back', '606'))
       self.assertEqual([len(leg) for leg in story.call_args.args[2]], [2, 2])
-      picture('/1/story-2024-08-01.jpg', lang='el')
+      picture(self.at('road') + 'story-2024-08-01.jpg', lang='el')
       self.assertEqual(story.call_args.kwargs['title'], 'Αρχή – Τέλος')
-      self.assertEqual(self.client.get('/1/story-2025-08-06.jpg').status_code, 404)
+      self.assertEqual(self.client.get(self.at('road') + 'story-2025-08-06.jpg').status_code, 404)
 
       # With the face on it, it is drawn once for each language.
       story.reset_mock()
@@ -3583,15 +3770,15 @@ class AppTest(unittest.TestCase):
       rider.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
       rider.put()
       for lang in ('el', 'en', 'el', 'en'):
-        picture('/1/story-2024-08-01.jpg', lang=lang)
+        picture(self.at('road') + 'story-2024-08-01.jpg', lang=lang)
       self.assertEqual(story.call_count, 2)
-    download = picture('/1/story.jpg', download=1).headers['Content-Disposition']
+    download = picture(self.at('road') + 'story.jpg', download=1).headers['Content-Disposition']
     self.assertEqual(download, 'attachment; filename="1.jpg"')
 
-    page = self.client.get('/1/').get_data(as_text=True)
+    page = self.client.get(self.at('road')).get_data(as_text=True)
     self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 3)
     self.assertEqual(page.count('data-ask="story-2025-08-05"'), 2)
-    self.assertIn('/1/#trip-2025-08-05"', page)
+    self.assertIn(self.at('road') + '#trip-2025-08-05"', page)
     self.assertIn('id="trip-2025-08-05"', page)
     page = self.client.get('/42195/').get_data(as_text=True)
     self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 1)
@@ -3615,13 +3802,13 @@ class AppTest(unittest.TestCase):
       [name.split('-', 2)[2] for name in parts],
       ['photos-0', 'photos-1', 'rides-0', 'runs-0', 'runs-1', 'runs-2'],
     )
-    kms = [run['km'] for run in self.client.get('/1/replay.json').json['runs']]
+    kms = [run['km'] for run in self.client.get(self.at('road') + 'replay.json').json['runs']]
     self.assertEqual(kms, [5.001, 5.002, 5.003, 5.004, 5.005, 9])
 
     # What is not such a file changes nothing.
     for raw in (b'', b'not json', b'[]', b'{"runs": []}', b'\xff\xfe'):
       page = self.client.post(
-        '/1/',
+        self.at('road'),
         data={'road': (io.BytesIO(raw), 'road.json')},
         content_type='multipart/form-data',
         follow_redirects=True,
@@ -3629,7 +3816,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('This is not a file of runs and rides.', page, raw)
     self.assertIn(
       'This is not a file of runs and rides.',
-      self.client.post('/1/', follow_redirects=True).get_data(as_text=True),
+      self.client.post(self.at('road'), follow_redirects=True).get_data(as_text=True),
     )
     self.assertEqual(self.road_parts(), parts)
 
@@ -3637,22 +3824,22 @@ class AppTest(unittest.TestCase):
     self.put_road(runs[:1])
     self.assertEqual([name.split('-', 2)[2] for name in self.road_parts()], ['runs-0'])
     self.assertFalse(set(self.road_parts()) & set(parts))
-    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+    self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
     # And when the code expects something else of it, the page asks for it again.
     with mock.patch.object(control, 'EDITION', control.EDITION + 1):
-      page = self.client.get('/1/')
+      page = self.client.get(self.at('road'))
       self.assertEqual(page.status_code, 200)
       self.assertIn('name="road"', page.get_data(as_text=True))
-      self.assertEqual(self.client.get('/1/replay.json').status_code, 404)
+      self.assertEqual(self.client.get(self.at('road') + 'replay.json').status_code, 404)
 
   # The two big days of one member ---------------------------------------------
-  def put_duo(self, raw, name='duo.json'):
-    """The form of that page, with a file or a photo."""
+  def put_duo(self, raw):
+    """The form of that page."""
     import io
 
     return self.client.post(
-      '/2/',
-      data={'duo': (io.BytesIO(raw), name)},
+      self.at('duo'),
+      data={'duo': (io.BytesIO(raw), 'duo.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
     )
@@ -3690,19 +3877,28 @@ class AppTest(unittest.TestCase):
     import duo
     import my_runs
 
-    urls = ['/2/', '/2/replay.json', '/2/abc.jpg', '/og/2.png']
+    urls = [
+      self.at('duo'),
+      self.at('duo') + 'replay.json',
+      self.at('duo') + 'abc.jpg',
+      self.at('duo') + 'link.png',
+    ]
     maker = self.make_user(my_runs.OWNER, admin=True)
     self.login(maker)
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody rides
     rider = self.make_user(duo.RIDER, admin=True)
     self.put_duo(json.dumps(self.duo_file()).encode())
-    self.put_duo(self.png(), 'them.png')
-    self.assertIn('name="duo"', self.client.get('/2/').get_data(as_text=True))
-    urls[2] = '/2/%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
+    google = GooglePhotos(self)
+    google.pick('duo', {'them': self.jpeg()})
+    page = self.client.get(self.at('duo')).get_data(as_text=True)
+    self.assertIn('name="duo"', page)
+    self.assertIn('name="next" value="%s#google-photos"' % self.at('duo'), page)
+    urls[2] = self.at('duo') + '%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
 
-    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
-    saved = self.client.get('/2/replay.json').json
+    # Once shared everybody looks, and nobody else adds to it: not an admin and not the rider.
+    self.share('duo')
+    saved = self.client.get(self.at('duo') + 'replay.json').json
     for user_db in (None, self.alice, self.admin, rider):
       self.client.get('/signout/')
       if user_db:
@@ -3711,21 +3907,23 @@ class AppTest(unittest.TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
         self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
-      page = self.client.get('/2/').get_data(as_text=True)
+      page = self.client.get(self.at('duo')).get_data(as_text=True)
       self.assertNotIn('name="duo"', page)
       self.assertEqual(self.put_duo(json.dumps(self.duo_file()).encode()).status_code, 404)
-      self.assertEqual(self.put_duo(self.png(), 'other.png').status_code, 404)
-    self.assertEqual(self.client.get('/2/replay.json').json, saved)
+      self.assertEqual(google.ask('duo').status_code, 404 if user_db else 302)
+    self.assertEqual(self.client.get(self.at('duo') + 'replay.json').json, saved)
     self.assertEqual(self.client.get(urls[2]).status_code, 200)
 
     # A link to it has its own picture, and nothing leads there but the admin's list.
-    html = self.client.get('/2/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
-    self.assertRegex(html, r'og:image" content="[^"]*/og/2\.png\?v=')
+    html = self.client.get(self.at('duo'), headers={'User-Agent': 'WhatsApp/2'}).get_data(
+      as_text=True
+    )
+    self.assertRegex(html, r'og:image" content="[^"]*link\.png\?v=')
     self.login(self.admin)
-    self.assertIn('href="/2/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.assertIn(self.at('duo'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/', '/clubs/', '/clubs/marathon/', '/clubs/cycling/', '/whats-new/'):
-      self.assertNotIn('"/2/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/2/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+      self.assertNotIn(self.at('duo'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('duo'), self.client.get('/sitemap.xml').get_data(as_text=True))
     rider.active = False
     rider.put()
     for url in urls:
@@ -3751,7 +3949,7 @@ class AppTest(unittest.TestCase):
     self.login(self.make_user(my_runs.OWNER, admin=True))
 
     def main():
-      page = self.client.get('/2/').get_data(as_text=True)
+      page = self.client.get(self.at('duo')).get_data(as_text=True)
       return page[page.index('data-road') : page.index('class="footer"')]
 
     # Without a Garmin and a file there is only who it is.
@@ -3768,15 +3966,16 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('data-road-trip', page)
         self.assertNotIn('data-run-replay', page)
         self.assertNotIn('of None', page)
-      self.assertEqual(self.client.get('/2/replay.json').status_code, 404)
-      # What is neither a file nor a photo changes nothing.
-      for raw in (b'', b'{', b'{"runs": []}', b'not a photo'):
+      self.assertEqual(self.client.get(self.at('duo') + 'replay.json').status_code, 404)
+      # What isn't such a file changes nothing, and photos don't come this way.
+      for raw in (b'', b'{', b'{"runs": []}', b'not a file', self.jpeg()):
         page = self.put_duo(raw).get_data(as_text=True)
-        self.assertRegex(page, 'This is not a file|That is not a photo')
+        self.assertIn('This is not a file', page)
       page = self.put_duo(json.dumps(self.duo_file()).encode()).get_data(as_text=True)
       self.assertIn('2 runs and 2 rides are in.', page)
       self.assertIn('is-face', page)
-      self.assertNotIn('is-face', self.put_duo(self.png(), 'a.png').get_data(as_text=True))
+      GooglePhotos(self).pick('duo', {'a': self.jpeg()})
+      self.assertNotIn('is-face', self.client.get(self.at('duo')).get_data(as_text=True))
       page = main()
       self.assertNotRegex(page, '[α-ωά-ώ]')
       self.assertEqual(page.count('data-road-trip'), 2)
@@ -3787,7 +3986,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('<3>', page)
       # The marathon in the file took 12,658 seconds, of the 21,000 of the ride.
       self.assertIn('had reached kilometre 78.', page)
-      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.assertEqual(self.client.get(self.at('duo') + 'link.png').mimetype, 'image/png')
       # The file may bring a story, in both languages, and no routes but of the two days.
       self.assertNotIn('data-duo-story', page)
       data = self.duo_file()
@@ -3816,9 +4015,9 @@ class AppTest(unittest.TestCase):
       self.assertEqual(page.count('data-duo-run='), 2)
       self.assertNotIn('data-run-replay', page)
       self.assertNotRegex(page, '[α-ωά-ώ]')
-      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.assertEqual(self.client.get(self.at('duo') + 'link.png').mimetype, 'image/png')
       self.put_duo(json.dumps(self.duo_file()).encode())
-    replay = self.client.get('/2/replay.json').json['runs']
+    replay = self.client.get(self.at('duo') + 'replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
 
   # The marathons of one member --------------------------------------------------
@@ -3826,7 +4025,7 @@ class AppTest(unittest.TestCase):
     import io
 
     return self.client.post(
-      '/3/',
+      self.at('rafters'),
       data={'rafters': (io.BytesIO(raw), 'rafters.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3851,29 +4050,29 @@ class AppTest(unittest.TestCase):
       'words': {'el': words, 'en': words},
     }
 
-  def test_rafters_is_for_two(self):
+  def test_rafters_starts_closed(self):
     import my_runs
     import rafters
 
     maker = self.make_user(my_runs.OWNER, admin=True)
     self.login(maker)
-    self.assertEqual(self.client.get('/3/').status_code, 404)  # nobody runs
+    self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)  # nobody runs
     rider = self.make_user(rafters.RIDER)
-    self.assertIn('name="rafters"', self.client.get('/3/').get_data(as_text=True))
+    self.assertIn('name="rafters"', self.client.get(self.at('rafters')).get_data(as_text=True))
     self.login(rider)
-    self.assertEqual(self.client.get('/3/').status_code, 404)  # nothing there yet
+    self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)  # nothing there yet
     self.login(maker)
     raw = json.dumps(self.rafters_file()).encode()
     self.assertIn('5 runs are in.', self.put_rafters(raw).get_data(as_text=True))
 
     self.login(rider)
-    response = self.client.get('/3/')
+    response = self.client.get(self.at('rafters'))
     self.assertEqual(response.status_code, 200)
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     self.assertNotIn('name="rafters"', response.get_data(as_text=True))
     for lang in ('es', 'da'):  # the file's own words are in English there
       self.client.get('/lang/%s/' % lang)
-      page = self.client.get('/3/').get_data(as_text=True)
+      page = self.client.get(self.at('rafters')).get_data(as_text=True)
       self.assertIn('Made &lt;up&gt;', page)
       self.assertNotRegex(page.replace('Ελληνικά', ''), '[α-ωά-ώ]')
     self.client.get('/lang/el/')
@@ -3884,11 +4083,11 @@ class AppTest(unittest.TestCase):
       if user_db:
         self.login(user_db)
         self.assertEqual(self.put_rafters(raw).status_code, 404)
-      self.assertEqual(self.client.get('/3/').status_code, 404)
-    self.assertIn('href="/3/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+      self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)
+    self.assertNotIn(self.at('rafters'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/', '/clubs/', '/clubs/marathon/', '/whats-new/', '/%s/' % rafters.RIDER):
-      self.assertNotIn('"/3/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/3/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+      self.assertNotIn(self.at('rafters'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('rafters'), self.client.get('/sitemap.xml').get_data(as_text=True))
 
   def test_rafters(self):
     from datetime import date
@@ -3906,7 +4105,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(slam_store, 'today', lambda: date(2025, 11, 19)):
       for lang in ('el', 'en'):
         self.client.get('/lang/%s/' % lang)
-        page = self.client.get('/3/').get_data(as_text=True)
+        page = self.client.get(self.at('rafters')).get_data(as_text=True)
         main = page[page.index('rafters-hero') : page.index('class="footer"')]
         self.assertIn('<b>10</b>', main)
         self.assertIn('Made &lt;up&gt; title', main)
@@ -3923,7 +4122,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('rafters-photo', main)
     file = dict(self.rafters_file(), photo=base64.b64encode(self.png()).decode())
     page = self.put_rafters(json.dumps(file).encode()).get_data(as_text=True)
-    url = re.search(r'/3/[0-9a-f]{32}\.jpg', page)[0]
+    url = re.search(self.at('rafters') + r'[0-9a-f]{32}\.jpg', page)[0]
     self.assertEqual(self.client.get(url).mimetype, 'image/jpeg')
     self.client.get('/signout/')
     self.login(self.alice)
@@ -3937,7 +4136,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url).status_code, 404)
     # Slower than the goal: there is nothing to play against it.
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
-    self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
+    self.assertNotIn('data-limit', self.client.get(self.at('rafters')).get_data(as_text=True))
 
   def band_file(self, records=1, photos=0):
     import base64
@@ -3977,7 +4176,7 @@ class AppTest(unittest.TestCase):
 
     raw = file if isinstance(file, bytes) else json.dumps(file).encode()
     return self.client.post(
-      '/4/',
+      self.at('band'),
       data={'band': (io.BytesIO(raw), 'band.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3991,14 +4190,15 @@ class AppTest(unittest.TestCase):
     import slam_store
 
     maker = self.make_user(my_runs.OWNER, admin=True)
+    url = self.at('band')
     self.login(maker)
-    self.assertIn('name="band"', self.client.get('/4/').get_data(as_text=True))
+    self.assertIn('name="band"', self.client.get(url).get_data(as_text=True))
     self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
-    self.assertIn('href="/4/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.assertIn('href="%s"' % url, self.client.get('/admin/hidden/').get_data(as_text=True))
     with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
       for lang in ('el', 'es', 'da', 'en'):
         self.client.get('/lang/%s/' % lang)
-        response = self.client.get('/4/')
+        response = self.client.get(url)
         page = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn('noindex', response.headers['X-Robots-Tag'])
@@ -4014,69 +4214,105 @@ class AppTest(unittest.TestCase):
         if lang != 'el':  # the file's own words are in English there
           main = page[page.index('band-hero') : page.index('class="footer"')]
           self.assertNotRegex(main, '[α-ωά-ώ]')
-    share = re.search(r'property="og:image" content="[^"]*(/4/share-[0-9a-f]{32}\.jpg)"', page)[1]
+    picture = url + r'%s-[0-9a-f]{32}\.jpg'
+    share = re.search('property="og:image" content="[^"]*(%s)"' % (picture % 'share'), page)[1]
     self.assertIn('property="og:image:type" content="image/jpeg"', page)
     self.assertEqual(self.client.get(share).mimetype, 'image/jpeg')
-    self.assertEqual(self.client.get('/4/share-x.jpg').status_code, 404)
-    for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
-      self.assertNotRegex(self.client.get(url).get_data(as_text=True), '/4/["<]', url)
+    self.assertEqual(self.client.get(url + 'share-x.jpg').status_code, 404)
+    for other in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
+      self.assertNotIn(url, self.client.get(other).get_data(as_text=True), other)
 
     # A new file takes the place of the old one, with its pictures.
-    cover = re.search(r'/4/cover1-[0-9a-f]{32}\.jpg', page)[0]
+    cover = re.search(picture % 'cover1', page)[0]
     self.assertEqual(self.client.get(cover).status_code, 200)
     self.put_band(self.band_file())
     self.assertEqual(self.client.get(cover).status_code, 404)
     self.assertEqual(self.client.get(share).status_code, 404)
 
     # For anybody else, the other admins too, it isn't there.
-    page = self.client.get('/4/').get_data(as_text=True)
-    cover = re.search(r'/4/cover0-[0-9a-f]{32}\.jpg', page)[0]
+    page = self.client.get(url).get_data(as_text=True)
+    share = re.search(picture % 'share', page)[0]
+    cover = re.search(picture % 'cover0', page)[0]
     for user_db in (None, self.alice, self.admin):
       self.client.get('/signout/')
       if user_db:
         self.login(user_db)
         self.assertEqual(self.put_band(self.band_file()).status_code, 404)
-      for url in ('/4/', cover):
-        self.assertEqual(self.client.get(url).status_code, 404)
+      for part in (url, share, cover):
+        self.assertEqual(self.client.get(part).status_code, 404)
+
+    # It is about somebody without an account, so whoever made it shares it. Then they
+    # see all of it, but only its maker can change it.
+    save = '/profile/page/band/'
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
+    self.login(maker)
+    self.assertIn('Closed: only you see it.', page)
+    self.assertIn('data-secret-share', page)
+    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
+    self.assertIn('data-secret-close', self.client.get(url).get_data(as_text=True))
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_band(self.band_file()).status_code, 404)
+      page = self.client.get(url).get_data(as_text=True)
+      for hidden in ('name="band"', 'data-secret-page', 'Lipis', '/@'):
+        self.assertNotIn(hidden, page)
+      for part in (share, cover):
+        self.assertEqual(self.client.get(part).status_code, 200)
 
   def test_the_bus_of_the_band(self):
     import my_runs
 
     maker = self.make_user(my_runs.OWNER, admin=True)
+    stage = self.at('band')
+    bus = stage + 'bus/'
     self.login(self.admin)
-    self.assertEqual(self.client.get('/4/bus/').status_code, 404)  # nothing there yet
+    self.assertEqual(self.client.get(bus).status_code, 404)  # nothing there yet
     self.client.get('/signout/')
     self.login(maker)
-    self.assertEqual(self.client.get('/4/bus/').location, '/4/')  # where its file goes
+    self.assertEqual(self.client.get(bus).location, stage)  # where its file goes
     page = self.put_band(self.band_file(photos=2)).get_data(as_text=True)
-    cover = re.search(r'/4/cover0-[0-9a-f]{32}\.jpg', page)[0]
+    cover = re.search(stage + r'cover0-[0-9a-f]{32}\.jpg', page)[0]
     # It is a game: the page of the band doesn't link to it.
-    self.assertIn('data-bus="/4/bus/"', page)
-    self.assertNotIn('href="/4/bus/"', page)
-    self.assertNotIn('/4/photo', page)
+    self.assertIn('data-bus="%s"' % bus, page)
+    self.assertNotIn('href="%s"' % bus, page)
+    self.assertNotIn(stage + 'photo', page)
 
     for user_db in (maker, self.admin):
       self.client.get('/signout/')
       self.login(user_db)
-      response = self.client.get('/4/bus/')
+      response = self.client.get(bus)
       self.assertIn('noindex', response.headers['X-Robots-Tag'])
       page = response.get_data(as_text=True)
-      photos = re.findall(r'/4/photo\d-[0-9a-f]{32}\.jpg', page)
-      self.assertEqual([url[:9] for url in photos], ['/4/photo0', '/4/photo1'])
+      photos = re.findall(stage + r'photo\d-[0-9a-f]{32}\.jpg', page)
+      names = [url.removeprefix(stage)[:6] for url in photos]
+      self.assertEqual(names, ['photo0', 'photo1'])
       self.assertEqual(self.client.get(photos[1]).mimetype, 'image/jpeg')
       self.assertNotIn('Lipis', page[page.index('class="footer"') :])
       # The admins see the bus, not the page of the band.
-      self.assertEqual('href="/4/"' in page, user_db == maker)
+      self.assertEqual('href="%s"' % stage in page, user_db == maker)
+      self.assertNotIn('data-secret-page', page)  # nor whose page it is
       self.assertEqual(self.client.get(cover).status_code, 200 if user_db == maker else 404)
-      self.assertIn('href="/4/bus/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+      self.assertIn('href="%s"' % bus, self.client.get('/admin/hidden/').get_data(as_text=True))
       for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
-        self.assertNotIn('/4/bus/', self.client.get(url).get_data(as_text=True), url)
+        self.assertNotIn(bus, self.client.get(url).get_data(as_text=True), url)
     for user_db in (None, self.alice):
       self.client.get('/signout/')
       if user_db:
         self.login(user_db)
-      for url in ('/4/bus/', *photos):
+      for url in (bus, *photos):
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    # Whoever gets into the page of the band can win the game.
+    self.share('band')
+    self.client.get('/signout/')
+    for url in (bus, *photos):
+      self.assertEqual(self.client.get(url).status_code, 200)
+    self.assertIn('href="%s"' % stage, self.client.get(bus).get_data(as_text=True))
+    self.assertNotIn('Lipis', self.client.get(bus).get_data(as_text=True))
 
   def test_a_wrong_band_file(self):
     import my_runs
@@ -4114,10 +4350,13 @@ class AppTest(unittest.TestCase):
     def tag(name):
       """What a chat app finds, as it isn't signed in."""
       self.client.get('/signout/')
-      html = self.client.get('/1/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
+      html = self.client.get(self.at('road'), headers={'User-Agent': 'WhatsApp/2'}).get_data(
+        as_text=True
+      )
       return re.search(r'property="og:%s" content="([^"]+)"' % name, html)[1]
 
     link = lambda: tag('image').removeprefix('http://localhost')
+    self.share('road')
     friend = self.make_user(my_runs.OWNER, admin=True)
     self.member_of(road.RIDER, name='Full Name', nickname='Nick')
     face = photo.square_jpeg(self._image((60, 60)).getvalue())
@@ -4129,7 +4368,7 @@ class AppTest(unittest.TestCase):
       runs = [self.a_run(1, '2025-06-01', 10000), self.a_run(2, '2025-06-08', 42200)]
       self.put_road(runs, [self.a_ride(3, '2025-06-02', 90000)])
       first = link()
-      self.assertIn('/og/1.png?v=', first)
+      self.assertIn('link.png?v=', first)
       self.assertIn('Full Name: 142 χλμ. με τα πόδια και με το ποδήλατο', tag('title'))
       self.assertIn('2 τρεξίματα και 1 ποδηλατάδες', tag('description'))
       picture = self.client.get(first)
@@ -15108,7 +15347,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('<h3 class="summit-day">Άλλες στιγμές</h3>', held)
     self.assertIn('data-summit-photo="Τρίτη 1 Αυγούστου 2023', held)
     room_for = sys.modules['control.summit'].room_for
-    self.assertEqual(room_for(model.Summit.get_by_id('race-2021'), False), 2 * 60 - 2)
+    self.assertEqual(room_for(model.Summit.get_by_id('race-2021')), 2 * 60 - 2)
     photo_db = model.SummitPhoto(summit='race-2021')
     photo_db.put()
     model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
@@ -15131,8 +15370,11 @@ class AppTest(unittest.TestCase):
     self.assertEqual((status('/summits/porto/'), status(page), status(picture)), (200, 404, 404))
     for path in ('/summits/', '/history/', '/summits/porto/', '/'):
       self.assertFalse(in_menu(path), path)
-    for tail in ('people/', 'people/undo/', 'photos/', 'google/', 'google/add/'):
+    for tail in ('people/', 'people/undo/'):
       self.assertEqual(self.client.post(page + tail).status_code, 404, tail)
+    google = GooglePhotos(self)
+    for where in ('summit/race-2021', 'cover/race-2021'):
+      self.assertEqual(google.ask(where).status_code, 404, where)
     drop = page + 'photos/%d/delete/' % photo_db.key.id()
     self.assertEqual(self.client.post(drop).status_code, 404)
     # Carol was there: this one, from her menu, and none of the summits.
@@ -15274,17 +15516,16 @@ class AppTest(unittest.TestCase):
       summit_db.user_keys = [user_db.key]
       summit_db.put()
 
-    def add():
-      return self.client.post(
-        '/summits/vienna/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')}
-      ).status_code
-
+    google = GooglePhotos(self)
     # Carol was at another one, and that is enough.
     for user_db, status in ((self.alice, 404), (self.bob, 302), (self.carol, 302)):
       self.login(user_db)
-      self.assertEqual(add(), status, user_db.username)
+      self.assertEqual(google.ask('summit/vienna').status_code, status, user_db.username)
       page = self.client.get('/summits/vienna/').get_data(as_text=True)
-      self.assertEqual('data-summit-upload' in page, status == 302)
+      self.assertEqual('value="summit/vienna"' in page, status == 302)
+      self.assertNotIn('value="cover/vienna"', page)
+      if status == 302:
+        google.pick('summit/vienna', {user_db.username: self.jpeg()})
     self.assertEqual(model.SummitPhoto.query().count(), 2)
     path = '/summits/vienna/photos/%d/' % model.SummitPhoto.query().get().key.id()
     self.assertEqual(self.client.get(path + 'full.jpg').status_code, 200)
@@ -15306,18 +15547,12 @@ class AppTest(unittest.TestCase):
 
     self.add_summits()
     model = self.model
+    google = GooglePhotos(self)
     self.login(self.admin)
     exif = Image.Exif()
     exif[0x010F] = 'SecretCamera'
     raw = self.jpeg(exif=exif, comment=b'SecretPlace')
-    answer = self.client.post(
-      '/summits/madrid/photos/',
-      data={
-        'photos': [(io_bytes(raw), 'a.jpg'), (io_bytes(b'nope'), 'b.jpg'), (io_bytes(raw), 'c.jpg')]
-      },
-      headers={'X-Photo-Upload': '1'},
-    ).get_json()
-    self.assertEqual(answer, {'added': 2, 'failed': 1})
+    google.pick('summit/madrid', {'a': raw, 'b': b'nope', 'c': raw})
     first, second = sorted(model.SummitPhoto.query().fetch(), key=lambda db: db.created)
     self.assertEqual((first.summit, first.width, first.height), ('madrid', 1800, 1200))
     path = '/summits/madrid/photos/%d/' % first.key.id()
@@ -15361,14 +15596,14 @@ class AppTest(unittest.TestCase):
     self.client.post(path + 'delete/')
     self.assertIsNone(model.Summit.get_by_id('madrid').cover)
     self.assertEqual(model.SummitImage.query().count(), 2)
-    # From the big photo: up and on it at once, even with no room for more.
+    # From the big photo: in and on it at once, even with no room for more.
     with mock.patch.object(sys.modules['control.summit'], 'MOST_PHOTOS', 0):
-      for cover, added in (('', 0), ('1', 1)):
-        data = {'photos': [(io_bytes(raw), 'd.jpg')], 'cover': cover}
-        answer = self.client.post(
-          '/summits/madrid/photos/', data=data, headers={'X-Photo-Upload': '1'}
-        ).get_json()
-        self.assertEqual(answer['added'], added)
+      self.assertNotIn(
+        'value="summit/madrid"', self.client.get('/summits/madrid/').get_data(as_text=True)
+      )
+      google.allow(google.ask('summit/madrid'))
+      self.assertEqual(google.add('summit/madrid').get_json(), {'gone': True})
+      google.pick('cover/madrid', {'d': raw})
     cover = model.Summit.get_by_id('madrid').cover
     self.assertEqual(model.SummitPhoto.get_by_id(cover).summit, 'madrid')
     # Only for an admin: whoever was there adds photos, and has no such button.
@@ -15379,11 +15614,7 @@ class AppTest(unittest.TestCase):
     self.login(self.bob)
     page = self.client.get('/summits/madrid/').get_data(as_text=True)
     self.assertNotIn('summit-hero-tools', page)
-    data = {'photos': [(io_bytes(raw), 'e.jpg')], 'cover': '1'}
-    self.assertEqual(self.client.post('/summits/madrid/photos/', data=data).status_code, 403)
-    self.assertEqual(
-      self.client.post('/summits/madrid/google/', data={'cover': '1'}).status_code, 404
-    )  # no Google client here
+    self.assertEqual(google.ask('cover/madrid').status_code, 404)
     self.login(self.admin)
     self.client.post(path.replace(str(first.key.id()), str(cover)) + 'delete/')
     self.client.post('/admin/summits/madrid/delete/')
@@ -15397,15 +15628,21 @@ class AppTest(unittest.TestCase):
 
     self.add_summits()
     self.login(self.admin)
-    self.client.post('/summits/vienna/photos/', data={'photos': (io_bytes(self.jpeg()), 'a.jpg')})
+    google = GooglePhotos(self)
+    google.pick('summit/vienna', {'a': self.jpeg()})
     path = '/summits/vienna/photos/%d/' % self.model.SummitPhoto.query().get().key.id()
     self.app.config['WTF_CSRF_ENABLED'] = True
     self.addCleanup(self.app.config.update, WTF_CSRF_ENABLED=False)
     page = self.client.get('/summits/vienna/').get_data(as_text=True)
-    tools = page.split('class="summit-viewer-tools"')[1]
-    token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', tools).group(1)
+    token = lambda after: re.search(
+      r'name="csrf_token"[^>]*value="([^"]+)"', page.split(after)[1]
+    ).group(1)
+    button, token = token('class="google-photos"'), token('class="summit-viewer-tools"')
     later = time.time() + 10 * 3600
     with mock.patch('itsdangerous.timed.time.time', return_value=later):
+      for data, status in (({}, 400), ({'csrf_token': button}, 302)):
+        response = self.client.post('/google-photos/', data={'where': 'summit/vienna', **data})
+        self.assertEqual(response.status_code, status)
       for what in ('cover', 'delete'):
         response = self.client.post(path + what + '/', data={'csrf_token': token, 'cover': '1'})
         self.assertEqual(response.status_code, 204)
@@ -15421,8 +15658,11 @@ class AppTest(unittest.TestCase):
       exif.get_ifd(0x8769)[0x9003] = '2014:07:%s 21:40:00' % day
       return self.jpeg(exif=exif)
 
-    def add(**files):
-      self.client.post('/summits/camp-2014/photos/', data=files)
+    google = GooglePhotos(self)
+    google.created = ''
+
+    def add(name, raw):
+      google.pick('summit/camp-2014', {name: raw})
 
     def page():
       return self.client.get('/summits/camp-2014/').get_data(as_text=True)
@@ -15434,16 +15674,11 @@ class AppTest(unittest.TestCase):
 
     # What doesn't say when it was taken looks as it always did, and one photo
     # is no film.
-    add(photos=(io_bytes(self.jpeg()), 'a.jpg'))
+    add('a.jpg', self.jpeg())
     self.assertNotIn('summit-day', page())
     self.assertNotIn('data-summit-play', page())
-    # As the form sends it, and as the script does: smaller, with the start of
-    # the file it was made from.
-    add(photos=(io_bytes(dated('14')), 'b.jpg'))
-    add(
-      photos=(io_bytes(self.jpeg()), 'photo.jpg'),
-      heads=(io_bytes(dated('13')[:2000]), 'IMG_1.jpg'),
-    )
+    add('b.jpg', dated('14'))
+    add('c.jpg', dated('13'))
     parts = page().split('class="summit-day">')[1:]
     self.assertEqual(
       [part.split('<')[0] for part in parts],
@@ -15462,7 +15697,7 @@ class AppTest(unittest.TestCase):
     # A photo from another time makes them all one stream, and each says its own.
     exif = Image.Exif()
     exif.get_ifd(0x8769)[0x9003] = '2019:08:03 10:00:00'
-    add(photos=(io_bytes(self.jpeg(exif=exif)), 'c.jpg'))
+    add('d.jpg', self.jpeg(exif=exif))
     self.assertNotIn('summit-day', page())
     self.assertEqual(page().count('class="summit-photos"'), 1)
     self.assertEqual(
@@ -15484,162 +15719,189 @@ class AppTest(unittest.TestCase):
     self.assertIn('--phone: 2; --wide: 2', credits)
     self.assertEqual(re.findall('<figcaption>(.*?)<', credits), ['Bob', 'Alice'])
 
-  def test_summit_photos_from_google_photos(self):
-    from unittest import mock
-    from urllib.parse import parse_qs, urlsplit
+  def test_photos_from_google_photos(self):
     from PIL import Image
 
     self.add_summits()
     model = self.model
     self.login(self.admin)
+    camp, cover = 'summit/camp-2014', 'cover/camp-2014'
     page = '/summits/camp-2014/'
 
     def html():
       return self.client.get(page).get_data(as_text=True)
 
-    self.assertNotIn(page + 'google/', html())  # no Google client, no button
-    self.config.CONFIG_DB.google_client_id = 'id'
-    self.config.CONFIG_DB.google_client_secret = 'secret'
-    self.addCleanup(setattr, self.config.CONFIG_DB, 'google_client_id', '')
-    self.addCleanup(setattr, self.config.CONFIG_DB, 'google_client_secret', '')
-    self.assertIn(page + 'google/', html())
+    def picking():
+      """The places with a button that opens Google's page."""
+      return re.findall(r'id=google-photos>.*?name="where" value="(.*?)"', html(), re.DOTALL)
 
-    summit_google = sys.modules['control.summit_google']
-    client = summit_google.google_photos_app._get_client()
-    client.server_metadata = {
-      'authorization_endpoint': 'https://accounts.google.com/auth',
-      'token_endpoint': 'https://oauth2.googleapis.com/token',
-      '_loaded_at': 1,
-    }
+    self.assertNotIn('google-photos/', html())  # no Google client, no button
+    self.assertEqual(self.client.post('/google-photos/', data={'where': camp}).status_code, 404)
+    google = GooglePhotos(self)
+    for where in (camp, cover):
+      self.assertIn('value="%s"' % where, html())
+    self.assertIn('Πρόσθεσε από το Google Photos', html())
+    self.assertEqual(google.add(camp).get_json(), {'gone': True})
+
     exif = Image.Exif()
     exif.get_ifd(0x8769)[0x9003] = '2014:07:12 21:40:00'
-    dated, plain = self.jpeg(exif=exif), self.jpeg()
+    dated = self.jpeg(exif=exif)
+    google.photos = {
+      'dated': dated,
+      'film': VIDEO,
+      'plain': self.jpeg(),
+      'bad': 'https://evil.test/bad',
+    }
+    google.done = False
+    back = google.allow(google.ask(camp, page + '#google-photos'))
+    self.assertTrue(back.location.endswith(page + '#google-photos'))
+    self.assertEqual(google.calls[-1][2], {'pickingConfig': {'maxItemCount': '60'}})
+    self.assertIn('https://photos.google.com/picker/s1/autoclose', html())
+    self.assertEqual(picking(), [camp])
+    self.assertEqual(google.add(camp).get_json(), {'waiting': True})
+    google.done = True
+    self.assertEqual(google.add(camp).get_json(), {'total': 3})
+    self.assertEqual(model.SummitPhoto.query().count(), 0)
+    self.assertEqual([google.add(camp, n).get_json() for n in range(3)], [{}] * 3)
+    self.assertEqual(google.calls[-1][:2], ('DELETE', 'sessions/s1'))
+    self.assertIn('Κάποιες δεν ανέβηκαν', html())  # the one that isn't Google's
+    self.assertEqual(google.add(camp).get_json(), {'gone': True})
+    self.assertEqual(picking(), [])
+    # For more of them the button is after the last one.
+    self.assertRegex(
+      html().split('data-summit-photo=')[-1],
+      '(?s)value="%s".*Πρόσθεσε κι άλλες φωτογραφίες' % camp,
+    )
+    photo_dbs = {db.google_id: db for db in model.SummitPhoto.query()}
+    self.assertEqual(set(photo_dbs), {'dated', 'plain'})
+    self.assertEqual(photo_dbs['dated'].taken, datetime(2014, 7, 12, 21, 40))
+    self.assertTrue(photo_dbs['dated'].taken_hour)
+    self.assertFalse(photo_dbs['plain'].taken_hour)
+    self.assertEqual(photo_dbs['plain'].taken, datetime(2014, 7, 13, 23, 50))
+    # Picked again they aren't doubled.
+    google.pick(camp, {'dated': dated, 'plain': self.jpeg()})
+    self.assertEqual(model.SummitPhoto.query().count(), 2)
+    self.assertIsNone(model.Summit.get_by_id('camp-2014').cover)
+    # For the big photo only one, and one that is here already goes on it.
+    google.allow(google.ask(cover))
+    self.assertEqual(google.calls[-1][2], {'pickingConfig': {'maxItemCount': '1'}})
+    self.assertEqual(picking(), [cover])
+    google.pick(cover, {'plain': self.jpeg()})
+    self.assertEqual(model.Summit.get_by_id('camp-2014').cover, photo_dbs['plain'].key.id())
+    self.assertEqual(model.SummitPhoto.query().count(), 2)
+    # A film is not a photo.
+    self.assertEqual(google.pick(camp, {'film': VIDEO}), [])
+    self.assertIn('Μόνο φωτογραφίες, όχι βίντεο.', html())
+    self.assertEqual(picking(), [])
 
-    def item(id, kind='PHOTO', host='lh3.googleusercontent.com'):
-      return {
-        'id': id,
-        'type': kind,
-        'createTime': '2014-07-13T23:50:00Z',
-        'mediaFile': {'baseUrl': 'https://%s/%s' % (host, id), 'filename': id + '.jpg'},
-      }
+    # Somebody else in the same browser starts from the beginning.
+    summit_db = model.Summit.get_by_id('porto')
+    summit_db.user_keys = [self.bob.key]
+    summit_db.put()
+    google.photos = {'one': self.jpeg(), 'two': self.jpeg()}
+    google.allow(google.ask(camp))
+    self.assertEqual(picking(), [camp])
+    self.login(self.bob)
+    self.assertEqual(picking(), [])
+    self.assertEqual(google.add(camp).get_json(), {'gone': True})
+    # An hour later so does the same one, and hears of those that didn't make it.
+    google.allow(google.ask(camp))
+    self.assertEqual(google.add(camp, 0).get_json(), {})
+    with self.client.session_transaction() as session:
+      session['google_photos'] = {**session['google_photos'], 'until': 1}
+    self.assertEqual(google.add(camp, 1).get_json(), {'gone': True})
+    self.assertIn('Κάποιες δεν ανέβηκαν', html())
+    self.assertEqual(picking(), [])
+    with self.client.session_transaction() as session:
+      self.assertNotIn('google_photos', session)
+    # Whoever says no to Google is back where they were, and only from Google.
+    asked = google.ask(camp, page)
+    self.assertTrue(google.allow(asked, error='access_denied').location.endswith(page))
+    self.assertIn('Το Google Photos δεν άνοιξε. Δοκίμασε ξανά.', html())
+    self.assertEqual(self.client.get('/google-photos/back/').status_code, 404)
+    # Google sends nobody to another site.
+    away = google.allow(google.ask(camp, 'https://evil.test/')).location
+    self.assertNotIn('evil', away)
 
-    items = [item('dated'), item('film', 'VIDEO'), item('plain'), item('bad', host='evil.test')]
-    done, calls = [], []
+  def test_nobody_adds_a_photo_where_they_may_not(self):
+    self.add_summits()
+    google = GooglePhotos(self)
+    places = sys.modules['control.google_photos'].PLACES
+    self.assertEqual(set(places), {'summit', 'cover', 'family', 'photo', 'gus', 'duo'})
+    names = [
+      'summit/vienna',
+      'cover/vienna',
+      'family',
+      'photo/%d' % self.bob.key.id(),
+      'gus',
+      'duo',
+    ]
+    for where in names:
+      self.assertEqual(google.ask(where).status_code, 302)
+      self.assertIn('/signin/', google.add(where).location)
+    self.login(self.alice)
+    odd = ['', 'nothing', 'summit', 'summit/', 'summit/nowhere', 'photo', 'photo/x', 'photo/98765']
+    for where in names + odd:
+      self.assertEqual(google.ask(where).status_code, 404, where)
+      self.assertEqual(google.add(where).status_code, 404, where)
+    self.login(self.admin)
+    for where in odd:
+      self.assertEqual(google.ask(where).status_code, 404, where)
+    # Nothing takes a file any more.
+    for path in ('/summits/vienna/photos/', '/family/photos/', '/gus/'):
+      self.assertIn(self.client.post(path).status_code, (404, 405), path)
 
-    class Answer:
-      ok, status_code, text = True, 200, ''
+  def test_a_profile_photo_from_google_photos(self):
+    google = GooglePhotos(self)
+    mine = 'photo/%d' % self.alice.key.id()
+    raw = self.jpeg((300, 200))
+    self.login(self.alice)
+    page = self.client.get('/profile/').get_data(as_text=True)
+    form = page.split('class="photo-actions"')[1].split('<template')[0]
+    # On a phone its camera, and no files to choose from anywhere.
+    self.assertEqual(
+      re.findall(r'<input type="file"[^>]*', page),
+      re.findall(r'<input type="file"[^>]*capture="user"[^>]*', form),
+    )
+    self.assertIn('value="%s"' % mine, page)
+    # It goes to the page, where they choose a square of it: nothing is kept yet.
+    (answer,) = google.pick(mine, {'me': raw})
+    self.assertEqual(base64_decode(answer['photo'].translate(str.maketrans('+/', '-_'))), raw)
+    self.assertEqual(self.model.UserPhoto.query().count(), 0)
+    self.assertEqual(google.add(mine).get_json(), {'gone': True})
+    # An admin does it for somebody else.
+    self.login(self.admin)
+    page = self.client.get('/admin/user/%d/update/' % self.alice.key.id()).get_data(as_text=True)
+    self.assertIn('value="%s"' % mine, page)
+    self.assertEqual(len(google.pick(mine, {'them': raw})), 1)
 
-      def __init__(self, data=None, raw=b''):
-        self.data, self.content = data, raw or b'{}'
-
-      def json(self):
-        return self.data or {}
-
-      def iter_content(self, size):
-        return [self.content]
-
-      def __enter__(self):
-        return self
-
-      def __exit__(self, *args):
-        pass
-
-    def api(method, url, headers, **kwargs):
-      self.assertEqual(headers['Authorization'], 'Bearer tok')
-      calls.append((method, url.split('/v1/')[1]))
-      if method == 'POST':
-        return Answer({'id': 's1', 'pickerUri': 'https://photos.google.com/picker/s1'})
-      if url.endswith('mediaItems'):
-        return Answer({'mediaItems': items})
-      return Answer({'mediaItemsSet': bool(done)})
-
-    def get(url, **kwargs):
-      return Answer(raw=dated if '/dated' in url else plain)
-
-    def add(n):
-      return self.client.post(page + 'google/add/', data={'n': n}).get_json()
-
-    def pick(**data):
-      where = self.client.post(page + 'google/', data=data).headers['Location']
-      asked = parse_qs(urlsplit(where).query)
-      # Only the photos, and back to the address that sign-in has.
-      self.assertEqual(asked['scope'], [google_photos.SCOPE])
-      self.assertTrue(asked['redirect_uri'][0].endswith('/api/auth/callback/google/'))
-      back = self.client.get(
-        '/api/auth/callback/google/', query_string={'state': asked['state'][0], 'code': 'c'}
-      ).headers['Location']
-      self.assertIn('/summits/google/back/', back)
-      return self.client.get(back).headers['Location']
-
+  def test_when_a_google_photo_was_taken(self):
+    from unittest import mock
+    from PIL import Image
     import google_photos
 
-    self.assertEqual(add(0), {'gone': True})
-    with (
-      mock.patch.object(google_photos.requests, 'request', api),
-      mock.patch.object(google_photos.requests, 'get', get),
-      mock.patch.object(
-        client, 'fetch_access_token', lambda **kw: {'access_token': 'tok', 'expires_in': 3599}
-      ),
-    ):
-      self.assertTrue(pick().endswith(page + '#photos'))
-      self.assertIn('https://photos.google.com/picker/s1/autoclose', html())
-      self.assertEqual(add(0), {'waiting': True})
-      done.append(True)
-      self.assertEqual([add(n) for n in range(3)], [{'total': 3}] * 3)
-      self.assertEqual(calls[-1], ('DELETE', 'sessions/s1'))
-      self.assertIn('Κάποιες δεν ανέβηκαν', html())  # the one that isn't Google's
-      self.assertEqual(add(0), {'gone': True})
-      self.assertNotIn('data-summit-google', html())
-      photo_dbs = {db.google_id: db for db in model.SummitPhoto.query()}
-      self.assertEqual(set(photo_dbs), {'dated', 'plain'})
-      self.assertEqual(photo_dbs['dated'].taken, datetime(2014, 7, 12, 21, 40))
-      self.assertTrue(photo_dbs['dated'].taken_hour)
-      self.assertFalse(photo_dbs['plain'].taken_hour)
-      self.assertEqual(photo_dbs['plain'].taken, datetime(2014, 7, 13, 23, 50))
-      # Picked again they aren't doubled.
-      pick()
-      add(0)
-      self.assertEqual(model.SummitPhoto.query().count(), 2)
-      self.assertIsNone(model.Summit.get_by_id('camp-2014').cover)
-      # From the big photo, one that is here already goes on it.
-      items[:] = [item('plain')]
-      done.clear()
-      self.assertTrue(pick(cover='1').endswith(page))
-      self.assertIn('data-summit-google', html().split('id="photos"')[0])
-      self.assertNotIn('data-summit-google', html().split('id="photos"')[1])
-      done.append(True)
-      self.assertEqual(add(0), {'total': 1})
-      plain_id = photo_dbs['plain'].key.id()
-      self.assertEqual(model.Summit.get_by_id('camp-2014').cover, plain_id)
-      self.assertEqual(model.SummitPhoto.query().count(), 2)
-      # Somebody else in the same browser starts from the beginning.
-      summit_db = model.Summit.get_by_id('porto')
-      summit_db.user_keys = [self.bob.key]
-      summit_db.put()
-      done.clear()
-      pick()
-      self.assertIn('data-summit-google', html())
-      self.login(self.bob)
-      self.assertNotIn('data-summit-google', html())
-      self.assertEqual(add(1), {'gone': True})
-      # An hour later so does the same one.
-      pick()
-      self.assertIn('data-summit-google', html())
-      with self.client.session_transaction() as session:
-        session['google_photos'] = {**session['google_photos'], 'until': 1}
-      self.assertNotIn('data-summit-google', html())
-      with self.client.session_transaction() as session:
-        self.assertNotIn('google_photos', session)
-      # Whoever says no to Google is back at the summit.
-      where = self.client.post(page + 'google/').headers['Location']
-      state = parse_qs(urlsplit(where).query)['state'][0]
-      back = '/summits/google/back/?error=access_denied&state=' + state
-      self.assertTrue(self.client.get(back).headers['Location'].endswith(page + '#photos'))
-      self.assertEqual(self.client.get(back).status_code, 404)
-      # And whoever knows nothing of the summits finds nothing here.
-      self.login(self.alice)
-      for path in (page + 'google/', page + 'google/add/'):
-        self.assertEqual(self.client.post(path).status_code, 404)
+    exif = Image.Exif()
+    exif.get_ifd(0x8769)[0x9003] = '2014:07:12 21:40:00'
+
+    def taken(created, raw=b'', name='', **more):
+      item = {'id': 'x', 'createTime': created, 'mediaFile': {'baseUrl': 'x', 'filename': name}}
+      with mock.patch.object(google_photos, '_bytes', return_value=raw):
+        return google_photos.Photo('tok', item).taken(**more)
+
+    camera = self.jpeg(exif=exif)
+    # The camera's clock knows the hour. Google's is in UTC.
+    self.assertEqual(taken('2014-07-12T19:40:00Z', camera), (datetime(2014, 7, 12, 21, 40), True))
+    self.assertEqual(taken('', camera), (datetime(2014, 7, 12, 21, 40), True))
+    self.assertEqual(taken('2014-07-12T22:30:00Z'), (datetime(2014, 7, 13, 0, 30), False))
+    self.assertEqual(
+      taken('2014-07-12T22:30:00Z', lon=-122), (datetime(2014, 7, 12, 14, 30), False)
+    )
+    # They corrected it there: the camera was wrong.
+    self.assertEqual(taken('1984-05-01T12:00:00Z', camera), (datetime(1984, 5, 1, 14), False))
+    # A name with only the day is of an app that knew better than Google.
+    name = 'IMG-20190713-WA0004.jpg'
+    self.assertEqual(taken('2023-01-05T12:00:00Z', name=name), (datetime(2019, 7, 13), False))
+    self.assertEqual(taken(''), (None, False))
 
   ###############################################################################
   # The family
@@ -15865,14 +16127,16 @@ class AppTest(unittest.TestCase):
     keeper = self.start_family()
     model = self.model
 
-    def add(name, **more):
-      data = {'photos': (io_bytes(self.jpeg()), 'photo.jpg'), 'heads': (io_bytes(b'x'), name)}
-      return self.client.post('/family/photos/', data=data, headers={'X-Photo-Upload': '1'}, **more)
-
-    for name in ('IMG-20190713-WA0004.jpg', '20240501_120000.jpg', 'scan.jpg'):
-      self.assertEqual(add(name).get_json(), {'added': 1, 'failed': 0})
+    google = GooglePhotos(self)
+    # An old print, scanned just now.
+    google.created = datetime.now().isoformat() + 'Z'
+    names = ('IMG-20190713-WA0004.jpg', '20240501_120000.jpg', 'scan.jpg')
+    for again in (False, True):  # the second time they are here already
+      google.pick('family', {name: self.jpeg() for name in names})
+      self.assertEqual(model.FamilyPhoto.query().count(), 3, again)
     page = self.client.get('/family/').get_data(as_text=True)
     places = [page.index('<h3>%s</h3>' % year) for year in (2024, 2019, 'Ποια χρονιά;')]
+    places.append(page.index('value="family"'))  # and then the button for more
     self.assertEqual(places, sorted(places))
     self.assertIn('13 Ιουλίου 2019', page)
     # The keeper writes the year of the old print; what can't be is left alone.
@@ -15891,12 +16155,12 @@ class AppTest(unittest.TestCase):
 
     # The family looks and changes nothing.
     base = '/family/photos/%d/' % scan.key.id()
-    posts = ('/family/photos/', '/family/photos/years/', base + 'delete/')
+    posts = ('/family/photos/years/', base + 'delete/')
     self.sign_out()
     self.google('rena@example.com')
     page = self.client.get('/family/').get_data(as_text=True)
     self.assertIn(base + 'full.jpg', page)
-    self.assertNotIn('data-summit-upload', page)
+    self.assertNotIn('value="family"', page)
     self.assertNotIn('data-viewer="delete"', page)
     for size in ('full', 'thumb'):
       response = self.client.get(base + size + '.jpg')

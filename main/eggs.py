@@ -110,6 +110,34 @@ def count(user_db):
   return sum(egg in EGGS for egg in user_db.eggs or {})
 
 
+# The personal pages (secret_pages.py) are eggs of their own kind: three taps on the
+# photo of a member on their profile open theirs, if they have opened it to others
+# (Lipis, 2026-12-27). They have their own count, as there are more of them all the
+# time and a closed one can't be found, so 'all of them' stays as it is without them.
+PAGE = 'page:'
+RUNS = 'runs'  # /42195/, which the sub-3 opens too
+
+
+@ndb.transactional()
+def found_page(user_key, page, day):
+  user_db = user_key.get()
+  if user_db and PAGE + page not in (user_db.eggs or {}):
+    user_db.eggs = {**(user_db.eggs or {}), PAGE + page: day.isoformat()}
+    user_db.put()
+
+
+def pages_of(user_db):
+  """{page: the day} of the personal pages they found."""
+  days = {
+    egg.removeprefix(PAGE): date.fromisoformat(day)
+    for egg, day in (user_db.eggs or {}).items()
+    if egg.startswith(PAGE)
+  }
+  if RUNS not in days and 'sub3' in (user_db.eggs or {}):
+    days[RUNS] = date.fromisoformat(user_db.eggs['sub3'])
+  return days
+
+
 def has_opened(user_db):
   """Whether a member has found enough for the hidden page and its badge."""
   return bool(user_db.eggs_all) or count(user_db) >= OPENS_AT
