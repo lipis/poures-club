@@ -167,12 +167,14 @@ def mine(all_bets, user_db):
   return waiting + [shown for shown in own if shown not in waiting]
 
 
-def between(all_bets, key1, key2):
-  """The bet of the two that isn't over, if they have one."""
+def busy(all_bets, user_db):
+  """{the key of a player: the bet that isn't over between the two of them}."""
+  found = {}
   for shown in all_bets:
-    if shown.stage != 'over' and {key1, key2} == {player_db.key for player_db in shown.players}:
-      return shown
-  return None
+    if shown.stage != 'over' and is_in(shown, user_db):
+      found.update({player_db.key: shown for player_db in shown.players})
+  found.pop(user_db.key, None)
+  return found
 
 
 def offers_of(all_bets, user_key):
@@ -188,7 +190,7 @@ def problem(challenger_db, challenged_db, all_bets):
     return 'not_player'
   if challenger_db.key == challenged_db.key:
     return 'not_player'
-  if between(all_bets, challenger_db.key, challenged_db.key):
+  if challenged_db.key in busy(all_bets, challenger_db):
     return 'exists'
   return 'max' if offers_of(all_bets, challenger_db.key) >= MAX_OFFERS else None
 
@@ -232,18 +234,17 @@ def counter(bet_db, sets, place):
 
 def accept(shown):
   """Yes. It is on at once when one of the two could set it anyway."""
-  shown.db.status = 'agreed'
-  shown.db.answered = datetime.utcnow()
+  shown.db.status, shown.db.answered = 'agreed', datetime.utcnow()
   if any(can_set(player_db) for player_db in shown.players):
-    put_on(shown.db)
+    put_on(shown.db, shown.db.answered)
   shown.db.put()
 
 
-def put_on(bet_db):
+def put_on(bet_db, now=None):
   """From now on the sets count. The caller saves it."""
   rows = rows_between(bet_db.challenger_key, bet_db.challenged_key)
   bet_db.goals = [sum(row[n + 1] for row in rows) + bet_db.sets[n] for n in (0, 1)]
-  bet_db.status, bet_db.put_on = 'on', datetime.utcnow()
+  bet_db.status, bet_db.put_on = 'on', now or datetime.utcnow()
 
 
 def chicken(bet_db):

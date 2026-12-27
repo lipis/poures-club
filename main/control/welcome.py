@@ -179,7 +179,7 @@ def tennis_home(user_db, own_home=True):
     # On its day the first bet is on top already (bit/bet_card.html).
     my_bets = [shown for shown in bets.mine(everything, me_db) if shown.db or not on_homepage()]
     if bets.should_nudge(me_db, everything):
-      busy = {player_db.key for shown in my_bets for player_db in shown.players}
+      busy = bets.busy(everything, me_db)
       bet_picks = [r for r in bets.opponents(me_db) if r[0].key not in busy][:BET_PICKS]
 
   return flask.render_template(

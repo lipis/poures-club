@@ -35,8 +35,8 @@ few members, put them in Tennis and log some matches. Your data is in
     bin/             scripts you run by hand
 
 Every feature starts with a comment on top of its file that says how it works
-and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `poker.py`,
-`poker_tour.py`, `clubs.py`, `push.py`.
+and why. Read that first: `rating.py`, `slams.py`, `slam_race.py`, `bets.py`,
+`poker.py`, `poker_tour.py`, `clubs.py`, `push.py`.
 
 ## Send a change
 

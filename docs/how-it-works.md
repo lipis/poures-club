@@ -7,7 +7,7 @@ Tennis always comes first; the rest are the undercard.
 
 | Club | What it has |
 | --- | --- |
-| Tennis | ranking, matches, head-to-heads, records, challenges, Slams, the Race |
+| Tennis | ranking, matches, head-to-heads, records, bets, Slams, the Race |
 | Poker | live nights on everybody's phone, an Elo ranking, records |
 | Chess | games between members on chess.com, refreshed every week |
 | Marathon, Cycling | rankings of the members' public Garmin records |
@@ -23,7 +23,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Visitor | not signed in | look at everything that is public |
 | Prospect | just signed up | join clubs, look around |
 | Member | in the crew | the same, and be part of their clubs |
-| Player | a member of the Tennis club | log matches, challenge, enter Slams |
+| Player | a member of the Tennis club | log matches, bet, enter Slams |
 | Captain | one per club | run that club: its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: always two of them, never more than three | everything |
@@ -48,11 +48,24 @@ It's the classic Elo of chess with two rules of our own:
 Matches are the only truth. Change an old one and everything after it is
 worked out again. The rules on court are on the site, at `/rules/`.
 
-## Challenges
+## Bets
 
-Any player can challenge any other. They accept, or say no with one of a few
-ready-made excuses. The players arrange the match themselves. A challenge goes
-away when the match is logged, or after two weeks. It leaves no trace.
+Any player can bet with any other, always for the same thing: a dinner for two
+in Thessaloniki, for close to 100 € and never more. Whoever loses pays.
+
+1. **The offer.** How many more sets each has to win against the other, and
+   where they eat: three kinds of food, three restaurants for each. The site
+   starts with numbers that are even for the two.
+2. **The answer.** Yes, another offer, or Κότα (chicken), which everybody sees
+   for a week. An offer that nobody answers goes away after a week.
+3. **It's on** once the Tennis captain or an admin sets it. When one of the two
+   is that already, the yes is enough.
+4. **The sets decide.** Only the ones against each other, from the matches. There
+   is no deadline. Whoever leaves a set that has started has lost it, whatever
+   the reason.
+
+A player can have two offers waiting. The restaurants, with the dishes and their
+prices, are in `main/bet_places.py`.
 
 ## Slams
 

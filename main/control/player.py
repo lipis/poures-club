@@ -246,7 +246,7 @@ def player_profile(username):
     if bets.can_take_part(viewer_db) and viewer_db.key != user_db.key and user_db.is_player:
       # The bet of the two, or whether the button next to the name can offer one.
       everything = bets.everything()
-      bet = bets.between(everything, viewer_db.key, user_db.key)
+      bet = bets.busy(everything, viewer_db).get(user_db.key)
       bet = bet or bets.problem(viewer_db, user_db, everything) or 'can'
 
   badges = badges + poker_badges(user_db, viewer_db)

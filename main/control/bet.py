@@ -133,12 +133,7 @@ def bets_page():
     ],
     me_db=me_db,
     opponents=bets.opponents(me_db) if plays else [],
-    busy={
-      player_db.key: shown
-      for shown in everything
-      if plays and shown.stage != 'over' and bets.is_in(shown, me_db)
-      for player_db in shown.players
-    },
+    busy=bets.busy(everything, me_db) if plays else {},
     full=plays and bets.offers_of(everything, me_db.key) >= bets.MAX_OFFERS,
     most=bets.MAX_OFFERS,
   )
@@ -234,7 +229,7 @@ def bet_offer(username):
   everything = bets.everything()
   problem = bets.problem(me_db, user_db, everything)
   if problem == 'exists':
-    return flask.redirect(bet_url(bets.between(everything, me_db.key, user_db.key)))
+    return flask.redirect(bet_url(bets.busy(everything, me_db)[user_db.key]))
   if problem == 'max':
     text = _('Έχεις ήδη {n} προτάσεις που περιμένουν απάντηση.', n=bets.MAX_OFFERS)
     flask.flash(text, category='warning')

@@ -1,17 +1,22 @@
 import os
+import re
 import sys
 import unittest
 from datetime import date
+from datetime import timedelta
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'main'))
+MAIN = os.path.join(os.path.dirname(__file__), '..', 'main')
+sys.path.insert(0, MAIN)
 
 import bet
+import bet_places
+import i18n
 
 GOALS = (10, 5)
 
 
 def rows(*sets):
-  return [(date(2026, 1, n + 1), *one) for n, one in enumerate(sets)]
+  return [(date(2026, 1, 1) + timedelta(n), *one) for n, one in enumerate(sets)]
 
 
 class BetTest(unittest.TestCase):
@@ -44,8 +49,75 @@ class BetTest(unittest.TestCase):
     self.assertEqual(won[1], (300, 150))  # at the door, and the other isn't
     self.assertNotEqual(won[0], won[1])
 
-  def test_the_bill(self):
-    self.assertEqual(bet.bill(), 98)
+  def test_an_even_bet(self):
+    # By Elo until they have played enough, and then by their own sets.
+    self.assertEqual(bet.even([], 0.5), (10, 10))
+    self.assertEqual(bet.even(rows((3, 0)), 0.7), (14, 6))
+    self.assertEqual(bet.even(rows(*[(3, 1)] * 4), 0.1), (15, 5))
+    # Only the last ones say how they are today.
+    before = [(0, 3)] * 40
+    self.assertEqual(bet.even(rows(*before, *[(2, 1)] * 10), 0.5), (13, 7))
+    # Whoever never won a set can still win the bet.
+    self.assertEqual(bet.even(rows(*before), 0.5), (1, 19))
+    self.assertEqual(bet.even([], 0.999), (19, 1))
+
+  def test_a_flag_each(self):
+    first, second = (side.username for side in bet.SIDES)
+    self.assertEqual(bet.legends([first, second]), ('nole', 'rafa'))
+    self.assertEqual(bet.legends([second, first]), ('rafa', 'nole'))
+    for pair in ((first, 'x'), ('x', first), (second, 'x'), ('x', second), ('x', 'y')):
+      flags = dict(zip(pair, bet.legends(pair)))
+      self.assertEqual(set(flags.values()), {'rafa', 'nole'}, pair)
+      for side in bet.SIDES:
+        self.assertIn(flags.get(side.username), (None, side.legend))
+
+
+class PlacesTest(unittest.TestCase):
+  def test_three_foods_with_three_places_for_close_to_the_limit(self):
+    self.assertEqual(len(bet_places.FOODS), 3)
+    for food in bet_places.FOODS:
+      found = bet_places.of(food)
+      self.assertEqual(len(found), 3, food)
+      for _key, place in found:
+        self.assertLessEqual(bet_places.bill(place), bet_places.LIMIT, place.name)
+        self.assertGreaterEqual(bet_places.bill(place), 90, place.name)
+        self.assertTrue(bet_places.url(place).startswith('https://'))
+    self.assertIn(bet.PLACE, bet_places.PLACES)
+
+  def test_everything_greek_has_its_english(self):
+    texts = [place.address for place in bet_places.PLACES.values()]
+    texts += [what for place in bet_places.PLACES.values() for _many, what, _price in place.order]
+    texts += [label[0] for label in bet_places.LABELS]
+    for food in bet_places.FOODS.values():
+      texts += [food.name, food.prize, food.menu]
+      texts += [bet_places.left_text(piece, left)[0] for piece in food.pieces for left in (0, 1, 5)]
+    for text in texts:
+      if re.search('[Ͱ-Ͽ]', text):
+        self.assertIn(text, i18n.EN)
+
+  def test_every_drawing_is_there(self):
+    for food in bet_places.FOODS.values():
+      names = [food.house, *food.climbers]
+      names += [piece.name for piece in food.pieces if piece is not bet_places.NIGIRI]
+      for name in names:
+        for path in ('static/img/bet/%s.svg', 'og/bet/%s.png'):
+          self.assertTrue(os.path.exists(os.path.join(MAIN, path % name)), path % name)
+
+  def test_the_map_goes_around_every_place(self):
+    for place in bet_places.PLACES.values():
+      view, labels = bet_places.window(place)
+      left, top, width, height = map(int, view.split())
+      self.assertGreaterEqual(min(left, top), 0, place.name)
+      self.assertLessEqual(left + width, bet_places.MAP[0], place.name)
+      self.assertLessEqual(top + height, bet_places.MAP[1], place.name)
+      self.assertGreater(len(labels), 1, place.name)
+
+  def test_what_is_left_in_words(self):
+    self.assertEqual(bet_places.left_text(bet_places.SHRIMP, 0), ('Άδειο πιάτο!', {}))
+    self.assertEqual(bet_places.left_text(bet_places.SHRIMP, 1), ('Ακόμα 1 γαρίδα', {}))
+    self.assertEqual(
+      bet_places.left_text(bet_places.PIZZA, 4), ('Ακόμα {n} κομμάτια πίτσα', {'n': 4})
+    )
 
 
 if __name__ == '__main__':

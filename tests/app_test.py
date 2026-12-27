@@ -220,8 +220,8 @@ class AppTest(unittest.TestCase):
     html = self.client.get('/clubs/tennis/').get_data(as_text=True)
     self.assertIn('home-ranking', html)
     self.assertIn('/alice/', html)
-    # Their footer has no Challenges, Slam or Race, an admin's neither.
-    links = ('href="/challenges/"', 'href="/slams/"', 'href="/race/"')
+    # Their footer has no bets, Slam or Race, an admin's neither.
+    links = ('href="/bets/"', 'href="/slams/"', 'href="/race/"')
     footer = lambda page: page.split('<footer')[1]
     for admin in (False, True):
       neo.admin = admin
@@ -1237,8 +1237,8 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.carol, 2, 0)
     self.submit(self.alice, self.alice, self.carol, 2, 1)
     match_db = self.model.Match.query(self.model.Match.player2_key == self.bob.key).get()
-    self.model.Challenge(challenger_key=self.bob.key, challenged_key=self.carol.key).put()
-    self.model.Challenge(challenger_key=self.alice.key, challenged_key=self.carol.key).put()
+    for challenger_db in (self.bob, self.alice):
+      self.offer(challenger_db, self.carol)
     elos = self.elos()
     self.login(self.admin)
     response = self.client.delete(
@@ -1248,9 +1248,9 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(self.bob.key.get(use_cache=False, use_memcache=False))
     self.run_tasks()
     # Their matches and Elo stay; their name becomes "Former member".
-    # Challenges with them go (only a reminder), the others stay.
+    # Their bets go, the others stay.
     self.assertEqual(self.model.Match.query().count(), 3)
-    self.assertEqual(self.model.Challenge.query().count(), 1)
+    self.assertEqual(self.model.Bet.query().count(), 1)
     # A later recalculation still counts their matches: nobody's Elo moves.
     self.submit(self.admin, self.alice, self.carol, 1, 1, day=date.today() - timedelta(days=30))
     self.assertEqual(self.model.Match.query().count(), 4)
@@ -1990,9 +1990,18 @@ class AppTest(unittest.TestCase):
     night = dict(user_key=self.alice.key, starts_at=now + timedelta(days=3))
     self.model.PokerNight(place='Kitchen', **night).put()
     self.model.PokerNight(place='Nowhere', demo=True, **night).put()
-    self.model.Challenge(
-      challenger_key=self.alice.key, challenged_key=self.bob.key, status='accepted', answered=now
-    ).put()
+    pair = dict(challenger_key=self.alice.key, challenged_key=self.bob.key, turn_key=self.bob.key)
+    for status in ('on', 'chicken'):
+      self.model.Bet(
+        status=status,
+        sets=[3, 3],
+        goals=[3, 3] if status == 'on' else [],
+        place='tsuru',
+        offered=now,
+        answered=now,
+        put_on=now + timedelta(minutes=5) if status == 'on' else None,
+        **pair,
+      ).put()
     self.login(self.admin)
     page = self.client.get('/admin/').get_data(as_text=True)
     rows = page[page.index('id="activity"') : page.index('id="activity-none"')]
@@ -2002,8 +2011,10 @@ class AppTest(unittest.TestCase):
       'New tournament by Alice · 1 signed up',
       'Won by Bob',
       'Kitchen',
-      'New challenge',
-      'Challenge accepted',
+      'New bet',
+      'Agreed, waits to be set',
+      'The bet is on',
+      'Chicken',
     ):
       self.assertIn(text, rows)
     # No admin changes, no demos, and nobody who never signed in.
@@ -2109,7 +2120,7 @@ class AppTest(unittest.TestCase):
       '/og/chess.png',
       '/og/agents.png',
       '/og/records.png',
-      '/og/page/challenges.png',
+      '/og/page/bets-page.png',
       '/og/page/app-page.png',
       '/og/player/dora.png',
       '/og/player/alice.png',
@@ -2520,7 +2531,7 @@ class AppTest(unittest.TestCase):
         '<h2>Race</h2>',
         '<h2>Poures Finals</h2>',
         'href="/rules/#elo"',
-        'href="/challenges/"',
+        'href="/bets/"',
         'href="/profile/"',
         'href="/birthdays/"',
         'href="/clubs/poker/"',
@@ -3349,17 +3360,14 @@ class AppTest(unittest.TestCase):
     for side in bet.SIDES:
       self.assertIn('data-bet-flag="/%s/"' % side.legend, html)
       self.assertEqual(self.client.get('/%s/' % side.legend).status_code, 200)
-    bets = self.client.get('/bets/')
-    self.assertIn('noindex', bets.headers['X-Robots-Tag'])
-    self.assertIn('Παίζεται ακόμα', bets.get_data(as_text=True))
+    self.assertIn('Παίζεται ακόμα', self.client.get('/bets/').get_data(as_text=True))
 
     sides = tuple(side._replace(goal=goal) for side, goal in zip(bet.SIDES, (50, 6)))
     with mock.patch.object(bet, 'SIDES', sides):
       self.assertIn('Ο επόμενος αγώνας μπορεί', score()[1])
       play(second, first, 3, 0, date(2026, 1, 4))
       self.assertIn('Πληρώνει: %s' % first.nickname, score()[1])
-      with mock.patch.object(bet, 'BETS', (bet.BETS[0]._replace(sides=sides),)):
-        self.assertIn('<span>2026</span>', self.client.get('/bets/').get_data(as_text=True))
+      self.assertIn('4 Ιανουαρίου 2026', self.client.get('/bets/').get_data(as_text=True))
 
     import slam_store
 
@@ -7900,7 +7908,7 @@ class AppTest(unittest.TestCase):
   def test_no_emails_to_members_ever(self):
     # Nobody has a device on: they hear nothing, there's no email instead.
     self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.challenge(self.alice, self.carol)
+    self.offer(self.alice, self.carol)
     self.slam_players(3)
     self.make_slam()
     self.run_tasks()
@@ -8006,91 +8014,353 @@ class AppTest(unittest.TestCase):
     self.assertEqual((heard.to, heard.url), ('dave', '/'))
     self.assertIn('2', heard.title)
 
-  # Challenges -----------------------------------------------------------------
-  def challenge(self, by, who):
+  # Bets (bets.py) ---------------------------------------------------------------
+  def offer(self, by, who, sets=(10, 10), place='tsuru', url=None):
+    import bet_places
+
     self.login(by)
-    return self.client.post('/challenges/%s/' % who.username, data={'next': '/challenges/'})
-
-  def challenges(self):
-    ndb.get_context().clear_cache()
-    return self.model.Challenge.query().fetch()
-
-  def test_challenge_accept_and_the_match_closes_it(self):
-    self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
-    [challenge_db] = self.challenges()
-    self.assertEqual(challenge_db.status, 'open')
-    self.run_tasks()
-    [heard] = self.heard
-    self.assertEqual((heard.to, heard.url), ('bob', '/challenges/'))
-    self.assertIn('Alice', heard.title)
-
-    # One per pair, either way round.
-    self.challenge(self.bob, self.alice)
-    self.assertEqual(len(self.challenges()), 1)
-
-    # Bob sees it on the homepage with the answer buttons; Carol can't answer.
-    self.login(self.bob)
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('/challenges/%d/accept/' % challenge_db.key.id(), home)
-    self.login(self.carol)
-    self.assertEqual(
-      self.client.post('/challenges/%d/accept/' % challenge_db.key.id()).status_code, 403
+    food = bet_places.PLACES[place].food if place in bet_places.PLACES else 'sushi'
+    return self.client.post(
+      url or '/bets/%s/' % who.username,
+      data={'sets1': sets[0], 'sets2': sets[1], 'food': food, 'place_%s' % food: place},
     )
 
-    self.login(self.bob)
-    self.client.post('/challenges/%d/accept/' % challenge_db.key.id(), data={'next': '/'})
-    self.assertEqual(self.challenges()[0].status, 'accepted')
+  def answer(self, user_db, bet_db, what):
+    """A tap on yes, chicken, set or delete."""
+    self.login(user_db)
+    return self.client.post('/bets/%d/%s/' % (bet_db.key.id(), what))
+
+  def saved_bets(self):
+    ndb.get_context().clear_cache()
+    return self.model.Bet.query().order(self.model.Bet.created).fetch()
+
+  def make_captain(self, user_db):
+    user_db.owns = ['tennis']
+    user_db.put()
+
+  def bet_page(self, user_db, bet_db):
+    self.login(user_db)
+    return self.page('/bets/%d/' % bet_db.key.id())
+
+  def test_a_bet_from_the_offer_to_the_dinner(self):
+    self.make_captain(self.carol)
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.run_tasks()
-    self.assertEqual(self.heard[-1].to, 'alice')
+    self.heard.clear()
+    response = self.offer(self.alice, self.bob, (3, 2), 'marea')
+    [bet_db] = self.saved_bets()
+    url = '/bets/%d/' % bet_db.key.id()
+    self.assertEqual(response.location, url)
+    self.assertEqual((bet_db.status, bet_db.sets, bet_db.place), ('open', [3, 2], 'marea'))
+    self.run_tasks()
+    self.assertEqual([(heard.to, heard.url) for heard in self.heard], [('bob', url)])
+    self.assertIn('Alice', self.heard[0].title)
 
-    # The whole club sees it.
+    # Bob has it on the homepage and answers on its page, under the rules. Nobody else can.
+    self.login(self.bob)
+    self.assertIn('href="%s"' % url, self.page('/'))
+    page = self.bet_page(self.bob, bet_db)
+    self.assertLess(page.index('Τέλος.'), page.index('action="%syes/"' % url))
+    for user_db in (self.alice, self.carol):
+      self.assertNotIn('%syes/' % url, self.bet_page(user_db, bet_db))
+      self.answer(user_db, bet_db, 'yes')
+      self.assertEqual(self.saved_bets()[0].status, 'open')
+    self.answer(self.bob, bet_db, 'yes')
+    self.assertEqual(self.saved_bets()[0].status, 'agreed')
+    self.heard.clear()
+    self.run_tasks()
+    self.assertEqual(sorted(heard.to for heard in self.heard), ['admin', 'alice', 'carol'])
+
+    # The captain or an admin sets it, not the two.
+    for user_db in (self.alice, self.bob):
+      self.answer(user_db, bet_db, 'set')
+      self.assertEqual(self.saved_bets()[0].status, 'agreed')
     self.login(self.carol)
-    page = self.client.get('/challenges/').get_data(as_text=True)
-    self.assertIn('Alice', page)
-    self.assertIn('Bob', page)
+    self.assertIn('href="%s"' % url, self.page('/'))
+    self.assertIn('%sset/' % url, self.bet_page(self.carol, bet_db))
+    self.answer(self.carol, bet_db, 'set')
+    [bet_db] = self.saved_bets()
+    self.assertEqual((bet_db.status, bet_db.goals), ('on', [5, 3]))  # they were 2-1
+    self.heard.clear()
+    self.run_tasks()
+    self.assertEqual(sorted(heard.to for heard in self.heard), ['alice', 'bob'])
 
-    # Logging their match deletes it, and nothing is left.
+    # The sets count from here on, and only the ones against each other.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.submit(self.alice, self.alice, self.carol, 3, 0)
+    self.assertIn('Πληρώνει όποιος χάσει', self.bet_page(self.bob, bet_db))
+    self.heard.clear()
+    self.submit(self.bob, self.bob, self.alice, 1, 0)
+    self.run_tasks()
+    won, lost = [heard for heard in self.heard if heard.url == url]
+    if won.to != 'bob':
+      won, lost = lost, won
+    self.assertEqual((won.to, won.title), ('bob', 'Κέρδισες το στοίχημα!'))
+    self.assertEqual((lost.to, lost.body), ('alice', 'Το δείπνο το κερνάς εσύ.'))
+    self.assertIn('Πληρώνει: Alice', self.bet_page(self.carol, bet_db))
+    self.client.get('/signout/')
+    page = self.page('/bets/')
+    self.assertLess(page.index('Κρίθηκαν'), page.index('4–3'))
+
+    # It is told once: the match after it is just a match.
+    self.heard.clear()
     self.submit(self.bob, self.bob, self.alice, 2, 0)
-    self.assertEqual(self.challenges(), [])
+    self.run_tasks()
+    self.assertEqual([heard for heard in self.heard if heard.url == url], [])
+    # A new one between the two can start.
+    self.offer(self.alice, self.bob)
+    self.assertEqual(len(self.saved_bets()), 2)
 
-  def test_homepage_challenges_title_follows_who_challenged(self):
-    self.challenge(self.alice, self.bob)
+  def test_a_counter_offer(self):
+    self.offer(self.alice, self.bob, (12, 8), 'tsuru')
+    [bet_db] = self.saved_bets()
+    url = '/bets/%d/change/' % bet_db.key.id()
     self.login(self.bob)
-    self.assertIn('Σε προκάλεσαν', self.client.get('/').get_data(as_text=True))
-    self.login(self.alice)
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('Προκάλεσες', home)
-    self.assertNotIn('Σε προκάλεσαν', home)
-    # Sent one and got one: the plain title.
-    self.challenge(self.carol, self.alice)
-    self.login(self.alice)
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('Οι προκλήσεις σου', home)
-    self.assertNotIn('Σε προκάλεσαν', home)
+    page = self.page(url)
+    self.assertIn('value="12"', page)
+    self.assertIn('value="tsuru" checked', page)
+    self.run_tasks()
+    self.heard.clear()
+    self.offer(self.bob, None, (10, 9), 'padella', url=url)
+    [bet_db] = self.saved_bets()
+    self.assertEqual((bet_db.sets, bet_db.place), ([10, 9], 'padella'))
+    self.assertEqual((bet_db.status, bet_db.turn_key), ('open', self.alice.key))
+    self.run_tasks()
+    self.assertEqual([heard.to for heard in self.heard], ['alice'])
+    self.assertIn('αντιπρόταση', self.heard[0].title)
+    # Now it is Alice's turn, and Bob has nothing to answer.
+    self.answer(self.bob, bet_db, 'yes')
+    self.assertEqual(self.client.get(url).location, '/bets/')
+    self.assertEqual(self.saved_bets()[0].status, 'open')
+    self.answer(self.alice, bet_db, 'yes')
+    self.assertEqual(self.saved_bets()[0].status, 'agreed')
 
-  def test_admin_deletes_a_challenge_silently(self):
-    self.challenge(self.alice, self.bob)
+  def test_a_bet_of_somebody_who_can_set_it_is_on_at_once(self):
+    self.make_captain(self.carol)
+    for by, to in ((self.alice, self.carol), (self.admin, self.bob)):
+      self.offer(by, to)
+      bet_db = self.saved_bets()[-1]
+      self.answer(to, bet_db, 'yes')
+      bet_db = self.saved_bets()[-1]
+      self.assertEqual((bet_db.status, bet_db.goals), ('on', [10, 10]))
+    self.heard.clear()
     self.run_tasks()
-    sent_before = len(self.heard)
-    [challenge_db] = self.challenges()
-    url = '/challenges/%d/delete/' % challenge_db.key.id()
-    # Players don't see the button and can't delete.
-    self.login(self.carol)
-    self.assertNotIn(url, self.client.get('/challenges/').get_data(as_text=True))
-    self.assertNotEqual(self.client.post(url).status_code, 302)
+    self.assertEqual(
+      {heard.to for heard in self.heard if 'ισχύει' in heard.title}, {'alice', 'admin'}
+    )
+
+  def test_whoever_sets_a_bet_has_the_last_word(self):
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    url = '/bets/%d/change/' % bet_db.key.id()
+    self.offer(self.admin, None, (1, 1), 'grada', url=url)  # not before the two agree
+    self.answer(self.bob, bet_db, 'yes')
+    self.offer(self.alice, None, (1, 1), 'grada', url=url)
+    self.assertEqual(self.saved_bets()[0].sets, [10, 10])
+    self.offer(self.admin, None, (7, 9), 'grada', url=url)
+    [bet_db] = self.saved_bets()
+    self.assertEqual((bet_db.status, bet_db.goals, bet_db.place), ('on', [7, 9], 'grada'))
+
+  def test_a_chicken_is_seen_for_a_week(self):
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    self.run_tasks()
+    self.heard.clear()
+    self.answer(self.bob, bet_db, 'chicken')
+    self.run_tasks()
+    self.assertEqual(
+      [(heard.to, heard.title) for heard in self.heard], [('alice', '🐔 Bob: Κότα!')]
+    )
+    self.client.get('/signout/')
+    self.assertIn('Κότες της εβδομάδας', self.page('/bets/'))
+    self.assertIn('Bob: Κότα!', self.page('/bets/%d/' % bet_db.key.id()))
+    # It isn't one of the two that may wait, but the two have to let it pass.
+    self.offer(self.alice, self.bob)
+    self.assertEqual(len(self.saved_bets()), 1)
+    [bet_db] = self.saved_bets()
+    bet_db.answered -= timedelta(7, 60)
+    bet_db.put()
+    self.assertNotIn('Κότες της εβδομάδας', self.page('/bets/'))
+    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/bets/')
+    # Looking at pages deletes nothing; the next offer cleans up.
+    self.assertEqual(len(self.saved_bets()), 1)
+    self.offer(self.alice, self.bob)
+    self.assertEqual([bet_db.status for bet_db in self.saved_bets()], ['open'])
+
+  def test_an_offer_waits_for_a_week(self):
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    bet_db.offered -= timedelta(7, 60)
+    bet_db.put()
+    self.login(self.bob)
+    self.assertNotIn('/bets/%d/' % bet_db.key.id(), self.page('/bets/'))
+    self.answer(self.bob, bet_db, 'yes')
+    self.assertEqual(self.saved_bets()[0].status, 'open')
+    self.offer(self.bob, self.alice)
+    [bet_db] = self.saved_bets()
+    self.assertEqual(bet_db.challenger_key, self.bob.key)
+
+  def test_what_an_offer_needs(self):
     self.login(self.alice)
-    self.client.post(url)
-    self.assertEqual(len(self.challenges()), 1)
-    # The admin does, and nobody is told.
-    self.login(self.admin)
-    self.assertIn(url, self.client.get('/challenges/').get_data(as_text=True))
-    self.assertEqual(self.client.post(url, data={'next': '/challenges/'}).status_code, 302)
-    self.assertEqual(self.challenges(), [])
+    page = self.page('/bets/bob/')
+    self.assertLess(page.index('Μένεις ως την τελευταία μπάλα'), page.index('name="sets1"'))
+    for sets, place in (
+      ((0, 10), 'tsuru'),
+      ((10, 101), 'tsuru'),
+      ((-1, 5), 'tsuru'),
+      (('', 5), 'tsuru'),
+      ((10, 10), 'souvlaki'),
+    ):
+      response = self.offer(self.alice, self.bob, sets, place)
+      self.assertEqual(response.location, '/bets/bob/', (sets, place))
+    self.assertEqual(self.saved_bets(), [])
+    self.assertEqual(self.client.get('/bets/nobody/').status_code, 404)
+
+  def test_the_offer_starts_even(self):
+    suggested = lambda: [
+      int(sets) for sets in re.findall(r'name="sets\d"[^>]*value="(\d+)"', self.page('/bets/bob/'))
+    ]
+    self.login(self.alice)
+    self.assertEqual(suggested(), [10, 10])
+    for _ in range(4):
+      self.submit(self.alice, self.alice, self.bob, 3, 1)
+    self.login(self.alice)
+    self.assertEqual(suggested(), [15, 5])
+    self.assertIn('12 → 27', self.page('/bets/bob/'))
+
+  def test_bet_limits_and_who_can_take_part(self):
+    dave = self.make_user('dave')
+    erin = self.make_user('erin')
+    erin.clubs = []  # a member, not on the ranking yet
+    erin.put()
+    self.offer(self.alice, self.bob)
+    self.offer(self.bob, self.alice)  # one for the two of them
+    self.offer(self.alice, self.carol)
+    self.assertEqual(self.offer(self.alice, dave).location, '/bets/')  # two wait already
+    self.assertEqual(len(self.saved_bets()), 2)
+    self.login(self.alice)
+    self.assertNotIn('href="/bets/dave/"', self.page('/bets/'))
+    self.offer(self.alice, self.alice)
+    self.offer(erin, self.bob)
+    self.offer(dave, erin)
+    self.assertEqual(len(self.saved_bets()), 2)
+    self.login(erin)
+    self.assertNotIn('/bets/', self.page('/bob/').split('<footer')[0])
+    # Off the ranking: an offer waits for nobody, a bet that is on goes on.
+    bet_db = self.saved_bets()[0]
+    self.bob.permissions, self.bob.clubs = [], []
+    self.bob.put()
+    self.login(self.alice)
+    self.assertEqual(self.client.get('/bets/%d/' % bet_db.key.id()).location, '/bets/')
+    bet_db.status, bet_db.goals = 'on', [10, 10]
+    bet_db.put()
+    self.assertIn('Πληρώνει όποιος χάσει', self.bet_page(self.alice, bet_db))
+
+  def test_an_offer_can_be_taken_back(self):
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
     self.run_tasks()
-    self.assertEqual(len(self.heard), sent_before)
-    # Alice can challenge Bob again right away.
-    self.assertEqual(self.challenge(self.alice, self.bob).status_code, 302)
-    self.assertEqual(len(self.challenges()), 1)
+    self.heard.clear()
+    url = '/bets/%d/delete/' % bet_db.key.id()
+    self.assertIn(url, self.bet_page(self.alice, bet_db))
+    self.assertNotIn(url, self.bet_page(self.bob, bet_db))
+    for user_db in (self.bob, self.carol):
+      self.assertEqual(self.answer(user_db, bet_db, 'delete').status_code, 403)
+    self.assertEqual(self.answer(self.alice, bet_db, 'delete').location, '/bets/')
+    self.assertEqual(self.saved_bets(), [])
+    # Once the two agree, only an admin can. Nobody is told.
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    self.answer(self.bob, bet_db, 'yes')
+    self.run_tasks()
+    self.heard.clear()
+    self.assertEqual(self.answer(self.alice, bet_db, 'delete').status_code, 403)
+    self.answer(self.admin, bet_db, 'delete')
+    self.assertEqual(self.saved_bets(), [])
+    self.run_tasks()
+    self.assertEqual(self.heard, [])
+
+  def test_bets_are_for_tennis_people(self):
+    def about_bets(path):
+      return re.search('/bets/|στοιχήματα', self.page(path), re.I)
+
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
+    neo = self.member_of('neo', 'agents')
+    self.login(neo)
+    pages = ['/clubs/agents/', '/clubs/tennis/', '/bob/', '/whats-new/', '/profile/', '/rafa/']
+    for path in pages + ['/big3/']:
+      self.assertIsNone(about_bets(path), path)
+    # A link somebody sent them opens the ranking, which says why.
+    for path in ('/bets/', '/bets/bob/', '/bets/%d/' % bet_db.key.id()):
+      self.assertEqual(self.client.get(path).location, '/clubs/tennis/', path)
+      self.assertEqual(self.page('/clubs/tennis/').count('Στοιχήματα μπαίνουν μόνο'), 1)
+    # They can't offer one, nor get one.
+    self.offer(neo, self.bob)
+    self.offer(self.alice, neo)
+    self.assertEqual(len(self.saved_bets()), 1)
+    # Once a tennis player, always one, and a Prospect is one for tennis.
+    for user_db in (
+      self.member_of('serena', 'agents', sets_won=2),
+      self.member_of('morpheus', prospect=True),
+    ):
+      self.login(user_db)
+      for path in ('/bob/', '/whats-new/', '/profile/', '/rafa/', '/big3/', '/bets/'):
+        self.assertIsNotNone(about_bets(path), path)
+    # An admin gets to them whatever their clubs, to delete one.
+    neo.admin = True
+    neo.put()
+    self.assertIn('/delete/', self.bet_page(neo, bet_db))
+    # Visitors see tennis as it is.
+    with self.client.session_transaction() as session:
+      session.clear()
+    self.assertIn('Bob', self.page('/bets/'))
+    self.assertIsNotNone(about_bets('/'))
+    self.assertEqual(self.client.get('/bets/bob/').status_code, 302)  # to sign in
+
+  def test_bet_picker_and_homepage_nudge(self):
+    import bets
+
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
+    alice = self.stored(self.alice)
+    order = [(p.username, n) for p, n, _ in bets.opponents(alice)]
+    self.assertEqual(order, [('admin', 0), ('carol', 1), ('bob', 2)])
+    self.login(self.alice)
+    home = self.page('/')
+    self.assertIn('bet-nudge', home)
+    self.assertIn('href="/bets/carol/"', home)
+    # Nobody that they already have a bet with.
+    self.offer(self.alice, self.carol)
+    self.assertNotIn('href="/bets/carol/"', self.page('/'))
+    self.assertIn('Απαντάει: Carol', self.page('/carol/'))
+    # Played recently: no nudge, but the button is on player pages.
+    self.submit(self.alice, self.alice, self.bob, 2, 1)
+    self.login(self.alice)
+    self.assertNotIn('bet-nudge', self.page('/'))
+    self.assertIn('href="/bets/bob/"', self.page('/bob/'))
+
+  def test_every_food_has_its_page_and_picture(self):
+    import bet_places
+
+    for place in ('tsuru', 'grada', 'padella'):
+      self.offer(self.alice, self.bob, place=place)
+      [bet_db] = self.saved_bets()
+      page = self.page('/bets/%d/' % bet_db.key.id())
+      self.assertIn(bet_places.PLACES[place].address, page)
+      self.assertIn('noindex', page)
+      food = bet_places.FOODS[bet_places.PLACES[place].food]
+      self.assertIn('/p/img/bet/%s.svg' % food.house, page)
+      picture = self.client.get(re.search(r'/og/bet/\d+\.png\?v=[\w-]+', page).group(0))
+      self.assertEqual(picture.mimetype, 'image/png')
+      bet_db.key.delete()
+      self.assertEqual(self.client.get('/og/bet/%d.png' % bet_db.key.id()).status_code, 404)
+
+  def test_the_links_of_the_challenges_open_the_bets(self):
+    for url in ('/challenges/', '/challenges/bob/'):
+      response = self.client.get(url)
+      self.assertEqual((response.status_code, response.location), (301, '/bets/'), url)
 
   # Phone notifications (push.py) ----------------------------------------------
   SUBSCRIPTION = {
@@ -8254,7 +8524,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(endpoint, self.SUBSCRIPTION['endpoint'])
     self.assertIn('/profile/', payload['url'])
     self.assertEqual(kwargs['vapid_claims'], {'sub': self.config.CANONICAL_ROOT})
-    self.assertIn('προκλήσεις', payload['body'])
+    self.assertIn('στοιχήματα', payload['body'])
     self.turn_on_push(self.bob, quiet=True)  # the profile page re-saving it
     self.assertEqual(len(sent), 1)
     self.assertEqual(self.model.PushSubscription.query().count(), 1)
@@ -8282,14 +8552,15 @@ class AppTest(unittest.TestCase):
     self.turn_on_push(self.member_of('neo', 'agents'))
     self.assertEqual(sent[0][1]['body'], 'Θα μαθαίνεις εδώ τα νέα των club.')
 
-  def test_challenge_push(self):
+  def test_bet_push(self):
     sent = self.mock_webpush()
     self.turn_on_push(self.bob)
-    self.challenge(self.alice, self.bob)
+    self.offer(self.alice, self.bob)
+    [bet_db] = self.saved_bets()
     self.run_tasks()
     payload = sent[-1][1]
     self.assertIn('Alice', payload['title'])
-    self.assertEqual(payload['url'], '/challenges/')
+    self.assertEqual(payload['url'], '/bets/%d/' % bet_db.key.id())
 
   def test_a_push_is_kept_as_long_as_it_is_news(self):
     from datetime import datetime, timedelta
@@ -8309,7 +8580,7 @@ class AppTest(unittest.TestCase):
 
     push.subscribe(self.bob, self.SUBSCRIPTION)
     self.mock_webpush(status=410)
-    self.challenge(self.alice, self.bob)
+    self.offer(self.alice, self.bob)
     self.run_tasks()
     self.assertEqual(self.model.PushSubscription.query().count(), 0)
 
@@ -8375,134 +8646,6 @@ class AppTest(unittest.TestCase):
     self.run_tasks()
     self.assertEqual(len(self.pushes(sent, 'alice')), 1)
     self.assertEqual(len(self.pushes(sent, 'bob')), 1)
-
-  def test_challenge_confirmation_step(self):
-    self.login(self.alice)
-    page = self.client.get('/carol/').get_data(as_text=True)
-    self.assertIn('href="/challenges/carol/?next=/carol/"', page)
-    page = self.client.get('/challenges/carol/?next=/carol/').get_data(as_text=True)
-    self.assertIn('ch-steps', page)
-    self.assertIn('Κότα', page)
-    self.assertIn('value="/carol/"', page)
-    self.assertEqual(self.challenges(), [])  # nothing sent until confirmed
-    self.client.post('/challenges/carol/', data={'next': '/carol/'})
-    self.assertEqual(len(self.challenges()), 1)
-    # Already challenged: no confirmation page, back to the list.
-    self.assertEqual(self.client.get('/challenges/carol/').status_code, 302)
-    self.client.get('/lang/en/')
-    self.assertIn('Chicken', self.client.get('/challenges/bob/').get_data(as_text=True))
-
-  def test_challenge_decline_only_with_a_club_reason(self):
-    self.challenge(self.alice, self.bob)
-    [challenge_db] = self.challenges()
-    self.login(self.bob)
-    url = '/challenges/%d/decline/' % challenge_db.key.id()
-    self.assertEqual(
-      self.client.post(url, data={'reason': 'my dog ate my racket'}).status_code, 400
-    )
-    self.assertEqual(self.client.post(url, data={}).status_code, 400)
-    self.client.post(url, data={'reason': 'chicken'})
-    [challenge_db] = self.challenges()
-    self.assertEqual((challenge_db.status, challenge_db.reason), ('declined', 'chicken'))
-    self.login(self.carol)
-    self.assertIn('Κότα', self.client.get('/challenges/').get_data(as_text=True))
-    # A declined one doesn't count towards the limit, but blocks the pair.
-    self.challenge(self.alice, self.bob)
-    self.assertEqual(len(self.challenges()), 1)
-
-  def test_challenge_limits_and_who_can_take_part(self):
-    dave = self.make_user('dave')
-    erin = self.make_user('erin')
-    erin.clubs = []  # a member, not on the ranking yet
-    erin.put()
-    self.challenge(self.alice, self.bob)
-    self.challenge(self.alice, self.carol)
-    self.challenge(self.alice, dave)  # max two out
-    self.assertEqual(len(self.challenges()), 2)
-    self.challenge(self.alice, self.alice)
-    self.challenge(erin, self.bob)
-    self.challenge(dave, erin)
-    self.assertEqual(len(self.challenges()), 2)
-    self.login(erin)
-    self.assertNotIn(
-      '/challenges/', self.client.get('/bob/').get_data(as_text=True).split('<footer')[0]
-    )
-
-  def test_challenges_are_for_tennis_people(self):
-    def about_challenges(path):
-      return re.search(
-        '/challenges/|προκλήσεις', self.client.get(path).get_data(as_text=True), re.I
-      )
-
-    self.challenge(self.alice, self.bob)
-    neo = self.member_of('neo', 'agents')
-    self.login(neo)
-    pages = ['/clubs/agents/', '/clubs/tennis/', '/bob/', '/whats-new/', '/profile/', '/rafa/']
-    for path in pages + ['/big3/']:
-      self.assertIsNone(about_challenges(path), path)
-    # A link somebody sent them opens the ranking, which says why.
-    for path in ('/challenges/', '/challenges/bob/'):
-      self.assertEqual(self.client.get(path).location, '/clubs/tennis/', path)
-      self.assertEqual(
-        self.client.get('/clubs/tennis/').get_data(as_text=True).count('Προκλήσεις γίνονται μόνο'),
-        1,
-      )
-    # They can't send one, nor get one.
-    self.challenge(neo, self.bob)
-    self.challenge(self.alice, neo)
-    self.assertEqual(len(self.challenges()), 1)
-    # Once a tennis player, always one, and a Prospect is one for tennis.
-    for user_db in (
-      self.member_of('serena', 'agents', sets_won=2),
-      self.member_of('morpheus', prospect=True),
-    ):
-      self.login(user_db)
-      for path in ('/bob/', '/whats-new/', '/profile/', '/rafa/', '/big3/', '/challenges/'):
-        self.assertIsNotNone(about_challenges(path), path)
-    # An admin gets to them whatever their clubs, to delete one.
-    neo.admin = True
-    neo.put()
-    self.login(neo)
-    self.assertIn('/delete/', self.client.get('/challenges/').get_data(as_text=True))
-    # Visitors see tennis as it is.
-    with self.client.session_transaction() as session:
-      session.clear()
-    self.assertIn('Bob', self.client.get('/challenges/').get_data(as_text=True))
-    self.assertIsNotNone(about_challenges('/'))
-
-  def test_challenges_expire_and_leave_no_trace(self):
-    from datetime import datetime
-    import challenges
-
-    self.challenge(self.alice, self.bob)
-    self.challenge(self.carol, self.bob)
-    old, declined = sorted(self.challenges(), key=lambda c: c.challenger_key == self.carol.key)
-    old.created = datetime.utcnow() - timedelta(challenges.EXPIRE_DAYS, 60)
-    old.put()
-    declined.status, declined.reason = 'declined', 'work'
-    declined.answered = datetime.utcnow() - timedelta(challenges.DECLINED_DAYS, 60)
-    declined.put()
-    self.client.get('/challenges/')
-    self.assertEqual(self.challenges(), [])
-
-  def test_challenge_picker_and_homepage_nudge(self):
-    import challenges
-
-    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
-    alice = self.alice.key.get(use_cache=False, use_memcache=False)
-    order = [(p.username, n) for p, n, _ in challenges.opponents(alice)]
-    self.assertEqual(order, [('admin', 0), ('carol', 1), ('bob', 2)])
-    self.login(self.alice)
-    home = self.client.get('/').get_data(as_text=True)
-    self.assertIn('ch-nudge', home)
-    self.assertIn('/challenges/carol/', home)
-    # Played recently: no nudge, but the button is on player pages.
-    self.submit(self.alice, self.alice, self.bob, 2, 1)
-    self.login(self.alice)
-    self.assertNotIn('ch-nudge', self.client.get('/').get_data(as_text=True))
-    self.assertIn('/challenges/carol/', self.client.get('/carol/').get_data(as_text=True))
 
   def stored(self, user_db):
     return user_db.key.get(use_cache=False, use_memcache=False)
@@ -14263,7 +14406,7 @@ class AppTest(unittest.TestCase):
       '/records/',
       '/race/',
       '/slams/',
-      '/challenges/',
+      '/bets/',
       '/rules/',
     ]
     other_pages = ['/clubs/', '/clubs/chess/', '/clubs/poker/', '/history/', '/profile/']
