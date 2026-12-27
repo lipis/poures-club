@@ -31,7 +31,7 @@ ROUND = 5  # euros
 MOST = 30  # of one thing, for one of them
 DEAREST = 999  # euros, for one of something that isn't on the list
 LONGEST = 40  # letters of its name
-TICKET = timedelta(minutes=2)  # what is added within it goes on the same ticket
+TICKET = timedelta(minutes=2)  # for so long whatever else they want goes on the same one
 TIME = '%Y-%m-%dT%H:%M'
 
 # guests: the ids of the ones who come. changes: everybody's (model.BetDinner).
@@ -116,11 +116,12 @@ def _at(change):
 
 
 def _change(order, who, what, n, now, **new):
-  """The changes with one more. What they change again right away is still the same one."""
+  """The changes with one more. What they change again right away is still the same one, from
+  when they first did."""
   changes = [dict(change) for change in order.changes]
   same = [change for change in changes if (change['who'], change['what']) == (who, what)]
   if same and now - _at(same[-1]) < TICKET:
-    same[-1].update(n=same[-1]['n'] + n, at=now.strftime(TIME), **new)
+    same[-1].update(n=same[-1]['n'] + n, **new)
   else:
     changes.append({'who': who, 'what': what, 'n': n, 'at': now.strftime(TIME), **new})
   return [change for change in changes if change['n']]
@@ -154,9 +155,9 @@ def add(order, who, name, price, now):
 # For the waiter
 ###############################################################################
 def tickets(order, start=None):
-  """[(when, [(how many, what)])], the newest first. The last one is the dinner as it was
-  when it started, with None for when. Something that they don't want any more comes off
-  the newest ticket that has it."""
+  """[(since when, [(how many, what)])], the newest first. The last one is the dinner as it
+  was when it started, with None for when. Something that they don't want any more comes
+  off the newest ticket that has it."""
   there = [change for change in order.changes if change['who'] in (TWO, *order.guests)]
   late = [change for change in there if start and _at(change) >= start]
   early = [change for change in there if not start or _at(change) < start]
@@ -165,10 +166,8 @@ def tickets(order, start=None):
   for change in sorted(late, key=_at):
     when, what, n = _at(change), change['what'], change['n']
     if n > 0:
-      last = found[-1][0]
-      if last and when - last < TICKET:
-        found[-1] = when, found[-1][1]
-      else:
+      since = found[-1][0]
+      if not since or when - since >= TICKET:
         found.append((when, collections.Counter()))
       found[-1][1][what] += n
       continue

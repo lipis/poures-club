@@ -114,13 +114,15 @@ class BetOrderTest(unittest.TestCase):
     self.put('7', 'Asahi', 1)  # before it starts, so it is a part of the dinner
     self.assertEqual(len(bet_order.tickets(self.order, start)), 1)
     self.later(70)
+    first = self.now
     self.put('7', 'Asahi', 2)
     self.later(1)
     self.put(TWO, EDAMAME, 2)  # right after it: the waiter gets them together
-    first = self.now
-    self.later(30)
-    self.put('x1', 'Asahi', 2)
+    self.later(1)
     second = self.now
+    self.put('x1', 'Asahi', 1)  # they may have seen that one by now
+    self.later(1)
+    self.put('x1', 'Asahi', 2)
     newest, middle, dinner = bet_order.tickets(self.order, start)
     self.assertEqual(newest, (second, [(2, 'Asahi')]))
     self.assertEqual(middle, (first, [(1, 'Asahi'), (1, EDAMAME)]))

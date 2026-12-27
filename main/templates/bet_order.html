@@ -7,7 +7,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <meta http-equiv="refresh" content="30">
     <title>Παραγγελία, {{place.name}}</title>
     # include 'bit/style.html'
   </head>
@@ -25,5 +24,20 @@
         </ul>
       # endfor
     </main>
+    <script>
+      // With no signal in the kitchen the order stays as it was: loading the page again
+      // would leave an error in its place.
+      const look = async () => {
+        if (document.hidden) return;
+        try {
+          const response = await fetch(location.href);
+          if (!response.ok) return;
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          document.querySelector('main').replaceWith(page.querySelector('main'));
+        } catch {}
+      };
+      setInterval(look, 15000);
+      document.addEventListener('visibilitychange', look);
+    </script>
   </body>
 </html>
