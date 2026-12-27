@@ -1,6 +1,6 @@
 ## The bet on top of the homepage, for one day (bet.py): the score in the middle and
 ## what each has left at their side.
-# from 'macro/bet.html' import nigiri, summit
+# from 'macro/bet.html' import left_text, pieces, summit
 # set shown_bet = bet_on_homepage()
 # if shown_bet
   # set now = shown_bet.now
@@ -19,15 +19,12 @@
       # endfor
       <span class="bet-sets"><b>{{now.sets[0]}}</b><i>–</i><b>{{now.sets[1]}}</b></span>
     </span>
-    # for goal in shown_bet.goals
-      # set n = loop.index0
+    # for n in (0, 1)
       <span class="bet-board {{'is-second' if n}}">
         <span class="bet-pieces" aria-hidden="true">
-          # for piece in range(now.pieces[n])
-            {{nigiri(piece + n, shown_bet.christmas and loop.first)}}
-          # endfor
+          {{pieces(now, n, shown_bet.christmas)}}
         </span>
-        <span class="bet-left">{{_('{n} σετ ακόμα ως τα {goal}', n=now.left[n], goal=goal)}}</span>
+        <span class="bet-left">{{left_text(now, n)}}</span>
       </span>
     # endfor
   </a>

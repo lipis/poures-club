@@ -3,7 +3,7 @@ Each has a number of sets to reach against the other, and whoever gets there fir
 wins it. The sets are the ones of their matches, so a new match moves the score by
 itself, and a corrected one corrects it.
 
-A piece of sushi on somebody's board is a set that they still need: the first empty
+A shrimp or a nigiri on somebody's board is a set that they still need: the first empty
 board wins. Whoever loses pays for the dinner. The two also climb a mountain with
 their sets, and the first at the top has the old shelter there.
 

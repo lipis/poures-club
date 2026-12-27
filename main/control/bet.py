@@ -21,7 +21,7 @@ from .og import face
 from .og import png
 from .road import hidden
 
-PICTURE = 4  # goes up when the picture of the page changes
+PICTURE = 5  # goes up when the picture of the page changes
 
 
 def players_and_standing():
@@ -63,7 +63,6 @@ def on_homepage():
   return {
     'players': player_dbs,
     'now': now,
-    'goals': [side.goal for side in bet.SIDES],
     'christmas': is_christmas(),
   }
 
@@ -112,7 +111,6 @@ def og_bet():
           'name': player_db.nickname,
           'photo': face(photos, player_db),
           'sets': now['sets'][n],
-          'goal': bet.SIDES[n].goal,
           'left': now['left'][n],
           'pieces': now['pieces'][n],
           'spot': now['spots'][n],

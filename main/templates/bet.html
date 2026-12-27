@@ -4,7 +4,7 @@
   <meta name="robots" content="noindex, nofollow">
 # endblock
 
-# from 'macro/bet.html' import nigiri, summit
+# from 'macro/bet.html' import left_text, pieces, summit
 
 # block content
   # set first, second = players
@@ -39,13 +39,9 @@
           # set n = loop.index0
           <div class="bet-board {{'is-second' if n}}">
             <div class="bet-pieces" aria-hidden="true">
-              # for piece in range(now.pieces[n])
-                {{nigiri(piece + n, christmas and loop.first)}}
-              # else
-                <span class="bet-empty">🥢</span>
-              # endfor
+              {{pieces(now, n, christmas)}}
             </div>
-            <p><b>{{player.nickname}}</b> {{_('{n} σετ ακόμα ως τα {goal}', n=now.left[n], goal=bet.SIDES[n].goal)}}</p>
+            <p><b>{{player.nickname}}</b> {{left_text(now, n)}}</p>
           </div>
         # endfor
       </div>
@@ -93,6 +89,7 @@
     </div>
 
     <p class="bet-more">
+      {{_('Το στοίχημα: {name1} {goal1} σετ, {name2} {goal2}.', name1=first.nickname, goal1=bet.SIDES[0].goal, name2=second.nickname, goal2=bet.SIDES[1].goal)}}
       # if now.last
         {{_('Τελευταίος αγώνας: {date}, {a}-{b}.', date=now.last[0]|date_text, a=now.last[1], b=now.last[2])}}
       # endif

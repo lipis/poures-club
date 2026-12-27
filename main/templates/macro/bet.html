@@ -16,6 +16,41 @@
   </svg>
 # endmacro
 
+## A shrimp.
+# macro shrimp(kind, hat=false)
+  <svg class="bet-piece" viewBox="0 0 120 84">
+    <image href="/p/img/bet/shrimp.svg" width="120" height="84"/>
+    # if hat
+      <path class="bet-hat" d="M40 19C44 4 62-4 84 6l-4 7c-4-2-6-1-4 6z"/>
+      <rect class="bet-fur" x="36" y="15" width="45" height="9" rx="4.500"/>
+      <rect class="bet-fur" x="79" y="4" width="11" height="11" rx="4"/>
+    # endif
+  </svg>
+# endmacro
+
+## The pieces of a board: shrimps for the first of the two, nigiri for the second.
+# macro pieces(now, n, christmas)
+  # for piece in range(now.pieces[n])
+    {{(nigiri if n else shrimp)(piece, christmas and loop.first)}}
+  # else
+    <span class="bet-empty">🥢</span>
+  # endfor
+# endmacro
+
+## What a board still has, in words.
+# macro left_text(now, n)
+  # set many = now.left[n]
+  # if not many
+    {{_('Άδειο πιάτο!')}}
+  # elif n
+    {{_('Ακόμα {n} νιγκίρι', n=many)}}
+  # elif many == 1
+    {{_('Ακόμα 1 γαρίδα')}}
+  # else
+    {{_('Ακόμα {n} γαρίδες', n=many)}}
+  # endif
+# endmacro
+
 ## The top of the mountain, for whoever gets there first: an old shelter, and the two
 ## who climb to it, each as high as their sets. The slope goes on under the score.
 # macro summit(now)

@@ -699,9 +699,13 @@ def _on_summit(x, y):
 
 @functools.cache
 def _bet_figure(name, width):
-  """The shelter or a climber: og/bet/ has the drawings of static/img/bet/ as png."""
+  """The shelter, a climber or a shrimp: og/bet/ has the drawings of static/img/bet/ as png."""
   img = Image.open(os.path.join(ASSETS, 'bet', name + '.png')).convert('RGBA')
   return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+
+
+def _shrimp(_, width):
+  return _bet_figure('shrimp', width)
 
 
 @functools.cache
@@ -746,7 +750,7 @@ def _bet_scene():
   return img.resize((WIDTH, HEIGHT), Image.LANCZOS).convert('RGBA')
 
 
-def _bet_board(img, x, y, width, pieces):
+def _bet_board(img, x, y, width, pieces, draw_piece):
   """A wooden board on its two feet, with the sushi that is left on it."""
   draw = ImageDraw.Draw(img)
   wood, grain, edge = BET_WOOD
@@ -761,14 +765,14 @@ def _bet_board(img, x, y, width, pieces):
     wide = step - 6
     left = x + (width - step * pieces + 6) // 2
     for n in range(pieces):
-      piece = _nigiri(n, wide)
+      piece = draw_piece(n, wide)
       img.alpha_composite(piece, (left + n * step, y + (98 - piece.height) // 2))
 
 
 def bet_card(sides, brand='Poures Club'):
   """The Bet (bet.py): the two on their way to the shelter on the mountain, the score
-  under it, and the sushi that each has left on their board. sides are dicts with
-  name, photo, sets, goal, left, pieces and spot."""
+  under it, and what each has left on their board, shrimps or nigiri. sides are dicts with
+  name, photo, sets, left, pieces and spot."""
   img = _bet_scene().copy()
   draw = ImageDraw.Draw(img)
   _header(img, draw, brand, 'Για σούσι', Palette(BET_GOLD, BET_NIGHT[0], WHITE, WHITE))
@@ -785,8 +789,10 @@ def bet_card(sides, brand='Poures Club'):
     _framed(img, avatar(size, side['photo'], side['name']), center - size // 2, 124, border=6)
     text, font = _fit(draw, side['name'], 'bold', 40, 320, min_size=26)
     draw.text((center, 338), text, font=font, fill=WHITE, anchor='mt')
-    _bet_board(img, x, 404, width, side['pieces'])
-    text = '%d σετ ακόμα ως τα %d' % (side['left'], side['goal'])
+    _bet_board(img, x, 404, width, side['pieces'], _nigiri if n else _shrimp)
+    left = side['left']
+    text = 'Ακόμα %d %s' % (left, 'νιγκίρι' if n else 'γαρίδα' if left == 1 else 'γαρίδες')
+    text = text if left else 'Άδειο πιάτο!'
     draw.text((x + width // 2, 566), text, font=_font('bold', 30), fill=WHITE, anchor='mm')
   score = '%d–%d' % tuple(side['sets'] for side in sides)
   score, font = _fit(draw, score, 'bold', 116, 400)
