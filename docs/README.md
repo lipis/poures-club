@@ -20,8 +20,11 @@ request to this one.
 | [admin.md](admin.md) | how to run the live site: day to day, deploys, backups |
 | [your-own-club.md](your-own-club.md) | how to start one for your own friends |
 
-Just curious? Read the first one. AI agents: read [code.md](code.md) and
-[decisions.md](decisions.md) before you change anything.
+- **Just curious?** Read the first one.
+- **A new admin?** The first one, then [admin.md](admin.md). It also says how to
+  [keep up with the project](admin.md#keep-up-on-github) without writing code.
+- **Want to change something?** Read [decisions.md](decisions.md), then
+  [code.md](code.md). The same goes for AI agents.
 
 ## Keeping them small
 

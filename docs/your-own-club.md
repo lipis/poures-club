@@ -22,12 +22,16 @@ The repository has our story in it. Yours should have your own.
 - **Our people's results.** Empty `main/chess/games.pgn` and
   `main/chess/evals.json` (to `{}`), and `main/garmin/records.json`. Delete
   `.github/workflows/chess.yml`, or point `bin/chess_update.py` at your site.
-- `main/mentors.py` names one member of ours.
+- **Our people in the code.** `main/mentors.py` and `main/bet.py` name members of
+  ours, and a few more files have a username of ours in them. Take them all out,
+  with what hangs from them.
+- `main/bet_places.py` has the restaurants of our town. Put in yours.
 - `main/templates/history.html`, the club pages and `rules.html`: write your own.
 - The clubs you want, in `main/clubs.py`. Tennis is wired in deep, so if you don't
   play it, that is the big job.
-- Greek is the original language; English, Spanish and Danish the translations. If you don't need
-  Greek, the easy way is to make English the default and leave the Greek alone.
+- Greek is the original language; English, Spanish and Danish are the
+  translations. If you don't need Greek, the easy way is to make English the
+  default and leave the Greek alone.
 - The photos have their own licences: see the README next to them.
 
 Then search for `poures` and see what is left. Some tests check our words and
@@ -87,7 +91,8 @@ Turn on the daily backups too:
 
 ## 4. Open the doors
 
-1. Sign in with the Google account that owns the project. That makes you admin.
+1. Sign in with the Google account that owns the project. As long as step 2 isn't
+   done, that makes you admin. After it, admins are made in Admin > Members.
 2. Admin > Sign-in explains how to make the Google keys and takes them.
    Photos come from Google Photos, so also turn on the
    [Photos Picker API](https://console.cloud.google.com/apis/library/photospicker.googleapis.com).
