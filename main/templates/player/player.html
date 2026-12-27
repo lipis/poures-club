@@ -34,11 +34,6 @@
       # if whatsapp
         <a class="ch-chip ch-header-chip player-whatsapp" href="{{whatsapp}}" target="_blank" rel="noopener" title="{{_('Μόνο τα μέλη των Πουρέδων βλέπουν αυτό το κουμπί.')}}"><span class="bi bi-whatsapp"></span> WhatsApp</a>
       # endif
-      ## The pages made for this member, for the admins (own_pages.py).
-      # for page in their_pages
-        # set address = url_for(page)
-        <a class="ch-chip ch-header-chip player-admin-edit" href="{{address}}"><span class="bi bi-stars" aria-hidden="true"></span> {{address}}</a>
-      # endfor
       # if current_user.admin
         <a class="ch-chip ch-header-chip player-admin-edit" href="{{url_for('user_update', user_id=user_db.key.id(), back='player')}}" title="{{_('Διόρθωση')}}" aria-label="{{_('Διόρθωση')}}"><span class="bi bi-pencil"></span></a>
       # endif
@@ -52,7 +47,7 @@
   <div class="player-layout{{' has-main' if tennis_side|trim}}">
   <div class="player-side">
   <section class="player-hero">
-    <div class="player-hero-photo">
+    <div class="player-hero-photo" {% if eggs_on() %}data-photo="{{url_for('photo_tapped', username=user_db.username)}}"{% endif %}>
       <img src="{{user_db.avatar_url_size(512)}}" alt="">
     </div>
 
@@ -132,14 +127,14 @@
     </div>
   </section>
 
-  ## Only for whoever it was made for (own_pages.py).
+  ## Only for whoever it was made for, and the admins (own_pages.py).
   # for page in own_pages
     # set address = url_for(page)
     <a class="own-page" href="{{address}}">
       <span class="bi bi-stars" aria-hidden="true"></span>
-      <b>{{_('Η δική σου σελίδα')}}</b>
+      <b>{{_('Η δική σου σελίδα') if current_user.id == user_db.key.id() else _('Προσωπική σελίδα')}}</b>
       <span class="own-page-address">{{address}}</span>
-      <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Μόνο εσύ τη βλέπεις εδώ.')}}</small>
+      <small><span class="bi bi-lock" aria-hidden="true"></span> {{_('Οι άλλοι δεν τη βλέπουν εδώ.')}}</small>
       <span class="bi bi-chevron-right" aria-hidden="true"></span>
     </a>
   # endfor

@@ -1,4 +1,4 @@
-// The hidden /1/ (road.py). Its big map is that of my-runs.ts; here a trip of
+// The hidden page of road.py. Its big map is that of my-runs.ts; here a trip of
 // many days goes again, along the map and over the hills, day after day.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';

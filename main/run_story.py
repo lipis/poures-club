@@ -1,4 +1,4 @@
-"""The story pictures of the two hidden pages, /42195/ and /1/ (my_runs.py and
+"""The story pictures of the two hidden pages, /42195/ and the one of road.py (my_runs.py and
 road.py): tall, 1080x1920 (9:16), the size of an Instagram story, like the one of a
 match (match_story.py).
 

@@ -21,6 +21,7 @@ import {initPoker, initPokerForm} from './poker';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
+import {initSecretPages} from './secret';
 import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
@@ -116,6 +117,7 @@ export const initApp = (): void => {
   initCommon();
   initInstall();
   initEggs();
+  initSecretPages();
   initSharePage();
   initPushOnce();
   initPage();

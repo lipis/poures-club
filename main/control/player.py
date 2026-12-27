@@ -291,8 +291,11 @@ def player_profile(username):
     streaks=streaks,
     challenge=challenge,
     whatsapp=whatsapp,
-    own_pages=own_pages.on_profile(user_db, viewer_db),
-    their_pages=own_pages.for_admin(user_db, viewer_db),
+    own_pages=[
+      page
+      for page in own_pages.on_profile(user_db, viewer_db)
+      if importlib.import_module('control.secret_page').may_open(page, viewer_db)
+    ],
     today=date.today().isoformat(),
   )
 

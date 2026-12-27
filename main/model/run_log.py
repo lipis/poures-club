@@ -7,9 +7,9 @@ class RunLog(model.Base):
   """Every run of whoever has the page /42195/ (my_runs.py). The id is the
   member's. One compressed entity: a few hundred bytes a run with its route.
 
-  Those with an id that starts with 'road' are of the page /1/, in parts
-  (control/road.py), and with 'duo' of the page /2/ (control/duo.py). 'rafters'
-  has everything of the page /3/ (control/rafters.py)."""
+  Those with an id that starts with 'road' are of the page of road.py, in parts
+  (control/road.py), and with 'duo' of that of duo.py. 'rafters'
+  has everything of that of rafters.py."""
 
   _use_memcache = False
   data = ndb.JsonProperty(compressed=True, required=True)

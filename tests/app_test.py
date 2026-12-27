@@ -545,6 +545,15 @@ class AppTest(unittest.TestCase):
       out[handle.lower()] = user_db
     return out
 
+  def at(self, key):
+    """The secret address of a personal page."""
+    import control.secret_page
+
+    return '/%s/' % control.secret_page.words_of(key)
+
+  def share(self, key, opened=True):
+    self.model.SecretPage(id=key, open=opened).put()
+
   def login(self, user_db):
     with self.client.session_transaction() as session:
       session['_user_id'] = user_db.key.urlsafe()
@@ -3261,7 +3270,7 @@ class AppTest(unittest.TestCase):
     }
     data = {'until': '2026-06-30', 'runs': runs, 'rides': rides, 'words': words, **more}
     return self.client.post(
-      '/1/',
+      self.at('road'),
       data={'road': (io.BytesIO(json.dumps(data).encode()), 'road.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3292,29 +3301,189 @@ class AppTest(unittest.TestCase):
     names += [key.id() for key in self.model.RunFilmPart.query().fetch(keys_only=True)]
     return sorted(name for name in names if str(name).startswith('road-'))
 
-  def test_own_page_is_on_the_profile_of_its_member_only(self):
+  def test_own_page_is_on_the_profile_for_its_member_and_the_admins(self):
     import flask
+    import control.secret_page
+    import my_runs
     import own_pages
+    import secret_pages
 
     owners = {name: self.make_user(name, admin=True) for name in own_pages.PAGES}
     for username, own in ((name, own) for name, some in own_pages.PAGES.items() for own in some):
       with self.app.test_request_context():
         page = flask.url_for(own)
-      for user_db in (None, self.alice, self.admin, *owners.values()):
-        self.client.get('/signout/')
-        if user_db:
-          self.login(user_db)
-        html = self.client.get('/%s/' % username).get_data(as_text=True)
-        seen = self.assertIn if user_db == owners[username] else self.assertNotIn
-        seen('class="own-page" href="%s"' % page, html)
-        # The admins have a small link, and to a closed page only who may open it.
-        admin = user_db and user_db.admin and user_db != owners[username]
-        may = admin and (own != 'rafters_page' or user_db.username == 'lipis')
-        link = 'player-admin-edit" href="%s"' % page
-        (self.assertIn if may else self.assertNotIn)(link, html)
+      key = control.secret_page.key_of(own)
+      for opened in (False, True) if key else (True,):
+        if key:
+          self.share(key, opened)
+        for user_db in (None, self.alice, self.admin, *owners.values()):
+          self.client.get('/signout/')
+          if user_db:
+            self.login(user_db)
+          html = self.client.get('/%s/' % username).get_data(as_text=True)
+          # A closed one only to who sees it anyway: the other admins don't hear of it.
+          may = user_db and user_db.admin
+          if not opened:
+            may = user_db and user_db.username in (username, my_runs.OWNER)
+          seen = self.assertIn if may else self.assertNotIn
+          seen('class="own-page" href="%s"' % page, html)
+          if not may:
+            self.assertNotIn(page, html)
+    self.assertEqual(
+      {key: owners[name].username for key, name in secret_pages.PAGES.items()}, secret_pages.PAGES
+    )
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
+
+  def test_secret_words(self):
+    import control.secret_page
+    import secret_pages
+
+    words = secret_pages.all_words(b'one')
+    self.assertEqual(words, secret_pages.all_words(b'one'))
+    self.assertEqual(len(set(words.values())), len(secret_pages.PAGES))
+    self.assertNotEqual(words, secret_pages.all_words(b'two'))
+    for some in (secret_pages.FIRST, secret_pages.SECOND):
+      self.assertEqual(len(set(some)), len(some))
+      self.assertGreater(len(some), 90)
+      self.assertTrue(all(re.fullmatch('[a-z]+', word) for word in some))
+    # Nobody takes the address of a page as their username.
+    with self.app.test_request_context():
+      self.assertTrue(self.model.User.is_username_reserved(self.at('road').strip('/')))
+      self.assertFalse(self.model.User.is_username_reserved('some-potato'))
+    self.assertIsNone(control.secret_page.key_of('welcome'))
+
+  def test_sharing_a_secret_page(self):
+    import my_runs
+    import road
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    self.login(maker)
+    self.put_road([self.a_run(1, '2025-06-01', 5000)])
+    page = self.at('road')
+    everything = [page, page + 'replay.json', page + 'link.png', page + 'story.jpg']
+    save = '/profile/page/road/'
+
+    def status(user_db, url=page):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      return self.client.get(url).status_code
+
+    # Closed: the two of them only. The address as it is in the code is nobody's.
+    for user_db in (None, self.alice, self.admin):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 404, url)
+    for user_db in (maker, rider):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 200, url)
+      for url in ('/@road/', '/@road/link.png', '/1/'):
+        self.assertEqual(status(user_db, url), 404, url)
+      self.assertEqual(status(user_db, page.rstrip('/')), 308)
+      self.assertEqual(self.client.get(page.rstrip('/')).location, page)
+    self.assertEqual(status(rider, page.upper()), 200)
+
+    # Only whoever it is about opens it, and closes it again.
+    for user_db in (self.alice, self.admin, maker):
+      self.login(user_db)
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
+    self.assertEqual(status(None), 404)
+    self.login(maker)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-page', html)
+    self.assertNotIn('data-secret-share', html)
+    self.login(rider)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-share', html)
+    self.assertNotIn('data-secret-close', html)
+    self.assertNotIn('story-box', html)  # its story has the address on it
+    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('data-secret-close', html)
+    self.assertIn('story-box', html)
+    for user_db in (None, self.alice, self.admin):
+      for url in everything:
+        self.assertEqual(status(user_db, url), 200, url)
+        cached = self.client.get(url).headers['Cache-Control']
+        self.assertIn('private', cached)
+        self.assertNotIn('public', cached)
+      self.assertNotIn('data-secret-page', self.client.get(page).get_data(as_text=True))
+    # What a chat finds has the address of the page, never the one in the code.
+    self.assertNotIn('/@', self.client.get(page).get_data(as_text=True))
+    self.assertIn('og:url" content="http://localhost%s"' % page, self.client.get(page).text)
+    self.login(rider)
+    self.assertEqual(self.client.post(save, data={'open': '0'}).status_code, 204)
+    self.assertEqual(status(None), 404)
+
+    # Without an account whoever made it shares it.
+    import secret_pages
+    from unittest import mock
+
+    with mock.patch.dict(secret_pages.PAGES, {'road': None}):
+      self.assertTrue(secret_pages.may_share('road', maker))
+      self.assertFalse(secret_pages.may_share('road', rider))
+      self.assertFalse(secret_pages.is_about('road', None))
+
+  def test_the_photo_of_a_member_opens_their_page(self):
+    import eggs
+    import my_runs
+    import road
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    rider = self.make_user(road.RIDER)
+    tap = lambda user_db: self.client.post('/profile/photo/%s/' % user_db.username).json
+
+    self.assertIn('data-photo', self.client.get('/%s/' % road.RIDER).get_data(as_text=True))
+    # Nothing for a closed page, for who sees it too, nor for whoever has none.
+    for user_db in (None, self.alice, maker, rider):
+      if user_db:
+        self.login(user_db)
+      self.assertEqual(tap(rider), {})
+      self.assertEqual(tap(self.bob), {})
+    self.share('road')
+    self.client.get('/signout/')
+    self.assertEqual(tap(rider), {'url': self.at('road')})
+    self.assertEqual(tap(maker), {'url': '/42195/'})
+    self.login(self.alice)
+    for _ in range(2):
+      self.assertEqual(tap(rider), {'url': self.at('road')})
+    alice = self.alice.key.get()
+    self.assertEqual(list(eggs.pages_of(alice)), ['road'])
+    self.assertEqual(eggs.count(alice), 0)  # they have their own count
+    self.assertEqual(eggs.found_by(alice), [])
+    self.login(rider)
+    tap(rider)
+    self.assertEqual(eggs.pages_of(rider.key.get()), {})  # their own is no find
+    # Who found the sub-3 has been to /42195/.
+    eggs.found(self.bob.key, 'sub3', date(2026, 12, 27))
+    self.assertEqual(list(eggs.pages_of(self.bob.key.get())), [eggs.RUNS])
+
+    self.login(self.admin)
+    page = self.client.get('/admin/eggs/').get_data(as_text=True)
+    self.assertIn('0 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
+    self.assertIn('1 of %d, 1 of 2 pages' % len(eggs.EGGS), page)
+    self.assertNotIn('Closed', page)
+    self.login(maker)
+    self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
+    tap(rider)
+    page = self.client.get('/potato/').get_data(as_text=True)
+    self.assertIn('Βρήκες 1 από τις 2', page)
+    self.assertIn(self.at('road'), page)
+
+    # Closed again, it leads nowhere and the other admins don't hear of it.
+    self.share('road', False)
+    self.login(self.alice)
+    self.assertEqual(tap(rider), {})
+    self.login(self.admin)
+    self.assertNotIn(self.at('road'), self.client.get('/potato/').get_data(as_text=True))
+    self.assertIn('of 1 pages', self.client.get('/admin/eggs/').get_data(as_text=True))
+    self.login(maker)
+    self.assertIn('Closed', self.client.get('/admin/eggs/').get_data(as_text=True))
+    self.eggs_for_admins_only()
+    self.login(self.alice)
+    self.assertEqual(self.client.post('/profile/photo/lipis/').status_code, 404)
 
   def test_the_bet(self):
     from unittest import mock
@@ -3382,7 +3551,12 @@ class AppTest(unittest.TestCase):
     import my_runs
     import road
 
-    urls = ['/1/', '/1/replay.json', '/1/0-abc.jpg', '/og/1.png']
+    urls = [
+      self.at('road'),
+      self.at('road') + 'replay.json',
+      self.at('road') + '0-abc.jpg',
+      self.at('road') + 'link.png',
+    ]
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nobody rides
     friend = self.make_user(my_runs.OWNER, admin=True)
@@ -3390,16 +3564,17 @@ class AppTest(unittest.TestCase):
     for url in urls:
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
     self.login(friend)
-    page = self.client.get('/1/').get_data(as_text=True)
+    page = self.client.get(self.at('road')).get_data(as_text=True)
     self.assertIn('name="road"', page)
     self.assertNotIn('data-run-replay', page)
     page = self.put_road([self.a_run(1, '2025-06-01', 5000)], photos=[self.ROAD_PHOTO])
     self.assertIn('1 runs and 0 rides are in.', page.get_data(as_text=True))
     [photo] = [name for name in self.road_parts() if '-photos-' in name]
-    urls[2] = '/1/0-%s.jpg' % photo.split('-')[1]
-    self.assertIn('name="road"', self.client.get('/1/').get_data(as_text=True))
+    urls[2] = self.at('road') + '0-%s.jpg' % photo.split('-')[1]
+    self.assertIn('name="road"', self.client.get(self.at('road')).get_data(as_text=True))
 
-    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
+    # Once shared everybody looks, and nobody else adds to it: not an admin and not the rider.
+    self.share('road')
     self.client.get('/signout/')
     for user_db in (None, self.alice, self.admin, rider):
       if user_db:
@@ -3408,19 +3583,19 @@ class AppTest(unittest.TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
         self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
-      page = self.client.get('/1/').get_data(as_text=True)
+      page = self.client.get(self.at('road')).get_data(as_text=True)
       self.assertIn('class="run-owner" href="/%s/"' % road.RIDER, page)
       self.assertNotIn('name="road"', page)
       response = self.put_road([self.a_run(2, '2026-06-01', 5000)])
       self.assertEqual(response.status_code, 404 if user_db else 200)  # 200: the sign-in
-    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+    self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
 
     # Nothing leads to it but the list in the admin and their profile.
     self.login(self.admin)
-    self.assertIn('href="/1/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.assertIn(self.at('road'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/admin/', '/', '/history/', '/clubs/', '/whats-new/'):
-      self.assertNotIn('"/1/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/1/', self.client.get('/sitemap.xml').get_data(as_text=True))
+      self.assertNotIn(self.at('road'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('road'), self.client.get('/sitemap.xml').get_data(as_text=True))
 
     # It goes with the one whose runs they are.
     rider.active = False
@@ -3470,7 +3645,7 @@ class AppTest(unittest.TestCase):
     self.login(rider)
     for lang in ('el', 'en'):
       self.client.get('/lang/%s/' % lang)
-      page = self.client.get('/1/').get_data(as_text=True)
+      page = self.client.get(self.at('road')).get_data(as_text=True)
       main = page[page.index('data-road') : page.index('class="footer"')]
       self.assertIn('Kicker %s' % lang, main)
       # They had run once before the first run of the other.
@@ -3501,7 +3676,7 @@ class AppTest(unittest.TestCase):
         self.assertIn('At this pace I catch up with you in 2028.', main)
       else:
         self.assertIn('Αρχή – Τέλος', main)
-    replay = self.client.get('/1/replay.json').json
+    replay = self.client.get(self.at('road') + 'replay.json').json
     self.assertEqual(
       [(run['name'][:4], run['ride'], run['special']) for run in replay['runs']],
       [('Swim', False, False)] * 4 + [('Ride', True, True)] + [('Ride', True, False)] * 2,
@@ -3523,9 +3698,14 @@ class AppTest(unittest.TestCase):
       self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920))
       return response
 
+    self.share('road')
     owner = self.make_user(my_runs.OWNER, admin=True)
     rider = self.make_user(road.RIDER)
-    for url in ('/42195/story.jpg', '/1/story.jpg', '/1/story-2025-08-05.jpg'):
+    for url in (
+      '/42195/story.jpg',
+      self.at('road') + 'story.jpg',
+      self.at('road') + 'story-2025-08-05.jpg',
+    ):
       self.assertEqual(self.client.get(url).status_code, 404, url)  # nothing there yet
     self.login(owner)
     # Nothing to be proud of, and then the marathon under three hours.
@@ -3551,16 +3731,16 @@ class AppTest(unittest.TestCase):
       trips=[self.a_trip(5, '2025-08-05'), back, self.a_trip(7, '2024-08-01')],
     )
     self.client.get('/signout/')
-    picture('/1/story.jpg')
+    picture(self.at('road') + 'story.jpg')
     with mock.patch.object(run_story, 'trip_story', wraps=run_story.trip_story) as story:
       # The way there and the way back are one.
-      picture('/1/story-2025-08-05.jpg', lang='en')
+      picture(self.at('road') + 'story-2025-08-05.jpg', lang='en')
       words = story.call_args.kwargs
       self.assertEqual((words['title'], words['big']), ('Start – End and back', '606'))
       self.assertEqual([len(leg) for leg in story.call_args.args[2]], [2, 2])
-      picture('/1/story-2024-08-01.jpg', lang='el')
+      picture(self.at('road') + 'story-2024-08-01.jpg', lang='el')
       self.assertEqual(story.call_args.kwargs['title'], 'Αρχή – Τέλος')
-      self.assertEqual(self.client.get('/1/story-2025-08-06.jpg').status_code, 404)
+      self.assertEqual(self.client.get(self.at('road') + 'story-2025-08-06.jpg').status_code, 404)
 
       # With the face on it, it is drawn once for each language.
       story.reset_mock()
@@ -3570,15 +3750,15 @@ class AppTest(unittest.TestCase):
       rider.google_photo = 'https://lh3.googleusercontent.com/a/x=s96-c'
       rider.put()
       for lang in ('el', 'en', 'el', 'en'):
-        picture('/1/story-2024-08-01.jpg', lang=lang)
+        picture(self.at('road') + 'story-2024-08-01.jpg', lang=lang)
       self.assertEqual(story.call_count, 2)
-    download = picture('/1/story.jpg', download=1).headers['Content-Disposition']
+    download = picture(self.at('road') + 'story.jpg', download=1).headers['Content-Disposition']
     self.assertEqual(download, 'attachment; filename="1.jpg"')
 
-    page = self.client.get('/1/').get_data(as_text=True)
+    page = self.client.get(self.at('road')).get_data(as_text=True)
     self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 3)
     self.assertEqual(page.count('data-ask="story-2025-08-05"'), 2)
-    self.assertIn('/1/#trip-2025-08-05"', page)
+    self.assertIn(self.at('road') + '#trip-2025-08-05"', page)
     self.assertIn('id="trip-2025-08-05"', page)
     page = self.client.get('/42195/').get_data(as_text=True)
     self.assertEqual(page.count('<dialog class="ask picture-box story-box"'), 1)
@@ -3602,13 +3782,13 @@ class AppTest(unittest.TestCase):
       [name.split('-', 2)[2] for name in parts],
       ['photos-0', 'photos-1', 'rides-0', 'runs-0', 'runs-1', 'runs-2'],
     )
-    kms = [run['km'] for run in self.client.get('/1/replay.json').json['runs']]
+    kms = [run['km'] for run in self.client.get(self.at('road') + 'replay.json').json['runs']]
     self.assertEqual(kms, [5.001, 5.002, 5.003, 5.004, 5.005, 9])
 
     # What is not such a file changes nothing.
     for raw in (b'', b'not json', b'[]', b'{"runs": []}', b'\xff\xfe'):
       page = self.client.post(
-        '/1/',
+        self.at('road'),
         data={'road': (io.BytesIO(raw), 'road.json')},
         content_type='multipart/form-data',
         follow_redirects=True,
@@ -3616,7 +3796,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('This is not a file of runs and rides.', page, raw)
     self.assertIn(
       'This is not a file of runs and rides.',
-      self.client.post('/1/', follow_redirects=True).get_data(as_text=True),
+      self.client.post(self.at('road'), follow_redirects=True).get_data(as_text=True),
     )
     self.assertEqual(self.road_parts(), parts)
 
@@ -3624,13 +3804,13 @@ class AppTest(unittest.TestCase):
     self.put_road(runs[:1])
     self.assertEqual([name.split('-', 2)[2] for name in self.road_parts()], ['runs-0'])
     self.assertFalse(set(self.road_parts()) & set(parts))
-    self.assertEqual(len(self.client.get('/1/replay.json').json['runs']), 1)
+    self.assertEqual(len(self.client.get(self.at('road') + 'replay.json').json['runs']), 1)
     # And when the code expects something else of it, the page asks for it again.
     with mock.patch.object(control, 'EDITION', control.EDITION + 1):
-      page = self.client.get('/1/')
+      page = self.client.get(self.at('road'))
       self.assertEqual(page.status_code, 200)
       self.assertIn('name="road"', page.get_data(as_text=True))
-      self.assertEqual(self.client.get('/1/replay.json').status_code, 404)
+      self.assertEqual(self.client.get(self.at('road') + 'replay.json').status_code, 404)
 
   # The two big days of one member ---------------------------------------------
   def put_duo(self, raw, name='duo.json'):
@@ -3638,7 +3818,7 @@ class AppTest(unittest.TestCase):
     import io
 
     return self.client.post(
-      '/2/',
+      self.at('duo'),
       data={'duo': (io.BytesIO(raw), name)},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3677,7 +3857,12 @@ class AppTest(unittest.TestCase):
     import duo
     import my_runs
 
-    urls = ['/2/', '/2/replay.json', '/2/abc.jpg', '/og/2.png']
+    urls = [
+      self.at('duo'),
+      self.at('duo') + 'replay.json',
+      self.at('duo') + 'abc.jpg',
+      self.at('duo') + 'link.png',
+    ]
     maker = self.make_user(my_runs.OWNER, admin=True)
     self.login(maker)
     for url in urls:
@@ -3685,11 +3870,12 @@ class AppTest(unittest.TestCase):
     rider = self.make_user(duo.RIDER, admin=True)
     self.put_duo(json.dumps(self.duo_file()).encode())
     self.put_duo(self.png(), 'them.png')
-    self.assertIn('name="duo"', self.client.get('/2/').get_data(as_text=True))
-    urls[2] = '/2/%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
+    self.assertIn('name="duo"', self.client.get(self.at('duo')).get_data(as_text=True))
+    urls[2] = self.at('duo') + '%s.jpg' % self.model.RunPicture.get_by_id('duo-photo').version
 
-    # Everybody looks, and nobody else adds to it: not an admin and not the rider.
-    saved = self.client.get('/2/replay.json').json
+    # Once shared everybody looks, and nobody else adds to it: not an admin and not the rider.
+    self.share('duo')
+    saved = self.client.get(self.at('duo') + 'replay.json').json
     for user_db in (None, self.alice, self.admin, rider):
       self.client.get('/signout/')
       if user_db:
@@ -3698,21 +3884,23 @@ class AppTest(unittest.TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200, url)
         self.assertIn('noindex', response.headers['X-Robots-Tag'], url)
-      page = self.client.get('/2/').get_data(as_text=True)
+      page = self.client.get(self.at('duo')).get_data(as_text=True)
       self.assertNotIn('name="duo"', page)
       self.assertEqual(self.put_duo(json.dumps(self.duo_file()).encode()).status_code, 404)
       self.assertEqual(self.put_duo(self.png(), 'other.png').status_code, 404)
-    self.assertEqual(self.client.get('/2/replay.json').json, saved)
+    self.assertEqual(self.client.get(self.at('duo') + 'replay.json').json, saved)
     self.assertEqual(self.client.get(urls[2]).status_code, 200)
 
     # A link to it has its own picture, and nothing leads there but the admin's list.
-    html = self.client.get('/2/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
-    self.assertRegex(html, r'og:image" content="[^"]*/og/2\.png\?v=')
+    html = self.client.get(self.at('duo'), headers={'User-Agent': 'WhatsApp/2'}).get_data(
+      as_text=True
+    )
+    self.assertRegex(html, r'og:image" content="[^"]*link\.png\?v=')
     self.login(self.admin)
-    self.assertIn('href="/2/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+    self.assertIn(self.at('duo'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/', '/clubs/', '/clubs/marathon/', '/clubs/cycling/', '/whats-new/'):
-      self.assertNotIn('"/2/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/2/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+      self.assertNotIn(self.at('duo'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('duo'), self.client.get('/sitemap.xml').get_data(as_text=True))
     rider.active = False
     rider.put()
     for url in urls:
@@ -3738,7 +3926,7 @@ class AppTest(unittest.TestCase):
     self.login(self.make_user(my_runs.OWNER, admin=True))
 
     def main():
-      page = self.client.get('/2/').get_data(as_text=True)
+      page = self.client.get(self.at('duo')).get_data(as_text=True)
       return page[page.index('data-road') : page.index('class="footer"')]
 
     # Without a Garmin and a file there is only who it is.
@@ -3755,7 +3943,7 @@ class AppTest(unittest.TestCase):
         self.assertNotIn('data-road-trip', page)
         self.assertNotIn('data-run-replay', page)
         self.assertNotIn('of None', page)
-      self.assertEqual(self.client.get('/2/replay.json').status_code, 404)
+      self.assertEqual(self.client.get(self.at('duo') + 'replay.json').status_code, 404)
       # What is neither a file nor a photo changes nothing.
       for raw in (b'', b'{', b'{"runs": []}', b'not a photo'):
         page = self.put_duo(raw).get_data(as_text=True)
@@ -3774,7 +3962,7 @@ class AppTest(unittest.TestCase):
       self.assertNotIn('<3>', page)
       # The marathon in the file took 12,658 seconds, of the 21,000 of the ride.
       self.assertIn('had reached kilometre 78.', page)
-      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.assertEqual(self.client.get(self.at('duo') + 'link.png').mimetype, 'image/png')
       # The file may bring a story, in both languages, and no routes but of the two days.
       self.assertNotIn('data-duo-story', page)
       data = self.duo_file()
@@ -3795,9 +3983,9 @@ class AppTest(unittest.TestCase):
       self.assertEqual(page.count('data-duo-run='), 2)
       self.assertNotIn('data-run-replay', page)
       self.assertNotRegex(page, '[α-ωά-ώ]')
-      self.assertEqual(self.client.get('/og/2.png').mimetype, 'image/png')
+      self.assertEqual(self.client.get(self.at('duo') + 'link.png').mimetype, 'image/png')
       self.put_duo(json.dumps(self.duo_file()).encode())
-    replay = self.client.get('/2/replay.json').json['runs']
+    replay = self.client.get(self.at('duo') + 'replay.json').json['runs']
     self.assertEqual([run['special'] for run in replay], [False, False, True, False])
 
   # The marathons of one member --------------------------------------------------
@@ -3805,7 +3993,7 @@ class AppTest(unittest.TestCase):
     import io
 
     return self.client.post(
-      '/3/',
+      self.at('rafters'),
       data={'rafters': (io.BytesIO(raw), 'rafters.json')},
       content_type='multipart/form-data',
       follow_redirects=True,
@@ -3830,23 +4018,23 @@ class AppTest(unittest.TestCase):
       'words': {'el': words, 'en': words},
     }
 
-  def test_rafters_is_for_two(self):
+  def test_rafters_starts_closed(self):
     import my_runs
     import rafters
 
     maker = self.make_user(my_runs.OWNER, admin=True)
     self.login(maker)
-    self.assertEqual(self.client.get('/3/').status_code, 404)  # nobody runs
+    self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)  # nobody runs
     rider = self.make_user(rafters.RIDER)
-    self.assertIn('name="rafters"', self.client.get('/3/').get_data(as_text=True))
+    self.assertIn('name="rafters"', self.client.get(self.at('rafters')).get_data(as_text=True))
     self.login(rider)
-    self.assertEqual(self.client.get('/3/').status_code, 404)  # nothing there yet
+    self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)  # nothing there yet
     self.login(maker)
     raw = json.dumps(self.rafters_file()).encode()
     self.assertIn('5 runs are in.', self.put_rafters(raw).get_data(as_text=True))
 
     self.login(rider)
-    response = self.client.get('/3/')
+    response = self.client.get(self.at('rafters'))
     self.assertEqual(response.status_code, 200)
     self.assertIn('noindex', response.headers['X-Robots-Tag'])
     self.assertNotIn('name="rafters"', response.get_data(as_text=True))
@@ -3857,11 +4045,11 @@ class AppTest(unittest.TestCase):
       if user_db:
         self.login(user_db)
         self.assertEqual(self.put_rafters(raw).status_code, 404)
-      self.assertEqual(self.client.get('/3/').status_code, 404)
-    self.assertIn('href="/3/"', self.client.get('/admin/hidden/').get_data(as_text=True))
+      self.assertEqual(self.client.get(self.at('rafters')).status_code, 404)
+    self.assertNotIn(self.at('rafters'), self.client.get('/admin/hidden/').get_data(as_text=True))
     for url in ('/', '/clubs/', '/clubs/marathon/', '/whats-new/', '/%s/' % rafters.RIDER):
-      self.assertNotIn('"/3/"', self.client.get(url).get_data(as_text=True), url)
-    self.assertNotIn('/3/<', self.client.get('/sitemap.xml').get_data(as_text=True))
+      self.assertNotIn(self.at('rafters'), self.client.get(url).get_data(as_text=True), url)
+    self.assertNotIn(self.at('rafters'), self.client.get('/sitemap.xml').get_data(as_text=True))
 
   def test_rafters(self):
     from datetime import date
@@ -3879,7 +4067,7 @@ class AppTest(unittest.TestCase):
     with mock.patch.object(slam_store, 'today', lambda: date(2025, 11, 19)):
       for lang in ('el', 'en'):
         self.client.get('/lang/%s/' % lang)
-        page = self.client.get('/3/').get_data(as_text=True)
+        page = self.client.get(self.at('rafters')).get_data(as_text=True)
         main = page[page.index('rafters-hero') : page.index('class="footer"')]
         self.assertIn('<b>10</b>', main)
         self.assertIn('Made &lt;up&gt; title', main)
@@ -3896,7 +4084,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('rafters-photo', main)
     file = dict(self.rafters_file(), photo=base64.b64encode(self.png()).decode())
     page = self.put_rafters(json.dumps(file).encode()).get_data(as_text=True)
-    url = re.search(r'/3/[0-9a-f]{32}\.jpg', page)[0]
+    url = re.search(self.at('rafters') + r'[0-9a-f]{32}\.jpg', page)[0]
     self.assertEqual(self.client.get(url).mimetype, 'image/jpeg')
     self.client.get('/signout/')
     self.login(self.alice)
@@ -3910,7 +4098,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get(url).status_code, 404)
     # Slower than the goal: there is nothing to play against it.
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
-    self.assertNotIn('data-limit', self.client.get('/3/').get_data(as_text=True))
+    self.assertNotIn('data-limit', self.client.get(self.at('rafters')).get_data(as_text=True))
 
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock
@@ -3924,10 +4112,13 @@ class AppTest(unittest.TestCase):
     def tag(name):
       """What a chat app finds, as it isn't signed in."""
       self.client.get('/signout/')
-      html = self.client.get('/1/', headers={'User-Agent': 'WhatsApp/2'}).get_data(as_text=True)
+      html = self.client.get(self.at('road'), headers={'User-Agent': 'WhatsApp/2'}).get_data(
+        as_text=True
+      )
       return re.search(r'property="og:%s" content="([^"]+)"' % name, html)[1]
 
     link = lambda: tag('image').removeprefix('http://localhost')
+    self.share('road')
     friend = self.make_user(my_runs.OWNER, admin=True)
     self.member_of(road.RIDER, name='Full Name', nickname='Nick')
     face = photo.square_jpeg(self._image((60, 60)).getvalue())
@@ -3939,7 +4130,7 @@ class AppTest(unittest.TestCase):
       runs = [self.a_run(1, '2025-06-01', 10000), self.a_run(2, '2025-06-08', 42200)]
       self.put_road(runs, [self.a_ride(3, '2025-06-02', 90000)])
       first = link()
-      self.assertIn('/og/1.png?v=', first)
+      self.assertIn('link.png?v=', first)
       self.assertIn('Full Name: 142 χλμ. με τα πόδια και με το ποδήλατο', tag('title'))
       self.assertIn('2 τρεξίματα και 1 ποδηλατάδες', tag('description'))
       picture = self.client.get(first)

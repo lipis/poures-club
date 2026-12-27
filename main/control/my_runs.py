@@ -45,7 +45,7 @@ LINE = (247, 103, 7), 0.13
 LONG = (250, 176, 5), 0.35
 # Goes up when that picture changes, so that chat apps fetch the new one.
 PICTURE = 1
-STORY = 1  # the same for the story pictures
+STORY = 2  # the same for the story pictures
 
 
 class RunsForm(flask_wtf.FlaskForm):

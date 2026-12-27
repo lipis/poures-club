@@ -1,10 +1,10 @@
-"""The two big days of one member, on the hidden page /2/: their marathon on foot and
+"""The two big days of one member, on a hidden page (secret_pages.py): their marathon on foot and
 their longest ride, and then what everything adds up to. Whoever has the address may
-look, as on /42195/ and /1/, so its words never say "you".
+look, as on the others, so its words never say "you".
 
 It needs no file to start: the records of their Garmin (garmin_club.py) have both
 days and the total. A file with their runs and rides, kept in the datastore like the
-ones of /42195/ and /1/ and never in the code, brings the rest: the map of
+ones of the others and never in the code, brings the rest: the map of
 everything, the years, and the road of the two days, part by part. In it the run and
 the ride of those days have their `track`: [seconds from the start, metres, height,
 lat, lon] every few metres. clean() has what else is in it. A new file takes the

@@ -44,7 +44,10 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
 
 # import 'macro/story.html' as stories with context
 
+# import 'macro/secret.html' as secret with context
+
 # block content
+  {{secret.bar(rider.name.split()|first)}}
   # set rider_name = rider.name.split()|first
   <div class="row history-page my-runs road" data-my-runs data-road>
     <div class="col-xs-12">
@@ -66,7 +69,10 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
               # endif
               <p class="road-sign">{{face(page.friend)}} {{page.words.sign}}</p>
             # endif
-            {{stories.story_button('story')}}
+            ## A story has the address of the page on it: only once that opens.
+            # if secret_open()
+              {{stories.story_button('story')}}
+            # endif
           </div>
           ## The map is drawn under all of it, around this part.
           <div class="run-map" data-run-map><p data-run-name data-unit="{{_('χλμ.')}}" aria-hidden="true"></p></div>
@@ -149,7 +155,7 @@ href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
                 <div><dt>{{_('ώρες στη σέλα')}}</dt><dd>{{(trip.ride.s / 3600)|num}}</dd></div>
                 <div><dt>{{_('η πιο μεγάλη μέρα')}}</dt><dd>{{(trip.best.m / 1000)|num}} {{_('χλμ.')}}</dd></div>
               </dl>
-              # if story
+              # if story and secret_open()
                 {{stories.story_button(story.id)}}
               # endif
             </div>

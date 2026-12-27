@@ -1,4 +1,4 @@
-// The story of the hidden /2/ (duo.py): the days before the marathon, one after the
+// The story of the hidden page of duo.py: the days before the marathon, one after the
 // other, with a figure that changes on the way. The slider takes it to any day.
 import {all} from '../common/dom';
 import {pageSignal} from '../common/page';

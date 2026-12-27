@@ -1,6 +1,7 @@
-"""/1/, the runs and the rides of one member (road.py). A hidden page: only the list
-in the admin and their own profile (own_pages.py) lead to it. Everybody with the
-address may look, and only the one who made it may add to it."""
+"""The runs and the rides of one member (road.py). A hidden page: only the list
+in the admin and their own profile (own_pages.py) lead to it. Its address is a
+secret, who gets in is in control/secret_page.py, and only the one who made it may add
+to it."""
 
 import functools
 import itertools
@@ -32,6 +33,7 @@ from .my_runs import story_answer
 from .my_runs import story_link
 from .og import brand
 from .og import png
+from .secret_page import page_title
 
 MOST_BYTES = 16 * 1024 * 1024  # of the file
 
@@ -314,7 +316,7 @@ def page_data(rider_db, data):
   }
 
 
-@app.route('/1/')
+@app.route('/@road/')
 @with_rider
 def road_page(rider_db):
   data = saved()
@@ -343,7 +345,7 @@ def road_page(rider_db):
     flask.render_template(
       'road.html',
       html_class='road-page',
-      title='1',
+      title=page_title('road'),
       **link,
       rider=rider_db,
       form=RoadForm() if may_add else None,
@@ -355,7 +357,7 @@ def road_page(rider_db):
   )
 
 
-@app.route('/og/1.png')
+@app.route('/@road/link.png')
 @with_rider
 def og_road(rider_db):
   data = saved()
@@ -366,7 +368,7 @@ def og_road(rider_db):
   return response
 
 
-@app.route('/1/story.jpg')
+@app.route('/@road/story.jpg')
 @with_rider
 def road_story(rider_db):
   data = saved()
@@ -377,7 +379,7 @@ def road_story(rider_db):
   return story_answer(REST, version, photo, lambda: draw_story(rider_db, data, photo), '1.jpg')
 
 
-@app.route('/1/story-<which>.jpg')
+@app.route('/@road/story-<which>.jpg')
 @with_rider
 def road_journey_story(rider_db, which):
   data = saved()
@@ -395,7 +397,7 @@ def road_journey_story(rider_db, which):
   )
 
 
-@app.route('/1/replay.json')
+@app.route('/@road/replay.json')
 @with_rider
 def road_replay(rider_db):
   data = saved()
@@ -404,7 +406,7 @@ def road_replay(rider_db):
   return hidden(flask.jsonify(road.replay(data['runs'], data['rides'], data['trips'], data['box'])))
 
 
-@app.route('/1/<int:index>-<version>.jpg')
+@app.route('/@road/<int:index>-<version>.jpg')
 @with_rider
 def road_photo(rider_db, index, version):
   part_db = model.RunFilmPart.get_by_id('%s-%s-photos-%d' % (REST, version, index))
@@ -427,7 +429,7 @@ def read_file():
   return road.clean(data)
 
 
-@app.route('/1/', methods=['POST'])
+@app.route('/@road/', methods=['POST'])
 @auth.login_required
 @with_rider
 def road_save(rider_db):

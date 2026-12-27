@@ -88,7 +88,8 @@ anything that needs a manual step in the Google Cloud console.
 - **A new club** needs its line in `clubs.py`; one with a page also needs its
   icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
   in `og_scenes.py`. The tests tell you what is missing.
-- **A page made for one member** needs its line in `own_pages.py`, so that they
-  find it on their own profile. There, only the admins get a link to it too.
+- **A page made for one member** has a secret address of two words and starts closed:
+  see `secret_pages.py` for the lines it needs. Its words, and pictures with them,
+  never go in the repository.
 - **What's new** is for things members will enjoy, not for admin work.
 - **Python packages**: `uv add`, then the `uv export` line in `pyproject.toml`.

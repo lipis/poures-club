@@ -2,6 +2,7 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
+import importlib
 import logging
 
 from google.appengine.ext import ndb
@@ -245,10 +246,17 @@ def hidden_pages():
   )
   sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
-  pages.append(('1', 'road_page', {}, 'og_road', ''))
-  pages.append(('2', 'duo_page', {}, 'og_duo', ''))
-  only = 'only the one it is about and the one who made it get in'
-  pages.append(('3', 'rafters_page', {}, None, only))
+  # The personal ones (secret_pages.py), for whoever may open them: the address of a
+  # closed one is a secret for the other admins too.
+  secrets = importlib.import_module('control.secret_page')
+  for name, endpoint, image in (
+    ('Runs and rides', 'road_page', 'og_road'),
+    ('Two big days', 'duo_page', 'og_duo'),
+    ('The marathons', 'rafters_page', None),
+  ):
+    if secrets.may_open(endpoint, auth.current_user_db()):
+      way = 'three taps on the photo of its member, once they share it'
+      pages.append((name, endpoint, {}, image, way))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages
 

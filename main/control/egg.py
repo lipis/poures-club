@@ -4,6 +4,8 @@ one, and the hidden page that opens at half of them."""
 from datetime import date
 from datetime import datetime
 
+import importlib
+
 import flask
 
 import auth
@@ -13,6 +15,8 @@ import i18n
 import match_cache
 import meetings
 import model
+import my_runs
+import secret_pages
 import slam_store
 
 from main import app
@@ -43,6 +47,22 @@ def egg_found(egg):
   )
 
 
+def pages_for(user_db):
+  """The personal pages that somebody may hear of: [(page, its member, its endpoint,
+  whether it is open)]. A closed one only if they see it anyway."""
+  secrets = importlib.import_module('control.secret_page')
+  opened = secrets.egg_pages()
+  names = {eggs.RUNS: my_runs.OWNER, **secret_pages.PAGES}
+  rows = []
+  for page, name in names.items():
+    if page not in opened and not secret_pages.always_sees(page, user_db):
+      continue
+    owner_db = model.User.get_by('username', name) if name else None
+    if owner_db and owner_db.active:
+      rows.append((page, owner_db, secrets.endpoint_of(page), page in opened))
+  return rows
+
+
 @app.route('/potato/')
 def egg_page():
   """Nobody hears of it: for the rest there is no such page."""
@@ -54,6 +74,7 @@ def egg_page():
     for user_db in eggs.finders(model.User.query().fetch())
   ]
   days = {egg: date.fromisoformat(day) for egg, day in (me.eggs or {}).items() if egg in eggs.EGGS}
+  pages, found_pages = pages_for(me), eggs.pages_of(me)
   response = flask.make_response(
     flask.render_template(
       'potato.html',
@@ -61,6 +82,8 @@ def egg_page():
       title='Easter eggs',
       eggs=eggs.EGGS,
       days=days,
+      pages=pages,
+      found_pages=found_pages,
       finders=finders,
       opened=eggs.has_opened(me),
       place=next((i for i, (db, _) in enumerate(finders, 1) if db.key == me.key), None),
@@ -74,19 +97,28 @@ def egg_page():
 @auth.admin_required
 def admin_eggs():
   """All of them on one page: how to find each, what it does, who has."""
+  me = auth.current_user_db()
+  pages = pages_for(me)
   found = {egg: [] for egg in eggs.EGGS}
+  found_pages = {page: [] for page, *_ in pages}
   hunters = []
   for user_db in model.User.query().fetch():
-    if not user_db.active or not eggs.count(user_db):
+    if not user_db.active or not user_db.eggs:
       continue
-    hunters.append((user_db, eggs.count(user_db)))
+    theirs = eggs.pages_of(user_db)
+    hunters.append((user_db, eggs.count(user_db), sum(page in found_pages for page in theirs)))
+    for page, day in theirs.items():
+      if page in found_pages:
+        found_pages[page].append((user_db, day))
     for egg, day in user_db.eggs.items():
       if egg in found:
         found[egg].append((user_db, date.fromisoformat(day)))
-  for finds in found.values():
+  for finds in [*found.values(), *found_pages.values()]:
     finds.sort(key=lambda find: find[1])
   # The most first; of two with them all, whoever got there first.
-  hunters.sort(key=lambda one: (-one[1], one[0].eggs_all or datetime.max, one[0].name or ''))
+  hunters.sort(
+    key=lambda one: (-one[1], -one[2], one[0].eggs_all or datetime.max, one[0].name or '')
+  )
   now = datetime.utcnow()
   bagel_db = next((db for db in reversed(match_cache.matches()) if eggs.bagel(db)), None)
   return flask.render_template(
@@ -96,6 +128,8 @@ def admin_eggs():
     back_url_for='admin',
     eggs=eggs,
     found=found,
+    pages=pages,
+    found_pages=found_pages,
     hunters=hunters,
     bagel_url=flask.url_for('match_view', match_id=bagel_db.key.id()) if bagel_db else None,
     rabbit_out=eggs.rabbit_is_out(now),

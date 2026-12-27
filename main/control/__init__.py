@@ -34,6 +34,7 @@ from .road import *
 from .duo import *
 from .rafters import *
 from .bet import *
+from .secret_page import *
 from .whats_new import *
 from .challenge import *
 from .club import *
