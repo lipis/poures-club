@@ -437,7 +437,7 @@
       fill: var(--hair);
     }
   }
-  .band-creature {
+  .band-singer {
     overflow: visible;
     .is-hair {
       fill: var(--oc-gray-9);
@@ -467,7 +467,7 @@
       fill: var(--oc-orange-8);
     }
   }
-  [aria-expanded='true'] .band-creature {
+  [aria-expanded='true'] .band-singer {
     animation: band-hops 0.6s 0.4s steps(4) 6;
   }
 
@@ -990,7 +990,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .band {
-    :is(.band-creature, .band-leaf, .band-inside, .band-friends *, .band-universe *) {
+    :is(.band-singer, .band-leaf, .band-inside, .band-friends *, .band-universe *) {
       animation: none !important;
       transition: none;
     }
