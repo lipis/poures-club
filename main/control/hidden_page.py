@@ -33,6 +33,7 @@ from .band import band_share
 from .band import saved as band_file
 from .champ import champ_share
 from .family import family_person
+from .foodie import foodie_share
 from .history import viewer
 from .my_year import players_of
 from .og import og_page_url
@@ -70,10 +71,11 @@ ABOUT = {
   'rafters': ('The marathons', '', ''),
   'band': ('The band', 'music-note-beamed', ''),
   'champ': ('The champion', '', 'a thumb up on the page of one match'),
+  'foodie': ('The foodie', '', ''),
 }
 # Their share images: the site draws them, or they came in the file of the page.
 DRAWN = {eggs.RUNS: 'og_my_runs', 'road': 'og_road', 'duo': 'og_duo', 'rafters': 'og_rafters'}
-FILES = {'band': band_share, 'champ': champ_share}
+FILES = {'band': band_share, 'champ': champ_share, 'foodie': foodie_share}
 
 
 def share_image(key):

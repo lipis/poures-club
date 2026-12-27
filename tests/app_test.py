@@ -5125,6 +5125,174 @@ class AppTest(unittest.TestCase):
       self.assertEqual(len(re.findall(r'data-champ-%s\b' % part, page)), 1, part)
     self.assertEqual(page.count('/seasons/ball.svg'), 2)
 
+  # The foodie --------------------------------------------------------------------
+  def put_foodie(self, raw):
+    import io
+
+    return self.client.post(
+      self.at('foodie'),
+      data={'foodie': (io.BytesIO(raw), 'foodie.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def foodie_file(self, **pictures):
+    """Three places: a taverna they are sure of, a hotel and one that is on no map."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    import foodie
+
+    webp = io.BytesIO()
+    Image.new('RGBA', (30, 40)).save(webp, 'WEBP')
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"/>'
+    kinds = {'jpg': self.jpeg((60, 40)), 'webp': webp.getvalue(), 'svg': svg}
+    place = {'where': 'Made <up> town', 'what': 'any', 'id': 'ChIJ', 'stars': 5, 'picture': ''}
+    langs = lambda text: {lang: 'Made <up> %s' % text for lang in foodie.LANGS}
+    file = {
+      'at': '2026-03-01',
+      'since': '2024-05-01',
+      'link': 'https://example.com/profile',
+      'home': [40.0, 23.0],
+      'points': 16000,
+      'seen': 9000000,
+      'people': 10000000,
+      'counts': {'reviews': 3, 'photos': 2247},
+      'whats': {'any': langs('kind of place')},
+      'places': [
+        place
+        | {'name': 'Made <up> grill', 'kind': 'grill', 'spot': [40.0, 23.0], 'sure': True}
+        | {'days': ['2024-05-01', '2025-06-01'], 'text': "It's <good>", 'picture': 'place-1'},
+        place
+        | {'name': 'Made <up> hotel', 'kind': 'sleep', 'spot': [40.05, 23.05]}
+        | {'days': ['2025-07-01'], 'alone': True},
+        place
+        | {'name': 'Far <away>', 'kind': 'fish', 'spot': [0.0, 0.0], 'stars': 3}
+        | {'days': ['2025-08-01']},
+      ],
+      'top': [{'picture': 'top-1', 'place': 2, 'day': '2025-08-01', 'video': True}],
+      'plates': [
+        {'picture': 'plate-1', 'place': 0, 'wide': [1, 2, 30, 4], 'tall': [5, 6, 70, 8]},
+      ],
+      'maps': [
+        {'picture': 'map-1', 'edges': [22.9, 39.9, 23.1, 40.1], 'name': langs('map')}
+        | {'by': {'name': 'The streets', 'link': 'https://example.com/streets'}},
+      ],
+      'words': {lang: {key: 'Made <up> %s' % key for key in foodie.WORDS} for lang in foodie.LANGS},
+    }
+    raws = {name: kinds[kind] for name, kind in foodie.pictures(file).items()} | pictures
+    return file | {'pictures': {name: base64.b64encode(raw).decode() for name, raw in raws.items()}}
+
+  def test_foodie_starts_closed(self):
+    import foodie
+    import my_runs
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    page = self.at('foodie')
+    self.assertEqual(self.client.get(page).status_code, 404)  # nobody to be about
+    member = self.make_user(foodie.FOODIE)
+    # Without a file the table waits, and a link to it has a picture already.
+    html = self.client.get(page).get_data(as_text=True)
+    self.assertIn('Το τραπέζι στρώνεται.', html)
+    self.assertNotIn('foodie-bell', html)
+    self.assertIn('og:image" content="http://localhost%slink.jpg"' % page, html)
+    self.assertEqual(self.client.get(page + 'link.jpg').mimetype, 'image/jpeg')
+    self.assertIn('src="%slink.jpg"' % page, self.client.get('/admin/hidden/').text)
+    raw = json.dumps(self.foodie_file()).encode()
+    self.assertIn('The table is laid.', self.put_foodie(raw).get_data(as_text=True))
+
+    self.login(member)
+    response = self.client.get(page)
+    self.assertEqual(response.status_code, 200)
+    self.assertIn('noindex', response.headers['X-Robots-Tag'])
+    self.assertNotIn('name="foodie"', response.text)
+    picture = re.search(page + r'[0-9a-f]{32}\.webp', response.text)[0]
+    self.assertEqual(self.put_foodie(raw).status_code, 404)
+    # For anybody else, the other admins too, it isn't there.
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in (page, picture, page + 'link.jpg'):
+        self.assertEqual(self.client.get(url).status_code, 404, url)
+      self.assertEqual(self.put_foodie(raw).status_code, 404)
+    for url in ('/', '/admin/hidden/', '/whats-new/', '/%s/' % foodie.FOODIE, '/sitemap.xml'):
+      self.assertNotIn(page, self.client.get(url).get_data(as_text=True), url)
+    # Open, it is everybody's, and still nobody else's to change.
+    self.share('foodie')
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in (page, picture):
+        self.assertEqual(self.client.get(url).status_code, 200, url)
+      self.assertEqual(self.put_foodie(raw).status_code, 404)
+
+  def test_foodie(self):
+    import html
+
+    import foodie
+    import my_runs
+
+    maker, member = self.make_user(my_runs.OWNER, admin=True), self.make_user(foodie.FOODIE)
+    self.submit(maker, member, self.alice, 3, 1, day=date(2025, 6, 8))
+    self.login(maker)
+    page, good = self.at('foodie'), self.foodie_file()
+    for wrong in (
+      b'',
+      b'{',
+      b'{"at": 1}',
+      json.dumps(good | {'pictures': {}}).encode(),
+      json.dumps(self.foodie_file(**{'map-1': b'<svg onload="x()"/>'})).encode(),
+      json.dumps(self.foodie_file(**{'plate-1': self.jpeg((60, 40))})).encode(),
+      json.dumps(self.foodie_file(share=b'not a photo')).encode(),
+    ):
+      self.assertIn('This is not a file', self.put_foodie(wrong).get_data(as_text=True))
+      self.assertNotIn('foodie-bell', self.client.get(page).text)
+
+    self.put_foodie(json.dumps(good).encode())
+    for lang in ('el', 'en', 'es', 'da'):
+      self.client.get('/lang/%s/' % lang)
+      text = self.client.get(page).text
+      text = text[text.index('foodie-hero') : text.index('class="footer"')]
+      self.assertIn('Made &lt;up&gt; story', text)
+      self.assertNotRegex(text, '<up>|<good>|<away>')
+      self.assertEqual(text.count('class="foodie-receipt '), date.today().year - 2024 + 1)
+      self.assertEqual(text.count('class="foodie-stain"'), 2)
+      if lang != 'el':
+        self.assertNotRegex(text, '[α-ωά-ώ]', lang)
+    # What the bell and the plates bring.
+    told = {
+      key: json.loads(
+        html.unescape(re.search("data-%s='([^']*)'" % key, self.client.get(page).text)[1])
+      )
+      for key in ('places', 'tonight')
+    }
+    self.assertEqual(told['tonight'], [0])
+    slip = told['places'][0]
+    self.assertEqual((slip['name'], slip['text']), ('Made <up> grill', "It's <good>"))
+    self.assertEqual((slip['stars'], slip['sure']), (5, True))
+    self.assertEqual(self.client.get(slip['picture']).mimetype, 'image/jpeg')
+    self.assertEqual(told['places'][1]['picture'], '')
+
+    # The pictures have addresses of their own, which end with the next file.
+    text = self.client.get(page).text
+    urls = set(re.findall(page + r'[0-9a-f]{32}\.\w+', html.unescape(text))) | {slip['picture']}
+    self.assertEqual(len(urls), 5)
+    for url in urls:
+      response = self.client.get(url)
+      self.assertIn("default-src 'none'", response.headers['Content-Security-Policy'])
+      self.assertIn('private', response.headers['Cache-Control'])
+    shown = re.search(r'og:image" content="http://localhost([^"]+)"', text)[1]
+    self.assertIn(shown, urls)
+    self.assertIn('src="%s"' % shown, self.client.get('/admin/hidden/').text)
+    self.put_foodie(json.dumps(good).encode())
+    for url in urls:
+      self.assertEqual(self.client.get(url).status_code, 404, url)
+
   def ticket(self, user_db):
     """The ticket of a bet with the champion, on the page about them: where it leads, what it
     says, and which stamp is on it. None for whoever gets no ticket."""

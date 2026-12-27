@@ -31,6 +31,7 @@ import secrets
 
 import champ
 import duo
+import foodie
 import my_runs
 import rafters
 import road
@@ -42,6 +43,7 @@ PAGES = {
   'rafters': rafters.RIDER,
   'band': None,
   'champ': champ.CHAMP,
+  'foodie': foodie.FOODIE,
 }
 
 FIRST = """

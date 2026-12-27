@@ -1,0 +1,323 @@
+# extends 'base.html'
+# import 'macro/foodie.html' as art
+# import 'macro/secret.html' as secret with context
+
+## The hidden page of foodie.py: a table, from the order to the bill. All of it comes in a
+## file, and without one the table waits. site/foodie.ts rings the bell.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro picture(name, alt='', lazy=true)
+  # set one = file.pictures[name]
+  <img src="{{picture_url(file, name)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
+# endmacro
+
+# macro stars(count)
+<span class="foodie-stars" role="img" aria-label="{{_('{n} από τα 5 αστέρια', n=count)}}">{% for n in range(5) %}<span class="bi bi-star-fill {{'is-off' if n >= count}}" aria-hidden="true"></span>{% endfor %}</span>
+# endmacro
+
+# macro stamp(text)
+<span class="foodie-stamp">{{text}}</span>
+# endmacro
+
+# macro note(place)
+  # if place.note == 'first'
+    {{_('το πρώτο του')}}
+  # elif place.note == 'often'
+    {{_('{n} φορές', n=place.days|length)}}
+  # elif place.note == 'far'
+    {{_('{n} km από το σπίτι', n=place.km|num)}}
+  # elif place.note == 'alone'
+    {{_('η μόνη κριτική στον κόσμο')}}
+  # endif
+# endmacro
+
+# block content
+  {{secret.bar(foodie_db.nickname)}}
+  <div class="foodie" {% if file %}data-places='{{page.slips|tojson}}' data-tonight='{{page.tonight|tojson}}'{% endif %}>
+  # if not file
+    <section class="foodie-empty">
+      <div class="foodie-pad">
+        {{art.clip()}}
+        <h1>{{foodie_db.nickname}}</h1>
+        <p>{{_('Το τραπέζι στρώνεται.')}}</p>
+      </div>
+    </section>
+  # else
+
+    ## The order ------------------------------------------------------------------
+    <header class="foodie-hero" data-foodie-table>
+      <div class="foodie-pad">
+        {{art.clip()}}
+        <div class="foodie-pad-top"><span>{{_('Παραγγελία')}}</span> <time>{{today|date_text}}</time></div>
+        <p class="foodie-ask">{{words.ask}}</p>
+        <h1>{{words.title}}</h1>
+        <p class="foodie-story">{{words.story}}</p>
+        <button type="button" class="btn btn-lg foodie-bell" data-foodie-bell data-again="{{_('Κάπου αλλού;')}}"><span class="bi bi-bell-fill" aria-hidden="true"></span> <span>{{_('Πού τρώμε απόψε;')}}</span></button>
+      </div>
+      <div class="foodie-dishes">
+        # for plate in file.plates
+          # set place = page.places[plate.place]
+          <button type="button" class="foodie-plate" style="--x: {{plate.wide[0]}}%; --y: {{plate.wide[1]}}%; --w: {{plate.wide[2]}}%; --turn: {{plate.wide[3]}}deg; --tall-x: {{plate.tall[0]}}%; --tall-y: {{plate.tall[1]}}%; --tall-w: {{plate.tall[2]}}%; --tall-turn: {{plate.tall[3]}}deg" data-foodie-plate="{{place.number}}" aria-label="{{place.name}}">{{picture(plate.picture, lazy=false)}}</button>
+        # endfor
+        ## What the bell brings, and a plate: foodie.ts fills it in.
+        <article class="foodie-slip" data-foodie-slip hidden aria-live="polite">
+          <div>
+            <img data-foodie-picture alt="" hidden>
+            <small data-foodie-when data-plate="{{_('Αυτό το έφαγε εδώ:')}}">{{_('Απόψε πάμε')}}</small>
+            <h2 data-foodie-name></h2>
+            <p class="foodie-slip-where" data-foodie-where></p>
+            <div class="foodie-slip-stars"><span data-foodie-stars>{{stars(5)}}</span> {{stamp(_('ανεπιφύλακτα'))}}</div>
+            <blockquote data-foodie-text></blockquote>
+            <a class="btn" data-foodie-link target="_blank" rel="noopener"><span class="bi bi-geo-alt-fill" aria-hidden="true"></span> <span>{{_('Πώς πάμε;')}}</span></a>
+          </div>
+        </article>
+      </div>
+    </header>
+
+    ## The level ------------------------------------------------------------------
+    # set level = page.level
+    <section class="foodie-skewer">
+      <div class="foodie-skewer-text">
+        <h2>{{_('Επίπεδο {n} από τα {m}', n=level.level, m=level.of)}}</h2>
+        <p>
+          {{_('Local Guide στο Google Maps, με {n} πόντους.', n=file.points|num)}}
+          # if level.to
+            {{_('Για το επόμενο κομμάτι θέλει άλλους {n}.', n=level.to|num)}}
+          # endif
+          # if level.ready
+            {{_('Με αυτόν τον ρυθμό, ψήνεται το {year}.', year=level.ready.year)}}
+          # endif
+        </p>
+      </div>
+      {{art.skewer(level.level, level.of)}}
+    </section>
+
+    ## The photos that most people have seen --------------------------------------
+    <section class="foodie-seen">
+      <div class="foodie-seen-text">
+        <b>{{file.seen|num}}</b>
+        <h2>{{_('φορές έχουν δει τις φωτογραφίες του')}}</h2>
+        <p>
+          # if file.people > file.seen
+            {{_('Η Ελλάδα έχει {n} κατοίκους. Λείπουν {m} για να τον έχουν δει όλοι.', n=file.people|num, m=(file.people - file.seen)|num)}}
+          # else
+            {{_('Πιο πολλές από όσους ζουν στην Ελλάδα: {n}.', n=file.people|num)}}
+          # endif
+        </p>
+      </div>
+      <ol class="foodie-prints" aria-label="{{_('Αυτές τις είδαν οι πιο πολλοί')}}">
+        # for photo in page.top[:foodie.TOP]
+          # set place = page.places[photo.place]
+          <li>
+            <a href="{{place.link}}" target="_blank" rel="noopener">
+              {{picture(photo.picture)}}
+              <i>{{loop.index}}</i>
+              # if photo.video
+                <span class="bi bi-play-fill foodie-video" aria-label="{{_('Βίντεο')}}"></span>
+              # endif
+              <span class="foodie-print-text"><strong>{{place.name}}</strong> <small><span>{{place.where}}</span> <time>{{photo.day|date_text('short')}}</time></small></span>
+            </a>
+          </li>
+        # endfor
+      </ol>
+    </section>
+
+    ## The menu -------------------------------------------------------------------
+    <section class="foodie-menu">
+      <div class="foodie-menu-top">
+        <h2>{{_('Ο κατάλογος')}}</h2>
+        <p>{{_('Ό,τι έχει δοκιμάσει και το έγραψε. Αντί για τιμές, τα αστέρια του.')}}</p>
+        # if page.sure
+          <p class="foodie-sure">{{stamp(_('ανεπιφύλακτα'))}} <span>{{_('Το γράφει μόνο όταν το εννοεί: {n} φορές ως τώρα.', n=page.sure)}}</span></p>
+        # endif
+      </div>
+      <div class="foodie-menu-columns" tabindex="0">
+        # for kind, numbers, rest in page.menu
+          <div class="foodie-kind">
+            <h3>{{_(foodie.KINDS[kind])}}</h3>
+            <ul>
+              # for number in numbers
+                # set place = page.places[number]
+                <li>
+                  <a href="{{place.link}}" target="_blank" rel="noopener">
+                    <span><strong>{{place.name}}</strong></span>
+                    {{stars(place.stars)}}
+                  </a>
+                  <small>{{place.said}}{{', ' ~ place.where if place.where}}</small>
+                  # if place.text
+                    <q>{{place.text}}</q>
+                  # endif
+                  # if place.sure
+                    {{stamp(_('ανεπιφύλακτα'))}}
+                  # endif
+                  # if place.note
+                    <em>{{note(place)|trim}}</em>
+                  # endif
+                </li>
+              # endfor
+            </ul>
+            # for count, others in rest
+              <p class="foodie-rest">
+                {{stars(count)}}
+                # for number in others
+                  <a href="{{page.places[number].link}}" target="_blank" rel="noopener">{{page.places[number].name}}</a>{{'' if loop.last else ' · '}}
+                # endfor
+              </p>
+            # endfor
+          </div>
+        # endfor
+      </div>
+    </section>
+
+    ## The paper with the maps ----------------------------------------------------
+    <section class="foodie-map">
+      <div class="foodie-map-text">
+        <h2>{{_('Κάθε λεκές, κι ένα μέρος')}}</h2>
+        <p>{{_('Το χαρτί στο τραπέζι έχει χάρτη. Όπου πήγε, κάτι έσταξε.')}}</p>
+        # if page.beyond
+          <p class="foodie-beyond">
+            {{_('Δεν χωράνε στο τραπεζομάντηλο:')}}
+            # for town, numbers in page.beyond
+              <span>
+                # if town
+                  <strong>{{town}}</strong>
+                # endif
+                # for number in numbers
+                  <a href="{{page.places[number].link}}" target="_blank" rel="noopener">{{page.places[number].name}}</a>{{'' if loop.last else ', '}}
+                # endfor
+              </span>
+            # endfor
+          </p>
+        # endif
+      </div>
+      # for sheet in page.maps
+        # set name = 'foodie-map-%d' % loop.index
+        <figure class="foodie-sheet" style="--ratio: {{'%.4f' % sheet.ratio}}">
+          {{art.clip()}}
+          <div>
+            {{picture(sheet.picture, sheet.said)}}
+            # for stain in sheet.stains
+              # set place = page.places[stain.places[0]]
+              # set where = '--x: %.2f%%; --y: %.2f%%; --size: %.1f'|format(stain.x, stain.y, stain.size)
+              # set class = 'foodie-blot is-room-%d is-%s'|format(stain.room, stain.side)
+              # if stain.map is defined
+                <span class="{{class}}" style="{{where}}">{{art.stain(loop.index0)}}<b>{{stain.name}}</b></span>
+              # else
+                ## A tap says what is there.
+                <details class="foodie-stain" name="{{name}}">
+                  <summary class="{{class}} is-{{place.kind}}" style="{{where}}">{{art.stain(stain.places[0])}}<b>{{stain.name}}</b></summary>
+                  <ul>
+                    # for number in stain.places
+                      # set place = page.places[number]
+                      <li>
+                        <a href="{{place.link}}" target="_blank" rel="noopener">
+                          <span><strong>{{place.name}}</strong> <small>{{place.said}}{{', ' ~ place.where if place.where}}</small></span>
+                          # if place.stars
+                            {{stars(place.stars)}}
+                          # endif
+                          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+                        </a>
+                      </li>
+                    # endfor
+                  </ul>
+                </details>
+              # endif
+            # endfor
+          </div>
+          <figcaption>
+            {{sheet.said}}
+            # if sheet.by
+              <a href="{{sheet.by.link}}" target="_blank" rel="noopener">{{sheet.by.name}}</a>
+            # endif
+          </figcaption>
+        </figure>
+      # endfor
+    </section>
+
+    ## The timeline ---------------------------------------------------------------
+    <section class="foodie-years">
+      <div class="foodie-years-text">
+        <h2>{{_('Κρατάμε τις αποδείξεις')}}</h2>
+        <p>{{_('Μία για κάθε χρονιά. Όσο πιο μακριά η απόδειξη, τόσο πιο χορτάτη η χρονιά.')}}</p>
+      </div>
+      <ol tabindex="0" aria-label="{{_('Κρατάμε τις αποδείξεις')}}">
+        # for year in page.receipts
+          # set few = year.tables|length <= foodie.FEW
+          <li class="foodie-receipt {{'' if few else 'is-long'}}">
+            <h3>{{year.year}}</h3>
+            # if year.photo is not none
+              <span class="foodie-receipt-photo">{{picture(page.top[year.photo].picture)}}</span>
+            # endif
+            <ul>
+              # for day, number in year.tables[:foodie.LINES]
+                # set place = page.places[number]
+                <li><time>{{day|date_text('tiny')}}</time> <span>{{place.name}}{% if few and place.where %} <small>{{place.where}}</small>{% endif %}</span></li>
+                # if place.note and place.days[0] == day.isoformat()
+                  <li class="is-note">{{note(place)|trim}}</li>
+                # endif
+              # else
+                <li class="is-none">{{_('Έφαγε σπίτι.')}}</li>
+              # endfor
+              # if year.tables|length > foodie.LINES
+                <li class="is-more">{{_('και άλλα {n}', n=year.tables|length - foodie.LINES)}}</li>
+              # endif
+            </ul>
+            <dl>
+              <div><dt>{{_('Μέρη')}}</dt><dd>{{year.tables|length}}</dd></div>
+              # if page.last_match
+                <div><dt>{{_('Τένις')}}</dt><dd>{{year.tennis}}</dd></div>
+              # endif
+            </dl>
+          </li>
+        # endfor
+      </ol>
+    </section>
+
+    ## The bill, and what we owe --------------------------------------------------
+    <section class="foodie-end">
+      <div class="foodie-bill">
+        <h2>{{_('Ο λογαριασμός')}}</h2>
+        <time>{{page.at|date_text}}</time>
+        <dl>
+          # for key, count in file.counts.items()
+            <div><dt>{{_(foodie.COUNTS[key])}}</dt><dd>{{count|num}}</dd></div>
+          # endfor
+          # if page.days_off
+            <div><dt>{{_('μέρες χωρίς τένις')}}</dt><dd>{{page.days_off|num}}</dd></div>
+          # endif
+          <div class="is-total"><dt>{{_('Σύνολο σε πόντους')}}</dt><dd>{{file.points|num}}</dd></div>
+          <div class="is-total"><dt>{{_('Η Google πλήρωσε')}}</dt><dd>{{0|num(2)}} €</dd></div>
+        </dl>
+        <p>{{_('Οπότε το τραπέζι το κερνάμε εμείς.')}}</p>
+        {{stamp(_('κερασμένο'))}}
+      </div>
+      <div class="foodie-review">
+        <h2>{{_('Η κριτική που του χρωστούσαμε')}}</h2>
+        <div class="foodie-review-card">
+          <a class="foodie-review-who"{{player_href(foodie_db)}}><img src="{{foodie_db.avatar_url_size(112)}}" alt="" loading="lazy"> <strong>{{foodie_db.nickname}}</strong></a>
+          {{stars(5)}}
+          <blockquote>{{words.review}}</blockquote>
+          <cite>{{words.by}}</cite>
+        </div>
+        <p class="foodie-last">{{_('Τον συστήνουμε ανεπιφύλακτα.')}}</p>
+        <p>{{words.home}}</p>
+        <a class="foodie-profile" href="{{file.link}}" target="_blank" rel="noopener"><span class="bi bi-google" aria-hidden="true"></span> <span>{{_('Το προφίλ του στο Google Maps')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      </div>
+    </section>
+  # endif
+
+    # if form
+      <details class="foodie-update" {{'open' if not file}}>
+        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Το αρχείο της σελίδας')}}</summary>
+        <form method="POST" action="{{url_for('foodie_save')}}" enctype="multipart/form-data">
+          {{form.csrf_token}}
+          <input type="file" name="foodie" accept=".json,application/json" required aria-label="{{_('Το αρχείο της σελίδας')}}">
+          <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλ’ το')}}</span></button>
+        </form>
+      </details>
+    # endif
+  </div>
+# endblock

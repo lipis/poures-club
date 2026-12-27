@@ -14,6 +14,7 @@ import {initChamp} from './champ';
 import {initContacts} from './contacts';
 import {initDinner} from './dinner';
 import {initDuo} from './duo';
+import {initFoodie} from './foodie';
 import {initGooglePhotos} from './google-photos';
 import {initGusStory} from './gus';
 import {initHand} from './hand';
@@ -144,6 +145,7 @@ export const initPage = (): void => {
   initRain();
   initBand();
   initChamp();
+  initFoodie();
   initRoad();
   initRuleChanges();
   initSlam();
