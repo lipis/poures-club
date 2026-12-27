@@ -1,11 +1,12 @@
-## A special night that waits for its host: what to check, and the big button
-## (poker_notify.start()). Nothing starts by itself (Lipis, 2026-12-27).
+## A special night that waits for its host: in the last half hour what to check,
+## and at the start time the big button (poker_notify.ready()). Nothing starts by
+## itself and nothing opens earlier (Lipis, 2026-12-27).
 <div class="poker-table poker-start">
   <span class="poker-felt-kind bi bi-{{night_db.kind|poker_icon}}" aria-hidden="true"></span>
   <span class="poker-pot-label">{{_('Ξεκινάει στις')}}</span>
   <span class="poker-pot-value">{{start_check.time}}</span>
   <span class="poker-pot-meta">{{start_check.day}}</span>
-  # if can_start
+  # if ready
     <ul class="poker-checks">
       # if place_open
         <li class="is-missing"><span class="bi bi-exclamation-lg"></span> <a href="{{url_for('poker_edit', ref=night_db.ref)}}#where">{{_('Δεν έχεις πει γιάφκα')}}</a></li>
@@ -20,13 +21,15 @@
         <li class="is-missing"><span class="bi bi-bell-slash"></span> {{_('Χωρίς ειδοποιήσεις, πες τους το εσύ: {names}', names=start_check.deaf|join(', '))}}</li>
       # endif
     </ul>
+  # endif
+  # if ready == 'start'
     <form method="POST" action="{{act_url}}" data-poker-form data-poker-count>
       {{action_form.csrf_token}}
       <input type="hidden" name="do" value="begin">
       <button type="submit" class="btn btn-lg poker-start-button" {{'disabled' if start_check.coming|length < 2}}><span class="bi bi-suit-spade-fill"></span> Shuffle up and deal! <span class="bi bi-suit-heart-fill"></span></button>
     </form>
-    <p>{{_('Στο demo ξεκινάει μόνο για σένα.') if night_db.rehearsal else _('Ανοίγει το τραπέζι και το ακούν στο κινητό όλοι όσοι έρχονται.')}}</p>
+    <p>{{_('Στο demo ξεκινάει όποτε θες και μόνο για σένα. Στην κανονική το κουμπί βγαίνει στις {time}.', time=start_check.time) if night_db.rehearsal else _('Ανοίγει το τραπέζι και το ακούν στο κινητό όλοι όσοι έρχονται.')}}</p>
   # else
-    <p>{{_('Δεν ξεκινάει μόνη της. Εδώ βγαίνει το μεγάλο κουμπί, 2 ώρες πριν.')}}</p>
+    <p>{{_('Δεν ξεκινάει μόνη της. Στις {time} βγαίνει εδώ το μεγάλο κουμπί.', time=start_check.time)}}</p>
   # endif
 </div>

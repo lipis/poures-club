@@ -64,7 +64,8 @@ ERRORS = {
   'said-no': 'Είπες όχι. Μόνο ο οικοδεσπότης μπορεί να σε καλέσει ξανά.',
   'told-already': 'Το έμαθαν ήδη: δεν γυρίζει σε demo.',
   'no-start': 'Πρώτα ο οικοδεσπότης πατάει το μεγάλο κουμπί.',
-  'too-early': 'Το μεγάλο κουμπί βγαίνει 2 ώρες πριν την έναρξη.',
+  'too-early': 'Το μεγάλο κουμπί βγαίνει την ώρα που ξεκινάμε.',
+  'edit-only': 'Αυτό αλλάζει μόνο από τις «Αλλαγές».',
   'too-few': 'Χρειάζονται τουλάχιστον δύο.',
   poker_tour.LATE: 'Το late registration έκλεισε.',
   poker_tour.NO_REBUYS: 'Στο freezeout δεν έχει rebuy.',
@@ -242,6 +243,7 @@ class NightForm(flask_wtf.FlaskForm):
     [wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=1, max=poker.MAX_LIMIT)],
     default=poker.MAX_BUY_IN,
   )
+  seats = wtforms.BooleanField('Θέσεις')  # a special night's, dealt with the rest
   # A tournament.
   buy_in = wtforms.IntegerField(
     'Buy-in',
@@ -271,11 +273,13 @@ TOUR_FIELDS = ['buy_in', 'stack', 'minutes', 'levels']
 CASH_FIELDS = ['blinds', 'max_buy_in']
 
 
-def night_form(kind, obj=None):
+def night_form(kind, obj=None, special=False):
   """The set-up form of a kind: a cash game's fields or a tournament's."""
   form = NightForm(obj=obj)
   for name in TOUR_FIELDS if kind == 'cash' else CASH_FIELDS:
     delattr(form, name)
+  if not special:
+    del form.seats
   return form
 
 
@@ -470,7 +474,8 @@ def poker_edit(ref):
   if not poker_store.is_host(user_db, night_db):
     flask.abort(403)
   kind = night_db.kind
-  form = night_form(kind, obj=night_db if flask.request.method == 'GET' else None)
+  obj = night_db if flask.request.method == 'GET' else None
+  form = night_form(kind, obj=obj, special=night_db.special)
   del form.demo
   last, others = poker_store.places(user_db, night_db.user_key, but=night_db.key)
   if flask.request.method == 'GET':
@@ -499,6 +504,8 @@ def poker_edit(ref):
         setattr(db, name, value)
       if kind == 'cash' and form.max_buy_in.data != poker_store.max_now(db):
         poker_store.set_max(db, form.max_buy_in.data)
+      if form.seats and form.seats.data:
+        poker.deal_seats(db.players)
 
     poker_store.change(night_db, edit)
     return flask.redirect(night_url(night_db))
@@ -512,6 +519,7 @@ def poker_edit(ref):
     kind=kind,
     kinds=poker.KINDS,
     night_db=night_db,
+    dealt=any(player.get('seat') for player in night_db.players),
     demo_db=None,
     length=form_length(form, kind, night_db.setup),
     breaks=form_breaks(form, kind, night_db.setup),
@@ -607,9 +615,10 @@ def step_of(night_db, now):
   if night_db.status == 'closed':
     return step
   if not night_db.tournament:
-    # The later max comes on without a tap, and so does the big start button.
+    # The later max comes on without a tap, and so do the checks and the big
+    # start button of a special night.
     step += 'm' if poker_store.max_now(night_db, now) != night_db.max_buy_in else ''
-    return step + ('s' if poker_notify.ready(night_db, now) else '')
+    return step + poker_notify.ready(night_db, now)
   clock = poker_tour.normalize(night_db.clock, night_db.setup, now)
   return '%s-%d%s' % (step, clock['level'], 'b' if clock['break'] else '')
 
@@ -780,7 +789,7 @@ def live_context(night_db, user_db, error=None):
     'seconds': None if open_night else poker_stats.seconds(night_db),
     'can_delete': host and may_delete(night_db),
     'waits_start': poker_store.waits_start(night_db),
-    'can_start': host and poker_notify.ready(night_db, now),
+    'ready': poker_notify.ready(night_db, now),
     'place_open': bool(poker_store.place_by(night_db)),
     'max_now': max_now,
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
@@ -851,6 +860,7 @@ def invitation_context(night_db, user_db, state, error=None):
     'later_max': night_db.later_max if (night_db.later_max or 0) > max_now else 0,
     'later_hours': poker.LATER,
     'players': [player_view(player, user_dbs) for player in coming],
+    'number': poker_notify.number(night_db, user_db.key.id()),
     'deaf': state == 'in' and not push.has_devices(user_db),
     'error': _(ERRORS[error]) if error in ERRORS else None,
     'action_form': NightActionForm(),
@@ -1484,6 +1494,9 @@ def tap(night_db, user_db, what, form, host, now):
 
   if not host:
     return 'not-host'
+
+  if what in ('seats', 'max') and night_db.special:
+    return 'edit-only'
 
   if what == 'seats':
 

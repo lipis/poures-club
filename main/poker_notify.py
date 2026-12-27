@@ -11,9 +11,10 @@ on its list hear on their phones and when. All of it from Lipis, 2026-12-27:
 - Its host and the admins hear who said yes and who said no, after the same
   quiet minutes and all together.
 - What shows on a locked screen never says what the night is.
-- Half an hour before the start whoever is coming hears to hurry up. It doesn't
-  start by itself: its host checks everything and presses the big button, and
-  that is the last thing they hear.
+- Half an hour before the start whoever is coming hears to hurry up, and its host
+  to check everything. It doesn't start by itself, and not a minute early: at
+  the start time the big button is there for its host to press, and that is the
+  last thing they hear.
 
 The night keeps what its people know in `told`, so the news is always worked out
 from there (waiting()) and never twice. Phone notifications only (push.py), in
@@ -36,7 +37,6 @@ QUIET = 10 * 60  # seconds after the last change before anybody hears of it
 SLACK = 5  # seconds more for the task, as no two clocks agree
 HURRY = timedelta(minutes=30)  # before the start: hurry up
 AHEAD = timedelta(minutes=90)  # the hourly job looks this far for the next one
-READY = timedelta(hours=2)  # before the start the big button is there
 TAGS = {
   'changed': 'changed',
   'answers': 'answers',
@@ -149,6 +149,23 @@ def answered(night_db, key, state):
   night_db.answers = dict(night_db.answers or {}, **{key: state})
 
 
+def number(night_db, user_id):
+  """The number on their stamp: the first to say yes is No 1 (Lipis, 2026-12-27).
+  For its host, who only looks at an invitation, the next one to go."""
+  order = night_db.accepted or []
+  return order.index(str(user_id)) + 1 if str(user_id) in order else len(order) + 1
+
+
+def _give_numbers(night_db):
+  """A number stays with whoever got it. Only the last one goes to the next, once
+  whoever had it isn't coming, so a slip of the host doesn't use it up."""
+  here = [key for key, state in states(night_db).items() if state == 'in']
+  order = list(night_db.accepted or [])
+  while order and order[-1] not in here:
+    order.pop()
+  night_db.accepted = order + [key for key in here if key not in order]
+
+
 def waiting(night_db):
   """What nobody has heard yet: {'invited': [ids], 'out': [ids], 'changed':
   [what]}, with only what there is. Nothing in a rehearsal."""
@@ -181,6 +198,7 @@ def change(night_db, fn, now=None):
     error = fn(db)
     if error:
       return error
+    _give_numbers(db)
     # They know what they said, or what the host said for them.
     here = states(db)
     said = dict((key, here[key]) for key in knew(db) if here.get(key) in ('in', 'no'))
@@ -244,7 +262,7 @@ def text(what, night_db, changed=(), before=None):
     return title, with_place(_('Σε λίγο shuffle up and deal'), night_db, changed)
   if what == 'ready':
     title = _('Ξεκινάμε στις {time}', time=time)
-    return title, _('Τσέκαρέ τα όλα και πάτα το μεγάλο κουμπί.')
+    return title, _('Τσέκαρέ τα όλα. Τότε βγαίνει και το μεγάλο κουμπί.')
   if what == 'start':
     return 'Shuffle up and deal!', with_place(_('Ξεκινήσαμε'), night_db, ())
   return _(changed_title(night_db, changed, before or {})), when_and_where(night_db)
@@ -477,11 +495,15 @@ def _once(night_db, what):
 
 
 def ready(night_db, now):
-  """Whether the big button is there: from a while before the start, and at any
-  time in a rehearsal."""
+  """What its host has on the felt: 'check' in the last half hour, everything to
+  look over, and 'start' once it is time, the big button too. Nothing opens
+  earlier than that (Lipis, 2026-12-27), but in a rehearsal it all does. ''
+  before."""
   if not night_db.special or night_db.status != 'open':
-    return False
-  return night_db.rehearsal or night_db.starts_at - now <= READY
+    return ''
+  if night_db.rehearsal or now >= night_db.starts_at:
+    return 'start'
+  return 'check' if now >= night_db.starts_at - HURRY else ''
 
 
 def start(night_db, now):
@@ -493,7 +515,7 @@ def start(night_db, now):
     started[:] = []
     if db.status != 'open':
       return None  # a second tap
-    if not ready(db, now):
+    if ready(db, now) != 'start':
       return 'too-early'
     if len(db.players) < 2:
       return 'too-few'

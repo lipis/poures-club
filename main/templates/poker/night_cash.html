@@ -254,12 +254,16 @@
     </section>
   # endif
 
-  ## Beside the clock on wide screens, right after it on phones.
-  <div class="poker-side">
-  # if add_guest and night_db.private
+  ## Until a special night starts, the list is under the clock and the table beside
+  ## them, so whoever says yes goes from the one to the other. From then on the
+  ## table comes first.
+  # set shows_list = add_guest and night_db.private
+  # if shows_list and waits_start
     # include 'poker/night_invited.html'
   # endif
 
+  ## Beside the clock on wide screens, right after it on phones.
+  <div class="poker-side">
   ## Everyone at the table.
   <section class="poker-panel poker-players">
     <h2>{{_('Στο τραπέζι') if seat_tables|length == 1 else _('Στα τραπέζια')}}
@@ -306,28 +310,35 @@
       # include 'poker/night_add.html'
     # endif
   </section>
+  # if shows_list and not waits_start
+    # include 'poker/night_invited.html'
+  # endif
   # include 'poker/night_log.html'
   </div>
 
-  # if host
+  ## The seats and the max of a special night change only behind the edit button
+  ## on top, for its host too (Lipis, 2026-12-27).
+  # if host and not waits_start
     <section class="poker-panel poker-host">
       <h2><span class="bi bi-house-door"></span> {{_('Οικοδεσπότης')}}</h2>
-      <div class="poker-host-row">
-        <form method="POST" action="{{act_url}}" data-poker-form>
-          {{hidden('seats')}}
-          <button type="submit" class="btn btn-default btn-sm" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
-        </form>
-        ## A changed max saves itself, so dealing the seats next can't lose it.
-        <form method="POST" action="{{act_url}}" data-poker-form data-poker-autosave class="poker-max-form">
-          {{hidden('max')}}
-          <div class="input-group input-group-sm">
-            <span class="input-group-addon">Max</span>
-            <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{max_now}}" aria-label="Max buy-in">
-            <span class="input-group-addon">€</span>
-            <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
-          </div>
-        </form>
-      </div>
+      # if not night_db.special
+        <div class="poker-host-row">
+          <form method="POST" action="{{act_url}}" data-poker-form>
+            {{hidden('seats')}}
+            <button type="submit" class="btn btn-default btn-sm" {{'disabled' if players|length < 2}}><span class="bi bi-shuffle"></span> {{_('Μοίρασε θέσεις') if not dealt else _('Ξαναμοίρασε θέσεις')}}</button>
+          </form>
+          ## A changed max saves itself, so dealing the seats next can't lose it.
+          <form method="POST" action="{{act_url}}" data-poker-form data-poker-autosave class="poker-max-form">
+            {{hidden('max')}}
+            <div class="input-group input-group-sm">
+              <span class="input-group-addon">Max</span>
+              <input type="number" name="max" class="form-control" min="10" max="500" step="10" inputmode="numeric" value="{{max_now}}" aria-label="Max buy-in">
+              <span class="input-group-addon">€</span>
+              <span class="input-group-btn"><button type="submit" class="btn btn-default"><span class="bi bi-check-lg"></span></button></span>
+            </div>
+          </form>
+        </div>
+      # endif
       # if can_close
         <form method="POST" action="{{act_url}}" data-poker-form>
           {{hidden('close')}}

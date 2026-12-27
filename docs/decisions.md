@@ -39,22 +39,6 @@ The short list. If you want to change something here, talk about it first.
 - Private pages answer "not found", so nobody can even tell they exist.
 - A page made for one member has an address nobody can guess and starts closed.
   Only they open it to whoever has the link, and they can close it again.
-- An invitation-only poker night is its host's alone: until it ends only the
-  host and the people on the list know of it, not even the captain or the
-  admins. Its link, its QR code, its notifications and its box in the header
-  don't say what it is for: that shows to the people on the list, once they are
-  signed in. Then it is on the club's page and counts like any other.
-- An invitation takes a yes or a no and never asks why. After a no only the
-  host can ask again, and whoever is invited sees who is coming only after a yes.
-- Whoever said yes is at the table, so the host's list keeps only those who
-  haven't answered and those who said no. The host and the admins hear every
-  answer on their phones. For an admin who isn't on the list that is all: who
-  said yes or no, and still nothing of the night.
-- A special night (the New Year's one) starts as a demo of itself: the host
-  clicks through everything, and nobody finds it or hears a thing until the host
-  makes it real. After that every change waits ten quiet minutes before it
-  leaves for the phones, and one taken back in the meantime never does. It
-  doesn't start by itself: the host checks everything and presses the button.
 - A message to members isn't kept anywhere.
 - No member data in the repository: code, tests, issues, pictures, anything.
 

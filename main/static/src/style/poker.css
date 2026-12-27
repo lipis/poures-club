@@ -2497,6 +2497,9 @@
       display: flex;
       align-items: center;
     }
+    .slam-seg span {
+      gap: 6px;
+    }
     details > summary {
       display: flex;
       align-items: center;

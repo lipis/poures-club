@@ -22,7 +22,9 @@ Who is who on a night:
   list its address is a 404. Once it ends it is a night like any other: on the
   Poker page, in the tables and in the records.
 - A special night starts as a rehearsal: until its host switches it to the real
-  one, it is theirs alone. When its people hear of it is in poker_notify.py.
+  one, it is theirs alone. When its people hear of it is in poker_notify.py. Its
+  seats and its max are no tap on its page: they change behind the edit button,
+  with everything else, for its host too (Lipis, 2026-12-27).
 - A demo night is for whoever runs the club, one in the whole app: its
   address is its secret link, it tells nobody and never counts. A new one
   takes the old one's place, at the same address."""
