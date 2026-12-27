@@ -2819,4 +2819,9 @@ DA = {
   'Άλλα': 'Andet',
   'Από τις {date} ως σήμερα': 'Fra {date} til i dag',
   'Το αρχείο με τα τρεξίματα': 'Filen med løbeturene',
+  'Κάνε σήμα': 'Vink den ind',
+  'Άνοιξε την πόρτα': 'Åbn døren',
+  'Παίξε μια συγχορδία': 'Spil en akkord',
+  'Το αρχείο της σελίδας': 'Sidens fil',
+  'Κατέβα από το λεωφορείο': 'Stå af bussen',
 }
