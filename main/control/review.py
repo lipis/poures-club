@@ -1,7 +1,5 @@
 """Year in review: /2026/ and its share image (review.py does the counting)."""
 
-from datetime import date
-
 import flask
 
 import auth
@@ -52,6 +50,7 @@ def year_review(year):
   me = auth.current_user_key()
   mine = next((st for st in story['players'] if st['player'] == me), None)
   brand = config.BRAND_NAME
+  today = slam_store.today()
   return flask.render_template(
     'review.html',
     html_class='year-review',
@@ -63,7 +62,8 @@ def year_review(year):
     story=story,
     players=players,
     mine=mine,
-    mine_open=bool(mine) and my_year.can_open(auth.current_user_db(), year, slam_store.today()),
+    mine_open=bool(mine) and my_year.can_open(auth.current_user_db(), year, today),
     years=years_played(),
-    current=year == date.today().year,
+    current=year == today.year,
+    month_now=today.month if year == today.year else 12,
   )

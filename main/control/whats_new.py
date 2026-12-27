@@ -11,6 +11,7 @@ import i18n
 import match_cache
 import model
 import poker_store
+import slam_store
 
 from main import app
 
@@ -22,7 +23,7 @@ REVIEW_YEAR = 2026
 
 
 def show_whats_new(today=None):
-  return (today or date.today()) <= HEADER_UNTIL
+  return (today or slam_store.today()) <= HEADER_UNTIL
 
 
 app.jinja_env.globals['show_whats_new'] = show_whats_new

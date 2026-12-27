@@ -21,6 +21,7 @@ import config
 import i18n
 import model
 import push
+import slam_store
 import slips
 
 # Seconds after a match is logged before its notification goes out: time to
@@ -80,7 +81,7 @@ def queue_weekly(today=None, force=False):
   the two weeks, one task per active player who didn't play in them
   and has a device on."""
   ensure_config()
-  today = today or date.today()
+  today = today or slam_store.today()
   if not force and not is_send_monday(today):
     return 0
   week = week_dates(today)
@@ -119,7 +120,7 @@ def is_quiet(user_db, start):
 
 def week_dates(today=None):
   """Monday to Sunday of the two weeks that just ended."""
-  today = today or date.today()
+  today = today or slam_store.today()
   end = today - timedelta(today.weekday() + 1)
   return end - timedelta(7 * WEEKS - 1), end
 
@@ -313,7 +314,7 @@ def birthdays_ahead(today=None):
   """[(day, user_db)] of active tennis members whose birthday falls in the
   week after next Monday's: a week to arrange a few birthday sets."""
 
-  today = today or date.today()
+  today = today or slam_store.today()
   start = today + timedelta(7 - today.weekday())
   end = start + timedelta(6)
   found = []

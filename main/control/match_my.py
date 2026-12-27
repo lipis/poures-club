@@ -1,6 +1,4 @@
 from google.appengine.ext import ndb
-from datetime import datetime
-from datetime import date
 from datetime import timedelta
 import flask
 import flask_wtf
@@ -34,7 +32,7 @@ def edit_days():
 def edit_since():
   """Oldest match date players can still fix: with 3, a match played on
   Monday can be fixed until Wednesday. Older ones are admin only."""
-  return date.today() - timedelta(edit_days() - 1)
+  return slam_store.today() - timedelta(edit_days() - 1)
 
 
 def is_recent(match_db, since=None):
@@ -151,7 +149,7 @@ def match_submit(match_id=0):
   else:
     match_db = model.Match(
       user_key=auth.current_user_key(),
-      date=datetime.today(),
+      date=slam_store.today(),
       player1_key=auth.current_user_key(),
       player1_sets=0,
       player2_sets=0,
@@ -213,7 +211,7 @@ def match_submit(match_id=0):
   if form.validate_on_submit():
     form.player1_sets.data = form.player1_sets.data or 0
     form.player2_sets.data = form.player2_sets.data or 0
-    if form.date.data > date.today():
+    if form.date.data > slam_store.today():
       form.date.errors.append(_('Δεν γίνεται μελλοντική ημερομηνία'))
     if form.player1_key.data == form.player2_key.data:
       form.player2_key.errors.append(_('Διάλεξε διαφορετικό παίχτη'))
@@ -266,7 +264,7 @@ def match_submit(match_id=0):
     form=form,
     match_db=match_db,
     player_choices=player_choices,
-    today=date.today(),
+    today=slam_store.today(),
     max_sets=config.MAX_SETS,
     slam_box=slam_box(match_id, slam_id),
     slam_id=slam_id,

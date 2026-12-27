@@ -4,8 +4,6 @@ The manifest, the service worker, the iPhone launch screens and the install
 dialog's pictures are all served by the app, so a deploy is all it takes.
 """
 
-from datetime import date
-
 import flask
 
 import auth
@@ -13,6 +11,7 @@ import clubs as club_keys
 import config
 import i18n
 import og_image
+import slam_store
 
 from main import app
 from .logo import logo_url
@@ -33,7 +32,7 @@ def install_state():
   if not user_db or user_db.app_installed:
     return {'show': False, 'auto': False}
   hidden = user_db.app_hidden
-  return {'show': True, 'auto': not hidden or (date.today() - hidden).days >= APP_HIDE_DAYS}
+  return {'show': True, 'auto': not hidden or (slam_store.today() - hidden).days >= APP_HIDE_DAYS}
 
 
 app.jinja_env.globals['install_state'] = install_state
@@ -50,9 +49,9 @@ def pwa_install_state():
     flask.abort(400)
   user_db = auth.current_user_db()
   if state == 'hidden':
-    user_db.app_hidden = date.today()
+    user_db.app_hidden = slam_store.today()
   elif not user_db.app_installed:
-    user_db.app_installed = date.today()
+    user_db.app_installed = slam_store.today()
   user_db.put()
   return flask.jsonify({'state': state})
 

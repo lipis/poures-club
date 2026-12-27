@@ -1,5 +1,4 @@
 import copy
-import datetime
 
 from google.appengine.ext import ndb
 import flask
@@ -395,7 +394,7 @@ def user_update(user_id=0):
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
-    today=datetime.date.today(),
+    today=slam_store.today(),
     api_url=flask.url_for('api.admin.user', user_key=user_db.key.urlsafe().decode())
     if user_db.key
     else '',

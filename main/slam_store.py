@@ -810,10 +810,9 @@ def linked_slot(slam_db, match_id):
 
 
 def first_day(slam_db):
-  """Matches count from the day of the draw on. The match form's "today"
-  is the server's day (UTC), which is still yesterday in Greece for a couple
-  of hours after midnight: the earlier of the two days, so a match logged
-  right after a late draw counts."""
+  """Matches count from the day of the draw on. After a draw past midnight the day
+  before counts too: the match form used to be a few hours behind, and what was logged
+  right after such a draw has that day."""
   drawn = slam_db.draw_done or slam_db.draw_started or slam_db.draw_at
   return min(local_date(drawn), drawn.date())
 
@@ -864,7 +863,7 @@ def story(slam_db):
     for key, rows in (slam_db.results or {}).items():
       for index, row in enumerate(rows):
         at = _moment(row[4] if len(row) > 4 else None)
-        moves.append(((at.date(), at, index), _day(at), ('match', key, tuple(row[:4]))))
+        moves.append((_order(at, index), _day(at), ('match', key, tuple(row[:4]))))
   else:
     by_id = matches_by_id()
     since = first_day(slam_db)
@@ -878,7 +877,7 @@ def story(slam_db):
     at = _moment((entry or {}).get('at'))
     moves.append(
       (
-        (at.date(), at, int(user_id)),
+        _order(at, int(user_id)),
         _day(at),
         ('out', int(user_id), bool((entry or {}).get('group'))),
       )
@@ -891,10 +890,7 @@ def story(slam_db):
       else ('in', change['player'])
     )
     # Two at the same moment stay in the order they were made.
-    moves.append(((at.date(), at, index), _day(at), move))
-  # A match sorts by the day it was played and then by when it was logged;
-  # the day of the match form is the server's (UTC), so the rest sort by
-  # theirs too and only show the day in Greece.
+    moves.append((_order(at, index), _day(at), move))
   moves.sort(key=lambda move: move[0])
   frames = slams.timeline(slam_db.field, [move for _, _, move in moves])
   for frame in frames:
@@ -908,6 +904,12 @@ def _moment(text):
     return datetime.fromisoformat(text).replace(tzinfo=None)
   except TypeError, ValueError:
     return datetime.min
+
+
+def _order(moment, last):
+  """What a moment sorts by among the matches, which go by the day they were played and
+  then by when they were logged."""
+  return _day(moment) or moment.date(), moment, last
 
 
 def _day(moment):

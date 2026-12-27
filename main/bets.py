@@ -767,6 +767,6 @@ def should_nudge(user_db, all_bets, today=None):
   ever) and can still make an offer."""
   if not can_take_part(user_db):
     return False
-  if user_db.seen and ((today or date.today()) - user_db.seen).days < IDLE_DAYS:
+  if user_db.seen and ((today or slam_store.today()) - user_db.seen).days < IDLE_DAYS:
     return False
   return offers_of(all_bets, user_db.key) < MAX_OFFERS

@@ -17,6 +17,7 @@ import meetings
 import model
 import poker_online
 import push
+import slam_store
 import util
 import watches
 
@@ -227,7 +228,7 @@ def profile():
     brought=watch.just_brought(),
     races=races.RACES,
     countries=countries.NATIVE,
-    today=datetime.date.today(),
+    today=slam_store.today(),
     # Phone notifications: every active member (club matches for all, bets
     # and Slams for the players).
     push_key=push.public_key() if user_db.active else '',

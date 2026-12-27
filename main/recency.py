@@ -2,8 +2,6 @@
 name in the ranking (Lipis: subtle, and no dates). Plain maths, no App Engine.
 """
 
-from datetime import date
-
 # Days since the last match -> bars lit (out of BARS). Past the last step a
 # single bar stays lit, so the meter never reads as empty or broken.
 BARS = 4
@@ -14,13 +12,13 @@ STEPS = (
 )
 
 
-def days_since(seen, today=None):
+def days_since(seen, today):
   if not seen:
     return None
-  return max(0, ((today or date.today()) - seen).days)
+  return max(0, (today - seen).days)
 
 
-def level(seen, today=None):
+def level(seen, today):
   """Bars lit (1-4) for the last-match date `seen`, or 0 with no match."""
   days = days_since(seen, today)
   if days is None:

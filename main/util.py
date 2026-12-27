@@ -275,7 +275,9 @@ sort_filter = lambda x: sorted(x) if x else []
 
 def is_valid_birthday(day):
   """A birthday in the past, at most 110 years ago."""
-  today = datetime.date.today()
+  import slam_store
+
+  today = slam_store.today()
   return datetime.date(today.year - 110, 1, 1) <= day <= today
 
 
