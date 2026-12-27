@@ -201,7 +201,7 @@
                 <span class="run-gap-zero {{'is-under' if more}}" style="top: {{'%.2f' % three.zero}}%"><i style="right: {{'%.2f' % (100 - three.points[-1].x)}}%">3:00:00</i></span>
                 # for point, side in [(three.most, 'over'), (three.least, 'below')]
                   # if point.ahead >= 1 or point.ahead <= -1
-                    <span class="run-gap-note is-{{side}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{ahead(point.ahead)|trim}}</span>
+                    <span class="run-gap-note is-{{side}} {{'is-last' if point.x > 90}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{ahead(point.ahead)|trim}}</span>
                   # endif
                 # endfor
                 <span class="run-runner" data-stage-runner hidden>🏃</span>
