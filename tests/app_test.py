@@ -18294,6 +18294,72 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('Αλλαγές».', self.act(url, do='seats'))
     self.assertEqual(sorted(player['seat'] for player in other_db.key.get().players), [1, 2])
 
+  def test_poker_a_start_in_the_small_hours_says_it_is_after_midnight(self):
+    from datetime import datetime
+    from unittest import mock
+
+    import i18n
+    import poker_store
+
+    self.poker_players()
+    night_db = self.new_year_night()
+    url = '/poker/2026/'
+    late = '02:00\u00a0μετά\u00a0τα\u00a0μεσάνυχτα'
+    full = 'Μετά τα μεσάνυχτα, αφού αλλάξει ο χρόνος'
+    self.login(self.alice)
+    self.act(url, do='guest', user=str(self.bob.key.id()))
+    self.send_news(night_db)
+
+    def pages():
+      """What the host reads on the night's page, and Bob in the invitation."""
+      self.login(self.alice)
+      mine = self.client.get(url).get_data(as_text=True)
+      self.login(self.bob)
+      return mine, self.client.get(url).get_data(as_text=True)
+
+    mine, asked = pages()
+    self.assertIn('Παρασκευή 1 Ιανουαρίου 2027, ' + late, mine)
+    self.assertIn('<span class="poker-pot-meta">%s</span>' % full, mine)
+    self.assertIn('Παρασκευή 1 Ιανουαρίου 2027 <small class="invite-late">%s<' % full, asked)
+    self.assertRegex(asked, r'>02:00\s+<small [^>]*><span class="bi bi-moon-stars-fill"')
+    self.assertIn('</span> 2 το πρωί</small>', asked)
+    for path in ('/clubs/poker/', url + 'edit/'):
+      self.login(self.alice)
+      self.assertIn(late, self.client.get(path).get_data(as_text=True), path)
+    # Any other hour is only an hour.
+    form = {'starts_at': '2027-01-01T21:00', 'blinds': '0.25/0.50', 'max_buy_in': '50'}
+    self.client.post(url + 'edit/', data=form)
+    for page in pages():
+      self.assertIn('21:00', page)
+      for word in ('μεσάνυχτα', 'το πρωί', 'moon-stars'):
+        self.assertNotIn(word, page)
+
+    # Which night it is and what hour, in every language.
+    new_year = datetime(2027, 1, 1, 2)
+    for lang, clock, words in (
+      ('el', late, (full, '2 το πρωί')),
+      (
+        'en',
+        '02:00, after midnight',
+        ('After midnight, once the year has changed', '2 in the morning'),
+      ),
+      (
+        'es',
+        '02:00 de la madrugada',
+        ('Pasada la medianoche, ya en el año nuevo', '2 de la madrugada'),
+      ),
+      ('da', '02:00 om natten', ('Efter midnat, når det nye år er begyndt', '2 om natten')),
+    ):
+      with mock.patch.object(i18n, 'get_lang', return_value=lang):
+        self.assertEqual(poker_store.clock_text(new_year), clock.replace(' ', '\u00a0'))
+        self.assertEqual(poker_store.small_hours(new_year), words)
+    for start, words in (
+      (datetime(2027, 1, 1), (full, '')),
+      (datetime(2027, 1, 2, 1, 30), ('Μετά τα μεσάνυχτα', '1:30 το πρωί')),
+      (datetime(2027, 1, 1, 6), ('', '')),
+    ):
+      self.assertEqual(poker_store.small_hours(start), words)
+
   def test_poker_the_first_to_say_yes_has_no_1_on_the_stamp(self):
     self.poker_players()
     dave, erin = self.make_user('dave'), self.make_user('erin')

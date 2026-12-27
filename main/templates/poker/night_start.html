@@ -6,6 +6,9 @@
   <span class="poker-pot-label">{{_('Ξεκινάει στις')}}</span>
   <span class="poker-pot-value">{{start_check.time}}</span>
   <span class="poker-pot-meta">{{start_check.day}}</span>
+  # if start_check.late
+    <span class="poker-pot-meta">{{start_check.late}}</span>
+  # endif
   # if ready
     <ul class="poker-checks">
       # if place_open
