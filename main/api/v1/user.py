@@ -11,6 +11,7 @@ import bets
 import invites
 import match_photos
 import model
+import poker_house
 import util
 
 from main import api_v1
@@ -89,6 +90,8 @@ def delete_user_dbs(user_db_keys):
       model.PushSubscription.user_key == user_key
     ).fetch(keys_only=True)
   ndb.delete_multi(leftover_keys)
+  # And their poker place, whose cards go back in the deck.
+  poker_house.forget([user_key.id() for user_key in user_db_keys])
   invites.forget([user_key.id() for user_key in user_db_keys])
 
 

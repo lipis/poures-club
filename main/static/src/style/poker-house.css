@@ -1,0 +1,596 @@
+/* The poker places (poker_house.py): the five cards of a house on felt, a rule on
+   each, wherever they show: the form that sets them, the page of a night and the
+   table of the places on the Poker page. */
+
+.house-felt {
+  container: house-felt / inline-size;
+  padding: 16px;
+  border: 6px solid var(--oc-gray-9);
+  border-radius: 26px;
+  background: var(--oc-green-9);
+  box-shadow: inset 0 0 40px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+  @media (--phone) {
+    padding: 12px 10px;
+    border-width: 5px;
+    border-radius: 22px;
+  }
+}
+
+/* Five in a row, or three and two where the felt is narrow, so that the words fit. */
+.house-hand {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 132px));
+  gap: 10px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @container house-felt (max-width: 579px) {
+    gap: 8px;
+  }
+  @container house-felt (max-width: 469px) {
+    &:has(> li) {
+      grid-template-columns: repeat(6, minmax(0, 62px));
+    }
+    > li {
+      grid-column: span 2;
+    }
+    > li:nth-child(4) {
+      grid-column: 2 / span 2;
+    }
+  }
+}
+.house-card {
+  --top: 28px;
+  --side: 6px;
+  --bottom: 8px;
+  position: relative;
+  display: flex;
+  padding: var(--top) var(--side) var(--bottom);
+  border-radius: 10px;
+  background: var(--oc-white);
+  box-shadow: 0 8px 14px -8px var(--oc-gray-9);
+  color: var(--oc-gray-9);
+  text-align: center;
+  /* As tall as a card is, 5 by 7, and taller when the words need it. */
+  &::before {
+    content: '';
+    margin: calc(-1 * var(--top)) 0 calc(-1 * var(--bottom));
+    padding-top: calc((100% + 2 * var(--side)) * 1.4);
+  }
+  /* Small cards, in any of the two ways. */
+  @container house-felt ((min-width: 470px) and (max-width: 579px)) or (max-width: 349px) {
+    --top: 24px;
+    --side: 4px;
+    --bottom: 6px;
+    border-radius: 9px;
+    .house-card-rule b {
+      font-size: 12px;
+    }
+  }
+  @container house-felt (max-width: 249px) {
+    --side: 2px;
+    .house-card-rule b {
+      font-size: 11px;
+      letter-spacing: -0.03em;
+    }
+  }
+}
+.house-card-mark {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+  b {
+    font-size: 18px;
+    letter-spacing: -0.04em;
+  }
+  .bi {
+    font-size: 13px;
+  }
+}
+.house-card.is-red :is(.house-card-mark, .house-card-pip) {
+  color: var(--oc-red-7);
+}
+.house-card-rule {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  img {
+    flex: 1;
+    width: 100%;
+    min-height: 34px;
+    max-height: 64px;
+    margin-bottom: auto;
+  }
+  small {
+    color: var(--ui-subtle);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  b {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
+/* A card with no rule on it is only a card. */
+.house-card-pip {
+  display: none;
+  margin: auto;
+  font-size: 34px;
+  opacity: 0.16;
+}
+.house-card.is-bare {
+  .house-card-pip {
+    display: block;
+  }
+  .house-card-rule {
+    display: none;
+  }
+}
+
+/* Dealt on the card as its button is tapped. */
+.house-card.is-dealt .house-card-rule {
+  animation: poker-deal 0.35s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* What there is for the game, and what to bring. */
+.house-supplies {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.house-supply {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--oc-green-1);
+  color: var(--oc-green-9);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  &.is-missing {
+    background: var(--oc-yellow-3);
+    color: var(--oc-gray-9);
+  }
+}
+
+/* The form: the hand stays in sight while the answers are tapped. On a phone it
+   is a strip under the header, only the drawings; the words are on the buttons. */
+.house-edit {
+  h1 {
+    margin-bottom: 2px;
+  }
+  @media (--laptop-up) {
+    display: grid;
+    grid-template-columns: 424px minmax(0, 1fr);
+    gap: 0 32px;
+  }
+  @media (--tablet-down) {
+    .house-felt {
+      position: sticky;
+      top: calc(var(--topbar-height) + env(safe-area-inset-top) + 6px);
+      z-index: 5;
+    }
+  }
+  @media (--phone) {
+    .house-felt {
+      padding: 7px;
+      border-radius: 18px;
+    }
+    .house-hand:has(> li) {
+      grid-template-columns: repeat(5, minmax(0, 60px));
+      gap: 6px;
+      > li:nth-child(n) {
+        grid-column: auto;
+      }
+    }
+    .house-card {
+      --top: 20px;
+      --side: 4px;
+      --bottom: 4px;
+    }
+    .house-card-mark {
+      top: 5px;
+      left: 5px;
+      b {
+        font-size: 14px;
+      }
+      .bi {
+        font-size: 11px;
+      }
+    }
+    .house-card-pip {
+      font-size: 22px;
+    }
+    .house-card-rule :is(small, b) {
+      display: none;
+    }
+  }
+}
+.house-edit-side {
+  @media (--laptop-up) {
+    position: sticky;
+    top: calc(var(--topbar-height) + 20px);
+    align-self: start;
+  }
+  @media (--tablet-down) {
+    display: contents;
+  }
+}
+.house-lead {
+  margin: 0 0 12px;
+  color: var(--ui-subtle);
+}
+.house-topic {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ui-border);
+  .control-label {
+    font-weight: 700;
+  }
+  .slam-seg {
+    margin: 0;
+  }
+  .slam-seg span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px 6px 8px;
+  }
+  .slam-seg img {
+    flex: none;
+    width: 26px;
+    height: 26px;
+  }
+  input[type='radio'] + span {
+    padding-inline: 16px;
+  }
+  @media (--tablet-up) {
+    display: grid;
+    grid-template-columns: 138px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 14px;
+    .control-label {
+      margin: 0;
+    }
+  }
+  /* Phones: two in a row, and the odd one takes a row of its own. */
+  @media (--phone) {
+    .slam-seg:not(.slam-seg-wide) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      label:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+      [type='checkbox'] + span {
+        justify-content: flex-start;
+        height: 100%;
+        padding-right: 8px;
+        font-size: 14px;
+        line-height: 1.2;
+        text-align: left;
+        white-space: normal;
+      }
+    }
+  }
+}
+
+/* The swap: the five, then the deck, thirteen cards a suit. */
+.house-swap {
+  h2 {
+    margin: 18px 0 10px;
+  }
+  label.house-card {
+    margin: 0;
+    cursor: pointer;
+    transition: transform 0.15s;
+    input {
+      position: absolute;
+      opacity: 0;
+    }
+    &:has(:checked) {
+      box-shadow: 0 0 0 4px var(--oc-yellow-5), 0 12px 18px -8px var(--oc-gray-9);
+      transform: translateY(-6px);
+      .house-card-goes {
+        visibility: visible;
+      }
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--oc-white);
+      outline-offset: 5px;
+    }
+  }
+}
+.house-card-goes {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  font-size: 12px;
+  font-weight: 800;
+  visibility: hidden;
+}
+.house-deck {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  label {
+    margin: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  label > span {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: 9px;
+    background: var(--ui-card);
+    b {
+      font-size: 17px;
+    }
+  }
+  .is-red > span {
+    color: var(--oc-red-7);
+  }
+  :checked + span {
+    border-color: var(--oc-green-8);
+    background: var(--oc-green-8);
+    color: var(--oc-white);
+  }
+  :focus-visible + span {
+    box-shadow: 0 0 0 3px var(--oc-green-3);
+  }
+  /* Somebody has it: their face is on it. */
+  label:has(:disabled) {
+    cursor: not-allowed;
+  }
+  :disabled + span {
+    border-style: dashed;
+    background: var(--ui-bg);
+    color: var(--oc-gray-5);
+    img {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+    }
+  }
+  @media (--tablet-down) {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* What they would have stays in sight while they look through the deck. */
+.house-swap-do {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  gap: 8px 16px;
+  margin: 8px 0 -8px;
+  padding: 8px 0;
+  background: var(--ui-card);
+  p {
+    flex: 1;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  @media (--phone) {
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    p {
+      order: -1;
+      flex-basis: 100%;
+      text-align: center;
+    }
+  }
+}
+
+/* The table of the places on the Poker page: a line each, that opens. */
+.house-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  li {
+    border-bottom: 1px solid var(--ui-border);
+    &:last-child {
+      border-bottom: 0;
+    }
+    &.me {
+      margin: 0 -8px;
+      padding: 0 8px;
+      border-radius: 12px;
+      background: var(--oc-green-0);
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 4px;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    .bi-chevron-down {
+      flex: none;
+      color: var(--ui-subtle);
+      font-size: 12px;
+      transition: rotate 0.15s;
+    }
+    @media (--phone) {
+      gap: 7px;
+      padding-inline: 0;
+      .poker-rank-no {
+        flex-basis: 14px;
+      }
+      .poker-rank-avatar {
+        width: 32px;
+        height: 32px;
+      }
+    }
+    @media (max-width: 359px) {
+      .poker-rank-avatar {
+        display: none;
+      }
+    }
+  }
+  [open] .bi-chevron-down {
+    rotate: 180deg;
+  }
+  .house-felt {
+    margin: 2px 0 12px;
+    text-align: center;
+  }
+  .house-supplies {
+    justify-content: center;
+    margin-top: 12px;
+  }
+}
+.house-list-name {
+  flex: 1;
+  min-width: 0;
+  b,
+  small {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: var(--ui-subtle);
+    font-size: 12px;
+  }
+}
+.house-small {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  @media (--phone) {
+    gap: 2px;
+  }
+  > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 26px;
+    @media (--phone) {
+      width: 22px;
+    }
+    padding: 4px 0 3px;
+    border: 1px solid var(--oc-gray-3);
+    border-radius: 6px;
+    background: var(--oc-white);
+    color: var(--oc-gray-9);
+    line-height: 1;
+    b {
+      font-size: 13px;
+      letter-spacing: -0.06em;
+    }
+    .bi {
+      font-size: 10px;
+    }
+    &.is-red {
+      color: var(--oc-red-7);
+    }
+  }
+}
+.house-swap-link {
+  margin-bottom: 10px;
+}
+
+/* On the page of a night: one line with the drawings, that opens to the cards. Until
+   it starts there is room for them on a big screen. */
+.night-house {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  > input {
+    position: absolute;
+    opacity: 0;
+    &:focus-visible + label {
+      outline: 2px solid var(--oc-green-6);
+      outline-offset: 4px;
+      border-radius: 6px;
+    }
+  }
+  > label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    cursor: pointer;
+    .bi {
+      color: var(--oc-green-7);
+    }
+  }
+  .night-house-signs {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+    img {
+      width: 26px;
+      height: 26px;
+    }
+    @media (max-width: 359px) {
+      gap: 2px;
+      img {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+  .bi-chevron-down {
+    transition: rotate 0.15s;
+  }
+  > .house-felt {
+    display: none;
+    flex: 0 0 100%;
+  }
+  > :checked + label {
+    .night-house-signs {
+      display: none;
+    }
+    .bi-chevron-down {
+      margin-left: auto;
+      rotate: 180deg;
+    }
+  }
+  > :checked ~ .house-felt {
+    display: block;
+  }
+  @media (--tablet-up) {
+    &.is-open {
+      > label {
+        pointer-events: none;
+      }
+      .night-house-signs,
+      .bi-chevron-down {
+        display: none;
+      }
+      > .house-felt {
+        display: block;
+      }
+    }
+  }
+}
+.night-house-new {
+  margin: 0 0 14px;
+}
