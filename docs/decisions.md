@@ -44,7 +44,8 @@ The short list. If you want to change something here, talk about it first.
   and admins, and a captain for their own club.
 - Members see the day and month of a birthday. The year, and the hour if you
   gave it, are for you and the admins, unless you open your Panta Rhei page.
-- Poker amounts stay in the poker club.
+- Poker amounts stay in the poker club. So do the names its members play with online,
+  because a name is enough to look up somebody's results.
 - Garmin records count only if they are public there. No public, no data.
 - Private pages answer "not found", so nobody can even tell they exist.
 - What is about one person is theirs: they decide who else sees it, and they can

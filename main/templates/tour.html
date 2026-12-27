@@ -399,6 +399,9 @@
       <div class="tour-needs" data-tour-picks="{{url_for('profile_auto')}}">
         {{club_tap_form().csrf_token}}
         <p data-tour-failed role="alert" hidden>{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}</p>
+        # if not me.poker_site
+          <a class="tour-open" href="{{url_for('club_poker')}}" data-tour-needs="poker" {{'hidden' if 'poker' not in mine}}>{{_('Παίζεις πόκερ online;')}} <span class="bi bi-arrow-right"></span></a>
+        # endif
         # if not me.chess
           <a class="tour-open" href="{{url_for('club_chess')}}" data-tour-needs="chess" {{'hidden' if 'chess' not in mine}}>{{_('Βάλε το όνομά σου στο chess.com')}} <span class="bi bi-arrow-right"></span></a>
         # endif

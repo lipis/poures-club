@@ -1,0 +1,20 @@
+/* One of a few, never two (macro/one_of.html). The pills are the clubs' ones
+   (profile.css). Here: the question reads like the label of a field, and only
+   what goes with the picked one shows. */
+.one-of legend {
+  color: var(--oc-gray-8);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.one-of-box,
+.one-of-boxes {
+  margin-top: 12px;
+}
+.one-of:not(:has(.club-pick :checked)) .one-of-box,
+.one-of:not(:has(.club-pick:nth-child(1) :checked)) .one-of-boxes > :nth-child(1),
+.one-of:not(:has(.club-pick:nth-child(2) :checked)) .one-of-boxes > :nth-child(2),
+.one-of:not(:has(.club-pick:nth-child(3) :checked)) .one-of-boxes > :nth-child(3) {
+  display: none;
+}

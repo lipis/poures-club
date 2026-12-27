@@ -18,6 +18,7 @@ import invites
 import member_views
 import model
 import my_year
+import poker_online
 import races
 import slam_store
 import task
@@ -170,6 +171,17 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     filters=[garmin_club.id_filter],
     description='The end of their Garmin profile link, or the whole link. Marathon and Cycling clubs only; their records show after the next Garmin pull.',
   )
+  poker_site = wtforms.RadioField(
+    'Plays poker online',
+    choices=[(key, name) for key, _, name in poker_online.SITES],
+    validate_choice=False,
+  )
+  poker_username = wtforms.StringField(
+    'Name at the table',
+    [wtforms.validators.Optional()],
+    filters=[poker_online.username_filter],
+    description='Poker club only, for the eyes of its members. One site and one name: empty it to take it off.',
+  )
   permissions = wtforms.SelectMultipleField(
     model.User.permissions._verbose_name,
     filters=[util.sort_filter],
@@ -296,6 +308,12 @@ def user_update(user_id=0):
       form.garmin.errors.append('Not a Garmin Connect profile link.')
     elif form.garmin.data and not model.User.is_garmin_available(form.garmin.data, user_db.key):
       form.garmin.errors.append('Another member already has this Garmin profile.')
+    elif form.poker_username.data and poker_online.problem(form.poker_username.data):
+      form.poker_username.errors.append('Not a name at a poker table.')
+    elif form.poker_username.data and not model.User.is_poker_username_available(
+      form.poker_site.data, form.poker_username.data, user_db.key
+    ):
+      form.poker_username.errors.append('Another member already has this name there.')
     elif not util.is_valid_username(form.username.data):
       form.username.errors.append('This username is invalid.')
     elif model.User.is_username_reserved(form.username.data):
@@ -314,6 +332,9 @@ def user_update(user_id=0):
     else:
       was_player = user_db.is_player
       old_email = user_db.email
+      form.poker_site.data, form.poker_username.data = poker_online.answer(
+        user_db, form.poker_site.data, form.poker_username.data
+      )
       form.populate_obj(user_db)
       if not email_locked and (user_db.active or user_db.email != old_email):
         # The admin's word is enough until they sign in with Google.
@@ -322,6 +343,8 @@ def user_update(user_id=0):
       user_db.clubs = clubs.clean(user_db.clubs, owns=user_db.owns)
       if not set(clubs.GARMIN) & set(user_db.clubs):
         user_db.garmin = ''
+      if clubs.POKER not in user_db.clubs:
+        user_db.poker_site = user_db.poker_username = ''
       # Tennis is the ranking: ticking it puts them on, unticking takes them
       # off (their matches and Elo stay).
       is_player = user_db.is_player
@@ -369,6 +392,8 @@ def user_update(user_id=0):
     warcraft=clubs.WARCRAFT,
     chess=clubs.CHESS,
     garmin_clubs=clubs.GARMIN,
+    poker=clubs.POKER,
+    poker_sites=poker_online.SITES,
     name_holder=name_holder(user_db),
     club_owners=club_owners(user_db),
     countries=countries.NATIVE,
