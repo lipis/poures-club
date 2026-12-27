@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import live_demo  # noqa: E402
 import live_score  # noqa: E402
+import live_stage  # noqa: E402
 from live_score import ENDS  # noqa: E402
 from live_score import FAULT  # noqa: E402
 from live_score import FIX  # noqa: E402
@@ -169,6 +170,18 @@ class SetsTest(unittest.TestCase):
     self.assertEqual((score.winner, score.sets_won, score.can_go_on), (0, [3, 0], False))
     self.assertEqual(court.tap(MORE), 'no-more')
 
+  def test_the_games_of_the_two_players_have_no_points(self):
+    court = Court().games('0')
+    self.assertTrue(court.score.by_games)
+    self.assertFalse(court.points('0').score.by_games)
+    self.assertFalse(court.points('000').score.by_games)
+    self.assertFalse(Court().score.by_games)
+
+  def test_the_score_in_a_line(self):
+    self.assertEqual(Court().score.text(), '0–0')
+    self.assertEqual(Court().games('0' * 6 + '1').points('0001').score.text(), '6–0 0–1 40–15')
+    self.assertEqual(Court().games('0' * 12).score.text(), '6–0 6–0')
+
   def test_a_score_by_hand(self):
     court = Court().games('00').points('01')
     fix = {'sets': [[6, 4], [3, 2]], 'points': [2, 1], 'server': 1}
@@ -182,6 +195,48 @@ class SetsTest(unittest.TestCase):
     for sets in ([], [[6, 5], [0, 0]], [[7, 3]], [[9, 9]], [[6, 0], [6, 0], [1, 0]], [[3, -1]]):
       self.assertEqual(court.tap(FIX, sets=sets, server=0), 'score', sets)
     self.assertEqual(court.tap(FIX, sets=[[0, 0]], points=[4, 2], server=0), 'score')
+    self.assertEqual(court.tap(FIX, sets=[[0, 0]], server=None), 'score')
+
+  def test_a_tie_break_by_hand(self):
+    court = Court()
+    self.assertIsNone(court.tap(FIX, sets=[[6, 6]], points=[5, 3], server=1))
+    score = court.score
+    self.assertEqual((score.tiebreak, score.shown_points()), (7, ['5', '3']))
+    self.assertEqual(score.serving, 1)
+    self.assertIsNone(court.tap(FIX, sets=[[6, 6]], points=[8, 7], server=0))
+    for points in ([7, 5], [9, 7]):
+      self.assertEqual(court.tap(FIX, sets=[[6, 6]], points=points, server=0), 'score', points)
+
+  def test_a_super_tie_break_by_hand(self):
+    def started():
+      court = Court().games('0' * 6 + '1' * 6)
+      court.tap(SUPER)
+      return court
+
+    court = started()
+    self.assertIsNone(court.tap(FIX, sets=[[6, 0], [0, 6], [0, 0]], points=[9, 8], server=0))
+    self.assertEqual((court.score.tiebreak, court.score.points), (10, [9, 8]))
+    # Games in it: they play a whole set after all.
+    self.assertIsNone(court.tap(FIX, sets=[[6, 0], [0, 6], [1, 0]], server=0))
+    self.assertEqual((court.score.super, court.score.games), (False, [1, 0]))
+    # One that has been played stays what it was when a later set is typed.
+    court = started().points('0' * 10)
+    court.tap(MORE)
+    self.assertIsNone(court.tap(FIX, sets=[[6, 0], [0, 6], [1, 0], [2, 1]], server=0))
+    self.assertEqual((court.score.sets_won, court.score.games), ([2, 1], [2, 1]))
+    self.assertEqual(live_score.set_result(court.score.sets[2], 0), (10, 0))
+
+  def test_the_empty_sets_of_the_box_are_left_out(self):
+    score = Court().score
+    for typed, kept in [
+      ([[6, 4], [2, 1], [0, 0]], [[6, 4], [2, 1]]),
+      ([[6, 4], [0, 0], [0, 0]], [[6, 4], [0, 0]]),
+      ([[6, 4], [6, 4], [0, 0]], [[6, 4], [6, 4]]),
+      ([[0, 0], [0, 0], [0, 0]], [[0, 0]]),
+      # A hole in the middle is a mistake, so it stays for check() to find.
+      ([[0, 0], [6, 4], [0, 0]], [[0, 0], [6, 4]]),
+    ]:
+      self.assertEqual(live_score.typed_sets(score, typed), kept)
 
 
 class ServeTest(unittest.TestCase):
@@ -273,6 +328,32 @@ class EndsTest(unittest.TestCase):
     # The break goes on.
     self.assertTrue(court.score.pause)
     self.assertEqual(Court(server=None).score.left, 0)
+
+  def test_before_the_first_serve(self):
+    court = Court(server=None)
+    court.tap(ENDS)
+    self.assertEqual((court.score.left, court.score.started), (1, None))
+    court.tap(SERVE, side=0)
+    self.assertEqual(court.score.left, 1)
+
+  def test_a_score_by_hand_puts_them_on_the_right_ends(self):
+    for games in ('0', '00', '001', '0011', '0' * 6, '0' * 6 + '1', '001' + '0' * 4 + '11'):
+      played = Court().games(games).score
+      court = Court()
+      typed = [one['games'] for one in played.sets] + [played.games]
+      self.assertIsNone(court.tap(FIX, sets=typed, server=played.serving))
+      self.assertEqual(court.score.left, played.left, games)
+      self.assertEqual(court.score.serving, played.serving, games)
+
+  def test_one_more_set_after_an_odd_one(self):
+    court = Court().games('0' * 6 + '1' + '0' * 6)
+    left = court.score.left
+    court.tap(MORE)
+    self.assertEqual((court.score.left, court.score.turned), (1 - left, True))
+    court = Court().games('0' * 12)
+    left = court.score.left
+    court.tap(MORE)
+    self.assertEqual((court.score.left, court.score.turned), (left, False))
 
 
 class ClockTest(unittest.TestCase):
@@ -388,6 +469,51 @@ class NumbersTest(unittest.TestCase):
     self.assertGreater(score.line[1], 0.5)
     self.assertLess(live_score.replay(Court().points('1').actions, chance=0.5).line[-1], 0.5)
 
+  def test_every_step_of_the_chances_has_its_score(self):
+    actions = Court().games('0').points('0101').actions
+    score = live_score.replay(actions, chance=0.5)
+    self.assertEqual(len(score.line), len(score.trail))
+    self.assertEqual(score.trail[:3], ['0–0', '1–0', '1–0 15–0'])
+    self.assertEqual(score.trail[-1], '1–0 30–30')
+    self.assertEqual(score.book[0]['chance'], score.line[1])
+
+
+class StageTest(unittest.TestCase):
+  """Where the two stand on the broadcast."""
+
+  def test_the_server_and_the_receiver_stand_across(self):
+    court = Court()
+    for point in range(3):
+      (server_x, server_y, server), (x, y, receiver) = live_stage.spots(court.score)
+      self.assertEqual((server, receiver), ('serve', 'receive'))
+      # Side 0 is on the left of the chair, which is this side of the picture.
+      self.assertTrue(server_y < 0 < y)
+      # From the right half first, and across: the other half of the picture.
+      self.assertEqual(server_x > 0, point % 2 == 0)
+      self.assertEqual(server_x > 0, x < 0)
+      court.points('0' if point % 2 else '1')
+
+  def test_everywhere_else(self):
+    def doing(court):
+      return [what for _x, _y, what in live_stage.spots(court.score)]
+
+    self.assertEqual(doing(Court(server=None)), ['wait', 'wait'])
+    self.assertEqual(doing(Court().games('0')), ['rest', 'rest'])
+    self.assertEqual(doing(Court().games('0' * 12)), ['won', 'lost'])
+
+  def test_what_matters_fits_a_phone(self):
+    # The square in the middle of the picture is all that a phone shows.
+    edge = (live_stage.WIDTH - live_stage.SQUARE) / 2
+    for left in (0, 1):
+      for seed in range(5):
+        actions = live_demo.play(NOW, seed=seed)
+        for tap in range(0, len(actions), 7):
+          score = live_score.replay(actions[:tap])
+          score.left = left
+          for x, y, _what in live_stage.spots(score):
+            across, down, _meter = live_stage.place(x, y)
+            self.assertTrue(edge < across < live_stage.WIDTH - edge and 0 < down < 900, (x, y))
+
 
 class UmpireTest(unittest.TestCase):
   def test_calls(self):
@@ -413,7 +539,7 @@ class UmpireTest(unittest.TestCase):
     court = Court()
     for side, call in [
       ('0', 'Game, Ace. Ace leads, one game to love, first set.'),
-      ('1', 'Game, Love. One games all, first set.'),
+      ('1', 'Game, Love. One game all, first set.'),
     ]:
       self.assertEqual(court.games(side).call(), call)
     court.games('0101010101')

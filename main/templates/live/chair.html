@@ -22,7 +22,7 @@
           # if umpires
             <p>{{_('Ή διάλεξε ποιος')}}</p>
             <form class="pad-picks" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
-              {{form.csrf_token(id=False)}}
+              {{form.csrf_token(id=False) if form.csrf_token}}
               # for umpire_db in umpires
                 <button name="do" value="appoint-{{umpire_db.key.id()}}"><img src="{{umpire_db.avatar_url_size(96)}}" alt="" loading="lazy"> <span>{{umpire_db.nickname}}</span></button>
               # endfor

@@ -10,7 +10,7 @@
 
 # block content
   <div class="live" id="live" data-live="watch" data-part="{{url_for('live_part', ref=live_db.ref)}}" data-watch="{{url_for('live_seen', ref=live_db.ref)}}" data-camera="{{stage.CAMERA|join(',')}}">
-    {{form.csrf_token(id='live-csrf')}}
+    {{form.csrf_token(id='live-csrf') if form.csrf_token}}
     <h1 class="sr-only">{{names|join(' – ')}}, live</h1>
     {{court.scenery(stage)}}
     <div data-live-part>{{part}}</div>

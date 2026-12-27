@@ -5,6 +5,8 @@
 # import 'live/potato.html' as potato
 # set by_points = by == 'points' or score.super
 # set over = score.winner is not none
+## The same field in every form of the page, so without an id.
+# set token = form.csrf_token(id=False) if form.csrf_token else ''
 
 ## `at`: the hand of whoever sits in the chair, left or right.
 # macro half(side, at)
@@ -38,7 +40,7 @@
 
 <div class="pad" data-tag="{{tag}}" data-now="{{now}}" data-number="{{number}}" data-step="{{live_db.step}}" data-spoken="{{spoken}}" data-voice="{{'off' if live_db.has_umpire else 'on'}}" data-left="{{score.left}}">
   <form class="pad-form" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
-    {{form.csrf_token(id=False)}}
+    {{token}}
     <input type="hidden" name="seen" value="{{live_db.step}}">
     <header class="pad-top">
       <a class="pad-key" href="{{live_url(live_db)}}" title="{{_('Δες τη μετάδοση')}}"><span class="bi bi-broadcast" aria-hidden="true"></span> <span data-viewers>{{viewers}}</span></a>
@@ -118,14 +120,14 @@
 
   # if over
     <form class="pad-save" method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
-      {{form.csrf_token(id=False)}}
+      {{token}}
       <button class="btn btn-primary btn-lg" name="do" value="save"><span class="bi bi-check-lg" aria-hidden="true"></span> {{_('Τέλος στο demo') if live_db.demo else _('Αποθήκευσε τον αγώνα')}}</button>
     </form>
   # endif
 
   <dialog class="ask pad-menu" id="pad-menu" aria-label="{{_('Περισσότερα')}}">
     <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
-      {{form.csrf_token(id=False)}}
+      {{token}}
       <input type="hidden" name="seen" value="{{live_db.step}}">
       # if can_appoint and not live_db.has_umpire
         <button type="button" data-live-open="pad-umpire"><span class="bi bi-clipboard-check" aria-hidden="true"></span> {{_('Βάλε διαιτητή')}}</button>
@@ -146,7 +148,7 @@
       # endif
     </form>
     <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}">
-      {{form.csrf_token(id=False)}}
+      {{token}}
       # if score.sets and not live_db.demo
         # if not over
           <button name="do" value="save"><span class="bi bi-flag" aria-hidden="true"></span> {{_('Τέλος εδώ')}}: {{score.sets_won|join('–')}}</button>
@@ -169,7 +171,7 @@
     <dialog class="ask pad-fix" id="pad-fix">
       <p>{{_('Γράψε το σκορ με το χέρι')}}</p>
       <form method="POST" action="{{url_for('live_act', ref=live_db.ref)}}" data-live-form>
-        {{form.csrf_token(id=False)}}
+        {{token}}
         <input type="hidden" name="seen" value="{{live_db.step}}">
         <table>
           <thead>

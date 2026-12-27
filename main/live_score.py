@@ -65,7 +65,7 @@ def stamp(value):
 
 
 def parse(text):
-  return datetime.strptime(text, TIME_FORMAT)
+  return datetime.fromisoformat(text)
 
 
 def other(side):
@@ -792,7 +792,8 @@ def call_games(score, names):
   if score.tiebreak:
     return 'Six games all. Tie-break.'
   if mine == theirs:
-    return '%s games all, %s set.' % (spoken(mine).capitalize(), number)
+    games = 'game' if mine == 1 else 'games'
+    return '%s %s all, %s set.' % (spoken(mine).capitalize(), games, number)
   leader = 0 if mine > theirs else 1
   high, low = max(mine, theirs), min(mine, theirs)
   games = 'game' if high == 1 else 'games'
