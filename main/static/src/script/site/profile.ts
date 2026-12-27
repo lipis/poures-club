@@ -59,7 +59,9 @@ export const initProfile = (): void => {
       const at = box.dataset.boxAt?.split(' ') || [];
       const keys = box.dataset.boxOf?.split(' ') || [];
       const was = box.hidden;
-      box.hidden = !keys.some((key) => at.includes(standWith(key)));
+      box.hidden =
+        box.dataset.boxStays === undefined &&
+        !keys.some((key) => at.includes(standWith(key)));
       if (was && !box.hidden) {
         box.querySelector<HTMLInputElement>('input[type=text]')?.focus();
       }

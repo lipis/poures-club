@@ -562,24 +562,23 @@ def og_warcraft():
 GARMIN_CARDS = {
   club_keys.MARATHON: (
     'Μαραθώνιος',
-    'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin.',
+    'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας.',
     [('10k', '10 χλμ.'), ('half', 'Ημιμαραθώνιος'), ('marathon', 'Μαραθώνιος'), ('5k', '5 χλμ.')],
   ),
   club_keys.CYCLING: (
     'Ποδήλατο',
-    'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin.',
+    'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας.',
     [('40k', '40 χλμ.'), ('climb', 'Ανάβαση'), ('farthest', 'Διαδρομή')],
   ),
 }
 
 
 def og_garmin(club):
-  """The club's best in each record, from what its members share on Garmin
-  (a record nobody shares is not there to show)."""
+  """The club's best in each record (one that nobody has is not there to show)."""
   title, subtitle, wanted = GARMIN_CARDS[club]
   member_dbs = importlib.import_module('control.history').garmin_members(club)
-  linked = [(db.garmin, db) for db in member_dbs if db.garmin]
-  boards = dict((board['key'], board['rows']) for board in garmin_club.rankings(club, linked))
+  linked, data = importlib.import_module('control.watch').linked(member_dbs)
+  boards = {b['key']: b['rows'] for b in garmin_club.rankings(club, linked, data)}
   stats = []
   for key, label in wanted:
     if boards.get(key):
@@ -588,7 +587,7 @@ def og_garmin(club):
   return png(
     og_image.render(
       title,
-      kicker='Club · Garmin',
+      kicker='Club · Ρεκόρ',
       subtitle=subtitle,
       stats=stats[:3] or None,
       theme=club,

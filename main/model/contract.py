@@ -29,4 +29,5 @@ class Contract(model.Base):
   # When the last of all this happened, and what whoever had to hear of it knows.
   changed = ndb.DateTimeProperty(indexed=False)
   told = ndb.StringProperty(default='', indexed=False)
-  seen = ndb.JsonProperty(default={})  # the member's personal records that they know of
+  # The member's personal records that they know of, and the `watch` those came from.
+  seen = ndb.JsonProperty(default={})

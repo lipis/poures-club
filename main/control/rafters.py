@@ -24,6 +24,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import watch
 from .history import viewer
 from .my_runs import lap_tips
 from .my_runs import seconds_ahead
@@ -56,6 +57,16 @@ def saved():
   """What rafters.clean() found in the file, or None."""
   file_db = model.RunLog.get_by_id(FILE)
   return file_db.data if file_db and file_db.data['edition'] == EDITION else None
+
+
+def page_file(rider_db):
+  """The same with what came since from their watch, if it isn't a Garmin (watches.py):
+  the rides are among the other sports here."""
+  data = watch.fresh(rider_db, saved())
+  if data and data.get('more'):
+    rides = [{key: ride[key] for key in ('at', 'm', 's')} for ride in data['rides']]
+    data['others'] = data['others'] + [ride | {'kind': 'ride'} for ride in rides]
+  return data
 
 
 def photo_in(data):
@@ -113,6 +124,7 @@ def page_data(data):
     'words': data['words']['el' if i18n.get_lang() == 'el' else 'en'],
     'photo': data.get('photo'),
     'until': my_runs.date.fromisoformat(data['until']),
+    'watch': data['watch'],
     'limit': data['goal'],
     'lanes': lanes,
     'last': last,
@@ -141,7 +153,7 @@ def page_data(data):
 @app.route('/@rafters/')
 def rafters_page():
   rider_db = rider_or_404()
-  data = saved()
+  data = page_file(rider_db)
   may_add = rafters.can_add(viewer())
   if not data and not may_add:
     flask.abort(404)
@@ -174,7 +186,8 @@ def rafters_page():
 @app.route('/@rafters/link.jpg')
 def og_rafters():
   """The top of the page: the marathons on the ceiling and the days since the last one."""
-  rider_db, data = rider_or_404(), saved()
+  rider_db = rider_or_404()
+  data = page_file(rider_db)
   if not data:  # that of their profile, until the page has its file
     return flask.redirect(flask.url_for('og_player', username=rafters.RIDER))
   runs = rafters.marathons(data['runs'])

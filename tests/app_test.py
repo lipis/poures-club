@@ -8073,6 +8073,14 @@ class AppTest(unittest.TestCase):
     self.assertEqual(re.findall(r'tour-place">(\d)<', own), ['2', '1'])
     # Nothing public in cycling: that one stays an example.
     self.assertIn('tour-example', slide('cycling-records'))
+    # From a file it is the same, and at the end there is nothing left to add.
+    add = 'data-tour-needs="marathon cycling"'
+    self.assertNotIn(add, self.page('/tour/'))
+    self.bring(self.an_outing('2026-05-01 08:00', 5200, 1500, best={5000: 1300}))
+    self.assertEqual(re.findall(r'<b>([\d:]+)<small>', slide('marathon-records')), ['21:40'])
+    self.assertNotIn(add, self.page('/tour/'))
+    self.login(self.carol)
+    self.assertIn(add, self.page('/tour/'))
     self.login(self.bob)
     self.assertIn('<b>700<small>μ.</small></b>', slide('cycling-records'))
 
@@ -8130,8 +8138,8 @@ class AppTest(unittest.TestCase):
     page = self.client.get('/clubs/marathon/').get_data(as_text=True)
     self.assertIn('garmin-marathon', page)
     self.assertIn('Κανένα ρεκόρ ακόμα', page)
-    # Visitors with a Garmin are asked to join: they sign in and come back.
-    self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    # Visitors with a watch are asked to join: they sign in and come back.
+    self.assertIn('Κρατάς ρεκόρ; Μπες στο club!', page)
     self.assertIn('/signin/?next=/clubs/marathon/', page)
     self.assertIn('href="/clubs/marathon/"', self.client.get('/history/').get_data(as_text=True))
     self.login(self.alice)
@@ -8143,10 +8151,13 @@ class AppTest(unittest.TestCase):
       'username': 'alice',
     }
     self.assertIn('garmin-steps', self.client.get('/profile/').get_data(as_text=True))
-    # So are members outside the club; in the club, only the Garmin is missing.
+    # So are members outside the club, for the Garmin that opens it. With an Apple Watch
+    # or Strava they knock. In the club, only the records are missing.
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
     self.assertIn('Έχεις Garmin; Μπες στο club!', page)
+    self.assertIn('Έχεις Apple Watch ή Strava; Τα ρεκόρ σου τα βάζεις μόλις μπεις.', page)
     self.assertIn('action="/clubs/cycling/join/"', page)
+    self.assertNotIn('data-watch-file', page)
     self.alice.clubs = ['tennis', 'marathon', 'cycling']
     self.alice.put()
     page = self.client.get('/clubs/cycling/').get_data(as_text=True)
@@ -8274,6 +8285,416 @@ class AppTest(unittest.TestCase):
     tell()
     self.assertEqual(news(), [])
     self.assertEqual(self.client.get('/clubs/garmin/public/').status_code, 405)
+
+  # Records from the file of an Apple Watch or of Strava (control/watch.py) ----------
+  def an_outing(self, at, meters, seconds, climb=0, best=None, **more):
+    best = {str(length): time for length, time in (best or {}).items()}
+    return {'at': at, 'm': meters, 's': seconds, 'up': climb, 'best': best, **more}
+
+  def bring(self, *runs, rides=(), source='apple', total=0, raw=None, **form):
+    """What the device of whoever is signed in sends for the file they picked."""
+    import io
+
+    log = {'source': source, 'total': total, 'runs': runs, 'rides': rides}
+    raw = json.dumps(log).encode() if raw is None else raw
+    return self.client.post(
+      '/profile/watch/',
+      data={'log': (io.BytesIO(raw), 'log.json'), **form},
+      content_type='multipart/form-data',
+    )
+
+  def brought_by(self, user_db):
+    """(where their records come from, how many runs and rides are saved)."""
+    keys = self.model.Watch.keys_of(user_db.key.id())
+    file_db, rows_db = ndb.get_multi(keys, use_cache=False, use_memcache=False)
+    self.assertEqual(bool(file_db), bool(rows_db))
+    watch = user_db.key.get(use_cache=False, use_memcache=False).watch
+    if not file_db:
+      return watch, 0, 0
+    self.assertEqual(file_db.runs, len(rows_db.data['runs']))
+    self.assertEqual(file_db.rides, len(rows_db.data['rides']))
+    return watch, file_db.runs, file_db.rides
+
+  def pulled_garmin(self, data):
+    import garmin_club
+
+    self.addCleanup(garmin_club._cache.clear)
+    garmin_club._cache[garmin_club.RECORDS_PATH] = data
+
+  def test_records_from_a_file(self):
+    race = {'value': 1500.0, 'date': '2026-01-01', 'activity': 7, 'name': 'A race'}
+    self.pulled_garmin(
+      {
+        'updated': '2026-12-19',
+        'people': {'bob-g': {'3': race}, 'neo-g': {'3': dict(race, value=900.0)}},
+        'totals': {'bob-g': {'lifetime': 4000000}},
+      }
+    )
+    self.bob.garmin, self.bob.clubs = 'bob-g', ['marathon', 'cycling']
+    self.bob.put()
+    neo = self.member_of('neo', 'marathon', 'cycling')
+    self.login(neo)
+    # In the club without records: one of the three, and Garmin is picked already.
+    page = self.page('/clubs/marathon/')
+    picks = re.findall(r'name="watch" value="(\w+)" (checked)?', page)
+    self.assertEqual(picks, [('garmin', 'checked'), ('apple', ''), ('strava', '')])
+    self.assertEqual(page.count('data-watch-file'), 2)
+    self.assertIn('Δεν έχουν πει ακόμα από πού', page)
+    picture = re.search(r'og:image" content="([^"]+)"', page)[1]
+
+    run = self.an_outing('2026-05-01 08:00', 5200, 1500, best={5000: 1400})
+    ride = self.an_outing('2026-05-02 08:00', 60000, 9000, 900)
+    response = self.bring(run, rides=[ride], total=5500000)
+    self.assertEqual(response.get_json(), {'saved': True})
+    self.assertEqual(self.brought_by(neo), ('apple', 1, 1))
+    page = self.page('/clubs/marathon/')
+    self.assertIn('Τα ρεκόρ σου μπήκαν', page)
+    self.assertIn('1 τρέξιμο και 1 ποδηλατάδα.', page)
+    self.assertRegex(page, r'<a href="#5k"><b>#1</b> 5 χλμ\. <span>23:20</span>')
+    self.assertNotIn('Δεν έχουν πει ακόμα', page)
+    self.assertNotEqual(re.search(r'og:image" content="([^"]+)"', page)[1], picture)
+    # It is said once, and then only where they come from and how to bring the next.
+    page = self.page('/clubs/marathon/')
+    self.assertNotIn('Τα ρεκόρ σου μπήκαν', page)
+    self.assertIn('Τα ρεκόρ σου έρχονται από το Apple Watch', page)
+    self.assertEqual(page.count('data-watch-file'), 1)
+    self.assertNotIn('στη δική σου σελίδα', page)  # they have none
+
+    # Everybody sees them, next to those of Garmin, but not where they come from.
+    self.client.get('/signout/')
+    page = self.page('/clubs/marathon/')
+    five = page[page.index('id="5k"') :]
+    self.assertLess(five.index('23:20'), five.index('25:00'))
+    self.assertRegex(five, r'class="garmin-top" \s*href="/neo/"')
+    self.assertIn('href="https://connect.garmin.com/modern/activity/7"', five)
+    self.assertIn('5.500', page[page.index('id="total"') :])
+    self.assertNotIn('data-watch', page)
+    self.assertNotIn('data-watch-forget', page)
+    page = self.page('/clubs/cycling/')
+    self.assertIn('900', page[page.index('id="climb"') :])
+
+    # A new file goes back to the beginning, so it takes the place of the last, and it can
+    # be from the other one. A run without a record still counts as theirs.
+    self.login(neo)
+    other = self.an_outing('2026-05-03 08:00', 3000, 1000)
+    self.bring(run, other, source='strava')
+    self.assertEqual(self.brought_by(neo), ('strava', 2, 0))
+    page = self.page('/clubs/cycling/')
+    self.assertRegex(page, r'Κρυφά ρεκόρ:\s*<a href="/bob/">Bob</a>\s*</p>')
+    self.assertRegex(page, r'Χωρίς ρεκόρ ακόμα:\s*<a href="/neo/">Neo</a>\s*</p>')
+    self.assertNotIn('id="climb"', page)
+
+    # Only one of the two counts, whatever their Garmin says.
+    neo = neo.key.get(use_cache=False)
+    neo.garmin = 'neo-g'
+    neo.put()
+    self.assertNotIn('15:00', self.page('/clubs/marathon/'))
+    self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['bob-g'])
+
+    # All of it goes when they say so, and the Garmin takes its place.
+    self.assertEqual(self.client.post('/profile/watch/forget/').get_json(), {'saved': True})
+    self.assertEqual(self.brought_by(neo), ('garmin', 0, 0))
+    self.assertIn('15:00', self.page('/clubs/marathon/'))
+    self.assertEqual(self.client.get('/clubs/garmin/ids.json').get_json(), ['bob-g', 'neo-g'])
+
+  def test_only_their_own_file_and_nothing_else(self):
+    from unittest import mock
+
+    run = self.an_outing('2026-05-01 08:00', 5200, 1500)
+    for url in ('/profile/watch/', '/profile/watch/forget/'):
+      self.assertIn(self.client.get(url).status_code, (404, 405))
+      self.assertIn('/signin/', self.client.post(url).location)
+    neo = self.member_of('neo', 'marathon')
+    self.login(neo)
+    self.bring(run)
+    for raw in (
+      b'',
+      b'not json',
+      b'[]',
+      b'{"source": "apple", "total": 0, "runs": [], "rides": []}',
+      b'\xff\xfe',
+      b'[' * 100000,
+    ):
+      self.assertEqual(self.bring(raw=raw).status_code, 400, raw[:50])
+    self.assertEqual(self.client.post('/profile/watch/').status_code, 400)
+    self.assertEqual(self.bring(run, source='garmin').status_code, 400)
+    with mock.patch('watches.MOST_BYTES', 100):
+      self.assertEqual(self.bring(run, run).status_code, 400)
+    self.assertEqual(self.brought_by(neo), ('apple', 1, 0))
+
+    # The page stays open for as long as the email of Strava takes, and not for ever.
+    with mock.patch.dict(self.app.config, WTF_CSRF_ENABLED=True):
+      self.assertEqual(self.bring(run, run, source='strava').status_code, 400)
+      token = re.search(r'data-token="([^"]+)"', self.page('/clubs/marathon/'))[1]
+      now = datetime.now().timestamp()
+      for days, status in ((8, 400), (2, 200)):
+        with mock.patch('itsdangerous.timed.time.time', return_value=now + days * 86400):
+          sent = self.bring(run, source='strava', csrf_token=token)
+          self.assertEqual(sent.status_code, status, days)
+    self.assertEqual(self.brought_by(neo), ('strava', 1, 0))
+    self.assertEqual(self.brought_by(self.bob), ('garmin', 0, 0))
+
+  def test_where_records_come_from_on_the_profile(self):
+    self.pulled_garmin({'updated': '2026-12-19', 'people': {}})
+    neo = self.member_of('neo', 'marathon')
+    self.login(neo)
+    now = lambda: self.brought_by(neo)[0]
+    tap = lambda value: (
+      self.client.post(
+        '/profile/auto/', data={'name': 'watch', 'value': value, 'on': '1'}
+      ).status_code
+    )
+
+    def save(**data):
+      return self.client.post(
+        '/profile/', data={'name': 'Neo', 'nickname': 'Neo', 'username': 'neo', **data}
+      )
+
+    def picks():
+      """What is picked, and what can't be picked with a tap yet."""
+      page = self.page('/profile/')
+      found = re.findall(r'name="watch" value="(\w+)" (checked)? *(data-waits)?', page)
+      return [key for key, on, _ in found if on], [key for key, _, waits in found if waits]
+
+    self.assertEqual(picks(), (['garmin'], ['garmin', 'apple', 'strava']))
+    # Nothing from there yet, or no such place: a tap and the button leave it as it was.
+    for value in ('garmin', 'apple', 'strava', 'polar', ''):
+      self.assertEqual(tap(value), 400, value)
+      save(watch=value)
+      self.assertEqual(now(), 'garmin')
+    save()  # a page from before this was here
+    self.assertEqual(now(), 'garmin')
+
+    self.bring(self.an_outing('2026-05-01 08:00', 5200, 1500), source='strava')
+    self.assertEqual(picks(), (['strava'], ['garmin', 'apple']))
+    self.assertIn('Τα έφερες στις', self.page('/profile/'))
+    save()
+    self.assertEqual(now(), 'strava')
+    save(watch='apple')
+    self.assertEqual(now(), 'strava')
+    # With a Garmin too it goes from the one to the other, and the file waits there.
+    self.heard.clear()
+    save(garmin='neo-g', watch='strava')
+    self.run_tasks()
+    self.assertEqual((now(), self.heard), ('strava', []))
+    self.assertEqual(picks(), (['strava'], ['apple']))
+    self.assertEqual(tap('garmin'), 200)
+    self.assertEqual(self.brought_by(neo), ('garmin', 1, 0))
+    # The last pull went without them, so the admins hear that it's time for one.
+    self.run_tasks()
+    self.assertEqual([heard.title for heard in self.heard], ['Neo added their Garmin'])
+    self.assertEqual(tap('strava'), 200)
+    self.assertEqual(now(), 'strava')
+    save(garmin='neo-g', watch='garmin')
+    self.assertEqual(now(), 'garmin')
+    # A Garmin that they put in on the page of the club is a pick as well.
+    tap('strava')
+    self.client.post('/clubs/marathon/connect/', data={'value': 'neo-runs'})
+    self.assertEqual(now(), 'garmin')
+
+    # Out of both clubs the Garmin goes. The file is theirs to take away.
+    tap('strava')
+    self.assertEqual(self.tap_club('marathon', on=False), 'out')
+    save()
+    self.assertEqual(self.brought_by(neo), ('strava', 1, 0))
+    self.assertEqual(neo.key.get(use_cache=False).garmin, '')
+    self.assertRegex(self.page('/profile/'), r'id="garmin-box"[^>]* data-box-stays *>')
+    self.client.post('/profile/watch/forget/')
+    self.assertRegex(self.page('/profile/'), r'id="garmin-box"[^>]*"in waits" +hidden>')
+
+  def test_a_file_is_not_a_key(self):
+    # A Garmin opens Marathon and Cycling (invites.py). With a file they knock.
+    self.pulled_garmin({'updated': '2026-12-19', 'people': {}})
+    neo = self.member_of('neo')
+    self.login(neo)
+    self.bring(self.an_outing('2026-05-01 08:00', 5200, 1500))
+    self.assertEqual(self.brought_by(neo), ('apple', 1, 0))
+    self.assertEqual(self.stored(neo).clubs, [])
+    page = self.page('/clubs/marathon/')
+    self.assertIn('Κρατάς ρεκόρ; Μπες στο club!', page)
+    self.assertIn('Ζήτα να μπεις', page)
+    for text in ('Έχεις Garmin; Μπες στο club!', '/connect/', 'data-watch-file', '26:00'):
+      self.assertNotIn(text, page)
+    self.knock(neo, 'marathon')
+    self.assertIn('Περιμένεις στην πόρτα', self.page('/clubs/marathon/'))
+    self.assertEqual(self.stored(neo).clubs, [])
+    # In: what they brought is there.
+    self.open_door(self.admin, neo, 'yes', 'marathon')
+    page = self.as_seen_by(neo, '/clubs/marathon/')
+    self.assertIn('Τα ρεκόρ σου έρχονται από το Apple Watch', page)
+    # A Garmin of theirs stays a key while the records come from the file.
+    self.client.post('/clubs/marathon/connect/', data={'value': 'neo-g'})
+    self.client.post('/profile/auto/', data={'name': 'watch', 'value': 'apple'})
+    self.assertEqual(self.brought_by(neo), ('apple', 1, 0))
+    page = self.page('/clubs/cycling/')
+    self.assertIn('Μπες στο club</button>', page)
+    self.knock(neo, 'cycling')
+    self.assertEqual(self.stored(neo).clubs, ['marathon', 'cycling'])
+
+  def test_a_file_goes_with_its_member(self):
+    neo = self.member_of('neo', 'marathon')
+    self.login(neo)
+    self.bring(self.an_outing('2026-05-01 08:00', 5200, 1500))
+    self.assertEqual(self.model.Watch.query().count(), 1)
+    self.login(self.admin)
+    page = self.page('/admin/user/%d/update/' % neo.key.id())
+    self.assertIn('Apple Watch: 1 runs and 0 rides', page)
+    self.client.delete('/api/v1/admin/user/?user_keys=%s' % neo.key.urlsafe().decode())
+    self.assertIsNone(neo.key.get(use_cache=False, use_memcache=False))
+    self.assertEqual(self.model.Watch.query().count(), 0)
+    self.assertEqual(self.model.RunLog.query().count(), 0)
+
+  # A page made for one member goes on with the file they bring (watches.fresh) ----------
+  def goes_on(self, url, start):
+    """The page in Greek and in English, from where start is. Nothing on it leads to an
+    outing that is not on Garmin."""
+    pages = []
+    for lang in ('en', 'el'):
+      self.client.get('/lang/%s/' % lang)
+      page = self.page(url)
+      pages.append(page[page.index(start) : page.index('class="footer"')])
+      self.assertNotIn('activity/-', page)
+      self.assertNotIn('None', pages[-1])
+    self.assertNotRegex(pages[0], '[α-ωά-ώ]')
+    return pages[1]
+
+  def test_my_runs_go_on_with_a_file(self):
+    import my_runs
+
+    owner = self.make_user(my_runs.OWNER, admin=True)
+    self.login(owner)
+    self.put_runs(
+      self.a_run(1, '2026-06-01', 5000), self.a_run(2, '2026-06-20', 42200), until='2026-06-20'
+    )
+    picture = lambda: re.search(r'/og/42195\.png\?v=[^"]+', self.page('/42195/'))[0]
+    before = picture()
+    old = self.goes_on('/42195/', 'data-my-runs')
+    self.assertNotIn('run-three', old)
+    self.bring(
+      self.an_outing('2026-06-01 05:00', 5100, 1500),  # these two are on the page already
+      self.an_outing('2026-06-20 05:01', 42300, 12600, best={42195: 12590}),
+      self.an_outing('2026-06-20 19:00', 3000, 1000),
+      self.an_outing('2026-07-05 08:00', 42200, 10790, 90, best={42195: 10788, 5000: 1200}),
+    )
+    runs = self.client.get('/42195/replay.json').json['runs']
+    self.assertEqual([run['special'] for run in runs], [False, True, False, True])
+    page = self.goes_on('/42195/', 'data-my-runs')
+    three = page[page.index('run-three') : page.index('run-long')]
+    self.assertIn('2:59:50', three)
+    self.assertIn('<a >Μαραθώνιος</a>', three)
+    self.assertNotIn('garmin.com', three)
+    # The heart is only counted where it is known.
+    for each in (old, page):
+      self.assertIn('150 το λεπτό', each)
+    self.assertIn('Από το Garmin, στις', old)
+    self.assertIn('Από το Apple Watch, στις', page)
+    self.assertIn('https://connect.garmin.com/modern/activity/2"', page)
+    self.assertNotEqual(picture(), before)
+    self.assertEqual(self.client.get('/og/42195.png').mimetype, 'image/png')
+    self.assertEqual(self.client.get('/42195/story.jpg').mimetype, 'image/jpeg')
+    # What was saved for the page stays as it is, for the day they are back on a Garmin.
+    owner = owner.key.get(use_cache=False)
+    owner.watch = 'garmin'
+    owner.put()
+    self.assertEqual(self.goes_on('/42195/', 'data-my-runs'), old)
+    self.assertEqual(picture(), before)
+
+  def test_road_goes_on_with_a_file(self):
+    import my_runs
+    import road
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    rider = self.make_user(road.RIDER)
+    self.put_road(
+      [self.a_run(1, '2025-06-01', 10000)],
+      [self.a_ride(6, '2025-09-01', 210000), self.a_ride(7, '2026-06-02', 30000)],
+      trips=[],
+    )
+    self.login(rider)
+    old = self.page(self.at('road'))
+    self.assertEqual(old.count('class="run-medal"'), 1)
+    self.bring(
+      self.an_outing('2026-07-01 08:00', 42300, 13000, 100, best={42195: 12990}),
+      rides=[
+        self.an_outing('2025-09-01 05:01', 210100, 31500),
+        self.an_outing('2026-07-02 06:00', 251000, 36000, 1500),
+        self.an_outing('2026-07-03 06:00', 20000, 7200, off=True),
+      ],
+      source='strava',
+    )
+    runs = self.client.get(self.at('road') + 'replay.json').json['runs']
+    self.assertEqual([run['ride'] for run in runs], [False, True, True, False, True, True])
+    page = self.goes_on(self.at('road'), 'data-road')
+    rides = page[page.index('road-rides') :]
+    self.assertLess(rides.index('251 χλμ.'), rides.index('210 χλμ.'))
+    # Only the one on a trainer went nowhere, not everything without a route.
+    self.assertRegex(page, r'<b>1</b> <span>ποδηλατάδες που δεν πήγαν πουθενά<small>2 ώρες')
+    self.assertIn('3:36:40', page)  # the marathon
+    link = lambda page: re.search(r'link\.png\?v=[^"]+', page)[0]
+    self.assertNotEqual(link(self.page(self.at('road'))), link(old))
+    rider = rider.key.get(use_cache=False)
+    rider.clubs = ['cycling']
+    rider.put()
+    self.assertIn('<a href="%s">Πήγαν και' % self.at('road'), self.page('/clubs/cycling/'))
+    self.assertEqual(self.client.get(self.at('road') + 'link.png').mimetype, 'image/png')
+    self.assertEqual(self.client.get(self.at('road') + 'story.jpg').mimetype, 'image/jpeg')
+
+  def test_duo_goes_on_with_a_file(self):
+    from unittest import mock
+
+    import duo
+    import garmin_club
+    import my_runs
+
+    rider = self.make_user(duo.RIDER)
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    self.login(maker)
+    self.put_duo(json.dumps(self.duo_file()).encode())
+    self.login(rider)
+    rider.garmin = 'them'
+    rider.put()
+    with mock.patch.object(garmin_club, 'load', lambda: self.DUO_RECORDS):
+      self.assertIn('4:10:00', self.page(self.at('duo')))
+      runs = [
+        self.an_outing('2025-05-04 08:00', 42500, 15100, best={42195: 15010}),
+        self.an_outing('2026-07-01 08:00', 43000, 14200, best={42195: 13990}),
+      ]
+      rides = [self.an_outing('2026-07-02 06:00', 151000, 30000, 1234)]
+      # With a new watch the total is of a few days, and the page knows of more.
+      self.bring(*runs, rides=rides)
+      self.assertIn('<b>392</b> <span>χλμ., όλα τα αθλήματα', self.page(self.at('duo')))
+      self.bring(*runs, rides=rides, total=5432000)
+      page = self.goes_on(self.at('duo'), 'data-road')
+      for text in ('3:53:10', '151', '1.234', '5.432'):
+        self.assertIn(text, page)
+      self.assertNotIn('4:10:00', page)
+      self.assertNotIn('garmin.com', page)
+      runs = self.client.get(self.at('duo') + 'replay.json').json['runs']
+      self.assertEqual(len(runs), 6)
+      self.assertEqual(self.client.get(self.at('duo') + 'link.png').mimetype, 'image/png')
+
+  def test_rafters_go_on_with_a_file(self):
+    from unittest import mock
+
+    import my_runs
+    import rafters
+    import slam_store
+
+    rider = self.make_user(rafters.RIDER)
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    self.put_rafters(json.dumps(self.rafters_file()).encode())
+    self.login(rider)
+    with mock.patch.object(slam_store, 'today', lambda: date(2026, 7, 11)):
+      self.assertIn('<b>244</b>', self.goes_on(self.at('rafters'), 'rafters-hero'))
+      self.bring(
+        self.an_outing('2026-07-01 08:00', 42300, 13000, best={42195: 12990}),
+        rides=[self.an_outing('2026-07-02 06:00', 40000, 5000)],
+      )
+      page = self.goes_on(self.at('rafters'), 'rafters-hero')
+      self.assertIn('<b>10</b>', page)
+      self.assertEqual(page.count('data-race-lane='), 3)
+      self.assertIn('3:36:40', page)
+      self.assertEqual(self.client.get(self.at('rafters') + 'link.jpg').mimetype, 'image/jpeg')
 
   def test_private_birthday(self):
     from datetime import timedelta
@@ -11948,7 +12369,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('hidden', box(page))
     self.assertEqual(page.count('name="poker_site"'), 2)
     # The pick alone says nothing: it waits for the button.
-    self.assertEqual(page.count('data-waits'), 2)
+    self.assertEqual(len(re.findall(r'name="poker_site"[^>]*data-waits', page)), 2)
     tap = {'name': 'poker_site', 'value': 'pokerstars', 'on': '1'}
     self.assertEqual(self.client.post('/profile/auto/', data=tap).status_code, 400)
     save(poker_site='pokerstars')
@@ -12367,7 +12788,10 @@ class AppTest(unittest.TestCase):
     self.assertRegex(page, r'data-tour-needs="poker" data-tour-at="in" *>')
     self.assertRegex(page, r'data-tour-needs="chess" data-tour-at="in" hidden>')
     self.assertRegex(page, r'data-tour-needs="marathon cycling" data-tour-at="in waits" *>')
-    neo.poker_site, neo.garmin = 'none', 'MrAnderson'
+    neo.watch = 'apple'  # from a file, so there is nothing left to ask
+    neo.put()
+    self.assertNotIn('data-tour-needs="marathon cycling"', self.page('/tour/'))
+    neo.poker_site, neo.garmin, neo.watch = 'none', 'MrAnderson', 'garmin'
     neo.put()
     page = self.page('/tour/')
     self.assertNotIn('data-tour-needs="poker"', page)
@@ -22053,6 +22477,7 @@ class AppTest(unittest.TestCase):
   def test_a_new_record_goes_to_the_team(self):
     from unittest import mock
     import garmin_club
+    import slam_store
 
     self.login(self.alice)
     self.assertEqual(self.client.get('/admin/cron/teams/').status_code, 403)
@@ -22088,6 +22513,24 @@ class AppTest(unittest.TestCase):
       set_record(3, 1450)
       self.assertEqual(self.morning(), [])
       self.assertEqual(self.morning(), [])
+      # Another watch: what it knows from before is nobody's news, in either direction.
+      # From then on its new ones are.
+      self.login(self.bob)
+      old = self.an_outing('2019-05-05 09:00', 5100, 1300, best={5000: 1250})
+      today = slam_store.today().isoformat()
+      new = self.an_outing(today + ' 00:10', 5100, 1250, best={5000: 1200})
+      self.bring(old)
+      self.assertEqual(self.morning(), [])
+      self.bring(old, new)
+      self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 20:00')])
+      page = self.page('/bob/')
+      self.assertIn('5 χλμ. <b>20:00</b>', page)
+      self.assertNotIn('10 χλμ. <b>', page)
+      set_record(3, 1100)
+      self.client.post('/profile/auto/', data={'name': 'watch', 'value': 'garmin'})
+      self.assertEqual(self.morning(), [])
+      set_record(3, 1050)
+      self.assertEqual(self.morning(), [('kenji.drop', 'Νέο ρεκόρ: Bob', '5 χλμ. 17:30')])
 
   def test_what_came_to_nothing_goes_for_good(self):
     import teams

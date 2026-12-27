@@ -26,6 +26,7 @@ import slam_store
 from i18n import gettext as _
 
 from main import app
+from . import watch
 from .history import viewer
 from .og import brand
 from .og import png
@@ -68,6 +69,11 @@ def with_owner(f):
 def saved(owner_db):
   log_db = model.RunLog.get_by_id(owner_db.key.id())
   return log_db.data if log_db else None
+
+
+def page_file(owner_db):
+  """The same with what came since from their watch, if it isn't a Garmin (watches.py)."""
+  return watch.fresh(owner_db, saved(owner_db))
 
 
 def saved_film(owner_db):
@@ -193,7 +199,6 @@ def draw_story(owner_db, data, photo):
   """The routes, what they add up to and the marathon under three hours."""
   runs = data['runs']
   total, three = my_runs.count(runs), my_runs.under_three(runs)
-  route = my_runs.decode(three['run']['path']) if three else []
   number = i18n.format_number
   return run_story.runs_story(
     layers(runs),
@@ -210,12 +215,12 @@ def draw_story(owner_db, data, photo):
     photo=photo,
     founder=owner_db.founder,
     race={
-      'route': route,
+      'route': my_runs.route_of(three['run']),
       'time': garmin_club.format_time(three['run']['s']),
       'name': three['run']['name'],
       'label': _('Κάτω από τρεις ώρες'),
     }
-    if len(route) > 1
+    if three
     else None,
     brand=brand(),
     link=story_address(flask.url_for('my_runs_page')),
@@ -242,7 +247,7 @@ def lap_tips(points, what):
 @app.route('/42195/')
 @with_owner
 def my_runs_page(owner_db):
-  data = saved(owner_db)
+  data = page_file(owner_db)
   mine = my_runs.is_owner(viewer())
   if not data and not mine:
     flask.abort(404)
@@ -259,8 +264,11 @@ def my_runs_page(owner_db):
       pace = garmin_club.format_pace(more['seconds'] / more['meters'] * 1000)
       three_tips.append('|'.join(['+%d %s' % (more['meters'], _('μ.')), seconds_ahead(more), pace]))
     film_db = saved_film(owner_db)
+    # Not every run knows its heart rate.
+    beats = sum(run['hr'] * run['s'] / 60 for run in runs)
     page = {
       'until': until,
+      'watch': data['watch'],
       'first': my_runs.day_of(runs[0]),
       'last': my_runs.day_of(runs[-1]),
       'total': my_runs.total(runs, until),
@@ -293,7 +301,8 @@ def my_runs_page(owner_db):
       'climbed': sum(run['up'] for run in runs),
       'steps': sum(run['steps'] for run in runs),
       'burned': sum(run['kcal'] for run in runs),
-      'beats': sum(run['hr'] * run['s'] / 60 for run in runs),
+      'beats': beats,
+      'pulse': beats / (sum(run['s'] for run in runs if run['hr']) / 60 or 1),
     }
     total = {key: i18n.format_number(page['total'][key]) for key in ('km', 'runs')}
     link = {
@@ -326,7 +335,7 @@ def my_runs_page(owner_db):
 @app.route('/og/42195.png')
 @with_owner
 def og_my_runs(owner_db):
-  data = saved(owner_db)
+  data = page_file(owner_db)
   if not data:
     flask.abort(404)
   response = png(picture(owner_db, data), 86400)
@@ -337,7 +346,8 @@ def og_my_runs(owner_db):
 @app.route('/42195/story.jpg')
 @with_owner
 def my_runs_story(owner_db):
-  data = saved(owner_db)
+  story_lang()  # also for the name of a run (watch.py)
+  data = page_file(owner_db)
   if not data:
     flask.abort(404)
   photo = avatars.one(owner_db)
@@ -353,7 +363,7 @@ def my_runs_story(owner_db):
 @app.route('/42195/replay.json')
 @with_owner
 def my_runs_replay(owner_db):
-  data = saved(owner_db)
+  data = page_file(owner_db)
   if not data:
     flask.abort(404)
   return hidden(flask.jsonify(my_runs.replay(data['runs'])))
@@ -462,5 +472,5 @@ def my_runs_save(owner_db):
     else:
       flask.flash('The film is not whole yet, a file is missing.', category='warning')
   if new:
-    picture(owner_db, data)  # ready before a chat asks for it
+    picture(owner_db, page_file(owner_db))  # ready before a chat asks for it
   return flask.redirect(flask.url_for('my_runs_page'))

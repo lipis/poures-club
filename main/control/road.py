@@ -25,6 +25,7 @@ import run_story
 from i18n import gettext as _
 
 from main import app
+from . import watch
 from .history import viewer
 from .my_runs import LINE
 from .my_runs import LONG
@@ -99,6 +100,15 @@ def saved():
   return data
 
 
+def page_file(rider_db):
+  """The same with what came since from their watch, if it isn't a Garmin (watches.py)."""
+  data = watch.fresh(rider_db, saved())
+  if data and data.get('more'):
+    since = [ride for ride in data['rides'] if ride['id'] < 0]
+    data['long'] = road.long_rides(since, data['trips']) + data['long']
+  return data
+
+
 def save(runs, rides, rest, jpegs):
   """A new file in the place of the old one."""
   in_parts = lambda rows: list(itertools.batched(rows, ROWS, strict=False))
@@ -116,7 +126,8 @@ def save(runs, rides, rest, jpegs):
 
 def picture_version(rider_db, data):
   """Changes with whatever is on the picture of the link."""
-  return '%s-%d-%d' % (data['version'], avatars.version(rider_db), PICTURE)
+  version = data['version'] + data.get('more', '')
+  return '%s-%d-%d' % (version, avatars.version(rider_db), PICTURE)
 
 
 def story_version(rider_db, data):
@@ -295,6 +306,7 @@ def page_data(rider_db, data):
     'head_start': road.head_start(runs, others),
     'caught_in': road.caught_in(runs, others, min(until, others_until or until)),
     'until': until,
+    'watch': data['watch'],
     'first': min(my_runs.day_of(rows[0]) for rows in (runs, rides) if rows),
     'last': max(my_runs.day_of(rows[-1]) for rows in (runs, rides) if rows),
     'runs': len(runs),
@@ -302,7 +314,7 @@ def page_data(rider_db, data):
     'run_km': road.km(runs),
     'ride_km': road.km(rides),
     'hours': road.hours(runs) + road.hours(rides),
-    'indoors': [ride for ride in rides if not ride['path']],
+    'indoors': [ride for ride in rides if ride.get('off', not ride['path'])],
     'climbed': climbed,
     'climbed_all': climbed + sum(ride['up'] for ride in rides),
     'steep': sum(run['up'] >= road.STEEP for run in runs),
@@ -325,7 +337,7 @@ def page_data(rider_db, data):
 @app.route('/@road/')
 @with_rider
 def road_page(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   may_add = road.can_add(viewer())
   if not data and not may_add:
     flask.abort(404)
@@ -366,7 +378,7 @@ def road_page(rider_db):
 @app.route('/@road/link.png')
 @with_rider
 def og_road(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   if not data:  # that of their profile, until the page has its file
     return flask.redirect(flask.url_for('og_player', username=road.RIDER))
   response = png(picture(rider_db, data), 86400)
@@ -377,7 +389,7 @@ def og_road(rider_db):
 @app.route('/@road/story.jpg')
 @with_rider
 def road_story(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   if not data:
     flask.abort(404)
   photo = avatars.one(rider_db)
@@ -388,7 +400,7 @@ def road_story(rider_db):
 @app.route('/@road/story-<which>.jpg')
 @with_rider
 def road_journey_story(rider_db, which):
-  data = saved()
+  data = page_file(rider_db)
   found = road.journeys(data['trips'], data['rides']) if data else []
   journey = next((some for some in found if road.journey_id(some) == which), None)
   if not journey:
@@ -406,7 +418,7 @@ def road_journey_story(rider_db, which):
 @app.route('/@road/replay.json')
 @with_rider
 def road_replay(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   if not data:
     flask.abort(404)
   return hidden(flask.jsonify(road.replay(data['runs'], data['rides'], data['trips'], data['box'])))
@@ -450,5 +462,5 @@ def road_save(rider_db):
     return flask.redirect(flask.url_for('road_page'))
   save(runs, rides, rest, jpegs)
   flask.flash('%d runs and %d rides are in.' % (len(runs), len(rides)), category='success')
-  picture(rider_db, saved())  # ready before a chat asks for it
+  picture(rider_db, page_file(rider_db))  # ready before a chat asks for it
   return flask.redirect(flask.url_for('road_page'))

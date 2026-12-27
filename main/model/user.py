@@ -118,9 +118,13 @@ class User(model.Base):
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
   chess = ndb.StringProperty(default='', verbose_name='Όνομα στο chess.com')
-  # Marathon and Cycling clubs: their Garmin Connect id (the end of their
-  # profile link), for the personal records on /clubs/marathon/ and
-  # /clubs/cycling/ (garmin_club.py). Cleared when they leave both clubs.
+  # Marathon and Cycling clubs: where their records come from, 'garmin', 'apple' or
+  # 'strava' (watches.py). One place, never two. Garmin is for whoever never picked, and
+  # the other two only come with a file of theirs (model.Watch).
+  watch = ndb.StringProperty(default='garmin')
+  # Their Garmin Connect id (the end of their profile link), for the personal records
+  # on /clubs/marathon/ and /clubs/cycling/ (garmin_club.py). It counts while the one
+  # above is Garmin. Cleared when they leave both clubs.
   garmin = ndb.StringProperty(default='', verbose_name='Garmin Connect')
   # Poker club: the one site they play on online (a poker_online.SITES key, 'none'
   # for nowhere, '' until they say) and their name there. Only for whoever sees

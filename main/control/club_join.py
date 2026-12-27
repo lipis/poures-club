@@ -4,10 +4,10 @@ One tap asks to get in, another takes it back, and both bring back the same page
 (macro/club_join.html). Its captain opens (invites.py). For Marathon and Cycling a
 Garmin profile is the key: whoever puts theirs in, on that page, is in at once.
 
-Once they are in, Chess needs a chess.com username and asks for it right there, and
-it can wait. Poker asks where they play online, and "nowhere" will do
-(poker_online.py). The Agents are by invitation only (invite.py). Leaving a club is
-on the profile."""
+Once they are in, Chess needs a chess.com username, and Marathon and Cycling a Garmin
+profile or a file in its place (watch.py): their pages ask for it right there, and it
+can wait. Poker asks where they play online, and "nowhere" will do (poker_online.py).
+The Agents are by invitation only (invite.py). Leaving a club is on the profile."""
 
 from datetime import datetime
 
@@ -26,6 +26,7 @@ import meetings
 import poker_online
 import push
 import util
+import watches
 
 from main import app
 from .club import club_for
@@ -162,6 +163,8 @@ def save_poker_online(user_key, site, username):
 def save_need(user_key, field, value):
   user_db = user_key.get(use_cache=False)
   setattr(user_db, field, value)
+  if field == 'garmin':
+    user_db.watch = watches.GARMIN
   user_db.put()
   return user_db
 

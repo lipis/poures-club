@@ -1,0 +1,7 @@
+## Where a run or a ride is on Garmin, for a link to it. What came from another watch
+## has an id below zero (watches.as_run()): it is nowhere else, so its link goes nowhere.
+# macro at(run)
+  # if run.id > 0
+href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener"
+  # endif
+# endmacro

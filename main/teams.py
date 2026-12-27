@@ -21,7 +21,7 @@ a team is a member of the crew, and no member is in a team.
    its own. The days go back as far as anybody likes, because most of these stories are
    older than the site.
 7. What the member did in those days is the record of whoever was there: tennis
-   matches, or personal records on Garmin.
+   matches, or personal records from wherever theirs come (watches.py).
 8. After LOSSES in a row, counted as in the player's form, the member's page says who
    has the full support of the board, which is what boards say.
 9. When somebody leaves, a statement stays up for FAREWELL: "We part as friends."
@@ -49,6 +49,7 @@ from invites import SLACK
 import model
 import push
 from slam_store import local_date
+import watches
 
 # What they do, not the name of the club: nobody coaches a Marathon.
 SPORTS = {
@@ -562,11 +563,16 @@ Best = collections.namedtuple('Best', 'key name kind value shown day')
 
 
 def bests(user_db, sport):
-  """The personal records of a runner or a rider that Garmin shares."""
+  """The personal records of a runner or a rider: what Garmin shares, or what is in the
+  file they brought, if that is where theirs come from."""
   if sport not in user_db.club_tags_keys():
     return []
-  people = garmin_club.load().get('people') or {}
-  records = people.get((user_db.garmin or '').lower()) or {}
+  file_db = model.Watch.get_by_id(user_db.key.id()) if user_db.watch in watches.FILES else None
+  if file_db:
+    records = file_db.records
+  else:
+    people = garmin_club.load().get('people') or {}
+    records = people.get((user_db.garmin or '').lower()) or {}
   found = []
   for type_id, _key, name, kind in garmin_club.RECORDS.get(sport, []):
     one = records.get(str(type_id))
@@ -669,9 +675,11 @@ def daily():
 
 def tell_records(job):
   """Whoever is in the team hears of the records that are better than the ones they know
-  of. The first ones that Garmin shares are nobody's news. Returns whether they heard."""
+  of. The first ones are nobody's news, and neither are those of another watch, which
+  can be years old. Returns whether they heard."""
   found, seen = bests(job.user, job.sport), job.db.seen or {}
-  shown = {one.key: one.value for one in found}
+  shown = {one.key: one.value for one in found} | {'watch': job.user.watch}
+  same_watch = seen.get('watch', watches.GARMIN) == job.user.watch
   if not found or shown == seen:
     return False
 
@@ -685,7 +693,7 @@ def tell_records(job):
     return one.value < before if one.kind == garmin_club.TIME else one.value > before
 
   better = [one for one in found if is_better(one)]
-  if not _change(job.ref, (ON,), step) or not seen or not better:
+  if not _change(job.ref, (ON,), step) or not seen or not same_watch or not better:
     return False
   _ = i18n.gettext
   with push.in_lang(job.outsider):

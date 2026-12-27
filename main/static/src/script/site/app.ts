@@ -44,6 +44,7 @@ import {initSummits} from './summits';
 import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initUserList, initUserMerge} from './user';
+import {initWatch} from './watch';
 
 // Homepage "+" button on phones: it steps aside while the big "Log a match"
 // button is on screen and while scrolling down, so it doesn't sit on top of
@@ -145,6 +146,7 @@ export const initPage = (): void => {
   initSlamForm();
   initSummits();
   initTour();
+  initWatch();
 };
 
 export const initApp = (): void => {

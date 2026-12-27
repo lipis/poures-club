@@ -7,11 +7,15 @@ pulled from a signed-in Garmin Connect page and saved with
 bin/garmin_snapshot.py. Only records a member shares are in it: no public,
 no data. The two clubs share this flow; only the records, name and look
 differ.
+
+Whoever has an Apple Watch or Strava in the place of a Garmin brings a file
+instead (watches.py). Their records are in the same rankings, in the same shape.
 """
 
 import json
 import os
 import re
+import zlib
 from datetime import date
 
 RECORDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'garmin', 'records.json')
@@ -44,6 +48,7 @@ RECORDS = {
 }
 
 EARTH = 40075  # kilometres around the equator
+PICTURE = 3  # goes up when the look of the pages' pictures changes
 
 # Metres of the timed records, for their pace or speed.
 LENGTHS = {1: 1000.0, 2: 1609.344, 3: 5000.0, 4: 10000.0, 5: 21097.5, 6: 42195.0, 11: 40000.0}
@@ -78,6 +83,14 @@ def is_valid_id(value):
 
 def profile_url(garmin_id):
   return PROFILE_URL % garmin_id
+
+
+def record_url(whose, record):
+  """Where it is on Garmin: the activity if they share it, else their profile.
+  Nowhere for what came in a file (watches.whose())."""
+  if ':' in whose:
+    return ''
+  return ACTIVITY_URL % record['activity'] if record.get('activity') else profile_url(whose)
 
 
 ###############################################################################
@@ -231,9 +244,7 @@ def rankings(club, members, data=None):
           'name': record.get('name') or '',
           'race': bool(record.get('race')),
           'stats': stats(type_id, record),
-          'url': ACTIVITY_URL % record['activity']
-          if record.get('activity')
-          else profile_url(garmin_id),
+          'url': record_url(garmin_id, record),
         }
       )
     better = (lambda row: row['value']) if kind == TIME else (lambda row: -row['value'])
@@ -258,7 +269,7 @@ def total_board(members, data=None):
           'value': km,
           'shown': str(km),
           'unit': 'km',
-          'url': profile_url(garmin_id),
+          'url': record_url(garmin_id, {}),
         }
       )
   rows.sort(key=lambda row: -row['value'])
@@ -269,6 +280,13 @@ def total_board(members, data=None):
     'kind': TOTAL,
     'rows': rows,
   }
+
+
+def best_version(boards):
+  """Changes with the best of each record, which is what the picture of the page shows
+  (control/og.py), so that chat apps ask for the new one."""
+  best = [board['rows'][0]['shown'] for board in boards if board['rows']]
+  return '%08x-%d' % (zlib.crc32(repr(best).encode()), PICTURE)
 
 
 def places(boards, member, keys):

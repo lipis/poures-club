@@ -18,8 +18,10 @@ import model
 import poker_online
 import push
 import util
+import watches
 
 from main import app
+from . import watch
 from .club import say_in
 
 
@@ -70,6 +72,9 @@ class ProfileUpdateForm(flask_wtf.FlaskForm):
     [wtforms.validators.Optional()],
     filters=[util.chess_filter],
     description='Για να μπουν οι παρτίδες σου στη σελίδα του σκακιού.',
+  )
+  watch = wtforms.RadioField(
+    choices=[(key, name) for key, _, name in watches.SOURCES], validate_choice=False
   )
   garmin = wtforms.StringField(
     model.User.garmin._verbose_name,
@@ -174,7 +179,7 @@ def profile():
       form.username.errors.append(i18n.gettext('Αυτή η διεύθυνση είναι πιασμένη.'))
 
     if not form.errors:
-      had_garmin = user_db.garmin
+      had_garmin, had_watch = user_db.garmin, user_db.watch
       form.poker_site.data, form.poker_username.data = poker_online.answer(
         user_db, form.poker_site.data, form.poker_username.data
       )
@@ -185,11 +190,15 @@ def profile():
         user_db.chess = ''
       if not set(clubs.GARMIN) & set(theirs):
         user_db.garmin = ''
+      # Picked, but with nothing from there yet: as it was.
+      if not watch.has(user_db, user_db.watch):
+        user_db.watch = had_watch
       if clubs.POKER not in theirs:
         user_db.poker_site = user_db.poker_username = ''
       user_db.race = races.clean(user_db.race, races.can_have(user_db.club_tags_keys()))
       user_db.put()
-      push.queue_garmin(user_db, had_garmin)
+      # Back from a file, the last pulls went without them.
+      push.queue_garmin(user_db, had_garmin if had_watch == watches.GARMIN else '')
       flask.flash(i18n.gettext('Αποθηκεύτηκε.'), category='success')
       # It opens the doors they are waiting at.
       say_in(invites.bring_key(user_db, now))
@@ -212,7 +221,10 @@ def profile():
     stands=stands,
     has_key=lambda key: invites.has_key(user_db, key),
     to_local=meetings.to_local,
-    garmin_missing=garmin_club.missing(user_db.garmin),
+    garmin_missing=watch.garmin_missing(user_db),
+    watch_file=watch.file_of(user_db),
+    watch_waits=watch.waiting(user_db),
+    brought=watch.just_brought(),
     races=races.RACES,
     countries=countries.NATIVE,
     today=datetime.date.today(),
@@ -230,7 +242,7 @@ class ProfileAutoForm(flask_wtf.FlaskForm):
 @auth.login_required
 def profile_auto():
   """One tap on the profile page, saved at once: a club (also at the end of the
-  tour), the country or the Warcraft race."""
+  tour), the country, the Warcraft race or where their records come from."""
   if not ProfileAutoForm().validate_on_submit():
     flask.abort(400)
   name = flask.request.form.get('name')
@@ -240,8 +252,11 @@ def profile_auto():
     if not how:
       flask.abort(400)
     return flask.jsonify(saved=True, club=how)
-  if not save_tap(auth.current_user_key(), name, value):
+  user_key = auth.current_user_key()
+  if not save_tap(user_key, name, value):
     flask.abort(400)
+  if name == 'watch':
+    push.queue_garmin(user_key.get(use_cache=False), '')
   return flask.jsonify(saved=True)
 
 
@@ -273,7 +288,7 @@ def leave_club(user_key, key):
   return user_db
 
 
-@ndb.transactional()
+@ndb.transactional(xg=True)
 def save_tap(user_key, name, value):
   user_db = user_key.get(use_cache=False)
   if not user_db:
@@ -282,6 +297,11 @@ def save_tap(user_key, name, value):
     user_db.country = countries.clean(value)
   elif name == 'race':
     user_db.race = races.clean(value, races.can_have(user_db.clubs))
+  elif name == 'watch':
+    # Only to a place that has something of theirs, or they'd leave the rankings.
+    if not watch.has(user_db, value):
+      return False
+    user_db.watch = value
   else:
     return False
   user_db.put()

@@ -30,12 +30,14 @@ import poker_stats
 import poker_store
 import races
 import rule_changes
+import watches
 
 from main import app
 
 from .club_home import ranking_url
 from . import invite as invite_pages
 from . import meeting as meeting_pages
+from . import watch as watch_pages
 
 
 # Every Poures club: (icon, name, detail, anchor). Names and details are Greek
@@ -49,8 +51,8 @@ CLUBS = [
   ('poker', 'Πόκερ', 'Home games, online και σε όλο τον κόσμο', '/clubs/poker/'),
   ('chess', 'Σκάκι', 'Στο chess.com από το 2012', '/clubs/chess/'),
   ('agents', 'Agents', 'Πληρώνεις για AI agent; Μπαίνεις μόνο με πρόσκληση.', '/clubs/agents/'),
-  ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από το Garmin', '/clubs/marathon/'),
-  ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από το Garmin', '/clubs/cycling/'),
+  ('marathon', 'Μαραθώνιος', 'Τα ρεκόρ μας στο τρέξιμο, από τα ρολόγια μας', '/clubs/marathon/'),
+  ('cycling', 'Ποδήλατο', 'Τα ρεκόρ μας στο ποδήλατο, από τα ρολόγια μας', '/clubs/cycling/'),
   ('warcraft', 'Warcraft III', 'Εκεί που ξεκίνησαν όλα, το {year}', '/clubs/warcraft3/'),
   ('padel', 'Padel', '', None),
   ('beach-volley', 'Beach volley', '', None),
@@ -522,7 +524,8 @@ def player_name(player, users):
 
 
 ###############################################################################
-# Marathon and Cycling: personal records from Garmin, one ranking per record
+# Marathon and Cycling: personal records from the watches (garmin_club.py,
+# watches.py), one ranking per record
 ###############################################################################
 GARMIN_PAGES = {
   club_keys.MARATHON: {
@@ -530,7 +533,7 @@ GARMIN_PAGES = {
     'symbol': 'stopwatch',
     'title': 'Μαραθώνιος',
     'kicker': 'Τρέξιμο',
-    'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
+    'intro': 'Τα ρεκόρ μας στο τρέξιμο, όπως τα γράφουν τα ρολόγια μας. Μια κατάταξη για πλάκα σε κάθε απόσταση.',
     'share': 'Μαραθώνιος: τα ρεκόρ μας στο τρέξιμο | {brand}',
     'picture': 'Ο Μαραθώνιος των Πουρέδων: η στροφή ενός στίβου και τα ρεκόρ του club.',
   },
@@ -539,7 +542,7 @@ GARMIN_PAGES = {
     'symbol': 'bicycle',
     'title': 'Ποδήλατο',
     'kicker': 'Ποδήλατο',
-    'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφει το Garmin. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
+    'intro': 'Τα ρεκόρ μας στο ποδήλατο, όπως τα γράφουν τα ρολόγια μας. Μια κατάταξη για πλάκα σε κάθε ρεκόρ.',
     'share': 'Ποδήλατο: τα ρεκόρ μας | {brand}',
     'picture': 'Το Ποδήλατο των Πουρέδων: ορεινή ανάβαση με φουρκέτες και τα ρεκόρ του club.',
   },
@@ -547,16 +550,18 @@ GARMIN_PAGES = {
 
 
 def garmin_members(club):
-  """Active members of the club, with their Garmin id ('' for none)."""
+  """Active members of the club, with records or without any."""
   return [db for db in model.User.query(model.User.clubs == club) if db.active]
 
 
 def club_garmin(club):
   page = GARMIN_PAGES[club]
   member_dbs = garmin_members(club)
-  linked = [(db.garmin, db) for db in member_dbs if db.garmin]
-  boards = garmin_club.rankings(club, linked)
-  total = garmin_club.total_board(linked)
+  linked, data = watch_pages.linked(member_dbs)
+  boards = garmin_club.rankings(club, linked, data)
+  total = garmin_club.total_board(linked, data)
+  ranked = {member.key for _, member in linked}
+  empty = garmin_club.hidden(club, linked, data)
   me = auth.current_user_db()
   for row in total['rows']:
     row['shown'] = i18n.format_number(row['value'])
@@ -570,22 +575,34 @@ def club_garmin(club):
     title=page['title'],
     share_title=i18n.gettext(page['share'], brand=config.BRAND_NAME),
     description=i18n.gettext(page['intro']),
-    og_image=flask.url_for(
-      'og_%s' % club,
-      v='%s-%d-2' % (garmin_club.updated() or '', sum(len(b['rows']) for b in boards)),
-    ),
+    og_image=flask.url_for('og_%s' % club, v=garmin_club.best_version(boards)),
     og_image_alt=i18n.gettext(page['picture']),
     boards=boards + [total],
     egg=my_runs.egg(boards) if eggs.is_on(me) else None,
     ranked=any(board['rows'] for board in boards + [total]),
-    hidden=club_keys.member_order(garmin_club.hidden(club, linked), club),
-    pending=club_keys.member_order(garmin_club.pending(linked), club),
-    unlinked=club_keys.member_order([db for db in member_dbs if not db.garmin], club),
+    hidden=club_keys.member_order([db for db in empty if db.watch == watches.GARMIN], club),
+    # Theirs are in, without a run, or a ride, that counts.
+    without=club_keys.member_order([db for db in empty if db.watch != watches.GARMIN], club),
+    pending=club_keys.member_order(garmin_club.pending(linked, data), club),
+    unlinked=club_keys.member_order([db for db in member_dbs if db.key not in ranked], club),
     updated=garmin_club.updated(),
     owner=club_owners().get(page['icon']),
     profile_url=garmin_club.profile_url,
-    garmin_missing=garmin_club.missing(me.garmin) if me else '',
+    garmin_missing=watch_pages.garmin_missing(me),
+    brought=watch_pages.just_brought(),
+    my_places=places_of(me, boards + [total]) if me else [],
   )
+
+
+def places_of(user_db, boards):
+  """Where they stand in each ranking they are in."""
+  return [
+    {'key': board['key'], 'name': board['name'], 'place': place}
+    | {key: row[key] for key in ('shown', 'unit')}
+    for board in boards
+    for place, row in enumerate(board['rows'], 1)
+    if row['member'].key == user_db.key
+  ]
 
 
 @app.route('/clubs/marathon/')
@@ -601,5 +618,9 @@ def club_cycling():
 @app.route('/clubs/garmin/ids.json')
 def club_garmin_ids():
   # bin/garmin_snapshot.py: whose records to pull from Garmin Connect.
-  member_dbs = [db for db in model.User.query(model.User.garmin > '') if db.active]
+  member_dbs = [
+    db
+    for db in model.User.query(model.User.garmin > '')
+    if db.active and db.watch == watches.GARMIN
+  ]
   return flask.jsonify(garmin_club.ids([(db.garmin, db) for db in member_dbs]))

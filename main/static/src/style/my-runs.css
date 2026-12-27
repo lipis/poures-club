@@ -903,6 +903,10 @@
     &.is-below {
       transform: translate(-50%, 8px);
     }
+    /* At the end it leaves the room to the runner. */
+    &.is-over.is-last {
+      transform: translate(calc(-100% - 30px), calc(-100% - 2px));
+    }
     &.is-more {
       padding-right: 10px;
       transform: translateY(-50%);

@@ -457,9 +457,7 @@ def lap_ends(laps):
 def stage_map(run, width=300):
   """The route in a picture of its own shape, whole and cut in its laps
   (pieces)."""
-  route = decode(run['path'])
-  if len(route) < 2:
-    return None
+  route = route_of(run)
   squeeze = math.cos(math.radians(route[0][0]))
   steps = [math.hypot(b[0] - a[0], (b[1] - a[1]) * squeeze) for a, b in zip(route, route[1:])]
   whole, length = sum(steps) or 1, sum(lap[0] for lap in run['laps'])
@@ -569,9 +567,7 @@ def longest(runs):
     # The ground takes the lower half of the picture, the hills up to 4/5.
     point['y'] = 50 - 30 * (point['height'] - low) / ((high - low) or 1)
   picture = stage_map(run)
-  if picture:
-    lights = [light(run, end[3]) for end in ends]
-    picture['pieces'] = list(zip(picture['pieces'], lights))
+  picture['pieces'] = list(zip(picture['pieces'], [light(run, end[3]) for end in ends]))
   return {
     'run': run,
     'halves': [
@@ -706,6 +702,23 @@ def decode(path):
   return points
 
 
+def track(straight=84.4, radius=36.5, steps=50):
+  """A lap of a running track from the finish line on, the way everybody runs it, as
+  points next to the equator: there a degree is as long both ways."""
+  turn = [math.pi * (step / steps - 0.5) for step in range(steps + 1)]
+  half = [(radius * math.sin(at), straight / 2 + radius * math.cos(at)) for at in turn]
+  half += [(radius, straight * (0.5 - step / steps)) for step in range(1, steps)]
+  lap = half + [(-up, -across) for up, across in half] + half[:1]
+  return [(up / 1e5, across / 1e5) for up, across in lap]
+
+
+def route_of(run):
+  """Where it went, for a drawing of it alone. One that doesn't say, on a treadmill or
+  from a watch that isn't a Garmin (watches.py), gets a lap of a track."""
+  route = decode(run['path'])
+  return route if len(route) > 1 else track()
+
+
 def drawing(routes, width=100, height=100, edge=6):
   """The routes, lists of points, as one SVG path each, in a box of that size,
   all at the same scale and with north up."""
@@ -740,7 +753,7 @@ def wall(runs):
   for run in runs:
     if run['m'] < MARATHON:
       continue
-    route = (drawing([thin(decode(run['path']), 200)]) or [''])[0]
+    [route] = drawing([thin(route_of(run), 200)])
     found.append({'run': run, 'marathon': marathon_time(run), 'route': route})
   for place, row in enumerate(sorted(found, key=lambda row: row['marathon']), 1):
     row['place'] = place

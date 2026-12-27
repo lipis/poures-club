@@ -450,7 +450,7 @@ def long_rides(rides, trips):
   latest first, each with its drawing: [[id, route]]."""
   out = {trip['id'] for trip in trips}
   return [
-    [ride['id'], (my_runs.drawing([my_runs.decode(ride['path'])]) or [''])[0]]
+    [ride['id'], *my_runs.drawing([my_runs.route_of(ride)])]
     for ride in reversed(rides)
     # A watch says 199.6 for 200.
     if ride['m'] >= LONG_RIDE * 0.99 and ride['id'] not in out

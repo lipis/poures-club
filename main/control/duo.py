@@ -26,6 +26,7 @@ import road
 from i18n import gettext as _
 
 from main import app
+from . import watch
 from .google_photos import Place
 from .history import viewer
 from .og import brand
@@ -85,6 +86,11 @@ def saved():
   return data
 
 
+def page_file(rider_db):
+  """The same with what came since from their watch, if it isn't a Garmin (watches.py)."""
+  return watch.fresh(rider_db, saved())
+
+
 @ndb.transactional(xg=True)
 def save(runs, rides, rest):
   """A new file in the place of the old one, all of it or nothing."""
@@ -106,9 +112,10 @@ def save(runs, rides, rest):
 
 
 def page_data(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   runs, rides = (data['runs'], data['rides']) if data else ([], [])
-  records, total = duo.records_of(rider_db.garmin)
+  linked, known = watch.linked([rider_db])
+  records, total = duo.records_of(linked[0][0] if linked else '', known)
   run, ride = duo.two_days(records, runs, rides, data and data['stages'])
   words = lambda name: duo.said_in(data[name], i18n.get_lang()) if data and data[name] else None
   page = {
@@ -130,9 +137,12 @@ def page_data(rider_db):
   if data:
     until = my_runs.date.fromisoformat(data['until'])
     every = runs + rides
+    # The file of another watch may know less than the page: only what came after a Garmin.
+    page['total'] = page['total'] and max(page['total'], road.km(every))
     page['file'] = {
       'version': data['version'],
       'until': until,
+      'watch': data['watch'],
       'box': data['box'],
       'first': min(map(my_runs.day_of, every)),
       'last': max(map(my_runs.day_of, every)),
@@ -202,7 +212,7 @@ def duo_page(rider_db):
 @app.route('/@duo/replay.json')
 @with_rider
 def duo_replay(rider_db):
-  data = saved()
+  data = page_file(rider_db)
   if not data:
     flask.abort(404)
   return hidden(flask.jsonify(duo.replay(data['runs'], data['rides'], data['box'])))
@@ -239,7 +249,7 @@ def og_duo(rider_db):
   if picture_db and picture_db.version == version:
     return picture_response(picture_db.data)
   layers, box = [], [0, 0, 1, 1]
-  data = saved() if file else None
+  data = page_file(rider_db) if file else None
   routes = lambda rows: [my_runs.decode(row['path']) for row in rows]
   if file and file['routes']:
     is_long = lambda row: row['m'] >= my_runs.MARATHON

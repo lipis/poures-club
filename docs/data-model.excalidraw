@@ -9475,6 +9475,407 @@
       "index": "b1j"
     },
     {
+      "id": "Watch",
+      "type": "rectangle",
+      "x": -248,
+      "y": 732,
+      "width": 248,
+      "height": 216,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 1814458057,
+      "version": 1,
+      "versionNonce": 696293580,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Watch-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b1j34"
+    },
+    {
+      "id": "Watch-head",
+      "type": "line",
+      "x": -247,
+      "y": 788,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#eebefa",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1490725989,
+      "version": 1,
+      "versionNonce": 607989516,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b1j3C"
+    },
+    {
+      "id": "Watch-rule",
+      "type": "line",
+      "x": -247,
+      "y": 788,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 27234177,
+      "version": 1,
+      "versionNonce": 774838496,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b1j3K"
+    },
+    {
+      "id": "Watch-title",
+      "type": "text",
+      "x": -234,
+      "y": 739,
+      "width": 59.38,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1877107896,
+      "version": 1,
+      "versionNonce": 929323042,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Watch",
+      "originalText": "Watch",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1j3R"
+    },
+    {
+      "id": "Watch-note",
+      "type": "text",
+      "x": -234,
+      "y": 764,
+      "width": 169.95,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1383912752,
+      "version": 1,
+      "versionNonce": 1753441546,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "records from a file of theirs",
+      "originalText": "records from a file of theirs",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1j3Z"
+    },
+    {
+      "id": "Watch-pk",
+      "type": "text",
+      "x": -234,
+      "y": 799,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1584765507,
+      "version": 1,
+      "versionNonce": 371329498,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1j3g"
+    },
+    {
+      "id": "Watch-names",
+      "type": "text",
+      "x": -208,
+      "y": 798,
+      "width": 57.44,
+      "height": 140,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1743942046,
+      "version": 1,
+      "versionNonce": 1588136693,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nsource\nrecords\ntotal\nruns\nrides\nbrought",
+      "originalText": "id\nsource\nrecords\ntotal\nruns\nrides\nbrought",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1j3o"
+    },
+    {
+      "id": "Watch-types",
+      "type": "text",
+      "x": -65.17,
+      "y": 798,
+      "width": 51.17,
+      "height": 140,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 278064733,
+      "version": 1,
+      "versionNonce": 340618951,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "User id\nstring\njson\nint\nint\nint\ndate",
+      "originalText": "User id\nstring\njson\nint\nint\nint\ndate",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1j3w"
+    },
+    {
       "id": "Contract",
       "type": "rectangle",
       "x": 2216,
@@ -10009,6 +10410,10 @@
         {
           "id": "Contract-User",
           "type": "arrow"
+        },
+        {
+          "id": "Watch-User",
+          "type": "arrow"
         }
       ],
       "updated": 1,
@@ -10509,7 +10914,7 @@
       "x": 676,
       "y": 768,
       "width": 73.95,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -10531,8 +10936,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time",
-      "originalText": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time",
+      "text": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time\nprospect",
+      "originalText": "name\nnickname\nusername\nphone\ncountry\nbirthday\nbirth_time\nprospect",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -10548,7 +10953,7 @@
       "x": 882.4,
       "y": 768,
       "width": 41.6,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -10570,8 +10975,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "string\nstring\nstring\nstring\nstring\ndate\ntime",
-      "originalText": "string\nstring\nstring\nstring\nstring\ndate\ntime",
+      "text": "string\nstring\nstring\nstring\nstring\ndate\ntime\nbool",
+      "originalText": "string\nstring\nstring\nstring\nstring\ndate\ntime\nbool",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -10857,8 +11262,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
-      "originalText": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
+      "text": "clubs\nowns\nfounder\npoker_site\npoker_username\nchess\nwatch\ngarmin\nrace",
+      "originalText": "clubs\nowns\nfounder\npoker_site\npoker_username\nchess\nwatch\ngarmin\nrace",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -10896,8 +11301,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
-      "originalText": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
+      "text": "[club]\n[club]\nbool\nstring\nstring\nstring\nstring\nstring\nstring",
+      "originalText": "[club]\n[club]\nbool\nstring\nstring\nstring\nstring\nstring\nstring",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -11896,6 +12301,69 @@
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_one",
       "index": "b2K"
+    },
+    {
+      "id": "Watch-User",
+      "type": "arrow",
+      "x": 1,
+      "y": 808,
+      "width": 366,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1523330764,
+      "version": 1,
+      "versionNonce": 1550704408,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          366,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Watch",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          1.0040322580645162,
+          0.35185185185185186
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          -0.0006756756756756757,
+          0.4397590361445783
+        ]
+      },
+      "startArrowhead": "crowfoot_one",
+      "endArrowhead": "crowfoot_one",
+      "index": "b2KV"
     },
     {
       "id": "ClubInvites-User",
@@ -13899,6 +14367,117 @@
       "lineHeight": 1.25,
       "autoResize": true,
       "index": "b2y"
+    },
+    {
+      "id": "list-watch",
+      "type": "rectangle",
+      "x": -248,
+      "y": 964,
+      "width": 248,
+      "height": 58.5,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 10
+      },
+      "seed": 1830409752,
+      "version": 1,
+      "versionNonce": 1974220546,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b2yAB"
+    },
+    {
+      "id": "list-watch-title",
+      "type": "text",
+      "x": -234,
+      "y": 973,
+      "width": 80.51,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 140581320,
+      "version": 1,
+      "versionNonce": 433834443,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "User.watch",
+      "originalText": "User.watch",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b2yAV"
+    },
+    {
+      "id": "list-watch-values",
+      "type": "text",
+      "x": -234,
+      "y": 995,
+      "width": 139.58,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-watch"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 983676309,
+      "version": 1,
+      "versionNonce": 26282992,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "garmin · apple · strava",
+      "originalText": "garmin · apple · strava",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b2yAp"
     },
     {
       "id": "list-contract-role",

@@ -1,4 +1,5 @@
 # extends 'base.html'
+# import 'macro/activity.html' as activity with context
 # import 'macro/google_photos.html' as google with context
 
 # block head
@@ -11,7 +12,7 @@
 
 # macro name_of(one)
   # if one.id and one.name
-    <a href="{{garmin.ACTIVITY_URL % one.id}}" target="_blank" rel="noopener">{{one.name}}</a>
+    <a {{activity.at(one)|trim|safe}}>{{one.name}}</a>
   # endif
 # endmacro
 
@@ -306,7 +307,7 @@
 
       # if form
         <details class="story-card run-update" {{'open' if google_picking('duo')}}>
-          <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=file.until|date_text) if file else _('Το αρχείο')}}</summary>
+          <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το {watch}, στις {date}', watch=file.watch, date=file.until|date_text) if file else _('Το αρχείο')}}</summary>
           <form method="POST" action="{{url_for('duo_save')}}" enctype="multipart/form-data">
             {{form.csrf_token}}
             <input type="file" name="duo" accept=".json,application/json" required aria-label="{{_('Το αρχείο')}}">

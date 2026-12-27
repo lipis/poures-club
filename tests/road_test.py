@@ -151,9 +151,9 @@ class FileTest(unittest.TestCase):
       ride(4, '2026-01-04', 400000, path=''),
     ]
     rest = clean([run(9, '2026-01-01', 5000)], rides, trips=[trip(3, '2026-01-03')])[2]
-    # A trip has its own place, and one without a route has no drawing.
+    # A trip has its own place.
     self.assertEqual([id for id, _ in rest['long']], [4, 2])
-    self.assertEqual([route[:1] for _, route in rest['long']], ['', 'M'])
+    self.assertEqual([route[:1] for _, route in rest['long']], ['M', 'M'])
 
 
 class YearsTest(unittest.TestCase):

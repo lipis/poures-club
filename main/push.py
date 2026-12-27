@@ -31,6 +31,7 @@ import former
 import garmin_club
 import i18n
 import model
+import watches
 
 TTL = 24 * 3600  # a notification nobody got within a day is stale
 GUS_TTL = 5 * 60  # and the hand against Gus is over long before that
@@ -437,6 +438,8 @@ JOINED_QUIET = 24 * 3600  # in and out and in again is one piece of news
 def queue_garmin(user_db, before):
   """A member put in a Garmin that isn't in the last pull (before: what they
   had): the admins hear it's time for one, after JOINED_DELAY for typos."""
+  if user_db.watch != watches.GARMIN:
+    return
   if user_db.garmin != before and garmin_club.missing(user_db.garmin) == 'pull':
     deferred.defer(garmin_added, user_db.key, user_db.garmin, _countdown=JOINED_DELAY)
 
@@ -446,6 +449,8 @@ def garmin_added(user_key, garmin_id):
     config.load_config_db()
   user_db = user_key.get()
   if not user_db or not user_db.active or user_db.garmin != garmin_id:
+    return 0
+  if user_db.watch != watches.GARMIN:
     return 0
   if not memcache.add('garmin-%s-%s' % (user_key.id(), garmin_id.lower()), 1, time=JOINED_QUIET):
     return 0
