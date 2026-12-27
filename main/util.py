@@ -7,6 +7,8 @@ import unicodedata
 from google.appengine.datastore.datastore_query import Cursor
 from google.appengine.ext import ndb
 import flask
+import phonenumbers
+import wtforms
 
 import config
 import rating
@@ -284,33 +286,66 @@ def is_valid_chess(username):
   return bool(_chess_re.match(username or ''))
 
 
+PHONE_REGION = 'GR'
+
+
+def _parse_phone(phone):
+  """The number in what somebody typed, None if there is none. Without a
+  country code it's Greek; one that can't be Greek may only be missing its +
+  (447400123456). Where the country is a guess the number has to be a real
+  one there, else its length is enough."""
+  phone = (phone or '').replace('(0)', '').strip()
+  if phone.startswith(('+', '00')):
+    tries = [(phone, phonenumbers.is_possible_number)]
+  else:
+    tries = [(phone, phonenumbers.is_valid_number), ('+' + phone, phonenumbers.is_valid_number)]
+  for text, is_right in tries:
+    try:
+      number = phonenumbers.parse(text, PHONE_REGION)
+    except phonenumbers.NumberParseException:
+      continue
+    if is_right(number):
+      return number
+  return None
+
+
 def phone_filter(phone):
-  phone = re.sub(r'[\s().-]', '', phone or '')
-  if phone.startswith('00'):
-    phone = '+' + phone[2:]
-  if phone.startswith('69'):
-    phone = '+30' + phone
-  return phone
+  """How every phone is saved: +306941234567, however it was typed. What
+  isn't a phone stays as it is, for is_valid_phone to turn down."""
+  number = _parse_phone(phone)
+  if not number:
+    return (phone or '').strip()
+  return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
 
 
-_phone_re = re.compile(r'^\+?\d{8,15}$')
+def phone_format(phone):
+  """How every phone is shown: +30 694 123 4567, spaced the way its own
+  country does it."""
+  number = _parse_phone(phone)
+  if not number:
+    return phone or ''
+  return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
 
 
 def is_valid_phone(phone):
-  """A phone after phone_filter: digits with an optional +, 8 to 15 long."""
-  return bool(_phone_re.match(phone or ''))
+  return bool(_parse_phone(phone))
+
+
+def phone_validator(message):
+  """For a form's phone field, after phone_filter."""
+
+  def validate(form, field):
+    if not is_valid_phone(field.data):
+      raise wtforms.ValidationError(message)
+
+  return validate
 
 
 def whatsapp_url(phone):
-  """https://wa.me/<country code and number>, or '' for a bad number.
-  Numbers without a country code are taken as Greek."""
-  phone = phone_filter(phone or '')
+  """https://wa.me/<country code and number>, or '' for a bad number."""
   if not is_valid_phone(phone):
     return ''
-  digits = phone.lstrip('+')
-  if not phone.startswith('+') and len(digits) == 10:
-    digits = '30' + digits
-  return 'https://wa.me/%s' % digits
+  return 'https://wa.me/%s' % phone_filter(phone).lstrip('+')
 
 
 ###############################################################################

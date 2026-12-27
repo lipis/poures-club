@@ -28,7 +28,7 @@
         <label class="sr-only" for="nudge-phone">{{_('Κινητό (WhatsApp)')}}</label>
         <div class="profile-nudge-field">
           <span class="bi bi-whatsapp" aria-hidden="true"></span>
-          <input id="nudge-phone" class="form-control" type="tel" name="phone" value="{{nudge_db.phone}}" placeholder="69xxxxxxxx" autocomplete="tel" inputmode="tel" required>
+          <input id="nudge-phone" class="form-control" type="tel" name="phone" value="{{nudge_db.phone|phone}}" placeholder="69xxxxxxxx" autocomplete="tel" inputmode="tel" required>
         </div>
         <button type="submit" class="btn btn-sm profile-nudge-save">{{_('Αποθήκευση')}}</button>
       </form>
