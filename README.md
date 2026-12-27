@@ -19,4 +19,6 @@ Made by [Lipis](https://lipis.dev).
 >
 > 🛠️ **Fancy a hit on the code?** Start at [docs/](docs/README.md).
 >
+> 🔑 **Helping to run it?** [docs/admin.md](docs/admin.md).
+>
 > 🤖 **An AI agent?** Read [AGENTS.md](AGENTS.md) first.
