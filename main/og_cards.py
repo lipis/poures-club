@@ -2,9 +2,10 @@
 for each generation, a map full of pins. og_image.py has those of the clubs and of the
 members, and the tools that all of them are drawn with.
 
-What never changes in a picture is a drawing of og/pages/ (og/README.md). The words, the
-numbers and the faces go on top of it when somebody asks for it. They are all JPEGs: a
-chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
+What never changes in a picture is a drawing of og/pages/: some have their SVG next to
+them, and the rest are browser screenshots of what a page has already, as it says below.
+The words, the numbers and the faces go on top of it when somebody asks for it. They are
+all JPEGs: a chat shows nothing over 600 KB. drawn() in control/og.py keeps each one.
 """
 
 import io
@@ -52,7 +53,8 @@ def _path(name):
 
 
 def drawing(name):
-  """One that needs nothing on it, as it is: a JPEG of og/pages/."""
+  """One that needs nothing on it, as it is: the drawing of its page (band.jpg, bus.jpg),
+  1200x630, without the words and the photos."""
   with open(_path(name + '.jpg'), 'rb') as file:
     return file.read()
 
@@ -167,7 +169,7 @@ def privacy_card(title, line, brand):
 
 
 ###############################################################################
-# The house of the family
+# The house of the family: a roof and a floor for each look, 584px wide, all empty
 ###############################################################################
 ROOF, FLOOR, BOARD = 92, 160, 10  # the heights in og/pages/house.png
 FLOORS = ('pendulum', 'flaps', 'radio', 'phone')  # as the looks of family_clock.py
@@ -187,6 +189,23 @@ def _house(looks, tall):
   return img
 
 
+def _in_rows(people, wide, tall, gap=16):
+  """[(x, y, photo, name)] and how big their pictures are, in one row or in two if there
+  are so many that they are bigger like that. From the middle of the room they have."""
+  found = []
+  for rows in (1, 2):
+    some = -(-len(people) // rows)
+    size = min((tall - gap * (rows - 1)) // rows, wide // some - gap)
+    found.append((size, [people[at : at + some] for at in range(0, len(people), some)]))
+  size, rows = max(found, key=lambda one: one[0])
+  step = size + gap
+  return [
+    (step * at - (step * len(row) - gap) // 2, step * n - (step * len(rows) - gap) // 2, *person)
+    for n, row in enumerate(rows)
+    for at, person in enumerate(row)
+  ], size
+
+
 def family_card(title, line, floors, brand):
   """floors: [(the look of a generation, [(photo, name)])], the oldest on top."""
   img = _slope(TEAL_8, CYAN_9)
@@ -197,17 +216,15 @@ def family_card(title, line, floors, brand):
   left, top = WIDTH - house.width - 32, HEIGHT - house.height
   _put(img, house, left, top, drop=6)
   for n, (_, people) in enumerate(floors):
-    gap = 18
-    size = min(tall - BOARD - 34, (house.width - 70) // len(people) - gap)
-    x = left + (house.width - (size + gap) * len(people) + gap) // 2
-    y = top + ROOF + tall * n + (tall - BOARD - size) // 2
-    spots = [(x + (size + gap) * at, y, *person) for at, person in enumerate(people)]
-    _faces(img, spots, size)
+    spots, size = _in_rows(people, house.width - 70, tall - BOARD - 32)
+    x = left + house.width // 2
+    y = top + ROOF + tall * n + (tall - BOARD) // 2
+    _faces(img, [(x + dx, y + dy, *person) for dx, dy, *person in spots], size)
   return og_image.jpeg(img)
 
 
 ###############################################################################
-# The summits
+# The summits, on static/img/summits/europe.svg, 2100px wide
 ###############################################################################
 MAP = 540  # where it starts, from the left
 SOFT = 110  # how much of it comes out of the dark, with no pin on it
@@ -365,7 +382,7 @@ def night_card(name, kicker, line, lights, brand):
 
 
 ###############################################################################
-# The marathons that hang from the ceiling
+# The marathons that hang from the ceiling, with bit/old_shoes.html, 320px wide
 ###############################################################################
 ARENA = mix(BLACK, RED_9, 0.22)
 BEAM = 72  # how thick it is

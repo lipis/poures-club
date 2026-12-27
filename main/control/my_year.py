@@ -261,9 +261,7 @@ def og_member_year(year, username):
     kicker='Ανασκόπηση %d' % year,
     brand=config.BRAND_NAME,
   )
-  response = png(picture, 3600)
-  response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-  return response
+  return png(picture, 3600, private=True)
 
 
 def _picture(user_db, year):

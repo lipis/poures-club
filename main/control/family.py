@@ -250,6 +250,15 @@ def back():
   return flask.redirect(flask.url_for('family'))
 
 
+def at_home():
+  """(everybody, who of them is looking). Before anybody is added the keeper is in
+  it alone."""
+  people, me = family.everyone(), family_person()
+  if not any(person.is_keeper for person in people):
+    people.append(me)
+  return people, next(person for person in people if person.id == me.id)
+
+
 ###############################################################################
 # The page
 ###############################################################################
@@ -262,17 +271,8 @@ def private(template, **values):
   return response
 
 
-def all_of(me):
-  """Everybody, and the keeper before there is anybody else."""
-  people = family.everyone()
-  if me.is_keeper and not any(person.is_keeper for person in people):
-    people.append(me)
-  return people
-
-
 def page(form=None, link=None):
-  me = family_person()
-  people = all_of(me)
+  people, me = at_home()
   if me.is_keeper:
     form = form or PersonForm(people, formdata=None)
     link = link or LinkForm(formdata=None)
@@ -312,7 +312,7 @@ def family_view():
 @family_only
 def og_family():
   """The house with all of them in it. Nobody else gets it, as with the page."""
-  people = all_of(family_person())
+  people, _me = at_home()
   inside = avatars.many([one.user_db for one in people if one.user_db])
   outside = avatars.at([one.picture for one in people if not one.user_db and one.picture])
   face = lambda one: (

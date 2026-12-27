@@ -94,22 +94,19 @@ def og_page_url(html_class, next_url=None):
   return flask.url_for('og_page', name=name, v=PAGES_VERSION)
 
 
-def png(data, max_age):
-  response = flask.make_response(data)
-  response.headers['Content-Type'] = 'image/png'
-  response.headers['Cache-Control'] = 'public, max-age=%d' % max_age
-  return response
-
-
-def jpg(data, max_age, private=False):
+def png(data, max_age, private=False, kind='png'):
   """private: of a page that not everybody opens, so nothing on the way keeps it."""
   response = flask.make_response(data)
-  response.headers['Content-Type'] = 'image/jpeg'
+  response.headers['Content-Type'] = 'image/' + kind
   who = 'private' if private else 'public'
   response.headers['Cache-Control'] = '%s, max-age=%d' % (who, max_age)
   if private:
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   return response
+
+
+def jpg(data, max_age, private=False):
+  return png(data, max_age, private, kind='jpeg')
 
 
 # How many are drawn at the same time: a page with a lot of them asks for all at once,

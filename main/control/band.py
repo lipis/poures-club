@@ -113,7 +113,6 @@ def band_page():
       'words': words,
       'waited': max(0, slam_store.today().year - data['since']),
       'description': words['motto'],
-      'og_image': band_share(),
       'og_image_alt': data['band'],
     }
   return hidden(
@@ -121,6 +120,7 @@ def band_page():
       'band.html',
       html_class='band-page',
       title='%s | %s' % (data['name'], data['band']) if data else page_title('band'),
+      og_image=band_share(),
       band=band,
       told=lambda value: band.told(value, lang),
       form=BandForm() if may_add else None,

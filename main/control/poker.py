@@ -1104,8 +1104,8 @@ def poker_night(ref):
 
 @app.route('/poker/<ref>/link.jpg')
 def og_night(ref):
-  """The picture of a night with a name of its own, only for whoever sees its page:
-  the ones who read the invitation haven't heard what it is about."""
+  """The picture of a night with a name of its own, only for whoever sees its page. Those
+  who get the invitation instead don't: its link tells nothing."""
   night_db, user_db = get_night(ref), me_db()
   sees = poker_store.can_view(user_db, night_db) and not reads_invitation(user_db, night_db)
   if night_db.special not in poker_store.SPECIALS or not sees:

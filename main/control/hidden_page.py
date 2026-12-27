@@ -6,7 +6,9 @@ Whoever is looking finds here only what they may open, and nothing says that the
 more: a closed personal page is a secret for the other admins too.
 
 A new personal page comes in by itself (secret_pages.PAGES), but wants a name in ABOUT.
-Any other hidden page needs its line here. A test looks for those without a link."""
+Any other hidden page needs its line here. Each has a picture of its own, the one that its
+link has too (og_image): behind the same door as the page, unless it says nothing. Tests
+look for those without a link and for those without a picture."""
 
 import collections
 

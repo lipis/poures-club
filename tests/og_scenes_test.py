@@ -196,6 +196,23 @@ class RoutesTest(unittest.TestCase):
     self.assertLess(north[3], south[1])
     self.assertLess(west[2], north[0])
 
+  def test_each_layer_on_a_map_of_its_own(self):
+    route = [(36.1, 18.1), (36.9, 18.9), (36.2, 18.9)]
+    far = [(lat + 20, lon - 9) for lat, lon in route]
+    draw = lambda *layers: opened(og_image.routes_card(layers, None, name='Alice', big='1.234'))
+    first, second = ([route], (255, 0, 0), 1), ([far], (0, 255, 0), 1)
+    both, one = draw(first, second).convert('RGB'), draw(first).convert('RGB')
+    red, _green, _blue = both.split()
+    middle = og_image.HEIGHT // 2
+    bright = lambda part: part.point(lambda v: 255 * (v > 200)).getbbox()
+    right = 690, 0, og_image.WIDTH
+    top, bottom = red.crop((*right, middle)), red.crop((right[0], middle, right[2], 630))
+    self.assertIsNotNone(bright(top))
+    self.assertIsNone(bright(bottom))
+    self.assertIsNotNone(bright(both.split()[1].crop((right[0], middle, right[2], 630))))
+    # Alone it takes all of the room.
+    self.assertGreater(bright(one.split()[0].crop((*right, 630)))[3], middle)
+
   def test_it_is_brighter_where_many_of_them_pass(self):
     empty, route = self.card(), [(36.1, 18.1), (36.9, 18.9)]
     one = distance(self.card(route, strength=0.2), empty)
