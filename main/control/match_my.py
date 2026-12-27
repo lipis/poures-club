@@ -149,7 +149,7 @@ def match_submit(match_id=0):
   else:
     match_db = model.Match(
       user_key=auth.current_user_key(),
-      date=slam_store.today(),
+      date=slam_store.match_day(),
       player1_key=auth.current_user_key(),
       player1_sets=0,
       player2_sets=0,

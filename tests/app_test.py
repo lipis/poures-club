@@ -1507,6 +1507,8 @@ class AppTest(unittest.TestCase):
       self.login(self.alice)
       page = self.client.get('/submit/').get_data(as_text=True)
       self.assertIn('data-date="2027-01-01">Σήμερα<', page)
+      # A match logged at this hour was played in the evening.
+      self.assertIn('name="date" value="2026-12-31" data-today="2027-01-01"', page)
       self.assertIn('&copy; 2027<', page)
       self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2027, 1, 2))
       self.assertEqual(self.model.Match.query().count(), 0)  # not yet

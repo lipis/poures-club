@@ -35,6 +35,7 @@ SHOW_DAYS = 14  # a finished Slam keeps the header link this long
 PRESENT_SECONDS = 12  # a viewer who asked for news this recently is "here"
 MAX_PRESENT = 500  # viewers kept at once; past that only signed-in ones
 FAR_AHEAD = timedelta(days=25)  # tasks can't be queued further ahead than 30
+SMALL_HOURS = timedelta(hours=5)  # until then a match was played the evening before
 # The drop-out "reason" of a member who was deleted: (key, emoji, Greek text).
 # Nobody picks it; member_gone() sets it.
 GONE = 'gone'
@@ -1542,6 +1543,12 @@ def mark_payment(slam_key, payer, receiver, mark, by_id, now=None):
 def today():
   """The day in Greece."""
   return local_date(datetime.utcnow())
+
+
+def match_day():
+  """The day that a match logged now starts with. At half past midnight it was played in the
+  evening, so that is still the day before."""
+  return local_date(datetime.utcnow() - SMALL_HOURS)
 
 
 def race_results():

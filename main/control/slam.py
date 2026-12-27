@@ -1085,6 +1085,7 @@ def bracket_context(slam_db, user_db, manager, now):
     surface_names=dict((key, i18n.surface_name(key)) for key in SURFACES),
     last_surface=(user_db.last_surface if user_db else None) or 'hard',
     log_from=slam_store.first_day(slam_db).isoformat(),
+    log_day=max(slam_store.first_day(slam_db), slam_store.match_day()).isoformat(),
     log_today=slam_store.today().isoformat(),
     # Every place still to be decided, the ones waiting for a name included;
     # a place somebody goes through alone is no match.
