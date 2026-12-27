@@ -1,4 +1,3 @@
-from datetime import date
 from datetime import timedelta
 
 import flask
@@ -7,6 +6,7 @@ import config
 import i18n
 import match_cache
 import model
+import slam_store
 
 from main import app
 
@@ -44,7 +44,7 @@ def chart_players(player_dbs=None):
   # Colours follow the player, not the rank: active players get the palette
   # slots in the order they joined the club.
   player_dbs = sorted(player_dbs, key=lambda player_db: player_db.created)
-  active_day = date.today() - timedelta(config.ACTIVE_DAYS)
+  active_day = slam_store.today() - timedelta(config.ACTIVE_DAYS)
   players = []
   slot = 0
   for player_db in player_dbs:
@@ -93,5 +93,5 @@ def progress():
       'Η εξέλιξη του Elo κάθε παίχτη του {brand} στον χρόνο.', brand=config.BRAND_NAME
     ),
     players=players,
-    today=date.today().isoformat(),
+    today=slam_store.today().isoformat(),
   )

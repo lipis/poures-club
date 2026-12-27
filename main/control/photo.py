@@ -3,7 +3,6 @@ or straight from the phone's camera, remove, and serve. The image itself lives i
 model.UserPhoto, resized by photo.py."""
 
 import time
-from datetime import date
 
 import flask
 import flask_wtf
@@ -13,6 +12,7 @@ import auth
 import i18n
 import model
 import photo
+import slam_store
 import util
 
 from main import app
@@ -57,7 +57,7 @@ def profile_nudge(user_db, today=None):
   if not user_db or not user_db.active or user_db.in_lobby:
     return []
   hidden = user_db.photo_hidden
-  if hidden and ((today or date.today()) - hidden).days < NUDGE_DAYS:
+  if hidden and ((today or slam_store.today()) - hidden).days < NUDGE_DAYS:
     return []
   return profile_missing(user_db)
 
@@ -73,7 +73,7 @@ def photo_later():
   if not form.validate_on_submit():
     flask.abort(400)
   user_db = auth.current_user_db()
-  user_db.photo_hidden = date.today()
+  user_db.photo_hidden = slam_store.today()
   user_db.put()
   if flask.request.headers.get('X-Photo-Upload'):
     return flask.jsonify(hidden=True)

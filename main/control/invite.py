@@ -7,7 +7,6 @@ says when somebody waits there.
 An invitation has a page of its own, for whoever is invited. The club's page has the
 rest: the members invite there and see who hasn't answered."""
 
-from datetime import date
 from datetime import datetime
 
 import flask
@@ -21,6 +20,7 @@ import invites
 import meetings
 import model
 import push
+import slam_store
 
 from main import app
 from .club_join import ClubTapForm
@@ -183,7 +183,7 @@ def door(key, me, now):
         'by': model.User.get_by_id(invite.by) if invite.by != user_db.key.id() else None,
         'refused': refused,
         'leaves': leaves_at(invite, now) if refused else None,
-        'days': max((date.today() - user_db.created.date()).days, 0),
+        'days': max((slam_store.today() - slam_store.local_date(user_db.created)).days, 0),
       }
     )
   return sorted(rows, key=lambda row: row['refused'])

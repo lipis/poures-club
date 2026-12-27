@@ -1,5 +1,4 @@
 import collections
-from datetime import date
 import importlib
 import zlib
 
@@ -19,6 +18,7 @@ import model
 import own_pages
 import poker_stats
 import poker_store
+import slam_store
 import task
 from i18n import gettext as _
 
@@ -138,7 +138,7 @@ TIER_ORDER = {'gold': 0, 'silver': 1, 'bronze': 2, 'record': 3, 'milestone': 4, 
 
 def player_achievements(user_db):
   no1 = model.User.query(model.User.rank == 1).get(keys_only=True)
-  today = date.today()
+  today = slam_store.today()
   active_days = config.ACTIVE_DAYS
   all_badges, all_stats = match_cache.cached(
     'achievements',
@@ -231,7 +231,7 @@ def player_profile(username):
   viewer_db = auth.current_user_db()
   if tennis:
     if user_db.seen:
-      days_seen = (date.today() - user_db.seen).days
+      days_seen = (slam_store.today() - user_db.seen).days
 
     # Recent Elo of this player next to the players ranked closest to them.
     # (control.progress is shadowed by its view function in the package.)
@@ -266,7 +266,7 @@ def player_profile(username):
   return flask.render_template(
     'player/player.html',
     title=user_db.name,
-    founder_years=founder_years(date.today()),
+    founder_years=founder_years(slam_store.today()),
     html_class='player-view',
     description=player_description(user_db, match_dbs, tennis),
     tennis=tennis,
@@ -302,7 +302,7 @@ def player_profile(username):
       for page in own
       if secret_page.may_open(page, viewer_db)
     ],
-    today=date.today().isoformat(),
+    today=slam_store.today().isoformat(),
   )
 
 

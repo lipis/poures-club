@@ -96,7 +96,7 @@ def record_url(whose, record):
 ###############################################################################
 # The snapshot
 ###############################################################################
-def snapshot(raw, today=None):
+def snapshot(raw, today):
   """The records.json content from what Garmin answered: raw is
   {garmin id: [personal record dicts]}. Keeps only the records we rank and
   what we show of each one."""
@@ -131,7 +131,7 @@ def snapshot(raw, today=None):
         if pr.get(key):
           record[key] = round(float(pr[key]), 1)
     people[garmin_id.lower()] = records
-  return {'updated': (today or date.today()).isoformat(), 'people': people}
+  return {'updated': today.isoformat(), 'people': people}
 
 
 def snapshot_totals(raw):

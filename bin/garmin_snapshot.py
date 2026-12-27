@@ -34,6 +34,7 @@ The steps, by hand. Only what is public counts: no public, no data.
 4. Run this script and open a pull request. Don't commit the two files.
 """
 
+from datetime import date
 import json
 import os
 import sys
@@ -49,7 +50,7 @@ def main(argv):
     sys.exit(__doc__)
   with open(argv[1], encoding='utf-8') as text:
     raw = json.load(text)
-  data = garmin_club.snapshot(raw)
+  data = garmin_club.snapshot(raw, date.today())
   if len(argv) == 3:
     with open(argv[2], encoding='utf-8') as text:
       data['totals'] = garmin_club.snapshot_totals(json.load(text))

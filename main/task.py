@@ -1,4 +1,3 @@
-from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -9,6 +8,7 @@ from google.appengine.ext import ndb
 import config
 import model
 import rating
+import slam_store
 
 
 # Slow work (Elo days, ranking) runs later via deferred, App Engine's
@@ -218,7 +218,7 @@ def calculate_rank():
   player_dbs = sorted(model.User.players(), key=lambda u: -u.elo)
   rank = 1
   rank_inactive = config.MAX_PLAYERS
-  active_day = date.today() - timedelta(config.ACTIVE_DAYS)
+  active_day = slam_store.today() - timedelta(config.ACTIVE_DAYS)
   for index, player_db in enumerate(player_dbs):
     if player_db.elo > 0 and player_db.seen and player_db.seen >= active_day:
       player_db.rank = rank

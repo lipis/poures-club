@@ -1,4 +1,3 @@
-from datetime import date
 from datetime import timedelta
 import importlib
 
@@ -101,7 +100,7 @@ def rank_moves(player_dbs, history, since=None):
   Old ranks are among the same active players, so the numbers only show
   what the recent matches changed."""
   active = [p for p in player_dbs if p.rank and p.rank < config.MAX_PLAYERS]
-  last_day = (since or date.today() - timedelta(MOVES_DAYS - 1)).isoformat()
+  last_day = (since or slam_store.today() - timedelta(MOVES_DAYS - 1)).isoformat()
   before = {}
   for player_db in active:
     elos = [elo for day, elo in history.get(player_db.key, []) if day < last_day]
@@ -167,7 +166,7 @@ def tennis_home(user_db, own_home=True):
   me_db = None
   if user_db and (user_db.admin or user_db.is_player):
     me_db = user_db
-  days_seen = (date.today() - me_db.seen).days if me_db and me_db.seen else None
+  days_seen = (slam_store.today() - me_db.seen).days if me_db and me_db.seen else None
   my_recent_dbs = (
     importlib.import_module('control.match_my').my_recent_matches(me_db) if me_db else []
   )
