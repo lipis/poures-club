@@ -3315,6 +3315,7 @@ EN = {
   'Όλοι οι αγώνες τους': 'All their matches',
   'Η δική σου σελίδα': 'Your own page',
   'Προσωπική σελίδα': 'Personal page',
+  'Νέα': 'New',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'The others don’t see it here.',
   'Τη βλέπουν όλοι.': 'Everyone sees it.',
   'Δημόσια': 'Public',

@@ -293,7 +293,9 @@ def player_profile(username):
     bet_max=bets.MAX_OFFERS,
     whatsapp=whatsapp,
     own_pages=[
-      (page, secret_page.is_public(page)) for page in own if secret_page.may_open(page, viewer_db)
+      (page, secret_page.is_public(page), secret_page.is_new(page))
+      for page in own
+      if secret_page.may_open(page, viewer_db)
     ],
     today=date.today().isoformat(),
   )

@@ -10,6 +10,8 @@ code, only to look at. Whoever may be there anyway is sent to the address withou
 
 import functools
 import hmac
+from datetime import datetime
+from datetime import timedelta
 
 import flask
 import flask_wtf
@@ -29,6 +31,7 @@ from .history import viewer
 
 INNER = '/@'
 LONGEST = 40  # letters of an address
+NEW_FOR = timedelta(days=7)
 
 
 @functools.lru_cache(maxsize=4)
@@ -150,6 +153,13 @@ def is_public(endpoint):
   return bool(key) and endpoint == endpoint_of(key) and is_open(key)
 
 
+def is_new(endpoint):
+  """Whether its member made it public in the last week: then the bar on their profile says
+  so (Lipis, 2026-12-27)."""
+  page_db = model.SecretPage.get_by_id(key_of(endpoint)) if is_public(endpoint) else None
+  return bool(page_db and page_db.opened and datetime.utcnow() - page_db.opened < NEW_FOR)
+
+
 def may_see(address, user_db):
   """Whether user_db gets into what has this address in the code: always, if it isn't of
   one of the secret pages."""
@@ -249,7 +259,9 @@ def secret_page_save(key):
     flask.abort(404)
   if not TapForm().validate_on_submit():
     flask.abort(400)
-  save(key, open=flask.request.form.get('open') == '1')
+  public = flask.request.form.get('open') == '1'
+  if public != is_open(key):  # a tap in a tab from before doesn't make it new again
+    save(key, open=public, opened=datetime.utcnow() if public else None)
   return flask.redirect(flask.url_for(endpoint_of(key)))
 
 

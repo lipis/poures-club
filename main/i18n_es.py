@@ -2857,6 +2857,7 @@ ES = {
   'Όλοι οι αγώνες τους': 'Todos sus partidos',
   'Η δική σου σελίδα': 'Tu propia página',
   'Προσωπική σελίδα': 'Página personal',
+  'Νέα': 'Nueva',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'Los demás no la ven aquí.',
   'Τη βλέπουν όλοι.': 'La ve todo el mundo.',
   'Δημόσια': 'Pública',

@@ -2857,6 +2857,7 @@ DA = {
   'Όλοι οι αγώνες τους': 'Alle deres kampe',
   'Η δική σου σελίδα': 'Din egen side',
   'Προσωπική σελίδα': 'Personlig side',
+  'Νέα': 'Ny',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'De andre ser den ikke her.',
   'Τη βλέπουν όλοι.': 'Alle kan se den.',
   'Δημόσια': 'Offentlig',

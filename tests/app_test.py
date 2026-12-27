@@ -3680,6 +3680,50 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
 
+  def test_a_public_page_is_new_for_a_week(self):
+    import road
+
+    self.fill_the_pages()
+    rider = self.model.User.get_by('username', road.RIDER)
+    page_db = lambda: self.model.SecretPage.get_by_id('road')
+
+    def flip(public):
+      self.login(rider)
+      self.client.post('/profile/page/road/', data={'open': int(public)})
+
+    def is_new():
+      """On the profile, for a visitor and for its member."""
+      seen = []
+      for user_db in (None, rider):
+        self.client.get('/signout/')
+        if user_db:
+          self.login(user_db)
+        html = self.client.get('/%s/' % road.RIDER).get_data(as_text=True)
+        seen.append('<span class="own-page-new">Νέα</span>' in html)
+      return seen
+
+    def later(**some):
+      changed_db = page_db()
+      changed_db.opened -= timedelta(**some)
+      changed_db.put()
+
+    self.assertEqual(is_new(), [False, False])
+    flip(True)
+    self.assertEqual(is_new(), [True, True])
+    later(days=6, hours=23)
+    self.assertEqual(is_new(), [True, True])
+    # The same tap again, in a tab from before.
+    opened = page_db().opened
+    flip(True)
+    self.assertEqual(page_db().opened, opened)
+    later(hours=1)
+    self.assertEqual(is_new(), [False, False])
+    # Private for a while, it is new again for whoever finds it.
+    flip(False)
+    self.assertEqual(is_new(), [False, False])
+    flip(True)
+    self.assertEqual(is_new(), [True, True])
+
   def test_a_public_page_is_only_on_the_profile_of_its_member(self):
     """Nothing else on the site says where it is."""
     import secret_pages

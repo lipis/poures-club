@@ -421,6 +421,15 @@
     align-items: center;
     min-width: 0;
   }
+  /* For its first week. */
+  .own-page-new {
+    padding: 0 7px;
+    border-radius: 6px;
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+    font-size: 13px;
+    font-weight: 700;
+  }
   .own-page-address {
     margin-right: auto;
     padding: 0 7px;
