@@ -1,7 +1,8 @@
 # extends 'base.html'
 # import 'macro/band.html' as art
+# import 'macro/secret.html' as secret with context
 
-## The hidden /4/ (band.py): everything it says comes from the file of the page, all
+## The hidden page of band.py: everything it says comes from the file of the page, all
 ## but the names of its buttons. site/band.ts drives the bus and plays the strings.
 
 # block head
@@ -27,6 +28,7 @@
 # endmacro
 
 # block content
+  {{secret.bar(data.name if data else '')}}
   <div class="row band">
     <div class="col-xs-12">
     # if data
@@ -216,6 +218,7 @@
       </footer>
     # endif
 
+    # if form
     <details class="band-update" {{'open' if not data}}>
       <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Το αρχείο της σελίδας')}}</summary>
       <form method="POST" action="{{url_for('band_save')}}" enctype="multipart/form-data">
@@ -224,6 +227,7 @@
         <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλ’ το')}}</button>
       </form>
     </details>
+    # endif
     </div>
   </div>
 # endblock

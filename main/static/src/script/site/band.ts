@@ -1,8 +1,8 @@
-// The hidden /4/ (band.py): the bus that never takes whoever waits for it, the doors,
+// The hidden page of band.py: the bus that never takes whoever waits for it, the doors,
 // six guitar strings, the songs, and the old photos inside the bus.
 //
 // The game nobody tells you about: while the bus stands there with its door open, a tap
-// on whoever waits helps them on, and it goes to /4/bus/ with them.
+// on whoever waits helps them on, and the page inside the bus opens.
 import {all} from '../common/dom';
 import {visit} from '../common/nav';
 import {later, pageSignal} from '../common/page';

@@ -1,0 +1,90 @@
+"""The personal pages with a secret address: two funny words, like /sleepy-potato/,
+so that whoever has one can't guess the next (Lipis, 2026-12-27).
+
+The words of a page are worked out from its key and the secret key of the site, so
+they are the same every time and nowhere to be read: not here, not in the datastore.
+In the code a page lives under /@<key>/ with everything of it (its pictures too), and
+control/secret_page.py swaps that for its words, both ways. Asked for as it is in
+the code, there is no such page.
+
+A page starts closed: only the one it is about and the one who made it see it, the
+other admins neither. Whoever it is about opens it to all who have the address with
+one tap on Share, and can close it again (model/secret_page.py).
+
+A new page needs its line in PAGES, its routes under /@<key>/, a line in own_pages.py
+and secret.bar() on top of its template (macro/secret.html). Never write its words in
+the repository."""
+
+import hashlib
+import hmac
+
+import duo
+import my_runs
+import rafters
+import road
+
+# key: the username of whoever it is about, or None if they aren't a member
+PAGES = {
+  'road': road.RIDER,
+  'duo': duo.RIDER,
+  'rafters': rafters.RIDER,
+  'band': None,
+}
+
+FIRST = """
+  absent ancient angry awkward baked bashful bendy blurry bossy bouncy brave breezy
+  bubbly bumpy buttery careless cheeky cheesy chubby clumsy cosmic cranky crispy
+  crooked crunchy curly dancing dizzy dramatic dreamy dusty electric elegant fancy
+  fearless fizzy floppy fluffy foggy forgetful fried frosty frozen funky fuzzy gentle
+  giggly golden greasy grumpy hairy happy hungry invisible itchy jazzy jolly jumpy
+  lazy lonely loud lucky magic mashed melted mighty misty moody mysterious nervous
+  noisy nosy odd peppery picky polite proud puzzled quiet restless roasted royal rusty
+  salty sassy secret shaky shiny shy silent silly sleepy slippery smoky sneaky snoring
+  soggy sparkly spicy spooky sticky stubborn sweaty tangled ticklish tiny toasted
+  tricky twisted velvet wandering wiggly wild wobbly wonky zesty
+""".split()
+SECOND = """
+  accordion acorn anchovy avocado bagel banana banjo beetroot biscuit blender broccoli
+  bucket burrito cactus candle carrot castle cauliflower cheese chimney coconut comet
+  cookie crab croissant cucumber cupcake donkey doorbell doughnut dumpling eggplant
+  falafel flamingo flipflop fridge garlic ghost giraffe goat hammock hamster hedgehog
+  helmet hippo jellyfish kebab kettle kiwi ladder lantern lasagna lemon llama lobster
+  mango marmalade meatball melon mitten moose moustache muffin mushroom noodle octopus
+  olive omelette onion otter pancake panda papaya parrot peanut pebble pelican penguin
+  pickle pigeon pineapple pistachio pizza platypus popcorn potato pretzel pudding
+  pumpkin puffin radish raccoon ravioli robot rocket sandal sandwich sardine scooter
+  seagull snail sock sombrero spaghetti spoon squid submarine suitcase taco teapot
+  toaster tomato tortoise trombone trumpet turnip ukulele umbrella waffle walnut
+  walrus watermelon yoghurt zucchini
+""".split()
+
+
+def all_words(secret):
+  """{key: its two words}, never the same for two pages."""
+  found = {}
+  for key in PAGES:
+    turn = 0
+    while key not in found:
+      text = 'secret-page:%s:%d' % (key, turn)
+      number = int.from_bytes(hmac.new(secret, text.encode(), hashlib.sha256).digest())
+      number, second = divmod(number, len(SECOND))
+      words = '%s-%s' % (FIRST[number % len(FIRST)], SECOND[second])
+      if words not in found.values():
+        found[key] = words
+      turn += 1
+  return found
+
+
+def is_about(key, user_db):
+  return bool(PAGES[key] and user_db and user_db.active and user_db.username == PAGES[key])
+
+
+def always_sees(key, user_db):
+  """Whether they see the page also while it is closed."""
+  return is_about(key, user_db) or my_runs.is_owner(user_db)
+
+
+def may_share(key, user_db):
+  """Who opens the page and closes it: whoever it is about. Without an account they
+  can't, so whoever made it does."""
+  return is_about(key, user_db) or (not PAGES[key] and my_runs.is_owner(user_db))

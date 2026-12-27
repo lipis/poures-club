@@ -139,7 +139,10 @@
   </section>
 # endmacro
 
+# import 'macro/secret.html' as secret with context
+
 # block content
+  {{secret.bar(rider.name.split()|first)}}
   # set run = page.run
   # set ride = page.ride
   # set file = page.file
