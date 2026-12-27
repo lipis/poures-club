@@ -8229,7 +8229,13 @@ class AppTest(unittest.TestCase):
 
     # Bob has it on the homepage and answers on its page, under the rules. Nobody else can.
     self.login(self.bob)
-    self.assertIn('href="%s"' % url, self.page('/'))
+    page = self.page('/')
+    self.assertLess(page.index('Περιμένουν εσένα'), page.index('href="%s"' % url))
+    self.assertNotIn('Τα στοιχήματά σου', page)
+    self.login(self.alice)
+    page = self.page('/')
+    self.assertLess(page.index('Τα στοιχήματά σου'), page.index('href="%s"' % url))
+    self.assertNotIn('Περιμένουν εσένα', page)
     page = self.bet_page(self.bob, bet_db)
     self.assertLess(page.index('Τέλος.'), page.index('action="%syes/"' % url))
     for user_db in (self.alice, self.carol):
@@ -8247,7 +8253,9 @@ class AppTest(unittest.TestCase):
       self.answer(user_db, bet_db, 'set')
       self.assertEqual(self.saved_bets()[0].status, 'agreed')
     self.login(self.carol)
-    self.assertIn('href="%s"' % url, self.page('/'))
+    page = self.page('/')
+    self.assertLess(page.index('Περιμένουν εσένα'), page.index('href="%s"' % url))
+    self.assertNotIn('Τα στοιχήματά σου', page)
     self.assertIn('%sset/' % url, self.bet_page(self.carol, bet_db))
     self.answer(self.carol, bet_db, 'set')
     [bet_db] = self.saved_bets()

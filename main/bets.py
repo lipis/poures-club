@@ -160,11 +160,11 @@ def to_do(shown, user_db):
 
 
 def mine(all_bets, user_db):
-  """What the homepage has for them: whatever waits for them, and their own that are
-  not over."""
+  """What the homepage has for them: (whatever waits for them, the others of their own
+  that are not over)."""
   waiting = [shown for shown in all_bets if to_do(shown, user_db)]
   own = [shown for shown in all_bets if is_in(shown, user_db) and shown.stage != 'over']
-  return waiting + [shown for shown in own if shown not in waiting]
+  return waiting, [shown for shown in own if shown not in waiting]
 
 
 def busy(all_bets, user_db):

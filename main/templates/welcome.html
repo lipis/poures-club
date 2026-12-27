@@ -56,14 +56,18 @@
     # endif
     # include 'bit/year_card.html'
     # include 'bit/install_card.html'
-    # if my_bets
+    # if bets_waiting or my_bets
       <section class="bet home-bets">
-        <div class="pick-card-head">
-          <h2>{{_('Τα στοιχήματά σου')}}</h2>
-          <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
-        </div>
-        # for shown in my_bets
-          {{row(shown)}}
+        # for name, some in ((_('Περιμένουν εσένα'), bets_waiting), (_('Τα στοιχήματά σου'), my_bets)) if some
+          <div class="pick-card-head">
+            <h2>{{name}}</h2>
+            # if loop.first
+              <a href="{{url_for('bets_page')}}">{{_('Όλα τα στοιχήματα')}} <span class="bi bi-chevron-right"></span></a>
+            # endif
+          </div>
+          # for shown in some
+            {{row(shown)}}
+          # endfor
         # endfor
       </section>
     # endif

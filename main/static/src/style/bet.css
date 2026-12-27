@@ -340,7 +340,8 @@
     font-size: 20px;
     text-align: left;
   }
-  .bet-below {
+  .bet-below,
+  .bet-row + .pick-card-head {
     margin-top: 26px;
   }
   .bet-row {
