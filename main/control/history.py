@@ -308,7 +308,7 @@ def warcraft_members():
 
 def warcraft_cards(member_dbs):
   """[(member, race or None)]: one gamer card per member, the captain first,
-  then founders, Prospects last, in each group by race in game order and then by name;
+  then founders, then the rest, in each group by race in game order and then by name;
   members with no race yet (the tavern) after the others."""
   order = {key: i for i, key in enumerate(races.KEYS)}
   member_dbs = club_keys.member_order(
@@ -393,12 +393,11 @@ def club_agents():
 @app.route('/clubs/poker/')
 def club_poker():
   """The Poker page (step 3 of the poker plan). Everyone sees the Elo ranking
-  and the past nights (who played, the places); the Poker members who are no
-  longer Prospects also see the money tables and the names the others play
-  with online, and the club's members the nights to come. Until the first real
-  night closes it stays the coming soon page, with who is in shown only to the
-  club's members and admins (Lipis, 2026-12-20: "for public until we launch it
-  show the current intro but show the members hidden")."""
+  and the past nights (who played, the places); the club's members also see the
+  nights to come, the money tables and the names the others play with online.
+  Until the first real night closes it stays the coming soon page, with who is in
+  shown only to the club's members and admins (Lipis, 2026-12-20: "for public until
+  we launch it show the current intro but show the members hidden")."""
   me = viewer()
   owner = club_owners().get('poker')
   played = poker_store.played()
@@ -429,7 +428,7 @@ def club_poker():
     row for row in poker_stats.elo_table(played, ratings, per_night) if row['user'] in users
   ]
   money = None
-  if poker_store.sees_money_page(me):
+  if poker_store.is_member(me):
     year = date.today().year
     this_year = [n for n in played if poker_store.year_of(n) == year]
     money = {

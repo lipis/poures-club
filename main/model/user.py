@@ -86,10 +86,6 @@ class User(model.Base):
   # Tags: Founder is set by the admin only; clubs are keys from clubs.CLUBS, the
   # ones that opened their door to them (invites.py). Tennis is the ranking.
   founder = ndb.BooleanProperty(default=False, verbose_name='Founder')
-  # Prospect (Υποψήφιος): joined the club and wants to get stuck in. Every new
-  # sign-up starts as one; it goes when the admin unticks it, makes them a
-  # player on the ranking, or tags them Founder. Shown on their public page.
-  prospect = ndb.BooleanProperty(default=False, verbose_name='Prospect')
   clubs = ndb.StringProperty(repeated=True, verbose_name='Clubs')
   # One of a kind: the member who came up with the name "Poures". Admin only,
   # and only one member at a time holds it (control/user.py).
@@ -101,7 +97,7 @@ class User(model.Base):
   # owner at most; giving a club to a member takes it off the last one
   # (control/user.py). An owner can hand theirs over (control/club.py). Owners are always in the clubs they own.
   owns = ndb.StringProperty(repeated=True, verbose_name='Owner of')
-  # Signed-in members see the day and the month (birthdays.py). The year is
+  # The members see the day and the month (birthdays.py). The year is
   # for the member and the admin, and for the others only when world_open.
   # Never on a public page or in the API.
   birthday = ndb.DateProperty(verbose_name='Γενέθλια')
@@ -212,9 +208,8 @@ class User(model.Base):
       self.clubs = clubs.clean(list(self.clubs) + [club], owns=self.owns)
 
   def put_on_ranking(self):
-    """Into Tennis, so on the ranking; they're no longer a Prospect."""
+    """Into Tennis, so on the ranking."""
     self.clubs = clubs.clean(list(self.clubs) + [clubs.TENNIS], owns=self.owns)
-    self.prospect = False
 
   def take_off_ranking(self):
     """Out of Tennis, so off the ranking; their matches and Elo stay."""
@@ -268,15 +263,21 @@ class User(model.Base):
   @property
   def tennis_first(self):
     """Whether the site opens on tennis for them (Lipis, 2026-12-23): once a
-    tennis player, always one, whatever they do later on. A Prospect is one
-    for tennis until they pick another club. Everybody else lands on their
-    own clubs (control/club_home.py) and finds all of tennis in the menu."""
-    if self.plays_tennis:
-      return True
+    tennis player, always one, whatever they do later on. Everybody else lands
+    on their own clubs (control/club_home.py) and finds all of tennis in the
+    menu."""
     # Sign-ups get the starting Elo without playing, so that one says nothing.
-    if self.elo and round(self.elo) != config.START_ELO:
-      return True
-    return bool(self.prospect) and not self.club_tags_keys()
+    return self.plays_tennis or bool(self.elo and round(self.elo) != config.START_ELO)
+
+  @property
+  def in_lobby(self):
+    """A new user: they have an account, and that is all. In no club, never on the
+    ranking, neither a founder nor an admin. They open on the lobby
+    (control/lobby.py) and see what a visitor does, until somebody puts them in a
+    club (Lipis, 2026-12-27)."""
+    return not (
+      self.outsider or self.admin or self.founder or self.club_tags_keys() or self.tennis_first
+    )
 
   def next_birthday(self, today):
     """Date of the next birthday on or after today (29 Feb -> 1 Mar), or None."""

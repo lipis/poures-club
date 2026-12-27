@@ -41,8 +41,8 @@ def can_see(user_db):
 
 
 def seats(member_dbs, ranked=()):
-  """The club's members for the page: the captain, founders, the rest,
-  Prospects; by Poker Elo (ranked: member ids, best first), then by name."""
+  """The club's members for the page: the captain, founders, the rest; by
+  Poker Elo (ranked: member ids, best first), then by name."""
   place = dict((user_id, i) for i, user_id in enumerate(ranked))
   return clubs.member_order(
     member_dbs, clubs.POKER, rank=lambda db: place.get(db.key.id(), len(place))

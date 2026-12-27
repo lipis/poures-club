@@ -114,9 +114,6 @@
     .agents-group-founders {
       color: var(--oc-yellow-4);
     }
-    .agents-group-prospects {
-      color: var(--oc-gray-5);
-    }
     a {
       display: flex;
       align-items: center;

@@ -1,5 +1,6 @@
-/* The homepage of the members whose clubs are not tennis (club_home.html), and
-   the homepage cards on the page of a member's only club. */
+/* The homepage of the members whose clubs are not tennis (club_home.html), the lobby
+   of whoever is in none (lobby.html), and the homepage cards on the page of a member's
+   only club. */
 
 .club-home-cards {
   display: grid;
@@ -85,20 +86,160 @@ a.my-club {
   flex: none;
   color: var(--oc-gray-5);
 }
-.my-club-pick {
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
+
+.lobby-where {
+  display: block;
+  margin-top: 2px;
+  color: var(--oc-gray-7);
+  text-wrap: pretty;
 }
-.my-club-plus {
+/* Six under Tennis: two by two, or three and three. */
+.lobby-clubs {
+  grid-template-columns: minmax(0, 1fr);
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (--desktop-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lobby-first {
   display: flex;
-  flex: none;
   align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: var(--oc-gray-1);
-  color: var(--oc-teal-8);
-  font-size: 22px;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+  color: var(--oc-gray-7);
+  overflow-wrap: anywhere;
+  img {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  + .my-club-when {
+    margin-top: 4px;
+  }
+}
+.lobby-number {
+  flex: none;
+  max-width: 12ch;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: right;
+  b {
+    display: block;
+    color: var(--ui-text);
+    font-size: 18px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+/* On the narrowest phones the number is where the arrow was, and the name has room. */
+@media (max-width: 359px) {
+  .lobby-clubs .my-club {
+    gap: 10px;
+    padding: 14px;
+    .club-icon {
+      width: 44px;
+      height: 44px;
+    }
+  }
+  .lobby-first {
+    gap: 6px;
+    img {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  .lobby-number + .my-club-go {
+    display: none;
+  }
+}
+/* Tennis: the club, and next to it (on phones under it) its first three. */
+.lobby-main {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2.4fr) auto;
+  grid-template-areas: 'icon text top go';
+  .club-icon {
+    grid-area: icon;
+  }
+  .my-club-text {
+    grid-area: text;
+  }
+  .lobby-top {
+    grid-area: top;
+  }
+  .my-club-go {
+    grid-area: go;
+  }
+  @media (--phone) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon text go' 'top top top';
+  }
+}
+.lobby-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  @media (--phone) {
+    gap: 8px;
+  }
+}
+.lobby-top-one {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  @media (--tablet-down) {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+}
+.lobby-top-face {
+  position: relative;
+  flex: none;
+  img {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    object-fit: cover;
+  }
+  b {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    min-width: 20px;
+    padding: 0 5px;
+    background: var(--oc-gray-8);
+    border: 2px solid var(--ui-card);
+    border-radius: 7px;
+    color: var(--oc-white);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+  }
+}
+.lobby-top-one:first-child .lobby-top-face b {
+  background: var(--oc-teal-8);
+}
+.lobby-top-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--oc-gray-7);
+  font-size: 13px;
+  b {
+    overflow-wrap: anywhere;
+    color: var(--ui-text);
+    font-size: 16px;
+    line-height: 1.25;
+    @media (--phone) {
+      font-size: 14px;
+    }
+  }
 }

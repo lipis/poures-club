@@ -517,10 +517,6 @@
     background: var(--oc-orange-0);
     color: var(--oc-orange-9);
   }
-  &.prospect {
-    background: var(--oc-teal-0);
-    color: var(--oc-teal-8);
-  }
   &.owner {
     background: var(--oc-violet-0);
     color: var(--oc-violet-8);

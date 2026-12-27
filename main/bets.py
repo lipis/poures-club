@@ -71,8 +71,9 @@ def can_take_part(user_db):
 
 def can_see(user_db):
   """Bets are for tennis people (Lipis, 2026-12-23): a member whose clubs are not tennis
-  gets no sign of them. Visitors see tennis as it is, and an admin always gets to one."""
-  return bool(not user_db or user_db.tennis_first or user_db.admin)
+  gets no sign of them. Visitors and new users see tennis as it is, and an admin always
+  gets to one."""
+  return bool(not user_db or user_db.in_lobby or user_db.tennis_first or user_db.admin)
 
 
 def can_set(user_db):

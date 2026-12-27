@@ -164,7 +164,9 @@
             # if has_years(me)
               <a class="account-item {{'active' if page == 'my-years'}}" href="{{url_for('my_years')}}"><span class="bi bi-fw bi-calendar-heart"></span> {{_('Οι χρονιές σου')}}</a>
             # endif
-            <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
+            # if sees_birthdays(me)
+              <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
+            # endif
             # if family_person()
               <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif

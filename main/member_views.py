@@ -19,7 +19,7 @@ MAIN = [
   ('tennis', 'Tennis players', 'club:tennis', lambda u: u.is_player),
   ('founders', 'Founders', 'club:everything', lambda u: u.founder),
   ('admins', 'Admins', 'shield-lock', lambda u: u.admin),
-  ('prospects', 'Prospects', 'stars', lambda u: u.prospect),
+  ('lobby', 'In the lobby', 'door-closed', lambda u: u.active and u.in_lobby),
   ('teams', 'Teams', 'person-badge', lambda u: True),
 ]
 
@@ -96,13 +96,13 @@ SORTS = [
 # decides the group, not who was edited last.
 DEFAULT_SORT = 'smart'
 
-# Smart order groups, top to bottom. Inactive wins over everything, then
-# prospects, then founders, then the rest of the tennis ranking.
+# Smart order groups, top to bottom. Inactive wins over everything, then founders,
+# then the rest of the tennis ranking.
 GROUPS = [
   ('founders', 'Founders'),
   ('players', 'Players'),
   ('members', 'Members'),
-  ('prospects', 'Prospects'),
+  ('lobby', 'In the lobby'),
   ('inactive', 'Inactive'),
   ('teams', 'Teams'),
 ]
@@ -120,7 +120,6 @@ _LEGACY = [
   ('admin', 'true', 'admins'),
   ('active', 'false', 'inactive'),
   ('founder', 'true', 'founders'),
-  ('prospect', 'true', 'prospects'),
 ]
 
 
@@ -140,7 +139,7 @@ def pick_sort(order):
 
 
 def chips(user_dbs):
-  """(main, attention): lists of dicts with key/label/icon/count. Prospects,
+  """(main, attention): lists of dicts with key/label/icon/count. The lobby, the
   teams and the attention views only appear when someone is in them."""
 
   def build(views, keep_empty):
@@ -152,7 +151,7 @@ def chips(user_dbs):
     return out
 
   return (
-    build(MAIN, lambda key: key not in ('prospects', 'teams')),
+    build(MAIN, lambda key: key not in ('lobby', 'teams')),
     build(ATTENTION, lambda key: False),
   )
 
@@ -168,8 +167,8 @@ def group_of(u):
     return 'teams'
   if not u.active:
     return 'inactive'
-  if u.prospect:
-    return 'prospects'
+  if u.in_lobby:
+    return 'lobby'
   if u.founder:
     return 'founders'
   if u.is_player:

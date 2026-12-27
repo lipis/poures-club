@@ -7,7 +7,8 @@ The short list. If you want to change something here, talk about it first.
 - **For fun, for friends.** A feature is worth it if it gets people playing
   more often or makes a better story afterwards.
 - **Tennis first.** The other clubs never push it off the front page. A member
-  who doesn't play tennis lands on their own clubs instead.
+  who doesn't play tennis lands on their own clubs instead, and whoever is new in the
+  lobby, with tennis on top.
 - **As few options as possible.** The site works out what it can (the date, who,
   the usual values) and asks only the rest. No settings pages; a number that
   rarely changes is a constant in the code.
@@ -33,8 +34,8 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
-- **The captain opens the door.** Anybody can sign up and ask to join a club, and
-  nobody gets in alone. Only a Garmin opens by itself, in the clubs of its records.
+- **Whoever runs a club puts people in it.** Anybody can sign up and look around, and
+  nobody gets into a club alone. For now they can't even ask: every club is locked.
 - **Teams only watch.** Whoever is in one comes from outside and touches nothing but
   their own name, photo and flag. Each member decides about their own team, and nobody
   else's.
@@ -49,8 +50,8 @@ The short list. If you want to change something here, talk about it first.
   already is never written over.
 - Phone numbers show only to the people who need them: tennis players, founders
   and admins, and a captain for their own club.
-- Members see the day and month of a birthday. The year, and the hour if you
-  gave it, are for you and the admins, unless you open your Panta Rhei page.
+- Members see the day and month of a birthday, and new users don't. The year, and the
+  hour if you gave it, are for you and the admins, unless you open your Panta Rhei page.
 - Poker amounts stay in the poker club. So do the names its members play with online,
   because a name is enough to look up somebody's results.
 - What somebody puts on a match, wins or owes is for signed-in tennis people.

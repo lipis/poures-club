@@ -26,6 +26,10 @@ themselves. Once it is answered it is forgotten after KEPT, and until then only
 whoever sent it or runs the club sees how it went. After the captain's no they knock
 again when that time is over, and only whoever runs the club asks them before that.
 
+For now every club is locked (clubs.LOCKED): nobody knocks and no key opens. Whoever was
+at a door already still gets their answer, the Agents still call theirs, and whoever runs
+a club puts in anybody they want from its own page (control/club.py).
+
 The pages are in control/invite.py, and the knock is in control/club_join.py."""
 
 import collections
@@ -59,7 +63,8 @@ GONE = 'gone'
 Invite = collections.namedtuple('Invite', 'by state at told')
 
 # How a member stands with a club, as far as they know: 'in', 'waits' at its door,
-# 'shut' (it was a no, and they can knock again at `again`) or 'out'.
+# 'locked' (there is no door to knock at), 'shut' (it was a no, and they can knock again
+# at `again`) or 'out'.
 Stand = collections.namedtuple('Stand', 'how again', defaults=(None,))
 
 
@@ -77,7 +82,7 @@ def decides(user_db, club):
 
 def has_key(user_db, club):
   """Whether they bring what opens this club by itself."""
-  return bool(club in clubs.GARMIN and user_db and user_db.garmin)
+  return bool(club in clubs.GARMIN and not clubs.is_locked(club) and user_db and user_db.garmin)
 
 
 def opens(user_db, club):
@@ -178,9 +183,11 @@ def stand(user_db, club, invite, now):
   if is_member(user_db, club):
     return Stand('in')
   state = known(invite, now) if invite else None
-  if state == REFUSED:
-    return Stand('shut', invite.at + KEPT)
-  return Stand('waits' if state == YES else 'out')
+  if state == YES:
+    return Stand('waits')
+  if clubs.is_locked(club):
+    return Stand('locked')
+  return Stand('shut', invite.at + KEPT) if state == REFUSED else Stand('out')
 
 
 def stands(user_db, now):
@@ -264,7 +271,9 @@ def _knocked(invite, user_id, did_id):
 
 def knock(club, user_db, now):
   """They want in: at the door, or straight in if it opens to them."""
-  if club not in clubs.KEYS or club in clubs.BY_INVITATION or is_member(user_db, club):
+  if club not in clubs.KEYS or club in clubs.BY_INVITATION or clubs.is_locked(club):
+    return None
+  if is_member(user_db, club):
     return None
   user_id = user_db.key.id()
   state = IN if opens(user_db, club) else YES

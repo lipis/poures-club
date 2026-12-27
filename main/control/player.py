@@ -173,7 +173,7 @@ def player_achievements(user_db):
 def poker_badges(user_db, viewer_db):
   """The bubble, after the tennis. Where the money stopped on a night is
   for whoever sees the poker money, so the badge is too."""
-  if not poker_store.sees_money_page(viewer_db):
+  if not poker_store.is_member(viewer_db):
     return []
   count = poker_stats.bubbles(poker_store.played(), user_db.key.id())
   if not count:

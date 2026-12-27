@@ -51,7 +51,7 @@
   # endif
 
   # if viewer_db and not viewer_db.is_player
-    {% call joining.door_card('tennis', 'tennis', viewer_db, 'home-door') %}
+    {% call joining.door_card('tennis', 'tennis', viewer_db, 'home-door', note=false) %}
       <h2>{{_('Παίζεις τένις; Μπες στη βαθμολογία!')}}</h2>
       <p>{{_('Γράφεις τους αγώνες σου, έχεις Elo και παίζεις στα Slam.')}}</p>
     {% endcall %}

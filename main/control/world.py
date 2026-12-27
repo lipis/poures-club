@@ -1,7 +1,7 @@
 """Panta Rhei, /panta-rhei/: a member's life running (panta_rhei.py) and what
 each of their clubs makes of it (worlds.py). Everyone has their own, and opens
 it to the other members themselves; the admins open everyone's (Lipis,
-2026-12-23). Signed-in members only, and no Prospects."""
+2026-12-23). For the members only, not for the new users."""
 
 from datetime import datetime
 import functools
@@ -24,7 +24,7 @@ app.jinja_env.globals['sees_panta_rhei'] = panta_rhei.can_see
 
 
 def insiders_only(f):
-  """Whoever is signed out goes to sign in; for a Prospect none of it
+  """Whoever is signed out goes to sign in; for a new user none of it
   exists."""
 
   @functools.wraps(f)
