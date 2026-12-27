@@ -5,24 +5,28 @@
     <h2><span class="bi bi-eye-slash"></span> Hidden pages</h2>
     <a href="{{url_for('admin_hidden')}}">Open</a>
   </header>
-  # for group, _about, pages in hidden_pages()
-    <h3>{{group}}</h3>
-    <div class="admin-cloud">
-      # for page in pages
-        <a class="admin-cloud-link" href="{{page.url}}" title="{{page.who}}">
-          {{hidden.mark(page)}} {{page.name}}
-          # if page.about
-            <small>{{page.about}}</small>
+  <div class="admin-hidden-groups">
+    # for group, _about, pages in hidden_pages()
+      <div>
+        <h3>{{group}}</h3>
+        <div class="admin-cloud">
+          # for page in pages
+            <a class="admin-cloud-link" href="{{page.url}}" title="{{page.who}}">
+              {{hidden.mark(page)}} {{page.name}}
+              # if page.about
+                <small>{{page.about}}</small>
+              # endif
+              # if page.closed
+                <span class="bi bi-lock-fill" role="img" aria-label="Not shared yet"></span>
+              # endif
+            </a>
+          # endfor
+          # if loop.last
+            ## Too many for here: one page for each player.
+            <a class="admin-cloud-link" href="{{url_for('admin_hidden')}}#years"><span class="bi bi-tree" aria-hidden="true"></span> Everyone’s year</a>
           # endif
-          # if page.closed
-            <span class="bi bi-lock-fill" role="img" aria-label="Not shared yet"></span>
-          # endif
-        </a>
-      # endfor
-      # if loop.last
-        ## Too many for here: one page for each player.
-        <a class="admin-cloud-link" href="{{url_for('admin_hidden')}}#years"><span class="bi bi-tree" aria-hidden="true"></span> Everyone’s year</a>
-      # endif
-    </div>
-  # endfor
+        </div>
+      </div>
+    # endfor
+  </div>
 </section>
