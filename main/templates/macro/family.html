@@ -161,6 +161,37 @@
 # endmacro
 
 
+## The day somebody was born (family_years.Birthday), the way the news of it came at
+## the time: a telegram, an instant photo in an album, a message (family-years.css).
+# macro birth(one, seen)
+  # set person, wire = one.person, one.news == 'telegram'
+  # if person.id == me.id
+    # set text = _('Γεννήθηκες εσύ στοπ') if wire else _('Γεννήθηκες εσύ!')
+  # elif person.relation.sex == 'f'
+    # set text = _('Γεννήθηκε η {name} στοπ', name=person.nickname) if wire else _('Γεννήθηκε η {name}!', name=person.nickname)
+  # else
+    # set text = _('Γεννήθηκε ο {name} στοπ', name=person.nickname) if wire else _('Γεννήθηκε ο {name}!', name=person.nickname)
+  # endif
+  # set day = '%s %d' % (person.birthday|date_text('tiny'), person.birthday.year)
+  <a class="family-birth" data-news="{{one.news}}" href="{{url_for('family_life', username=person.username)}}">
+    <span class="birth-face">{{face(person)}}</span>
+    <span class="birth-words">
+      # if wire
+        <span class="birth-from">{{_('Τηλεγράφημα')}}</span>
+        <b><span>{{text}}</span></b>
+        <b><span>{{_('Όλα καλά στοπ')}}</span></b>
+      # else
+        <b>{{text}}{{' 🎉' if one.news == 'message'}}</b>
+      # endif
+      <span class="birth-day">{{day}}{% if one.news == 'message' %} <span class="bi bi-check-all" aria-hidden="true"></span>{% endif %}</span>
+      # if person.id != me.id
+        {{relation(person, seen)}}
+      # endif
+    </span>
+  </a>
+# endmacro
+
+
 ## The fields of a FamilyPerson. A member of the club has only what they are here:
 ## the rest is on their own profile.
 # import 'macro/forms.html' as forms
