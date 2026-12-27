@@ -111,9 +111,10 @@ anything that needs a manual step in the Google Cloud console.
 - **Every club has a door.** Nobody gets in by themselves, only through `invites.py`.
   Where somebody who runs a club puts a member in directly, `invites.forget()` goes
   with it.
-- **A new club** needs its line in `clubs.py`; one with a page also needs its
-  icon in `club_home.py`, a stop in `tour.py`, a world in `worlds.py` and a scene
-  in `og_scenes.py`. The tests tell you what is missing.
+- **A new club** needs its line in `clubs.py` and its sign for the back of the cards
+  in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
+  `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
+  what is missing.
 - **Private pages**: read the comment on top of the file before you touch one. Never
   write in the repository whose it is or where it is.
 - **What's new** is for things members will enjoy, not for admin work.
