@@ -29,6 +29,7 @@ few members, put them in Tennis and log some matches. Your data is in
       static/src/    CSS (style/) and TypeScript (script/)
       config.py      the club's name and numbers
       i18n.py        the English for every Greek text
+      i18n_es.py     the Spanish, and i18n_da.py the Danish
       cron.yaml      the daily and weekly jobs
       old/           the 2023 site, read-only
     tests/           one file per feature
@@ -62,7 +63,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Icons** only from Bootstrap Icons, flags from `flag-icons`. **No circles**:
   rounded rectangles.
 - **Text** is Inter, headings and big numbers Manrope (`typography.css`).
-- **Words**: Greek inside `_()`, with its English in `i18n.py` in the same change.
+- **Words**: Greek inside `_()`, with its English in `i18n.py`, Spanish in
+  `i18n_es.py` and Danish in `i18n_da.py` in the same change. The long texts of
+  the rules and privacy pages are in their templates, once per language.
   Greek says παίχτης, club, No. 1, η παρέα, Πουρές and Πουρέδων. Admin pages are
   in English. Never mention languages on the site.
 - **Admin tables**: the whole row opens, and Delete hides behind the dots.

@@ -1,0 +1,631 @@
+/* The hidden /3/ (rafters.py), on top of my-runs.css: a number that hangs from the
+   ceiling of a dark arena, and under it all the runs that put it there. */
+
+.rafters {
+  .rafters-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px 44px;
+    overflow: hidden;
+    margin: 12px 0 18px;
+    padding: 0 22px 28px;
+    border-radius: 22px;
+    /* Two lights from above. */
+    background:
+      radial-gradient(
+        60% 90% at 30% -10%,
+        color-mix(in srgb, var(--oc-yellow-2) 26%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        50% 80% at 85% -10%,
+        color-mix(in srgb, var(--oc-orange-3) 20%, transparent),
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--oc-red-9) 22%, var(--oc-black));
+    color: var(--oc-white);
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      padding: 0 36px 36px;
+    }
+    h1 {
+      margin: 16px 0 6px;
+      color: inherit;
+      font-size: clamp(36px, 4.6vw, 80px);
+      letter-spacing: -0.04em;
+      line-height: 1;
+      overflow-wrap: break-word;
+      a {
+        color: inherit;
+      }
+    }
+    h2 {
+      margin: 0 0 12px;
+      color: var(--oc-yellow-4);
+      font-size: clamp(22px, 2.2vw, 36px);
+      line-height: 1.15;
+      text-align: left;
+      text-wrap: balance;
+    }
+    p {
+      max-width: 34em;
+      margin: 0;
+      font-size: clamp(16px, 1.3vw, 20px);
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+    .history-kicker {
+      border-radius: 8px;
+      background: var(--oc-yellow-4);
+    }
+  }
+  .rafters-ceiling {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 clamp(8px, 2vw, 34px);
+    align-items: start;
+    height: clamp(340px, 31vw, 560px);
+    /* The beam that everything hangs from. */
+    border-top: 12px solid var(--oc-gray-8);
+    @media (--tablet-up) {
+      grid-column: 1 / -1;
+    }
+  }
+  .rafters-banner,
+  .rafters-number {
+    position: relative;
+    animation: rafters-drop 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+    text-align: center;
+    /* The two ropes. */
+    &::before {
+      position: absolute;
+      right: 14%;
+      bottom: 100%;
+      left: 14%;
+      height: 600px;
+      border: solid var(--oc-gray-6);
+      border-width: 0 2px;
+      content: '';
+    }
+    small,
+    b,
+    span {
+      display: block;
+    }
+    b {
+      font-family: 'Manrope Variable', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+  }
+  .rafters-banner {
+    margin-top: 18px;
+    padding: 10px 2px 22px;
+    background: color-mix(in srgb, var(--oc-red-9) calc(45% + 12% * var(--n)), var(--oc-black));
+    border-radius: 0 0 6px 6px;
+    /* In front of the ropes of the number. */
+    z-index: 1;
+    animation-delay: calc(0.12s * var(--n));
+    small {
+      color: color-mix(in srgb, var(--oc-white) 80%, transparent);
+      font-size: clamp(12px, 1.1vw, 17px);
+    }
+    b {
+      font-size: clamp(17px, 2.3vw, 42px);
+    }
+  }
+  .rafters-number {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    width: min(88%, 620px);
+    margin-left: calc(min(88%, 620px) / -2);
+    padding: clamp(12px, 1.6vw, 26px) 12px;
+    border-radius: 10px;
+    background: var(--oc-white);
+    box-shadow: 0 18px 50px color-mix(in srgb, var(--oc-black) 60%, transparent);
+    color: var(--oc-gray-9);
+    transform-origin: 50% -400px;
+    animation-duration: 1.6s;
+    animation-delay: 0.7s;
+    small {
+      font-size: clamp(14px, 1.5vw, 24px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    b {
+      color: var(--oc-red-8);
+      font-size: clamp(62px, 10vw, 176px);
+      line-height: 0.95;
+    }
+    span {
+      font-size: clamp(14px, 1.5vw, 24px);
+      font-weight: 700;
+    }
+  }
+  /* The pair that won't run another one, tied to a corner of the number. */
+  .rafters-shoes {
+    position: absolute;
+    top: calc(100% - 24px);
+    right: 0;
+    width: clamp(92px, 12.5vw, 220px);
+    transform-origin: 50% 5%;
+    animation: rafters-swing 3.6s ease-in-out 1.6s backwards;
+  }
+  .rafters-days {
+    align-self: end;
+    b {
+      display: block;
+      color: var(--oc-yellow-4);
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(72px, 9vw, 160px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+    }
+    span {
+      display: block;
+      margin: 6px 0 10px;
+      font-size: clamp(19px, 1.7vw, 28px);
+      font-weight: 700;
+    }
+  }
+
+  /* A tall photo fills the right side, from the ceiling to the floor. */
+  .rafters-photo {
+    display: block;
+    width: calc(100% + 44px);
+    height: auto;
+    max-height: 520px;
+    margin: 0 -22px;
+    object-fit: cover;
+    object-position: 50% 32%;
+  }
+  .has-photo {
+    @media (--tablet-up) {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr);
+      padding-right: 0;
+      padding-bottom: 0;
+      .rafters-ceiling {
+        grid-column: 1 / 3;
+        height: clamp(290px, 30vw, 500px);
+      }
+      .rafters-number b {
+        font-size: clamp(50px, 7.6vw, 136px);
+      }
+      .rafters-banner b {
+        font-size: clamp(15px, 1.7vw, 32px);
+      }
+      .rafters-photo {
+        grid-row: 1 / 3;
+        grid-column: 3;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+        /* Its own height doesn't count: the words say how tall it all is. */
+        min-height: 0;
+        contain: size;
+      }
+      .rafters-text,
+      .rafters-days {
+        padding-bottom: 36px;
+      }
+    }
+  }
+
+  /* Everybody starts from behind, so there is room on the left. */
+  .run-gap-zero i {
+    right: auto;
+    left: 0;
+  }
+
+  /* The race of them all ------------------------------------------------------- */
+  .rafters-race {
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 20px;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid var(--oc-gray-2);
+      @media (--tablet-up) {
+        grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 96px;
+      }
+    }
+    b,
+    small {
+      display: block;
+    }
+    small {
+      color: var(--oc-gray-7);
+    }
+    li p {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--oc-gray-7);
+      font-size: 14px;
+      @media (--tablet-up) {
+        grid-column: 2 / -1;
+      }
+    }
+  }
+  .rafters-road {
+    position: relative;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 26px;
+    margin-top: 12px;
+    border-radius: 8px;
+    background: var(--oc-gray-1);
+    @media (--tablet-up) {
+      grid-row: auto;
+      grid-column: auto;
+    }
+    i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--oc-orange-4);
+      .is-first & {
+        background: var(--oc-red-8);
+      }
+    }
+    span {
+      position: absolute;
+      bottom: 1px;
+      left: 100%;
+      font-size: 28px;
+      line-height: 1;
+      /* It looks to the left. */
+      transform: translateX(-90%) scaleX(-1);
+    }
+  }
+  .rafters-time {
+    text-align: right;
+    b {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .is-faster {
+      color: var(--oc-teal-8);
+      font-weight: 700;
+    }
+  }
+
+  /* Every run ------------------------------------------------------------------ */
+  .rafters-all {
+    input {
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin: 0 0 6px;
+      accent-color: var(--oc-orange-7);
+    }
+  }
+  .rafters-now {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    align-items: baseline;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    output {
+      flex: 1 1 320px;
+      min-height: 1.5em;
+      padding: 0;
+      color: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.5;
+      @media (--phone) {
+        flex-basis: 100%;
+        min-height: 3em;
+      }
+    }
+    b {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+  }
+  .rafters-years {
+    --side: 48px;
+    --end: 76px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @media (--phone) {
+      --side: 38px;
+      --end: 0px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: var(--side) minmax(0, 1fr) var(--end);
+      column-gap: 8px;
+      align-items: end;
+      padding-top: 10px;
+      @media (--phone) {
+        grid-template-columns: var(--side) minmax(0, 1fr);
+      }
+    }
+    b {
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    small {
+      color: var(--oc-gray-7);
+      font-size: 13px;
+      line-height: 1.3;
+      text-align: right;
+      @media (--phone) {
+        grid-row: 2;
+        grid-column: 2;
+      }
+    }
+    p {
+      display: flex;
+      flex-wrap: wrap;
+      grid-column: 2 / -1;
+      gap: 6px;
+      margin: 8px 0 6px;
+    }
+    q {
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: var(--oc-orange-1);
+      color: var(--oc-gray-9);
+      font-size: 14px;
+      line-height: 1.4;
+      cursor: pointer;
+      quotes: none;
+      transition: opacity 0.3s;
+      &.is-ahead {
+        opacity: 0;
+      }
+      &.is-on {
+        background: var(--oc-orange-7);
+        color: var(--oc-white);
+      }
+    }
+    .is-quiet {
+      display: block;
+      padding: 14px 0 6px;
+      color: var(--oc-gray-7);
+      b {
+        margin-right: 8px;
+      }
+    }
+  }
+  .rafters-strip {
+    position: relative;
+    /* The same scale for all, so the years with short runs are low. */
+    height: max(22px, 72px * var(--tall));
+    border-bottom: 2px solid var(--oc-gray-3);
+    cursor: crosshair;
+    touch-action: pan-y;
+    @media (--laptop-up) {
+      height: max(24px, 110px * var(--tall));
+    }
+    i {
+      position: absolute;
+      bottom: 0;
+      width: clamp(2px, 0.24vw, 5px);
+      margin-left: calc(clamp(2px, 0.24vw, 5px) / -2);
+      border-radius: 2px 2px 0 0;
+      background: var(--step);
+      transform-origin: bottom;
+      transition: transform 0.3s;
+      &.is-ahead {
+        transform: scaleY(0);
+      }
+      &.is-on {
+        z-index: 1;
+        outline: 2px solid var(--oc-cyan-6);
+      }
+    }
+  }
+  .rafters-months {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: 4px 84px 0 56px;
+    color: var(--oc-gray-7);
+    font-size: 12px;
+    @media (--phone) {
+      margin: 4px 0 0 46px;
+      font-size: 10px;
+    }
+  }
+
+  /* Then and now, and what comes after ----------------------------------------- */
+  .rafters-duel,
+  .rafters-after,
+  .rafters-sum {
+    p {
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+  }
+  .rafters-duel {
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--oc-gray-2);
+      div:last-child {
+        text-align: right;
+      }
+      > span {
+        padding: 4px 12px;
+        border-radius: 8px;
+        background: var(--oc-gray-1);
+        font-weight: 700;
+      }
+    }
+    li b,
+    small {
+      display: block;
+    }
+    li b {
+      color: var(--oc-gray-6);
+      font-size: clamp(26px, 2.6vw, 44px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .is-best b {
+      color: var(--oc-red-8);
+    }
+    small {
+      color: var(--oc-gray-7);
+    }
+    .rafters-score {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin: 14px 0 0;
+      b {
+        font-size: 34px;
+        white-space: nowrap;
+      }
+    }
+  }
+  .rafters-after {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--oc-cyan-0);
+      &.is-run {
+        background: var(--oc-orange-1);
+      }
+    }
+    .bi {
+      font-size: 22px;
+    }
+    b,
+    small,
+    li > span {
+      display: block;
+    }
+    b {
+      font-size: 30px;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+    small {
+      color: var(--oc-gray-7);
+    }
+  }
+  .rafters-sum {
+    dl {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 18px;
+      margin: 0 0 18px;
+      div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+      }
+    }
+    dt {
+      color: var(--oc-gray-7);
+      font-weight: 500;
+      text-align: left;
+    }
+    dd {
+      margin: 0;
+      font-family: 'Manrope Variable', sans-serif;
+      font-size: clamp(36px, 4vw, 68px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+    p {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+  }
+}
+
+/* Not inside .rafters: the drawing is used twice, and the copies don't see what is around them. */
+.shoe-upper {
+  fill: var(--oc-teal-3);
+}
+.shoe-side {
+  fill: var(--oc-white);
+}
+.shoe-heel {
+  fill: var(--oc-orange-5);
+}
+.shoe-hole {
+  fill: var(--oc-gray-9);
+}
+.shoe-toe {
+  fill: var(--oc-orange-2);
+}
+.shoe-sole {
+  fill: var(--oc-gray-3);
+}
+.shoe-wear,
+.shoe-lace {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.shoe-wear {
+  stroke: var(--oc-gray-6);
+}
+.shoe-lace {
+  stroke: var(--oc-yellow-5);
+  stroke-width: 2.2;
+}
+@keyframes rafters-drop {
+  from {
+    transform: translateY(-600px);
+  }
+}
+@keyframes rafters-swing {
+  0% {
+    transform: rotate(16deg);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rafters :is(.rafters-banner, .rafters-number, .rafters-shoes) {
+    animation: none;
+  }
+}

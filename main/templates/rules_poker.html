@@ -49,6 +49,22 @@
         <li>The pot is <strong>real cash</strong>. Every buy-in, rebuy, add-on and top-up goes on the table the moment you tap it. No IOUs.</li>
         <li>Money and the final standings are strict. Everything else is relaxed, and the table decides.</li>
       </ol>
+      # elif get_lang() == 'es'
+      <ol class="rule-list">
+        <li>Solo <strong>Texas Hold'em</strong>. En una noche de {{brand}} no se reparte nada más.</li>
+        <li>La app sortea los asientos. Es solo una propuesta: en la práctica la mesa se sienta como quiera.</li>
+        <li>Las fichas son de 25, 100, 500 y 1000.</li>
+        <li>El bote es <strong>dinero de verdad</strong>. Cada buy-in, rebuy, add-on y top-up va a la mesa en cuanto lo tocas. Nada de deber.</li>
+        <li>El dinero y la clasificación son estrictos. Todo lo demás es relajado, y decide la mesa.</li>
+      </ol>
+      # elif get_lang() == 'da'
+      <ol class="rule-list">
+        <li>Udelukkende <strong>Texas Hold'em</strong>. Der gives ikke andet til en {{brand}}-aften.</li>
+        <li>Appen trækker tilfældige pladser. Det er kun et forslag: i praksis sætter bordet sig, som det vil.</li>
+        <li>Chips er 25, 100, 500 og 1000.</li>
+        <li>Puljen er <strong>rigtige penge</strong>. Hvert buy-in, rebuy, add-on og top-up kommer på bordet, i samme øjeblik du trykker. Ingen gældsbeviser.</li>
+        <li>Penge og den endelige stilling er strengt. Alt andet er afslappet, og bordet bestemmer.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li>Μόνο <strong>Texas Hold'em</strong>. Τίποτα άλλο δεν μοιράζεται σε βραδιά των {{brand}}.</li>
@@ -80,6 +96,30 @@
         <li>The <strong>add-on</strong> costs the same as a buy-in and gives more chips (1500 → 2500, 2000 → 3000). You take it on the break after the rebuy period, and the next level closes rebuys, add-ons and late registration. <strong>Max</strong> on that break is a double rebuy and the add-on in one go.</li>
         <li>Payouts: up to 4 players the winner takes all, 5–6 get 65/35, 7–9 get 50/30/20, 10+ get 40/25/20/15. Rounded to 5 €, and first place takes the rest.</li>
         <li><strong>Deals</strong> are fine. The host edits the payouts so they add up to the pot.</li>
+      </ol>
+      # elif get_lang() == 'es'
+      <ol class="rule-list">
+        <li><strong>Freezeout</strong> o <strong>rebuy</strong>. El stack suele ser de 1500 (a veces 2000), o 3000 en un freezeout.</li>
+        <li>Los niveles suelen durar 15 minutos en un rebuy y 20 en un freezeout, 25 como mucho. Las ciegas empiezan en <strong>25/50</strong>, nunca en 25/25.</li>
+        <li>Un reloj, en todos los móviles. Cualquiera que juegue puede pararlo o corregir los minutos. Avisa un minuto antes y luego el siguiente nivel empieza solo.</li>
+        <li><strong>Descanso de 10 minutos</strong> cada cuatro niveles, y luego la partida sigue sola.</li>
+        <li><strong>Rebuy solo si tienes menos fichas que la ciega grande.</strong> Simple o doble, sin límite mientras duren los rebuys. Antes de que empiece el reloj, dos buy-ins por persona como mucho (uno doble cuenta por dos).</li>
+        <li>El <strong>registro tardío</strong> dura los cuatro primeros niveles en un rebuy, igual que los rebuys, y los dos primeros en un freezeout.</li>
+        <li>El <strong>add-on</strong> cuesta lo mismo que un buy-in y da más fichas (1500 → 2500, 2000 → 3000). Se toma en el descanso después de los rebuys, y el siguiente nivel cierra rebuys, add-ons y registro tardío. En ese descanso, <strong>Max</strong> es un rebuy doble y el add-on de una vez.</li>
+        <li>Premios: hasta 4 jugadores se lo lleva todo el ganador, 5–6 se reparten 65/35, 7–9 50/30/20 y 10+ 40/25/20/15. Redondeado a 5 €, y el primero se lleva el resto.</li>
+        <li>Los <strong>tratos</strong> están permitidos. El anfitrión cambia los premios para que sumen el bote.</li>
+      </ol>
+      # elif get_lang() == 'da'
+      <ol class="rule-list">
+        <li><strong>Freezeout</strong> eller <strong>rebuy</strong>. Stacken er normalt 1500 (nogle gange 2000), eller 3000 i en freezeout.</li>
+        <li>Levels varer normalt 15 minutter i en rebuy og 20 i en freezeout, højst 25. Blinds begynder på <strong>25/50</strong>, aldrig 25/25.</li>
+        <li>Ét ur, på alle mobiler. Alle, der spiller, kan sætte det på pause eller rette minutterne. En advarsel et minut før, og så begynder næste level af sig selv.</li>
+        <li><strong>10 minutters pause</strong> for hver fire levels, og så fortsætter spillet af sig selv.</li>
+        <li><strong>Du kan kun lave rebuy med færre chips end big blind.</strong> Enkelt eller dobbelt, uden loft så længe rebuys varer. Før uret starter, højst to buy-ins hver (et dobbelt tæller for to).</li>
+        <li><strong>Sen tilmelding</strong> varer de første fire levels i en rebuy, ligesom rebuys, og de første to i en freezeout.</li>
+        <li><strong>Add-on</strong> koster det samme som et buy-in og giver flere chips (1500 → 2500, 2000 → 3000). Du tager det i pausen efter rebuys, og næste level lukker for rebuys, add-ons og sen tilmelding. <strong>Max</strong> i den pause er et dobbelt rebuy og add-on på én gang.</li>
+        <li>Præmier: op til 4 spillere tager vinderen det hele, 5–6 deler 65/35, 7–9 50/30/20 og 10+ 40/25/20/15. Rundet af til 5 €, og førstepladsen tager resten.</li>
+        <li><strong>Deals</strong> er fine. Værten retter præmierne, så de tilsammen giver puljen.</li>
       </ol>
       # else
       <ol class="rule-list">
@@ -119,6 +159,34 @@
         <li><strong>7-2 bounty.</strong> Win a pot showing 7-2 and everyone dealt in pays you 1 € in chips.</li>
         <li>You leave by counting your chips, rounded to 5 €. The night closes only when the pot is <strong>0</strong>.</li>
       </ol>
+      # elif get_lang() == 'es'
+      <ol class="rule-list">
+        <li>Ciegas 0,25/0,50 o 0,25/0,25.</li>
+        <li><strong>Straddle</strong>: hasta 4, cada uno el doble del anterior (1, 2, 4, 8 € con ciega grande de 0,50). Se pone antes de repartir, y el último straddler habla el último preflop.</li>
+        <li>Buy-in y top-up <strong>de diez en diez</strong>, hasta el máximo de la mesa. El anfitrión sube el máximo cuando la mesa está de acuerdo.</li>
+        <li><strong>Table stakes.</strong> Solo juegan las fichas que están en la mesa. En mitad de una mano no se saca la cartera.</li>
+        <li><strong>Top-up entre manos</strong>, nunca durante una.</li>
+        <li><strong>Nada de ratholing.</strong> Si vuelves la misma noche, te sientas al menos con lo que te llevaste.</li>
+        <li><strong>Ciegas perdidas.</strong> ¿No estabas cuando te tocaban las ciegas? Las pones al volver.</li>
+        <li><strong>Última vuelta.</strong> Dices «última vuelta» y juegas hasta que te pase el botón.</li>
+        <li><strong>Run it hasta 3 veces</strong>, si están de acuerdo todos los que van all-in. Cada run se lleva una parte igual. Sin acuerdo, una sola vez.</li>
+        <li><strong>Bounty del 7-2.</strong> Si ganas un bote enseñando 7-2, todos los que recibieron cartas te dan 1 € en fichas.</li>
+        <li>Te vas contando tus fichas, redondeadas a 5 €. La noche solo se cierra cuando el bote es <strong>0</strong>.</li>
+      </ol>
+      # elif get_lang() == 'da'
+      <ol class="rule-list">
+        <li>Blinds er 0,25/0,50 eller 0,25/0,25.</li>
+        <li><strong>Straddles</strong>: op til 4, hver det dobbelte af den forrige (1, 2, 4, 8 € med en big blind på 0,50). Lægges før der gives, og den sidste straddler taler sidst preflop.</li>
+        <li>Buy-in og top-up <strong>i tiere</strong>, op til bordets max. Værten hæver max, når bordet er enigt.</li>
+        <li><strong>Table stakes.</strong> Kun chips på bordet er i spil. Ingen pung fremme midt i en hånd.</li>
+        <li><strong>Top-up mellem hænder</strong>, aldrig under en.</li>
+        <li><strong>Ingen ratholing.</strong> Kommer du tilbage samme aften, sætter du dig med mindst det, du gik med.</li>
+        <li><strong>Missede blinds.</strong> Var du væk, da blinds nåede dig? Så lægger du dem, når du kommer tilbage.</li>
+        <li><strong>Sidste omgang.</strong> Sig "sidste omgang" og spil, til knappen har passeret dig.</li>
+        <li><strong>Run it op til 3 gange</strong>, hvis alle, der er all-in, er enige. Hver run giver en lige stor del. Ingen enighed, én gang.</li>
+        <li><strong>7-2-bounty.</strong> Vind en pulje og vis 7-2, så giver alle, der fik kort, dig 1 € i chips.</li>
+        <li>Du går ved at tælle dine chips, rundet af til 5 €. Aftenen lukker kun, når puljen er <strong>0</strong>.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li>Blinds 0.25/0.50 ή 0.25/0.25.</li>
@@ -157,6 +225,30 @@
         <li><strong>One card exposed in the deal? The deal goes on.</strong> That player gets the card that would have been burned, and the exposed one becomes the burn. Redeal only if it's one of the first two cards dealt, or if two or more are exposed.</li>
         <li><strong>No peeking at what would have come.</strong> Once the hand is over, the deck stays closed.</li>
       </ol>
+      # elif get_lang() == 'es'
+      <ol class="rule-list">
+        <li><strong>Habla cuando te toque</strong>, incluso con 7-2 (salvo que vayas a por el bounty).</li>
+        <li><strong>Lo dices y lo haces.</strong> Una apuesta cuenta en cuanto la dices o empujas las fichas. Nada de string bets.</li>
+        <li><strong>De la mano solo hablan los que están en el bote.</strong> Si has tirado o solo miras, callado hasta que acabe.</li>
+        <li><strong>Show one, show all, en los torneos.</strong> En un cash game enseñas a quien quieras.</li>
+        <li><strong>Las cartas hablan.</strong> En el showdown las dos boca arriba, y cantar mal no cambia la mano.</li>
+        <li><strong>Las fichas, a la vista</strong>, apiladas y sobre la mesa.</li>
+        <li><strong>Los errores se corrigen, no se discuten.</strong> En la duda, decide el anfitrión.</li>
+        <li><strong>¿Una carta descubierta al repartir? Seguimos.</strong> Ese jugador recibe la carta que se iba a quemar, y se quema la descubierta. Solo se vuelve a repartir si era una de las dos primeras cartas o si se descubren dos o más.</li>
+        <li><strong>No se mira lo que habría salido.</strong> Cuando acaba la mano, la baraja se queda cerrada.</li>
+      </ol>
+      # elif get_lang() == 'da'
+      <ol class="rule-list">
+        <li><strong>Tal, når det er din tur</strong>, også med 7-2 (medmindre du går efter bountyen).</li>
+        <li><strong>Sig det, og gør det.</strong> Et bet tæller, når du siger det eller skubber chipsene ind. Ingen string bets.</li>
+        <li><strong>Kun spillerne i puljen taler om hånden.</strong> Har du foldet eller ser du på, er du stille, til den er slut.</li>
+        <li><strong>Show one, show all, i turneringer.</strong> I et cash game viser du, hvem du vil.</li>
+        <li><strong>Kortene taler.</strong> Begge kort med billedsiden op ved showdown, og en forkert melding ændrer ikke hånden.</li>
+        <li><strong>Chips skal kunne ses</strong>, stablet og på bordet.</li>
+        <li><strong>Fejl rettes, de diskuteres ikke.</strong> Er der tvivl, bestemmer værten.</li>
+        <li><strong>Et kort vendt under givningen? Vi fortsætter.</strong> Spilleren får det kort, der skulle have været brændt, og det vendte brændes i stedet. Der gives kun om, hvis det er et af de to første kort, eller hvis to eller flere vendes.</li>
+        <li><strong>Ingen kigger på, hvad der ville være kommet.</strong> Når hånden er slut, forbliver bunken lukket.</li>
+      </ol>
       # else
       <ol class="rule-list">
         <li><strong>Μιλάς στη σειρά σου</strong>, ακόμα και με 7-2 (εκτός αν πας για το bounty).</li>
@@ -188,6 +280,22 @@
         <li>A night nobody touches for <strong>24 hours</strong> closes by itself. Whoever was still playing shares what is left in the pot, by what they put in. After that only the admins can change it.</li>
         <li><strong>Guests</strong>: the host adds them by name, or they follow the table link or QR. They play the night but never show up in the rankings.</li>
         <li>Money shows only to Poker club members who are no longer Prospects. Everyone else sees places, who played and the Elo.</li>
+      </ol>
+      # elif get_lang() == 'es'
+      <ol class="rule-list">
+        <li>Tus acciones las tocas tú. El anfitrión toca por todos y cualquier jugador toca por un invitado, pero los miembros no tocan por otros miembros.</li>
+        <li>Tu última acción se deshace en menos de un minuto. El anfitrión puede volver a abrir una noche cerrada para corregir un error.</li>
+        <li>Una noche que nadie toca en <strong>24 horas</strong> se cierra sola. Quienes seguían jugando se reparten lo que queda en el bote, según lo que pusieron. Después solo pueden cambiarla los admins.</li>
+        <li><strong>Invitados</strong>: el anfitrión los añade por su nombre, o entran con el enlace o el QR de la mesa. Juegan la noche pero nunca salen en los rankings.</li>
+        <li>El dinero solo lo ven los miembros del club de Póker que ya no son candidatos. Los demás ven los puestos, quién jugó y el Elo.</li>
+      </ol>
+      # elif get_lang() == 'da'
+      <ol class="rule-list">
+        <li>Du trykker selv dine handlinger. Værten trykker for alle, og enhver spiller trykker for en gæst, men medlemmer trykker ikke for andre medlemmer.</li>
+        <li>Fortryd din seneste handling inden for et minut. Værten kan åbne en lukket aften igen for at rette en fejl.</li>
+        <li>En aften, som ingen rører i <strong>24 timer</strong>, lukker af sig selv. De, der stadig spillede, deler det, der er tilbage i puljen, efter hvad de lagde i. Derefter kan kun adminerne ændre den.</li>
+        <li><strong>Gæster</strong>: værten tilføjer dem ved navn, eller de bruger bordets link eller QR. De spiller med på aftenen, men kommer aldrig på ranglisterne.</li>
+        <li>Penge vises kun for medlemmer af Pokerklubben, der ikke længere er aspiranter. Alle andre ser placeringer, hvem der spillede, og Elo.</li>
       </ol>
       # else
       <ol class="rule-list">

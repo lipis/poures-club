@@ -6,6 +6,7 @@ import flask
 import flask_wtf
 import wtforms
 
+import admins
 import auth
 import chess_club
 import clubs
@@ -183,6 +184,18 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     UserUpdateForm._permission_choices.add(permission)
 
 
+def admin_dbs():
+  return model.User.query(model.User.admin == True).fetch()
+
+
+def admins_refusal(user_db, form):
+  """Why the edit form can't be saved: two admins at least, three at most."""
+  if auth.current_user_key() == user_db.key:
+    return ''  # nobody takes it off themselves
+  is_on = bool(form.active.data and form.admin.data)
+  return admins.refusal(admin_dbs(), {user_db.key: (is_on, is_on and user_db.email_locked)})
+
+
 def take_name_off_others(user_db):
   """Only one member ever came up with the name: it moves, never doubles."""
   others = [u for u in model.User.query(model.User.named_poures == True) if u.key != user_db.key]
@@ -292,6 +305,8 @@ def user_update(user_id=0):
       and not model.User.is_email_available(form.email.data, user_db.key)
     ):
       form.email.errors.append('Another member already has this email.')
+    elif refused := admins_refusal(user_db, form):
+      form.admin.errors = [refused]
     else:
       was_player = user_db.is_player
       old_email = user_db.email
@@ -399,6 +414,14 @@ def user_merge():
     is_active = is_active or user_db.active
     if user_db.key.urlsafe().decode() == util.param('user_key'):
       merged_user_db = user_db
+
+  is_on = is_admin and is_active
+  after = {db.key: (False, False) for db in user_dbs}
+  after[merged_user_db.key] = (is_on, is_on and any(db.email_locked for db in user_dbs))
+  refused = admins.refusal(admin_dbs(), after)
+  if refused:
+    flask.flash(refused, category='danger')
+    return flask.redirect(flask.url_for('user_list', view='admins'))
 
   auth_ids = sorted(list(set(auth_ids)))
   permissions = sorted(list(set(permissions)))

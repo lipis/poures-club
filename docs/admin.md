@@ -2,6 +2,39 @@
 
 Most days there is nothing to do.
 
+## Two admins, always
+
+The club goes on whoever is in charge. So there are **at least two admins and
+never more than three**, and each of them can do everything on this page alone.
+The site keeps the number: it won't let the second one go or a fourth one in.
+
+Being an admin on the site isn't enough. The data lives in a Google Cloud
+project, and at least two people need to get in there too, each with their own
+Google account. Never share a password.
+
+**A new admin**, from somebody who already is one:
+
+1. **The site.** Admin > Members, open them, turn on **Admin**. They count once
+   they have signed in.
+2. **The data.** [Google Cloud > IAM](https://console.cloud.google.com/iam-admin/iam),
+   pick the project, **Grant access**, their Google email, role **Owner**, Save.
+   Google may send them an invitation: they aren't in until they accept it.
+3. **The bill.** [Google Cloud > Billing](https://console.cloud.google.com/billing),
+   pick the account, **Account management**, **Add principal**, role **Billing
+   Account Administrator**. Without it nobody can change the card, and an
+   unpaid bill takes the site down.
+4. **The code.** On GitHub, the repository's Settings > Collaborators > **Add
+   people**. A repository in a personal account has one owner, so that owner also
+   names a [successor](https://github.com/settings/admin).
+5. **The address.** Whoever pays for the domain tells the other where it is
+   registered and when it runs out.
+
+**Then they try it, on their own:** open Admin, see the backups in Google Cloud
+and find the last deploy on GitHub. Ten minutes now, instead of on a bad day.
+
+**Somebody stops?** First the new one, all five steps, then take the old one off
+the same places.
+
 ## Day to day
 
 Everything is under **Admin** in the account menu.

@@ -119,7 +119,7 @@ def page_data(rider_db):
   }
   if data and data['story']:
     story = data['story']
-    page['story'] = story | {'words': story[i18n.get_lang()]}
+    page['story'] = story | {'words': story['el' if i18n.get_lang() == 'el' else 'en']}
     page['way'] = duo.way_to(runs, data['stages'])
   if data:
     until = my_runs.date.fromisoformat(data['until'])

@@ -104,7 +104,7 @@ def table_link(night_db):
 def money(cents, sign=False):
   """Euros as the page shows them: '20 €', '+12.50 €'."""
   text = poker.euros(cents, sign=sign)
-  if i18n.get_lang() == 'el':
+  if i18n.get_lang() != 'en':
     text = text.replace('.', ',')
   return text + '\u00a0€'
 

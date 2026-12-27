@@ -25,9 +25,26 @@
 <body>
   <main>
     <img src="/p/img/logo.svg" alt="">
-    <h1>Χωρίς σύνδεση</h1>
-    <p>Δεν υπάρχει ίντερνετ αυτή τη στιγμή. Η βαθμολογία θα είναι εδώ μόλις επανέλθει η σύνδεση.</p>
-    <button onclick="location.reload()">Δοκίμασε ξανά</button>
+    <h1 id="title">Χωρίς σύνδεση</h1>
+    <p id="text">Δεν υπάρχει ίντερνετ αυτή τη στιγμή. Η βαθμολογία θα είναι εδώ μόλις επανέλθει η σύνδεση.</p>
+    <button id="again" onclick="location.reload()">Δοκίμασε ξανά</button>
   </main>
+  <script>
+    // Kept on the device for when there is no server to ask: it follows the
+    // lang cookie by itself.
+    var words = {
+      en: ['Offline', 'There is no internet right now. The ranking will be here as soon as the connection is back.', 'Try again'],
+      es: ['Sin conexión', 'Ahora mismo no hay internet. El ranking estará aquí en cuanto vuelva la conexión.', 'Reintentar'],
+      da: ['Ingen forbindelse', 'Der er intet internet lige nu. Ranglisten er her, så snart forbindelsen er tilbage.', 'Prøv igen'],
+    };
+    var lang = (document.cookie.match(/(?:^|; )lang=(\w+)/) || [])[1];
+    if (words[lang]) {
+      document.documentElement.lang = lang;
+      document.title = words[lang][0] + ' | Poures Club';
+      document.getElementById('title').textContent = words[lang][0];
+      document.getElementById('text').textContent = words[lang][1];
+      document.getElementById('again').textContent = words[lang][2];
+    }
+  </script>
 </body>
 </html>

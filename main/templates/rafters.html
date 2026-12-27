@@ -1,0 +1,311 @@
+# extends 'base.html'
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro ahead(seconds)
+{{'+' if seconds >= 0 else '−'}}{{seconds|abs|round|int}}″
+# endmacro
+
+## A piece of cloth that hangs from the ceiling: site rafters.css drops it in.
+# macro banner(run, n)
+  <div class="rafters-banner" style="--n: {{n}}">
+    <small>{{run.at[:4]}}</small>
+    <b>{{garmin.format_time(run.s)}}</b>
+  </div>
+# endmacro
+
+## The last marathon next to somebody who runs exactly the goal: site/my-runs.ts
+## plays it, as the one under three hours of /42195/.
+# macro stage(goal, limit)
+  # set run = goal.run
+  # set target = garmin.format_time(limit)
+  <section class="run-stage run-three" data-run-stage data-limit="{{limit}}" data-own="{{goal.length|round|int}}"
+    data-laps='{{goal.laps|tojson}}' data-ys='{{goal.ys|tojson}}'>
+    <div class="run-stage-text">
+      <div class="history-kicker">{{_('Ο τελευταίος')}}</div>
+      <b class="run-stage-big">{{garmin.format_time(run.s)}}</b>
+      <a href="{{garmin.ACTIVITY_URL % run.id}}" target="_blank" rel="noopener">{{run.name}}</a>
+      <small>{{log.day_of(run)|date_text}}</small>
+      <dl>
+        <div class="is-best"><dt>{{_('περίσσεψαν')}}</dt><dd>{{goal.spare|num}}″</dd></div>
+        <div><dt>{{_('το χιλιόμετρο')}}</dt><dd>{{garmin.format_time(log.pace(run))}}</dd></div>
+        <div><dt>{{_('πρώτο μισό')}}</dt><dd>{{garmin.format_time(goal.halves[0])}}</dd></div>
+        <div><dt>{{_('δεύτερο μισό')}}</dt><dd>{{garmin.format_time(goal.halves[1])}}</dd></div>
+        # if run.up
+          <div><dt>{{_('ανηφόρα')}}</dt><dd>{{run.up|num}} {{_('μ.')}}</dd></div>
+        # endif
+      </dl>
+    </div>
+    # if goal.map
+      <div class="run-stage-map" style="--shape: {{'%.3f' % (goal.map.width / goal.map.height)}}" aria-hidden="true">
+        <svg viewBox="0 0 {{goal.map.width}} {{goal.map.height}}">
+          <defs><path id="rafters-route" d="{{goal.map.path}}" pathLength="1" data-stage-route/></defs>
+          <use class="run-ghost" href="#rafters-route"/>
+          <use class="run-line" href="#rafters-route" data-stage-line/>
+          <rect class="run-me" x="-7" y="-7" width="14" height="14" rx="4.5" data-stage-me/>
+        </svg>
+      </div>
+    # endif
+    <div class="run-stage-chart">
+      <div class="run-stage-head">
+        <div>
+          <h2>{{_('Δευτερόλεπτα μπροστά από το {goal}', goal=target)}}</h2>
+          <p>
+            # if page.turn
+              {{_('Στο {behind}ο χιλιόμετρο ήταν {less}″ πίσω. Πέρασε μπροστά για τα καλά μόλις στο {turn}ο.', behind=goal.least.km|round|int, less=(-goal.least.ahead)|num, turn=page.turn|round|int)}}
+            # else
+              {{_('Μπροστά από την αρχή, με {more}″ στο {best}ο χιλιόμετρο.', best=goal.most.km|round|int, more=goal.most.ahead|num)}}
+            # endif
+          </p>
+        </div>
+        <div class="run-stage-player">
+          <output data-stage-clock aria-live="off">{{garmin.format_time(run.s)}}</output>
+          <output class="run-stage-side" data-stage-side aria-live="off">{{ahead(goal.spare)|trim}}</output>
+          <button type="button" class="run-play" data-stage-play><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> <span>{{_('Τρέξ’ το πάλι')}}</span></button>
+        </div>
+      </div>
+      <div class="run-gap" data-stage-chart data-tips='{{page.goal_tips|tojson}}'>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <clipPath id="run-ahead"><rect width="100" height="{{'%.2f' % goal.zero}}"/></clipPath>
+            <clipPath id="run-behind"><rect y="{{'%.2f' % goal.zero}}" width="100" height="100"/></clipPath>
+            <path id="run-gap-area" d="M0,{{'%.2f' % goal.zero}} {% for point in goal.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}{{'%.2f,%.2f' % (goal.points[-1].x, goal.zero)}}Z"/>
+          </defs>
+          <use class="run-ahead" href="#run-gap-area" clip-path="url(#run-ahead)"/>
+          <use class="run-behind" href="#run-gap-area" clip-path="url(#run-behind)"/>
+          <path class="run-gap-line" d="M0,{{'%.2f' % goal.zero}} {% for point in goal.points %}{{'%.2f,%.2f ' % (point.x, point.y)}}{% endfor %}"/>
+        </svg>
+        <span class="run-gap-zero" style="top: {{'%.2f' % goal.zero}}%"><i>{{target}}</i></span>
+        # for point, side in [(goal.most, 'over'), (goal.least, 'below')]
+          # if point.ahead >= 1 or point.ahead <= -1
+            <span class="run-gap-note is-{{side}}" style="left: {{'%.2f' % point.x}}%; top: {{'%.2f' % point.y}}%">{{ahead(point.ahead)|trim}}</span>
+          # endif
+        # endfor
+        <span class="run-runner" data-stage-runner hidden>🏃</span>
+      </div>
+      <div class="run-axis" aria-hidden="true">
+        # for km in range(0, (goal.points[-1].km + 1)|int, 5)
+          <span style="left: {{'%.2f' % (goal.points[-1].x * km / goal.points[-1].km)}}%">{{km}}{{' ' ~ _('χλμ.') if loop.last}}</span>
+        # endfor
+      </div>
+    </div>
+  </section>
+# endmacro
+
+## All of them on the same road: site/rafters.ts moves them, each at its own pace.
+# macro race(lanes)
+  <section class="story-card rafters-race" data-rafters-race>
+    <div class="run-head">
+      <div>
+        <h2>{{_('Όλοι από την ίδια αφετηρία')}}</h2>
+        <p>{{_('Κάθε μαραθώνιος με τον ρυθμό που είχε τότε, χιλιόμετρο χιλιόμετρο.')}}</p>
+      </div>
+      <div class="run-race-bar">
+        <output data-race-clock aria-live="off">{{garmin.format_time(lanes|map(attribute='run')|map(attribute='s')|max)}}</output>
+        <button type="button" class="btn btn-primary" data-race-start><span class="bi bi-flag-fill" aria-hidden="true"></span> <span>{{_('Εκκίνηση')}}</span></button>
+      </div>
+    </div>
+    <ol>
+      # for lane in lanes
+        # set run = lane.run
+        <li class="{{'is-first' if lane.place == 1}}" data-race-lane='{{lane.ends|tojson}}'>
+          <div class="rafters-who">
+            <b>{{run.name}}</b>
+            <small>{{log.day_of(run)|date_text('short')}}</small>
+          </div>
+          <div class="rafters-road" aria-hidden="true"><i data-race-bar></i><span data-race-runner>🏃</span></div>
+          <div class="rafters-time">
+            <b>{{garmin.format_time(run.s)}}</b>
+            # if lane.gain > 0
+              <small class="is-faster">−{{garmin.format_time(lane.gain)}}</small>
+            # endif
+          </div>
+          <p>
+            {{_('{n} τρεξίματα και {km} χλμ. στις 16 εβδομάδες πριν.', n=lane.runs, km=lane.km|num)}}
+            # if lane.left >= 100
+              {{_('Όταν ο πιο γρήγορος τερμάτιζε, εδώ έμεναν ακόμα {km} χλμ.', km=(lane.left / 1000)|num(1))}}
+            # endif
+          </p>
+        </li>
+      # endfor
+    </ol>
+  </section>
+# endmacro
+
+# macro sport(kind, times, km)
+  # set name, icon = {
+    'ride': (_('Ποδήλατο'), 'bicycle'),
+    'walk': (_('Περπάτημα'), 'person-walking'),
+    'padel': ('Padel', 'dribbble'),
+    'swim': (_('Κολύμπι'), 'water'),
+    'row': (_('Κωπηλασία'), 'tsunami'),
+    'tennis': (_('Τένις'), 'trophy'),
+    'other': (_('Άλλα'), 'stars'),
+  }[kind]
+  <li>
+    <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+    <b>{{times}}×</b>
+    <span>{{name}}</span>
+    # if kind in ('ride', 'walk', 'swim') and km >= 0.1
+      <small>{{km|num(1)}} {{_('χλμ.')}}</small>
+    # endif
+  </li>
+# endmacro
+
+# block content
+  <div class="row history-page my-runs rafters" data-my-runs>
+    <div class="col-xs-12">
+    # if page
+      # set words = page.words
+      <header class="rafters-hero {{'has-photo' if page.photo}}">
+        <div class="rafters-ceiling" aria-hidden="true">
+          # for lane in page.lanes[-4:]
+            {{banner(lane.run, loop.index)}}
+          # endfor
+          <div class="rafters-number">
+            <small>{{rider.name}}</small>
+            <b>42.195</b>
+            <span>{{page.lanes[0].run.at[:4]}}–{{page.last.at[:4]}}</span>
+            # include 'bit/old_shoes.html'
+          </div>
+        </div>
+        # if page.photo
+          <img class="rafters-photo" src="{{url_for('rafters_photo', version=page.photo.version)}}" alt="{{rider.name}}" width="{{page.photo.width}}" height="{{page.photo.height}}">
+        # endif
+        <div class="rafters-text">
+          <div class="history-kicker">{{words.kicker}}</div>
+          <h1><a href="{{url_for('player_profile', username=rider.username)}}">{{rider.name}}</a></h1>
+          <h2>{{words.title}}</h2>
+          <p>{{words.text}}</p>
+        </div>
+        <div class="rafters-days">
+          <b>{{page.days|num}}</b>
+          <span>{{_('μέρα χωρίς μαραθώνιο') if page.days == 1 else _('μέρες χωρίς μαραθώνιο')}}</span>
+          <p>{{words.promise}}</p>
+        </div>
+      </header>
+
+      # if page.goal
+        {{stage(page.goal, page.limit)}}
+      # endif
+
+      # if page.lanes|length > 1
+        {{race(page.lanes)}}
+      # endif
+
+      <section class="story-card rafters-all" data-rafters-line>
+        <div class="run-head">
+          <div>
+            <h2>{{_('Όλα τα τρεξίματα')}}</h2>
+            <p>{{_('Κάθε γραμμή είναι ένα τρέξιμο, όσο ψηλή όσο μακρύ ήταν. Από κάτω, ό,τι έγραψε τότε στο Garmin.')}}</p>
+          </div>
+          <button type="button" class="run-play" data-line-play><span class="bi bi-play-fill" aria-hidden="true"></span> <span>{{_('Παίξ’ τα όλα')}}</span></button>
+        </div>
+        <div class="rafters-now">
+          <output data-line-run aria-live="off" data-none="{{_('Διάλεξε ένα')}}">{{_('Διάλεξε ένα')}}</output>
+          <span><b data-line-count>{{page.runs|num}}</b> {{_('τρεξίματα')}}</span>
+          <span><b data-line-km>{{page.km|num}}</b> {{_('χλμ.')}}</span>
+        </div>
+        <input type="range" min="0" max="{{page.runs}}" value="{{page.runs}}" data-line-seek aria-label="{{_('Από το πρώτο ως το τελευταίο')}}">
+        <ol class="rafters-years">
+          # for row in page.timeline
+            # if row.runs
+              <li>
+                <b>{{row.year}}</b>
+                <div class="rafters-strip" style="--tall: {{'%.3f' % row.tall}}" data-line-strip>
+                  # for mark in row.runs
+                    <i class="step-{{log.step_of(mark.run.m)}}" style="left: {{'%.2f' % mark.x}}%; height: {{'%.1f' % mark.tall}}%" data-m="{{mark.run.m}}" data-tip="{{run_tip(mark.run)}}"></i>
+                  # endfor
+                </div>
+                <small>{{row.km|num}} {{_('χλμ.')}}</small>
+                # if row.runs|selectattr('run.said')|list
+                  <p>
+                    # for mark in row.runs
+                      # if mark.run.said
+                        <q data-said="{{run_tip(mark.run)}}">{{mark.run.said}}</q>
+                      # endif
+                    # endfor
+                  </p>
+                # endif
+              </li>
+            # else
+              <li class="is-quiet"><b>{{row.year}}{{'–' ~ row.last if row.last > row.year}}</b> <span>{{_('Ησυχία. Ούτε ένα τρέξιμο στο ρολόι.')}}</span></li>
+            # endif
+          # endfor
+        </ol>
+        <div class="rafters-months" aria-hidden="true">
+          # for month in months_short()
+            <span>{{month}}</span>
+          # endfor
+        </div>
+      </section>
+
+      <div class="run-pair">
+        # if page.duel
+          <section class="story-card rafters-duel">
+            
+            <h2>{{_('Ο παλιός εναντίον του τωρινού')}}</h2>
+            <p>{{_('Τα πιο γρήγορα πριν από το μεγάλο διάλειμμα και μετά.')}}</p>
+            <ul>
+              # for meters, (then, then_run), (now, now_run) in page.duel
+                <li>
+                  <div class="{{'is-best' if then <= now}}"><b>{{garmin.format_time(then)}}</b><small>{{then_run.at[:4]}}</small></div>
+                  <span>{{(meters / 1000)|num}} {{_('χλμ.')}}</span>
+                  <div class="{{'is-best' if now <= then}}"><b>{{garmin.format_time(now)}}</b><small>{{now_run.at[:4]}}</small></div>
+                </li>
+              # endfor
+            </ul>
+            <p class="rafters-score"><b>{{page.score[0]}}–{{page.score[1]}}</b>
+              # if page.score[0] > page.score[1]
+                {{_('Ο παλιός κρατάει ακόμα. Τώρα που δεν έχει μαραθώνιους, υπάρχει χρόνος για ρεβάνς.')}}
+              # elif page.score[0] < page.score[1]
+                {{_('Ο τωρινός τον έχει περάσει.')}}
+              # else
+                {{_('Ισοπαλία, προς το παρόν.')}}
+              # endif
+            </p>
+          </section>
+        # endif
+        <section class="story-card rafters-after">
+          <h2>{{_('Μετά τον τελευταίο')}}</h2>
+          <p>{{words.after}}</p>
+          <ul>
+            # if page.after.runs
+              <li class="is-run"><span class="bi bi-stopwatch" aria-hidden="true"></span> <b>{{page.after.runs}}×</b> <span>{{_('Τρέξιμο')}}</span> <small>{{page.after.km|num}} {{_('χλμ.')}}, {{_('το πολύ {km}', km=page.after.longest|num)}}</small></li>
+            # endif
+            # for kind, times, km in page.after.sports
+              {{sport(kind, times, km)}}
+            # endfor
+          </ul>
+        </section>
+      </div>
+
+      <section class="story-card rafters-sum">
+        <h2>{{_('Από τις {date} ως σήμερα', date=page.first|date_text)}}</h2>
+        <dl>
+          <div><dt>{{_('χλμ.')}}</dt><dd>{{page.km|num}}</dd></div>
+          <div><dt>{{_('τρεξίματα')}}</dt><dd>{{page.runs|num}}</dd></div>
+          <div><dt>{{_('μέρες στον δρόμο')}}</dt><dd>{{(page.hours / 24)|num}}</dd></div>
+          <div><dt>{{_('πατάτες, όλες καμένες')}}</dt><dd>{{(page.burned / log.POTATO)|num}}</dd></div>
+        </dl>
+        <p>{{words.end}}</p>
+      </section>
+
+      <div class="run-tip" data-run-tip hidden></div>
+    # endif
+
+    # if form
+      <details class="story-card run-update" {{'open' if not page}}>
+        <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Από το Garmin, στις {date}', date=page.until|date_text) if page else _('Το αρχείο με τα τρεξίματα')}}</summary>
+        <form method="POST" action="{{url_for('rafters_save')}}" enctype="multipart/form-data">
+          {{form.csrf_token}}
+          <input type="file" name="rafters" accept=".json,application/json" required aria-label="{{_('Το αρχείο με τα τρεξίματα')}}">
+          <button class="btn btn-primary" data-run-send><span class="bi bi-upload" aria-hidden="true"></span> <span>{{_('Βάλ’ το')}}</span></button>
+        </form>
+      </details>
+    # endif
+    </div>
+  </div>
+# endblock

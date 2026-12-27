@@ -1,6 +1,7 @@
 from google.appengine.api import users
 import flask
 
+import admins
 import auth
 import model
 import util
@@ -29,11 +30,19 @@ def gae_authorized():
   return auth.signin_user_db(user_db)
 
 
+def is_new_admin():
+  """Whoever looks after the Google project is an admin here too, while there
+  is room for one (admins.py)."""
+  if not users.is_current_user_admin():
+    return False
+  return admins.has_room(model.User.query(model.User.admin == True).fetch())
+
+
 def retrieve_user_from_gae(gae_user):
   auth_id = 'federated_%s' % gae_user.user_id()
   user_db = model.User.get_by('auth_ids', auth_id)
   if user_db:
-    if not user_db.admin and users.is_current_user_admin():
+    if not user_db.admin and is_new_admin():
       user_db.admin = True
     # signin_user_db saves it.
     user_db.take_google_email(gae_user.email())
@@ -45,5 +54,5 @@ def retrieve_user_from_gae(gae_user):
     username=gae_user.email(),
     email=gae_user.email(),
     verified=True,
-    admin=users.is_current_user_admin(),
+    admin=is_new_admin(),
   )
