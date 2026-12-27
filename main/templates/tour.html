@@ -294,27 +294,30 @@
       # endfor
     </div>
 
-  # elif slide.id == 'coaches-team'
-    ## The clipboard of the contract (coaches.css), with everybody who signed one.
+  # elif slide.id == 'teams-box'
+    ## The clipboard of the contract (teams.css), with everybody on the team.
     <div class="tour-bench">
-      <div class="coach-board">
+      <div class="contract-board">
         {{example()}}
-        <span class="coach-clip" aria-hidden="true"></span>
-        <div class="coach-paper">
-          <b class="tour-bench-title">{{_('Το τεχνικό σου τιμ')}}</b>
-          # for name, flag, kind, sport in staff
-            <div class="tour-coach">
+        <span class="contract-clip" aria-hidden="true"></span>
+        <div class="contract-paper">
+          <b class="tour-bench-title">{{_('Η ομάδα σου')}}</b>
+          # for name, flag, role, sport, talks in staff
+            <div class="tour-staff">
               {{rival(name)}}
               <span>
-                <span class="coach-name"><b>{{name}}</b> <span class="coach-flag fi fi-{{flag}}" aria-hidden="true"></span></span>
-                <span class="coach-work"><span class="bi bi-{{kind.icon}}" aria-hidden="true"></span> {{_(kind.name)}} · {{_(sport)}}</span>
+                <span class="team-name"><b>{{name}}</b> <span class="team-flag fi fi-{{flag}}" aria-hidden="true"></span></span>
+                <span class="team-role"><span class="bi bi-{{role.icon}}" aria-hidden="true"></span> {{_(role.name)}} · {{_(sport)}}</span>
+                # if talks
+                  <q class="team-talks">{{_(talks)}}</q>
+                # endif
               </span>
             </div>
           # endfor
         </div>
       </div>
       <div class="tour-board-says">
-        <span class="coach-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>
+        <span class="team-statement-kicker"><span class="bi bi-megaphone-fill" aria-hidden="true"></span> {{_('Ανακοίνωση της διοίκησης')}}</span>
         <b>{{_('Ο προπονητής έχει την πλήρη στήριξη της διοίκησης.')}}</b>
       </div>
     </div>
@@ -459,8 +462,8 @@
             <p>{{_(slide.text, **words)}}</p>
             # if club and last_here
               <a class="tour-open" href="{{links[slide.club]}}">{{_('Άνοιξε τη βαθμολογία') if slide.club == 'tennis' else _('Άνοιξε τη σελίδα του club')}} <span class="bi bi-arrow-right"></span></a>
-            # elif slide.club == 'coaches'
-              <a class="tour-open" href="{{url_for('coach_list')}}">{{_('Δες τους προπονητές')}} <span class="bi bi-arrow-right"></span></a>
+            # elif slide.club == 'teams'
+              <a class="tour-open" href="{{url_for('team_list')}}">{{_('Δες τις ομάδες')}} <span class="bi bi-arrow-right"></span></a>
             # elif slide.club and last_here and sees_summits(me)
               <a class="tour-open" href="{{url_for('summit_list')}}">{{_('Δες τα summit')}} <span class="bi bi-arrow-right"></span></a>
             # elif loop.first

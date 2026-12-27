@@ -1,0 +1,181 @@
+# extends 'base.html'
+# import 'macro/team.html' as box
+
+# macro pick(name, value, label, checked, icon=None, image=None)
+  <label class="team-pick">
+    <input type="radio" name="{{name}}" value="{{value}}" {{'checked' if checked}}>
+    <span>
+      # if image
+        <img class="club-svg" src="/p/img/clubs/{{image}}.svg" alt="">
+      # else
+        <span class="bi bi-{{icon}}" aria-hidden="true"></span>
+      # endif
+      {{label}}
+    </span>
+  </label>
+# endmacro
+
+# macro period(since='', until='')
+  <div class="team-period">
+    <label><span>{{_('Πρόσληψη')}}</span> <input class="form-control" type="date" name="since" value="{{since}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+    <label><span>{{_('Αποχώρηση')}}</span> <input class="form-control" type="date" name="until" value="{{until}}" min="1950-01-01" max="{{today.isoformat()}}"></label>
+  </div>
+# endmacro
+
+# macro step(job, what, icon, label, look='btn-default')
+  <form method="POST" action="{{url_for('team_step', ref=job.ref, step=what)}}">
+    {{tap.csrf_token}}
+    <button type="submit" class="btn btn-sm {{look}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> {{label}}</button>
+  </form>
+# endmacro
+
+# block content
+  <div class="row history-page teams-home">
+    <div class="col-xs-12">
+      <header class="history-hero">
+        <div class="hero-art" aria-hidden="true">📋</div>
+        <div class="history-kicker">{{_('Στο box')}}</div>
+        <h1>{{_(title)}}</h1>
+        <p>{{_('Προπονητές, ατζέντηδες, γιατροί, συγγενείς: όλοι όσοι είναι πίσω από έναν παίχτη. Έρχονται από έξω και μόνο κοιτάνε.')}}</p>
+        # if outsider_dbs
+          <div class="teams-flags">
+            # for outsider_db in outsider_dbs
+              <a href="{{url_for('player_profile', username=outsider_db.username)}}" title="{{outsider_db.nickname}}">{{box.flag(outsider_db)}}<span class="sr-only">{{outsider_db.nickname}}</span></a>
+            # endfor
+          </div>
+        # endif
+      </header>
+
+      <div class="{{'page-aside' if owner_db}}">
+        # if owner_db
+          <section class="story-card team-mine" id="team">
+            <h2>{{_('Η ομάδα σου') if is_mine else _('{name}: η ομάδα', name=owner_db.nickname)}}</h2>
+
+            # for job in mine if not job.is_open
+              # set wrong = typed if typed.ref == job.ref else {}
+              <details class="team-job {{'is-past' if job.is_over}}" {{'open' if wrong}}>
+                <summary>
+                  <img src="{{job.outsider.avatar_url_size(96)}}" alt="" loading="lazy">
+                  <span class="team-person-text">
+                    {{box.name(job.outsider)}}
+                    {{box.work(job)}}
+                    {{box.days(job.periods)}}
+                    {{box.results(job)}}
+                  </span>
+                  <span class="bi bi-chevron-down" aria-hidden="true"></span>
+                </summary>
+                <div class="team-job-more">
+                  ## As far back as they like. A period with both days empty is gone.
+                  <form method="POST" action="{{url_for('team_days', ref=job.ref)}}">
+                    {{tap.csrf_token}}
+                    # if wrong
+                      # for since, until in wrong.rows or [('', '')]
+                        {{period(since, until)}}
+                      # endfor
+                      <p class="help-block" role="alert">{{_(wrong.error)}}</p>
+                    # else
+                      # for one in job.periods
+                        {{period(one.since, one.until or '')}}
+                      # endfor
+                    # endif
+                    <details class="team-another">
+                      <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Άλλη μία περίοδος')}}</summary>
+                      {{period()}}
+                    </details>
+                    <p class="team-hint">{{_('Χωρίς αποχώρηση είναι ακόμα εδώ.')}}</p>
+                    <button type="submit" class="btn btn-primary btn-sm">{{_('Αποθήκευση')}}</button>
+                  </form>
+                  <div class="team-steps">
+                    # if job.is_on
+                      {{step(job, 'end', 'box-arrow-right', _('Λύση συνεργασίας'))}}
+                    # else
+                      {{step(job, 'back', 'arrow-return-left', _('Επιστροφή'))}}
+                    # endif
+                    {{step(job, 'remove', 'trash3', _('Διαγραφή'), 'btn-link')}}
+                  </div>
+                </div>
+              </details>
+            # endfor
+
+            # for job in mine if job.is_open
+              {{box.waiting(job)}}
+            # endfor
+            # for job in refusals
+              <p class="team-refusal"><span class="bi bi-x-lg" aria-hidden="true"></span> <span>{{box.name(job.db, job.db.name or _('Ζητείται'))}} {{box.work(job)}} <small>{{_('Είπε όχι.')}}</small></span></p>
+            # endfor
+
+            # if can_hire
+              # set again = typed if typed.ref == 'new' else {}
+              # set sport = again.sport or sport
+              <details class="team-hire" {{'open' if again or not mine}}>
+                <summary><span class="bi bi-plus-lg" aria-hidden="true"></span> {{_('Νέα πρόσληψη')}}</summary>
+                <form method="POST" action="{{url_for('team_hire', of=None if is_mine else owner_db.username)}}">
+                  {{tap.csrf_token}}
+                  <div class="team-picks is-sports" role="radiogroup" aria-label="{{_('Άθλημα')}}">
+                    # for key, label in sports.items()
+                      {{pick('sport', key, _(label), key == sport, image=key)}}
+                    # endfor
+                  </div>
+                  ## The ones of the sport they pick (teams.css), and whatever else they think of.
+                  # for key in sports
+                    <div class="team-picks team-roles is-{{key}}" role="radiogroup" aria-label="{{_('Ρόλος')}}">
+                      # for role in roles[key]
+                        {{pick('role-' ~ key, role.key, _(role.name), role.key == again.role if again.role in roles[key]|map(attribute='key') else loop.first, icon=role.icon)}}
+                      # endfor
+                    </div>
+                  # endfor
+                  <input class="form-control team-other" type="text" name="other" value="{{again.other or ''}}" maxlength="{{longest}}" placeholder="{{_('Κάτι άλλο; Γράψ’ το')}}" aria-label="{{_('Κάτι άλλο; Γράψ’ το')}}" autocomplete="off">
+                  {{box.who_fields(flags, longest, again.name or '', again.country or home, again.email or '')}}
+                  # if again
+                    <p class="help-block" role="alert">{{_(again.error)}}</p>
+                  # endif
+                  <p class="team-hint">{{_('Δεν βρήκες ακόμα κάποιον; Άφησε κενό το όνομα και γράφουμε «Ζητείται».')}}</p>
+                  <button type="submit" class="btn btn-primary btn-block"><span class="bi bi-pen" aria-hidden="true"></span> {{_('Φτιάξε το συμβόλαιο')}}</button>
+                </form>
+              </details>
+            # endif
+          </section>
+        # endif
+
+        <div class="page-main">
+          # if everybody
+            <div class="team-cards">
+              # for jobs in everybody
+                # set member_db = jobs[0].user
+                <article class="story-card team-card">
+                  <a class="team-card-head" href="{{url_for('player_profile', username=member_db.username)}}">
+                    <img src="{{member_db.avatar_url_size(128)}}" alt="" loading="lazy">
+                    <strong>{{member_db.nickname}}</strong>
+                  </a>
+                  # for job in jobs
+                    {{box.person(job) if job.is_on else box.waiting(job)}}
+                  # endfor
+                </article>
+              # endfor
+            </div>
+          # elif not mine
+            <section class="story-card teams-none">
+              <p>{{_('Κανείς δεν έχει ομάδα ακόμα. Κερδίζουμε και χάνουμε μόνοι μας.')}}</p>
+            </section>
+          # endif
+
+          # if past
+            <section class="teams-past">
+              <h2>{{_('Πέρασαν από εδώ')}}</h2>
+              <ul>
+                # for job in past
+                  <li>
+                    <a href="{{url_for('player_profile', username=job.outsider.username)}}">{{box.name(job.outsider)}}</a>
+                    <span>{{job.user.nickname}} · {{_(job.role.name)}} · {{_(job.sport_name)}}</span>
+                    {{box.days(job.periods)}}
+                    {{box.edit(job)}}
+                  </li>
+                # endfor
+              </ul>
+            </section>
+          # endif
+        </div>
+      </div>
+    </div>
+  </div>
+# endblock

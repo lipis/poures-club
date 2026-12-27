@@ -88,7 +88,7 @@ def signed_in(f):
   def decorated_function(*args, **kwargs):
     return (f if who() else with_account)(*args, **kwargs)
 
-  decorated_function.takes_coaches = True  # to the places that ask them (Place.guests)
+  decorated_function.takes_outsiders = True  # to the places that ask them (Place.guests)
   return decorated_function
 
 

@@ -1,0 +1,25 @@
+## A member's team (teams.py), on their page: what the board has to say, who they are,
+## and who hasn't signed yet.
+# import 'macro/team.html' as box
+# if team.supported
+  {{box.statement(team.supported)}}
+# endif
+# for job in team.farewells
+  {{box.statement(job, is_farewell=True)}}
+# endfor
+# if team.jobs or team.open
+  <section class="player-team">
+    <h2>{{_('Η ομάδα')}}</h2>
+    # if team.edit_url
+      <a class="player-team-edit" href="{{team.edit_url}}" title="{{_('Αλλαγές')}}" aria-label="{{_('Αλλαγές')}}"><span class="bi bi-pencil" aria-hidden="true"></span></a>
+    # endif
+    # for job in team.jobs
+      {{box.person(job)}}
+    # endfor
+    # for job in team.open
+      {{box.waiting(job)}}
+    # endfor
+  </section>
+# elif team.can_start
+  <a class="team-start" href="{{team.edit_url}}"><span class="bi bi-person-plus" aria-hidden="true"></span> <span>{{_('Φτιάξε την ομάδα σου')}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+# endif

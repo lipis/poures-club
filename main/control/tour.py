@@ -7,7 +7,6 @@ import flask
 import auth
 import chess_club
 import clubs as club_keys
-import coaches
 import config
 import garmin_club
 import i18n
@@ -15,6 +14,7 @@ import match_cache
 import og_scenes
 import races
 import rating
+import teams
 import tour
 import util
 
@@ -56,11 +56,12 @@ RECORDS = {
 }
 
 
-# Who coaches you in the example: (name, flag, coaches.KIND, coaches.SPORTS).
+# Your team in the example: (name, flag, teams.ROLE, teams.SPORTS), and what whoever
+# hasn't signed yet is up to, one of teams.TALKS.
 STAFF = [
-  ('Nadal', 'es', 'main', club_keys.TENNIS),
-  ('Magnus', 'no', 'fitness', club_keys.MARATHON),
-  ('Gus', 'dk', 'physio', club_keys.CYCLING),
+  ('Nadal', 'es', 'main', club_keys.TENNIS, ''),
+  ('Gus', 'dk', 'agent', club_keys.TENNIS, ''),
+  ('Magnus', 'no', 'pacemaker', club_keys.MARATHON, 'Ζήτησε και πατάτες.'),
 ]
 
 
@@ -108,9 +109,10 @@ def club_tour():
     slides=slides,
     summit_map=tour.SUMMIT_MAP,
     # The stops that are no club: what they are called, and what goes before it.
-    others={tour.COACHES: ('Προπονητές', '📋'), tour.SUMMITS: ('Summits', '⛰️')},
+    others={tour.TEAMS: ('Ομάδες', '📋'), tour.SUMMITS: ('Summits', '⛰️')},
     staff=[
-      (name, flag, coaches.KIND[kind], coaches.SPORTS[sport]) for name, flag, kind, sport in STAFF
+      (name, flag, teams.ROLE[role], teams.SPORTS[sport], talks)
+      for name, flag, role, sport, talks in STAFF
     ],
     close_url=(first and util.is_trusted_url(util.param('next'))) or flask.url_for('clubs'),
     stops=[club for club in club_keys.CLUBS if club[0] in links],

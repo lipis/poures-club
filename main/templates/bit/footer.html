@@ -25,8 +25,8 @@
       </span>
     </p>
     # endif
-    # set coach = current_coach_db()
-    # if family_guest() and not coach
+    # set outsider = current_outsider_db()
+    # if family_guest() and not outsider
     <p class="footer-links">
       <a href="{{url_for('family_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στο σπίτι')}}</a>
     </p>
@@ -42,11 +42,11 @@
         <a href="{{url_for('race')}}"><span class="bi bi-fw bi-flag"></span> Race</a>
       # endif
       <a href="{{url_for('rules')}}"><span class="bi bi-fw bi-list-ul"></span> {{_('Κανόνες')}}</a>
-      <a href="{{url_for('coach_list')}}"><span class="bi bi-fw bi-clipboard2-check"></span> {{_('Προπονητές')}}</a>
+      <a href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Ομάδες')}}</a>
       <a href="{{url_for('club_tour')}}"><span class="bi bi-fw bi-signpost-split"></span> {{_('Ξενάγηση στα club')}}</a>
     </p>
     # endif
-    # if current_user.id <= 0 and not coach
+    # if current_user.id <= 0 and not outsider
     <div class="lang-switch footer-lang" role="group" aria-label="{{_('Γλώσσα')}}">
       # for code, name, flag, _locale in languages
       <a class="{{'active' if get_lang() == code}}" href="{{url_for('set_language', code=code, next=request.full_path)}}" title="{{name}}" hreflang="{{code}}"><span class="fi fi-{{flag}}"></span></a>

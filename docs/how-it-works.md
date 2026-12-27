@@ -27,7 +27,7 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | Captain | one per club | run that club: its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
-| Coach | not in the crew: comes from outside, by a member's invitation | only watch, and change their own name, photo and flag |
+| Team | not in the crew: comes from outside and signs a member's contract | only watch, and change their own name, photo and flag |
 
 Sign-in is with Google only. Joining a club is one tap on its page, except for two:
 
@@ -120,25 +120,31 @@ member can host.
 
 The site only counts. The money is on the table, in real life.
 
-## Coaches
+## Teams
 
-Any member can have their own, for tennis, running or cycling: a main coach, a
-fitness coach or a physio. A coach is never one of the crew.
+Any member can have a team behind them, for tennis, running or cycling: a coach, an
+agent, a mechanic, a doctor, the family, or whatever else they type. Nobody in it is
+one of the crew.
 
-1. **The contract.** The member picks the sport and the kind, and sends a link.
-   Whoever opens it chooses a flag, any in the world, and signs with Google. A
-   coach can work for many.
-2. **They only watch.** They change nothing but what is about themselves: name,
-   nickname, photo and flag. The flag is next to their name everywhere, and only
-   coaches have one.
-3. **The days.** Hired, gone and maybe back again: the member keeps the dates, as
-   many periods as there were and as far back as they go. An admin can too.
-4. **The record** is what the member did in those days: matches and Elo in
+1. **Hiring.** The member picks the sport and the role, and gives a name, a country and
+   an email. With no name yet, the place says "Wanted".
+2. **Until they sign** they are on the pages already, with how the talks are going.
+   Members see the name; everybody else only the flag, the role and "Secret talks".
+3. **The contract** has four terms and an address of its own, which the member sends,
+   because the site sends no email. Whoever gets it agrees and signs with Google, from
+   that address or from the sign-in page with the email the member gave. One person can
+   be in many teams.
+4. **They only watch.** They change nothing but what is about themselves: name,
+   nickname, photo and flag. The flag is next to their name everywhere, and only teams
+   have one. With notifications on they hear about their own players, and nobody else.
+5. **The days.** Hired, gone and maybe back again: the member keeps the dates, as many
+   periods as there were and as far back as they go. An admin can too.
+6. **The record** is what the member did in those days: matches and Elo in
    tennis, best times in the other two. It changes nobody's Elo.
-5. **The board.** After three losses in a row it announces that the coach has its
-   full support. When a coach goes, "We part as friends" stays up for a week.
+7. **The board.** After three losses in a row it announces that the coach has its
+   full support. When somebody goes, "We part as friends" stays up for a week.
 
-`/coaches/` has them all.
+`/teams/` has them all.
 
 ## The rest
 

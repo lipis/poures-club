@@ -149,7 +149,7 @@ def admin():
 
   now = datetime.utcnow()
   today = date.today()
-  user_dbs = [db for db in model.User.query() if not db.coach]
+  user_dbs = [db for db in model.User.query() if not db.outsider]
   active_user_dbs = [db for db in user_dbs if db.active]
   activity_dbs, users = activity_rows(user_dbs)
 
@@ -196,7 +196,7 @@ def admin():
 def admin_make_player(user_id):
   """Prospect -> into Tennis (the ranking), in one click."""
   user_db = model.User.get_by_id(user_id)
-  if not user_db or user_db.coach:
+  if not user_db or user_db.outsider:
     flask.abort(404)
   if not user_db.is_player:
     user_db.put_on_ranking()

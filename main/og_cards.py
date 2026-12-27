@@ -384,7 +384,7 @@ def night_card(name, kicker, line, lights, brand):
 
 
 ###############################################################################
-# The coaches (coaches.py): what they sign, on its clipboard, and their flags
+# The teams (teams.py): what they sign, on its clipboard, and their flags
 ###############################################################################
 PAPER = 16, 74, 424, 566  # left, top, right and bottom of the paper in og/pages/clipboard.png
 INK = (24, 100, 171)  # oc-blue-9
@@ -425,7 +425,7 @@ def _with_flags(paper, people, top, tall):
 
 def contract_card(title, kicker, line, people, name, signed, brand):
   """people: [(photo, name, flag)], whoever is on the paper, six at most, or nobody yet.
-  name: what it says under one alone. signed: how a coach signed, '' for nobody yet."""
+  name: what it says under one alone. signed: the signature, '' for nobody yet."""
   img = _slope(TEAL_8, GRAY_9)
   paper = _open('clipboard.png')
   draw = ImageDraw.Draw(paper)

@@ -35,12 +35,12 @@ def new_user_notification(user_db, connected=False):
   )
 
 
-def new_coach_notification(user_db):
+def new_outsider_notification(user_db):
   import push
 
   push.queue_admins(
-    '%s is a coach now' % user_db.name,
-    'They said yes to an invitation. Open their page to see whose.',
+    '%s signed a contract' % user_db.name,
+    'They are in a team now. Open their page to see whose.',
     flask.url_for('player_profile', username=user_db.username),
     tag='signup-%s' % user_db.key.id(),
   )

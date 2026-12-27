@@ -1218,9 +1218,9 @@ canvas.tour-scene {
   }
 }
 
-/* The coaches: a team of them on their clipboard (coaches.css), and under it what the
-   board has to say. ------------------------------------------------------- */
-.tour-coaches {
+/* The teams: one of them on the clipboard of its contract (teams.css), and under it what
+   the board has to say. --------------------------------------------------- */
+.tour-teams {
   --from: var(--oc-lime-9);
   --to: var(--oc-teal-9);
   .tour-inner {
@@ -1231,7 +1231,7 @@ canvas.tour-scene {
 }
 .tour-bench {
   max-width: 440px;
-  .coach-board {
+  .contract-board {
     box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--oc-black) 70%, transparent);
     transform: rotate(-2deg);
     @media (--phone) {
@@ -1239,14 +1239,14 @@ canvas.tour-scene {
       border-radius: 18px;
     }
   }
-  .coach-paper {
+  .contract-paper {
     padding: 34px 20px;
     @media (--phone) {
       padding: 18px 12px 24px;
     }
   }
   @media (--phone) {
-    .coach-clip {
+    .contract-clip {
       top: -9px;
       width: 92px;
       height: 42px;
@@ -1267,7 +1267,7 @@ canvas.tour-scene {
     display: none;
   }
 }
-.tour-coach {
+.tour-staff {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1291,7 +1291,7 @@ canvas.tour-scene {
     display: grid;
     min-width: 0;
   }
-  .coach-name {
+  .team-name {
     font-size: 17px;
     @media (--phone) {
       font-size: 15px;

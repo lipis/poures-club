@@ -10,7 +10,6 @@ import admins
 import auth
 import chess_club
 import clubs
-import coaches
 import countries
 import config
 import eggs
@@ -22,6 +21,7 @@ import my_year
 import races
 import slam_store
 import task
+import teams
 import tour
 import util
 
@@ -266,8 +266,8 @@ def user_update(user_id=0):
       user_db.clubs = clubs.clean([club['club']])
   if not user_db:
     flask.abort(404)
-  if user_db.coach:  # there is much less to them
-    return flask.redirect(flask.url_for('coach_details', user_id=user_id))
+  if user_db.outsider:  # there is much less to them
+    return flask.redirect(flask.url_for('outsider_details', user_id=user_id))
 
   # ?back=player: "Edit" on a player page sends the admin back there.
   from_player = (
@@ -461,7 +461,7 @@ def user_merge():
 
     deprecated_keys = [k for k in user_db_keys if k != merged_user_db.key]
     merge_user_dbs(merged_user_db, deprecated_keys)
-    coaches.move(merged_user_db.key, deprecated_keys)
+    teams.move(merged_user_db.key, deprecated_keys)
     task.task_calculate_rank()
     return flask.redirect(
       flask.url_for('user_update', user_id=merged_user_db.key.id()),

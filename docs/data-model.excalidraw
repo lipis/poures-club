@@ -8217,12 +8217,12 @@
       "index": "b1j"
     },
     {
-      "id": "Coaching",
+      "id": "Contract",
       "type": "rectangle",
       "x": 2216,
       "y": 702,
       "width": 248,
-      "height": 256,
+      "height": 316,
       "angle": 0,
       "strokeColor": "#099268",
       "backgroundColor": "#ffffff",
@@ -8232,20 +8232,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": {
         "type": 3,
         "value": 14
       },
-      "seed": 1739504368,
+      "seed": 607103523,
       "version": 1,
-      "versionNonce": 101716555,
+      "versionNonce": 2030608679,
       "isDeleted": false,
       "boundElements": [
         {
-          "id": "Coaching-User",
+          "id": "Contract-User",
           "type": "arrow"
         }
       ],
@@ -8255,7 +8255,7 @@
       "index": "b1k"
     },
     {
-      "id": "Coaching-head",
+      "id": "Contract-head",
       "type": "line",
       "x": 2217,
       "y": 758,
@@ -8270,13 +8270,13 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 143505553,
+      "seed": 1076916580,
       "version": 1,
-      "versionNonce": 672775844,
+      "versionNonce": 1363300255,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -8377,7 +8377,7 @@
       "index": "b1l"
     },
     {
-      "id": "Coaching-rule",
+      "id": "Contract-rule",
       "type": "line",
       "x": 2217,
       "y": 758,
@@ -8392,13 +8392,13 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 1676180193,
+      "seed": 1281413020,
       "version": 1,
-      "versionNonce": 133774804,
+      "versionNonce": 2036795016,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -8423,11 +8423,11 @@
       "index": "b1m"
     },
     {
-      "id": "Coaching-title",
+      "id": "Contract-title",
       "type": "text",
       "x": 2230,
       "y": 709,
-      "width": 83.38,
+      "width": 76.94,
       "height": 25,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -8438,20 +8438,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 1513894545,
+      "seed": 1145809277,
       "version": 1,
-      "versionNonce": 1036242083,
+      "versionNonce": 1612422503,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "Coaching",
-      "originalText": "Coaching",
+      "text": "Contract",
+      "originalText": "Contract",
       "fontSize": 20,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8462,11 +8462,11 @@
       "index": "b1n"
     },
     {
-      "id": "Coaching-note",
+      "id": "Contract-note",
       "type": "text",
       "x": 2230,
       "y": 734,
-      "width": 180.59,
+      "width": 193.47,
       "height": 17.5,
       "angle": 0,
       "strokeColor": "#495057",
@@ -8477,20 +8477,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 575537315,
+      "seed": 29018006,
       "version": 1,
-      "versionNonce": 63622713,
+      "versionNonce": 1879598357,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "what a coach is to a member",
-      "originalText": "what a coach is to a member",
+      "text": "somebody in a member’s team",
+      "originalText": "somebody in a member’s team",
       "fontSize": 14,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8501,7 +8501,7 @@
       "index": "b1o"
     },
     {
-      "id": "Coaching-pk",
+      "id": "Contract-pk",
       "type": "text",
       "x": 2230,
       "y": 769,
@@ -8516,13 +8516,13 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 424434027,
+      "seed": 310948607,
       "version": 1,
-      "versionNonce": 489721726,
+      "versionNonce": 187798394,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -8540,7 +8540,7 @@
       "index": "b1p"
     },
     {
-      "id": "Coaching-fk",
+      "id": "Contract-fk",
       "type": "text",
       "x": 2230,
       "y": 789,
@@ -8555,13 +8555,13 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 420888433,
+      "seed": 308682941,
       "version": 1,
-      "versionNonce": 1308994289,
+      "versionNonce": 314922389,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -8579,12 +8579,12 @@
       "index": "b1q"
     },
     {
-      "id": "Coaching-names",
+      "id": "Contract-names",
       "type": "text",
       "x": 2256,
       "y": 768,
-      "width": 74,
-      "height": 180,
+      "width": 91.31,
+      "height": 240,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -8594,20 +8594,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 2000502147,
+      "seed": 1219820039,
       "version": 1,
-      "versionNonce": 1483212698,
+      "versionNonce": 468044645,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nuser_key\ncoach_key\nsport\nkind\nperiods\nrefused\ngone\nchanged",
-      "originalText": "id\nuser_key\ncoach_key\nsport\nkind\nperiods\nrefused\ngone\nchanged",
+      "text": "id\nuser_key\noutsider_key\nsport\nrole\nname\ncountry\nemail\nrefused\nperiods\ngone\nchanged",
+      "originalText": "id\nuser_key\noutsider_key\nsport\nrole\nname\ncountry\nemail\nrefused\nperiods\ngone\nchanged",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -8618,12 +8618,12 @@
       "index": "b1r"
     },
     {
-      "id": "Coaching-types",
+      "id": "Contract-types",
       "type": "text",
       "x": 2361.97,
       "y": 768,
       "width": 88.03,
-      "height": 180,
+      "height": 240,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -8633,20 +8633,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-Coaching"
+        "g-Contract"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 1325704128,
+      "seed": 1093700443,
       "version": 1,
-      "versionNonce": 38638011,
+      "versionNonce": 426479886,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "string\nUser\nUser\nclub\nstring\n[since, until]\nbool\nbool\ndatetime",
-      "originalText": "string\nUser\nUser\nclub\nstring\n[since, until]\nbool\nbool\ndatetime",
+      "text": "string\nUser\nUser\nclub\nstring\nstring\nstring\nstring\nbool\n[since, until]\nbool\ndatetime",
+      "originalText": "string\nUser\nUser\nclub\nstring\nstring\nstring\nstring\nbool\n[since, until]\nbool\ndatetime",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -8737,7 +8737,7 @@
           "type": "arrow"
         },
         {
-          "id": "Coaching-User",
+          "id": "Contract-User",
           "type": "arrow"
         },
         {
@@ -8962,7 +8962,7 @@
       "type": "text",
       "x": 463.16,
       "y": 684,
-      "width": 306.7,
+      "width": 401.54,
       "height": 20,
       "angle": 0,
       "strokeColor": "#495057",
@@ -8985,8 +8985,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "a member or a coach, in the middle of it all",
-      "originalText": "a member or a coach, in the middle of it all",
+      "text": "a member, or somebody in a team, in the middle of it all",
+      "originalText": "a member, or somebody in a team, in the middle of it all",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -9041,7 +9041,7 @@
       "x": 388,
       "y": 769,
       "width": 15.25,
-      "height": 25,
+      "height": 22,
       "angle": 0,
       "strokeColor": "#e67700",
       "backgroundColor": "transparent",
@@ -9070,7 +9070,7 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 2.0833333333333335,
+      "lineHeight": 1.8333333333333333,
       "autoResize": true,
       "index": "b1z"
     },
@@ -9080,7 +9080,7 @@
       "x": 414,
       "y": 768,
       "width": 74.13,
-      "height": 200,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9102,14 +9102,14 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\ncoach",
-      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\ncoach",
+      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\noutsider",
+      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\noutsider",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b20"
     },
@@ -9119,7 +9119,7 @@
       "x": 551.94,
       "y": 768,
       "width": 64.06,
-      "height": 200,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9148,7 +9148,7 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b21"
     },
@@ -9243,7 +9243,7 @@
       "x": 676,
       "y": 768,
       "width": 73.95,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9272,7 +9272,7 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b24"
     },
@@ -9282,7 +9282,7 @@
       "x": 882.4,
       "y": 768,
       "width": 41.6,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9311,7 +9311,7 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b25"
     },
@@ -9406,7 +9406,7 @@
       "x": 984,
       "y": 768,
       "width": 87.78,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9435,7 +9435,7 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b28"
     },
@@ -9445,7 +9445,7 @@
       "x": 1190.4,
       "y": 768,
       "width": 41.6,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9474,7 +9474,7 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b29"
     },
@@ -9568,8 +9568,8 @@
       "type": "text",
       "x": 1292,
       "y": 768,
-      "width": 62.93,
-      "height": 175,
+      "width": 119.39,
+      "height": 198,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9591,14 +9591,14 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "clubs\nowns\nfounder\nprospect\nchess\ngarmin\nrace",
-      "originalText": "clubs\nowns\nfounder\nprospect\nchess\ngarmin\nrace",
+      "text": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
+      "originalText": "clubs\nowns\nfounder\nprospect\npoker_site\npoker_username\nchess\ngarmin\nrace",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b2C"
     },
@@ -9608,7 +9608,7 @@
       "x": 1498.4,
       "y": 768,
       "width": 41.6,
-      "height": 175,
+      "height": 198,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9630,14 +9630,14 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring",
-      "originalText": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring",
+      "text": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
+      "originalText": "[club]\n[club]\nbool\nbool\nstring\nstring\nstring\nstring\nstring",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b2D"
     },
@@ -9732,7 +9732,7 @@
       "x": 1600,
       "y": 768,
       "width": 100.11,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9761,7 +9761,7 @@
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b2G"
     },
@@ -9771,7 +9771,7 @@
       "x": 1786.4,
       "y": 768,
       "width": 41.6,
-      "height": 175,
+      "height": 154,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9800,7 +9800,7 @@
       "textAlign": "right",
       "verticalAlign": "top",
       "containerId": null,
-      "lineHeight": 1.5625,
+      "lineHeight": 1.375,
       "autoResize": true,
       "index": "b2H"
     },
@@ -10624,7 +10624,7 @@
       "index": "b2U"
     },
     {
-      "id": "Coaching-User",
+      "id": "Contract-User",
       "type": "arrow",
       "x": 2215,
       "y": 808,
@@ -10641,9 +10641,9 @@
       "groupIds": [],
       "frameId": null,
       "roundness": null,
-      "seed": 130440697,
+      "seed": 501081357,
       "version": 1,
-      "versionNonce": 356891400,
+      "versionNonce": 810533956,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -10665,12 +10665,12 @@
       "startIsSpecial": null,
       "endIsSpecial": null,
       "startBinding": {
-        "elementId": "Coaching",
+        "elementId": "Contract",
         "focus": 0,
         "gap": 1,
         "fixedPoint": [
           -0.004032258064516129,
-          0.4140625
+          0.33544303797468356
         ]
       },
       "endBinding": {
@@ -12338,12 +12338,12 @@
       "index": "b38"
     },
     {
-      "id": "list-coaching-kind",
+      "id": "list-contract-role",
       "type": "rectangle",
       "x": 2216,
-      "y": 974,
+      "y": 1034,
       "width": 248,
-      "height": 58.5,
+      "height": 128.5,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "#ffffff",
@@ -12353,16 +12353,16 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-list-coaching-kind"
+        "g-list-contract-role"
       ],
       "frameId": null,
       "roundness": {
         "type": 3,
         "value": 10
       },
-      "seed": 1317679108,
+      "seed": 576738894,
       "version": 1,
-      "versionNonce": 1166656902,
+      "versionNonce": 162008068,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
@@ -12371,11 +12371,11 @@
       "index": "b39"
     },
     {
-      "id": "list-coaching-kind-title",
+      "id": "list-contract-role-title",
       "type": "text",
       "x": 2230,
-      "y": 983,
-      "width": 100.9,
+      "y": 1043,
+      "width": 93.49,
       "height": 20,
       "angle": 0,
       "strokeColor": "#495057",
@@ -12386,20 +12386,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-list-coaching-kind"
+        "g-list-contract-role"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 1540118876,
+      "seed": 2002818134,
       "version": 1,
-      "versionNonce": 2142298056,
+      "versionNonce": 1678358357,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "Coaching.kind",
-      "originalText": "Coaching.kind",
+      "text": "Contract.role",
+      "originalText": "Contract.role",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -12410,12 +12410,12 @@
       "index": "b3A"
     },
     {
-      "id": "list-coaching-kind-values",
+      "id": "list-contract-role-values",
       "type": "text",
       "x": 2230,
-      "y": 1005,
-      "width": 135.16,
-      "height": 17.5,
+      "y": 1065,
+      "width": 212.73,
+      "height": 87.5,
       "angle": 0,
       "strokeColor": "#495057",
       "backgroundColor": "transparent",
@@ -12425,20 +12425,20 @@
       "roughness": 0,
       "opacity": 100,
       "groupIds": [
-        "g-list-coaching-kind"
+        "g-list-contract-role"
       ],
       "frameId": null,
       "roundness": null,
-      "seed": 2055872800,
+      "seed": 2114022502,
       "version": 1,
-      "versionNonce": 1752298644,
+      "versionNonce": 591229894,
       "isDeleted": false,
       "boundElements": [],
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "main · fitness · physio",
-      "originalText": "main · fitness · physio",
+      "text": "main · director · fitness · agent ·\npacemaker · mechanic · soigneur ·\nphysio · doctor · nutrition · family ·\nsupport · excuses · mascot,\nor one that the member typed",
+      "originalText": "main · director · fitness · agent ·\npacemaker · mechanic · soigneur ·\nphysio · doctor · nutrition · family ·\nsupport · excuses · mascot,\nor one that the member typed",
       "fontSize": 14,
       "fontFamily": 6,
       "textAlign": "left",

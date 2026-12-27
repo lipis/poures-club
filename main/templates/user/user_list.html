@@ -1,6 +1,6 @@
 # extends 'base.html'
 # import 'macro/utils.html' as utils
-# import 'macro/coach.html' as coaching
+# import 'macro/team.html' as box
 
 # macro view_chip(chip, attention=False)
   <a class="ul-chip {{'is-on' if view == chip.key}} {{'is-attention' if attention}}" href="{{url_for('user_list', view=None if chip.key == 'all' else chip.key, order=order)}}" rel="nofollow"{% if view == chip.key %} aria-current="true"{% endif %}>
@@ -98,7 +98,7 @@
   # else
     <div class="ul-list-head">
       <label class="ul-check"><input id="select-all" type="checkbox" aria-label="Select all"></label>
-      # set one, more = ('player', 'players') if player_view else ('coach', 'coaches') if view == 'coaches' else ('member', 'members')
+      # set one, more = ('player', 'players') if player_view else ('person', 'people') if view == 'teams' else ('member', 'members')
       # set count = user_dbs|count ~ ' ' ~ (one if user_dbs|count == 1 else more)
       <span id="ul-total" data-total="{{user_dbs|count}}" data-text="{{count}}">{{count}}</span>
     </div>
@@ -118,8 +118,8 @@
             <span class="ul-text">
               <span class="ul-title">
                 <b>{{user_db.nickname or user_db.name}}</b>
-                # if user_db.coach
-                  {{coaching.flag(user_db)}}
+                # if user_db.outsider
+                  {{box.flag(user_db)}}
                 # endif
                 # if current_user.id == user_db.key.id()
                   <span class="ul-badge you">You</span>

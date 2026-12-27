@@ -4,18 +4,18 @@
   <form class="account-form" method="POST" action="{{request.path}}" novalidate>
     {{form.csrf_token}}
     <fieldset class="account-panel">
-      <legend>{{_('Προπονητής')}}</legend>
+      <legend>{{_('Στην ομάδα')}}</legend>
       <div class="account-pair">
         {{forms.text_field(form.nickname, autocomplete='nickname', maxlength=40)}}
         {{forms.text_field(form.name, autocomplete='name', maxlength=80)}}
       </div>
       <div class="form-group">
-        <label class="coach-flag-pick">
-          <span class="coach-flag-big fi fi-{{form.country.data}}" data-coach-flag aria-hidden="true"></span>
-          <span class="coach-flag-text">
+        <label class="flag-pick">
+          <span class="flag-big fi fi-{{form.country.data}}" data-flag aria-hidden="true"></span>
+          <span class="flag-text">
             <b>{{_('Σημαία')}}</b>
-            {{form.country(class='form-control', **{'data-coach-flags': ''})}}
-            <small>{{_('Όποια σου αρέσει. Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
+            {{form.country(class='form-control', **{'data-flags': ''})}}
+            <small>{{_('Μπαίνει δίπλα στο όνομά σου, παντού.')}}</small>
           </span>
         </label>
         {{forms.field_errors(form.country)}}
@@ -30,8 +30,8 @@
 
   # set push_key = push_bell_key() if is_me else ''
   # if push_key
-    <div class="account-panel coach-push">
-      # set off_text = _('Οι αγώνες των παιχτών σου στο κινητό')
+    <div class="account-panel outsider-push">
+      # set off_text = _('Τα νέα του παίχτη σου στο κινητό')
       # include 'bit/push_box.html'
     </div>
   # endif

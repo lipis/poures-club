@@ -3,12 +3,12 @@ import importlib
 import flask
 
 import auth
-import coaches
 import config
 import h2h_stats
 import i18n
 import match_cache
 import model
+import teams
 import util
 
 from main import app
@@ -151,7 +151,7 @@ def h2h(username1, username2):
     ),
     player1_db=player1_db,
     player2_db=player2_db,
-    bench=[coaches.on_bench(player1_db), coaches.on_bench(player2_db)],
+    boxes=[teams.box(player1_db), teams.box(player2_db)],
     never_met=(player1_wins + player2_wins == 0),
     match_dbs=match_dbs,
     stats=stats,

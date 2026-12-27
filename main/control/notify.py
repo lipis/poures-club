@@ -11,7 +11,7 @@ from main import app
 
 def push_bell_key():
   """For the bell in the header: the key a browser needs to turn the
-  notifications on, for the active members and the coaches. Never breaks a page."""
+  notifications on, for the active members and the teams. Never breaks a page."""
   try:
     user_db = auth.account_db()
     return push.public_key() if user_db and user_db.active else ''

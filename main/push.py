@@ -111,7 +111,7 @@ def on_keys():
 
 def reachable():
   """The active members with a device on, by name."""
-  user_dbs = [db for db in ndb.get_multi(list(on_keys())) if db and db.active and not db.coach]
+  user_dbs = [db for db in ndb.get_multi(list(on_keys())) if db and db.active and not db.outsider]
   return sorted(user_dbs, key=lambda db: (db.nickname or db.name).lower())
 
 
@@ -388,8 +388,8 @@ def match_logged(match_db, logger_db, user_db, opponent_db):
 def queue_club_match(match_db):
   """A new match: after club_notify.MATCH_DELAY (typo fixes, Elo of the day),
   every active member with a device on hears about it, except its players
-  (they get their own one from club_notify.match_logged). A coach hears only
-  about their own."""
+  (they get their own one from club_notify.match_logged). Whoever is in a team hears
+  only about their own player."""
   import club_notify
 
   deferred.defer(club_match, match_db.key, _countdown=club_notify.MATCH_DELAY)
@@ -397,7 +397,7 @@ def queue_club_match(match_db):
 
 def club_match(match_key):
   import club_notify
-  import coaches
+  import teams
 
   club_notify.ensure_config()
   _ = i18n.gettext
@@ -406,9 +406,9 @@ def club_match(match_key):
     return
   player_keys = {match_db.player1_key, match_db.player2_key}
   fans = [u for u in ndb.get_multi(list(on_keys() - player_keys)) if u and u.active]
-  if any(user_db.coach for user_db in fans):
-    theirs = coaches.keys_of(player_keys)
-    fans = [user_db for user_db in fans if not user_db.coach or user_db.key in theirs]
+  if any(user_db.outsider for user_db in fans):
+    theirs = teams.keys_of(player_keys)
+    fans = [user_db for user_db in fans if not user_db.outsider or user_db.key in theirs]
   if not fans:
     return
   player1_db, player2_db = ndb.get_multi([match_db.player1_key, match_db.player2_key])
@@ -681,8 +681,8 @@ def test(user_db):
   with in_lang(user_db):
     title = _('Οι ειδοποιήσεις άνοιξαν')
     url = flask.url_for('profile')
-    if user_db.coach:
-      body = _('Θα μαθαίνεις εδώ πώς πάνε οι παίχτες σου.')
+    if user_db.outsider:
+      body = _('Θα μαθαίνεις εδώ πώς πάει ο παίχτης σου.')
       url = flask.url_for('player_profile', username=user_db.username)
     elif bets.can_see(user_db):
       body = _('Θα μαθαίνεις εδώ για στοιχήματα και αγώνες.')

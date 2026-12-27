@@ -10,7 +10,6 @@ import {initBand} from './band';
 import {initBets, initPolaroid} from './bets';
 import {initBig3} from './big3';
 import {initChamp} from './champ';
-import {initCoaches} from './coaches';
 import {initContacts} from './contacts';
 import {initDuo} from './duo';
 import {initGooglePhotos} from './google-photos';
@@ -38,6 +37,7 @@ import {initSecretPages} from './secret';
 import {initSharePage} from './share-page';
 import {initSlam, initSlamForm} from './slam';
 import {initSummits} from './summits';
+import {initTeams} from './teams';
 import {initTour} from './tour';
 import {initUserList, initUserMerge} from './user';
 
@@ -100,7 +100,7 @@ export const initPage = (): void => {
   if (html.contains('user-merge')) initUserMerge();
   initAgents();
   initBig3();
-  initCoaches();
+  initTeams();
   initContacts();
   initReplay();
   initHand();

@@ -134,7 +134,7 @@ class ProfilePhoto(Place, name='photo'):
   """Goes to the page, where they choose a square of it, and comes back to
   photo_upload as one from the camera does."""
 
-  guests = True  # a coach has one too
+  guests = True  # so do the ones in the teams
 
   def may_add(self):
     me = auth.account_db()

@@ -1,7 +1,7 @@
 """The tour of the clubs (/tour/, issue 238): story slides, a few for every
 club that is open, as if whoever is looking were its member. Founders get
 their own version, with where it all started and what a founder has. After the
-clubs come the coaches, and then the summits: they aren't a club and only
+clubs come the teams, and then the summits: they aren't a club and only
 whoever has been to one sees the real ones, so everything in their slides is
 made up.
 
@@ -155,14 +155,14 @@ STOPS = {
   ],
 }
 
-# The coaches (Lipis, 2026-12-27). Like the summits they are no club, so neither key is one
+# The teams (Lipis, 2026-12-27). Like the summits they are no club, so neither key is one
 # of clubs.CLUBS and each has a line of its own in the template.
-COACHES = 'coaches'
-COACH_SLIDE = _slide(
-  COACHES,
-  'team',
-  'Πάρε προπονητή',
-  'Τον προσκαλείς, διαλέγει όποια σημαία θέλει και μετά μόνο κοιτάει. Με τρεις ήττες στη σειρά μιλάει η διοίκηση.',
+TEAMS = 'teams'
+TEAM_SLIDE = _slide(
+  TEAMS,
+  'box',
+  'Φτιάξε την ομάδα σου',
+  'Προπονητής, ατζέντης, γιατρός, η μαμά σου: τους προσλαμβάνεις, υπογράφουν και από εκεί και πέρα μόνο κοιτάνε. Με τρεις ήττες στη σειρά μιλάει η διοίκηση.',
 )
 
 # The summits, with nothing real in them (Lipis, 2026-12-27: everyone who takes
@@ -207,5 +207,5 @@ def slides(open_keys, founder=False, new=False):
   for key in clubs.KEYS:
     if key in open_keys:
       found += [_slide(key, art, title, text) for art, title, text in STOPS.get(key, [])]
-  found += [COACH_SLIDE, *SUMMIT_SLIDES]
+  found += [TEAM_SLIDE, *SUMMIT_SLIDES]
   return found + ([PERKS, END_FOUNDER] if founder else [END])

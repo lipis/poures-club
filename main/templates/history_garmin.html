@@ -1,6 +1,6 @@
 # extends 'base.html'
 # import 'macro/club_join.html' as joining
-# import 'macro/coach.html' as coaching
+# import 'macro/team.html' as box
 
 # block content
   <div class="row history-page garmin-page garmin-{{club}}">
@@ -147,13 +147,13 @@
         </section>
       # endif
 
-      # set bench = coaches_in(club)
-      # if bench
-        <section class="story-card garmin-coaches">
-          <h2>{{_('Προπονητές')}}</h2>
-          <div class="coach-people">
-            # for job in bench
-              {{coaching.person(job, in_club=True)}}
+      # set team = teams_in(club)
+      # if team
+        <section class="story-card garmin-teams">
+          <h2>{{_('Οι ομάδες')}}</h2>
+          <div class="team-people">
+            # for job in team
+              {{box.person(job, in_club=True)}}
             # endfor
           </div>
         </section>

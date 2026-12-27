@@ -1360,9 +1360,9 @@ def poker_act(ref):
 
 
 def member_of(member_id):
-  """Whoever this is, if they can play: none of the coaches (coaches.py) can."""
+  """Whoever this is, if they can play: nobody from the teams (teams.py) can."""
   member_db = model.User.get_by_id(member_id) if member_id else None
-  return member_db if member_db and member_db.active and not member_db.coach else None
+  return member_db if member_db and member_db.active and not member_db.outsider else None
 
 
 def seat_member(night_db, member_id, host, now):

@@ -1,0 +1,83 @@
+# extends 'base.html'
+# import 'macro/team.html' as box
+
+# block content
+  <div class="row history-page teams-home">
+    <div class="col-xs-12">
+      <header class="history-hero outsider-hero">
+        # if user_db.country
+          <span class="outsider-hero-flag fi fi-{{user_db.country}}" aria-hidden="true"></span>
+        # endif
+        <img class="outsider-hero-photo" src="{{user_db.avatar_url_size(256)}}" alt="">
+        <div>
+          <div class="history-kicker">{{roles or _('Ομάδες')}}</div>
+          <h1>{{title}}</h1>
+          # if user_db.nickname != user_db.name
+            <p>{{_('Γνωστός ως')}} <b>{{user_db.nickname}}</b></p>
+          # endif
+          # if not jobs
+            <p>{{_('Χωρίς ομάδα αυτή τη στιγμή. Ακούει προτάσεις.')}}</p>
+          # endif
+          # if is_me or current_user.admin
+            <nav class="history-toc">
+              <a href="{{url_for('outsider_details', user_id=none if is_me else user_db.key.id())}}"><span class="bi bi-pencil" aria-hidden="true"></span> {{_('Τα στοιχεία σου') if is_me else 'Edit'}}</a>
+            </nav>
+          # endif
+        </div>
+      </header>
+
+      ## Another member wants them too: only they see it.
+      # for job in offers
+        <a class="team-start is-offer" href="{{url_for('contract', ref=job.ref)}}"><span class="bi bi-pen" aria-hidden="true"></span> <span><b>{{_('{name} σε θέλει στην ομάδα', name=job.user.nickname)}}</b> {{box.work(job)}}</span> <span class="bi bi-chevron-right" aria-hidden="true"></span></a>
+      # endfor
+
+      # if jobs or farewells
+        <div class="team-cards">
+          # for job in jobs
+            <article class="story-card team-card">
+              {{box.person(job, of_member=True)}}
+              # if job in supported
+                {{box.statement(job, alone=True)}}
+              # endif
+            </article>
+          # endfor
+          # for job in farewells
+            <article class="story-card team-card">
+              {{box.person(job, of_member=True)}}
+              {{box.statement(job, is_farewell=True, alone=True)}}
+            </article>
+          # endfor
+        </div>
+      # endif
+
+      # set over = past|reject('in', farewells)|list
+      # if over
+        <section class="teams-past">
+          <h2>{{_('Από πού πέρασε')}}</h2>
+          <ul>
+            # for job in over
+              <li>
+                <a href="{{url_for('player_profile', username=job.user.username)}}"><b>{{job.user.nickname}}</b></a>
+                <span>{{_(job.role.name)}} · {{_(job.sport_name)}}</span>
+                {{box.days(job.periods)}}
+                {{box.results(job)}}
+                {{box.edit(job)}}
+              </li>
+            # endfor
+          </ul>
+        </section>
+      # endif
+
+      <nav class="clubs-next">
+        <a href="{{url_for('team_list')}}">
+          <span class="bi bi-people"></span>
+          <span class="clubs-next-text">
+            <b>{{_('Οι ομάδες')}}</b>
+            <small>{{_('Όλες, με τις σημαίες τους')}}</small>
+          </span>
+          <span class="bi bi-chevron-right"></span>
+        </a>
+      </nav>
+    </div>
+  </div>
+# endblock

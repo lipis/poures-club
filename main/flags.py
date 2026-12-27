@@ -1,11 +1,12 @@
-"""Every flag a coach can pick (coaches.py): all the countries, and the places that
-have a flag of their own next to them, as flag-icons has them. Whoever wants another
-country's is welcome to it (Lipis, 2026-12-27): it is only for fun.
+"""Every flag that somebody in a team can have (teams.py): all the countries, and the
+places that have a flag of their own next to them, as flag-icons has them. Whoever wants
+another country's is welcome to it (Lipis, 2026-12-27): it is only for fun.
 
 The keys are the ones of flag-icons (fi fi-<key>, flags.css) and are kept on
-User.country, so never rename one. The names are in each country's own language, and
-only whoever picks reads them: on the pages there is just the flag, as with the
-members (countries.py). Greek first, then the Latin, the Cyrillic and the rest."""
+User.country, so never rename one. On the pages there is just the flag, as with the
+members (countries.py). Only whoever picks reads the names, which are here in each
+country's own language: the browser puts them in the reader's (site/teams.ts). Greek
+first, then the Latin, the Cyrillic and the rest."""
 
 WORLD = [
   ('gr', 'Ελλάδα'),
@@ -287,8 +288,7 @@ def clean(key):
 
 
 def guess(*keys):
-  """The first of these that is a flag: a coach most likely has the one of where they
-  are."""
+  """The first of these that is a flag: most people have the one of where they are."""
   return next(filter(None, map(clean, keys)), '')
 
 

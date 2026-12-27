@@ -203,9 +203,9 @@ def player_profile(username):
   user_db = model.User.get_by('username', username)
   if not user_db:
     flask.abort(404)
-  coach_module = importlib.import_module('control.coach')
-  if user_db.coach:
-    return coach_module.coach_page(user_db)
+  team_module = importlib.import_module('control.team')
+  if user_db.outsider:
+    return team_module.outsider_page(user_db)
 
   # Newest first; matches of the same day in the order they were logged, the
   # same order the achievements use, so streak headers and badges agree.
@@ -292,7 +292,7 @@ def player_profile(username):
     bet=bet,
     bet_max=bets.MAX_OFFERS,
     whatsapp=whatsapp,
-    team=coach_module.team(user_db),
+    team=team_module.team(user_db),
     own_pages=[
       page
       for page in own_pages.on_profile(user_db, viewer_db)

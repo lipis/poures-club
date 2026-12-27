@@ -1,15 +1,15 @@
-/* The coaches (coaches.py): the page with everybody's, the contract they sign, their own
-   page, and what the members' pages say about them. */
+/* The teams (teams.py): the page with everybody's, the contract they sign, the page of
+   somebody in one, and what the members' pages say about them. */
 
 /* Next to their name ------------------------------------------------------ */
-.coach-flag {
+.team-flag {
   flex: none;
   width: 1.34em;
   border-radius: 2px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
   line-height: 1;
 }
-.coach-name {
+.team-name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -21,7 +21,7 @@
     white-space: nowrap;
   }
 }
-.coach-work {
+.team-role {
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 1.35;
@@ -29,7 +29,7 @@
     color: var(--oc-teal-7);
   }
 }
-.coach-days {
+.team-days {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
@@ -37,7 +37,7 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.coach-record {
+.team-record {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
@@ -61,7 +61,7 @@
 }
 
 /* One line of a list: a photo and what there is to say. */
-.coach-person {
+.team-person {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -71,13 +71,13 @@
   &:focus {
     color: var(--ui-text);
     text-decoration: none;
-    .coach-name > b {
+    .team-name > b {
       color: var(--ui-accent);
     }
   }
 }
-.coach-person > img,
-.coach-job summary > img {
+.team-person > img,
+.team-job summary > img {
   flex: none;
   align-self: flex-start;
   width: 48px;
@@ -86,51 +86,83 @@
   background: var(--oc-gray-2);
   object-fit: cover;
 }
-.coach-person-text {
+.team-person-text {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
+/* Whoever hasn't signed yet has no photo, only what they would do. */
+.team-tile {
+  flex: none;
+  align-self: flex-start;
+  width: 48px;
+  height: 48px;
+  border: 1.5px dashed var(--ui-border-strong);
+  border-radius: 12px;
+  background: var(--oc-gray-0);
+  color: var(--ui-subtle);
+  font-size: 20px;
+  line-height: 45px;
+  text-align: center;
+}
+a.is-waiting:hover .team-tile {
+  border-color: var(--oc-teal-5);
+  color: var(--oc-teal-7);
+}
+.team-talks {
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-style: italic;
+}
 
 /* Many of them, side by side where there is room. */
-.coach-people {
+.team-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 14px 24px;
   align-items: start;
   padding: 4px 0 8px;
 }
-/* In a head-to-head, one under each player, and between them what they are. */
-.h2h-coach {
+/* In a head-to-head: under each player their faces, each with its flag on the corner. */
+.h2h-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   align-self: center;
   justify-content: center;
-  gap: 8px;
+  gap: 12px 14px;
   min-width: 0;
-  color: var(--ui-text);
-  font-size: 14px;
-  img {
+  color: var(--ui-muted);
+  a {
+    position: relative;
     flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
+  }
+  img {
+    display: block;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--oc-gray-2);
     object-fit: cover;
+  }
+  .team-flag {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    width: 20px;
+    box-shadow: 0 0 0 1.5px var(--oc-white);
+    line-height: 15px;
   }
   + .h2h-label,
   .h2h-label + & {
     align-self: center;
     text-align: center;
   }
-  @media (--phone) {
-    flex-direction: column;
-    gap: 4px;
-  }
 }
 
 /* What the board says ------------------------------------------------------ */
-.coach-statement {
+.team-statement {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -176,7 +208,7 @@
     > img {
       filter: grayscale(1);
     }
-    .coach-statement-kicker {
+    .team-statement-kicker {
       color: var(--ui-muted);
     }
   }
@@ -194,7 +226,7 @@
     }
   }
 }
-.coach-statement-kicker {
+.team-statement-kicker {
   color: var(--oc-orange-9);
   font-size: 12px;
   font-weight: 800;
@@ -203,7 +235,7 @@
 }
 
 /* On a member's page ------------------------------------------------------- */
-.coach-team {
+.player-team {
   position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
@@ -222,14 +254,14 @@
     text-align: left;
   }
 }
-.coach-team-edit {
+.player-team-edit {
   position: absolute;
   top: 8px;
   right: 8px;
   padding: 8px 10px;
   color: var(--ui-muted);
 }
-.coach-wanted {
+.team-start {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -249,76 +281,76 @@
     color: var(--oc-teal-8);
     text-decoration: none;
   }
+  /* Somebody else wants them too. */
+  &.is-offer {
+    margin: 0 0 16px;
+    border-color: var(--oc-yellow-5);
+    background: var(--oc-yellow-0);
+    color: var(--ui-text);
+    > .bi:first-child {
+      font-size: 20px;
+    }
+    b {
+      display: block;
+    }
+  }
 }
 
 /* Everybody's -------------------------------------------------------------- */
-.coaches-home {
-  .coaches-flags {
+.teams-home {
+  .teams-flags {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    .coach-flag {
+    .team-flag {
       display: block;
       width: 44px;
       border-radius: 5px;
       line-height: 33px;
       transition: transform 0.15s;
     }
-    a:hover .coach-flag {
+    a:hover .team-flag {
       transform: translateY(-3px) rotate(-4deg);
     }
   }
   /* In columns, so that a short card leaves no hole under it. */
-  .coach-cards {
+  .team-cards {
     columns: 300px;
     column-gap: 16px;
     margin-bottom: 4px;
   }
-  .coach-card {
+  .team-card {
     display: grid;
     gap: 14px;
     margin: 0 0 16px;
     padding: 18px;
     break-inside: avoid;
-    .coach-person > img {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-    }
-    .coach-statement {
+    .team-statement {
       margin: 0;
     }
   }
-  .coach-card-head {
+  .team-card-head {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ui-border);
     color: var(--ui-text);
     > img {
       flex: none;
-      width: 76px;
-      height: 76px;
-      border-radius: 18px;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
       background: var(--oc-gray-2);
       object-fit: cover;
     }
-    > span {
-      display: grid;
-      justify-items: start;
-      gap: 6px;
-      min-width: 0;
-    }
     strong {
+      min-width: 0;
       font-family: var(--font-family-display);
       font-size: 21px;
       font-weight: 800;
       line-height: 1.15;
       overflow-wrap: anywhere;
-    }
-    .coach-flag {
-      width: 36px;
-      border-radius: 4px;
-      line-height: 27px;
     }
     &:hover,
     &:focus {
@@ -326,11 +358,11 @@
       text-decoration: none;
     }
   }
-  .coaches-none p {
+  .teams-none p {
     margin: 4px 0 8px;
     color: var(--ui-muted);
   }
-  .coaches-past {
+  .teams-past {
     margin: 26px 0 20px;
     h2 {
       margin: 0 0 8px;
@@ -355,7 +387,7 @@
         color: var(--ui-muted);
       }
     }
-    .coach-edit {
+    .team-edit {
       margin-left: auto;
       padding: 2px 8px;
       color: var(--ui-muted);
@@ -364,7 +396,7 @@
 }
 
 /* One's own team, where everything is decided. */
-.coach-mine {
+.team-mine {
   .story-card& {
     padding-bottom: 10px;
   }
@@ -379,12 +411,16 @@
     }
   }
 }
-.coach-job,
-.coach-hire,
-.coach-waits {
+.team-job,
+.team-hire,
+.team-refusal,
+.team-mine .is-waiting {
   border-top: 1px solid var(--ui-border);
 }
-.coach-job {
+.team-mine .is-waiting {
+  padding: 12px 0;
+}
+.team-job {
   > summary {
     display: flex;
     align-items: center;
@@ -404,7 +440,7 @@
     opacity: 0.75;
   }
 }
-.coach-job-more {
+.team-job-more {
   display: grid;
   gap: 12px;
   margin-bottom: 14px;
@@ -412,7 +448,7 @@
   border-radius: 12px;
   background: var(--oc-gray-0);
 }
-.coach-period {
+.team-period {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
@@ -427,7 +463,7 @@
     padding-inline: 8px;
   }
 }
-.coach-another {
+.team-another {
   margin-bottom: 8px;
   > summary {
     padding: 4px 0 8px;
@@ -436,14 +472,14 @@
     font-weight: 600;
   }
 }
-.coach-hint {
+.team-hint {
   .history-page .story-card & {
     margin: 0 0 10px;
     color: var(--ui-muted);
     font-size: 13px;
   }
 }
-.coach-steps {
+.team-steps {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -454,37 +490,31 @@
     color: var(--ui-muted);
   }
 }
-.coach-waits {
+.team-refusal {
   .history-page .story-card & {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     margin: 0;
-    padding: 12px 4px;
-    color: var(--ui-text);
+    padding: 12px 0;
     > .bi {
+      width: 48px;
       color: var(--ui-subtle);
-      &:first-child {
-        width: 40px;
-        font-size: 20px;
-        text-align: center;
-      }
+      font-size: 20px;
+      text-align: center;
     }
     > span:not(.bi) {
-      flex: 1;
       display: flex;
+      flex: 1;
       flex-direction: column;
+      min-width: 0;
     }
     small {
       color: var(--ui-muted);
     }
-    &:hover,
-    &:focus {
-      text-decoration: none;
-    }
   }
 }
-.coach-hire {
+.team-hire {
   > summary {
     padding: 12px 0;
     color: var(--ui-accent);
@@ -501,17 +531,17 @@
     font-weight: 700;
   }
 }
-.coach-picks {
+.team-picks {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
 /* The sports as tiles, with the drawing of their club. */
-.coach-picks.is-sports {
+.team-picks.is-sports {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  .coach-pick > span {
+  .team-pick > span {
     flex-direction: column;
     gap: 4px;
     padding: 10px 4px 8px;
@@ -521,7 +551,57 @@
     height: 34px;
   }
 }
-.coach-pick {
+/* The roles of the sport that is picked, unless they type another. */
+.team-roles {
+  display: none;
+  gap: 6px;
+  margin-bottom: 8px;
+  .team-hire:has([value='tennis']:checked) &.is-tennis,
+  .team-hire:has([value='marathon']:checked) &.is-marathon,
+  .team-hire:has([value='cycling']:checked) &.is-cycling {
+    display: flex;
+  }
+  .team-pick > span {
+    min-height: 38px;
+    padding: 5px 10px;
+    font-size: 14px;
+  }
+  .team-hire:has(.team-other:not(:placeholder-shown)) & input:checked + span {
+    border-color: var(--ui-border);
+    background: var(--ui-card);
+    box-shadow: none;
+    color: var(--oc-gray-7);
+  }
+}
+.team-other {
+  margin-bottom: 18px;
+}
+.team-field {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  .form-control {
+    min-width: 0;
+    font-weight: 500;
+  }
+}
+.flag-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  > .fi {
+    flex: none;
+    width: 40px;
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-gray-9) 14%, transparent);
+    line-height: 30px;
+  }
+}
+.team-pick {
   flex: 1 1 auto;
   margin: 0;
   font-weight: 600;
@@ -560,13 +640,13 @@
   }
 }
 
-/* A coach's own page ------------------------------------------------------- */
-.history-page .coach-hero {
+/* The page of somebody in a team -------------------------------------------- */
+.history-page .outsider-hero {
   display: flex;
   align-items: center;
   gap: 24px;
   padding: 32px;
-  .coach-hero-photo {
+  .outsider-hero-photo {
     flex: none;
     width: 148px;
     height: 148px;
@@ -595,7 +675,7 @@
     align-items: flex-start;
     gap: 16px;
     padding: 20px 18px;
-    .coach-hero-photo {
+    .outsider-hero-photo {
       width: 84px;
       height: 84px;
       border-width: 3px;
@@ -604,7 +684,7 @@
   }
 }
 /* Their flag, as big as the page. */
-.coach-hero-flag {
+.outsider-hero-flag {
   position: absolute;
   top: 50%;
   right: 34px;
@@ -622,21 +702,21 @@
 }
 
 /* The contract ------------------------------------------------------------- */
-.coach-desk {
+.contract-desk {
   display: grid;
   gap: 28px;
   justify-content: center;
   grid-template-columns: minmax(0, 470px);
   margin: 26px 0 40px;
   @media (--laptop-up) {
-    &:has(> .coach-send) {
+    &:has(> .contract-next) {
       grid-template-columns: minmax(0, 470px) minmax(0, 340px);
       align-items: center;
       gap: 56px;
     }
   }
 }
-.coach-board {
+.contract-board {
   --board: color-mix(in srgb, var(--oc-yellow-9) 48%, var(--oc-gray-7));
   position: relative;
   padding: 44px 14px 16px;
@@ -644,7 +724,7 @@
   background: linear-gradient(160deg, var(--board), color-mix(in srgb, var(--board) 72%, var(--oc-gray-9)));
   box-shadow: 0 26px 50px -18px color-mix(in srgb, var(--oc-gray-9) 60%, transparent);
 }
-.coach-clip {
+.contract-clip {
   position: absolute;
   z-index: 1;
   top: -13px;
@@ -667,7 +747,7 @@
     transform: translateX(-50%);
   }
 }
-.coach-paper {
+.contract-paper {
   position: relative;
   padding: 36px 26px 16px;
   border-radius: 6px;
@@ -692,7 +772,7 @@
     padding: 34px 16px 12px;
   }
 }
-.coach-boss {
+.contract-boss {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -714,7 +794,29 @@
     text-wrap: balance;
   }
 }
-.coach-terms {
+.contract-paper > h2 {
+  margin: 0 0 6px;
+  color: var(--oc-gray-6);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.contract-terms {
+  margin: 0 0 20px;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.4;
+  li {
+    padding: 3px 0 3px 4px;
+  }
+  li::marker {
+    color: var(--oc-gray-6);
+    font-weight: 700;
+  }
+}
+.contract-facts {
   margin: 0 0 18px;
   > div {
     display: flex;
@@ -733,7 +835,7 @@
     text-align: right;
   }
 }
-.coach-flag-pick {
+.flag-pick {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -753,7 +855,7 @@
     line-height: 1.35;
   }
 }
-.coach-flag-big {
+.flag-big {
   flex: none;
   width: 96px;
   border-radius: 9px;
@@ -765,11 +867,11 @@
     line-height: 57px;
   }
 }
-.coach-flag-text {
+.flag-text {
   flex: 1;
   min-width: 0;
 }
-.coach-yes {
+.contract-yes {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -788,27 +890,27 @@
     background: var(--oc-white);
   }
 }
-.coach-small {
+.contract-small {
   margin: 10px 0 0;
   color: var(--ui-muted);
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
 }
-.coach-no {
+.contract-no {
   margin-top: 6px;
   text-align: center;
   .btn-link {
     color: var(--ui-muted);
   }
 }
-.coach-signed {
+.contract-signed {
   position: relative;
   display: grid;
   gap: 2px;
   padding: 10px 2px 16px;
 }
-.coach-signature {
+.contract-signature {
   padding: 0 6px 4px;
   border-bottom: 2px solid var(--oc-gray-8);
   color: var(--oc-blue-9);
@@ -817,7 +919,7 @@
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.coach-signed-line {
+.contract-signed-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -825,7 +927,7 @@
   color: var(--ui-muted);
   font-size: 13px;
 }
-.coach-stamp {
+.contract-stamp {
   position: absolute;
   right: 0;
   bottom: 38px;
@@ -843,20 +945,20 @@
   text-transform: uppercase;
   opacity: 0.86;
   transform: rotate(-11deg);
-  animation: coach-stamp 0.35s 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  animation: contract-stamp 0.35s 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
 }
-@keyframes coach-stamp {
+@keyframes contract-stamp {
   from {
     opacity: 0;
     transform: rotate(-11deg) scale(2.4);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .coach-stamp {
+  .contract-stamp {
     animation: none;
   }
 }
-.coach-send {
+.contract-next {
   h2 {
     margin: 0 0 8px;
     font-size: 24px;
@@ -872,7 +974,66 @@
     font-weight: 700;
   }
 }
-.coach-qr {
+/* Who it is for, while nobody has signed. */
+.contract-who {
+  margin-top: 20px;
+  border-top: 1px solid var(--ui-border);
+  > summary {
+    padding: 12px 0;
+    color: var(--ui-accent);
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+/* What the notifications bring, and the switch, for as long as there is one to show. */
+.contract-follow {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-card);
+  &:has(> .account-push[hidden]) {
+    display: none;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+  }
+  ul {
+    display: grid;
+    gap: 5px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    .bi {
+      color: var(--oc-teal-7);
+    }
+  }
+  .account-push {
+    margin: 0;
+    legend {
+      display: none;
+    }
+  }
+  > p {
+    margin: 10px 0 0;
+    color: var(--ui-muted);
+    font-size: 13px;
+  }
+}
+.contract-qr {
   margin: 22px 0 0;
   text-align: center;
   img {
@@ -884,7 +1045,7 @@
     font-size: 13px;
   }
 }
-.coach-nothing {
+.contract-nothing {
   max-width: 460px;
   margin: 60px auto;
   text-align: center;
@@ -903,10 +1064,10 @@
   }
 }
 
-.coach-details .account-actions {
+.outsider-details .account-actions {
   padding-top: 14px;
 }
-.coach-push {
+.outsider-push {
   padding-bottom: 14px;
   .form-group {
     margin: 0;

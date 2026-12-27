@@ -11,8 +11,8 @@ from .user_photo import UserPhoto
 from .bet import Bet
 from .bet import BetDinner
 from .bet import BetImage
-from .coaching import Coaching
-from .coaching import Period
+from .contract import Contract
+from .contract import Period
 from .push_subscription import PushSubscription
 from .slam import Slam
 from .poker_night import PokerNight

@@ -8,9 +8,9 @@ import admins
 import auth
 import bet
 import bets
-import coaches
 import invites
 import model
+import teams
 import util
 
 from main import api_v1
@@ -68,7 +68,7 @@ class AdminUserAPI(flask_restful.Resource):
 def delete_user_dbs(user_db_keys):
   """Deletes members. Their matches, Elo and records stay (other players'
   history needs them; the pages show "Former member", see former.py). What
-  was only theirs goes: their bets, invitations, coaches and phone notification
+  was only theirs goes: their bets, invitations, team and phone notification
   sign-ups."""
   admin_dbs = model.User.query(model.User.admin == True).fetch()
   refused = admins.refusal(admin_dbs, {key: (False, False) for key in user_db_keys})
@@ -90,7 +90,7 @@ def delete_user_dbs(user_db_keys):
     ).fetch(keys_only=True)
   ndb.delete_multi(leftover_keys)
   invites.forget([user_key.id() for user_key in user_db_keys])
-  coaches.forget(user_db_keys)
+  teams.forget(user_db_keys)
 
 
 @ndb.transactional(xg=True)

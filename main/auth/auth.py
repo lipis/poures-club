@@ -8,12 +8,12 @@ from urllib.parse import urlsplit
 from authlib.integrations.flask_client import OAuth, OAuthError
 from google.appengine.ext import ndb
 
-import coaches
 import config
 import family
 import i18n
 import model
 import task
+import teams
 import util
 
 from main import app
@@ -65,7 +65,7 @@ class FlaskUser(AnonymousUser):
 
   @property
   def is_active(self):
-    return self.user_db.active and not self.user_db.coach
+    return self.user_db.active and not self.user_db.outsider
 
   @property
   def is_anonymous(self):
@@ -78,8 +78,9 @@ class FlaskUser(AnonymousUser):
 @login_manager.user_loader
 def load_user(key):
   user_db = ndb.Key(urlsafe=key).get()
-  # Deactivated while signed in, or a coach by now: signed out from the next page on.
-  if user_db and user_db.active and not user_db.coach:
+  # Deactivated while signed in, or in somebody's team by now: signed out from the next
+  # page on.
+  if user_db and user_db.active and not user_db.outsider:
     return FlaskUser(user_db)
   return None
 
@@ -104,9 +105,9 @@ def is_logged_in():
 
 
 def account_db():
-  """Whoever is signed in, a coach too: only for what is about their own account, like
-  their photo, their language and the bell."""
-  return current_user_db() or current_coach_db()
+  """Whoever is signed in, from the teams too: only for what is about their own account,
+  like their photo, their language and the bell."""
+  return current_user_db() or current_outsider_db()
 
 
 def account_id():
@@ -132,7 +133,7 @@ def login_required(f):
 
 
 def account_required(f):
-  """login_required, and for the coaches too: only for what account_db() is for."""
+  """login_required, and for the teams too: only for what account_db() is for."""
   decorator_order_guard(f, 'auth.account_required')
 
   @functools.wraps(f)
@@ -141,7 +142,7 @@ def account_required(f):
       return f(*args, **kwargs)
     return flask.redirect(flask.url_for('signin', next=flask.request.url))
 
-  decorated_function.takes_coaches = True  # see coaches_only_watch()
+  decorated_function.takes_outsiders = True  # see outsiders_only_watch()
   return decorated_function
 
 
@@ -233,12 +234,10 @@ def player_required(f):
 ###############################################################################
 @app.route('/signin/')
 def signin():
-  coach_db = current_coach_db()
-  if coach_db:  # what brought them here is for the members
-    flask.flash(
-      i18n.gettext('Αυτό είναι για τα μέλη. Οι προπονητές μόνο κοιτάνε.'), category='info'
-    )
-    return flask.redirect(flask.url_for('player_profile', username=coach_db.username))
+  outsider_db = current_outsider_db()
+  if outsider_db:  # what brought them here is for the members
+    flask.flash(i18n.gettext('Αυτό είναι για τα μέλη. Οι ομάδες μόνο κοιτάνε.'), category='info')
+    return flask.redirect(flask.url_for('player_profile', username=outsider_db.username))
   next_url = util.get_next_url()
   return flask.render_template(
     'auth/auth.html',
@@ -256,7 +255,7 @@ def signin():
 def signout():
   flask_login.logout_user()
   leave_family()
-  leave_coach()
+  leave_outsider()
   flask.session.pop('google_contacts', None)  # control/google_contacts.py
   return flask.redirect(util.param('next') or flask.url_for('welcome'))
 
@@ -382,103 +381,145 @@ def family_sign_in(auth_id, email, verified, picture=''):
 
 
 ###############################################################################
-# The coaches (coaches.py): they have an account, but flask-login never knows them
-# either, so whatever is for the members is closed to them
+# The teams (teams.py): whoever is in one has an account, but flask-login never knows
+# them either, so whatever is for the members is closed to them
 ###############################################################################
-COACH = 'coach'  # flask.session[COACH]: the id of their User
-# flask.session[SIGNS], while Google asks who they are: the invitation they said yes to,
-# their flag and their language.
-SIGNS = 'coach-signs'
+OUTSIDER = 'outsider'  # flask.session[OUTSIDER]: the id of their User
+# flask.session[SIGNS], while Google asks who they are: the contract they agreed to, the
+# flag they picked on it, if the member didn't know, and their language.
+SIGNS = 'contract-signs'
+# flask.session[SIGNER]: who Google said they are (signer_of), for as long as they read a
+# contract. Only their signature makes them an account.
+SIGNER = 'contract-signer'
 
 
-def leave_coach():
-  if flask.session.pop(COACH, None):
+def leave_outsider():
+  flask.session.pop(SIGNER, None)
+  if flask.session.pop(OUTSIDER, None):
     flask.session.permanent = False
 
 
-def come_in_as_coach(coach_db):
+def come_in_as_outsider(outsider_db):
   flask_login.logout_user()
-  flask.session[COACH] = coach_db.key.id()
+  leave_outsider()
+  flask.session[OUTSIDER] = outsider_db.key.id()
   flask.session.permanent = True  # they stay in, like the members do
 
 
-def current_coach_db():
-  """The coach who is signed in, or None. They are out from the next page on when their
-  account is closed, or a member's by now."""
-  coach_id = flask.session.get(COACH)
-  if not coach_id or is_logged_in():
+def current_outsider_db():
+  """Whoever is signed in from the teams, or None. They are out from the next page on
+  when their account is closed, or a member's by now."""
+  outsider_id = flask.session.get(OUTSIDER)
+  if not outsider_id or is_logged_in():
     return None
-  if 'coach_db' not in flask.g:
-    user_db = model.User.get_by_id(coach_id)
-    flask.g.coach_db = user_db if user_db and user_db.active and user_db.coach else None
-  return flask.g.coach_db
+  if 'outsider_db' not in flask.g:
+    user_db = model.User.get_by_id(outsider_id)
+    flask.g.outsider_db = user_db if user_db and user_db.active and user_db.outsider else None
+  return flask.g.outsider_db
 
 
-app.jinja_env.globals['current_coach_db'] = current_coach_db
+app.jinja_env.globals['current_outsider_db'] = current_outsider_db
 
 
 @app.before_request
-def coaches_only_watch():
+def outsiders_only_watch():
   """They change nothing but what is about themselves, not even what every visitor can,
   like a seat at a poker table with its link."""
   endpoint, path = flask.request.endpoint, flask.request.path
   if (
     flask.request.method in ('GET', 'HEAD', 'OPTIONS')
-    or getattr(app.view_functions.get(endpoint), 'takes_coaches', False)
-    or path.startswith((coaches.INVITATIONS, family.HOME))
-    or not current_coach_db()
+    or getattr(app.view_functions.get(endpoint), 'takes_outsiders', False)
+    or path.startswith((teams.CONTRACTS, family.HOME))
+    or not current_outsider_db()
   ):
     return None
   return signin()
 
 
-def coach_sign_in(auth_id, email, verified, name, picture=''):
-  """The response for a coach, and for whoever has just said yes to an invitation to be
-  one. None for everybody else."""
+def signer_of(auth_id, email, verified, name, picture=''):
+  """Whoever Google says is there, as flask.session keeps it."""
+  email = email.lower() if verified and email else ''
+  return {'auth_id': auth_id, 'email': email, 'name': name, 'picture': picture}
+
+
+def account_of(signer):
+  """(their account or None, whether they can be in a team with it)."""
+  user_db = model.User.get_by('auth_ids', signer['auth_id'])
+  if not user_db and signer['email']:
+    user_db = next(iter(model.User.with_email(signer['email'])), None)
+  return user_db, not user_db or (user_db.active and teams.can_be(user_db))
+
+
+def keep(user_db, signer):
+  """What Google said about them, on their account. The caller saves."""
+  if signer['auth_id'] not in user_db.auth_ids:
+    user_db.auth_ids.append(signer['auth_id'])
+  user_db.google_photo = signer['picture'] or user_db.google_photo
+  user_db.take_google_email(signer['email'])
+
+
+def sign_contract(ref, signer, flag, lang):
+  """They agree to it, and are in: with an account of their own from now on, if they had
+  none. Nothing happens when somebody else was faster."""
+  contract_db = teams.by_ref(ref)
+  user_db, can_be = account_of(signer)
+  if not contract_db or not can_be:
+    return
+  is_new = not user_db or not user_db.outsider
+  if is_new:
+    # As the member calls them, until they say otherwise.
+    name = contract_db.name or (user_db.name if user_db else signer['name'])
+    user_db = teams.newcomer(user_db, name, contract_db.country or flag, lang)
+  keep(user_db, signer)
+  if not teams.say_yes(ref, user_db):  # which saves them
+    return
+  if is_new:
+    task.new_outsider_notification(user_db)
+  come_in_as_outsider(user_db)
+
+
+def outsider_sign_in(auth_id, email, verified, name, picture=''):
+  """The response for whoever is in a team, and for whoever has a contract to sign. None
+  for everybody else."""
   next_url = flask.session.get('auth-params', {}).get('next')
   path = urlsplit(next_url or '').path
   ref, flag, lang = flask.session.pop(SIGNS, None) or ('', '', '')
-  signs = path == coaches.address(ref) and coaches.is_open(ref)
-  user_db = model.User.get_by('auth_ids', auth_id)
-  if not user_db and verified and email:
-    user_db = next(iter(model.User.with_email(email)), None)
-  if user_db:
-    if not user_db.active or not (user_db.coach or (signs and coaches.can_be(user_db))):
-      return None
-  elif not signs:
-    # Without a yes, an invitation doesn't make anybody a member either.
-    return flask.redirect(path) if path.startswith(coaches.INVITATIONS) else None
+  signer = signer_of(auth_id, email, verified, name, picture)
+  user_db, can_be = account_of(signer)
+  if not can_be:
+    return None  # a member
+  if path == teams.address(ref) and teams.is_open(ref):  # they have agreed to it already
+    sign_contract(ref, signer, flag, lang)
+    return flask.redirect(path)
 
-  is_new = not user_db or not user_db.coach
-  if is_new:
-    user_db = coaches.newcomer(user_db, name, flag, lang)
-  if auth_id not in user_db.auth_ids:
-    user_db.auth_ids.append(auth_id)
-  user_db.google_photo = picture or user_db.google_photo
-  if verified:
-    user_db.take_google_email(email)
-  if not signs:
+  # The contract they came from, or one that waits for them.
+  to = path if path.startswith(teams.CONTRACTS) else ''
+  if not to:
+    to = next((teams.address(job.ref) for job in teams.waiting_for(signer['email'])), '')
+  if user_db and user_db.outsider:
+    keep(user_db, signer)
     user_db.put()
-  elif not coaches.say_yes(ref, user_db):  # which saves them
-    return flask.redirect(path)  # somebody else was faster
-  if is_new:
-    task.new_coach_notification(user_db)
-  come_in_as_coach(user_db)
-  return flask.redirect(
-    util.is_trusted_url(next_url) or flask.url_for('player_profile', username=user_db.username)
-  )
+    come_in_as_outsider(user_db)
+    if not to and path in ('', '/'):  # from nowhere in particular
+      to = flask.url_for('player_profile', username=user_db.username)
+    return flask.redirect(to or util.is_trusted_url(next_url))
+  if to:
+    # Reading a contract doesn't make anybody a member either.
+    flask.session[SIGNER] = signer
+    return flask.redirect(to)
+  return None
 
 
 def guest_sign_in(auth_id, email, verified, name, picture=''):
   """Before the club's own sign-in: the response for whoever isn't a member of it, None
-  for everybody else. Whoever is a coach and in the family comes in as both."""
+  for everybody else. Whoever is in a team and in the family comes in as both."""
   path = urlsplit(flask.session.get('auth-params', {}).get('next') or '').path
-  coach = coach_sign_in(auth_id, email, verified, name, picture)
+  outsider = outsider_sign_in(auth_id, email, verified, name, picture)
   home = family_sign_in(auth_id, email, verified, picture)
-  if not coach or (home and path.startswith(family.HOME)):
+  if not outsider or (home and path.startswith(family.HOME)):
     return home
   flask.session.pop('auth-params', None)
-  return coach
+  return outsider
 
 
 ###############################################################################
@@ -547,7 +588,7 @@ def signin_user_db(user_db):
   is_first = flask.session.pop('first-sign-in', False)
   if flask_login.login_user(flask_user_db, remember=auth_params['remember']):
     leave_family()
-    leave_coach()
+    leave_outsider()
     # Picked before they signed in: theirs from now on, unless they have one.
     if not user_db.picked_lang and i18n.cookie_lang():
       user_db.pick_lang(i18n.cookie_lang())
