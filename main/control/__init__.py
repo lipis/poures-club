@@ -7,6 +7,7 @@ from .error import *
 from .profile import *
 from .welcome import *
 from .birthday import *
+from .family import *
 from .match_my import *
 from .player import *
 from .h2h import *

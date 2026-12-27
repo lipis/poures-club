@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <!-- The rings are bigger than on the real flag, to be seen at the size of a letter. -->
+  <path fill="#fff" d="M0 0h640v480H0z"/>
+  <g transform="translate(320 197) scale(3.9)" fill="none" stroke-width="6.5">
+    <circle cx="-26" cy="22" r="22" stroke="#fcb131"/>
+    <circle cx="26" cy="22" r="22" stroke="#00a651"/>
+    <circle cx="-52" r="22" stroke="#0081c8"/>
+    <circle r="22" stroke="#000"/>
+    <circle cx="52" r="22" stroke="#ee334e"/>
+    <!-- Where the lower rings pass over the upper ones. -->
+    <path stroke="#fcb131" d="M-46.67 14.5a22 22 0 0 0 0 15M-25.23.01A22 22 0 0 1-15 2.95"/>
+    <path stroke="#00a651" d="M5.33 14.5a22 22 0 0 0 0 15M26.77.01A22 22 0 0 1 37 2.95"/>
+  </g>
+</svg>
