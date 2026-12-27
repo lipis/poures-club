@@ -117,6 +117,11 @@ member can host.
   of whoever was up against him, with their cards and chips. One move, and Gus plays
   what he played then. The rest of the table watches it live and shouts what to do.
   It's all chips and no money, and there is a story to share.
+- They play it with **a deck of their own**. Nobody picks its back: the site draws it from
+  what they have done in the club, with the signs of their clubs, a star for every title
+  and every year they ended in the top three, a pearl for every ten tennis matches, a
+  crown if they run a club and a potato if they are a founder. No two are the same, and
+  Gus holds two of its cards face down.
 - Only tournaments count for the poker Elo. The money never does.
 - Everyone can see who played and who won. Amounts are for the poker club.
 - Whoever plays online too says where, PokerStars or GGPoker, never both, and their

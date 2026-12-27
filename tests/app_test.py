@@ -15034,6 +15034,7 @@ class AppTest(unittest.TestCase):
       self.assertIn('data-gus="thinking"', page)
       self.assertIn(hand.scene, page)
       self.assertEqual(page.count('gus-card is-down'), 2)
+      self.assertIn('style="--back: url(/deck/alice.svg?v=', page)  # it's her deck
       for word in secret:
         self.assertNotIn(word, page)
     self.assertEqual(self.client.get(url + 'gus/').status_code, 404)
@@ -17040,6 +17041,76 @@ class AppTest(unittest.TestCase):
     self.assertEqual(
       list(self.model.PokerHouses.get_by_id('poker').houses), [str(self.alice.key.id())]
     )
+
+  def back_of(self, user_db):
+    """The back of this member's cards: where the picture is, and the picture itself."""
+    from control import card_back
+
+    with self.app.test_request_context('/'):
+      css = card_back.card_back_css(user_db.key.get(use_cache=False))
+    url = re.match(r'url\((/deck/%s\.svg\?v=\w+)\) .*#\w{6}$' % user_db.username, css)[1]
+    return url, self.client.get(url)
+
+  def test_card_back_is_a_picture_of_its_own(self):
+    (url, hers), (_url, his) = self.back_of(self.alice), self.back_of(self.bob)
+    self.assertNotEqual(hers.data, his.data)
+    for response in (hers, his):
+      self.assertEqual((response.status_code, response.mimetype), (200, 'image/svg+xml'))
+      self.assertIn('immutable', response.headers['Cache-Control'])
+    # It changes with its member and gets a new address. At the old one there is what they
+    # have now, and nobody keeps it for good.
+    self.alice.clubs = ['tennis', 'chess']
+    self.alice.put()
+    self.assertNotEqual(self.back_of(self.alice)[0], url)
+    old = self.client.get(url)
+    self.assertNotEqual(old.data, hers.data)
+    self.assertNotIn('immutable', old.headers['Cache-Control'])
+    self.assertEqual(self.client.get('/deck/nobody.svg').status_code, 404)
+
+  def test_card_back_has_what_they_did_in_the_club(self):
+    import card_backs
+    import card_shapes
+
+    drawn = lambda user_db: self.back_of(user_db)[1].get_data(as_text=True)
+    stars = lambda svg: re.findall(r'href="#star"[^>]* fill="(#\w+)"', svg)
+    neo = drawn(
+      self.member_of('neo', 'poker', 'warcraft3', race='orc', owns=['poker'], founder=True)
+    )
+    for shape in ('poker', 'orc'):
+      self.assertIn(card_shapes.SIGNS[shape], neo)
+    for shape in (card_shapes.SIGNS['warcraft3'], card_shapes.MIDDLE):
+      self.assertNotIn(shape, neo)
+    self.assertIn(card_shapes.CROWN, neo)
+    self.assertIn(card_shapes.POTATO, neo)
+    # Whoever is in no club yet has the four suits.
+    self.assertIn(card_shapes.SIGNS['heart'], drawn(self.member_of('trinity')))
+    # Tennis: a pearl for every ten matches, and a star for a Slam and for the end of a
+    # year in the first three. The one that isn't over has none yet.
+    today = date.today()
+    self.model.Slam(
+      name='Autumn Slam',
+      user_key=self.alice.key,
+      draw_at=datetime(2026, 1, 1),
+      status='finished',
+      champion_key=self.bob.key,
+    ).put()
+    self.assertNotIn('pathLength="80"', drawn(self.alice))
+    for n in range(12):
+      self.model.Match(
+        user_key=self.alice.key,
+        date=today if n == 11 else date(today.year - 1, 5, n + 1),
+        player1_key=self.alice.key,
+        player2_key=self.bob.key,
+        player1_sets=2,
+        elo1=1500.0 + 10 * n,
+        elo2=1500.0 - 10 * n,
+        elo1_diff=10.0,
+        elo2_diff=-10.0,
+      ).put()
+    self.assertIn('pathLength="80"', drawn(self.alice))
+    metals = card_backs.METALS
+    self.assertEqual(stars(drawn(self.alice)), [metals['gold']])
+    self.assertEqual(stars(drawn(self.bob)), [metals['gold'], metals['silver']])
 
   def test_poker_the_new_year_night_is_opened_from_20_december(self):
     from datetime import date
