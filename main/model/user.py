@@ -36,6 +36,9 @@ class User(model.Base):
   connected = ndb.DateTimeProperty()
   active = ndb.BooleanProperty(default=True)
   admin = ndb.BooleanProperty(default=False)
+  # In somebody's team (teams.py): from outside, not a member. They sign in on their own
+  # (auth.outsider_sign_in), and whatever goes through everybody asks members().
+  outsider = ndb.BooleanProperty(default=False)
   # gae-init's permission strings. There's no 'player' one any more: the
   # Tennis club is the ranking (User.is_player, migrate.py).
   permissions = ndb.StringProperty(repeated=True)
@@ -109,7 +112,8 @@ class User(model.Base):
   # where their age shows. Only they turn it on or off (control/world.py).
   world_open = ndb.BooleanProperty(default=False)
   # Country of residence (countries.COUNTRIES key, Greece by default). Public only
-  # as a flag next to their name on the Chess page (Lipis asked).
+  # as a flag next to their name on the Chess page (Lipis asked). Of whoever is in a team
+  # it is any flag (flags.WORLD), next to their name everywhere.
   country = ndb.StringProperty(default=countries.DEFAULT, verbose_name='Χώρα διαμονής')
   # chess.com username of a chess club member, as they typed it; matched in
   # lower case with the games on /clubs/chess/ (chess_club.py).
@@ -166,6 +170,11 @@ class User(model.Base):
   def is_player(self):
     """In the Tennis club, which is the same as being on the ranking."""
     return clubs.TENNIS in self.club_tags_keys()
+
+  @classmethod
+  def members(cls):
+    """Everybody in the crew: the active ones, and never somebody from the teams."""
+    return [user_db for user_db in cls.query(cls.active == True) if not user_db.outsider]
 
   @classmethod
   def players(cls):

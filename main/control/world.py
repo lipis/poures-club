@@ -99,7 +99,7 @@ def life_page(user_db):
     shown = flask.request.args.get('club')
     if shown not in [world.key for world in found]:
       shown = worlds.front(born, keys, now).key if found else None
-  user_dbs = model.User.query(model.User.active == True).fetch()  # noqa: E712
+  user_dbs = model.User.members()
   crowned_dbs = crowned(user_dbs, now)
   best_hand = ''
   if crowned_dbs:

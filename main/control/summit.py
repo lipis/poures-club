@@ -365,7 +365,7 @@ class SummitForm(flask_wtf.FlaskForm):
 
 def member_choices(summit_db):
   """Every active member, founders first, and whoever is on it already."""
-  user_dbs = {db.key: db for db in model.User.query() if db.active}
+  user_dbs = {db.key: db for db in model.User.members()}
   if summit_db:
     for db in people(ndb.get_multi(summit_db.user_keys)):
       user_dbs.setdefault(db.key, db)

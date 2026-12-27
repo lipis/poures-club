@@ -1,3 +1,4 @@
+{%- import 'macro/team.html' as box -%}
 {%- set page = html_class or '' -%}
 {%- set sections = [
   ('welcome', page == 'welcome', 'Βαθμολογία', 'trophy'),
@@ -29,8 +30,10 @@
     sections[4],
   ]
 # endif
-## Somebody who is only in the family (family.py) has no menu: just their page.
-# set guest = family_guest()
+## Somebody who is only in the family (family.py) has no menu: just their page. Whoever
+## is in a team (teams.py) has everybody's menu, and an account to go with it.
+# set outsider = current_outsider_db()
+# set guest = none if outsider else family_guest()
 # if guest
   # set sections = []
 # endif
@@ -50,6 +53,16 @@
   <a class="count-chip {{extra_class}}" href="{{href}}" title="{{label}}: {{text}}" aria-label="{{label}}: {{text}}"><span class="bi bi-{{icon}}" aria-hidden="true"></span> <span class="count-chip-short">{{left.days or text}}</span><span class="count-chip-long">{{text}}</span></a>
 # endmacro
 
+## Are the notifications on, on this device? Only the browser knows: site/push.ts
+## shows the bell while they are off and turns them on with one tap. settings: the page
+## with the switch.
+# macro push_bell(settings)
+  # set bell_key = push_bell_key()
+  # if bell_key
+    <a class="push-bell" id="push-bell" href="{{settings}}#push" data-key="{{bell_key}}" data-label-on="{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}" data-label-off="{{_('Άνοιξε τις ειδοποιήσεις')}}" data-label-ios="{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}}" data-label-denied="{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}" hidden><span class="bi bi-bell-fill push-bell-on" aria-hidden="true"></span><span class="bi bi-bell-slash push-bell-off" aria-hidden="true"></span></a>
+  # endif
+# endmacro
+
 # macro manage_links(managed, manages_slam, short=False)
   # for key, icon, name, owner in managed
     <a class="account-item {{'active' if request.endpoint == 'club_manage' and request.view_args.key == key}}" href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name) if short else _('Διαχείριση: {club}', club=_(name))}}
@@ -64,7 +77,7 @@
 # endmacro
 
 ## data-eggs: the easter eggs are on for whoever is looking (eggs.py).
-<header class="topbar {{'topbar-member' if signed_in else 'topbar-guest'}}"{{' data-eggs'|safe if eggs_on()}}>
+<header class="topbar {{'topbar-member' if signed_in else 'topbar-outsider' if outsider else 'topbar-guest'}}"{{' data-eggs'|safe if eggs_on()}}>
   <div class="container topbar-inner">
     <a class="topbar-brand" href="{{url_for('welcome')}}">
       <img class="topbar-logo" src="{{logo_url()}}" alt="">
@@ -128,12 +141,7 @@
 
       # if signed_in
         # set me = current_user.user_db
-        ## Are the notifications on, on this device? Only the browser knows: site/push.ts
-        ## shows the bell while they are off and turns them on with one tap.
-        # set bell_key = push_bell_key()
-        # if bell_key
-          <a class="push-bell" id="push-bell" href="{{url_for('profile')}}#push" data-key="{{bell_key}}" data-label-on="{{_('Οι ειδοποιήσεις είναι ανοιχτές')}}" data-label-off="{{_('Άνοιξε τις ειδοποιήσεις')}}" data-label-ios="{{_('Στο iPhone έρχονται μόνο από την εφαρμογή στην αρχική οθόνη.')}}" data-label-denied="{{_('Είναι κλειστές για το site στις ρυθμίσεις του browser. Άνοιξέ τες από εκεί.')}}" hidden><span class="bi bi-bell-fill push-bell-on" aria-hidden="true"></span><span class="bi bi-bell-slash push-bell-off" aria-hidden="true"></span></a>
-        # endif
+        {{push_bell(url_for('profile'))}}
         <div class="dropdown account">
           <button type="button" class="account-toggle dropdown-toggle {{'active' if 'profile' in page}}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="{{_('Ο λογαριασμός μου')}}">
             <img class="account-avatar" src="{{me.avatar_url_size(64)}}" alt="">
@@ -186,6 +194,36 @@
               </details>
             # else
               {{manage_links(managed, manages_slam)}}
+            # endif
+            <div class="account-row">
+              <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>
+              {{lang_switch()}}
+            </div>
+            <a class="account-item account-signout" href="{{url_for('signout')}}" hx-boost="false"><span class="bi bi-fw bi-box-arrow-right"></span> {{_('Έξοδος')}}</a>
+          </div>
+        </div>
+      # elif outsider
+        {{push_bell(url_for('outsider_details'))}}
+        # set outsider_url = url_for('player_profile', username=outsider.username)
+        <div class="dropdown account">
+          <button type="button" class="account-toggle dropdown-toggle {{'active' if page == 'outsider-details'}}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="{{_('Ο λογαριασμός μου')}}">
+            <img class="account-avatar" src="{{outsider.avatar_url_size(64)}}" alt="">
+            <span class="account-name">{{box.name(outsider)}}</span>
+            <span class="bi bi-chevron-down account-caret"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-right account-menu">
+            <a class="account-head" href="{{outsider_url}}">
+              <img src="{{outsider.avatar_url_size(96)}}" alt="">
+              <span>
+                <strong>{{outsider.name}} {{box.flag(outsider)}}</strong>
+                <small>{{request.host}}/{{outsider.username}}</small>
+              </span>
+            </a>
+            <a class="account-item" href="{{outsider_url}}"><span class="bi bi-fw bi-person"></span> {{_('Η σελίδα μου')}}</a>
+            <a class="account-item {{'active' if page == 'outsider-details'}}" href="{{url_for('outsider_details')}}"><span class="bi bi-fw bi-sliders"></span> {{_('Τα στοιχεία σου')}}</a>
+            <a class="account-item {{'active' if page == 'teams-page'}}" href="{{url_for('team_list')}}"><span class="bi bi-fw bi-people"></span> {{_('Οι ομάδες')}}</a>
+            # if family_person()
+              <a class="account-item {{'active' if page == 'family-page'}}" href="{{url_for('family')}}"><span class="bi bi-fw bi-house-heart"></span> {{_('Η οικογένεια')}}</a>
             # endif
             <div class="account-row">
               <span><span class="bi bi-fw bi-globe2"></span> {{_('Γλώσσα')}}</span>

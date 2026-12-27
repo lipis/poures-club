@@ -296,7 +296,7 @@ def arrive(auth_id, email, verified, picture='', path=''):
   user_db = model.User.get_by('auth_ids', auth_id)
   if not user_db and email:
     user_db = next(iter(model.User.with_email(email)), None)
-  if user_db and not user_db.active:
+  if user_db and (user_db.outsider or not user_db.active):
     user_db = None
   person_dbs = [db for db in model.FamilyPerson.query().fetch() if not db.gone]
   # A member who is in it already is nobody else, whatever they have opened.

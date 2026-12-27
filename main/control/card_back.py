@@ -21,9 +21,10 @@ METALS = list(card_backs.METALS)  # first, second and third
 
 
 def _colours():
-  """Everybody's two colours."""
+  """Everybody's two colours. Whoever is in a team has no deck."""
   keys = model.User.query().order(model.User.created).fetch(keys_only=True)
-  return card_backs.colours([key.id() for key in keys])
+  outsiders = set(model.User.query(model.User.outsider == True).fetch(keys_only=True))
+  return card_backs.colours([key.id() for key in keys if key not in outsiders])
 
 
 def _year_ends():
@@ -79,7 +80,7 @@ app.jinja_env.globals.update(card_back_css=card_back_css)
 @app.route('/deck/<username>.svg')
 def card_back_picture(username):
   user_db = model.User.get_by('username', username)
-  if not user_db:
+  if not user_db or user_db.outsider:
     flask.abort(404)
   svg = card_backs.draw(_back(user_db))
   response = flask.make_response(svg)

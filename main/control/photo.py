@@ -109,7 +109,7 @@ def phone_save():
 
 def _user_for_photo(user_id):
   """The user whose photo changes: yourself, or anyone if you're an admin."""
-  me = auth.current_user_db()
+  me = auth.account_db()
   if not user_id or user_id == me.key.id():
     return me
   if not me.admin:
@@ -134,8 +134,12 @@ class ProfilePhoto(Place, name='photo'):
   """Goes to the page, where they choose a square of it, and comes back to
   photo_upload as one from the camera does."""
 
+  guests = True  # so do the ones in the teams
+
   def may_add(self):
-    me = auth.current_user_db()
+    me = auth.account_db()
+    if not me:
+      return False
     if self.ref == str(me.key.id()):
       return True
     return me.admin and self.ref.isdecimal() and bool(model.User.get_by_id(int(self.ref)))
@@ -146,7 +150,7 @@ class ProfilePhoto(Place, name='photo'):
 
 @app.route('/profile/photo/', methods=['POST'])
 @app.route('/profile/photo/<int:user_id>/', methods=['POST'])
-@auth.login_required
+@auth.account_required
 def photo_upload(user_id=0):
   """The square of a photo, chosen in site/photo.ts."""
   user_db = _user_for_photo(user_id)
@@ -169,7 +173,7 @@ def photo_upload(user_id=0):
 
 @app.route('/profile/photo/remove/', methods=['POST'])
 @app.route('/profile/photo/<int:user_id>/remove/', methods=['POST'])
-@auth.login_required
+@auth.account_required
 def photo_remove(user_id=0):
   user_db = _user_for_photo(user_id)
   form = PhotoForm()

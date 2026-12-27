@@ -35,6 +35,17 @@ def new_user_notification(user_db, connected=False):
   )
 
 
+def new_outsider_notification(user_db):
+  import push
+
+  push.queue_admins(
+    '%s signed a contract' % user_db.name,
+    'They are in a team now. Open their page to see whose.',
+    flask.url_for('player_profile', username=user_db.username),
+    tag='signup-%s' % user_db.key.id(),
+  )
+
+
 def sign_in_notification(user_db):
   """Every later sign-in. A new one replaces the member's last one, if it's
   still on the screen. Admins don't hear about their own."""

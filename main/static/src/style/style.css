@@ -29,6 +29,7 @@
 @import './match.css';
 @import './profile.css';
 @import './theme.css';
+@import './flags.css';
 @import './match-page.css';
 @import './header.css';
 @import './rules.css';
@@ -87,6 +88,7 @@
 @import './summits.css';
 @import './legends.css';
 @import './big3.css';
+@import './teams.css';
 @import './eggs.css';
 @import './rally.css';
 @import './nav.css';

@@ -9475,6 +9475,446 @@
       "index": "b1j"
     },
     {
+      "id": "Contract",
+      "type": "rectangle",
+      "x": 2216,
+      "y": 702,
+      "width": 248,
+      "height": 316,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 607103523,
+      "version": 1,
+      "versionNonce": 2030608679,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "Contract-User",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b1j4"
+    },
+    {
+      "id": "Contract-head",
+      "type": "line",
+      "x": 2217,
+      "y": 758,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#96f2d7",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1076916580,
+      "version": 1,
+      "versionNonce": 1363300255,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b1jB"
+    },
+    {
+      "id": "Contract-rule",
+      "type": "line",
+      "x": 2217,
+      "y": 758,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1281413020,
+      "version": 1,
+      "versionNonce": 2036795016,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b1jH"
+    },
+    {
+      "id": "Contract-title",
+      "type": "text",
+      "x": 2230,
+      "y": 709,
+      "width": 76.94,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1145809277,
+      "version": 1,
+      "versionNonce": 1612422503,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Contract",
+      "originalText": "Contract",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1jO"
+    },
+    {
+      "id": "Contract-note",
+      "type": "text",
+      "x": 2230,
+      "y": 734,
+      "width": 193.47,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 29018006,
+      "version": 1,
+      "versionNonce": 1879598357,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "somebody in a member’s team",
+      "originalText": "somebody in a member’s team",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1jV"
+    },
+    {
+      "id": "Contract-pk",
+      "type": "text",
+      "x": 2230,
+      "y": 769,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 310948607,
+      "version": 1,
+      "versionNonce": 187798394,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1jc"
+    },
+    {
+      "id": "Contract-fk",
+      "type": "text",
+      "x": 2230,
+      "y": 789,
+      "width": 14.22,
+      "height": 40,
+      "angle": 0,
+      "strokeColor": "#1c7ed6",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 308682941,
+      "version": 1,
+      "versionNonce": 314922389,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "FK\nFK",
+      "originalText": "FK\nFK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b1jj"
+    },
+    {
+      "id": "Contract-names",
+      "type": "text",
+      "x": 2256,
+      "y": 768,
+      "width": 91.31,
+      "height": 240,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1219820039,
+      "version": 1,
+      "versionNonce": 468044645,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nuser_key\noutsider_key\nsport\nrole\nname\ncountry\nemail\nrefused\nperiods\ngone\nchanged",
+      "originalText": "id\nuser_key\noutsider_key\nsport\nrole\nname\ncountry\nemail\nrefused\nperiods\ngone\nchanged",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1jp"
+    },
+    {
+      "id": "Contract-types",
+      "type": "text",
+      "x": 2361.97,
+      "y": 768,
+      "width": 88.03,
+      "height": 240,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-Contract"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1093700443,
+      "version": 1,
+      "versionNonce": 426479886,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "string\nUser\nUser\nclub\nstring\nstring\nstring\nstring\nbool\n[since, until]\nbool\ndatetime",
+      "originalText": "string\nUser\nUser\nclub\nstring\nstring\nstring\nstring\nbool\n[since, until]\nbool\ndatetime",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b1jw"
+    },
+    {
       "id": "User",
       "type": "rectangle",
       "x": 368,
@@ -9564,6 +10004,10 @@
         },
         {
           "id": "Slip-User",
+          "type": "arrow"
+        },
+        {
+          "id": "Contract-User",
           "type": "arrow"
         }
       ],
@@ -9784,7 +10228,7 @@
       "type": "text",
       "x": 463.16,
       "y": 684,
-      "width": 229.14,
+      "width": 401.54,
       "height": 20,
       "angle": 0,
       "strokeColor": "#495057",
@@ -9807,8 +10251,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "a member, in the middle of it all",
-      "originalText": "a member, in the middle of it all",
+      "text": "a member, or somebody in a team, in the middle of it all",
+      "originalText": "a member, or somebody in a team, in the middle of it all",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -9902,7 +10346,7 @@
       "x": 414,
       "y": 768,
       "width": 74.13,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -9924,8 +10368,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin",
-      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin",
+      "text": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\noutsider",
+      "originalText": "id\nemail\nauth_ids\nverified\nconnected\nactive\nadmin\noutsider",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -9941,7 +10385,7 @@
       "x": 551.94,
       "y": 768,
       "width": 64.06,
-      "height": 154,
+      "height": 176,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -9963,8 +10407,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool",
-      "originalText": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool",
+      "text": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool\nbool",
+      "originalText": "int\nstring\n[string]\nbool\ndatetime\nbool\nbool\nbool",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -11515,6 +11959,69 @@
       "startArrowhead": "crowfoot_many",
       "endArrowhead": "crowfoot_many",
       "index": "b2L"
+    },
+    {
+      "id": "Contract-User",
+      "type": "arrow",
+      "x": 2215,
+      "y": 808,
+      "width": 366,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#099268",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 501081357,
+      "version": 1,
+      "versionNonce": 810533956,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -366,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "Contract",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          -0.004032258064516129,
+          0.33544303797468356
+        ]
+      },
+      "endBinding": {
+        "elementId": "User",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          1.0006756756756756,
+          0.4397590361445783
+        ]
+      },
+      "startArrowhead": "crowfoot_many",
+      "endArrowhead": "crowfoot_one",
+      "index": "b2LV"
     },
     {
       "id": "AdminLetter-User",
@@ -13392,6 +13899,117 @@
       "lineHeight": 1.25,
       "autoResize": true,
       "index": "b2y"
+    },
+    {
+      "id": "list-contract-role",
+      "type": "rectangle",
+      "x": 2216,
+      "y": 1034,
+      "width": 248,
+      "height": 93.5,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-contract-role"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 10
+      },
+      "seed": 576738894,
+      "version": 1,
+      "versionNonce": 162008068,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b2yB"
+    },
+    {
+      "id": "list-contract-role-title",
+      "type": "text",
+      "x": 2230,
+      "y": 1043,
+      "width": 93.49,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-contract-role"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2002818134,
+      "version": 1,
+      "versionNonce": 1678358357,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "Contract.role",
+      "originalText": "Contract.role",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b2yV"
+    },
+    {
+      "id": "list-contract-role-values",
+      "type": "text",
+      "x": 2230,
+      "y": 1065,
+      "width": 207.03,
+      "height": 52.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-list-contract-role"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2114022502,
+      "version": 1,
+      "versionNonce": 591229894,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "main · fitness · agent · mechanic ·\ndoctor · family… (teams.ROLES),\nor what the member typed",
+      "originalText": "main · fitness · agent · mechanic ·\ndoctor · family… (teams.ROLES),\nor what the member typed",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b2yp"
     },
     {
       "id": "list-clubs",
