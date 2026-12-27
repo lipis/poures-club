@@ -105,9 +105,11 @@
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.
+      ## Whoever is nominated for shaman has something to answer first.
       # if coming
-        # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('' if coming.is_in else '. ' + _('Είσαι μέσα;'))
-        <a class="meeting-sign {{'meeting-sign-in' if coming.is_in}}" href="{{url_for('club_agents')}}#meetings" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt=""></a>
+        # set question = _('{name} σε προτείνει για shaman', name=coming.by) if coming.by else '' if coming.is_in else _('Είσαι μέσα;')
+        # set meeting_label = 'Agents Meeting: ' + _('{day} στις {time}', day=coming.at|date_text('weekday'), time=coming.at.strftime('%H:%M')) + ('. ' + question if question else '')
+        <a class="meeting-sign {{'meeting-sign-in' if coming.is_in and not coming.by}}" href="{{url_for('club_agents')}}#{{'shaman' if coming.by else 'meetings'}}" title="{{meeting_label}}" aria-label="{{meeting_label}}"><img src="/p/img/clubs/{{'agents' if coming.is_in else 'agents-rain'}}.svg" alt="">{% if coming.by %}<b>1</b>{% endif %}</a>
       # endif
       ## How long until the next Slam's draw, for the tennis players, and until
       ## the end of the vote for the next summit and then its first hand, for

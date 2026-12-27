@@ -1,6 +1,6 @@
 """The meetings of a club (meetings.py), kept on the club's own page for its
-members only: asking for the next one, changing it, the shaman's seat, "I'm
-in", and calling it off. The Agents keep them first."""
+members only: asking for the next one, changing it, the shaman's seat and what
+it takes, "I'm in", and calling it off. The Agents keep them first."""
 
 from datetime import datetime
 
@@ -21,12 +21,15 @@ import util
 from main import app
 
 
+TOPIC = 80  # letters
+
+
 class MeetingForm(flask_wtf.FlaskForm):
   """Nothing is a must: asking with an empty form is a ping."""
 
   topic = wtforms.StringField(
     'Θέμα',
-    [wtforms.validators.Optional(), wtforms.validators.Length(max=80)],
+    [wtforms.validators.Optional(), wtforms.validators.Length(max=TOPIC)],
     filters=[util.strip_filter],
   )
   link = wtforms.StringField(
@@ -53,38 +56,74 @@ def club_page(club):
 
 
 def rows(meeting_dbs, user_db, now):
-  """Meetings as the page shows them: Athens time, the link of the call when
-  it is one to press and theirs to have, the shaman, who is in, and what
-  this member may do:
-  change them, take the empty shaman's seat or leave their own, say "I'm in"."""
-  # The link of the call is for the club's members alone, admins included.
-  member = bool(meeting_dbs) and meetings.is_member(user_db, meeting_dbs[0].club)
+  """Meetings as the page shows them to this member."""
   keys = {db.shaman_key for db in meeting_dbs if db.shaman_key}
   keys.update(key for db in meeting_dbs for key in db.going_keys)
   keys = list(keys)
   user_dbs = dict(zip(keys, ndb.get_multi(keys)))
-  return [
-    {
-      'db': meeting_db,
-      'day': meetings.day_of(meeting_db.starts_at),
-      'local': meetings.to_local(meeting_db.starts_at),
-      'link': meeting_db.link if member and meetings.is_link(meeting_db.link) else '',
-      'shaman': user_dbs.get(meeting_db.shaman_key),
-      'going': [user_dbs[key] for key in meeting_db.going_keys if user_dbs.get(key)],
-      'is_in': bool(user_db) and user_db.key in meeting_db.going_keys,
-      'can_change': meetings.can_change(user_db, meeting_db, now),
-      'can_take': meetings.can_take(user_db, meeting_db, now),
-      'can_leave': meetings.can_leave(user_db, meeting_db, now),
-      'can_answer': meetings.can_answer(user_db, meeting_db, now),
-    }
-    for meeting_db in meeting_dbs
-  ]
+  return [row(meeting_db, user_dbs, user_db, now) for meeting_db in meeting_dbs]
+
+
+def row(meeting_db, user_dbs, user_db, now):
+  """One of them: Athens time, the link of the call when it is one to press and
+  theirs to have, the shaman, who is in, and what this member may do: change
+  it, take the shaman's seat, say "I'm in"."""
+  # The link of the call is for the club's members alone, admins included.
+  member = meetings.is_member(user_db, meeting_db.club)
+  shaman_db = user_dbs.get(meetings.in_seat(meeting_db, now))
+  waits = bool(shaman_db and meeting_db.named_by)
+  return {
+    'db': meeting_db,
+    'day': meetings.day_of(meeting_db.starts_at),
+    'local': meetings.to_local(meeting_db.starts_at),
+    'link': meeting_db.link if member and meetings.is_link(meeting_db.link) else '',
+    'shaman': shaman_db,
+    'waits': waits,
+    'news': news(meeting_db, shaman_db, now)
+    if waits and meeting_db.named_by == user_db.key
+    else None,
+    'going': [user_dbs[key] for key in meeting_db.going_keys if user_dbs.get(key)],
+    'is_in': user_db.key in meeting_db.going_keys,
+    'can_change': meetings.can_change(user_db, meeting_db, now),
+    'can_take': meetings.can_take(user_db, meeting_db, now),
+    'can_answer': meetings.can_answer(user_db, meeting_db, now),
+  }
+
+
+def news(meeting_db, shaman_db, now):
+  """For whoever nominated the shaman, until they answer: when they hear of it, if
+  they haven't yet, and whether it rings on any phone of theirs."""
+  heard_at = meetings.heard_at(meeting_db)
+  return {
+    'leaves': meetings.to_local(heard_at) if now < heard_at else None,
+    'deaf': not push.has_devices(shaman_db),
+  }
+
+
+def brief(meeting_db, user_db, now):
+  """What the shaman of the coming meeting has to do, for whoever that is or is
+  nominated for it, and for nobody else."""
+  if not meetings.can_pass(user_db, meeting_db, now):
+    return None
+  member_dbs = meetings.members(meeting_db.club)
+  said_no = [db.nickname or db.name for db in member_dbs if db.key in meeting_db.passed_keys]
+  return {
+    'by': meetings.nominator(meeting_db) if meeting_db.named_by else None,
+    'others': meetings.others(meeting_db, member_dbs),
+    'passed': ', '.join(said_no),
+    'topic_max': TOPIC,
+  }
 
 
 def slot_words(club):
-  """When the club meets, for a sentence about it: the weekday and the hour."""
+  """When the club meets and for how long at least its shaman speaks, for a
+  sentence about it."""
   weekday, at = meetings.SLOTS[club]
-  return {'weekday': i18n.WEEKDAYS[i18n.get_lang()][weekday], 'time': at.strftime('%H:%M')}
+  return {
+    'weekday': i18n.WEEKDAYS[i18n.get_lang()][weekday],
+    'time': at.strftime('%H:%M'),
+    'minutes': meetings.TALK,
+  }
 
 
 def for_page(club, user_db):
@@ -99,6 +138,7 @@ def for_page(club, user_db):
   return {
     'start': meetings.to_local(start),
     'row': rows([meeting_db], user_db, now)[0] if meeting_db else None,
+    'brief': brief(meeting_db, user_db, now) if meeting_db else None,
     'can_ask': meetings.is_member(user_db, club),
     'older': rows(older[: meetings.OLDER], user_db, now),
     'tap': MeetingTapForm(),
@@ -107,8 +147,9 @@ def for_page(club, user_db):
 
 def header_meeting():
   """For the header: the coming meeting of the Agents, for the club's members
-  while it is on, else None: when it is (Athens time) and whether this member
-  said "I'm in". Never breaks a page."""
+  while it is on, else None: when it is (Athens time), whether this member
+  said "I'm in", and who nominates them for shaman, until they say yes or no.
+  Never breaks a page."""
   try:
     user_db = auth.current_user_db() if auth.is_logged_in() else None
     if not meetings.is_member(user_db, clubs.AGENTS):
@@ -116,9 +157,11 @@ def header_meeting():
     meeting_db = meetings.next_up(clubs.AGENTS, datetime.utcnow())[1]
     if not meeting_db:
       return None
+    asked = meeting_db.named_by and meeting_db.shaman_key == user_db.key
     return {
       'at': meetings.to_local(meeting_db.starts_at),
       'is_in': user_db.key in meeting_db.going_keys,
+      'by': meetings.nominator(meeting_db) if asked else None,
     }
   except Exception:
     app.logger.exception('meeting.header failed')
@@ -144,6 +187,26 @@ def get_meeting(club, day):
   return meeting_db
 
 
+def flash_done(said, meeting_db, now):
+  """Says what they did. If that nominated somebody for shaman, it says when they
+  hear of it too, and sees to it that they do."""
+  if meeting_db.named_by and meeting_db.named_at == now:
+    push.queue_shaman_named(meeting_db)
+    user_db = meeting_db.shaman_key.get()
+    heard_at = meetings.to_local(meetings.heard_at(meeting_db))
+    said += ' ' + _(
+      'Προτείνεις: {name}. Το μαθαίνει στις {time}.',
+      name=user_db.nickname or user_db.name,
+      time=heard_at.strftime('%H:%M'),
+    )
+  flask.flash(said, category='success')
+
+
+def id_text(key):
+  """Somebody in the form's list, '' for nobody."""
+  return str(key.id()) if key else ''
+
+
 def meeting_page(club, user_db, meeting_db=None):
   """The form of a meeting: asking for the next one with something concrete
   (no meeting yet), or changing the one that is there."""
@@ -152,37 +215,50 @@ def meeting_page(club, user_db, meeting_db=None):
   # An admin from outside the club changes a meeting without ever seeing
   # the link of its call, which stays as it is.
   with_link = meetings.is_member(user_db, club)
-  member_dbs = meetings.members(club)
-  # Whoever is the shaman stays on the list even after leaving the club.
-  shaman_db = meeting_db.shaman_key.get() if meeting_db and meeting_db.shaman_key else None
-  if shaman_db and shaman_db.key not in [db.key for db in member_dbs]:
-    member_dbs.append(shaman_db)
-  form.shaman.choices = [('', _('Κανείς ακόμα'))] + [
-    (str(db.key.id()), db.nickname or db.name) for db in member_dbs
-  ]
+  shaman_key = meeting_db.shaman_key if meeting_db else None
+  # Who was in the seat when the form opened: one that was open for a while says
+  # nothing about a shaman it didn't touch.
+  shaman_was = flask.request.form.get('shaman_was', id_text(shaman_key))
+  picked = flask.request.form.get('shaman', shaman_was)
+  if meeting_db and not meetings.can_name(user_db, meeting_db, now):
+    del form.shaman
+  else:
+    member_dbs = meetings.members(club)
+    # Whoever is the shaman stays on the list even after leaving the club.
+    shaman_db = shaman_key.get() if shaman_key else None
+    if shaman_db and shaman_db.key not in [db.key for db in member_dbs]:
+      member_dbs.append(shaman_db)
+    form.shaman.choices = [('', _('Κανείς ακόμα'))] + [
+      (id_text(db.key), db.nickname or db.name) for db in member_dbs
+    ]
   if flask.request.method == 'GET':
     if meeting_db:
       form.topic.data = meeting_db.topic
       form.link.data = meeting_db.link if with_link else ''
-      form.shaman.data = str(meeting_db.shaman_key.id()) if meeting_db.shaman_key else ''
+      if form.shaman:
+        form.shaman.data = shaman_was
     else:
       form.link.data = meetings.last_link(meetings.of(club))
   if form.validate_on_submit():
-    shaman_key = ndb.Key(model.User, int(form.shaman.data)) if form.shaman.data else None
+    names = bool(form.shaman) and picked != shaman_was
+    shaman_key = ndb.Key(model.User, int(picked)) if form.shaman and picked else None
     if meeting_db:
-      meeting_db.topic = form.topic.data or ''
+      values = {'topic': form.topic.data or ''}
       if with_link:
-        meeting_db.link = form.link.data or ''
-      meeting_db.shaman_key = shaman_key
-      meeting_db.put()
-      flask.flash(_('Το Meeting άλλαξε.'), category='success')
+        values['link'] = form.link.data or ''
+      meeting_db = meetings.change(meeting_db, user_db, now, values, names, shaman_key)
+      if not meeting_db:
+        flask.abort(404)  # called off in the meantime
+      flash_done(_('Το Meeting άλλαξε.'), meeting_db, now)
+      if picked not in (shaman_was, id_text(meeting_db.shaman_key)):  # somebody said yes meanwhile
+        flask.flash(_('Η θέση του shaman δεν είναι πια ελεύθερη.'), category='warning')
     else:
       meeting_db, new = meetings.ask(
         club, user_db, now, topic=form.topic.data, link=form.link.data, shaman_key=shaman_key
       )
       if new:
         push.queue_meeting_asked(meeting_db)
-        flask.flash(_('Το Meeting είναι on.'), category='success')
+        flash_done(_('Το Meeting είναι on.'), meeting_db, now)
       else:
         flask.flash(_('Κάποιος πρόλαβε: το Meeting είναι ήδη on.'), category='warning')
     return flask.redirect(club_page(club))
@@ -194,6 +270,8 @@ def meeting_page(club, user_db, meeting_db=None):
     form=form,
     tap=MeetingTapForm(),
     with_link=with_link,
+    shaman_was=shaman_was,
+    minutes=meetings.TALK,
     club=club,
     club_name=dict((key, name) for key, _icon, name in clubs.CLUBS)[club],
     second_name=clubs.SECOND_NAMES.get(club),
@@ -231,25 +309,46 @@ def meeting_edit(club, day):
 @app.route('/clubs/<club>/meetings/<day>/shaman/', methods=['POST'])
 @auth.login_required
 def meeting_shaman(club, day):
-  """One tap on the shaman's seat of the coming meeting: a member takes it
-  while it is empty, or leaves the one they sit in."""
+  """The shaman's seat of the coming meeting, everything with one tap. A member
+  takes it (take), or says yes when they are nominated, and with the same button
+  its shaman changes the topic. Whoever is in it passes it on (to), or leaves it to
+  whoever wants it."""
   user_db = member_or_403(club)
   meeting_db = get_meeting(club, day)
   now = datetime.utcnow()
   if MeetingTapForm().validate_on_submit():
     if flask.request.form.get('take'):
-      if meetings.can_take(user_db, meeting_db, now):
-        meeting_db.shaman_key = user_db.key
-        meetings.set_going(meeting_db, user_db, True)  # whoever leads it is in
-        meeting_db.put()
-        flask.flash(_('Είσαι ο shaman του Meeting.'), category='success')
-      elif meeting_db.shaman_key != user_db.key:
-        flask.flash(_('Η θέση του shaman δεν είναι πια ελεύθερη.'), category='warning')
-    elif meetings.can_leave(user_db, meeting_db, now):
-      meeting_db.shaman_key = None
-      meeting_db.put()
-      flask.flash(_('Άφησες τη θέση του shaman.'), category='success')
+      take_seat(meeting_db, user_db, now)
+    else:
+      pass_seat(meeting_db, user_db, now)
   return flask.redirect(club_page(club))
+
+
+def take_seat(meeting_db, user_db, now):
+  topic = flask.request.form.get('topic')
+  if topic is not None:
+    # One they didn't touch says nothing: the page may have been open for a while.
+    untouched = topic == flask.request.form.get('topic_was')
+    topic = None if untouched else topic.strip()[:TOPIC]
+  was_theirs, old_topic = meetings.is_shaman(user_db, meeting_db), meeting_db.topic
+  meeting_db = meetings.take(meeting_db, user_db, now, topic)
+  if not meeting_db:
+    flask.flash(_('Η θέση του shaman δεν είναι πια ελεύθερη.'), category='warning')
+  elif not was_theirs:
+    flask.flash(_('Είσαι ο shaman του Meeting.'), category='success')
+  elif meeting_db.topic != old_topic:
+    flask.flash(_('Το θέμα άλλαξε.'), category='success')
+
+
+def pass_seat(meeting_db, user_db, now):
+  to_db = None
+  if user_id := flask.request.form.get('to', 0, type=int):
+    to_db = model.User.get_by_id(user_id)
+    if not meetings.is_member(to_db, meeting_db.club) or to_db.key == user_db.key:
+      flask.abort(400)
+  meeting_db = meetings.pass_on(meeting_db, user_db, to_db, now)
+  if meeting_db:
+    flash_done(_('Άφησες τη θέση του shaman.'), meeting_db, now)
 
 
 @app.route('/clubs/<club>/meetings/<day>/going/', methods=['POST'])
@@ -261,8 +360,7 @@ def meeting_going(club, day):
   if MeetingTapForm().validate_on_submit() and meetings.can_answer(
     user_db, meeting_db, datetime.utcnow()
   ):
-    if meetings.set_going(meeting_db, user_db, bool(flask.request.form.get('going'))):
-      meeting_db.put()
+    meetings.answer(meeting_db, user_db, bool(flask.request.form.get('going')))
   return flask.redirect(club_page(club))
 
 

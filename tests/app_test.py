@@ -7694,6 +7694,15 @@ class AppTest(unittest.TestCase):
     self.login(self.alice)
     assert_hidden()
 
+  def test_agents_rules_count_on_from_chapter_to_chapter(self):
+    self.join_agents(self.alice)
+    book = self.as_seen_by(self.alice).split('id="rules"')[1].split('</section>')[0]
+    rules = 0
+    for start, chapter in re.findall(r'<ol(?: start="(\d+)")?>(.*?)</ol>', book, re.S):
+      self.assertEqual(int(start or 1), rules + 1)
+      rules += chapter.count('<li')
+    self.assertEqual(rules, 25)
+
   # The Agents, by invitation only (invites.py) ----------------------------------
   def agents_by_invitation(self):
     """Their root, two more members and somebody outside."""
@@ -8273,7 +8282,7 @@ class AppTest(unittest.TestCase):
     self.client.post(seat, data={'take': '1'})  # a second tap changes nothing
     self.assertEqual(shaman_key(), self.bob.key)
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
-    self.assertIn('agents-seat-leave', page)
+    self.assertIn('id="shaman"', page)
     self.assertNotIn('το παίρνω εγώ', page)
     # Once taken, nobody takes it over with a tap, or empties it for him.
     self.login(self.alice)
@@ -8309,7 +8318,8 @@ class AppTest(unittest.TestCase):
     self.assertIn('μέσα (2):', page)
     self.assertIn('Alice,', page)
 
-    # Any member makes it concrete: a topic, the link of the call and a shaman.
+    # Any member makes it concrete: a topic, the link of the call and who they
+    # nominate for shaman.
     self.login(self.bob)
     data = {
       'topic': 'Skills and hooks',
@@ -8327,7 +8337,7 @@ class AppTest(unittest.TestCase):
       self.assertEqual(self.client.post(edit, data=dict(data, link=bad)).status_code, 200, bad)
     self.assertEqual(self.client.post(edit, data=data).status_code, 302)
     meeting_db = meeting_db.key.get(use_cache=False, use_memcache=False)
-    self.assertEqual(meeting_db.shaman_key, self.alice.key)
+    self.assertEqual((meeting_db.shaman_key, meeting_db.named_by), (self.alice.key, self.bob.key))
     # As the Meet app copies it, without the https:// in front.
     self.assertEqual(meeting_db.link, 'https://meet.google.com/abc-defg-hij')
     page = self.client.get('/clubs/agents/').get_data(as_text=True)
@@ -8553,27 +8563,15 @@ class AppTest(unittest.TestCase):
     self.assertTrue(meetings.can_call_off(admin, meeting_db, late))
     self.assertFalse(meetings.can_call_off(member, meeting_db, over))
     self.assertFalse(meetings.can_call_off(admin, meeting_db, over))
-    # The empty shaman's seat of the coming meeting is a member's to take, not an
-    # admin's from outside the club, and only whoever sits in it leaves it.
-    self.assertFalse(meetings.can_take(member, meeting_db, late))
-    self.assertTrue(meetings.can_leave(other, meeting_db, late))
-    self.assertFalse(meetings.can_leave(member, meeting_db, late))
-    self.assertFalse(meetings.can_leave(other, meeting_db, over))
-    meeting_db.shaman_key = None
-    self.assertTrue(meetings.can_take(member, meeting_db, late))
-    self.assertFalse(meetings.can_take(member, meeting_db, over))
-    self.assertFalse(meetings.can_take(admin, meeting_db, late))
-    self.assertFalse(meetings.can_leave(admin, meeting_db, late))
     # "I'm in" is a member's to say, to the coming meeting only.
     self.assertTrue(meetings.can_answer(other, meeting_db, late))
     self.assertFalse(meetings.can_answer(other, meeting_db, over))
     self.assertFalse(meetings.can_answer(admin, meeting_db, late))
-    self.assertTrue(meetings.set_going(meeting_db, other, True))
-    self.assertFalse(meetings.set_going(meeting_db, other, True))
-    self.assertEqual(meeting_db.going_keys, [member.key, other.key])
-    self.assertTrue(meetings.set_going(meeting_db, other, False))
-    self.assertFalse(meetings.set_going(meeting_db, other, False))
-    self.assertEqual(meeting_db.going_keys, [member.key])
+    in_dbs = meetings.answer(meeting_db, other, True).going_keys
+    self.assertEqual(in_dbs, [member.key, other.key])
+    self.assertIsNone(meetings.answer(meeting_db, other, True))  # twice is once
+    self.assertEqual(meetings.answer(meeting_db, other, False).going_keys, [member.key])
+    self.assertIsNone(meetings.answer(meeting_db, other, False))
 
     # The link of the call: kept with https:// in front, and only such a one is a link.
     self.assertEqual(
@@ -8595,6 +8593,398 @@ class AppTest(unittest.TestCase):
     dbs[0].link, dbs[0].modified = 'https://meet.google.com/old', now - timedelta(days=9)
     dbs[2].link, dbs[2].modified = 'https://meet.google.com/new', now - timedelta(days=1)
     self.assertEqual(meetings.last_link(dbs), 'https://meet.google.com/new')
+
+  # The shaman's seat (meetings.py) -----------------------------------------------
+  MEETING = '/clubs/agents/meetings/2027-01-13/'
+
+  def agents_meet(self, **values):
+    """The Agents, with one more from outside. On a Sunday evening Trinity asks for the
+    meeting of Wednesday 13 January 2027: 22:00 in Greece is 20:00 UTC."""
+    import meetings
+    import push
+
+    self.mock_webpush()
+    self.morpheus = self.member_of('morpheus', 'agents', owns=['agents'])
+    self.trinity = self.member_of('trinity', 'agents')
+    self.tank = self.member_of('tank', 'agents')
+    self.switch = self.member_of('switch', 'agents')
+    self.neo = self.member_of('neo', 'chess')
+    self.stop_the_clock(push, 'control.meeting')
+    self.now = datetime(2027, 1, 10, 18, 0)
+    meetings.ask('agents', self.trinity, self.now, **values)
+
+  def meeting(self):
+    key = ndb.Key('Meeting', 'agents-2027-01-13')
+    return key.get(use_cache=False, use_memcache=False)
+
+  def seat(self):
+    """Who is in the seat, who nominated them until they say yes, and who said no to it."""
+    meeting_db = self.meeting()
+    name = lambda key: key and key.get().username
+    said_no = [name(key) for key in meeting_db.passed_keys]
+    return name(meeting_db.shaman_key), name(meeting_db.named_by), said_no
+
+  def take(self, user_db, **data):
+    """They take the seat, or say yes to it. With a topic: what the shaman's button does."""
+    self.login(user_db)
+    return self.client.post(self.MEETING + 'shaman/', data={'take': '1', **data}).status_code
+
+  def nominate(self, user_db, to_db=None):
+    """They pass the seat on to somebody, or leave it to whoever wants it."""
+    self.login(user_db)
+    data = {'to': to_db.key.id() if to_db else ''}
+    return self.client.post(self.MEETING + 'shaman/', data=data).status_code
+
+  def fill_in(self, user_db, shaman_db=None, was_db=None, topic='Hooks'):
+    """The form of the meeting: the shaman they picked, and the one it had when it opened."""
+    self.login(user_db)
+    who, was = (str(db.key.id()) if db else '' for db in (shaman_db, was_db))
+    data = {'topic': topic, 'link': '', 'shaman': who, 'shaman_was': was}
+    return self.client.post(self.MEETING, data=data).status_code
+
+  def test_agents_shaman_reads_what_it_takes(self):
+    self.agents_meet(topic='Hooks')
+    duties = ('Τουλάχιστον 10 λεπτά παρουσίαση', 'Όλοι οι άλλοι είναι σε mute')
+    # Nobody yet: what it takes is next to the button, for every member.
+    page = self.as_seen_by(self.tank)
+    self.assertIn('το παίρνω εγώ', page)
+    self.assertIn(duties[0], page)
+    self.assertNotIn('id="shaman"', page)
+    # The shaman has it all: the duties, the topic, and the others to pass it on to.
+    self.assertEqual(self.take(self.tank), 302)
+    self.assertEqual(self.seat(), ('tank', None, []))
+    page = self.page('/clubs/agents/')
+    self.assertIn('Είσαι ο shaman του Meeting.', page)
+    brief = page.split('id="shaman"')[1].split('</div>')
+    brief = '</div>'.join(brief[:3])
+    for text in ('Είσαι ο shaman. Έχεις τον λόγο.', *duties, 'value="Hooks"', 'Όποιος θέλει'):
+      self.assertIn(text, brief)
+    chips = re.findall(r'name="to" value="(\d*)"', brief)
+    who = [self.trinity, self.morpheus, self.switch]  # whoever is in comes first
+    self.assertEqual(chips, [str(db.key.id()) for db in who] + [''])
+    self.assertNotIn('Εσύ είσαι σε mute.', page)
+    # The others read that they are on mute, and nothing to take or to pass on.
+    page = self.as_seen_by(self.switch)
+    self.assertIn('Μιλάει τουλάχιστον 10 λεπτά.', page)
+    self.assertIn('Εσύ είσαι σε mute.', page)
+    self.assertNotIn('id="shaman"', page)
+    self.assertNotIn('το παίρνω εγώ', page)
+    # An admin from outside is not on mute: not in the call at all.
+    page = self.as_seen_by(self.admin)
+    self.assertIn('href="/tank/"', page)
+    self.assertNotIn('Εσύ είσαι σε mute.', page)
+    self.assertNotIn('shaman', self.as_seen_by(self.neo))
+    self.assertEqual(self.take(self.neo), 403)
+
+  def test_agents_shaman_says_no_and_nominates_another(self):
+    self.agents_meet(topic='Hooks')
+    self.assertEqual(self.fill_in(self.trinity, self.tank), 302)
+    self.assertEqual(self.seat(), ('tank', 'trinity', []))
+    page = self.page('/clubs/agents/')
+    self.assertIn('Προτείνεις: Tank. Το μαθαίνει στις 20:10.', page)
+    self.assertIn('φεύγει στις 20:10', page)
+    self.assertIn('χωρίς ειδοποιήσεις στο κινητό', page)
+    # Nobody is on mute until they say yes, nor are they in.
+    page = self.as_seen_by(self.switch)
+    self.assertIn('περιμένουμε απάντηση', page)
+    self.assertNotIn('φεύγει στις', page)
+    self.assertNotIn('Εσύ είσαι σε mute.', page)
+    self.assertNotIn(self.tank.key, self.meeting().going_keys)
+    # They read who nominates them and what it takes, and pass it on.
+    page = self.as_seen_by(self.tank)
+    for text in ('Trinity σε προτείνει για shaman.', 'Τουλάχιστον 10 λεπτά', 'Το παίρνω'):
+      self.assertIn(text, page)
+    self.assertNotIn('Έχουμε ήδη όχι', page)
+    self.assertEqual(self.nominate(self.tank, self.switch), 302)
+    self.assertEqual(self.seat(), ('switch', 'tank', ['tank']))
+    self.assertNotIn('id="shaman"', self.page('/clubs/agents/'))
+    # The next one has the same choice, without those who said no.
+    page = self.as_seen_by(self.switch)
+    self.assertIn('Tank σε προτείνει για shaman.', page)
+    self.assertIn('Έχουμε ήδη όχι από: Tank', page)
+    self.assertNotIn('name="to" value="%d"' % self.tank.key.id(), page)
+    self.nominate(self.switch, self.morpheus)
+    self.assertEqual(self.seat(), ('morpheus', 'switch', ['tank', 'switch']))
+    # Until one of them says yes: that one has the floor, and is in.
+    self.take(self.morpheus, topic='Hooks')
+    self.assertEqual(self.seat(), ('morpheus', None, ['tank', 'switch']))
+    self.assertIn(self.morpheus.key, self.meeting().going_keys)
+    self.assertIn('Εσύ είσαι σε mute.', self.as_seen_by(self.tank))
+    # Even after a yes it can be passed on, or left to whoever wants it.
+    self.nominate(self.morpheus)
+    self.assertEqual(self.seat(), (None, None, ['tank', 'switch', 'morpheus']))
+    self.take(self.tank)
+    self.assertEqual(self.seat(), ('tank', None, ['switch', 'morpheus']))
+    # Only to a member, and not to themselves.
+    for user_db in (self.neo, self.tank, self.admin):
+      self.assertEqual(self.nominate(self.tank, user_db), 400)
+    self.assertEqual(self.seat()[0], 'tank')
+
+  def test_agents_the_seat_is_free_until_somebody_says_yes(self):
+    import meetings
+
+    self.agents_meet()
+    self.fill_in(self.trinity, self.tank)
+    before = self.meeting()
+    # Somebody else wants it: theirs, with one tap. A late yes or no changes nothing.
+    self.assertIn('το παίρνω εγώ', self.as_seen_by(self.switch))
+    self.take(self.switch)
+    self.assertEqual(self.seat(), ('switch', None, []))
+    self.take(self.tank)
+    self.assertIn('Η θέση του shaman δεν είναι πια ελεύθερη.', self.page('/clubs/agents/'))
+    self.nominate(self.tank, self.morpheus)
+    self.assertEqual(self.seat(), ('switch', None, []))
+    # Nor does a tap that saw the meeting as it was a moment ago.
+    self.assertIsNone(meetings.take(before, self.tank, self.now))
+    self.assertIsNone(meetings.pass_on(before, self.tank, None, self.now))
+    self.assertEqual(self.seat(), ('switch', None, []))
+    # "I'm in" from such a page leaves the seat alone.
+    meetings.answer(before, self.morpheus, True)
+    self.assertEqual(self.seat(), ('switch', None, []))
+    self.assertIn(self.morpheus.key, self.meeting().going_keys)
+    # Whoever leaves the club leaves the seat, and an admin alone doesn't take it.
+    self.switch.clubs = ['chess']
+    self.switch.put()
+    page = self.as_seen_by(self.tank)
+    self.assertIn('το παίρνω εγώ', page)
+    self.assertNotIn('href="/switch/"', page.split('id="meetings"')[1].split('</section>')[0])
+    self.assertFalse(meetings.can_take(self.admin, self.meeting(), self.now))
+    self.take(self.tank)
+    self.assertEqual(self.seat()[0], 'tank')
+
+  def test_agents_who_picks_the_shaman_in_the_form(self):
+    self.agents_meet()
+
+    def picks(user_db):
+      return 'name="shaman"' in self.as_seen_by(user_db, self.MEETING)
+
+    everybody = (self.trinity, self.tank, self.switch, self.morpheus, self.admin)
+    self.assertEqual([picks(user_db) for user_db in everybody], [True] * 5)
+    # After the yes it is theirs to pass on: only whoever runs the club puts it right.
+    self.take(self.tank)
+    self.assertEqual([picks(user_db) for user_db in everybody], [False] * 3 + [True] * 2)
+    self.assertEqual(self.fill_in(self.trinity, self.switch, self.tank, topic='Evals'), 302)
+    self.assertEqual((self.seat(), self.meeting().topic), (('tank', None, []), 'Evals'))
+    self.assertIn('Η θέση του shaman δεν είναι πια ελεύθερη.', self.page('/clubs/agents/'))
+    self.fill_in(self.morpheus, self.switch, self.tank)
+    self.assertEqual(self.seat(), ('switch', 'morpheus', []))
+    # Nobody has to say yes to themselves.
+    self.fill_in(self.trinity, self.trinity, self.switch)
+    self.assertEqual(self.seat(), ('trinity', None, []))
+    # A form that was open for a while leaves a shaman it didn't touch alone.
+    self.nominate(self.trinity)
+    self.take(self.tank)
+    self.fill_in(self.morpheus, None, None, topic='Skills')
+    self.assertEqual((self.seat()[0], self.meeting().topic), ('tank', 'Skills'))
+    self.assertNotIn('δεν είναι πια ελεύθερη', self.page('/clubs/agents/'))
+
+  def test_agents_shaman_changes_the_topic_whenever(self):
+    self.agents_meet(topic='Hooks')
+    self.fill_in(self.trinity, self.tank)
+    # Along with the yes, and again with the same button.
+    self.take(self.tank, topic=' Evals ', topic_was='Hooks')
+    self.assertEqual((self.seat()[0], self.meeting().topic), ('tank', 'Evals'))
+    self.take(self.tank, topic='x' * 99, topic_was='Evals')
+    self.assertEqual(self.meeting().topic, 'x' * 80)
+    self.assertIn('Το θέμα άλλαξε.', self.page('/clubs/agents/'))
+    self.take(self.tank, topic='', topic_was='x' * 80)
+    self.assertEqual(self.meeting().topic, '')
+    # One they didn't touch, on a page from before, doesn't undo somebody else's.
+    self.fill_in(self.trinity, topic='Skills')
+    self.take(self.tank, topic='', topic_was='')
+    self.assertEqual(self.meeting().topic, 'Skills')
+    # The button is the shaman's alone.
+    self.take(self.switch, topic='Mine', topic_was='Skills')
+    self.assertEqual((self.seat()[0], self.meeting().topic), ('tank', 'Skills'))
+    # Also in the middle of it, and when it is over: then with the pencil.
+    self.now = datetime(2027, 1, 13, 20, 30)
+    self.take(self.tank, topic='What we saw', topic_was='Skills')
+    self.assertEqual(self.meeting().topic, 'What we saw')
+    self.now = datetime(2027, 1, 15, 12, 0)
+    pencil = 'href="%s"' % self.MEETING
+    self.assertIn(pencil, self.as_seen_by(self.tank))
+    self.assertNotIn('id="shaman"', self.page('/clubs/agents/'))
+    self.assertNotIn('name="shaman"', self.page(self.MEETING))
+    self.fill_in(self.tank, topic='What we learned')
+    self.assertEqual((self.seat()[0], self.meeting().topic), ('tank', 'What we learned'))
+    self.assertNotIn(pencil, self.as_seen_by(self.switch))
+    self.assertEqual(self.fill_in(self.switch), 403)
+
+  def test_agents_only_a_yes_makes_a_shaman(self):
+    self.agents_meet()
+    self.fill_in(self.trinity, self.tank)
+    self.now = datetime(2027, 1, 15, 12, 0)
+    # It is over and they never answered: nobody led it, and nothing is theirs to change.
+    page = self.as_seen_by(self.tank).split('id="meetings"')[1].split('</section>')[0]
+    self.assertNotIn('href="/tank/"', page)
+    self.assertNotIn(self.MEETING, page)
+    # The next one begins with nobody, and nobody has said no to it.
+    self.login(self.trinity)
+    self.client.post('/clubs/agents/meetings/ask/', data={'shaman': str(self.switch.key.id())})
+    next_db = ndb.Key('Meeting', 'agents-2027-01-20').get()
+    self.assertEqual(
+      (next_db.shaman_key, next_db.named_by, next_db.passed_keys),
+      (self.switch.key, self.trinity.key, []),
+    )
+
+  def test_agents_nominated_shaman_hears_after_ten_minutes(self):
+    self.agents_meet(topic='Hooks')
+    self.fill_in(self.trinity, self.tank)
+    self.assertEqual(self.later(minutes=9), [])
+    self.assertEqual(self.later(minutes=1), [('tank', 'Trinity σε προτείνει για shaman')])
+    [heard] = self.heard
+    self.assertEqual(
+      heard.body,
+      'Dead Pixel Society · Τετάρτη 13 Ιανουαρίου στις 22:00 · Hooks. '
+      'Τουλάχιστον 10 λεπτά παρουσίαση. Μπορείς;',
+    )
+    self.assertTrue(heard.url.endswith('/clubs/agents/#shaman'))
+    self.assertNotIn('φεύγει στις', self.as_seen_by(self.trinity))
+    # Whoever passes it on right away was never told; the next one hears in their turn.
+    self.nominate(self.tank, self.switch)
+    self.later(minutes=5)
+    self.nominate(self.switch, self.morpheus)
+    self.assertEqual(self.later(minutes=9), [])
+    self.assertEqual(self.later(minutes=1), [('morpheus', 'Switch σε προτείνει για shaman')])
+    # Nothing for whoever has answered in the meantime, was spared it, or has left.
+    self.take(self.morpheus)
+    self.nominate(self.morpheus, self.switch)
+    self.take(self.switch)
+    self.nominate(self.switch, self.trinity)
+    self.take(self.tank)
+    self.nominate(self.tank, self.switch)
+    self.switch.clubs = ['chess']
+    self.switch.put()
+    self.assertEqual(self.later(minutes=30), [])
+    # Named, taken back and named again: they hear once, for the last time.
+    self.fill_in(self.trinity, self.morpheus, self.switch)
+    self.later(minutes=5)
+    self.fill_in(self.trinity, None, self.morpheus)
+    self.fill_in(self.trinity, self.morpheus)
+    self.assertEqual(self.later(minutes=6), [])
+    self.assertEqual(self.later(minutes=4), [('morpheus', 'Trinity σε προτείνει για shaman')])
+
+  def test_agents_nominated_shaman_hears_sooner_right_before_it(self):
+    self.agents_meet()
+    who = [('tank', 'Trinity σε προτείνει για shaman')]
+    # Ten minutes before the start at the latest.
+    self.now = datetime(2027, 1, 13, 19, 45)
+    self.fill_in(self.trinity, self.tank)
+    self.assertIn('Το μαθαίνει στις 21:50.', self.page('/clubs/agents/'))
+    self.assertEqual(self.later(minutes=4), [])
+    self.assertEqual(self.later(minutes=1), who)
+    self.fill_in(self.trinity, None, self.tank)
+    self.now = datetime(2027, 1, 13, 19, 55)
+    self.fill_in(self.trinity, self.tank)
+    self.assertEqual(self.later(), who)
+    # Once it has begun nobody is asked: they have the floor.
+    self.fill_in(self.trinity, None, self.tank)
+    self.now = datetime(2027, 1, 13, 20, 5)
+    self.fill_in(self.trinity, self.tank)
+    self.assertEqual(self.seat(), ('tank', None, []))
+    self.assertIn(self.tank.key, self.meeting().going_keys)
+    self.assertEqual(self.later(minutes=30), [])
+
+  def test_agents_reminder_says_who_speaks_and_who_is_on_mute(self):
+    import push
+
+    self.agents_meet(topic='Hooks')
+
+    def heard():
+      """Half an hour before it."""
+      self.heard.clear()
+      self.assertEqual(push.meetings_soon(datetime(2027, 1, 13, 19, 30)), 0)  # no device on
+      self.assertEqual({one.title for one in self.heard}, {'Dead Pixel Society στις 22:00'})
+      part = lambda url: url.split('#')[1]
+      return {one.to: (one.body, part(one.url)) for one in self.heard}
+
+    everybody = ('morpheus', 'switch', 'tank', 'trinity')
+    self.assertEqual(heard(), dict.fromkeys(everybody, ('Hooks', 'meetings')))
+    # Somebody has still to answer: only they are reminded of it, once they know.
+    self.now = datetime(2027, 1, 13, 19, 25)
+    self.fill_in(self.trinity, self.tank)
+    self.assertEqual(heard()['tank'], ('Hooks', 'shaman'))
+    self.fill_in(self.trinity, None, self.tank)
+    self.now = datetime(2027, 1, 13, 18, 0)
+    self.fill_in(self.trinity, self.tank)
+    self.assertEqual(
+      heard(),
+      {
+        **dict.fromkeys(everybody, ('Hooks', 'meetings')),
+        'tank': ('Hooks · Trinity σε προτείνει για shaman.', 'shaman'),
+      },
+    )
+    self.take(self.tank)
+    self.assertEqual(
+      heard(),
+      {
+        **dict.fromkeys(everybody, ('Hooks · Shaman: Tank. Εσύ είσαι σε mute.', 'meetings')),
+        'tank': ('Hooks · Έχεις τον λόγο, τουλάχιστον 10 λεπτά.', 'shaman'),
+      },
+    )
+    # Without a topic.
+    self.take(self.tank, topic='', topic_was='Hooks')
+    self.assertEqual(heard()['tank'][0], 'Έχεις τον λόγο, τουλάχιστον 10 λεπτά.')
+    self.assertEqual(heard()['switch'][0], 'Shaman: Tank. Εσύ είσαι σε mute.')
+    self.nominate(self.tank)
+    self.assertEqual(heard()['tank'][0], 'Το Meeting αρχίζει σε λίγο.')
+
+  def test_the_header_shows_a_nominated_shaman_that_there_is_a_question(self):
+    self.agents_meet()
+
+    def sign(user_db):
+      page = self.as_seen_by(user_db, '/rules/')
+      return re.search(r'<a class="meeting-sign [^>]*>.*?</a>', page)[0]
+
+    self.fill_in(self.trinity, self.tank)
+    for text in ('#shaman"', 'Trinity σε προτείνει για shaman"', '<b>1</b>'):
+      self.assertIn(text, sign(self.tank))
+      self.assertNotIn(text, sign(self.switch))
+    # "I'm in" is not an answer to that.
+    self.client.post(self.MEETING + 'going/', data={'going': '1'})
+    self.login(self.tank)
+    self.client.post(self.MEETING + 'going/', data={'going': '1'})
+    self.assertIn('<b>1</b>', sign(self.tank))
+    self.assertNotIn('meeting-sign-in', sign(self.tank))
+    # After the answer it is the sign that everybody has.
+    self.take(self.tank)
+    self.assertNotIn('<b>', sign(self.tank))
+    self.assertIn('meeting-sign-in', sign(self.tank))
+    self.assertIn('#meetings"', sign(self.tank))
+
+  def test_agents_shaman_reads_in_every_language(self):
+    import i18n
+    import push
+
+    self.agents_meet(topic='Hooks')
+    who = (self.trinity, self.tank, self.switch)
+
+    def look(lang):
+      for user_db in who:
+        for path in ('/clubs/agents/', self.MEETING, '/rules/'):
+          page = self.as_seen_by(user_db, path)
+          for own in ('Ελληνικά', 'Ελλάδα', 'Κύπρος'):  # languages and countries keep theirs
+            page = page.replace(own, '')
+          greek = re.findall(r'[^<>"]*[α-ωά-ώ][^<>"]*', page)
+          self.assertEqual(greek, [], '%s %s %s' % (lang, user_db.username, path))
+      push.meetings_soon(datetime(2027, 1, 13, 19, 30))
+      for one in self.heard:
+        self.assertNotRegex(one.title + one.body, '[α-ωά-ώ]', lang)
+
+    for lang in i18n.LANGUAGES[1:]:
+      for user_db in (*who, self.morpheus):
+        self.login(user_db)
+        self.client.get('/lang/%s/' % lang)
+      self.fill_in(self.trinity, self.switch)
+      self.later(minutes=1)
+      self.nominate(self.switch, self.tank)
+      self.later(minutes=10)
+      self.assertEqual([one.to for one in self.heard], ['tank'])
+      look(lang)
+      self.take(self.tank, topic='Evals %s' % lang)
+      look(lang)
+      self.nominate(self.tank)
+      look(lang)
 
   def test_sign_in_returns_to_the_page(self):
     import util

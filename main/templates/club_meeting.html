@@ -23,13 +23,16 @@
             <p class="help-block">{{_('Το link της κλήσης. Η φόρμα θυμάται το προηγούμενο.')}}</p>
           </div>
           # endif
+          # if form.shaman
           <div class="form-group {{'has-error' if form.shaman.errors}}">
             {{form.shaman.label(class='control-label')}}
             {{forms.field_optional(form.shaman)}}
+            <input type="hidden" name="shaman_was" value="{{shaman_was}}">
             {{form.shaman(class='form-control')}}
             {{forms.field_errors(form.shaman)}}
-            <p class="help-block">{{_('Ο shaman οδηγεί το Meeting. Μπαίνει και αργότερα.')}}</p>
+            <p class="help-block">{{_('Παρουσιάζει τουλάχιστον {minutes} λεπτά και οι άλλοι είναι σε mute. Αν δεν μπορεί, προτείνει άλλον. Μπαίνει και αργότερα.', minutes=minutes)}}</p>
           </div>
+          # endif
           <div class="meeting-buttons">
             # if meeting_db
               <button class="btn btn-primary"><span class="bi bi-check-lg"></span> {{_('Αποθήκευση')}}</button>

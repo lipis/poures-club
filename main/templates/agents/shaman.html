@@ -1,0 +1,38 @@
+## For whoever is the shaman of the coming meeting, or nominated for it, and for
+## nobody else: what it takes, its topic, and the way out (meetings.py). Every tap
+## ends at the meeting itself, which says what changed.
+# set seat = url_for('meeting_shaman', club='agents', day=meetings.row.day)
+# set brief = meetings.brief
+<div class="agents-brief" id="shaman">
+  <div class="agents-prompt">poures@club:~$ man shaman</div>
+  <h2>{{(_('{name} σε προτείνει για shaman', name=brief.by) ~ '.') if brief.by else _('Είσαι ο shaman. Έχεις τον λόγο.')}}</h2>
+  <ul class="agents-duties">
+    <li>
+      <span class="agents-duty" aria-hidden="true">{{slot.minutes}}′</span>
+      <span><b>{{_('Τουλάχιστον {minutes} λεπτά παρουσίαση', **slot)}}</b> {{_('Την ετοιμάζεις από πριν και μοιράζεσαι οθόνη.')}}</span>
+    </li>
+    <li>
+      <span class="agents-duty bi bi-mic-mute-fill" aria-hidden="true"></span>
+      <span><b>{{_('Όλοι οι άλλοι είναι σε mute')}}</b> {{_('Όποιος άνοιξε το Meet μπορεί να τους κλείσει και τα μικρόφωνα.')}}</span>
+    </li>
+  </ul>
+  <form class="agents-subject" method="POST" action="{{seat}}" hx-swap="innerHTML show:#meetings:top">
+    {{meetings.tap.csrf_token}}
+    <input type="hidden" name="take" value="1">
+    <input type="hidden" name="topic_was" value="{{meetings.row.db.topic}}">
+    <label for="topic"><b>{{_('Θέμα')}}</b> {{_('Το αλλάζεις όποτε θέλεις.')}}</label>
+    <input type="text" id="topic" name="topic" value="{{meetings.row.db.topic}}" maxlength="{{brief.topic_max}}" autocomplete="off" placeholder="{{_('π.χ. τι έφτιαξε ο καθένας')}}">
+    <button class="agents-join"><span class="bi bi-check-lg"></span> {{_('Το παίρνω') if brief.by else _('Αποθήκευση')}}</button>
+  </form>
+  <form class="agents-pass" method="POST" action="{{seat}}" hx-swap="innerHTML show:#meetings:top">
+    {{meetings.tap.csrf_token}}
+    <p><b>{{_('Δεν μπορείς;')}}</b> {{_('Πρότεινε άλλον:')}}</p>
+    # for user_db in brief.others
+      <button class="agents-tap" name="to" value="{{user_db.key.id()}}"><img class="agents-avatar" src="{{user_db.avatar_url_size(64)}}" alt=""> {{user_db.nickname or user_db.name}}</button>
+    # endfor
+    <button class="agents-tap" name="to" value="">{{_('Όποιος θέλει')}}</button>
+    # if brief.passed
+      <small>{{_('Έχουμε ήδη όχι από: {names}', names=brief.passed)}}</small>
+    # endif
+  </form>
+</div>
