@@ -247,6 +247,8 @@ def hidden_pages():
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
   pages.append(('1', 'road_page', {}, 'og_road', ''))
   pages.append(('2', 'duo_page', {}, 'og_duo', ''))
+  only = 'only the one it is about and the one who made it get in'
+  pages.append(('3', 'rafters_page', {}, None, only))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages
 
