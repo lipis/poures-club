@@ -7,6 +7,7 @@
 // by itself. Without scripts the forms still post and come back.
 import {refresh} from '../common/nav';
 import {every, later, pageSignal} from '../common/page';
+import {initGus, showGus} from './gus';
 
 export const initPoker = (): void => {
   const root = document.querySelector<HTMLElement>('[data-poker]');
@@ -14,6 +15,7 @@ export const initPoker = (): void => {
   const live = root.querySelector<HTMLElement>('[data-poker-live]');
   if (!live) return;
   const EVERY = 3000;
+  const HURRY = 1200; // while a hand against Gus is on the table
   const PATIENCE = 8000; // for one answer
   const TAP_PATIENCE = 15000;
   const AGAIN = 2000; // before a lost tap is sent again
@@ -218,6 +220,7 @@ export const initPoker = (): void => {
     shownAt = Date.now();
     tick();
     showFace();
+    showGus(live);
     catchUp();
   };
 
@@ -317,6 +320,20 @@ export const initPoker = (): void => {
     lost.hidden = !what;
   };
 
+  // Between a finger going down and coming up nothing is swapped in, or the button
+  // under it would be gone before its tap counts.
+  let pressed = false;
+  live.addEventListener('pointerdown', () => {
+    pressed = true;
+  });
+  for (const lifted of ['pointerup', 'pointercancel']) {
+    document.addEventListener(
+      lifted,
+      () => later(() => (pressed = false), 100), // its click comes right after
+      {signal: pageSignal()},
+    );
+  }
+
   let misses = 0; // questions in a row with no answer
   let taps = 0; // how many were ever sent
   const poll = async (): Promise<void> => {
@@ -332,7 +349,7 @@ export const initPoker = (): void => {
     const {status, html} = await ask(`${url}${join}step=${step}`);
     polling = false;
     // A tap went out in the meantime: its answer is the newer one.
-    if (taps !== before) return;
+    if (taps !== before || pressed) return;
     if (!status || status >= 500) {
       misses += 1;
       if (misses > 1) showLost('view');
@@ -442,6 +459,9 @@ export const initPoker = (): void => {
   });
 
   every(poll, EVERY);
+  every(() => {
+    if (live.querySelector('[data-gus="thinking"]')) void poll();
+  }, HURRY);
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -473,6 +493,7 @@ export const initPoker = (): void => {
     });
   }
 
+  initGus(live);
   if (root.hasAttribute('data-poker-big')) initBig(root);
 };
 
