@@ -141,9 +141,14 @@
             # endif
             <a class="account-item {{'active' if page == 'birthdays-page'}}" href="{{url_for('birthday_list')}}"><span class="bi bi-fw bi-cake2"></span> {{_('Τα γενέθλιά μας')}}</a>
             ## For some it is the only thing they are in, so it can't be only in History.
-            # if sees_summits(me)
+            # set my_summits = account_summits(me)
+            # if my_summits.all
               <a class="account-item {{'active' if page == 'summits-page'}}" href="{{url_for('summit_list')}}"><span class="bi bi-fw bi-map"></span> Summits</a>
             # endif
+            # for db in my_summits.apart
+              # set address = url_for('summit_view', ref=db.key.id())
+              <a class="account-item {{'active' if request.path == address}}" href="{{address}}"><span class="bi bi-fw bi-flag"></span> {{db.name}}</a>
+            # endfor
             # if sees_panta_rhei(me)
               <a class="account-item {{'active' if page == 'panta-rhei'}}" href="{{url_for('panta_rhei')}}"><span class="bi bi-fw bi-hourglass-split"></span> {{_('Τα πάντα ρει')}}</a>
             # endif

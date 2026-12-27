@@ -27,6 +27,7 @@ from main import app
 from .summit import (
   MOST_PHOTOS,
   SummitTapForm,
+  can_open,
   get_summit,
   photos_of,
   readers_only,
@@ -78,13 +79,16 @@ def summit_google(ref):
 
 
 @app.route('/summits/google/back/')
-@readers_only
+@auth.login_required
 def summit_google_back():
   asked = flask.session.pop(ASKED, None) or {}
   if not asked or asked['state'] != flask.request.args.get('state'):
     flask.abort(404)
   ref = asked['ref']
-  room = MOST_PHOTOS - len(photos_of(get_summit(ref)))
+  summit_db = get_summit(ref)
+  if not can_open(auth.current_user_db(), summit_db):
+    flask.abort(404)
+  room = MOST_PHOTOS - len(photos_of(summit_db))
   if room < 1:
     return flask.redirect(summit_url(ref))
   try:

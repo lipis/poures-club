@@ -14494,6 +14494,53 @@ class AppTest(unittest.TestCase):
     outside()
     self.assertEqual(self.client.get('/summits/').status_code, 404)
 
+  def test_one_apart_is_only_for_who_was_there(self):
+    self.add_summits()
+    model = self.model
+    vienna = model.Summit.get_by_id('vienna')
+    vienna.user_keys = [self.bob.key]
+    vienna.put()
+    self.login(self.admin)
+    data = {'name': 'Race', 'year': '2021', 'country': 'olympic', 'ongoing': 'y', 'apart': 'y'}
+    data['user_keys'] = str(self.carol.key.id())
+    self.client.post('/admin/summits/new/', data=data)
+    race = model.Summit.get_by_id('race-2021')
+    self.assertTrue(race.apart)
+    photo_db = model.SummitPhoto(summit='race-2021')
+    photo_db.put()
+    model.SummitImage(id='%d-thumb' % photo_db.key.id(), data=b'jpeg').put()
+    picture = '/summits/race-2021/photos/%d/thumb.jpg' % photo_db.key.id()
+    page = '/summits/race-2021/'
+
+    def status(path):
+      return self.client.get(path).status_code
+
+    def in_menu(path):
+      return 'href="%s"' % page in self.client.get(path).get_data(as_text=True)
+
+    # The admins open it, and find it in the admin.
+    self.assertEqual((status(page), status(picture)), (200, 200))
+    listed, out = self.client.get('/admin/summits/').get_data(as_text=True).split('Not in any')
+    self.assertIn('only for who was there', listed)
+    self.assertIn('Carol', out)
+    # Bob sees every summit, but nothing of this one.
+    self.login(self.bob)
+    self.assertEqual((status('/summits/porto/'), status(page), status(picture)), (200, 404, 404))
+    for path in ('/summits/', '/history/', '/summits/porto/', '/'):
+      self.assertFalse(in_menu(path), path)
+    for tail in ('people/', 'people/undo/', 'photos/', 'google/', 'google/add/'):
+      self.assertEqual(self.client.post(page + tail).status_code, 404, tail)
+    drop = page + 'photos/%d/delete/' % photo_db.key.id()
+    self.assertEqual(self.client.post(drop).status_code, 404)
+    # Carol was there: this one, from her menu, and none of the summits.
+    self.login(self.carol)
+    self.assertEqual((status(page), status(picture)), (200, 200))
+    self.assertTrue(in_menu('/'))
+    self.assertNotIn('ummits', self.client.get('/').get_data(as_text=True).replace(page, ''))
+    self.assertNotIn('summit.', self.client.get(page).get_data(as_text=True))
+    self.assertEqual((status('/summits/'), status('/summits/porto/')), (404, 404))
+    self.assertEqual(self.client.post(drop).status_code, 204)
+
   def test_summits_are_written_in_the_admin(self):
     model = self.model
     self.add_summits()

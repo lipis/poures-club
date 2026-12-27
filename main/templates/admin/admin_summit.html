@@ -17,12 +17,13 @@
           {{forms.text_field(form.lon, label='Longitude', inputmode='text', autocomplete='off', placeholder='-9.1393')}}
         </div>
         {{forms.checkbox_field(form.ongoing)}}
+        {{forms.checkbox_field(form.apart)}}
         <p class="help-block">Latitude and longitude put the summit on the map. In Google Maps, right-click the spot or press and hold it to get them.</p>
         {{forms.text_field(form.tagline, label='Tagline', maxlength=80, autocomplete='off', placeholder='What it was about, in one line')}}
 
         <fieldset class="summit-pick">
           <legend>Who was there</legend>
-          <p class="help-block">Whoever you tick is in all the summits: they see them and add and remove photos.</p>
+          <p class="help-block">Whoever you tick is in all the summits: they see them and add and remove photos. In one that isn’t a summit, they see only that one, from their menu.</p>
           <div class="summit-pick-list">
             # for db in user_dbs
               <label class="summit-person">

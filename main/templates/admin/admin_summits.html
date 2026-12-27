@@ -14,7 +14,7 @@
     <section class="admin-card">
       # for row in rows
         <a class="admin-summit-row" href="{{url_for('admin_summit_update', ref=row.id)}}">
-          <span class="admin-summit-name"><b>{{cards.flag(row)}} {{row.name}}</b> <small class="text-muted">{{row.when}}</small></span>
+          <span class="admin-summit-name"><b>{{cards.flag(row)}} {{row.name}}</b> <small class="text-muted">{{row.when}}{{' · only for who was there' if row.db.apart}}</small></span>
           # if row.people
             {{cards.faces(row, 12)}}
           # else

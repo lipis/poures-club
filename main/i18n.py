@@ -2119,6 +2119,10 @@ EN = {
   # The summits (/summits/)
   'Ήμουν κι εγώ εκεί': 'I’ve been there',
   'Όποιος μπει εδώ βλέπει όλα τα summit.': 'Whoever you add sees all the summits.',
+  'Τη σελίδα τη βλέπει μόνο όποιος μπει εδώ.': 'Only whoever you add sees this page.',
+  'Τις βλέπουν, τις βάζουν και τις βγάζουν μόνο όσοι ήταν εκεί.': 'Only whoever was there sees, adds and removes them.',
+  'Μπήκες κι εσύ.': 'You’re in too.',
+  'Μέσα: {names}.': 'In: {names}.',
   'Μπήκες κι εσύ στο summit.': 'You’re in the summit too.',
   'Μέσα στο summit: {names}.': 'In the summit: {names}.',
   'Τις βλέπουν, τις βάζουν και τις βγάζουν όσοι έχουν πάει έστω σε ένα summit.': 'Whoever has been to at least one summit sees, adds and removes them.',

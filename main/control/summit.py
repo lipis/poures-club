@@ -1,7 +1,12 @@
 """The summits of the Poures: /summits/ and one page for each. They are
 personal, so there is one rule (Lipis, 2026-12-25): whoever has been to one is
 in all of them, and nobody else knows they exist. The admins are in too, since
-Admin > Summits is where they are written."""
+Admin > Summits is where they are written.
+
+One can be `apart` (Lipis, 2026-12-27): the same page, but not called a summit,
+only for who was there and the admins. It isn't in the list, on the map or on
+History, only in the account menu of who was there, and being in it doesn't
+open the summits."""
 
 import functools
 from datetime import datetime
@@ -26,10 +31,14 @@ MOST_PHOTOS = 60  # of one summit
 SIZES = ('full', 'thumb')
 
 
+def been_to(user_db):
+  return model.Summit.query(model.Summit.user_keys == user_db.key).fetch()
+
+
 def has_been(user_db):
-  """Is in a summit. The first time an admin puts them in it; from then on they
+  """Is in a summit, not only in one apart. The first time an admin puts them in it; from then on they
   see them all and say themselves where else they were (Lipis, 2026-12-25)."""
-  return bool(model.Summit.query(model.Summit.user_keys == user_db.key).get(keys_only=True))
+  return any(not db.apart for db in been_to(user_db))
 
 
 def can_read(user_db):
@@ -38,21 +47,44 @@ def can_read(user_db):
   return bool(user_db and user_db.active and (user_db.admin or has_been(user_db)))
 
 
+def can_open(user_db, summit_db):
+  """This one: like all the others, or, apart, only who was there."""
+  if not summit_db or not summit_db.apart:
+    return can_read(user_db)
+  return bool(user_db and user_db.active and (user_db.admin or user_db.key in summit_db.user_keys))
+
+
+def account_summits(user_db):
+  """What the account menu links to: all the summits, and those apart."""
+  if not user_db or not user_db.active:
+    return {'all': False, 'apart': []}
+  been_dbs = been_to(user_db)
+  return {
+    'all': user_db.admin or any(not db.apart for db in been_dbs),
+    'apart': sorted((db for db in been_dbs if db.apart), key=summits.sort_key),
+  }
+
+
 def readers_only(f):
   """Anyone signed out goes to sign in, whatever the address, and for a member
   who can't see the summits every address here is a page that doesn't exist."""
 
   @functools.wraps(f)
   def decorated_function(*args, **kwargs):
-    if not can_read(auth.current_user_db()):
+    ref = kwargs.get('ref')
+    summit_db = model.Summit.get_by_id(ref) if ref else None
+    if not can_open(auth.current_user_db(), summit_db):
       flask.abort(404)
     return f(*args, **kwargs)
 
   return auth.login_required(decorated_function)
 
 
-def all_summits():
-  return sorted(model.Summit.query().fetch(), key=summits.sort_key)
+def all_summits(apart=False):
+  """Oldest first. Those apart only when asked for, since not everyone who sees
+  the summits may know of them."""
+  summit_dbs = [db for db in model.Summit.query().fetch() if apart or not db.apart]
+  return sorted(summit_dbs, key=summits.sort_key)
 
 
 def photos_of(summit_db):
@@ -112,7 +144,7 @@ def summit_list():
 def summit_view(ref):
   summit_db = get_summit(ref)
   me = auth.current_user_db()
-  summit_dbs = all_summits()
+  summit_dbs = [] if summit_db.apart else all_summits()
   ids = [db.key.id() for db in summit_dbs]
   at = ids.index(ref) if ref in ids else 0
   # Support Greece is held again and again: the others under the same name.
@@ -124,7 +156,7 @@ def summit_view(ref):
   photo_dbs = photos_of(summit_db)
   return flask.render_template(
     'summit.html',
-    html_class='summits-page',
+    html_class='summit-apart' if summit_db.apart else 'summits-page',
     title=row['name'],
     row=row,
     photos=photo_dbs,
@@ -187,12 +219,15 @@ def summit_people_add(ref):
   user_dbs = [db for db in people(ndb.get_multi(keys)) if db.active]
   new = change_people(summit_db.key, add=[db.key for db in user_dbs])
   if new:
+    names = util.names_of(db for db in user_dbs if db.key in new)
+    if new == [me.key]:
+      text = _('Μπήκες κι εσύ.') if summit_db.apart else _('Μπήκες κι εσύ στο summit.')
+    elif summit_db.apart:
+      text = _('Μέσα: {names}.', names=names)
+    else:
+      text = _('Μέσα στο summit: {names}.', names=names)
     util.flash_undo(
-      _('Μπήκες κι εσύ στο summit.')
-      if new == [me.key]
-      else _(
-        'Μέσα στο summit: {names}.', names=util.names_of(db for db in user_dbs if db.key in new)
-      ),
+      text,
       _('Αναίρεση'),
       flask.url_for('summit_people_undo', ref=ref, user_id=[key.id() for key in new]),
     )
@@ -240,6 +275,7 @@ class SummitForm(flask_wtf.FlaskForm):
   period = wtforms.SelectField('Month or season', [wtforms.validators.Optional()], choices=[])
   year_end = wtforms.IntegerField('Until', [wtforms.validators.Optional(), whole(1980, 2100)])
   ongoing = wtforms.BooleanField('Still going on')
+  apart = wtforms.BooleanField('Not a summit: only who was there sees it')
   user_keys = wtforms.SelectMultipleField(
     'Who was there', choices=[], coerce=int, validate_choice=False
   )
@@ -292,6 +328,7 @@ TEXTS = (
   'period',
   'year_end',
   'ongoing',
+  'apart',
   'tagline',
 )
 
@@ -338,9 +375,9 @@ def summit_form(summit_db=None):
 @app.route('/admin/summits/')
 @auth.admin_required
 def admin_summit_list():
-  summit_dbs = all_summits()
+  summit_dbs = all_summits(apart=True)
   user_dbs = {db.key: db for db in member_choices(None)}
-  been = {key for db in summit_dbs for key in db.user_keys}
+  been = {key for db in summit_dbs if not db.apart for key in db.user_keys}
   return flask.render_template(
     'admin/admin_summits.html',
     html_class='admin-summits',
@@ -494,7 +531,7 @@ def summit_photo_delete(ref, photo_id):
 @app.route('/summits/<ref>/photos/<int:photo_id>/<size>.jpg')
 def summit_photo(ref, photo_id, size):
   me = auth.current_user_db() if auth.is_logged_in() else None
-  if size not in SIZES or not can_read(me):
+  if size not in SIZES or not can_open(me, model.Summit.get_by_id(ref)):
     flask.abort(404)
   get_photo(ref, photo_id)
   image_db = image_key(photo_id, size).get()
@@ -508,4 +545,4 @@ def summit_photo(ref, photo_id, size):
 
 
 # The account menu links to them for whoever can open them.
-app.jinja_env.globals['sees_summits'] = can_read
+app.jinja_env.globals['account_summits'] = account_summits
