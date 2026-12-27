@@ -30,7 +30,7 @@
       const look = async () => {
         if (document.hidden) return;
         try {
-          const response = await fetch(location.href);
+          const response = await fetch(location);
           if (!response.ok) return;
           const page = new DOMParser().parseFromString(await response.text(), 'text/html');
           document.querySelector('main').replaceWith(page.querySelector('main'));
