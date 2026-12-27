@@ -80,11 +80,12 @@ Everything is under **Admin** in the account menu.
 | Elo check | whether the ranking adds up |
 | The admins' letter | what only the admins need to know; you find it sealed the first time you open Admin, and any admin can change it |
 
-- **Someone new signs up.** They start as a Prospect. Put them in Tennis if they
-  play, or lift the Prospect tag on their page.
-- **Someone asks to join a club.** Its captain hears and answers. You hear only when
-  nobody else would: the club has no captain, or the captain has no notifications on.
-  Admin shows how many are at each door, and you can always open it yourself.
+- **Someone new signs up.** They are in the lobby and see what a visitor does, until
+  somebody puts them in a club. Admin has them under **In the lobby**, with a button
+  for Tennis; the other clubs are on their page.
+- **Someone wants to get into a club.** Nobody can ask on the site, as every club is
+  locked. Its captain puts them in from the club's own page, and so can you. If
+  somebody is at a door already, Admin says so, and either of you can answer.
 - **Someone will never find the sign-up.** Add them with their Google email. Their
   first sign-in finds the account.
 - **They are in your phone already.** New member > **From Google Contacts** brings

@@ -31,9 +31,6 @@
           # if owner_db and owner_db.key == db.key
             · <span class="cm-owner"><span class="bi bi-lightning-charge-fill"></span> {{captain_title(club[0])}}</span>
           # endif
-          # if db.prospect
-            · <span class="cm-prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</span>
-          # endif
         </small>
       </span>
     </a>
@@ -83,9 +80,6 @@
                         {{_('Θα το μάθει στις {time}', time=row.leaves.strftime('%H:%M'))}}
                       # else
                         {{plural(row.days, '1 μέρα στο site', '{n} μέρες στο site').format(n=row.days|num)}}
-                        # if db.prospect
-                          · <span class="cm-prospect"><span class="bi bi-stars"></span> {{_('Υποψήφιος')}}</span>
-                        # endif
                       # endif
                     </small>
                   </span>

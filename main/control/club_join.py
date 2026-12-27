@@ -2,7 +2,8 @@
 
 One tap asks to get in, another takes it back, and both bring back the same page
 (macro/club_join.html). Its captain opens (invites.py). For Marathon and Cycling a
-Garmin profile is the key: whoever puts theirs in, on that page, is in at once.
+Garmin profile is the key: whoever puts theirs in, on that page, is in at once. A locked
+club (clubs.LOCKED) has no door: its page only says so.
 
 Once they are in, Chess needs a chess.com username, and Marathon and Cycling a Garmin
 profile or a file in its place (watch.py): their pages ask for it right there, and it
@@ -31,8 +32,7 @@ import watches
 from main import app
 from .club import club_for
 from .club import say_in
-from .club_home import page_of
-from .club_home import ranking_url
+from .club_home import url_of
 from .profile import check_chess
 from .profile import check_garmin
 from .profile import check_poker_username
@@ -47,14 +47,13 @@ class ClubTapForm(flask_wtf.FlaskForm):
 
 
 def club_page(key):
-  url = ranking_url() if key == clubs.TENNIS else flask.url_for(page_of(key))
-  return flask.redirect(url)
+  return flask.redirect(url_of(key))
 
 
 def club_door(key):
   """The door of a club, for whoever is outside: how they stand (invites.stand()),
-  whether it opens with the knock, and who opens it. Whoever hasn't signed in may
-  well have a Garmin, and that opens the doors of its clubs."""
+  whether it opens with the knock or takes a Garmin, and who opens it. Whoever hasn't
+  signed in may well have a Garmin, and that opens the doors of its clubs."""
   me, now = auth.current_user_db() if auth.is_logged_in() else None, datetime.utcnow()
   stand = invites.stand(me, key, invites.of(me, key, now), now)
   waits = stand.how == 'waits'
@@ -62,9 +61,16 @@ def club_door(key):
     'how': stand.how,
     'again': stand.again and meetings.to_local(stand.again),
     'opens': stand.how == 'out' and (invites.opens(me, key) if me else key in clubs.GARMIN),
+    'takes_garmin': takes_garmin(key, stand),
     'captain': invites.captain(key) if waits else None,
     'deaf': waits and not push.has_devices(me),
   }
+
+
+def takes_garmin(key, stand):
+  """Whether a Garmin is the key for somebody who stands there like this: not in a
+  locked club, and not after the captain's no."""
+  return key in clubs.GARMIN and not clubs.is_locked(key) and stand.how in ('out', 'waits')
 
 
 @app.route('/clubs/<key>/join/', methods=['POST'])
@@ -96,8 +102,7 @@ def club_connect(key):
     flask.abort(400)
   user_db, now = auth.current_user_db(), datetime.utcnow()
   stand = invites.stand(user_db, key, invites.of(user_db, key, now), now)
-  # A Garmin is also the key to these clubs, but not after the captain's no.
-  if stand.how != 'in' and (field != 'garmin' or stand.how == 'shut'):
+  if stand.how != 'in' and not takes_garmin(key, stand):
     return club_page(key)
   typed = flask.request.form.get('value') or ''
   if field == 'chess':
@@ -215,6 +220,9 @@ def connect_answer(key):
 app.jinja_env.globals.update(
   club_tap_form=ClubTapForm,
   club_door=club_door,
+  clubs_open=clubs.any_open,
+  is_locked=clubs.is_locked,
+  garmin_opens=clubs.garmin_opens,
   connect_answer=connect_answer,
   garmin_told=garmin_told,
 )

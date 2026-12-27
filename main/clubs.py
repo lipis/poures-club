@@ -38,6 +38,25 @@ CLUBS = [
 
 KEYS = [key for key, _, _ in CLUBS]
 
+# Nobody can ask to get into these and no Garmin opens them: whoever runs one puts its
+# members in (Lipis, 2026-12-27: "lock all the clubs right now", and what comes after that
+# is still to be decided). A key that leaves this list gets its door back (invites.py).
+LOCKED = tuple(KEYS)
+
+
+def is_locked(key):
+  return key in LOCKED
+
+
+def any_open():
+  """Whether there is a club somebody can ask to get into."""
+  return any(not is_locked(key) and key not in BY_INVITATION for key in KEYS)
+
+
+def garmin_opens():
+  """Whether a Garmin is the key to its clubs."""
+  return not any(is_locked(key) for key in GARMIN)
+
 
 def ordered(items, key=lambda item: item[0]):
   """items (club keys or tuples that start with one) in club order. Unknown
@@ -76,15 +95,14 @@ def owners(user_dbs):
 
 def member_order(member_dbs, club, rank=None):
   """A club's plain member list (not a ranking): its captain always first,
-  then founders, the rest, and Prospects last (Lipis, 2026-12-22). Inside each
-  group by rank(member) where the club has something to sort by, then by name."""
+  then founders, and the rest (Lipis, 2026-12-22). Inside each group by
+  rank(member) where the club has something to sort by, then by name."""
 
   def key(user_db):
     captain = club in (getattr(user_db, 'owns', None) or [])
-    prospect = bool(getattr(user_db, 'prospect', False))
     founder = bool(getattr(user_db, 'founder', False))
     return (
-      0 if captain else 3 if prospect else 1 if founder else 2,
+      0 if captain else 1 if founder else 2,
       rank(user_db) if rank else 0,
       (user_db.nickname or user_db.name or '').lower(),
     )
@@ -103,7 +121,6 @@ LS_MODES = {
   'mentor': '-rwxrwxr-x',
   'founders': '-rwxrwxr-x',
   'members': '-rwxr-xr-x',
-  'prospects': '-r-xr--r--',
 }
 
 
@@ -114,8 +131,6 @@ def ls_group(user_db, club):
     return 'root'
   if mentors.is_mentor(user_db):
     return 'mentor'
-  if user_db.prospect:
-    return 'prospects'
   return 'founders' if user_db.founder else 'members'
 
 

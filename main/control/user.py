@@ -132,7 +132,7 @@ class UserUpdateForm(flask_wtf.FlaskForm):
   birthday = wtforms.DateField(
     'Birthday',
     [wtforms.validators.Optional()],
-    description='Signed-in members see the day and month. The year stays with them and the admins.',
+    description='Members see the day and month. The year stays with them and the admins.',
   )
   country = wtforms.SelectField(
     'Country of residence',
@@ -154,7 +154,6 @@ class UserUpdateForm(flask_wtf.FlaskForm):
     choices=clubs.choices(),
     validate_choice=False,
   )
-  prospect = wtforms.BooleanField(model.User.prospect._verbose_name)
   clubs = wtforms.SelectMultipleField(
     model.User.clubs._verbose_name,
     choices=clubs.choices(),
@@ -352,9 +351,6 @@ def user_update(user_id=0):
       is_player = user_db.is_player
       if was_player and not is_player:
         user_db.take_off_ranking()
-      if user_db.founder or (is_player and not was_player):
-        # Founders and new players on the ranking are in for good.
-        user_db.prospect = False
       user_db.country = countries.clean(user_db.country)
       user_db.race = races.clean(user_db.race, races.can_have(user_db.clubs))
       if auth.current_user_key() == user_db.key:

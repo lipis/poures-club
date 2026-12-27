@@ -2,11 +2,15 @@
 # import 'macro/one_of.html' as picks
 
 ## The card of whoever is outside: what the club says to them (caller()) and the one
-## tap that asks for it. Then who opens, or that it was a no. Whoever is in a team only
-## watches: no door for them.
-# macro door_card(key, icon, me, class='story-card')
-  # if not current_outsider_db()
-    # set door = club_door(key)
+## tap that asks for it. Then who opens, or that it was a no. A locked club only says so,
+## or nothing (note=false). Whoever is in a team only watches: no door for them.
+# macro door_card(key, icon, me, class='story-card', note=true)
+  # set door = club_door(key) if not current_outsider_db()
+  # if door and door.how == 'locked'
+    # if note
+      <p class="club-locked"><span class="bi bi-lock-fill" aria-hidden="true"></span> {{_('Δεν παίρνουμε νέα μέλη προς το παρόν.')}}</p>
+    # endif
+  # elif door
     <section class="{{class}} club-invite" id="join">
       <img class="club-invite-icon" src="/p/img/clubs/{{icon}}.svg" alt="">
       # if door.how == 'out'

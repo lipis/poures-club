@@ -21,25 +21,26 @@ Some more are only a name so far: padel, beach volley, 3 on 3.
 | | Who they are | What they can do |
 | --- | --- | --- |
 | Visitor | not signed in | look at everything that is public |
-| Prospect | just signed up | ask to join the clubs, play poker, look around |
-| Member | in the crew: an admin says so, or they are in Tennis | the same, and what is only for the crew, like Panta Rhei |
+| New user | signed in, and in no club yet | the same, starting from the lobby: every club, with whoever is first in it |
+| Member | in a club | see what is only for the crew too, like the birthdays and Panta Rhei |
 | Player | a member of the Tennis club | log matches, bet, enter Slams |
 | Captain | one per club | run that club: who gets in, its members, its events, a message to everybody |
 | Founder | was there at the start | whatever a captain can, in every club |
 | Admin | runs the site: at least two, never more than three | everything in [admin.md](admin.md) |
 | Team | not in the crew: comes from outside and signs a member's contract | only watch, and change their own name, photo and flag |
 
-Sign-in is with Google only. Nobody gets into a club by themselves: one tap on its
-page asks, and its captain hears it on the phone and says yes or no. Whoever asked
-hears the answer on theirs. After a no they can ask again in a week. A founder or an
-admin can answer in the captain's place, but never for themselves. Three things to know:
+Sign-in is with Google only, and it puts nobody in a club. **All of them are locked for
+now**: nobody can ask to get in, and only whoever runs a club puts somebody in it, so its
+captain, a founder or an admin. Two of them are special:
 
-- **Marathon and Cycling** open at once to whoever puts in their Garmin. With an
-  Apple Watch or Strava you ask, as for any other club.
-- **Tennis** is the ranking, and a yes puts you on it. Whoever leaves keeps their
+- **Tennis** is the ranking, and whoever is in it is on it. Whoever leaves keeps their
   history, and their page says "Retired".
 - **Agents** calls you. A member invites you, you say yes or no, and after a yes
   the captain has the last word. A no changes nothing.
+
+The locked ones are in `LOCKED`, in `main/clubs.py`. A club that isn't there has a door:
+one tap on its page asks, and its captain hears it on the phone and says yes or no.
+After a no you can ask again in a week. In Marathon and Cycling a Garmin opens it at once.
 
 ## The tennis ranking
 
@@ -252,7 +253,7 @@ one of the crew.
 - **Phone notifications**, for whoever turns them on. The site sends no email.
 - **Four languages**: Greek, English, Spanish and Danish.
 - **Year in review**, for the club and for each player, from Christmas Day.
-- **Birthdays**, day and month, for signed-in members.
+- **Birthdays**, day and month, for the members.
 - **Panta Rhei**, your own life counted in seconds, weeks and club numbers.
 - **Summits**, the crew's trips, with a map and photos. Only for those who have
   been to one, and the admins.

@@ -4,8 +4,9 @@ tennis stays open to everyone. The one exception is the bets, which are for tenn
 (bets.can_see).
 
 A member of one club lands on that club's page. With more of them, or none
-with a page yet, the homepage lists their clubs and what is on in each.
-User.tennis_first says who still opens on the ranking."""
+with a page yet, the homepage lists their clubs and what is on in each. Whoever is in no
+club, so every new user, lands on the lobby (lobby.py). User.tennis_first says who still
+opens on the ranking."""
 
 import collections
 from datetime import date, datetime
@@ -84,9 +85,14 @@ def ranking_url():
   return flask.url_for('club_tennis' if tab() else 'welcome')
 
 
+def url_of(key):
+  """The page of a club, for whoever is looking."""
+  return ranking_url() if key == clubs.TENNIS else flask.url_for(page_of(key))
+
+
 def birthday_rows(user_db):
-  """Birthdays coming up: for anyone signed in, never for visitors."""
-  if not user_db:
+  """Birthdays coming up, for whoever may see them."""
+  if not birthdays.can_see(user_db):
     return []
   # Only the members with a birthday on their profile: on every homepage.
   user_dbs = model.User.query(model.User.birthday > date(1900, 1, 1))
@@ -131,10 +137,14 @@ def whats_on(user_db, key):
 
 def show(user_db):
   """The homepage of a member whose clubs are not tennis."""
+  from .history import CLUBS  # they import this module
+  from .lobby import lobby
+
   key = home_club(user_db)
   if key:
     return go(ENDPOINTS[key])
-  from .history import CLUBS  # it imports this module
+  if not user_db.club_tags:
+    return lobby(user_db)
 
   details = {icon: detail for icon, _name, detail, _url in CLUBS}
   elos = club_elo.of(user_db)

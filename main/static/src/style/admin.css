@@ -724,9 +724,9 @@
   }
 }
 
-/* Wants to play -------------------------------------------------------------- */
+/* Somebody in a card: the lobby, the birthdays ------------------------------- */
 
-.admin-wants-avatar {
+.admin-action-avatar {
   flex: none;
   width: 36px;
   height: 36px;

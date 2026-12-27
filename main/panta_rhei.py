@@ -7,7 +7,7 @@ It counts from the birthday on the member's profile, and from the hour they
 were born if they give it on the page (User.birth_time); until then, from noon.
 A page shows its own member's life; somebody else's opens once they let the
 others in (User.world_open), and to the admins, who have the birthdays anyway.
-None of it is for Prospects.
+None of it is for whoever is still in the lobby (User.in_lobby).
 
 Moments are naive UTC, as in the datastore, and days are Greek days. No App
 Engine imports here; tests in tests/panta_rhei_test.py.
@@ -46,10 +46,8 @@ BY_KEY = {unit.key: unit for unit in UNITS}
 # Who sees what
 ###############################################################################
 def can_see(user_db):
-  """Members who are no longer Prospects, and the admins."""
-  return bool(
-    user_db and user_db.key and user_db.active and (user_db.admin or not user_db.prospect)
-  )
+  """The members, not the new users."""
+  return bool(user_db and user_db.key and user_db.active and not user_db.in_lobby)
 
 
 def has_world(user_db):

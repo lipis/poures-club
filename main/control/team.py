@@ -132,7 +132,8 @@ def edit_url(job):
 @app.template_global('name_on')
 def name_on(job):
   """What the pages call whoever hasn't signed yet: their name is for the members only."""
-  return job.db.name if auth.is_logged_in() else _('Μυστικές διαπραγματεύσεις')
+  me = auth.current_user_db()
+  return job.db.name if me and not me.in_lobby else _('Μυστικές διαπραγματεύσεις')
 
 
 ###############################################################################

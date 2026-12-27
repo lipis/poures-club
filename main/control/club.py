@@ -1,9 +1,9 @@
 """Club owners run their club's members (Lipis, 2026-12-19: "Title + runs
 members"): open the door to whoever is at it (invites.py), add or remove members.
-Tennis is the ranking, so whoever runs it puts members on it (which lifts Prospect)
-or takes them off. Matches and Elo stay with the admin. Nobody is added to a club
-that is by invitation only: whoever runs it calls them, like its other members, and
-has the last word. And nobody adds themselves where there is a captain to ask.
+Tennis is the ranking, so whoever runs it puts members on it or takes them off.
+Matches and Elo stay with the admin. Nobody is added to a club that is by invitation
+only: whoever runs it calls them, like its other members, and has the last word. And
+nobody adds themselves where there is a captain to do it.
 
 The captain can also hand the club over to another of its members (Lipis,
 2026-12-22), who gets a notification, and send a message to everybody in it.
@@ -227,7 +227,7 @@ def club_manage(key):
     return flask.redirect(flask.url_for('club_manage', key=key) + '#m%d' % member_db.key.id())
 
   tennis = key == clubs.TENNIS
-  # The captain first, then founders, Prospects last; Tennis goes by the ranking.
+  # The captain first, then founders, then the rest; Tennis goes by the ranking.
   member_dbs = clubs.member_order(
     model.User.members(),
     key,
@@ -237,7 +237,7 @@ def club_manage(key):
   at_door = [] if key in clubs.BY_INVITATION else door(key, me, now)
   known = {db.key for db in inside} | {row['user'].key for row in at_door}
   if not invites.opens(me, key):
-    known.add(me.key)  # they knock like everybody else
+    known.add(me.key)  # it is up to the captain, like for everybody else
   outside = [db for db in member_dbs if db.key not in known]
   owner_db = clubs.owners([db for db in member_dbs if db.owns]).get(key)
 
@@ -277,8 +277,8 @@ def club_manage(key):
 @app.route('/clubs/<key>/manage/<int:user_id>/back/', methods=['POST'])
 @auth.login_required
 def club_member_back(key, user_id):
-  """The Undo of taking a member out: back in, as they were (a Prospect stays
-  one). For whoever runs the club, like the rest of the page."""
+  """The Undo of taking a member out: back in, as they were. For whoever runs the
+  club, like the rest of the page."""
   if not club_for(key):
     flask.abort(404)
   if not can_manage(auth.current_user_db(), key):

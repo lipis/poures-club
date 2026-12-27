@@ -5,7 +5,7 @@ import {savedNote} from '../common/saved';
 import {askFirst} from '../common/util';
 
 /** What /profile/auto/ answers: for a club also how they stand with it now
- * (invites.py): in, waits, shut or out. */
+ * (invites.py): in, waits, locked, shut or out. */
 interface Saved {
   club?: string;
 }
@@ -72,9 +72,12 @@ export const initProfile = (): void => {
     const chip = input.closest<HTMLElement>('[data-stand]');
     if (chip) chip.dataset.stand = stand;
     input.checked = stand === 'in' || stand === 'waits';
-    // Out of a club by invitation, only somebody else brings them back.
+    // Out of a club that is locked or by invitation, only somebody else brings them
+    // back.
     input.disabled =
-      stand === 'shut' || (stand === 'out' && input.dataset.gone !== undefined);
+      stand === 'shut' ||
+      stand === 'locked' ||
+      (stand === 'out' && input.dataset.gone !== undefined);
     showBoxes();
   };
 

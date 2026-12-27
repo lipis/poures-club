@@ -52,8 +52,9 @@ def profile_missing(user_db):
 
 def profile_nudge(user_db, today=None):
   """The missing bits to ask for on the homepage, [] when there's nothing to
-  ask or the member closed the card less than NUDGE_DAYS ago."""
-  if not user_db or not user_db.active:
+  ask or the member closed the card less than NUDGE_DAYS ago. Nobody asks a new user
+  for their phone."""
+  if not user_db or not user_db.active or user_db.in_lobby:
     return []
   hidden = user_db.photo_hidden
   if hidden and ((today or date.today()) - hidden).days < NUDGE_DAYS:

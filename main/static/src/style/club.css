@@ -234,10 +234,6 @@
     color: var(--oc-violet-7);
     font-weight: 600;
   }
-  .cm-prospect {
-    color: var(--oc-teal-7);
-    font-weight: 600;
-  }
   .cm-actions {
     display: flex;
     flex-wrap: wrap;
@@ -333,6 +329,12 @@
 .club-invite-more {
   flex: 1 0 100%;
   min-width: 0;
+}
+/* All there is of it while the club is locked. */
+.club-locked {
+  margin: 0 0 20px;
+  color: var(--ui-muted);
+  font-size: 14px;
 }
 /* The other way in, for whoever has nothing to connect: quiet, under the first. */
 .club-no-key {

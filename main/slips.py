@@ -77,8 +77,8 @@ STAGES = (*LIVE, 'even', 'void', 'eaten')
 # Who
 ###############################################################################
 def can_see(user_db):
-  """Signed-in tennis people, and an admin always gets to one."""
-  return bool(user_db and user_db.active and bets.can_see(user_db))
+  """The members who play tennis, and an admin always gets to one."""
+  return bool(user_db and user_db.active and (user_db.tennis_first or user_db.admin))
 
 
 def can_be_picked(user_db):

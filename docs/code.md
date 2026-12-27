@@ -97,10 +97,11 @@ anything that needs a manual step in the Google Cloud console.
   `later()` and `pageSignal()` so they stop, and open pages with `visit()`.
   Sign-in, downloads and live tables need `hx-boost="false"`.
 - **Ask before you show.** Use the check that exists: `sees_phone_of` for phones,
-  `sees_money_page` for poker money and the names they play with online,
+  `poker_store.is_member` for poker money and the names they play with online,
   `show_slips()` for the money on a bet, `show_poker_rules()` for the poker rules,
-  `can_see`, `can_read` or `knows` for private pages. Then make sure the sitemap, the
-  share pictures and What's new don't give it away.
+  `can_see`, `can_read` or `knows` for private pages. Whoever signed in may still be
+  new: `User.in_lobby`, and they see what a visitor does. Then make sure the sitemap,
+  the share pictures and What's new don't give it away.
 - **A share picture has the same door as its page**, and with it goes
   `jpg(..., private=True)`, so that nothing on the way keeps it. They are drawn in
   `og_image.py` and `og_cards.py`, 1200x630 and under 600 KB, or WhatsApp shows
@@ -113,9 +114,9 @@ anything that needs a manual step in the Google Cloud console.
 - **Whoever is in a team has an account too**, but is no member. Whatever goes through
   everybody asks `User.members()`, never all the users, and `auth.login_required`
   doesn't let them in. What is theirs as well asks for `auth.account_required`.
-- **Every club has a door.** Nobody gets in by themselves, only through `invites.py`.
-  Where somebody who runs a club puts a member in directly, `invites.forget()` goes
-  with it.
+- **Nobody gets into a club by themselves**, only through `invites.py`, and not even
+  there while the club is in `clubs.LOCKED`. Where somebody who runs a club puts a
+  member in directly, `invites.forget()` goes with it.
 - **A new club** needs its line in `clubs.py` and its sign for the back of the cards
   in `card_shapes.py`; one with a page also needs its icon in `club_home.py`, a stop in
   `tour.py`, a world in `worlds.py` and a scene in `og_scenes.py`. The tests tell you
