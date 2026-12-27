@@ -3325,13 +3325,13 @@ class AppTest(unittest.TestCase):
           may = user_db and user_db.admin
           if not opened:
             may = user_db and user_db.username in (username, my_runs.OWNER)
+          if own in own_pages.UNTOLD:
+            may = user_db and user_db.username == username
           seen = self.assertIn if may else self.assertNotIn
           seen('class="own-page" href="%s"' % page, html)
           if not may:
             self.assertNotIn(page, html)
-    self.assertEqual(
-      {key: owners[name].username for key, name in secret_pages.PAGES.items()}, secret_pages.PAGES
-    )
+    self.assertLessEqual(set(secret_pages.PAGES.values()) - {None}, set(owners))
     # Whoever has no page yet sees nothing about it.
     self.login(self.alice)
     self.assertNotIn('own-page', self.client.get('/alice/').get_data(as_text=True))
@@ -4113,6 +4113,206 @@ class AppTest(unittest.TestCase):
     # Slower than the goal: there is nothing to play against it.
     self.put_rafters(json.dumps(dict(self.rafters_file(), goal=9000)).encode())
     self.assertNotIn('data-limit', self.client.get(self.at('rafters')).get_data(as_text=True))
+
+  def band_file(self, records=1, photos=0):
+    import base64
+
+    import band
+
+    langs = {'el': 'Ένα <b>', 'en': 'Some <b>'}
+    words = {lang: dict.fromkeys(band.WORDS, text) for lang, text in langs.items()}
+    for lang in words:
+      words[lang]['buses'] = ['Bus "one" %s' % lang, "Bus 'two'"]
+    song = {'title': 'La <la>', 's': 65, 'video': 'abc-EFG_123', 'note': langs}
+    data = {
+      'name': 'A <Name>',
+      'band': 'The Band',
+      'lettering': {'path': 'M0 0L9.5,-2z', 'width': 10, 'height': 2},
+      'since': 2006,
+      'house': '7',
+      'door': '9X',
+      'show': {'name': 'S', 'place': 'A <place>', 'date': '1.2.06', 'acts': ['An act', 'Next']},
+      'words': words,
+      'years': [{'year': 2006, 'text': langs}],
+      'papers': [{'year': 2009, 'title': 'P', 'where': 'W', 'url': 'https://example.com/p'}],
+      'records': [
+        {'title': 'R', 'year': 2016, 'url': 'https://example.com/r', 'songs': [song]},
+      ]
+      * records,
+      'people': [{'name': 'N', 'plays': langs}],
+      'quote': {'text': 'Q', 'who': 'W', 'url': 'https://example.com/q'},
+      'links': [{'name': 'L', 'icon': 'globe2', 'url': 'https://example.com/l'}],
+      'photos': photos,
+    }
+    picture = base64.b64encode(self.png()).decode()
+    return data | {'pictures': dict.fromkeys(band.pictures(data), picture)}
+
+  def put_band(self, file):
+    import io
+
+    raw = file if isinstance(file, bytes) else json.dumps(file).encode()
+    return self.client.post(
+      self.at('band'),
+      data={'band': (io.BytesIO(raw), 'band.json')},
+      content_type='multipart/form-data',
+      follow_redirects=True,
+    )
+
+  def test_band(self):
+    from datetime import date
+    from unittest import mock
+
+    import my_runs
+    import slam_store
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    url = self.at('band')
+    self.login(maker)
+    self.assertIn('name="band"', self.client.get(url).get_data(as_text=True))
+    self.assertIn('on stage', self.put_band(self.band_file(2)).get_data(as_text=True))
+    self.assertIn('href="%s"' % url, self.client.get('/admin/hidden/').get_data(as_text=True))
+    with mock.patch.object(slam_store, 'today', lambda: date(2026, 12, 27)):
+      for lang in ('el', 'es', 'da', 'en'):
+        self.client.get('/lang/%s/' % lang)
+        response = self.client.get(url)
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('noindex', response.headers['X-Robots-Tag'])
+        self.assertIn('<strong>20</strong>', page)
+        self.assertIn('A &lt;place&gt;', page)
+        self.assertIn('A &lt;Name&gt;', page)
+        self.assertIn('La &lt;la&gt;', page)
+        self.assertIn('1:05', page)
+        self.assertNotIn('<la>', page)
+        self.assertEqual(page.count('data-band-record'), 2)
+        # It is about somebody else: the footer names nobody.
+        self.assertNotIn('Lipis', page[page.index('class="footer"') :])
+        if lang != 'el':  # the file's own words are in English there
+          main = page[page.index('band-hero') : page.index('class="footer"')]
+          self.assertNotRegex(main, '[α-ωά-ώ]')
+    picture = url + r'%s-[0-9a-f]{32}\.jpg'
+    share = re.search('property="og:image" content="[^"]*(%s)"' % (picture % 'share'), page)[1]
+    self.assertIn('property="og:image:type" content="image/jpeg"', page)
+    self.assertEqual(self.client.get(share).mimetype, 'image/jpeg')
+    self.assertEqual(self.client.get(url + 'share-x.jpg').status_code, 404)
+    for other in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
+      self.assertNotIn(url, self.client.get(other).get_data(as_text=True), other)
+
+    # A new file takes the place of the old one, with its pictures.
+    cover = re.search(picture % 'cover1', page)[0]
+    self.assertEqual(self.client.get(cover).status_code, 200)
+    self.put_band(self.band_file())
+    self.assertEqual(self.client.get(cover).status_code, 404)
+    self.assertEqual(self.client.get(share).status_code, 404)
+
+    # For anybody else, the other admins too, it isn't there.
+    page = self.client.get(url).get_data(as_text=True)
+    share = re.search(picture % 'share', page)[0]
+    cover = re.search(picture % 'cover0', page)[0]
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_band(self.band_file()).status_code, 404)
+      for part in (url, share, cover):
+        self.assertEqual(self.client.get(part).status_code, 404)
+
+    # It is about somebody without an account, so whoever made it shares it. Then they
+    # see all of it, but only its maker can change it.
+    save = '/profile/page/band/'
+    for user_db in (self.alice, self.admin):
+      self.login(user_db)
+      self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 404)
+    self.login(maker)
+    self.assertIn('Closed: only you see it.', page)
+    self.assertIn('data-secret-share', page)
+    self.assertEqual(self.client.post(save, data={'open': '1'}).status_code, 204)
+    self.assertIn('data-secret-close', self.client.get(url).get_data(as_text=True))
+    for user_db in (None, self.alice, self.admin):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+        self.assertEqual(self.put_band(self.band_file()).status_code, 404)
+      page = self.client.get(url).get_data(as_text=True)
+      for hidden in ('name="band"', 'data-secret-page', 'Lipis', '/@'):
+        self.assertNotIn(hidden, page)
+      for part in (share, cover):
+        self.assertEqual(self.client.get(part).status_code, 200)
+
+  def test_the_bus_of_the_band(self):
+    import my_runs
+
+    maker = self.make_user(my_runs.OWNER, admin=True)
+    stage = self.at('band')
+    bus = stage + 'bus/'
+    self.login(self.admin)
+    self.assertEqual(self.client.get(bus).status_code, 404)  # nothing there yet
+    self.client.get('/signout/')
+    self.login(maker)
+    self.assertEqual(self.client.get(bus).location, stage)  # where its file goes
+    page = self.put_band(self.band_file(photos=2)).get_data(as_text=True)
+    cover = re.search(stage + r'cover0-[0-9a-f]{32}\.jpg', page)[0]
+    # It is a game: the page of the band doesn't link to it.
+    self.assertIn('data-bus="%s"' % bus, page)
+    self.assertNotIn('href="%s"' % bus, page)
+    self.assertNotIn(stage + 'photo', page)
+
+    for user_db in (maker, self.admin):
+      self.client.get('/signout/')
+      self.login(user_db)
+      response = self.client.get(bus)
+      self.assertIn('noindex', response.headers['X-Robots-Tag'])
+      page = response.get_data(as_text=True)
+      photos = re.findall(stage + r'photo\d-[0-9a-f]{32}\.jpg', page)
+      names = [url.removeprefix(stage)[:6] for url in photos]
+      self.assertEqual(names, ['photo0', 'photo1'])
+      self.assertEqual(self.client.get(photos[1]).mimetype, 'image/jpeg')
+      self.assertNotIn('Lipis', page[page.index('class="footer"') :])
+      # The admins see the bus, not the page of the band.
+      self.assertEqual('href="%s"' % stage in page, user_db == maker)
+      self.assertNotIn('data-secret-page', page)  # nor whose page it is
+      self.assertEqual(self.client.get(cover).status_code, 200 if user_db == maker else 404)
+      self.assertIn('href="%s"' % bus, self.client.get('/admin/hidden/').get_data(as_text=True))
+      for url in ('/', '/clubs/', '/whats-new/', '/sitemap.xml'):
+        self.assertNotIn(bus, self.client.get(url).get_data(as_text=True), url)
+    for user_db in (None, self.alice):
+      self.client.get('/signout/')
+      if user_db:
+        self.login(user_db)
+      for url in (bus, *photos):
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    # Whoever gets into the page of the band can win the game.
+    self.share('band')
+    self.client.get('/signout/')
+    for url in (bus, *photos):
+      self.assertEqual(self.client.get(url).status_code, 200)
+    self.assertIn('href="%s"' % stage, self.client.get(bus).get_data(as_text=True))
+    self.assertNotIn('Lipis', self.client.get(bus).get_data(as_text=True))
+
+  def test_a_wrong_band_file(self):
+    import my_runs
+
+    self.login(self.make_user(my_runs.OWNER, admin=True))
+    good = self.band_file()
+    song = good['records'][0]['songs'][0]
+    bad = (
+      b'',
+      b'{',
+      b'[]',
+      dict(good, records=[]),
+      dict(good, words={'en': good['words']['en']}),
+      dict(good, pictures={}),
+      dict(good, pictures=dict(good['pictures'], hero='eA==')),
+      dict(good, links=[{'name': 'L', 'icon': 'x', 'url': 'javascript:alert(1)'}]),
+      dict(good, links=[{'name': 'L', 'icon': 'x"', 'url': 'https://example.com/'}]),
+      dict(good, records=[dict(good['records'][0], songs=[dict(song, video='"><script>')])]),
+      dict(good, lettering=dict(good['lettering'], path='M0 0"><script>')),
+      dict(good, show=dict(good['show'], acts=[''])),
+      dict(good, photos=1),  # and no picture of it
+    )
+    for file in bad:
+      self.assertIn('This is not a file', self.put_band(file).get_data(as_text=True))
 
   def test_the_link_of_the_road_shares_its_routes(self):
     from unittest import mock

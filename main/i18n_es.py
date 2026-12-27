@@ -2730,6 +2730,7 @@ ES = {
   'Προσωπική σελίδα': 'Página personal',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'Los demás no la ven aquí.',
   'Ανοιχτή: τη βλέπει όποιος έχει τον σύνδεσμο ή τη βρει.': 'Abierta: la ve quien tenga el enlace o la encuentre.',
+  'Κλειστή: τη βλέπεις μόνο εσύ. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο.': 'Cerrada: solo la ves tú. Compartir la abre a quien tenga el enlace.',
   'Κλειστή: τη βλέπεις μόνο εσύ και όποιος την έφτιαξε. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο ή τη βρει.': 'Cerrada: solo la veis tú y quien la hizo. Compartir la abre a quien tenga el enlace o la encuentre.',
   'Κλειστή. Την ανοίγει μόνο {name}, με την Κοινοποίηση.': 'Cerrada. Solo {name} puede abrirla, con Compartir.',
   'Κλείσ’ την': 'Cerrarla',
@@ -2825,4 +2826,9 @@ ES = {
   'Άλλα': 'Otros',
   'Από τις {date} ως σήμερα': 'Desde el {date} hasta hoy',
   'Το αρχείο με τα τρεξίματα': 'El archivo con las carreras',
+  'Κάνε σήμα': 'Hazle una seña',
+  'Άνοιξε την πόρτα': 'Abre la puerta',
+  'Παίξε μια συγχορδία': 'Toca un acorde',
+  'Το αρχείο της σελίδας': 'El archivo de la página',
+  'Κατέβα από το λεωφορείο': 'Bajarse del autobús',
 }

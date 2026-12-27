@@ -86,10 +86,17 @@ def is_open(key):
   return bool(page_db and page_db.open)
 
 
-def may_open(endpoint, user_db):
+# The parts of a page that some more people see, also while it is closed: {endpoint:
+# whether they do, of who is looking and what is in the address}. See control/band.py.
+ALSO = {}
+
+
+def may_open(endpoint, user_db, **args):
   """Whether user_db gets into a page: always, if it isn't one of the secret ones."""
   key = key_of(endpoint)
-  return not key or is_open(key) or secret_pages.always_sees(key, user_db)
+  if not key or is_open(key) or secret_pages.always_sees(key, user_db):
+    return True
+  return endpoint in ALSO and bool(ALSO[endpoint](user_db, **args))
 
 
 @app.before_request
@@ -97,7 +104,8 @@ def only_who_may():
   if flask.request.path.startswith(INNER):
     flask.abort(404)
   # The rest of the site doesn't have to ask who is looking.
-  if key_of(flask.request.endpoint) and not may_open(flask.request.endpoint, viewer()):
+  endpoint = flask.request.endpoint
+  if key_of(endpoint) and not may_open(endpoint, viewer(), **flask.request.view_args):
     flask.abort(404)
 
 
@@ -129,6 +137,7 @@ def bar():
     'key': key,
     'open': is_open(key),
     'mine': secret_pages.may_share(key, me),
+    'alone': not secret_pages.PAGES[key],  # it is about somebody without an account
     'form': TapForm(),
   }
 

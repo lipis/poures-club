@@ -1,0 +1,840 @@
+/* The drawings of the hidden page of band.py (macro/band.html): the bus stop, the bus and whoever
+   waits for it, all of it cut out of paper. */
+
+.band {
+  --shade: color-mix(in srgb, var(--oc-black) 30%, transparent);
+  --skin: color-mix(in srgb, var(--oc-orange-2) 62%, var(--oc-white));
+  --glass: color-mix(in srgb, var(--oc-indigo-9) 34%, var(--oc-black));
+  /* The grain of the paper */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+/* Everything is measured from the bottom, in parts of the width: the bus stands on the
+   road, which is --road up. On phones the bus is as wide as the screen and whoever waits
+   stands in front of it, on bigger screens next to it. */
+.band-stop {
+  overflow: hidden;
+  margin: 0 0 18px;
+  border-radius: 22px;
+  container-type: inline-size;
+}
+.band-scene {
+  --bus: 100cqw;
+  --halt: 0px;
+  --road: 200px;
+  position: relative;
+  overflow: hidden;
+  height: 600px;
+  background: var(--oc-blue-2);
+  color: var(--oc-gray-9);
+  @media (--tablet-up) {
+    --bus: 74cqw;
+    --halt: 1.3cqw;
+    --road: clamp(84px, 8.4cqw, 150px);
+    height: clamp(500px, 51cqw, 900px);
+  }
+}
+.band-paper {
+  position: absolute;
+  inset: 0;
+  > * {
+    position: absolute;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--grain);
+    pointer-events: none;
+  }
+}
+.band-stop-text {
+  position: relative;
+  max-width: calc(100% - 56px);
+  padding: 24px 20px;
+  @media (--tablet-up) {
+    max-width: 68cqw;
+    padding: 32px 36px;
+  }
+  p {
+    min-height: 3em;
+    @media (--tablet-up) {
+      min-height: 1.5em;
+    }
+  }
+}
+.band-wave {
+  margin-top: 12px;
+  border-color: var(--oc-yellow-4);
+  background: var(--oc-yellow-4);
+  color: var(--oc-black);
+  font-weight: 700;
+}
+
+.band-sun {
+  top: -46px;
+  right: -46px;
+  width: 132px;
+  filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--oc-blue-9) 28%, transparent));
+  @media (--tablet-up) {
+    top: -3cqw;
+    right: 1cqw;
+    width: 15cqw;
+  }
+  .is-rays {
+    fill: var(--oc-yellow-4);
+  }
+  .is-face {
+    fill: var(--oc-yellow-3);
+  }
+}
+.band-cloud {
+  width: 90px;
+  fill: var(--oc-white);
+  filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--oc-blue-9) 28%, transparent));
+  &.is-first {
+    top: 214px;
+    left: 8%;
+  }
+  &.is-second {
+    top: 178px;
+    right: 12%;
+    width: 70px;
+  }
+  &.is-third {
+    display: none;
+  }
+  @media (--tablet-up) {
+    width: 11cqw;
+    &.is-first {
+      top: 39%;
+      left: 3%;
+    }
+    &.is-second {
+      top: 7%;
+      right: 22%;
+      width: 12cqw;
+    }
+    &.is-third {
+      display: block;
+      top: 26%;
+      right: 44%;
+      width: 8cqw;
+    }
+  }
+}
+.band-city {
+  bottom: calc(var(--road) + 62px);
+  left: 0;
+  width: 100%;
+  height: 150px;
+  @media (--tablet-up) {
+    bottom: calc(var(--road) + 8cqw);
+    height: 23cqw;
+  }
+  .is-back {
+    fill: color-mix(in srgb, var(--oc-indigo-2) 60%, var(--oc-blue-2));
+  }
+  .is-front {
+    fill: var(--oc-indigo-3);
+  }
+  .is-win {
+    fill: var(--oc-indigo-1);
+  }
+}
+.band-stadium {
+  right: -6%;
+  bottom: calc(var(--road) + 34px);
+  overflow: visible;
+  width: 78cqw;
+  filter: drop-shadow(0 3px 2px var(--shade));
+  @media (--tablet-up) {
+    right: 3%;
+    bottom: calc(var(--road) + 5cqw);
+    width: 47cqw;
+  }
+  text {
+    fill: var(--oc-white);
+    font: 800 22px 'Manrope Variable', sans-serif;
+  }
+  .is-pole {
+    fill: var(--oc-gray-6);
+  }
+  .is-lamp {
+    fill: var(--oc-yellow-1);
+    stroke: var(--oc-gray-6);
+    stroke-width: 2;
+  }
+  .is-flag-0 {
+    fill: var(--oc-red-6);
+  }
+  .is-flag-1 {
+    fill: var(--oc-yellow-5);
+  }
+  .is-flag-2 {
+    fill: var(--oc-green-6);
+  }
+  .is-flag-3 {
+    fill: var(--oc-blue-7);
+  }
+  .is-far {
+    fill: var(--oc-red-8);
+  }
+  .is-row {
+    fill: none;
+    stroke: var(--oc-blue-7);
+    stroke-width: 7;
+  }
+  .is-pitch {
+    fill: var(--oc-green-6);
+  }
+  .is-stage {
+    fill: var(--oc-gray-9);
+  }
+  .is-screen {
+    fill: var(--oc-blue-7);
+  }
+  .is-beam {
+    fill: var(--oc-yellow-2);
+    opacity: 0.45;
+  }
+  .is-crowd {
+    fill: var(--oc-white);
+    :nth-child(2) {
+      fill: var(--oc-yellow-4);
+    }
+    :nth-child(3) {
+      fill: var(--oc-pink-5);
+    }
+    :nth-child(4) {
+      fill: var(--oc-indigo-7);
+    }
+    :nth-child(5) {
+      fill: var(--oc-orange-6);
+    }
+  }
+  .is-wall {
+    fill: var(--oc-gray-4);
+  }
+  .is-rib {
+    fill: var(--oc-gray-5);
+  }
+  .is-rim {
+    fill: var(--oc-gray-1);
+  }
+  .is-tower {
+    fill: var(--oc-gray-3);
+  }
+  .is-gap {
+    fill: var(--oc-gray-6);
+  }
+  .is-gate {
+    fill: var(--oc-gray-8);
+  }
+  .is-sign {
+    fill: var(--oc-blue-8);
+  }
+}
+.band-hills {
+  bottom: calc(var(--road) - 8px);
+  left: 0;
+  overflow: visible;
+  width: 100%;
+  height: 120px;
+  @media (--tablet-up) {
+    height: 14cqw;
+  }
+  > path {
+    filter: drop-shadow(0 -2px 1px color-mix(in srgb, var(--oc-black) 20%, transparent));
+  }
+  > .is-far {
+    fill: color-mix(in srgb, var(--oc-green-5) 70%, var(--oc-lime-4));
+  }
+  > .is-near {
+    fill: var(--oc-green-6);
+  }
+}
+.band-tree {
+  filter: drop-shadow(0 2px 1px var(--shade));
+  .is-trunk {
+    fill: color-mix(in srgb, var(--oc-orange-9) 50%, var(--oc-black));
+  }
+  .is-low {
+    fill: color-mix(in srgb, var(--oc-green-9) 74%, var(--oc-black));
+  }
+  .is-top {
+    fill: color-mix(in srgb, var(--oc-green-9) 92%, var(--oc-black));
+  }
+  &.is-far {
+    .is-low {
+      fill: var(--oc-green-8);
+    }
+    .is-top {
+      fill: var(--oc-green-7);
+    }
+  }
+}
+.band-road {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--road) + 14px);
+  border-top: 6px solid var(--oc-gray-5);
+  background: var(--oc-gray-7);
+  @media (--tablet-up) {
+    height: calc(var(--road) + 2.2cqw);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 9px 0 auto;
+    height: 4px;
+    background: repeating-linear-gradient(
+      to right,
+      var(--oc-yellow-4) 0 34px,
+      transparent 34px 66px
+    );
+  }
+}
+.band-ground {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--road) - 18px);
+  @media (--tablet-up) {
+    height: calc(var(--road) - 1.8cqw);
+  }
+  path {
+    filter: drop-shadow(0 -2px 1px var(--shade));
+  }
+  .is-kerb {
+    fill: var(--oc-gray-3);
+  }
+  .is-grass {
+    fill: var(--oc-green-5);
+  }
+}
+.band-tufts {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--road) - 40px);
+  .is-tuft {
+    fill: var(--oc-green-7);
+  }
+  .is-flower {
+    fill: var(--oc-white);
+    &:nth-of-type(3n + 2) {
+      fill: var(--oc-pink-3);
+    }
+  }
+  .is-heart {
+    fill: var(--oc-yellow-5);
+  }
+}
+.band-pole {
+  position: absolute;
+  right: 186px;
+  bottom: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 64px;
+  @media (--tablet-up) {
+    right: 1.8cqw;
+    bottom: 3cqw;
+    width: clamp(66px, 7.6cqw, 130px);
+    &::after {
+      content: '';
+      height: 9cqw;
+    }
+  }
+  > * {
+    position: relative;
+  }
+  i {
+    position: absolute;
+    top: 30px;
+    bottom: 0;
+    width: 6px;
+    background: var(--oc-gray-6);
+  }
+  svg {
+    width: 76%;
+    margin-bottom: -3px;
+    fill: var(--oc-gray-9);
+    filter: drop-shadow(0 2px 1px var(--shade));
+  }
+  .is-plate {
+    fill: var(--oc-yellow-4);
+  }
+  b {
+    padding: 1px 8px;
+    background: var(--oc-gray-9);
+    color: var(--oc-yellow-4);
+    font: 800 clamp(17px, 2cqw, 34px) / 1.4 'Manrope Variable', sans-serif;
+    transform: rotate(1.5deg);
+  }
+  small {
+    width: max-content;
+    max-width: 90px;
+    margin-top: 4px;
+    padding: 4px 5px;
+    background: var(--oc-white);
+    box-shadow: 0 1px 2px var(--shade);
+    font-size: clamp(11px, 1.1cqw, 18px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    transform: rotate(-1.5deg);
+    @media (--laptop-up) {
+      max-width: 100%;
+    }
+  }
+  strong {
+    display: block;
+    font: 800 clamp(20px, 2.2cqw, 38px) / 1.2 'Manrope Variable', sans-serif;
+  }
+}
+
+.band-bus {
+  bottom: calc(var(--road) - 24px);
+  left: 0;
+  width: var(--bus);
+  transform: translateX(-105%);
+  @media (--tablet-up) {
+    bottom: calc(var(--road) - 2cqw);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .is-shade {
+    fill: var(--shade);
+  }
+  .is-box {
+    fill: var(--oc-gray-8);
+  }
+  .is-lamp {
+    fill: var(--oc-yellow-4);
+  }
+  .is-side {
+    fill: color-mix(in srgb, var(--oc-grape-9) 46%, var(--oc-black));
+  }
+  .is-peak {
+    fill: color-mix(in srgb, var(--oc-grape-9) 74%, var(--oc-black));
+    &.is-near {
+      fill: var(--oc-grape-9);
+    }
+  }
+  .is-wire {
+    fill: none;
+    opacity: 0.6;
+    stroke: var(--oc-violet-4);
+    stroke-width: 1.6;
+  }
+  .is-storm {
+    fill: color-mix(in srgb, var(--oc-violet-9) 70%, var(--oc-black));
+    &.is-near {
+      fill: var(--oc-violet-9);
+    }
+  }
+  .is-frame {
+    fill: var(--oc-black);
+  }
+  .is-lit {
+    fill: var(--oc-yellow-3);
+  }
+  .is-dim,
+  .is-pane {
+    fill: var(--glass);
+  }
+  .is-amp,
+  .is-hair,
+  .is-cap {
+    fill: var(--oc-gray-9);
+  }
+  .is-net {
+    fill: var(--oc-gray-6);
+  }
+  .is-knob {
+    fill: var(--oc-yellow-4);
+  }
+  .is-neck {
+    fill: color-mix(in srgb, var(--oc-orange-9) 60%, var(--oc-black));
+  }
+  .is-peg {
+    stroke: var(--oc-gray-6);
+    stroke-width: 2.5;
+  }
+  .is-eye {
+    fill: var(--oc-white);
+  }
+  .is-pupil {
+    fill: var(--oc-black);
+  }
+  .is-skin {
+    fill: var(--skin);
+  }
+  .is-glare {
+    fill: var(--oc-white);
+    opacity: 0.16;
+  }
+  .is-hole {
+    fill: var(--oc-yellow-3);
+  }
+  .is-step {
+    fill: var(--oc-gray-7);
+    &.is-near {
+      fill: var(--oc-gray-6);
+    }
+  }
+  .is-door {
+    fill: var(--oc-grape-8);
+  }
+  .is-seam {
+    stroke: var(--oc-black);
+    stroke-width: 2;
+  }
+  .is-front {
+    fill: var(--oc-blue-2);
+  }
+  .is-coat {
+    fill: var(--oc-gray-8);
+  }
+  .is-mirror {
+    fill: var(--oc-black);
+  }
+  .is-skirt {
+    fill: color-mix(in srgb, var(--oc-grape-9) 26%, var(--oc-black));
+  }
+  .is-light {
+    fill: var(--oc-yellow-2);
+    &.is-red {
+      fill: var(--oc-red-6);
+    }
+  }
+  .is-chrome {
+    fill: var(--oc-gray-4);
+  }
+}
+.band-name {
+  fill: var(--oc-white);
+  stroke-linejoin: round;
+  .is-under {
+    fill: var(--oc-black);
+    opacity: 0.5;
+    stroke: var(--oc-black);
+    stroke-width: 23;
+  }
+  .is-glow {
+    fill: none;
+    stroke: var(--oc-grape-5);
+    stroke-width: 23;
+  }
+  .is-edge {
+    fill: none;
+    stroke: var(--oc-black);
+    stroke-width: 12;
+  }
+}
+.band-bus .band-wheel {
+  position: absolute;
+  bottom: 1%;
+  width: 6.46%;
+  .is-tyre {
+    fill: var(--oc-gray-9);
+  }
+  .is-hub {
+    fill: var(--oc-gray-4);
+  }
+  .is-star {
+    fill: var(--oc-grape-8);
+  }
+}
+.band-rider {
+  visibility: hidden;
+}
+
+.band-waits {
+  position: absolute;
+  right: 26px;
+  bottom: 28px;
+  width: 126px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  @media (--tablet-up) {
+    right: 10.5cqw;
+    bottom: 2.2cqw;
+    width: 15.5cqw;
+  }
+  span {
+    position: absolute;
+    bottom: -15px;
+    left: 50%;
+    padding: 2px 9px;
+    border-radius: 3px;
+    background: var(--oc-white);
+    box-shadow: 0 2px 2px var(--shade);
+    font-size: clamp(13px, 1.3cqw, 22px);
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-2.5deg);
+  }
+}
+.band-fan {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+  :is(.is-pack, .is-shirt, .is-vest, .is-lid, .is-arm, .is-skin, .is-cap, .is-visor, .is-tache, .is-jeans, .is-shoe, .is-strap, .is-photo) {
+    filter: drop-shadow(0 2px 1px var(--shade));
+  }
+  .is-shade {
+    fill: color-mix(in srgb, var(--oc-black) 22%, transparent);
+  }
+  :is(.is-skin, .is-arm, .is-lids) {
+    fill: var(--skin);
+  }
+  .is-hand {
+    fill: color-mix(in srgb, var(--skin) 92%, var(--oc-orange-6));
+  }
+  .is-lids {
+    opacity: 0;
+  }
+  .is-pack {
+    fill: var(--oc-orange-6);
+  }
+  .is-pack-dark {
+    fill: var(--oc-orange-8);
+  }
+  .is-strap {
+    fill: var(--oc-orange-7);
+  }
+  .is-photo {
+    fill: var(--oc-white);
+    &.is-dark {
+      fill: var(--oc-gray-7);
+    }
+  }
+  .is-jeans {
+    fill: var(--oc-indigo-8);
+  }
+  .is-shoe,
+  .is-cap {
+    fill: var(--oc-gray-9);
+  }
+  .is-shirt {
+    fill: var(--oc-grape-7);
+  }
+  .is-vest,
+  .is-visor {
+    fill: color-mix(in srgb, var(--oc-gray-9) 74%, var(--oc-black));
+  }
+  .is-pin,
+  .is-badge {
+    fill: var(--oc-yellow-4);
+    &.is-pink {
+      fill: var(--oc-pink-5);
+    }
+  }
+  .is-lid {
+    fill: var(--oc-gray-3);
+  }
+  .is-lid-edge {
+    fill: var(--oc-gray-6);
+  }
+  .is-heart {
+    fill: var(--oc-red-6);
+  }
+  .is-tache {
+    fill: color-mix(in srgb, var(--oc-orange-9) 45%, var(--oc-black));
+  }
+  .is-mouth,
+  .is-line,
+  .is-glint {
+    fill: none;
+    stroke: var(--oc-black);
+    stroke-linecap: round;
+    stroke-width: 3;
+  }
+  .is-line {
+    stroke: var(--oc-orange-8);
+    stroke-width: 7;
+  }
+  .is-glint {
+    stroke: var(--oc-gray-6);
+  }
+  .is-eye {
+    fill: var(--oc-white);
+  }
+  .is-pupil,
+  .is-cap-band {
+    fill: var(--oc-black);
+  }
+}
+
+/* It moves the way paper does: a few frames a second. */
+.band-scene {
+  &.is-coming .band-bus {
+    animation: band-comes 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  &:is(.is-here, .is-leaving) .band-bus {
+    transform: translateX(var(--halt));
+  }
+  &.is-leaving .band-bus {
+    animation: band-leaves 1.9s cubic-bezier(0.6, 0, 0.9, 0.5) both;
+  }
+  &:is(.is-coming, .is-leaving) {
+    .band-wheel {
+      animation: band-rolls 0.6s steps(10) infinite;
+    }
+    .band-bus > svg:first-child {
+      animation: band-bumps 0.34s steps(2) infinite;
+    }
+  }
+  &.is-here .band-bus-door {
+    transform: translateX(-66px);
+  }
+  &.is-here .band-driver-look {
+    transform: translateX(-3px);
+  }
+  &.is-aboard {
+    .band-rider {
+      visibility: visible;
+    }
+    .band-waits {
+      visibility: hidden;
+    }
+    .band-bus-door {
+      transform: none;
+    }
+  }
+
+  /* Whoever waits looks at the bus, waves when asked to and can hardly stand still
+     while the door is open. */
+  &.is-coming .band-look {
+    transform: translateX(-6px);
+  }
+  &.is-here .band-look {
+    transform: translateX(-4px);
+  }
+  &.is-leaving .band-look {
+    transform: translateX(6px);
+  }
+  &.is-coming .band-arm {
+    animation: band-waves 0.5s steps(3) infinite alternate;
+  }
+  &.is-here .band-fan {
+    animation: band-hops 0.5s steps(4) infinite;
+  }
+}
+.band-bus-door {
+  transition: transform 0.35s steps(5);
+}
+.band-look {
+  transition: transform 0.25s steps(3);
+}
+.band-arm {
+  transform-origin: 173px 168px;
+}
+.band-waits .band-fan {
+  animation: band-waits 3.4s steps(1) infinite;
+}
+.band-fan .is-lids {
+  animation: band-blinks 4.3s steps(1) infinite;
+}
+.band-sun .is-rays {
+  transform-origin: 100px 100px;
+  animation: band-shines 6s steps(2) infinite;
+}
+
+@keyframes band-comes {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(var(--halt));
+  }
+}
+@keyframes band-leaves {
+  from {
+    transform: translateX(var(--halt));
+  }
+  to {
+    transform: translateX(105cqw);
+  }
+}
+@keyframes band-rolls {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes band-bumps {
+  to {
+    transform: translateY(-0.8%);
+  }
+}
+@keyframes band-waves {
+  from {
+    transform: rotate(-158deg);
+  }
+  to {
+    transform: rotate(-122deg);
+  }
+}
+@keyframes band-hops {
+  50% {
+    transform: translateY(-7%);
+  }
+}
+@keyframes band-waits {
+  0%,
+  64% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-3%) rotate(-1.5deg);
+  }
+  74% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-3%) rotate(1.5deg);
+  }
+  84% {
+    transform: none;
+  }
+}
+@keyframes band-blinks {
+  0% {
+    opacity: 0;
+  }
+  95% {
+    opacity: 1;
+  }
+}
+@keyframes band-shines {
+  to {
+    transform: rotate(12.86deg);
+  }
+}
+
+/* Nothing moves: the bus is there, with its door open. */
+@media (prefers-reduced-motion: reduce) {
+  .band-bus {
+    transform: translateX(var(--halt));
+  }
+  .band-bus-door {
+    transform: translateX(-66px);
+  }
+  .band :is(.band-bus, .band-bus *, .band-fan, .band-fan *, .band-sun *) {
+    animation: none !important;
+    transition: none;
+  }
+}

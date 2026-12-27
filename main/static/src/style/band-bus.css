@@ -1,0 +1,392 @@
+/* The inside of the bus (band_bus.html): a purple wall in a bus, with old Polaroids taped on it. */
+
+.band-wall {
+  --wall: color-mix(in srgb, var(--oc-grape-9) 52%, var(--oc-black));
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 18px;
+  border-radius: 22px;
+  background:
+    var(--grain),
+    linear-gradient(transparent 70%, color-mix(in srgb, var(--oc-black) 34%, transparent)),
+    var(--wall);
+}
+
+/* The long window, with bars between its panes */
+.band-view {
+  position: relative;
+  overflow: hidden;
+  height: clamp(130px, 17vw, 300px);
+  margin: 18px 14px 0;
+  border: 7px solid var(--oc-black);
+  border-radius: 16px;
+  background: var(--oc-blue-2);
+  @media (--tablet-up) {
+    margin: 28px 30px 0;
+    border-width: 10px;
+  }
+  .band-sun {
+    position: absolute;
+    top: -12%;
+    right: 9%;
+    width: auto;
+    height: 62%;
+  }
+  > svg:not(.band-sun) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    height: 100%;
+  }
+  .is-city {
+    fill: var(--oc-indigo-3);
+    animation: band-passes 70s linear infinite;
+  }
+  .is-land {
+    animation: band-passes 16s linear infinite;
+  }
+  .is-hill {
+    fill: color-mix(in srgb, var(--oc-green-5) 70%, var(--oc-lime-4));
+    &.is-near {
+      fill: var(--oc-green-6);
+    }
+  }
+  i {
+    position: absolute;
+    inset: 0;
+    background:
+      var(--grain),
+      linear-gradient(
+        112deg,
+        transparent 12%,
+        color-mix(in srgb, var(--oc-white) 26%, transparent) 12% 17%,
+        transparent 17% 19%,
+        color-mix(in srgb, var(--oc-white) 18%, transparent) 19% 20.5%,
+        transparent 20.5%
+      ),
+      linear-gradient(to right, transparent calc(100% - 10px), var(--oc-black) 0) 0 0 / calc(50% + 6px) 100%;
+    @media (--tablet-up) {
+      background-size: auto, auto, calc(25% + 3px) 100%;
+    }
+  }
+}
+
+.band-prints {
+  display: grid;
+  gap: 22px;
+  padding: 34px 14px 26px;
+  @media (--tablet-up) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 38px 26px;
+    align-items: center;
+    justify-items: center;
+    padding: 52px 30px 40px;
+  }
+  @media (--laptop-up) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A Polaroid: more white under the picture, and each has had its own twenty years. */
+.band-print {
+  --aged: var(--oc-gray-1);
+  --tape: color-mix(in srgb, var(--oc-yellow-4) 46%, transparent);
+  --lean: -2deg;
+  position: relative;
+  width: min(100%, 440px);
+  padding: 4.4% 4.4% 14.5%;
+  border: 0;
+  border-radius: 3px;
+  background: var(--grain), var(--stain, none), var(--aged);
+  box-shadow:
+    0 1px 1px color-mix(in srgb, var(--oc-black) 40%, transparent),
+    0 12px 22px color-mix(in srgb, var(--oc-black) 45%, transparent);
+  cursor: pointer;
+  transform: rotate(var(--lean));
+  &.is-square {
+    width: min(82%, 360px);
+  }
+  /* The tape that holds it */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: -13px;
+    left: calc(50% - 50px);
+    width: 100px;
+    height: 28px;
+    background: var(--tape);
+    clip-path: polygon(0 0, 2% 18%, 0 34%, 3% 52%, 0 70%, 2% 86%, 0 100%, 100% 100%, 98% 84%, 100% 66%, 97% 48%, 100% 30%, 98% 14%, 100% 0);
+    transform: rotate(var(--turn, 2deg));
+  }
+  /* The shine of the plastic */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      118deg,
+      color-mix(in srgb, var(--oc-white) 26%, transparent),
+      transparent 30% 72%,
+      color-mix(in srgb, var(--oc-white) 12%, transparent)
+    );
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-black) 26%, transparent);
+    transition: filter 4.2s cubic-bezier(0.3, 0.1, 0.4, 1);
+  }
+  /* Just out of the camera */
+  &.is-new img {
+    filter: brightness(0.3) contrast(0.5) saturate(0.2) sepia(0.6);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--oc-yellow-4);
+    outline-offset: 4px;
+  }
+
+  &.is-0 {
+    --aged: color-mix(in srgb, var(--oc-yellow-1) 62%, var(--oc-orange-1));
+    --stain: radial-gradient(60% 40% at 92% 100%, color-mix(in srgb, var(--oc-orange-9) 26%, transparent), transparent);
+    --lean: -3deg;
+  }
+  &.is-1 {
+    --aged: color-mix(in srgb, var(--oc-orange-0) 70%, var(--oc-gray-1));
+    --stain: linear-gradient(90deg, color-mix(in srgb, var(--oc-orange-4) 38%, transparent), transparent 22%);
+    --tape: color-mix(in srgb, var(--oc-gray-9) 92%, transparent);
+    --lean: 2.4deg;
+    --turn: -5deg;
+  }
+  &.is-2 {
+    --aged: color-mix(in srgb, var(--oc-pink-0) 66%, var(--oc-gray-2));
+    --stain: radial-gradient(50% 30% at 4% 4%, color-mix(in srgb, var(--oc-grape-6) 18%, transparent), transparent);
+    --lean: -1.4deg;
+    --turn: 4deg;
+  }
+  &.is-3 {
+    --aged: color-mix(in srgb, var(--oc-white) 60%, var(--oc-yellow-0));
+    --stain: linear-gradient(100deg, transparent 64%, color-mix(in srgb, var(--oc-yellow-5) 24%, transparent));
+    --tape: color-mix(in srgb, var(--oc-gray-9) 92%, transparent);
+    --lean: 3deg;
+    --turn: 6deg;
+  }
+  &.is-4 {
+    --aged: color-mix(in srgb, var(--oc-teal-0) 44%, var(--oc-gray-3));
+    --stain: radial-gradient(70% 26% at 40% 0, color-mix(in srgb, var(--oc-teal-9) 20%, transparent), transparent);
+    --lean: -2.2deg;
+    --turn: -3deg;
+  }
+  &.is-5 {
+    --aged: color-mix(in srgb, var(--oc-orange-2) 52%, var(--oc-yellow-1));
+    --stain:
+      radial-gradient(40% 34% at 100% 0, color-mix(in srgb, var(--oc-orange-9) 40%, transparent), transparent),
+      radial-gradient(46% 30% at 10% 100%, color-mix(in srgb, var(--oc-orange-9) 24%, transparent), transparent);
+    --lean: 1.6deg;
+    --turn: 5deg;
+  }
+}
+/* They hang from their tape, and the road is not that smooth. */
+.band-prints .band-print {
+  transform-origin: 50% 0;
+  animation: band-sways 2.9s ease-in-out infinite alternate;
+  @media (--phone) {
+    width: 91%;
+    &:nth-child(even) {
+      justify-self: end;
+    }
+    &.is-square {
+      width: 76%;
+    }
+  }
+  &:nth-child(2n) {
+    animation-duration: 3.7s;
+  }
+  &:nth-child(3n) {
+    animation-duration: 3.3s;
+  }
+}
+
+/* One of them held closer */
+.band-close {
+  width: fit-content;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  &::backdrop {
+    background: color-mix(in srgb, var(--oc-black) 78%, transparent);
+  }
+  .band-print {
+    display: block;
+    width: min(calc(100vw - 36px), 104dvh);
+    padding: 3.4vmin 3.4vmin 12vmin;
+    animation: band-closer 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+    &.is-square {
+      width: min(calc(100vw - 48px), 78dvh);
+    }
+    &::before {
+      content: none;
+    }
+  }
+}
+
+.band-seats {
+  position: relative;
+  display: flex;
+  gap: 2%;
+  height: clamp(136px, 18vw, 300px);
+  padding: 0 8px;
+  border-top: 8px solid color-mix(in srgb, var(--oc-grape-9) 80%, var(--oc-black));
+  background: color-mix(in srgb, var(--oc-grape-9) 34%, var(--oc-black));
+  @media (--tablet-up) {
+    justify-content: center;
+  }
+}
+.band-seat {
+  position: relative;
+  flex: none;
+  width: clamp(92px, 14.5vw, 240px);
+  margin-top: clamp(-34px, -2vw, -20px);
+  > svg {
+    position: absolute;
+    display: block;
+    height: auto;
+    &:first-child {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 3px var(--shade));
+    }
+  }
+  .is-back {
+    fill: var(--oc-violet-8);
+  }
+  .is-cushion {
+    fill: var(--oc-violet-7);
+  }
+  .is-swirl {
+    fill: none;
+    stroke: var(--oc-pink-4);
+    stroke-linecap: round;
+    stroke-width: 6;
+  }
+  .is-dots {
+    fill: var(--oc-cyan-4);
+  }
+  .is-cloth {
+    fill: var(--oc-gray-2);
+  }
+  > .band-fan {
+    bottom: 4%;
+    left: 6%;
+    width: 88%;
+    animation: band-waits 3.4s steps(1) infinite;
+    /* He sits here, on no ground. */
+    > .is-shade {
+      display: none;
+    }
+  }
+  .band-look {
+    transform: translateY(-4px);
+  }
+  > .band-singer {
+    bottom: 7%;
+    left: 14%;
+    width: 72%;
+  }
+  > .band-amp {
+    bottom: 21%;
+    left: 13%;
+    width: 74%;
+  }
+}
+.band-amp {
+  .is-shell {
+    fill: var(--oc-gray-9);
+  }
+  .is-top {
+    fill: var(--oc-gray-7);
+  }
+  .is-knob {
+    fill: var(--oc-yellow-4);
+  }
+  .is-lamp {
+    fill: var(--oc-red-6);
+  }
+  .is-net {
+    fill: var(--oc-gray-6);
+  }
+  .is-grip {
+    fill: none;
+    stroke: var(--oc-black);
+    stroke-width: 6;
+  }
+}
+
+/* The button that stops the bus */
+.band-exit {
+  position: absolute;
+  right: 8px;
+  bottom: 40px;
+  display: grid;
+  width: 46px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--oc-yellow-4);
+  box-shadow: 0 3px 5px var(--shade);
+  place-items: center;
+  .bi {
+    width: 32px;
+    border-radius: 9px;
+    background: var(--oc-red-7);
+    color: var(--oc-white);
+    font-size: 16px;
+    line-height: 32px;
+    text-align: center;
+  }
+  &:is(:hover, :focus-visible) .bi {
+    background: var(--oc-red-9);
+  }
+  @media (--tablet-up) {
+    right: 30px;
+  }
+}
+
+@keyframes band-passes {
+  to {
+    transform: translateX(-33.3333%);
+  }
+}
+@keyframes band-sways {
+  from {
+    transform: rotate(calc(var(--lean) - 0.7deg));
+  }
+  to {
+    transform: rotate(calc(var(--lean) + 0.7deg));
+  }
+}
+@keyframes band-closer {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(calc(var(--lean) * 3)) scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-view :is(.is-city, .is-land),
+  .band-seat > .band-fan,
+  .band-print,
+  .band-prints .band-print,
+  .band-close .band-print {
+    animation: none;
+  }
+  .band-print img {
+    transition: none;
+  }
+}

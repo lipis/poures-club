@@ -43,6 +43,8 @@ CLUB_OF = {
   'slam': clubs.TENNIS,
   'slams': clubs.TENNIS,
 }
+# And the personal ones (secret_pages.py) by their key.
+CLUB_OF_SECRET = dict.fromkeys(('road', 'duo', 'rafters'), clubs.MARATHON)
 ICONS = {key: icon for key, icon, _name in clubs.CLUBS}
 LONGEST = 500  # letters of an address: a longer one is too fine to scan
 
@@ -53,8 +55,8 @@ def page_club(member=None):
     return next(iter(member.club_tags_keys()), '') if member else ''
   if flask.request.endpoint == 'h2h':
     return clubs.TENNIS
-  if key_of(flask.request.endpoint):  # the personal pages, all of runs so far
-    return clubs.MARATHON
+  if key := key_of(flask.request.endpoint):
+    return CLUB_OF_SECRET.get(key, '')
   first, second = (flask.request.path.strip('/').split('/') + [''])[:2]
   if first in ('clubs', 'club'):
     return second if second in clubs.KEYS else ''

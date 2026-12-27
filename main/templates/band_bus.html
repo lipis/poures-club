@@ -1,0 +1,43 @@
+# extends 'base.html'
+# import 'macro/band.html' as art
+
+## The inside of the bus (band.py): old photos on its wall, in order and without
+## a word. site/band.ts develops them and holds them closer.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# block content
+  <div class="row band">
+    <div class="col-xs-12">
+      <h1 class="sr-only">{{title}}</h1>
+      <section class="band-wall">
+        {{art.view()}}
+        <div class="band-prints">
+          # for n in range(data.photos)
+            # set one = data.pictures['photo%d' % n]
+            <button type="button" class="band-print is-{{n % 6}} {{'is-square' if one.width == one.height}}" data-band-print aria-label="{{_('Φωτογραφία {n}', n=n + 1)}}">
+              <img src="{{url_for('band_picture', name='photo%d' % n, version=one.version)}}" alt="" width="{{one.width}}" height="{{one.height}}">
+            </button>
+          # endfor
+        </div>
+        <div class="band-seats" aria-hidden="true">
+          # call art.seat()
+            {{art.amp()}}
+          # endcall
+          # call art.seat()
+            {{art.fan()}}
+          # endcall
+          # call art.seat()
+            {{art.singer()}}
+          # endcall
+        </div>
+        # if may_leave
+          <a class="band-exit" href="{{url_for('band_page')}}" aria-label="{{_('Κατέβα από το λεωφορείο')}}"><span class="bi bi-bell-fill" aria-hidden="true"></span></a>
+        # endif
+      </section>
+      <dialog class="band-close" data-band-close aria-label="{{_('Φωτογραφίες')}}"><button type="button" class="band-print"></button></dialog>
+    </div>
+  </div>
+# endblock

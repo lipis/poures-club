@@ -6,7 +6,8 @@ class RunPicture(ndb.Model):
   to draw, and a chat doesn't wait for so long, so it is kept. The id is the
   member's, the version says what is on it. The one of road.py is 'road', the one
   of duo.py 'duo', with their photo in 'duo-photo'; 'rafters-photo' is that of
-  rafters.py. The story pictures (run_story.py) are here too, one for each language."""
+  rafters.py, and those that start with 'band-' are the pictures of band.py. The
+  story pictures (run_story.py) are here too, one for each language."""
 
   _use_memcache = False
   version = ndb.StringProperty(required=True, indexed=False)

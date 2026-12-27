@@ -3024,6 +3024,7 @@ EN = {
   'Προσωπική σελίδα': 'Personal page',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'The others don’t see it here.',
   'Ανοιχτή: τη βλέπει όποιος έχει τον σύνδεσμο ή τη βρει.': 'Open: whoever has the link or finds it can see it.',
+  'Κλειστή: τη βλέπεις μόνο εσύ. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο.': 'Closed: only you see it. Share opens it to whoever has the link.',
   'Κλειστή: τη βλέπεις μόνο εσύ και όποιος την έφτιαξε. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο ή τη βρει.': 'Closed: only you and whoever made it see it. Share opens it to whoever has the link or finds it.',
   'Κλειστή. Την ανοίγει μόνο {name}, με την Κοινοποίηση.': 'Closed. Only {name} opens it, with Share.',
   'Κλείσ’ την': 'Close it',
@@ -3088,6 +3089,11 @@ EN = {
   'Χωρίς email, δεν μπαίνει': "No email, can't come in",
   'Βγάλε από την οικογένεια': 'Take out of the family',
   'Αποθηκεύτηκε: {name}.': 'Saved: {name}.',
+  'Κάνε σήμα': 'Flag it down',
+  'Άνοιξε την πόρτα': 'Open the door',
+  'Παίξε μια συγχορδία': 'Play a chord',
+  'Το αρχείο της σελίδας': 'The file of the page',
+  'Κατέβα από το λεωφορείο': 'Get off the bus',
 }
 
 # The words of every language but Greek, by the Greek text.

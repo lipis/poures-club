@@ -5,6 +5,7 @@ import {initNav} from '../common/nav';
 import {pageSignal} from '../common/page';
 import {initCommon, initCommonPage} from '../common/util';
 import {initAuth} from './auth';
+import {initBand} from './band';
 import {initBig3} from './big3';
 import {initDuo} from './duo';
 import {initHand} from './hand';
@@ -102,6 +103,7 @@ export const initPage = (): void => {
   initPokerForm();
   initDuo();
   initRafters();
+  initBand();
   initRoad();
   initRuleChanges();
   initSlam();

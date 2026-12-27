@@ -2730,6 +2730,7 @@ DA = {
   'Προσωπική σελίδα': 'Personlig side',
   'Οι άλλοι δεν τη βλέπουν εδώ.': 'De andre ser den ikke her.',
   'Ανοιχτή: τη βλέπει όποιος έχει τον σύνδεσμο ή τη βρει.': 'Åben: alle, der har linket eller finder den, kan se den.',
+  'Κλειστή: τη βλέπεις μόνο εσύ. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο.': 'Lukket: kun du kan se den. Del åbner den for alle, der har linket.',
   'Κλειστή: τη βλέπεις μόνο εσύ και όποιος την έφτιαξε. Η Κοινοποίηση την ανοίγει σε όποιον έχει τον σύνδεσμο ή τη βρει.': 'Lukket: kun du og den, der lavede den, kan se den. Del åbner den for alle, der har linket eller finder den.',
   'Κλειστή. Την ανοίγει μόνο {name}, με την Κοινοποίηση.': 'Lukket. Kun {name} kan åbne den, med Del.',
   'Κλείσ’ την': 'Luk den',
@@ -2825,4 +2826,9 @@ DA = {
   'Άλλα': 'Andet',
   'Από τις {date} ως σήμερα': 'Fra {date} til i dag',
   'Το αρχείο με τα τρεξίματα': 'Filen med løbeturene',
+  'Κάνε σήμα': 'Vink den ind',
+  'Άνοιξε την πόρτα': 'Åbn døren',
+  'Παίξε μια συγχορδία': 'Spil en akkord',
+  'Το αρχείο της σελίδας': 'Sidens fil',
+  'Κατέβα από το λεωφορείο': 'Stå af bussen',
 }

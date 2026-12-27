@@ -28,6 +28,7 @@ PAGES = {
   'road': road.RIDER,
   'duo': duo.RIDER,
   'rafters': rafters.RIDER,
+  'band': None,
 }
 
 FIRST = """

@@ -14,8 +14,10 @@ import my_runs
 import rafters
 import road
 
+# Not even the admins hear of these there: finding the way in is a game (band.py).
+UNTOLD = ('band_bus',)
 PAGES = {  # username: the endpoints of their pages
-  my_runs.OWNER: ['my_runs_page'],
+  my_runs.OWNER: ['my_runs_page', 'band_bus'],
   road.RIDER: ['road_page'],
   duo.RIDER: ['duo_page'],
   rafters.RIDER: ['rafters_page'],
@@ -29,6 +31,7 @@ def on_profile(user_db, viewer_db):
   visitor), if they may open them."""
   if not viewer_db or not viewer_db.active or not user_db.active:
     return []
-  if viewer_db.key != user_db.key and not viewer_db.admin:
-    return []
-  return PAGES.get(user_db.username, [])
+  pages = PAGES.get(user_db.username, [])
+  if viewer_db.key == user_db.key:
+    return pages
+  return [page for page in pages if page not in UNTOLD] if viewer_db.admin else []

@@ -246,16 +246,18 @@ def hidden_pages():
   )
   sub3 = 'the easter egg on the face at the sub-3, on the Marathon page'
   pages.append(('42.195', 'my_runs_page', {}, 'og_my_runs', sub3))
-  # The personal ones (secret_pages.py), for whoever may open them: the address of a
-  # closed one is a secret for the other admins too.
+  # The personal ones (secret_pages.py), for whoever may open them: a closed one is a
+  # secret for the other admins too.
   secrets = importlib.import_module('control.secret_page')
-  for name, endpoint, image in (
-    ('Runs and rides', 'road_page', 'og_road'),
-    ('Two big days', 'duo_page', 'og_duo'),
-    ('The marathons', 'rafters_page', None),
+  taps = 'three taps on the photo of its member, once they share it'
+  for name, endpoint, image, way in (
+    ('Runs and rides', 'road_page', 'og_road', taps),
+    ('Two big days', 'duo_page', 'og_duo', taps),
+    ('The marathons', 'rafters_page', None, taps),
+    ('The band', 'band_page', None, ''),
+    ('Inside the bus', 'band_bus', None, 'the bus on the page of the band'),
   ):
     if secrets.may_open(endpoint, auth.current_user_db()):
-      way = 'three taps on the photo of its member, once they share it'
       pages.append((name, endpoint, {}, image, way))
   pages.append(('The Bet', 'bet_page', {}, 'og_bet', ''))
   return pages

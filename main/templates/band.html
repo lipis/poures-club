@@ -1,0 +1,233 @@
+# extends 'base.html'
+# import 'macro/band.html' as art
+# import 'macro/secret.html' as secret with context
+
+## The hidden page of band.py: everything it says comes from the file of the page, all
+## but the names of its buttons. site/band.ts drives the bus and plays the strings.
+
+# block head
+  <meta name="robots" content="noindex, nofollow">
+# endblock
+
+# macro picture(name, alt, lazy=true)
+  # set one = data.pictures[name]
+  <img src="{{url_for('band_picture', name=name, version=one.version)}}" alt="{{alt}}" width="{{one.width}}" height="{{one.height}}" {{'loading="lazy"'|safe if lazy}}>
+# endmacro
+
+## A door with a number, and whoever is behind it.
+# macro door(number, kind='')
+  <button type="button" class="band-frame {{kind}}" data-band-door aria-expanded="false" aria-label="{{_('Άνοιξε την πόρτα')}}">
+    <span class="band-inside">{{caller()}}</span>
+    <span class="band-leaf"><b>{{number}}</b><i class="is-hole"></i><i class="is-knob"></i></span>
+  </button>
+# endmacro
+
+## The sign of a stop: where the story is now, and when.
+# macro sign(text)
+  <div class="band-sign"><span class="bi bi-bus-front-fill" aria-hidden="true"></span> {{text}}</div>
+# endmacro
+
+# block content
+  {{secret.bar(data.name if data else '')}}
+  <div class="row band">
+    <div class="col-xs-12">
+    # if data
+      <header class="band-hero">
+        <div class="band-photo">{{picture('hero', data.name, false)}}</div>
+        <div class="band-hero-text">
+          <div class="history-kicker">{{words.kicker}}</div>
+          <h1>{{data.name}}</h1>
+          <h2>{{data.band}}</h2>
+          <p>{{words.line}}</p>
+          <blockquote class="band-love"><span class="bi bi-heart-fill" aria-hidden="true"></span> <p>{{words.love}}</p><cite>{{words.fan}}</cite></blockquote>
+        </div>
+      </header>
+
+      <section class="band-stop">
+        <div class="band-scene" data-band-stop data-buses="{{words.buses|tojson|forceescape}}" data-aboard="{{words.aboard.replace('{n}', waited|string)}}" data-bus="{{url_for('band_bus')}}">
+          <div class="band-paper" aria-hidden="true">
+            {{art.sun()}}
+            # for cls in ('is-first', 'is-second', 'is-third')
+              {{art.cloud(cls)}}
+            # endfor
+            {{art.city()}}
+            {{art.stadium(data.show.date)}}
+            {{art.hills()}}
+            <div class="band-road"></div>
+            <div class="band-bus" data-band-bus>{{art.bus(data.lettering)}}</div>
+            {{art.grass()}}
+          </div>
+          <div class="band-pole">
+            <i aria-hidden="true"></i>
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path class="is-plate" d="M4 6l51-3 2 52-52 2z"/><path d="M12 20q0-6 6-6l24-1q6 0 6 6l1 20-37 1zM16 41h7v6h-7zM38 40h7v6h-7z"/><path class="is-plate" d="M17 20l12-1v9l-12 1zM32 19h11v9l-11 0z"/></svg>
+            <b>{{data.door}}</b>
+            <small><strong>{{waited}}</strong> {{words.waiting}}</small>
+          </div>
+          <div class="band-stop-text">
+            <h2>{{words.motto}}</h2>
+            <p aria-live="polite" data-band-said>{{words.stop}}</p>
+            <button type="button" class="btn btn-lg band-wave" data-band-wave><span class="bi bi-hand-index-thumb-fill" aria-hidden="true"></span> <span>{{_('Κάνε σήμα')}}</span></button>
+          </div>
+          <button type="button" class="band-waits" data-band-fan>{{art.fan()}}<span>{{words.fan}}</span></button>
+        </div>
+      </section>
+
+      <section class="band-records">
+        <h2>{{words.records}}</h2>
+        <div class="band-shelf">
+          # for record in data.records
+            <article class="{{'is-single' if record.songs|length == 1}}" data-band-record>
+              <div class="band-cover" data-band-screen>{{picture('cover%d' % loop.index0, record.title)}}</div>
+              <h3><a href="{{record.url}}" target="_blank" rel="noopener">{{record.title}}</a> <small>{{record.year}}</small></h3>
+              <ol>
+                # for song in record.songs
+                  <li>
+                    <a href="https://www.youtube.com/watch?v={{song.video}}" target="_blank" rel="noopener" data-band-video="{{song.video}}">
+                      <span class="bi bi-play-fill" aria-hidden="true"></span>
+                      <b>{{song.title}}</b>
+                      <small>{{band.clock(song.s)}}</small>
+                    </a>
+                    # if song.note
+                      <p>{{told(song.note)}}</p>
+                    # endif
+                  </li>
+                # endfor
+              </ol>
+            </article>
+          # endfor
+        </div>
+      </section>
+
+      <figure class="band-quote">
+        {{picture('live', data.band)}}
+        <figcaption><q lang="en">{{data.quote.text}}</q> <a href="{{data.quote.url}}" target="_blank" rel="noopener">{{data.quote.who}}</a></figcaption>
+      </figure>
+
+      <section class="band-story">
+        <h2>{{words.story}}</h2>
+
+        <article class="band-house">
+          # call door(data.house, 'is-house')
+            {{art.friends()}}
+          # endcall
+          <div class="band-tale">
+            {{sign(words.house_when)}}
+            <h3>{{words.house}}</h3>
+            <p>{{words.house_text}}</p>
+          </div>
+        </article>
+
+        <article class="band-flat">
+          # call door(data.door)
+            {{art.singer()}}
+          # endcall
+          <div class="band-tale">
+            {{sign(words.door_when)}}
+            <h3>{{words.door}}</h3>
+            <p>{{words.door_text}}</p>
+          </div>
+          <div class="band-note">
+            <h4>{{words.name}}</h4>
+            <p>{{words.name_text}}</p>
+          </div>
+        </article>
+
+        <article class="band-show">
+          <div class="band-ticket">
+            <div class="is-bill">
+              <small>{{data.show.date}}</small>
+              <b>{{data.show.name}}</b>
+              <span>{{data.show.place}}</span>
+              <ul>
+                # for act in data.show.acts
+                  <li>{{act}}</li>
+                # endfor
+              </ul>
+            </div>
+            <div class="is-stub" aria-hidden="true"><b>{{data.show.date}}</b><i></i></div>
+          </div>
+          <div class="band-tale">
+            {{sign(words.show_when)}}
+            <h3>{{words.show}}</h3>
+            <p>{{words.show_text}}</p>
+          </div>
+        </article>
+
+        <article class="band-doctor">
+          <div class="band-tale">
+            {{sign(words.doctor_when)}}
+            <h3>{{words.doctor}}</h3>
+            <p>{{words.doctor_text}}</p>
+            <ul>
+              # for paper in data.papers
+                <li><b>{{paper.year}}</b> <a href="{{paper.url}}" target="_blank" rel="noopener" lang="en">{{paper.title}}</a> <small>{{paper.where}}</small></li>
+              # endfor
+            </ul>
+          </div>
+          <div>
+            ## Nine directions with strings around them: they breathe in and out until
+            ## three come loose and grow.
+            <div class="band-universe" aria-hidden="true">
+              # for n in range(9)
+                <i class="{{'is-loose' if n % 3 == 1}}"></i>
+              # endfor
+            </div>
+            <p class="band-under">{{words.universe}}</p>
+            <div class="band-strings" data-band-strings aria-hidden="true">
+              <svg viewBox="0 0 600 240" preserveAspectRatio="none">
+                # for n in range(6)
+                  <path d="M0 {{20 + 40 * n}}Q300 {{20 + 40 * n}} 600 {{20 + 40 * n}}" style="--w: {{'%.1f' % (4.6 - 0.65 * n)}}px" data-band-string="{{20 + 40 * n}}"/>
+                # endfor
+              </svg>
+            </div>
+            <div class="band-guitar-foot">
+              <p>{{words.strings}}</p>
+              <button type="button" class="btn" data-band-strum><span class="bi bi-music-note-beamed" aria-hidden="true"></span> <span>{{_('Παίξε μια συγχορδία')}}</span></button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="band-pair">
+        <section class="band-years">
+          <ol>
+            # for row in data.years
+              <li><b>{{row.year}}</b> <p>{{told(row.text)}}</p></li>
+            # endfor
+            <li class="is-next"><span class="bi bi-bus-front-fill" aria-hidden="true"></span> <p>{{words.next}}</p></li>
+          </ol>
+        </section>
+        <section class="band-people">
+          <h2>{{words.people}}</h2>
+          {{picture('people', data.band)}}
+          <ul>
+            # for one in data.people
+              <li><b>{{one.name}}</b> <span>{{told(one.plays)}}</span></li>
+            # endfor
+          </ul>
+        </section>
+      </div>
+
+      <footer class="band-end">
+        <p>{{words.end}}</p>
+        <nav>
+          # for link in data.links
+            <a class="btn" href="{{link.url}}" target="_blank" rel="noopener"><span class="bi bi-{{link.icon}}" aria-hidden="true"></span> {{link.name}}</a>
+          # endfor
+        </nav>
+      </footer>
+    # endif
+
+    # if form
+    <details class="band-update" {{'open' if not data}}>
+      <summary><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Το αρχείο της σελίδας')}}</summary>
+      <form method="POST" action="{{url_for('band_save')}}" enctype="multipart/form-data">
+        {{form.csrf_token}}
+        <input type="file" name="band" accept=".json,application/json" required aria-label="{{_('Το αρχείο της σελίδας')}}">
+        <button class="btn btn-primary"><span class="bi bi-upload" aria-hidden="true"></span> {{_('Βάλ’ το')}}</button>
+      </form>
+    </details>
+    # endif
+    </div>
+  </div>
+# endblock

@@ -8,8 +8,8 @@ class RunLog(model.Base):
   member's. One compressed entity: a few hundred bytes a run with its route.
 
   Those with an id that starts with 'road' are of the page of road.py, in parts
-  (control/road.py), and with 'duo' of that of duo.py. 'rafters'
-  has everything of that of rafters.py."""
+  (control/road.py), and with 'duo' of that of duo.py. 'rafters' has everything of
+  that of rafters.py, and 'band' the words of that of band.py."""
 
   _use_memcache = False
   data = ndb.JsonProperty(compressed=True, required=True)
