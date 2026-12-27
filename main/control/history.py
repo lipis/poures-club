@@ -1,4 +1,3 @@
-from datetime import date
 from datetime import datetime
 import time
 
@@ -30,6 +29,7 @@ import poker_stats
 import poker_store
 import races
 import rule_changes
+import slam_store
 import watches
 
 from main import app
@@ -62,7 +62,7 @@ CLUBS = [
 
 @app.route('/history/')
 def history():
-  today = date.today()
+  today = slam_store.today()
   active_days = config.ACTIVE_DAYS
   story = match_cache.cached(
     'history',
@@ -368,7 +368,7 @@ def club_agents():
       'Το club των Agents στους Πουρέδες: μια πατάτα με μαύρα γυαλιά σε οθόνη με ένα καμένο pixel.'
     ),
     members=member_dbs,
-    rows=[club_keys.ls_row(db, club_keys.AGENTS, date.today()) for db in member_dbs],
+    rows=[club_keys.ls_row(db, club_keys.AGENTS, slam_store.today()) for db in member_dbs],
     second_name=club_keys.SECOND_NAMES.get(club_keys.AGENTS),
     # The mentor of the Poures (mentors.py). While no account is theirs, a
     # name shows with their link elsewhere.
@@ -429,7 +429,7 @@ def club_poker():
   ]
   money = None
   if poker_store.is_member(me):
-    year = date.today().year
+    year = slam_store.today().year
     this_year = [n for n in played if poker_store.year_of(n) == year]
     money = {
       'year': year,

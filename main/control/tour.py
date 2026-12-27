@@ -1,6 +1,5 @@
 """The tour of the clubs: /tour/, full-screen story slides (tour.py)."""
 
-from datetime import date
 from datetime import datetime
 
 import flask
@@ -17,6 +16,7 @@ import meetings
 import og_scenes
 import races
 import rating
+import slam_store
 import teams
 import tour
 import util
@@ -137,7 +137,7 @@ def club_tour():
       'name': (me.nickname or me.name) if me else '',
       'founded': config.FOUNDED_YEAR,
       'year': config.FOUNDED_YEAR,
-      'years': config.founded_years(date.today()),
+      'years': config.founded_years(slam_store.today()),
       'tennis_year': rows[0][0].year if rows else 2021,
       'chess_games': i18n.format_number(games['games']),
       'chess_year': games['first'].year if games['first'] else 2012,
@@ -166,6 +166,6 @@ def club_tour_answer(answer):
   user_db = auth.current_user_db()
   name = 'tour_seen' if answer == 'seen' else 'tour_hidden'
   if not getattr(user_db, name):
-    setattr(user_db, name, date.today())
+    setattr(user_db, name, slam_store.today())
     user_db.put()
   return flask.jsonify({'state': answer})

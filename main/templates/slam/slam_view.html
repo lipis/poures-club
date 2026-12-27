@@ -152,7 +152,7 @@
         <details class="result-more">
           <summary><span>{{_('Σήμερα')}} · {{surface_names[last_surface]}}</span> <b>{{_('Αλλαγή')}}</b></summary>
           <div>
-            <input class="form-control" type="date" name="date" value="{{log_today}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
+            <input class="form-control" type="date" name="date" value="{{log_day}}" min="{{log_from}}" max="{{log_today}}" aria-label="{{_('Ημερομηνία')}}">
             <select class="form-control" name="surface" aria-label="{{_('Επιφάνεια')}}">
               # for key, name in surfaces
                 <option value="{{key}}" {{'selected' if key == last_surface}}>{{name}}</option>

@@ -203,7 +203,7 @@
                 # if club.next
                   {{'Now' if club.next.state != 'planned' else room.day_time(club.next.when)}} · {{club.next.what}}
                 # else
-                  # set ago = (today - club.last.date()).days
+                  # set ago = (today - club.last).days
                   Last {{'today' if ago <= 0 else 'yesterday' if ago == 1 else '%d days ago' % ago}}
                 # endif
               </small>

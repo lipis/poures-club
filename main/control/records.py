@@ -1,7 +1,5 @@
 """All-time records: /records/ (records.py does the counting)."""
 
-from datetime import date
-
 import flask
 
 import config
@@ -9,6 +7,7 @@ import i18n
 import match_cache
 import model
 import records as club_records
+import slam_store
 
 from main import app
 
@@ -19,7 +18,7 @@ def all_records(today, active_days):
 
 @app.route('/records/')
 def records():
-  today = date.today()
+  today = slam_store.today()
   active_days = config.ACTIVE_DAYS
   story = match_cache.cached(
     'records', lambda: all_records(today, active_days), extra=(today, active_days)

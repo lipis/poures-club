@@ -7,6 +7,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 
 import garmin_club  # noqa: E402
 
+TODAY = date(2026, 12, 19)
+
 
 def pr(type_id, value, day='2024-10-08', activity=1, name='Run'):
   return {
@@ -42,7 +44,7 @@ class GarminClubTest(unittest.TestCase):
   def test_snapshot_keeps_ranked_records(self):
     data = garmin_club.snapshot(
       {'MCJojos': [pr(3, 1198.89), pr(12, 100141.0), {'typeId': 4, 'value': None}]},
-      today=date(2026, 12, 19),
+      TODAY,
     )
     self.assertEqual(data['updated'], '2026-12-19')
     self.assertEqual(list(data['people']), ['mcjojos'])
@@ -51,20 +53,22 @@ class GarminClubTest(unittest.TestCase):
       {'3': {'value': 1198.9, 'date': '2024-10-08', 'activity': 1, 'name': 'Run', 'race': False}},
     )
     race = dict(pr(6, 10736.3), eventType='race')
-    self.assertTrue(garmin_club.snapshot({'x': [race]})['people']['x']['6']['race'])
+    self.assertTrue(garmin_club.snapshot({'x': [race]}, TODAY)['people']['x']['6']['race'])
 
   def test_snapshot_leaves_out_private_activities(self):
     details = {'eventType': 'race', 'distance': 5010, 'duration': 1210, 'hr': 160}
     bare = {'value': 1200.0, 'date': '2024-10-08', 'activity': None, 'name': '', 'race': False}
     for access in ('subscribers', 'private', None):
-      data = garmin_club.snapshot({'x': [dict(pr(3, 1200), access=access, **details)]})
+      data = garmin_club.snapshot({'x': [dict(pr(3, 1200), access=access, **details)]}, TODAY)
       self.assertEqual(data['people']['x']['3'], bare)
     # The record still ranks, with a link to the profile.
     row = garmin_club.rankings(garmin_club.MARATHON, [('x', 'ann')], data)[2]['rows'][0]
     self.assertEqual(row['url'], garmin_club.profile_url('x'))
 
   def test_missing(self):
-    data = garmin_club.snapshot({'All': [pr(3, 1200)], 'records-only': [pr(9, 500)], 'shut': []})
+    data = garmin_club.snapshot(
+      {'All': [pr(3, 1200)], 'records-only': [pr(9, 500)], 'shut': []}, TODAY
+    )
     data['totals'] = garmin_club.snapshot_totals({'All': {'lifetime': 5000}})
     missing = lambda garmin_id: garmin_club.missing(garmin_id, data)
     self.assertEqual(missing('ALL'), '')
@@ -80,7 +84,8 @@ class GarminClubTest(unittest.TestCase):
         'a': [pr(3, 1300), pr(7, 21000), pr(9, 500)],
         'b': [pr(3, 1200, activity=5), pr(7, 42000)],
         'c': [pr(3, 1200, day='2020-01-01')],
-      }
+      },
+      TODAY,
     )
     members = [('A', 'ann'), ('b', 'bob'), ('c', 'cat'), ('d', 'dan')]
     boards = {
@@ -147,7 +152,7 @@ class GarminClubTest(unittest.TestCase):
     self.assertEqual(garmin_club.stats(11, {'value': 4720})[0], ('speedometer2', '30.5 km/h'))
     self.assertEqual(garmin_club.stats(9, {'value': 609}), [])
     data = garmin_club.snapshot(
-      {'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]}
+      {'x': [dict(pr(6, 10736.3), distance=42239.71, duration=10736.324, hr=183)]}, TODAY
     )
     self.assertEqual(data['people']['x']['6']['hr'], 183.0)
 

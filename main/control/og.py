@@ -1,7 +1,6 @@
 """Share images for every page, drawn on request from live data (og_image.py)."""
 
 import collections
-from datetime import date
 import hashlib
 import importlib
 import threading
@@ -25,6 +24,7 @@ import og_cards
 import og_image
 import poker_store
 import races
+import slam_store
 import util
 
 from main import app
@@ -442,7 +442,7 @@ def og_peaks():
 def og_history():
   history = importlib.import_module('control.history')
   icons = [icon for icon, _, _, _ in history.CLUBS]
-  today = date.today()
+  today = slam_store.today()
   # A number of each club that keeps score, tennis first.
   stats = [('Αγώνες τένις', number(len(match_cache.rows())))]
   handles = chess_club.handles(history.chess_members())
@@ -619,8 +619,8 @@ def og_records():
   records = importlib.import_module('control.records')
   story = match_cache.cached(
     'records',
-    lambda: records.all_records(date.today(), config.ACTIVE_DAYS),
-    extra=(date.today(), config.ACTIVE_DAYS),
+    lambda: records.all_records(slam_store.today(), config.ACTIVE_DAYS),
+    extra=(slam_store.today(), config.ACTIVE_DAYS),
   )
   no1 = next((r for _, group in story['groups'] for r in group if r['key'] == 'no1_days'), None)
   top = [entry['players'][0] for entry in (no1['top'] if no1 else [])]

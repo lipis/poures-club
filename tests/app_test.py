@@ -41,6 +41,14 @@ def base64_decode(value):
   return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
 
 
+def day_in_greece():
+  """Today, as the site has it. date.today() is still the day before there for the first
+  two or three hours after midnight, because the server and these tests run on UTC."""
+  import slam_store
+
+  return slam_store.today()
+
+
 # Who heard what on their phone (AppTest.heard).
 Heard = namedtuple('Heard', 'to title body url')
 
@@ -570,7 +578,7 @@ class AppTest(unittest.TestCase):
 
     # The first list is all today's. Yesterday's match is in the second one
     # and Bob can still change it; the rest are old.
-    today = date.today()
+    today = day_in_greece()
     for _ in range(30):
       match(self.alice, self.carol, today)
     match(self.alice, self.bob, today - timedelta(1))
@@ -694,7 +702,7 @@ class AppTest(unittest.TestCase):
     self.login(user_db)
     url = '/%d/update/' % match_id if match_id else '/submit/'
     data = {
-      'date': (day or date.today()).isoformat(),
+      'date': (day or day_in_greece()).isoformat(),
       'player1_key': player1.key.urlsafe(),
       'player2_key': player2.key.urlsafe(),
       'surface': surface,
@@ -718,6 +726,12 @@ class AppTest(unittest.TestCase):
   def old_get(self, url):
     return self.client.get('/old' + url)
 
+  def logged_when_played(self):
+    """Every match so far was logged on the evening of its day, not just now."""
+    for match_db in self.model.Match.query():
+      match_db.created = datetime.combine(match_db.date, time(18))
+      match_db.put()
+
   def test_old_site_asks_htmx_for_a_full_load(self):
     # Swapped in place it would show with the live site's styles.
     response = self.client.get('/old/%CE%B1/?a=1', headers={'HX-Request': 'true'})
@@ -726,8 +740,10 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('HX-Redirect', self.old_get('/').headers)
 
   def test_old_site_is_read_only_with_current_data(self):
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
-    self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
+    with self.on_day(date(2026, 12, 20)):
+      self.submit(self.alice, self.alice, self.bob, 2, 1, day=date(2026, 12, 1))
+      self.submit(self.alice, self.carol, self.alice, 1, 0, day=date(2026, 12, 2))
+    self.logged_when_played()
     import old
 
     self.addCleanup(setattr, old, 'today', old.today)
@@ -770,11 +786,7 @@ class AppTest(unittest.TestCase):
     old.FREEZE_DATE = date(2026, 11, 10)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2026, 11, 5))
     self.submit(self.alice, self.bob, self.carol, 2, 0, day=date(2026, 11, 15))
-    from datetime import datetime
-
-    for match_db in self.model.Match.query():  # logged on the day it was played
-      match_db.created = datetime.combine(match_db.date, datetime.min.time()) + timedelta(hours=18)
-      match_db.put()
+    self.logged_when_played()
     self.submit(
       self.alice, self.alice, self.carol, 1, 0, day=date(2026, 11, 9)
     )  # logged after the freeze
@@ -1248,7 +1260,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('The founders’ tour', home)
     self.assertEqual(self.client.post('/tour/seen/').status_code, 200)
     self.assertNotIn('data-tour-card', self.client.get('/').get_data(as_text=True))
-    self.assertEqual(self.alice.key.get().tour_seen, date.today())
+    self.assertEqual(self.alice.key.get().tour_seen, day_in_greece())
     # Saying no takes the card away too, and isn't seeing it.
     self.login(self.bob)
     self.assertIn('data-tour-card="/tour/no/"', self.client.get('/').get_data(as_text=True))
@@ -1342,7 +1354,7 @@ class AppTest(unittest.TestCase):
     import importlib
 
     welcome = importlib.import_module('control.welcome')
-    old = date.today() - timedelta(60)
+    old = day_in_greece() - timedelta(60)
     self.submit(self.alice, self.alice, self.bob, 2, 0, day=old)
     self.submit(self.alice, self.alice, self.carol, 2, 0, day=old)
     # Recently Carol beats both and climbs to No. 1.
@@ -1413,7 +1425,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Bet.query().count(), 1)
     self.assertEqual(self.dinners(), (1, 2))
     # A later recalculation still counts their matches: nobody's Elo moves.
-    self.submit(self.admin, self.alice, self.carol, 1, 1, day=date.today() - timedelta(days=30))
+    self.submit(self.admin, self.alice, self.carol, 1, 1, day=day_in_greece() - timedelta(days=30))
     self.assertEqual(self.model.Match.query().count(), 4)
     del elos['bob']
     later = self.elos()
@@ -1433,7 +1445,7 @@ class AppTest(unittest.TestCase):
         '/history/',
         '/progress/',
         '/alice/carol/',
-        '/%s/' % date.today().strftime('%Y'),
+        '/%s/' % day_in_greece().strftime('%Y'),
       ]:
         response = self.client.get(url)
         self.assertLess(response.status_code, 500, '%s %s' % (url, user_db and user_db.username))
@@ -1469,7 +1481,7 @@ class AppTest(unittest.TestCase):
 
   # Elo -----------------------------------------------------------------------
   def test_matches_rate_like_before(self):
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = day_in_greece() - timedelta(days=1)
     self.submit(self.admin, self.alice, self.bob, 1, 0, day=yesterday)
     self.submit(self.alice, self.alice, self.carol, 2, 1)
     elos = self.elos()
@@ -1477,8 +1489,32 @@ class AppTest(unittest.TestCase):
     self.assertEqual(elos['bob'], 1484.0)
     self.assertEqual(self.model.Day.query().count(), 2)
     self.assertEqual(self.model.Elo.query().count(), 2 + 3)
-    match_dbs = self.model.Match.query(self.model.Match.date == date.today()).fetch()
+    match_dbs = self.model.Match.query(self.model.Match.date == day_in_greece()).fetch()
     self.assertEqual(match_dbs[0].elo1, 1516.0)
+
+  def test_today_is_the_day_in_greece(self):
+    """Half past midnight on New Year's night: the server, on UTC, is still in the old year."""
+    from unittest import mock
+
+    import slam_store
+
+    class NewYear(datetime):
+      @classmethod
+      def utcnow(cls):
+        return cls(2026, 12, 31, 22, 30)
+
+    with mock.patch.object(slam_store, 'datetime', NewYear):
+      self.login(self.alice)
+      page = self.client.get('/submit/').get_data(as_text=True)
+      self.assertIn('data-date="2027-01-01">Σήμερα<', page)
+      # A match logged at this hour was played in the evening.
+      self.assertIn('name="date" value="2026-12-31" data-today="2027-01-01"', page)
+      self.assertIn('&copy; 2027<', page)
+      self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2027, 1, 2))
+      self.assertEqual(self.model.Match.query().count(), 0)  # not yet
+      self.submit(self.alice, self.alice, self.bob, 2, 0, day=date(2027, 1, 1))
+      self.assertEqual([m.date for m in self.model.Match.query()], [date(2027, 1, 1)])
+      self.assertIn('Τελευταίος αγώνας σήμερα', self.client.get('/').get_data(as_text=True))
 
   def test_a_member_has_an_elo_in_each_club_that_keeps_one(self):
     from unittest import mock
@@ -1588,7 +1624,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('K factor of <strong>32</strong>', page)
 
   def test_moving_a_match_recalculates_both_days(self):
-    today = date.today()
+    today = day_in_greece()
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     self.submit(self.alice, self.alice, self.carol, 1, 0, day=today - timedelta(days=2))
     self.submit(self.alice, self.bob, self.carol, 1, 0, day=today - timedelta(days=1))
@@ -1615,7 +1651,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.model.Day.query().count(), 3)
 
   def test_deleting_the_only_match_of_a_day_updates_later_days(self):
-    today = date.today()
+    today = day_in_greece()
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=1))
     self.submit(self.alice, self.alice, self.bob, 1, 0)
     match_db = self.model.Match.query(self.model.Match.date < today).get()
@@ -1640,7 +1676,7 @@ class AppTest(unittest.TestCase):
 
   def test_records_page(self):
     self.assertEqual(self.client.get('/records/').status_code, 200)  # no matches yet
-    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=3))
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=day_in_greece() - timedelta(days=3))
     self.submit(self.bob, self.bob, self.carol, 3, 2)
     self.run_tasks()
     page = self.client.get('/records/').get_data(as_text=True)
@@ -1719,7 +1755,9 @@ class AppTest(unittest.TestCase):
     self.submit(self.bob, self.bob, self.carol, 2, 1)
     self.assertEqual(len(match_cache.matches()), 2)
     self.assertIn('carol', self.client.get('/').get_data(as_text=True))
-    self.assertEqual([m.date for m in match_cache.player_matches(self.bob.key)], [date.today()] * 2)
+    self.assertEqual(
+      [m.date for m in match_cache.player_matches(self.bob.key)], [day_in_greece()] * 2
+    )
     # Elo updates written by the rating tasks reach the cache too.
     stored = sorted((m.elo1_diff, m.elo2_diff) for m in self.model.Match.query())
     self.assertEqual(sorted((m.elo1_diff, m.elo2_diff) for m in match_cache.matches()), stored)
@@ -1751,7 +1789,7 @@ class AppTest(unittest.TestCase):
     self.assertIsNone(match_db.key.get())
 
   def test_players_can_fix_matches_for_a_few_days(self):
-    today = date.today()
+    today = day_in_greece()
     self.assertEqual(self.config.EDIT_DAYS, 3)
     self.submit(self.alice, self.alice, self.bob, 1, 0, day=today - timedelta(days=2))
     match_db = self.model.Match.query().get()
@@ -1770,7 +1808,7 @@ class AppTest(unittest.TestCase):
     self.assertNotIn('/%d/update/' % match_db.key.id(), page)
 
   def test_player_results_table(self):
-    today = date.today()
+    today = day_in_greece()
     self.submit(self.admin, self.alice, self.bob, 2, 1, day=today - timedelta(days=30))
     self.submit(self.admin, self.alice, self.bob, 0, 2, day=today)
     old_db, new_db = sorted(self.model.Match.query().fetch(), key=lambda m: m.date)
@@ -1809,7 +1847,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-href="/alice/carol/"', page)
 
   def test_recent_elo_chart_only_for_active_players(self):
-    today = date.today()
+    today = day_in_greece()
     long_ago = today - timedelta(days=self.config.ACTIVE_DAYS + 1)
     self.submit(self.admin, self.alice, self.carol, 2, 0, day=long_ago)
     self.submit(self.admin, self.alice, self.bob, 2, 1, day=today)
@@ -1821,7 +1859,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('data-href="/carol/alice/"', page)
 
   def test_matches_older_than_two_days_are_admin_only(self):
-    today = date.today()
+    today = day_in_greece()
     old_day = today - timedelta(days=3)
     match_db = self.model.Match(
       user_key=self.alice.key,
@@ -1844,7 +1882,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.fresh(match_db).player1_sets, 3)
 
   def test_edit_window_is_configurable(self):
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = day_in_greece() - timedelta(days=1)
     from datetime import datetime
 
     match_db = self.model.Match(
@@ -2066,19 +2104,26 @@ class AppTest(unittest.TestCase):
 
   def test_long_streak_header(self):
     for days in range(8, 0, -1):
-      self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(days=days))
+      self.submit(
+        self.alice, self.alice, self.bob, 2, 0, day=day_in_greece() - timedelta(days=days)
+      )
     self.submit(self.alice, self.alice, self.bob, 0, 1)
     self.run_tasks()
     page = self.client.get('/alice/').get_data(as_text=True)
     self.assertIn('8 νίκες στη σειρά', page)
     self.assertNotIn('ήττες στη σειρά', page)  # a single loss gets no header
-    self.submit(self.alice, self.alice, self.carol, 1, 0, day=date.today() - timedelta(days=20))
+    self.submit(self.alice, self.alice, self.carol, 1, 0, day=day_in_greece() - timedelta(days=20))
     self.assertEqual(self.client.get('/bob/').get_data(as_text=True).count('streak-head'), 1)
 
   def test_h2h_highlights(self):
     for days, sets in ((400, (2, 0)), (30, (2, 1)), (20, (0, 2)), (10, (1, 2))):
       self.submit(
-        self.alice, self.alice, self.bob, sets[0], sets[1], day=date.today() - timedelta(days=days)
+        self.alice,
+        self.alice,
+        self.bob,
+        sets[0],
+        sets[1],
+        day=day_in_greece() - timedelta(days=days),
       )
     self.run_tasks()
     page = self.client.get('/alice/bob/').get_data(as_text=True)
@@ -2541,7 +2586,7 @@ class AppTest(unittest.TestCase):
     self.submit(self.alice, self.alice, self.bob, 2, 1)
     self.submit(self.bob, self.bob, self.carol, 2, 0)
     self.run_tasks()
-    year = date.today().year
+    year = day_in_greece().year
     self.login(self.alice)
     # "Your year" jumps to your card, and from Christmas Day opens your own year.
     with mock.patch.object(slam_store, 'today', return_value=date(year, 12, 25)):
@@ -2705,7 +2750,7 @@ class AppTest(unittest.TestCase):
       page.index('href="/old/"'), page.index('class="wn-review"')
     )  # old site comes first
     self.assertIn(
-      'class="wn-review" href="/%d/"' % date.today().year, page
+      'class="wn-review" href="/%d/"' % whats_new.REVIEW_YEAR, page
     )  # links the Year in review
     cards = page[page.index('<div class="wn-list">') :]
     # One list, no titles, by subject: tournaments, tennis, general, then the crew and its clubs.
@@ -3334,6 +3379,8 @@ class AppTest(unittest.TestCase):
 
     self.login(maker)
     listed, forgotten = self.hidden_links(), set()
+    # What is in there is for everybody, such as What's new after its link in the header goes.
+    sitemap = self.client.get('/sitemap.xml').get_data(as_text=True)
     for rule in self.app.url_map.iter_rules():
       values = rule.defaults or {}
       if rule.rule in found or 'GET' not in rule.methods or rule.arguments - set(values):
@@ -3345,7 +3392,7 @@ class AppTest(unittest.TestCase):
         url = flask.url_for(rule.endpoint, **values)
       response = self.client.get(url)
       is_page = response.status_code in (200, 418) and '<html' in response.text
-      if is_page and url not in listed:
+      if is_page and url not in listed and url + '</loc>' not in sitemap:
         forgotten.add(url)
     # Nobody needs the one once they are in, and whoever runs the Slams finds the other.
     self.assertEqual(forgotten, {'/signin/', '/slam/new/'})
@@ -5505,7 +5552,7 @@ class AppTest(unittest.TestCase):
       text = text[text.index('foodie-hero') : text.index('class="footer"')]
       self.assertIn('Made &lt;up&gt; story', text)
       self.assertNotRegex(text, '<up>|<good>|<away>')
-      self.assertEqual(text.count('class="foodie-receipt '), date.today().year - 2024 + 1)
+      self.assertEqual(text.count('class="foodie-receipt '), day_in_greece().year - 2024 + 1)
       self.assertEqual(text.count('class="foodie-stain"'), 2)
       # What we say about their own cooking is next to the photo of it.
       cook = text[text.index('foodie-cook') : text.index('foodie-end')]
@@ -6458,10 +6505,10 @@ class AppTest(unittest.TestCase):
 
     import slam_store
 
-    pinned = mock.patch.object(slam_store, 'today', return_value=date.today())
+    pinned = mock.patch.object(slam_store, 'today', return_value=day_in_greece())
     pinned.start()
     self.addCleanup(pinned.stop)
-    return date.today()
+    return day_in_greece()
 
   def rally_marks(self, *paths):
     """[(look, surface, text)] of the marks of the rally on these pages."""
@@ -7130,7 +7177,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_photos_of_a_match_go_with_it(self):
     google = GooglePhotos(self)
-    self.submit(self.carol, self.alice, self.bob, 1, 1, day=date.today() - timedelta(400))
+    self.submit(self.carol, self.alice, self.bob, 1, 1, day=day_in_greece() - timedelta(400))
     match_id = self.model.Match.query().get().key.id()
     # However old it is. A draw has no winner on it.
     self.login(self.carol)
@@ -7172,7 +7219,7 @@ class AppTest(unittest.TestCase):
     google = GooglePhotos(self)
     missing = 'class="match-photo-missing"'
     old, recent, last = (
-      self.photographed((self.alice, self.bob), day=date.today() - timedelta(days))[0]
+      self.photographed((self.alice, self.bob), day=day_in_greece() - timedelta(days))[0]
       for days in (3, 2, 0)
     )
     # The last one first, one at a time, until their own is there. The old ones are left alone.
@@ -7218,7 +7265,7 @@ class AppTest(unittest.TestCase):
       (self.alice, self.bob), (self.carol, self.alice), (self.bob, self.carol)
     )
     # Logged now, played long ago: that one stays quiet.
-    self.photographed((self.bob, self.carol), day=date.today() - timedelta(30))
+    self.photographed((self.bob, self.carol), day=day_in_greece() - timedelta(30))
     # Carol has added hers of both, Bob's is missing from the third. Alice's is from the
     # stands there, and she still has the other two.
     for user_db, match_id in ((self.carol, second), (self.carol, third), (self.alice, third)):
@@ -7311,7 +7358,7 @@ class AppTest(unittest.TestCase):
     self.assertIn('install-footer', home)
 
     alice = self.alice.key.get()
-    alice.app_hidden = date.today() - timedelta(days=7)
+    alice.app_hidden = day_in_greece() - timedelta(days=7)
     alice.put()
     self.assertIn('data-install-card', self.client.get('/').get_data(as_text=True))
 
@@ -7385,7 +7432,7 @@ class AppTest(unittest.TestCase):
     photo_control = importlib.import_module('control.photo')
     alice = self.alice.key.get(use_cache=False, use_memcache=False)
     self.assertEqual(
-      photo_control.profile_nudge(alice, date.today() + timedelta(days=7)), ['photo']
+      photo_control.profile_nudge(alice, day_in_greece() + timedelta(days=7)), ['photo']
     )
 
     # Members who aren't on the ranking get the card too, but nobody in the lobby.
@@ -9821,12 +9868,12 @@ class AppTest(unittest.TestCase):
       'username': 'alice',
     }
     # A date in the future is refused.
-    future = date.today() + timedelta(days=3)
+    future = day_in_greece() + timedelta(days=3)
     response = self.client.post('/profile/', data=dict(data, birthday=future.isoformat()))
     self.assertEqual(response.status_code, 200)
     self.assertIsNone(self.alice.key.get(use_cache=False, use_memcache=False).birthday)
     # Birthday in 3 days, 40 years ago.
-    soon = date.today() + timedelta(days=3)
+    soon = day_in_greece() + timedelta(days=3)
     try:
       born = soon.replace(year=soon.year - 40)
     except ValueError:
@@ -11256,7 +11303,7 @@ class AppTest(unittest.TestCase):
     dan.put()
     page = self.client.get('/dan/').get_data(as_text=True)
     self.assertIn('founder-card', page)
-    self.assertIn('%d χρόνια' % self.config.founded_years(date.today()), page)
+    self.assertIn('%d χρόνια' % self.config.founded_years(day_in_greece()), page)
     self.assertNotIn('class="club-tour"', page)
     self.assertNotIn('founder-card', self.client.get('/alice/').get_data(as_text=True))
     # A member who never played isn't "retired", even with the starting Elo.
@@ -11942,7 +11989,7 @@ class AppTest(unittest.TestCase):
     start, end = club_notify.week_dates()
     self.assertEqual(start.weekday(), 0)
     self.assertEqual((end - start).days, 13)
-    self.assertLess(end, date.today())
+    self.assertLess(end, day_in_greece())
     # Every other Monday only.
     self.assertTrue(club_notify.is_send_monday(date(2026, 12, 21)))
     self.assertFalse(club_notify.is_send_monday(date(2026, 12, 28)))
@@ -12155,7 +12202,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual(page.count('href="%s"' % url), 1)  # not under his own bets too
 
     # The one that is owed the longest, and a day with the picture before the next.
-    self.submit(self.bob, self.bob, self.carol, 3, 0, day=date.today() - timedelta(3))
+    self.submit(self.bob, self.bob, self.carol, 3, 0, day=day_in_greece() - timedelta(3))
     self.assertEqual(on_top(), '/bets/%d/' % second_db.key.id())
     self.login(self.carol)
     google.pick('dinner/%d' % second_db.key.id(), {'a': self.jpeg()})
@@ -12177,7 +12224,7 @@ class AppTest(unittest.TestCase):
     url, form = self.dinner_owed()
     nag, after = (
       'Άντε, κάντε το πια!',
-      lambda days: mock.patch('slam_store.today', return_value=date.today() + timedelta(days)),
+      lambda days: mock.patch('slam_store.today', return_value=day_in_greece() + timedelta(days)),
     )
     for user_db in (None, self.bob):
       self.login(user_db) if user_db else self.client.get('/signout/')
@@ -12298,7 +12345,7 @@ class AppTest(unittest.TestCase):
     self.assertEqual([heard for heard in self.heard if heard.url == url], [])
 
     # Back on another day, the dinner is still theirs to pay, whatever they play then.
-    with mock.patch('slam_store.today', return_value=date.today() + timedelta(1)):
+    with mock.patch('slam_store.today', return_value=day_in_greece() + timedelta(1)):
       bet_db = self.saved_bets()[0]
       bet_db.answered -= timedelta(1)
       bet_db.put()
@@ -12362,7 +12409,7 @@ class AppTest(unittest.TestCase):
 
     # The two have it on their homepage too, for as long as it takes.
     self.login(self.bob)
-    with mock.patch('slam_store.today', return_value=date.today() + timedelta(31)):
+    with mock.patch('slam_store.today', return_value=day_in_greece() + timedelta(31)):
       self.assertIn(debt, self.page('/'))
       self.assertIn('εδώ και 31 μέρες', self.page(url))
 
@@ -12803,7 +12850,7 @@ class AppTest(unittest.TestCase):
     [dinner_db] = self.model.BetDinner.query().fetch()
     dinner_db.at -= timedelta(20)
     dinner_db.put()
-    with mock.patch('slam_store.today', return_value=date.today() + timedelta(20)):
+    with mock.patch('slam_store.today', return_value=day_in_greece() + timedelta(20)):
       page = self.page('/') + self.page('/bets/')
       self.assertEqual(page.count('Λείπει μόνο η φωτογραφία'), 2)
       self.assertNotIn('Χρωστάει δείπνο', page)
@@ -12899,7 +12946,7 @@ class AppTest(unittest.TestCase):
       player2_key=second.key,
       player1_sets=bet.SIDES[0].goal,
       player2_sets=0,
-      date=date.today(),
+      date=day_in_greece(),
       surface='hard',
       user_key=first.key,
     ).put()
@@ -13129,9 +13176,9 @@ class AppTest(unittest.TestCase):
   def test_bet_picker_and_homepage_nudge(self):
     import bets
 
-    self.submit(self.alice, self.alice, self.bob, 2, 0, day=date.today() - timedelta(30))
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(25))
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(22))
+    self.submit(self.alice, self.alice, self.bob, 2, 0, day=day_in_greece() - timedelta(30))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=day_in_greece() - timedelta(25))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=day_in_greece() - timedelta(22))
     alice = self.stored(self.alice)
     order = [(p.username, n) for p, n, _ in bets.opponents(alice)]
     self.assertEqual(order, [('admin', 0), ('carol', 1), ('bob', 2)])
@@ -13200,7 +13247,7 @@ class AppTest(unittest.TestCase):
   def slip_players(self):
     """Alice and Bob have played, so the Elo knows the two, and have a bet on. Dave and
     Carol only watch."""
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(9))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=day_in_greece() - timedelta(9))
     self.put_on(self.alice, self.bob)
     return self.make_user('dave')
 
@@ -13369,7 +13416,7 @@ class AppTest(unittest.TestCase):
 
   def test_money_goes_only_on_a_bet_that_is_on(self):
     dave = self.make_user('dave')
-    self.submit(self.alice, self.alice, self.bob, 2, 1, day=date.today() - timedelta(9))
+    self.submit(self.alice, self.alice, self.bob, 2, 1, day=day_in_greece() - timedelta(9))
     self.offer(self.alice, self.bob, (2, 2))
     [bet_db] = self.saved_bets()
     pages = ('/', '/bets/', '/alice/bob/', bet_path(bet_db))
@@ -13609,8 +13656,8 @@ class AppTest(unittest.TestCase):
   def test_a_comeback_is_on_any_bet_and_the_closest_is_first(self):
     dave = self.slip_players()
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
-    self.submit(self.admin, self.admin, self.bob, 3, 0, day=date.today() - timedelta(8))
-    self.submit(self.admin, self.admin, self.alice, 1, 1, day=date.today() - timedelta(8))
+    self.submit(self.admin, self.admin, self.bob, 3, 0, day=day_in_greece() - timedelta(8))
+    self.submit(self.admin, self.admin, self.alice, 1, 1, day=day_in_greece() - timedelta(8))
     far, close = self.put_on(self.admin, self.bob, 9), self.put_on(self.admin, self.alice, 2)
     self.play(self.bob, self.alice, 2, 0)
     [lost] = [told for told in self.about_slips() if told.to == 'carol']
@@ -13785,7 +13832,7 @@ class AppTest(unittest.TestCase):
 
     dave = self.slip_players()
     erin = self.make_user('erin')
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=day_in_greece() - timedelta(8))
     self.put_on(self.alice, self.carol)
     owed = self.slip_on(self.carol, dave, self.alice, self.bob)
     self.play(self.bob, self.alice, 2, 0)
@@ -13818,7 +13865,7 @@ class AppTest(unittest.TestCase):
 
   def test_two_people_have_one_dinner_at_a_time(self):
     dave = self.slip_players()
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=day_in_greece() - timedelta(8))
     self.put_on(self.alice, self.carol)
     slip_db = self.slip_on(self.carol, dave, self.alice, self.bob)
     # Dave waits on another bet. Carol can't take it before the first one is over.
@@ -13995,7 +14042,7 @@ class AppTest(unittest.TestCase):
     import i18n
 
     dave = self.slip_players()
-    self.submit(self.alice, self.alice, self.carol, 2, 1, day=date.today() - timedelta(8))
+    self.submit(self.alice, self.alice, self.carol, 2, 1, day=day_in_greece() - timedelta(8))
     owed = self.slip_on(self.carol, dave, self.alice, self.bob)
     self.play(self.bob, self.alice, 2, 0)
     self.tap(self.admin, owed, 'fan')
@@ -17226,7 +17273,7 @@ class AppTest(unittest.TestCase):
     response = self.client.post(
       '/submit/',
       data={
-        'date': date.today().isoformat(),
+        'date': day_in_greece().isoformat(),
         'player1_key': c.key.urlsafe(),
         'player2_key': d.key.urlsafe(),
         'surface': 'hard',
@@ -17244,7 +17291,7 @@ class AppTest(unittest.TestCase):
     response = self.client.post(
       '/submit/',
       data={
-        'date': date.today().isoformat(),
+        'date': day_in_greece().isoformat(),
         'player1_key': c.key.urlsafe(),
         'player2_key': d.key.urlsafe(),
         'surface': 'hard',
@@ -17293,7 +17340,7 @@ class AppTest(unittest.TestCase):
     self.client.post(
       '/%d/update/' % match_id,
       data={
-        'date': date.today().isoformat(),
+        'date': day_in_greece().isoformat(),
         'player1_key': a.key.urlsafe(),
         'player2_key': b.key.urlsafe(),
         'surface': 'hard',
@@ -17313,7 +17360,7 @@ class AppTest(unittest.TestCase):
     self.client.post(
       '/%d/update/' % match_id,
       data={
-        'date': date.today().isoformat(),
+        'date': day_in_greece().isoformat(),
         'player1_key': a.key.urlsafe(),
         'player2_key': b.key.urlsafe(),
         'surface': 'clay',
@@ -17331,7 +17378,7 @@ class AppTest(unittest.TestCase):
     self.client.post(
       '/%d/update/' % match_id,
       data={
-        'date': (date.today() - timedelta(days=3)).isoformat(),
+        'date': (day_in_greece() - timedelta(days=3)).isoformat(),
         'player1_key': a.key.urlsafe(),
         'player2_key': b.key.urlsafe(),
         'surface': 'clay',
@@ -17360,7 +17407,7 @@ class AppTest(unittest.TestCase):
     self.client.post(
       '/submit/',
       data={
-        'date': date.today().isoformat(),
+        'date': day_in_greece().isoformat(),
         'player1_key': a.key.urlsafe(),
         'player2_key': b.key.urlsafe(),
         'surface': 'hard',
@@ -19008,9 +19055,9 @@ class AppTest(unittest.TestCase):
       first, second = sorted(
         self.slam_pair(slam_db, key), key=lambda user_db: slam_db.entrants.index(user_db.key.id())
       )
-      self.submit(first, first, second, 2, 0, day=date.today() - timedelta(days=4))
+      self.submit(first, first, second, 2, 0, day=day_in_greece() - timedelta(days=4))
     self.assertEqual(slam_store.race_results(), [])  # nothing before the final
-    final_day = date.today() - timedelta(days=2)
+    final_day = day_in_greece() - timedelta(days=2)
     self.submit(alice, alice, bob, 2, 1, day=final_day)
     slam_db = slam_db.key.get(use_cache=False)
     self.assertEqual((slam_db.status, slam_db.champion_key), ('finished', alice.key))
@@ -19251,7 +19298,7 @@ class AppTest(unittest.TestCase):
       self.assertTrue(re.search(r'<input checked[^>]*name="demo"', page))
 
     # The draw is for after the Race: a time before December 1 is turned down.
-    this_year = date.today().year
+    this_year = day_in_greece().year
     with self.on_day(date(this_year + 1, 11, 10)):
       response = self.client.post('/slam/new/', data=data)
       self.assertEqual(response.status_code, 200)
@@ -22330,7 +22377,7 @@ class AppTest(unittest.TestCase):
     self.assertIn(card_shapes.SIGNS['heart'], drawn(self.member_of('trinity')))
     # Tennis: a pearl for every ten matches, and a star for a Slam and for the end of a
     # year in the first three. The one that isn't over has none yet.
-    today = date.today()
+    today = day_in_greece()
     self.model.Slam(
       name='Autumn Slam',
       user_key=self.alice.key,
@@ -23746,7 +23793,6 @@ class AppTest(unittest.TestCase):
     self.assertEqual(self.client.get('/poker/%s/link.jpg' % other_db.ref).status_code, 404)
 
   def test_poker_the_host_hands_out_the_invitation(self):
-    from datetime import datetime
     from urllib.parse import quote
 
     import poker_store
@@ -23824,15 +23870,16 @@ class AppTest(unittest.TestCase):
     self.act(url, do='buy', player='u%d' % self.bob.key.id(), amount='20')
     self.run_tasks()
     del sent[:]
-    self.assertEqual(push.poker_quiet(datetime(2027, 1, 1, 12, 30)), 1)
+    late = poker_store.closes_at(night_db.key.get(use_cache=False)) - timedelta(hours=1)
+    self.assertEqual(push.poker_quiet(late), 1)
     self.assertTrue(sent[0][0].endswith('alice'))
 
   def test_poker_an_invitation_only_night_counts_once_it_ends(self):
     from datetime import date
-    from importlib import import_module
     from unittest import mock
 
     import poker_store
+    import slam_store
 
     self.poker_players()
     self.carol.clubs = ['poker']
@@ -23867,13 +23914,12 @@ class AppTest(unittest.TestCase):
     # the year that ended.
     self.assertEqual([db.key for db in poker_store.played()], [night_db.key])
     self.assertEqual(poker_store.year_of(night_db), 2026)
-    history = import_module('control.history')
-    with mock.patch.object(history, 'date') as today:
-      today.today.return_value = date(2026, 12, 31)
+    with mock.patch.object(slam_store, 'today') as today:
+      today.return_value = date(2026, 12, 31)
       page = club(self.carol)
       self.assertIn(name, page)
       before = page.count('+30')
-      today.today.return_value = date(2027, 1, 2)
+      today.return_value = date(2027, 1, 2)
       after = club(self.carol).count('+30')
       self.assertTrue(before > after > 0, (before, after))  # all time has it still
     self.assertEqual(self.client.get(url).status_code, 200)
@@ -23909,7 +23955,7 @@ class AppTest(unittest.TestCase):
 
     self.poker_players()
     alice, bob = 'u%d' % self.alice.key.id(), 'u%d' % self.bob.key.id()
-    year = datetime.utcnow().year
+    year = day_in_greece().year
     # A freezeout: Nikos out first, then bob; alice takes the 60 euros.
     self.closed_night(
       'freezeout',
@@ -25513,7 +25559,7 @@ class AppTest(unittest.TestCase):
       (True, 'jp', 'Kenji Drop', 'kenji.drop', [], False),
     )
     self.assertEqual(self.contract_at(address).outsider_key, kenji.key)
-    self.assertEqual(self.days_of(self.contract_at(address)), [(date.today().isoformat(), '')])
+    self.assertEqual(self.days_of(self.contract_at(address)), [(day_in_greece().isoformat(), '')])
     page = self.page(address)
     self.assertIn('contract-stamp', page)
     self.assertIn('fi-jp', page)
@@ -25760,7 +25806,7 @@ class AppTest(unittest.TestCase):
     self.client.post(other + 'yes/', data={'flag': 'no'})
     contract_db = self.contract_at(other)
     contract_db.outsider_key = self.outsider_named('Kenji Drop').key
-    contract_db.periods = [self.model.Period(since=date.today())]
+    contract_db.periods = [self.model.Period(since=day_in_greece())]
     contract_db.put()
     self.assertEqual(self.back_from_google('ingrid@example.com', other), other)
     self.assertEqual(users(), before + 1)
@@ -25823,7 +25869,7 @@ class AppTest(unittest.TestCase):
       self.assertIn(response.status_code, (302, 404), path)
     self.assertEqual(self.client.get('/signin/').location, '/kenji.drop/')
     self.assertIn('Οι ομάδες μόνο κοιτάνε.', self.page('/kenji.drop/'))
-    self.assertEqual(self.days_of(contract_db), [(date.today().isoformat(), '')])
+    self.assertEqual(self.days_of(contract_db), [(day_in_greece().isoformat(), '')])
     self.assertEqual(self.model.Contract.query().count(), 1)
 
   def test_no_door_is_for_whoever_is_in_a_team(self):
@@ -25890,7 +25936,7 @@ class AppTest(unittest.TestCase):
     named = set()
     for rule in self.app.url_map.iter_rules():
       values = {
-        'year': date.today().year,
+        'year': day_in_greece().year,
         'username': 'alice',
         'code': 'el',
         **(rule.defaults or {}),
@@ -25925,7 +25971,7 @@ class AppTest(unittest.TestCase):
 
   def test_the_days_of_a_contract(self):
     kenji, contract_db = self.in_team(self.bob)
-    today = date.today()
+    today = day_in_greece()
     self.submit(self.admin, self.bob, self.alice, 2, 0, day=today - timedelta(days=100))
     self.submit(self.admin, self.bob, self.alice, 0, 2, day=today - timedelta(days=50))
     self.login(self.bob)
@@ -25972,8 +26018,8 @@ class AppTest(unittest.TestCase):
     self.stop_the_clock(teams, 'control.team')
     kenji, contract_db = self.in_team(self.bob)
     self.later()
-    today = date.today().isoformat()
-    started = (date.today() - timedelta(days=300)).isoformat()
+    today = day_in_greece().isoformat()
+    started = (day_in_greece() - timedelta(days=300)).isoformat()
     self.login(self.bob)
     self.set_days(contract_db, (started, ''))
     self.step(contract_db, 'end')
@@ -26016,7 +26062,7 @@ class AppTest(unittest.TestCase):
     coach, team = ('%s έχει την πλήρη στήριξη' % who for who in ('Ο προπονητής', 'Η ομάδα'))
     kenji, contract_db = self.in_team(self.bob, role='agent')
     self.login(self.bob)
-    today = date.today()
+    today = day_in_greece()
     hired = (today - timedelta(days=20)).isoformat(), ''
     self.set_days(contract_db, hired)
     for days_ago in (30, 9, 6):

@@ -27,7 +27,6 @@ page of their own, fresh() adds the days since to what it knows already.
 
 import re
 
-from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -63,9 +62,9 @@ MOST_OF = ((7, 'runs', 'm'), (8, 'rides', 'm'), (9, 'rides', 'up'))
 ###############################################################################
 # What the device sends
 ###############################################################################
-def clean(data, today=None):
+def clean(data, today):
   """The runs and rides of a file, oldest first, or ValueError."""
-  latest = (today or date.today()) + timedelta(days=1)  # it can be tomorrow there
+  latest = today + timedelta(days=1)  # it can be tomorrow there
   try:
     if data['source'] not in FILES:
       raise ValueError('Not from there')
