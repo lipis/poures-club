@@ -4721,6 +4721,19 @@ class AppTest(unittest.TestCase):
     for url in urls.values():
       self.assertEqual(self.client.get(url).status_code, 404, url)
 
+  def test_the_axe_of_the_champion(self):
+    """The first ball brings its second words, about the two halves of it that are on the
+    court by then. champ.ts finds the parts by these names, and needs all of them."""
+    maker, *_ = self.play_the_champion()
+    self.login(maker)
+    page = self.champ_html()
+    says = json.loads(re.search("data-says='([^']+)'", page)[1])
+    self.assertEqual(says[1], ['2', 'μισά μπαλάκια. Και τα δύο μέσα.'])
+    self.assertEqual(says[-1][0], '0')
+    for part in ('axe', 'edge', 'strings', 'ball', 'number', 'line', 'hit'):
+      self.assertEqual(len(re.findall(r'data-champ-%s\b' % part, page)), 1, part)
+    self.assertEqual(page.count('/seasons/ball.svg'), 2)
+
   def test_the_match_of_the_photo_leads_to_the_champion(self):
     import eggs
 
