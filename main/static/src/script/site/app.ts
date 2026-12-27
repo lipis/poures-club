@@ -30,7 +30,7 @@ import {initMyRuns} from './my-runs';
 import {initNightChip} from './night-chip';
 import {initOneOf} from './one-of';
 import {initPantaRhei} from './panta-rhei';
-import {initPoker, initPokerForm} from './poker';
+import {initPoker, initPokerForm, initPokerNames} from './poker';
 import {initProfile} from './profile';
 import {initPush, initPushOnce} from './push';
 import {initRuleChanges} from './rule-changes';
@@ -124,6 +124,7 @@ export const initPage = (): void => {
   initPush();
   initPoker();
   initPokerForm();
+  initPokerNames();
   initPolaroid();
   initDuo();
   initRafters();

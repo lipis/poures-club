@@ -2,7 +2,8 @@
 
 The join button (macro/club_join.html) puts the member in and brings back the
 same page. Chess needs a chess.com username, Marathon and Cycling a Garmin
-profile: their pages ask for it right there, and it can wait. Tennis is the
+profile: their pages ask for it right there, and it can wait. Poker asks where
+they play online, and "nowhere" will do (poker_online.py). Tennis is the
 ranking, so its captain or the admin adds people, and the Agents are by
 invitation only (invite.py). Leaving a club is on the profile."""
 
@@ -16,6 +17,7 @@ import auth
 import clubs
 import garmin_club
 import i18n
+import poker_online
 import push
 import util
 
@@ -24,6 +26,7 @@ from .club import club_for
 from .club_home import ENDPOINTS
 from .profile import check_chess
 from .profile import check_garmin
+from .profile import check_poker_username
 
 # The field of the member each club can't do without.
 NEEDS = {key: 'garmin' for key in clubs.GARMIN}
@@ -98,6 +101,45 @@ def club_connect(key):
   return club_page(key)
 
 
+@app.route('/clubs/poker/online/', methods=['POST'])
+@auth.login_required
+def club_poker_online():
+  """Where they play online and their name there, or that they don't."""
+  if not ClubTapForm().validate_on_submit():
+    flask.abort(400)
+  user_db = auth.current_user_db()
+  if clubs.POKER not in user_db.club_tags_keys():
+    return club_page(clubs.POKER)
+  site = flask.request.form.get('poker_site')
+  typed = flask.request.form.get('poker_username') or ''
+  username = poker_online.username_filter(typed)
+  error = None
+  if flask.request.form.get('nowhere'):
+    site, username = poker_online.NOWHERE, ''
+  elif site not in poker_online.KEYS or not username:
+    error = i18n.gettext('Διάλεξε πού παίζεις και γράψε το όνομά σου.')
+  else:
+    error = check_poker_username(site, username, user_db)
+  if error:
+    flask.session['club-connect'] = {
+      'key': clubs.POKER,
+      'site': site,
+      'value': typed[:200],
+      'error': error,
+    }
+    return club_page(clubs.POKER)
+  save_poker_online(user_db.key, site, username)
+  flask.session['club-connect'] = {'key': clubs.POKER, 'done': site}
+  return club_page(clubs.POKER)
+
+
+@ndb.transactional()
+def save_poker_online(user_key, site, username):
+  user_db = user_key.get(use_cache=False)
+  user_db.poker_site, user_db.poker_username = site, username
+  user_db.put()
+
+
 @ndb.transactional()
 def save_need(user_key, field, value):
   user_db = user_key.get(use_cache=False)
@@ -141,7 +183,8 @@ def garmin_public():
 
 def connect_answer(key):
   """How the box on this club's page went a moment ago, once: {'done': True},
-  or the value that was refused and the error."""
+  or the value that was refused and the error. On the Poker page also the site
+  (poker_online.py): 'done' is the one they said."""
   answer = flask.session.get('club-connect')
   if not answer or answer.get('key') != key:
     return {}

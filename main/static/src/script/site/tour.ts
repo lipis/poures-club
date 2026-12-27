@@ -85,7 +85,8 @@ const initRaces = (tour: HTMLElement): void => {
 };
 
 // The end of the tour: the clubs are buttons, a tap joins and another one
-// takes it back. Chess and Garmin then offer the page that asks for the rest.
+// takes it back. Poker, Chess and Garmin then offer the page that asks for the
+// rest.
 const initPicks = (tour: HTMLElement): void => {
   const box = tour.querySelector<HTMLElement>('[data-tour-picks]');
   if (!box) return;
