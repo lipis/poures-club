@@ -5375,6 +5375,7 @@ class AppTest(unittest.TestCase):
       cook = text[text.index('foodie-cook') : text.index('foodie-end')]
       self.assertIn('data-foodie-cook="Made &lt;up&gt; enough"', cook)
       self.assertIn('Made &lt;up&gt; home', cook)
+      self.assertIn('0.00 €' if lang == 'en' else '0,00 €', text)
       if lang != 'el':
         self.assertNotRegex(text, '[α-ωά-ώ]', lang)
     # What the bell and the plates bring.

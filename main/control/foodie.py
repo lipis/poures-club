@@ -167,6 +167,7 @@ def page_data(foodie_db, file):
     'level': foodie.level(file['points'], file['since'], file['at']),
     'last_match': max(played, default=None),
     'days_off': (today - max(played)).days if played else 0,
+    'paid': 0,  # for all that. Not in the template: Jinja writes a number there only once.
     'at': date.fromisoformat(file['at']),
   }
 

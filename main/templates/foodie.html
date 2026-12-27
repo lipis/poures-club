@@ -305,7 +305,7 @@
             <div><dt>{{_('μέρες χωρίς τένις')}}</dt><dd>{{page.days_off|num}}</dd></div>
           # endif
           <div class="is-total"><dt>{{_('Σύνολο σε πόντους')}}</dt><dd>{{file.points|num}}</dd></div>
-          <div class="is-total"><dt>{{_('Η Google πλήρωσε')}}</dt><dd>{{0|num(2)}} €</dd></div>
+          <div class="is-total"><dt>{{_('Η Google πλήρωσε')}}</dt><dd>{{page.paid|num(2)}} €</dd></div>
         </dl>
         <p>{{_('Οπότε το τραπέζι το κερνάμε εμείς.')}}</p>
         {{stamp(_('κερασμένο'))}}
