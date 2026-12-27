@@ -2,6 +2,7 @@
 # import 'macro/forms.html' as forms
 # import 'macro/utils.html' as utils
 # import 'macro/team.html' as box
+# from 'macro/rally.html' import rally_mark with context
 
 # block content
   ## Wide screens: the two of them on the left, their matches on the right
@@ -241,6 +242,7 @@
               {{match_db.date|date_text('short')}}
               <span class="h2h-surface h2h-inline {{match_db.surface}}">{{surface_name(match_db.surface)}}</span>
             </span>
+            {{rally_mark(rally.on_match(match_db)) if rally}}
             <span class="h2h-side {{r1}}">{% if d1 %}{{'+' if d1 > 0}}{{d1|num(1)}}{% endif %}</span>
             <span class="h2h-score">
               <b class="{{r1}}">{{s1}}</b><span class="h2h-dash">&ndash;</span><b class="{{r2}}">{{s2}}</b>

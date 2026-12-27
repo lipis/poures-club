@@ -63,6 +63,7 @@ INVITATION = (
   'Χωρίς ερωτήσεις. Ούτε κουβέντα γι’ αυτό.'
 )
 START_HOUR = 20  # when a night starts, unless its host says
+SMALL_HOURS = 6  # a start before this is still last night for most of us
 PLACE_DAYS = 2  # the place is confirmed by two days before
 SAME_EVENING = timedelta(hours=12)  # a new demo keeps the table of one played since
 # A demo starts with this many at the table, its host too (Lipis, 2026-12-24).
@@ -175,7 +176,7 @@ def by_ref(ref):
 
 
 def by_invitation(token):
-  """An invitation only night from its link (control/poker.poker_invitation)."""
+  """An invitation only night from its link (control/poker.sealed_invitation)."""
   night_db = model.PokerNight.query(model.PokerNight.token == token).get()
   return night_db if night_db and night_db.private else None
 
@@ -962,12 +963,33 @@ def when_text(night_db):
   if not night_db.special:
     return local_text(local)
   day = i18n.format_date(local.date(), 'weekday')
-  return '%s %d, %s' % (day, local.year, local.strftime('%H:%M'))
+  return '%s %d, %s' % (day, local.year, clock_text(local))
 
 
 def local_text(local):
   """'Σάββατο 26 Δεκ, 21:00', in the reader's language."""
-  return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), local.strftime('%H:%M'))
+  return '%s, %s' % (i18n.format_date(local.date(), 'weekday'), clock_text(local))
+
+
+def clock_text(local):
+  """'21:00', or '02:00 μετά τα μεσάνυχτα': next to its date a start in the small
+  hours reads like the night after it (Lipis, 2026-12-27)."""
+  time = local.strftime('%H:%M')
+  if local.hour >= SMALL_HOURS:
+    return time
+  return i18n.gettext('{time} μετά τα μεσάνυχτα', time=time).replace(' ', '\u00a0')
+
+
+def small_hours(local):
+  """The same in full, for where the date and the time stand apart: (which night
+  it is, what hour). Empty for any other start."""
+  _ = i18n.gettext
+  if local.hour >= SMALL_HOURS:
+    return '', ''
+  new_year = (local.month, local.day) == (1, 1)
+  night = _('Μετά τα μεσάνυχτα, αφού αλλάξει ο χρόνος') if new_year else _('Μετά τα μεσάνυχτα')
+  hour = local.strftime('%-H:%M').removesuffix(':00')
+  return night, _('{hour} το πρωί', hour=hour) if local.hour else ''
 
 
 def soon(night_db, now=None):

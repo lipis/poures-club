@@ -1,0 +1,1190 @@
+/* The hand against Gus Hansen after a poker night (poker/gus.html, site/gus.ts), and its
+   story (poker/gus_story.html): a dark room in Melbourne with a green table in it. Gus is
+   on top, whoever plays at the bottom, or on the two sides of the table on wide screens.
+   The cards take the width they are given and everything on them follows.
+
+   With .is-on (site/gus.ts) it happens before your eyes, each thing at its own --at, in
+   seconds. --gone is how long ago it began, for a phone that gets the page again in the
+   middle of it. */
+.gus,
+.gus-story {
+  --night: color-mix(in srgb, var(--oc-green-9) 26%, var(--oc-gray-9));
+  --gold: var(--oc-yellow-5);
+}
+.gus {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 18px 15px 12px;
+  border-radius: 24px;
+  background: radial-gradient(
+      120% 380px at 50% 0,
+      color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9)),
+      transparent
+    ),
+    var(--night);
+  color: var(--oc-white);
+  h2,
+  h3 {
+    margin: 0;
+    color: var(--oc-white);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+}
+:where(.gus, .gus-story) {
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.gus-kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  color: var(--gold);
+  font-family: var(--font-family-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gus-kicker span {
+  color: var(--oc-gray-4);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.gus-credit {
+  display: block;
+  margin-top: 12px;
+  color: var(--oc-gray-5);
+  font-size: 11px;
+  text-align: center;
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+.gus-face {
+  display: block;
+  flex: none;
+  width: var(--face, 56px);
+  height: var(--face, 56px);
+  border-radius: calc(var(--face, 56px) * 0.24);
+  object-fit: cover;
+  &.is-guest,
+  &.is-then {
+    display: grid;
+    place-items: center;
+    background: var(--oc-gray-7);
+    color: var(--oc-gray-3);
+    font-size: calc(var(--face, 56px) * 0.55);
+  }
+  &.is-then {
+    background: var(--oc-gray-8);
+    color: var(--gold);
+    font-family: var(--font-family-display);
+    font-size: calc(var(--face, 56px) * 0.34);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The invitation to sit down --------------------------------------------- */
+.gus.is-offer {
+  --face: 84px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: center;
+  > .gus-face {
+    border: 3px solid var(--oc-white);
+    transform: rotate(-3deg);
+  }
+  .gus-offer {
+    display: contents;
+  }
+  .gus-kicker {
+    display: none;
+  }
+  h2 {
+    font-size: 23px;
+  }
+  .gus-offer > p,
+  .gus-stake,
+  form,
+  .gus-credit {
+    grid-column: 1 / -1;
+  }
+  .gus-offer > p:not(.gus-kicker) {
+    color: var(--oc-gray-3);
+    line-height: 1.5;
+  }
+  .gus-stake,
+  .gus-credit {
+    margin: 0;
+  }
+}
+.gus-sit {
+  width: 100%;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--oc-gray-9);
+  &:hover,
+  &:focus,
+  &:active {
+    border-color: var(--oc-yellow-4);
+    background: var(--oc-yellow-4);
+    color: var(--oc-gray-9);
+  }
+}
+
+/* What is in it for the place of whoever plays (its small cards are the ones of
+   poker-house.css) ------------------------------------------------------- */
+.gus-stake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--oc-black) 28%, transparent);
+  p {
+    flex: 1 1 140px;
+    color: var(--oc-gray-3);
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+  p b {
+    display: block;
+    color: var(--oc-white);
+  }
+  .bi-house-door {
+    color: var(--gold);
+  }
+}
+.gus-swap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* On the page of the swap: how they won it ------------------------------- */
+.gus.is-recap {
+  --face: 52px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 0;
+  margin: 12px 0 16px;
+  padding: 14px 15px 10px;
+  > .gus-face + .gus-face {
+    margin-left: -14px;
+    border: 2px solid var(--night);
+  }
+  > div {
+    padding-left: 14px;
+    p {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    p + p {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 7px;
+      font-weight: 400;
+    }
+  }
+  .gus-against {
+    white-space: nowrap;
+  }
+  .gus-book,
+  .gus-credit {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .gus-book {
+    gap: 12px;
+    padding: 9px 12px;
+    font-size: 14px;
+    > .bi {
+      font-size: 24px;
+    }
+  }
+  @media (--tablet-up) {
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr);
+    .gus-book {
+      grid-column: 4;
+      grid-row: 1;
+    }
+  }
+}
+
+/* A day later: one line --------------------------------------------------- */
+.gus.is-old {
+  --face: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 15px;
+  .gus-face + .gus-face {
+    margin-left: -20px;
+    border: 2px solid var(--night);
+  }
+  p {
+    flex: 1 1 200px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+}
+
+/* The table -------------------------------------------------------------- */
+.gus-head {
+  margin-bottom: 12px;
+  /* The table has to fit on the phone together with the two moves. */
+  h2 {
+    display: none;
+  }
+}
+.gus-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--oc-gray-3);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  .bi {
+    margin-right: 3px;
+    color: var(--gold);
+  }
+}
+.gus-felt {
+  --card: 46px;
+  display: grid;
+  gap: 14px;
+  padding: 14px 12px;
+  border: 5px solid var(--oc-gray-9);
+  border-radius: 30px;
+  background: radial-gradient(90% 80% at 50% 50%, var(--oc-green-8), var(--oc-green-9));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--oc-gray-9) 45%, transparent);
+}
+.gus-seat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.gus-name {
+  min-width: 0;
+  b {
+    display: block;
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+.gus-pair {
+  display: flex;
+  .gus-card {
+    width: var(--card);
+    rotate: -4deg;
+    + .gus-card {
+      margin-left: calc(var(--card) * -0.16);
+      rotate: 4deg;
+    }
+  }
+}
+.gus-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 58px));
+  justify-content: center;
+  gap: 7px;
+}
+.gus-slot {
+  aspect-ratio: 5 / 7;
+  border: 1.5px dashed color-mix(in srgb, var(--oc-white) 30%, transparent);
+  border-radius: 8px;
+  .gus-card {
+    width: calc(100% + 3px);
+    margin: -1.5px;
+  }
+}
+
+/* A card, as wide as it's told to be ------------------------------------- */
+.gus-card {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  background: var(--oc-white);
+  box-shadow: 0 6px 12px -6px var(--oc-black);
+  color: var(--oc-gray-9);
+  line-height: 1;
+  &.is-red {
+    color: var(--oc-red-7);
+  }
+  b {
+    font-size: 50cqw;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+  }
+  .bi {
+    font-size: 38cqw;
+    line-height: 1;
+  }
+  .gus-no-suit {
+    color: var(--oc-gray-5);
+    font-size: 34cqw;
+    font-weight: 700;
+  }
+  /* Its back. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--oc-white);
+    border-radius: inherit;
+    background: var(
+      --back,
+      repeating-linear-gradient(45deg, var(--oc-red-6) 0 4px, var(--oc-red-7) 4px 8px)
+    );
+    content: '';
+    opacity: 0;
+  }
+  &.is-down::after {
+    opacity: 1;
+  }
+  /* One that is about to turn over has its other side up. */
+  &.is-new::after {
+    transform: rotateY(180deg);
+  }
+}
+
+/* The chips, stacked as high as they are many ----------------------------- */
+.gus-chips {
+  --chip: var(--oc-blue-5);
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  color: var(--oc-green-1);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  i {
+    flex: none;
+    width: 17px;
+    height: calc(var(--tall) * 4px);
+    border-radius: 2px;
+    background:
+      linear-gradient(90deg, transparent 3px, var(--oc-white) 3px 6px, transparent 6px 11px, var(--oc-white) 11px 14px, transparent 14px),
+      var(--chip);
+    mask: repeating-linear-gradient(to top, var(--oc-black) 0 3px, transparent 3px 4px);
+  }
+  &.is-gus {
+    --chip: var(--oc-red-7);
+  }
+  &.is-ours {
+    --chip: var(--oc-yellow-6);
+  }
+}
+.gus-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 2px;
+  color: var(--oc-green-2);
+  font-size: 13px;
+  li {
+    display: grid;
+    justify-items: center;
+  }
+  .gus-chips {
+    font-size: 13px;
+  }
+}
+.gus-counted {
+  color: var(--oc-green-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* What somebody did ------------------------------------------------------- */
+.gus-did {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--oc-white) 16%, transparent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+  &.is-move,
+  &.is-answer {
+    grid-column: 1 / -1;
+    justify-self: center;
+    background: var(--gold);
+    color: var(--oc-gray-9);
+  }
+  &.is-answer {
+    background: var(--oc-white);
+  }
+}
+
+/* The move ---------------------------------------------------------------- */
+.gus-ask {
+  margin-top: 14px;
+  scroll-margin-bottom: 12px;
+}
+.gus-scene {
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.gus-turn-of {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin: 10px 0 2px;
+  color: var(--oc-gray-4);
+  font-size: 14px;
+  > b {
+    color: var(--gold);
+    font-size: 18px;
+  }
+}
+.gus-clock {
+  margin-left: auto;
+  color: var(--oc-gray-4);
+  font-variant-numeric: tabular-nums;
+}
+.gus-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+/* The heads of those who want it come up behind it. */
+.gus-option {
+  position: relative;
+  padding-top: 30px;
+  .gus-voices {
+    --face: 42px;
+    position: absolute;
+    inset: 0 10px auto;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0;
+  }
+  .gus-voice {
+    flex: 0 1 var(--face);
+    min-width: 8px;
+    margin: 0 -2px;
+  }
+}
+.gus-once {
+  margin-top: 10px;
+  color: var(--oc-gray-5);
+  font-size: 13px;
+  text-align: center;
+}
+.gus-press {
+  position: relative;
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--oc-gray-7);
+  color: var(--oc-white);
+  text-align: center;
+  touch-action: manipulation;
+  b {
+    font-family: var(--font-family-display);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  span {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    &:empty {
+      display: none;
+    }
+  }
+  .is-go > & {
+    background: var(--gold);
+    color: var(--oc-gray-9);
+  }
+  &:not(.is-still):active {
+    transform: scale(0.97);
+  }
+  &.is-mine {
+    border-color: var(--oc-white);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--oc-white) 35%, transparent);
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+.gus-voices {
+  --face: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gus-voice {
+  display: block;
+}
+
+/* Afterwards -------------------------------------------------------------- */
+.gus-turn {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-style: preserve-3d;
+  transition: transform 0.6s;
+  /* Something under the photo. */
+  &::before {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--face, 56px) * 0.24);
+    background: var(--oc-gray-4);
+    content: '';
+    transform: translateZ(-1px) rotate(7deg);
+  }
+  .gus-face {
+    backface-visibility: hidden;
+  }
+  &[aria-pressed='true'] {
+    transform: rotateY(180deg);
+  }
+}
+.gus-real {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  border-radius: calc(var(--face, 56px) * 0.24);
+  background-color: var(--oc-gray-8);
+  color: var(--oc-gray-3);
+  font-size: calc(var(--face, 56px) * 0.55);
+  backface-visibility: hidden;
+  /* In front of what is under the photo once it has turned. */
+  transform: rotateY(180deg) translateZ(2px);
+}
+.gus-was {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--oc-white);
+  color: var(--oc-gray-7);
+  line-height: 1.45;
+  b {
+    display: block;
+    color: var(--oc-gray-9);
+    font-size: 18px;
+  }
+  span {
+    display: block;
+    font-weight: 600;
+  }
+}
+.gus-after {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  h3 {
+    margin-bottom: 8px;
+    font-size: 25px;
+  }
+}
+.gus.is-won .gus-verdict h3 {
+  color: var(--gold);
+}
+.gus-verdict p {
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.gus-verdict .gus-gaps {
+  margin-top: 8px;
+  color: var(--oc-gray-5);
+  font-size: 13px;
+}
+.gus-same {
+  --face: 38px;
+  padding: 4px 14px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--oc-black) 28%, transparent);
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    + li {
+      border-top: 1px solid color-mix(in srgb, var(--oc-white) 12%, transparent);
+    }
+    > span:nth-child(2) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+.gus-odds {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--oc-white) 12%, transparent);
+  color: var(--oc-gray-4);
+  font-size: 13px;
+  div {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    margin: 7px 0 4px;
+    overflow: hidden;
+    border-radius: 5px;
+  }
+  i {
+    background: var(--gold);
+    &.is-even {
+      background: var(--oc-gray-6);
+    }
+    &.is-gus {
+      background: var(--oc-red-6);
+    }
+  }
+  > span:last-child {
+    display: flex;
+    justify-content: space-between;
+  }
+  b {
+    color: var(--oc-white);
+    font-size: 16px;
+  }
+}
+.gus-crowd {
+  --face: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  .gus-voices {
+    align-items: center;
+  }
+  p {
+    flex: 1 1 100%;
+    line-height: 1.45;
+  }
+  .gus-clock {
+    white-space: nowrap;
+  }
+}
+.gus-book {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: 16px;
+  color: var(--oc-gray-2);
+  line-height: 1.4;
+  > .bi {
+    color: var(--gold);
+    font-size: 30px;
+  }
+  b {
+    display: block;
+    color: var(--oc-white);
+  }
+  &:hover,
+  &:focus {
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    color: var(--oc-white);
+    text-decoration: none;
+  }
+}
+.gus-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  > * {
+    flex: 1 1 auto;
+  }
+  .btn {
+    width: 100%;
+    padding-inline: 12px;
+  }
+  > .btn {
+    width: auto;
+  }
+}
+
+/* It happens before your eyes --------------------------------------------- */
+@keyframes gus-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+  }
+}
+@keyframes gus-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+@keyframes gus-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes gus-turn {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) rotateY(180deg);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes gus-open {
+  from {
+    transform: rotateY(180deg);
+  }
+}
+/* The easing puts the card on its edge 29% into its turn. */
+@keyframes gus-back {
+  0%,
+  29% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes gus-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) rotate(-14deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-on:is(.gus, .gus-again) {
+    --gone: 0s;
+    .gus-board {
+      perspective: 600px;
+    }
+    .gus-card.is-new {
+      animation: gus-turn 0.6s calc(var(--at) - var(--gone)) backwards;
+      &::after {
+        animation: gus-back 0.6s calc(var(--at) - var(--gone)) both;
+      }
+    }
+    .gus-pair .gus-card.is-new {
+      animation-name: gus-open;
+    }
+    .gus-did.is-move {
+      animation: gus-pop 0.4s calc(0.1s - var(--gone)) backwards;
+    }
+    .gus-did.is-answer {
+      animation: gus-pop 0.4s calc(1.2s - var(--gone)) backwards;
+    }
+    .gus-after,
+    .gus-turn::before {
+      animation: gus-in 0.7s calc(var(--over) - var(--gone)) backwards;
+    }
+    &.is-thinking {
+      .gus-card {
+        animation: gus-deal 0.45s calc(0.15s - var(--gone)) backwards;
+      }
+      .gus-seat.is-ours .gus-card {
+        animation-delay: calc(0.35s - var(--gone));
+      }
+      .gus-ask {
+        animation: gus-in 0.6s calc(1.1s - var(--gone)) backwards;
+      }
+    }
+  }
+  .gus-voice.is-new {
+    animation: gus-up 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+  }
+}
+
+/* The smallest phones: a name with seven digits under it, next to two cards. */
+@media (max-width: 359px) {
+  .gus-kicker {
+    letter-spacing: 0.04em;
+  }
+  .gus-felt {
+    --card: 40px;
+    --face: 44px;
+    gap: 12px;
+    padding: 12px 10px;
+  }
+  .gus-seat {
+    gap: 8px;
+  }
+  .gus-name b {
+    font-size: 15.5px;
+  }
+  .gus-chips {
+    gap: 4px;
+    font-size: 14px;
+    i {
+      width: 11px;
+      background:
+        linear-gradient(90deg, transparent 4px, var(--oc-white) 4px 7px, transparent 7px),
+        var(--chip);
+    }
+  }
+  .gus.is-recap {
+    --face: 42px;
+  }
+  /* The chips under the move, so that the name next to them fits. */
+  .gus-same .gus-did {
+    display: grid;
+    text-align: right;
+  }
+}
+
+/* Wide screens: the two of them face to face ------------------------------- */
+@media (--tablet-up) {
+  .gus {
+    padding: 24px 28px 14px;
+  }
+  .gus-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 20px;
+    .gus-kicker {
+      flex: 1 1 100%;
+    }
+    h2 {
+      display: block;
+      margin-right: auto;
+      font-size: 32px;
+    }
+  }
+  .gus-facts {
+    gap: 3px 16px;
+    font-size: 16px;
+  }
+  .gus.is-offer {
+    --face: 168px;
+    grid-template-rows: auto auto;
+    gap: 6px 28px;
+    > .gus-face {
+      grid-row: 1;
+    }
+    .gus-offer {
+      display: block;
+      > p:not(.gus-kicker) {
+        max-width: 62ch;
+        font-size: 17px;
+      }
+    }
+    .gus-stake {
+      max-width: 62ch;
+      margin-top: 14px;
+    }
+    .gus-kicker {
+      display: block;
+    }
+    h2 {
+      margin-bottom: 8px;
+      font-size: 34px;
+    }
+    .gus-sit {
+      width: auto;
+      margin-top: 16px;
+    }
+  }
+  .gus {
+    .gus-felt {
+      --card: 54px;
+      --face: 104px;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 20px 18px;
+      padding: 26px 24px 18px;
+      border-width: 8px;
+      border-radius: 90px;
+    }
+    .gus-seat {
+      grid-template-columns: none;
+      justify-items: center;
+      align-self: start;
+      gap: 10px;
+      text-align: center;
+    }
+    .gus-name {
+      max-width: 100%;
+      b {
+        font-size: 21px;
+      }
+    }
+    /* The chips and the cards of the two on the same line, whatever they have: nine
+       chips are the tallest tower. */
+    &:has(.gus-seat i) .gus-seat .gus-chips {
+      min-height: 36px;
+    }
+    &:has(.gus-seat .gus-chips) .gus-name {
+      min-height: 50px;
+    }
+    .gus-board {
+      grid-template-columns: repeat(5, var(--card));
+    }
+    .gus-others,
+    .gus-counted {
+      grid-column: 1 / -1;
+    }
+    .gus-others {
+      gap: 8px 34px;
+      font-size: 14px;
+      .gus-chips {
+        font-size: 15px;
+      }
+    }
+  }
+  .gus-scene {
+    font-size: 20px;
+  }
+  .gus-press {
+    min-height: 88px;
+    b {
+      font-size: 30px;
+    }
+    span {
+      font-size: 18px;
+    }
+  }
+  .gus-after {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px 32px;
+    align-items: start;
+    h3 {
+      font-size: 34px;
+    }
+  }
+  .gus-verdict p {
+    font-size: 18px;
+  }
+  .gus-do > * {
+    flex: none;
+  }
+}
+@media (--laptop-up) {
+  .gus .gus-felt {
+    --card: 74px;
+    column-gap: 28px;
+    .gus-board {
+      gap: 10px;
+    }
+  }
+  .poker-night > .poker-live > .gus {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .poker-night > .poker-live:has(> .gus) > .poker-results {
+    grid-row: 2 / -1;
+  }
+}
+
+/* Its story: the slides of tour.css in the same room ----------------------- */
+.tour.gus-story {
+  --tour-accent: var(--gold);
+  .tour-slide {
+    background: radial-gradient(
+        120% 70% at 50% 0,
+        color-mix(in srgb, var(--oc-green-9) 60%, var(--oc-gray-9)),
+        transparent
+      ),
+      var(--night);
+  }
+  .gus-credit {
+    margin: 0;
+  }
+  .gus-facts {
+    justify-content: center;
+    font-size: 15px;
+  }
+  &.is-won :is(.is-then, .is-end) h1 {
+    color: var(--gold);
+  }
+  .gus-same,
+  .gus-said {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .gus-said {
+    text-align: center;
+  }
+  .gus-book {
+    max-width: 440px;
+  }
+  .gus-option {
+    padding-top: 0;
+  }
+}
+/* The two of them, one a little over the other. */
+.gus-two {
+  --face: clamp(132px, 40vw, 240px);
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+  .gus-face {
+    border: 5px solid var(--oc-white);
+    box-shadow: 0 20px 34px -16px var(--oc-black);
+    transform: rotate(-5deg);
+    + .gus-face {
+      margin: 18px 0 -18px calc(var(--face) * -0.14);
+      transform: rotate(5deg);
+    }
+  }
+  .is-end & {
+    --face: clamp(110px, 32vw, 220px);
+    /* Whoever lost looks on from behind. */
+    .gus-face + .gus-face {
+      z-index: -1;
+    }
+  }
+  .gus-story:not(.is-won) .is-end & .gus-face:first-child {
+    z-index: 1;
+  }
+}
+/* What the table shouted, on the two sides. */
+.gus-sides {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  .gus-voices {
+    --face: clamp(56px, 17vw, 92px);
+    flex: 1 1 0;
+    justify-content: center;
+    align-content: flex-end;
+    gap: 8px;
+  }
+  b {
+    order: 1;
+    flex: 1 1 100%;
+    padding: 14px 8px;
+    border-radius: 16px;
+    background: var(--oc-gray-7);
+    font-family: var(--font-family-display);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .is-go b {
+    background: var(--gold);
+    color: var(--oc-gray-9);
+  }
+}
+
+@media (--laptop-up) {
+  .gus-story {
+    .gus-felt {
+      --card: 72px;
+      --face: 92px;
+      gap: 20px;
+      padding: 22px 20px;
+      border-width: 7px;
+      border-radius: 40px;
+    }
+    .gus-seat {
+      gap: 12px 18px;
+    }
+    .gus-name b {
+      font-size: 24px;
+    }
+    .gus-board {
+      grid-template-columns: repeat(5, minmax(0, 80px));
+      gap: 10px;
+    }
+    .gus-chips {
+      font-size: 18px;
+    }
+    .gus-others .gus-chips {
+      font-size: 14px;
+    }
+    .gus-did {
+      font-size: 19px;
+    }
+    .gus-facts,
+    .gus-same,
+    .gus-said,
+    .gus-book {
+      font-size: 18px;
+    }
+    .gus-same {
+      --face: 48px;
+    }
+  }
+}
+
+/* Short phones: the whole table, and what to do, without scrolling. */
+@media (max-height: 700px) and (--phone) {
+  .gus-story {
+    .tour-inner {
+      gap: 12px;
+    }
+    .tour-art {
+      gap: 12px;
+    }
+    .gus-felt {
+      gap: 9px;
+      padding-block: 10px;
+    }
+    .gus-counted {
+      display: none;
+    }
+    .gus-press {
+      min-height: 60px;
+    }
+    .gus-same li {
+      padding: 6px 0;
+    }
+  }
+  .gus-two {
+    --face: 116px;
+  }
+}
+
+/* The flags of who sat there (poker_gus.SEATS) that theme.css and summits.css don't have. */
+.fi-gb-eng {
+  background-image: url('~/flag-icons/flags/4x3/gb-eng.svg');
+}
+.fi-nz {
+  background-image: url('~/flag-icons/flags/4x3/nz.svg');
+}

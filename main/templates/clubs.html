@@ -74,7 +74,8 @@
           <nav class="clubs-manage" aria-label="{{_('Διαχείριση μελών')}}">
             <span class="clubs-manage-title"><span class="bi bi-lightning-charge-fill"></span> {{_('Διαχείριση μελών')}}</span>
             # for key, icon, name in manage
-              <a href="{{url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}</a>
+              # set count = at_door.get(key)
+              <a href="{{door_url(key) if count else url_for('club_manage', key=key)}}"><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}{% if count %} <b title="{{plural(count, 'Κάποιος περιμένει στην πόρτα', '{n} περιμένουν στην πόρτα').format(n=count)}}">{{count}}</b>{% endif %}</a>
             # endfor
           </nav>
         # endif

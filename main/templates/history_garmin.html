@@ -34,8 +34,15 @@
 
       # set me = current_user.user_db
       # set joined = me and club in me.club_tags_keys()
-      # set answer = connect_answer(club) if joined else {}
-      # if not joined or not me.garmin or answer.done or garmin_missing
+      # set answer = connect_answer(club) if me else {}
+      # set door = club_door(club)
+      ## Their Garmin is what opens this door, so it is asked for right here.
+      # if not joined and (not me or me.garmin or door.how == 'shut')
+        {% call joining.door_card(club, page.icon, me) %}
+          <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
+          <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+        {% endcall %}
+      # elif not joined or not me.garmin or answer.done or garmin_missing
         <section class="story-card club-invite" id="join">
           <span class="club-invite-icon bi bi-{{'check-square-fill' if answer.done else 'eye-slash' if joined and garmin_missing == 'records' else 'smartwatch'}}" aria-hidden="true"></span>
           # if answer.done
@@ -59,11 +66,25 @@
               {{joining.garmin_public()}}
             </div>
           # else
-            <div class="club-invite-text">
-              <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
-              <p>{{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+            # if door.how == 'waits'
+              {{joining.at_door(club, door)}}
+            # else
+              <div class="club-invite-text">
+                <h2>{{_('Έχεις Garmin; Μπες στο club!')}}</h2>
+                <p>{{_('Με το Garmin σου μπαίνεις αμέσως.')}} {{_('Τα δημόσια ρεκόρ σου μπαίνουν στην κατάταξη με το επόμενο τράβηγμα.')}}</p>
+              </div>
+            # endif
+            <div class="club-invite-more">
+              # if door.how == 'waits'
+                <p>{{_('Με το Garmin σου μπαίνεις αμέσως.')}}</p>
+              # endif
+              {{joining.connect_form(club, answer, _('Βάλε το Garmin σου'), 'connect.garmin.com/modern/profile/', _('το id σου'))}}
+              {{joining.garmin_steps()}}
+              {{joining.garmin_public()}}
+              # if door.how == 'out'
+                {{joining.knock(club, me, _('Δεν έχω Garmin, ζητάω να μπω'), class='btn btn-link club-no-key')}}
+              # endif
             </div>
-            {% call joining.join_button(club, me) %}{{_('Μπες στο club')}}{% endcall %}
           # endif
           # if joined and me.garmin and garmin_missing
             <a class="btn btn-primary" href="{{profile_url(me.garmin)}}" target="_blank" rel="noopener">{{_('Άνοιξε το Garmin σου')}} <span class="bi bi-box-arrow-up-right" aria-hidden="true"></span></a>

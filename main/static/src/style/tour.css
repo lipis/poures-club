@@ -541,7 +541,9 @@ canvas.tour-scene {
     &:focus-visible {
       background: color-mix(in srgb, var(--oc-white) 22%, transparent);
     }
-    .tour-tile-in {
+    &:not([data-stand='out']) .tour-tile-out,
+    &:not([data-stand='waits']) .tour-tile-waits,
+    &:not([data-stand='in']) .tour-tile-in {
       display: none;
     }
   }
@@ -550,11 +552,11 @@ canvas.tour-scene {
     small {
       color: var(--oc-lime-3);
     }
-    .tour-tile-in {
-      display: inline;
-    }
-    .tour-tile-out {
-      display: none;
+  }
+  &[data-stand='waits'] {
+    box-shadow: inset 0 0 0 2px var(--oc-yellow-4);
+    small {
+      color: var(--oc-yellow-3);
     }
   }
   &.soon {
@@ -577,6 +579,10 @@ canvas.tour-scene {
     }
     small {
       font-size: 11px;
+    }
+    /* The word alone fills the tile. */
+    .tour-tile-waits .bi {
+      display: none;
     }
   }
 }

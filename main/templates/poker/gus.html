@@ -1,0 +1,156 @@
+## The hand that the host plays against Gus Hansen once the night is over, at the top of
+## its live part (control/gus_hand.py, site/gus.ts). Everything that the move brings to
+## light comes with it, never before.
+# import 'macro/gus_table.html' as table with context
+# import 'macro/poker_house.html' as places with context
+# set done = gus.state == 'done'
+
+# macro gus_form(what)
+  <form method="POST" action="{{act_url}}" data-poker-form>
+    {{action_form.csrf_token}}
+    <input type="hidden" name="do" value="{{what}}">
+    {{caller()}}
+  </form>
+# endmacro
+
+## One of the two moves: to press, for whoever plays and those who shout, and behind it
+## the heads of who wants it.
+# macro option(key, move)
+  <div class="gus-option is-{{key}}">
+    <div class="gus-voices">
+      # for p in gus.shouts[key]
+        <span class="gus-voice" data-gus-voice="{{p.id}}-{{key}}" title="{{p.name}}">{{table.face(p)}}</span>
+      # endfor
+    </div>
+    # if gus.mine or gus.shouts_too
+      <button type="submit" name="move" value="{{key}}" class="gus-press {{'is-mine' if gus.my_shout == key}}" {{'aria-pressed="%s"'|safe|format('true' if gus.my_shout == key else 'false') if not gus.mine}}><b>{{move.what}}</b>{{' '}}<span>{{move.chips}}</span></button>
+    # else
+      <div class="gus-press is-still"><b>{{move.what}}</b> <span>{{move.chips}}</span></div>
+    # endif
+  </div>
+# endmacro
+
+# macro options()
+  <div class="gus-options">
+    {{option('stay', gus.stay)}}
+    {{option('go', gus.go)}}
+  </div>
+# endmacro
+
+## What is in it for the place of whoever plays: the hand it has now, and the card that
+## a win swaps.
+# macro stake()
+  # if gus.stake
+    <div class="gus-stake">
+      <p><b><span class="bi bi-house-door" aria-hidden="true"></span> {{gus.stake.house.name}}</b> {{gus.stake.words}}</p>
+      # if gus.stake.house.cards
+        {{places.small_hand(gus.stake.house.cards)}}
+      # endif
+      # if gus.stake.swap
+        <span class="gus-swap">{{places.small_hand([gus.stake.swap[0]])}} <span class="bi bi-arrow-right" aria-hidden="true"></span> {{places.small_hand([gus.stake.swap[1]])}}</span>
+        <b>{{gus.stake.house.hand}}</b>
+      # endif
+      # if gus.stake.open
+        <a class="btn btn-lg gus-sit" href="{{url_for('poker_house_swap')}}"><span class="bi bi-arrow-left-right" aria-hidden="true"></span> {{_('Άλλαξε ένα φύλλο')}}</a>
+      # endif
+    </div>
+  # endif
+# endmacro
+
+# if gus.state == 'offer'
+  <section class="gus is-offer is-live" id="gus" data-gus="offer">
+    {{table.gus_face('is-big')}}
+    <div class="gus-offer">
+      <p class="gus-kicker">{{gus.event}}</p>
+      # if gus.mine
+        <h2>{{_('Ένα χέρι με τον Gus Hansen')}}</h2>
+        <p>{{_('Μελβούρνη, Ιανουάριος 2007: ο Gus κερδίζει ένα τουρνουά με {n} παίχτες. Κάτσε στη θέση ενός από όσους βρέθηκαν απέναντί του, με τα φύλλα και τις μάρκες που είχε εκείνος. Μία κίνηση, και ο Gus παίζει ό,τι έπαιξε τότε.', n=gus.entries|num)}}</p>
+        {{stake()}}
+        # call gus_form('gus-deal')
+          <button type="submit" class="btn btn-lg gus-sit"><span class="bi bi-suit-spade-fill" aria-hidden="true"></span> {{_('Κάτσε απέναντί του')}}</button>
+        # endcall
+      # else
+        <h2>{{_('{name} απέναντι στον Gus Hansen', name=gus.player.name)}}</h2>
+        <p>{{_('Σε λίγο, ένα αληθινό χέρι από τη Μελβούρνη του 2007. Μείνε εδώ: θα το δεις ζωντανά και θα φωνάζεις τι να κάνει.')}}</p>
+        {{stake()}}
+      # endif
+    </div>
+    {{table.credit(gus)}}
+  </section>
+
+# elif gus.state == 'old'
+  <section class="gus is-old" data-gus="old">
+    {{table.face(gus.player)}}
+    {{table.gus_face()}}
+    <p>{{gus.title}}</p>
+    <a class="btn btn-default btn-sm" href="{{url_for('gus_story', ref=night_db.ref)}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες το χέρι')}}</a>
+  </section>
+
+# else
+  <section class="gus is-{{gus.state}} {{'is-won' if gus.won}} {{'is-on' if gus.fresh}} {{'is-live' if gus.fresh or not done}}" id="gus" data-gus="{{gus.state}}" data-gus-at="{{gus.at}}" {{('data-gus-over="%s" style="--over: %ss"' % (gus.over, gus.over))|safe if done}}>
+    <header class="gus-head">
+      <p class="gus-kicker">{{gus.event}} <span>{{_('Χέρι {n} από {all}', n=gus.number, all=gus.numbers)}}</span></p>
+      <h2>{{_('Ένα χέρι με τον Gus Hansen')}}</h2>
+      {{table.facts(gus)}}
+    </header>
+
+    {{table.felt(gus, done)}}
+
+    # if not done
+      <div class="gus-ask">
+        <p class="gus-scene">{{gus.scene}}</p>
+        <p class="gus-turn-of">
+          # if gus.mine
+            <b>{{_('Τι κάνεις;')}}</b>
+          # elif gus.shouts_too
+            <b>{{_('Τι να κάνει; Φώναξέ το!')}}</b>
+          # else
+            <b>{{_('{name} το σκέφτεται.', name=gus.player.name)}}</b>
+          # endif
+          <span class="gus-clock"><span class="bi bi-stopwatch" aria-hidden="true"></span> <span data-gus-clock="{{gus.gone}}">{{gus.gone // 60}}:{{'%02d' % (gus.gone % 60)}}</span></span>
+        </p>
+        # if gus.mine or gus.shouts_too
+          # call gus_form('gus-move' if gus.mine else 'gus-shout')
+            {{options()}}
+          # endcall
+        # else
+          {{options()}}
+        # endif
+        # if gus.mine
+          <p class="gus-once">{{_('Μία φορά, δεν παίρνεται πίσω.')}}</p>
+        # endif
+      </div>
+      {{stake()}}
+    # else
+      ## What they did next to what was done in that seat in 2007.
+      <div class="gus-after">
+        <div class="gus-verdict">
+          <h3>{{gus.title}}</h3>
+          <p>{{gus.told}}</p>
+          # if gus.gaps
+            <p class="gus-gaps">{{_('Όπου λείπει το χρώμα ή το φύλλο, δεν το έγραψε κανείς.')}}</p>
+          # endif
+          {{stake()}}
+        </div>
+        {{table.same(gus)}}
+        <div class="gus-crowd">
+          {{table.voices(gus)}}
+          <p>{{gus.crowd}} {{table.clock(gus)}}</p>
+        </div>
+        # if gus.won
+          {{table.book(gus)}}
+        # endif
+        <div class="gus-do">
+          <a class="btn btn-default" href="{{url_for('gus_story', ref=night_db.ref)}}"><span class="bi bi-play-fill" aria-hidden="true"></span> {{_('Δες το σαν story')}}</a>
+          <button type="button" class="btn btn-default" data-send-link="{{url_for('gus_story', ref=night_db.ref, _external=True)}}" data-title="{{_('{name} απέναντι στον Gus Hansen', name=gus.player.name)}}"><span class="bi bi-share" aria-hidden="true"></span> {{_('Κοινοποίηση')}}</button>
+          # if gus.again
+            # call gus_form('gus-deal')
+              <button type="submit" class="btn btn-default"><span class="bi bi-arrow-repeat" aria-hidden="true"></span> {{_('Άλλο ένα')}}</button>
+            # endcall
+          # endif
+        </div>
+      </div>
+    # endif
+    {{table.credit(gus)}}
+  </section>
+# endif

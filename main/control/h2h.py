@@ -12,6 +12,7 @@ import teams
 import util
 
 from main import app
+from .rally import rally_of
 
 
 def h2h_record(player1_db, player2_db):
@@ -114,7 +115,10 @@ def h2h(username1, username2):
       )
   stats = h2h_stats.h2h_stats(rows)
 
-  pick_dbs = [p for p in model.User.by_rank() if p.elo > 0]
+  player_dbs = model.User.by_rank()
+  pick_dbs = [p for p in player_dbs if p.elo > 0]
+  me_db = auth.current_user_db() if auth.is_logged_in() else None
+  mine = me_db and me_db.key in (player1_db.key, player2_db.key)
 
   player2_probability = util.elo_probability(player1_db.elo, player2_db.elo) * 100
 
@@ -156,6 +160,7 @@ def h2h(username1, username2):
     match_dbs=match_dbs,
     stats=stats,
     pick_dbs=pick_dbs,
+    rally=rally_of(me_db, player_dbs) if mine else None,
     cmp=lambda a, b: 1 if a > b else (2 if b > a else 0),
     player1_wins=player1_wins,
     player2_wins=player2_wins,

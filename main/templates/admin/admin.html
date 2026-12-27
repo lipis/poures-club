@@ -179,10 +179,13 @@
           <a href="{{url_for('clubs')}}">Open</a>
         </header>
         # for club in room.clubs
-          <a class="admin-club" href="{{url_for('club_manage', key=club.key)}}">
+          <a class="admin-club" href="{{door_url(club.key) if club.at_door else url_for('club_manage', key=club.key)}}">
             <img class="club-svg" src="/p/img/clubs/{{club.icon}}.svg" alt="">
             <span class="what">
               <b>{{english.get(club.name, club.name)}}</b>
+              # if club.at_door
+              <small class="admin-door"><span class="bi bi-door-open-fill"></span> {{club.at_door}} at the door</small>
+              # endif
               # if club.next or club.last
               <small>
                 # if club.next

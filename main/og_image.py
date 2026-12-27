@@ -30,13 +30,19 @@ CHIP = (255, 255, 255, 28)
 LINE = (255, 255, 255, 34)
 
 PAD = 80
-FONTS = {'bold': 'Inter-ExtraBold.ttf', 'hand': 'Mansalva-Regular.ttf'}
+
+
+# hand: for what is written by hand.
+FONTS = {
+  'bold': 'Inter-ExtraBold.ttf',
+  'medium': 'Inter-Medium.ttf',
+  'hand': 'Mansalva-Regular.ttf',
+}
 
 
 @functools.cache
 def _font(weight, size):
-  name = FONTS.get(weight, 'Inter-Medium.ttf')
-  return ImageFont.truetype(os.path.join(ASSETS, name), size)
+  return ImageFont.truetype(os.path.join(ASSETS, FONTS[weight]), size)
 
 
 @functools.cache

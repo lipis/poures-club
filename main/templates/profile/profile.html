@@ -4,7 +4,7 @@
 # import 'macro/one_of.html' as picks
 
 # block profile_content
-  <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
+  <form class="account-panel account-form" data-auto="{{url_for('profile_auto')}}" data-saving="{{_('Αποθηκεύεται…')}}" data-saved="{{_('Αποθηκεύτηκε.')}}" data-knocked="{{_('Περιμένεις στην πόρτα')}}" data-failed="{{_('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')}}" method="POST" action="{{url_for('profile')}}" novalidate>
     {{form.csrf_token}}
     <div class="account-pair">
       {{forms.text_field(form.name, autocomplete='name', **{'data-preview-input': 'name'})}}
@@ -43,31 +43,35 @@
       {{forms.field_errors(form.country)}}
     </fieldset>
 
-    # set ranked = user_db.is_player
-    # set picked = form.clubs.data or []
+    ## A tap on a club knocks at its door, another one takes it back or leaves the club
+    ## (site/profile.ts). data-stand: how they stand with it (invites.py).
     <fieldset class="form-group account-clubs" id="clubs">
-      <legend class="control-label">{{_(form.clubs.label.text)}}</legend>
+      <legend class="control-label">{{_('Τα club σου')}}</legend>
       <div class="club-picks">
         # for key, icon, name in clubs
+          # set stand = stands[key]
           # set owned = key in (user_db.owns or [])
-          ## Out of these by themselves, but in only by invitation (invites.py).
           # set closed = key in by_invitation
-          # set outside = closed and key not in is_in
-          # set locked = key == tennis or owned or outside
-          <label class="club-pick" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif outside %}title="{{_('Με πρόσκληση')}}"{% endif %}>
-            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if owned or (ranked if key == tennis else key in (is_in if closed else picked))}} {{'disabled' if locked}} {% if closed and not locked %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-yes="{{_('Βγαίνω')}}"{% endif %}>
+          ## Only whoever runs the ranking takes a player off it.
+          # set locked = owned or stand.how == 'shut' or (stand.how == 'in' if key == tennis else closed and stand.how != 'in')
+          <label class="club-pick" data-stand="{{stand.how}}" {% if owned %}title="{{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}"{% elif closed and locked %}title="{{_('Με πρόσκληση')}}"{% endif %}>
+            <input type="checkbox" name="clubs" value="{{key}}" {{'checked' if stand.how in ('in', 'waits')}} {{'disabled' if locked}} {% if closed %}data-leave="{{_('Να βγεις από το club {club}; Ξαναμπαίνεις μόνο με πρόσκληση.', club=_(name))}}" data-gone{% elif not has_key(key) %}data-leave="{{_('Να βγεις από το club {club}; Για να ξαναμπείς, το ζητάς από την αρχή.', club=_(name))}}"{% endif %} data-yes="{{_('Βγαίνω')}}">
             <span><img class="club-svg" src="/p/img/clubs/{{icon}}.svg" alt=""> {{_(name)}}
               # if owned
                 <span class="bi bi-lightning-charge-fill club-owner-mark"></span>
-              # elif outside
+              # elif closed and locked
                 <span class="bi bi-lock-fill"></span>
+              # elif stand.again
+                <small>{{_('ξανά στις {date}', date=to_local(stand.again)|date_text('tiny'))}}</small>
               # endif
+              <small class="club-pick-waits">{{_('Περιμένεις')}}</small>
             </span>
           </label>
-          ## What a club asks for sits right under it.
+          ## What a club asks for sits right under it, once they are in. A Garmin also
+          ## opens the doors of its clubs.
           # if key == tennis
           # elif key == poker
-          <div class="account-poker club-box" id="poker-box" {{'hidden' if poker not in picked and not owned}}>
+          <div class="account-poker club-box" id="poker-box" data-box-of="{{poker}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/poker.svg" alt=""> {{_('Πόκερ')}}</b>
             {% call picks.one_of('poker_site', _(form.poker_site.label.text), poker_sites, form.poker_site.data, waits=poker_sites|map(attribute=0)|list) %}
               <div class="one-of-box">
@@ -76,14 +80,12 @@
             {% endcall %}
           </div>
           # elif key == chess
-          # set chess_on = chess in picked
-          <div class="account-chess club-box" id="chess-box" {{'hidden' if not chess_on}}>
+          <div class="account-chess club-box" id="chess-box" data-box-of="{{chess}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/chess.svg" alt=""> {{_('Σκάκι')}}</b>
             {{forms.text_field(form.chess, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='chess.com/member/', placeholder=_('το όνομά σου'))}}
           </div>
           # elif key == garmin_clubs[-1]
-          # set garmin_on = picked | select('in', garmin_clubs) | list
-          <div class="account-garmin club-box" id="garmin-box" {{'hidden' if not garmin_on}}>
+          <div class="account-garmin club-box" id="garmin-box" data-box-of="{{garmin_clubs|join(' ')}}" data-box-at="in waits" {{'hidden' if not (stands[garmin_clubs[0]].how in ('in', 'waits') or stand.how in ('in', 'waits'))}}>
             <b class="club-box-head"><img class="club-svg" src="/p/img/clubs/marathon.svg" alt=""> {{_('Μαραθώνιος')}} · <img class="club-svg" src="/p/img/clubs/cycling.svg" alt=""> {{_('Ποδήλατο')}}</b>
             {{forms.text_field(form.garmin, autocomplete='off', autocapitalize='none', spellcheck='false', prefix='connect.garmin.com/modern/profile/', placeholder=_('το id σου'))}}
             # if garmin_missing
@@ -93,7 +95,7 @@
             {{joining.garmin_public()}}
           </div>
           # elif key == warcraft
-          <fieldset class="form-group account-race club-box" id="race-box" {{'hidden' if warcraft not in picked}}>
+          <fieldset class="form-group account-race club-box" id="race-box" data-box-of="{{warcraft}}" data-box-at="in" {{'hidden' if stand.how != 'in'}}>
             <legend class="control-label"><img class="club-svg" src="/p/img/clubs/warcraft.svg" alt=""> {{_(form.race.label.text)}}</legend>
             <div class="club-picks">
               # for key, icon, name, colour in races
@@ -109,18 +111,21 @@
         # endfor
       </div>
       <p class="help-block">
-        {{_('Διάλεξε όσα παίζεις με την παρέα.')}}
+        {{_('Διάλεξε όσα παίζεις με την παρέα και σου ανοίγει ο αρχηγός του καθενός.')}}
+        # if not user_db.garmin
+          {{_('Στον Μαραθώνιο και στο Ποδήλατο μπαίνεις αμέσως με το Garmin σου.')}}
+        # endif
         # if user_db.owns
           {{_('Εσύ τρέχεις το club: μένεις πάντα μέσα.')}}
         # endif
-        # if ranked
+        # if stands[tennis].how == 'in'
           {{_('Το τένις είναι η βαθμολογία: είσαι μέσα.')}}
         # else
-          {{_('Το τένις είναι η βαθμολογία. Σε βάζει ο αρχηγός του τένις, ένας ιδρυτής ή ο admin.')}}
+          {{_('Με το Τένις μπαίνεις στη βαθμολογία.')}}
         # endif
-        # if by_invitation | reject('in', is_in) | list
+        # for key in by_invitation if stands[key].how != 'in'
           {{_('Στους Agents μπαίνεις μόνο με πρόσκληση.')}}
-        # endif
+        # endfor
       </p>
     </fieldset>
 
@@ -148,46 +153,6 @@
 # block scripts
 <script>
 (function () {
-  // The chess.com username only shows once Chess is picked.
-  var chessPick = document.querySelector('.club-pick input[value="{{chess}}"]');
-  var chessBox = document.getElementById("chess-box");
-  if (chessPick && chessBox) {
-    chessPick.addEventListener('change', function () {
-      chessBox.hidden = !chessPick.checked;
-      if (chessPick.checked) chessBox.querySelector('input').focus();
-    });
-  }
-  // The Garmin id shows once Marathon or Cycling is picked.
-  var garminBox = document.getElementById("garmin-box");
-  var garminPicks = [];
-  # for key in garmin_clubs
-  garminPicks.push(document.querySelector('.club-pick input[value="{{key}}"]'));
-  # endfor
-  garminPicks = garminPicks.filter(Boolean);
-  if (garminBox && garminPicks.length) {
-    garminPicks.forEach(function (pick) {
-      pick.addEventListener('change', function () {
-        var was = !garminBox.hidden;
-        garminBox.hidden = !garminPicks.some(function (p) { return p.checked; });
-        if (!was && !garminBox.hidden) garminBox.querySelector('input').focus();
-      });
-    });
-  }
-  // Where they play online shows once Poker is picked.
-  var pokerPick = document.querySelector('.club-pick input[name="clubs"][value="{{poker}}"]');
-  var pokerBox = document.getElementById("poker-box");
-  if (pokerPick && pokerBox) {
-    pokerPick.addEventListener('change', function () {
-      pokerBox.hidden = !pokerPick.checked;
-    });
-  }
-  var warcraftPick = document.querySelector('.club-pick input[value="{{warcraft}}"]');
-  var raceBox = document.getElementById("race-box");
-  if (warcraftPick && raceBox) {
-    warcraftPick.addEventListener('change', function () {
-      raceBox.hidden = !warcraftPick.checked;
-    });
-  }
   // Live preview: the card follows what you type.
   document.querySelectorAll('[data-preview-input]').forEach(function (input) {
     var target = document.querySelector('[data-preview="' + input.dataset.previewInput + '"]');

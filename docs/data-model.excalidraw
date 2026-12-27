@@ -219,7 +219,7 @@
       "x": 40,
       "y": 1058,
       "width": 288,
-      "height": 410,
+      "height": 476,
       "angle": 0,
       "strokeColor": "transparent",
       "backgroundColor": "#f1f3f5",
@@ -248,7 +248,7 @@
       "id": "panel-site-title",
       "type": "text",
       "x": 60,
-      "y": 1430,
+      "y": 1496,
       "width": 86.71,
       "height": 30,
       "angle": 0,
@@ -287,7 +287,7 @@
       "x": 348,
       "y": 1058,
       "width": 904,
-      "height": 410,
+      "height": 476,
       "angle": 0,
       "strokeColor": "transparent",
       "backgroundColor": "#fff5f5",
@@ -316,7 +316,7 @@
       "id": "panel-poker-title",
       "type": "text",
       "x": 368,
-      "y": 1430,
+      "y": 1496,
       "width": 61.66,
       "height": 30,
       "angle": 0,
@@ -353,7 +353,7 @@
       "id": "panel-poker-line",
       "type": "text",
       "x": 445.66,
-      "y": 1437,
+      "y": 1503,
       "width": 409.33,
       "height": 20,
       "angle": 0,
@@ -392,7 +392,7 @@
       "x": 1272,
       "y": 1058,
       "width": 904,
-      "height": 410,
+      "height": 476,
       "angle": 0,
       "strokeColor": "transparent",
       "backgroundColor": "#fff4e6",
@@ -421,7 +421,7 @@
       "id": "panel-summits-title",
       "type": "text",
       "x": 1292,
-      "y": 1430,
+      "y": 1496,
       "width": 95.59,
       "height": 30,
       "angle": 0,
@@ -458,7 +458,7 @@
       "id": "panel-summits-line",
       "type": "text",
       "x": 1403.59,
-      "y": 1437,
+      "y": 1503,
       "width": 422.72,
       "height": 20,
       "angle": 0,
@@ -4359,7 +4359,7 @@
       "x": 676,
       "y": 1078,
       "width": 248,
-      "height": 336,
+      "height": 356,
       "angle": 0,
       "strokeColor": "#e03131",
       "backgroundColor": "#ffffff",
@@ -4387,6 +4387,10 @@
         },
         {
           "id": "DeletedNight-PokerNight",
+          "type": "arrow"
+        },
+        {
+          "id": "PokerHouses-PokerNight",
           "type": "arrow"
         }
       ],
@@ -4725,7 +4729,7 @@
       "x": 716,
       "y": 1144,
       "width": 63.74,
-      "height": 260,
+      "height": 280,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -4747,8 +4751,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "id\nuser_key\nkind\nstatus\nstarts_at\nclosed\nplace\nplayers\nactions\nsetup\nclock\npayouts\ntoken",
-      "originalText": "id\nuser_key\nkind\nstatus\nstarts_at\nclosed\nplace\nplayers\nactions\nsetup\nclock\npayouts\ntoken",
+      "text": "id\nuser_key\nkind\nstatus\nstarts_at\nclosed\nplace\nplayers\nactions\nsetup\nclock\npayouts\ngus\ntoken",
+      "originalText": "id\nuser_key\nkind\nstatus\nstarts_at\nclosed\nplace\nplayers\nactions\nsetup\nclock\npayouts\ngus\ntoken",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "left",
@@ -4764,7 +4768,7 @@
       "x": 813.5,
       "y": 1144,
       "width": 96.5,
-      "height": 260,
+      "height": 280,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -4786,8 +4790,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "int\nUser\nstring\nstring\ndatetime\ndatetime\nstring\njson, User ids\njson\njson\njson\njson\nstring",
-      "originalText": "int\nUser\nstring\nstring\ndatetime\ndatetime\nstring\njson, User ids\njson\njson\njson\njson\nstring",
+      "text": "int\nUser\nstring\nstring\ndatetime\ndatetime\nstring\njson, User ids\njson\njson\njson\njson\njson\nstring",
+      "originalText": "int\nUser\nstring\nstring\ndatetime\ndatetime\nstring\njson, User ids\njson\njson\njson\njson\njson\nstring",
       "fontSize": 16,
       "fontFamily": 6,
       "textAlign": "right",
@@ -5240,6 +5244,407 @@
       "lineHeight": 1.25,
       "autoResize": true,
       "index": "b0l"
+    },
+    {
+      "id": "PokerHouses",
+      "type": "rectangle",
+      "x": 984,
+      "y": 1250,
+      "width": 248,
+      "height": 116,
+      "angle": 0,
+      "strokeColor": "#e03131",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3,
+        "value": 14
+      },
+      "seed": 2061077104,
+      "version": 1,
+      "versionNonce": 1190644202,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "PokerHouses-PokerNight",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "index": "b0lG"
+    },
+    {
+      "id": "PokerHouses-head",
+      "type": "line",
+      "x": 985,
+      "y": 1306,
+      "width": 246,
+      "height": 55,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1228256885,
+      "version": 1,
+      "versionNonce": 843544929,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -42
+        ],
+        [
+          0.2,
+          -45.05
+        ],
+        [
+          0.81,
+          -47.69
+        ],
+        [
+          1.83,
+          -49.92
+        ],
+        [
+          3.25,
+          -51.75
+        ],
+        [
+          5.08,
+          -53.17
+        ],
+        [
+          7.31,
+          -54.19
+        ],
+        [
+          9.95,
+          -54.8
+        ],
+        [
+          13,
+          -55
+        ],
+        [
+          233,
+          -55
+        ],
+        [
+          236.05,
+          -54.8
+        ],
+        [
+          238.69,
+          -54.19
+        ],
+        [
+          240.92,
+          -53.17
+        ],
+        [
+          242.75,
+          -51.75
+        ],
+        [
+          244.17,
+          -49.92
+        ],
+        [
+          245.19,
+          -47.69
+        ],
+        [
+          245.8,
+          -45.05
+        ],
+        [
+          246,
+          -42
+        ],
+        [
+          246,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": true,
+      "index": "b0lI"
+    },
+    {
+      "id": "PokerHouses-rule",
+      "type": "line",
+      "x": 985,
+      "y": 1306,
+      "width": 246,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#e03131",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 317608658,
+      "version": 1,
+      "versionNonce": 280758725,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          246,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": null,
+      "polygon": false,
+      "index": "b0lK"
+    },
+    {
+      "id": "PokerHouses-title",
+      "type": "text",
+      "x": 998,
+      "y": 1257,
+      "width": 121.64,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1092660245,
+      "version": 1,
+      "versionNonce": 1430510379,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PokerHouses",
+      "originalText": "PokerHouses",
+      "fontSize": 20,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b0lM"
+    },
+    {
+      "id": "PokerHouses-note",
+      "type": "text",
+      "x": 998,
+      "y": 1282,
+      "width": 179,
+      "height": 17.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1086251909,
+      "version": 1,
+      "versionNonce": 1599337217,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "whose place, its rules and cards",
+      "originalText": "whose place, its rules and cards",
+      "fontSize": 14,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b0lO"
+    },
+    {
+      "id": "PokerHouses-pk",
+      "type": "text",
+      "x": 998,
+      "y": 1317,
+      "width": 15.25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#e67700",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1730449637,
+      "version": 1,
+      "versionNonce": 787416846,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "PK",
+      "originalText": "PK",
+      "fontSize": 12,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.6666666666666667,
+      "autoResize": true,
+      "index": "b0lQ"
+    },
+    {
+      "id": "PokerHouses-names",
+      "type": "text",
+      "x": 1024,
+      "y": 1316,
+      "width": 63.44,
+      "height": 40,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1064459603,
+      "version": 1,
+      "versionNonce": 1030060945,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "id\nhouses",
+      "originalText": "id\nhouses",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b0lS"
+    },
+    {
+      "id": "PokerHouses-types",
+      "type": "text",
+      "x": 1083.89,
+      "y": 1316,
+      "width": 134.11,
+      "height": 40,
+      "angle": 0,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [
+        "g-PokerHouses"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 2109556899,
+      "version": 1,
+      "versionNonce": 306390994,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "'poker'\njson, User ids",
+      "originalText": "'poker'\njson, User ids",
+      "fontSize": 16,
+      "fontFamily": 6,
+      "textAlign": "right",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "index": "b0lU"
     },
     {
       "id": "Summit",
@@ -7625,7 +8030,7 @@
       "type": "text",
       "x": 1922,
       "y": 694,
-      "width": 147.67,
+      "width": 141.9,
       "height": 17.5,
       "angle": 0,
       "strokeColor": "#495057",
@@ -7648,8 +8053,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "the invitations to a club",
-      "originalText": "the invitations to a club",
+      "text": "who is at a club's door",
+      "originalText": "who is at a club's door",
       "fontSize": 14,
       "fontFamily": 6,
       "textAlign": "left",
@@ -11065,6 +11470,69 @@
       "index": "b2b"
     },
     {
+      "id": "PokerHouses-PokerNight",
+      "type": "arrow",
+      "x": 983,
+      "y": 1346,
+      "width": 58,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#e03131",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 338151892,
+      "version": 1,
+      "versionNonce": 1826276253,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -58,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null,
+      "startBinding": {
+        "elementId": "PokerHouses",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          -0.004032258064516129,
+          0.8275862068965517
+        ]
+      },
+      "endBinding": {
+        "elementId": "PokerNight",
+        "focus": 0,
+        "gap": 1,
+        "fixedPoint": [
+          1.0040322580645162,
+          0.7976190476190477
+        ]
+      },
+      "startArrowhead": "crowfoot_one",
+      "endArrowhead": "crowfoot_many",
+      "index": "b2RV"
+    },
+    {
       "id": "SummitPhoto-Summit",
       "type": "arrow",
       "x": 1599,
@@ -12119,7 +12587,7 @@
       "id": "list-night-kind",
       "type": "rectangle",
       "x": 984,
-      "y": 1250,
+      "y": 1382,
       "width": 248,
       "height": 58.5,
       "angle": 0,
@@ -12152,7 +12620,7 @@
       "id": "list-night-kind-title",
       "type": "text",
       "x": 998,
-      "y": 1259,
+      "y": 1391,
       "width": 115.5,
       "height": 20,
       "angle": 0,
@@ -12191,7 +12659,7 @@
       "id": "list-night-kind-values",
       "type": "text",
       "x": 998,
-      "y": 1281,
+      "y": 1413,
       "width": 144.98,
       "height": 17.5,
       "angle": 0,
@@ -12230,7 +12698,7 @@
       "id": "list-night-status",
       "type": "rectangle",
       "x": 984,
-      "y": 1324,
+      "y": 1456,
       "width": 248,
       "height": 58.5,
       "angle": 0,
@@ -12263,7 +12731,7 @@
       "id": "list-night-status-title",
       "type": "text",
       "x": 998,
-      "y": 1333,
+      "y": 1465,
       "width": 129.5,
       "height": 20,
       "angle": 0,
@@ -12302,7 +12770,7 @@
       "id": "list-night-status-values",
       "type": "text",
       "x": 998,
-      "y": 1355,
+      "y": 1487,
       "width": 116.7,
       "height": 17.5,
       "angle": 0,

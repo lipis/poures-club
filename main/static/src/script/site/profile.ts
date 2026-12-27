@@ -1,7 +1,14 @@
 // /profile/: what changes with a tap (clubs, country, race)
 // saves itself and says so. What is typed waits for the Save button.
+import {all} from '../common/dom';
 import {savedNote} from '../common/saved';
 import {askFirst} from '../common/util';
+
+/** What /profile/auto/ answers: for a club also how they stand with it now
+ * (invites.py): in, waits, shut or out. */
+interface Saved {
+  club?: string;
+}
 
 export const initProfile = (): void => {
   const form = document.querySelector<HTMLFormElement>('form[data-auto]');
@@ -13,7 +20,7 @@ export const initProfile = (): void => {
   const save = async (
     input: HTMLInputElement,
     on: boolean,
-  ): Promise<boolean> => {
+  ): Promise<Saved | null> => {
     const data = new FormData();
     data.set('csrf_token', token?.value || '');
     data.set('name', input.name);
@@ -30,12 +37,43 @@ export const initProfile = (): void => {
       if (!response.ok || response.redirected) {
         throw new Error(String(response.status));
       }
-      say(`✓ ${form.dataset.saved}`);
-      return true;
+      const saved = (await response.json()) as Saved;
+      const waits = saved.club === 'waits';
+      say(waits ? form.dataset.knocked || '' : `✓ ${form.dataset.saved}`);
+      return saved;
     } catch {
       say(form.dataset.failed || '', true);
-      return false;
+      return null;
     }
+  };
+
+  const standWith = (key: string): string =>
+    form
+      .querySelector(`[name=clubs][value="${key}"]`)
+      ?.closest<HTMLElement>('[data-stand]')?.dataset.stand || '';
+
+  // What a club asks for shows under it once they are in, and the Garmin also while
+  // they wait: it opens the door.
+  const showBoxes = (): void => {
+    for (const box of all('[data-box-of]', form)) {
+      const at = box.dataset.boxAt?.split(' ') || [];
+      const keys = box.dataset.boxOf?.split(' ') || [];
+      const was = box.hidden;
+      box.hidden = !keys.some((key) => at.includes(standWith(key)));
+      if (was && !box.hidden) {
+        box.querySelector<HTMLInputElement>('input[type=text]')?.focus();
+      }
+    }
+  };
+
+  const settle = (input: HTMLInputElement, stand: string): void => {
+    const chip = input.closest<HTMLElement>('[data-stand]');
+    if (chip) chip.dataset.stand = stand;
+    input.checked = stand === 'in' || stand === 'waits';
+    // Out of a club by invitation, only somebody else brings them back.
+    input.disabled =
+      stand === 'shut' || (stand === 'out' && input.dataset.gone !== undefined);
+    showBoxes();
   };
 
   // One at a time, in the order they were tapped.
@@ -47,18 +85,15 @@ export const initProfile = (): void => {
     // Says nothing without what goes with it (macro/one_of.html).
     if (input.dataset.waits !== undefined) return;
     const on = input.checked;
-    // A club by invitation: once out, only somebody else brings them back.
+    const chip = input.closest<HTMLElement>('[data-stand]');
     const {leave, yes} = input.dataset;
-    if (leave && !on) {
+    if (leave && !on && chip?.dataset.stand === 'in') {
       input.checked = !(await askFirst(leave, yes, true));
       if (input.checked) return;
-      input.disabled = true;
     }
     queue = queue.then(async () => {
-      if ((await save(input, on)) || !leave) return;
-      // Still in: the Save button doesn't do it, so they tap again.
-      input.checked = true;
-      input.disabled = false;
+      const saved = await save(input, on);
+      if (chip) settle(input, saved?.club || chip.dataset.stand || '');
     });
   });
 };

@@ -28,6 +28,8 @@ The short list. If you want to change something here, talk about it first.
   charge. The same for the Google project that keeps the data.
 - **Captains run their club, founders back them up.** A founder can do all of it
   too, and the site says so whenever they act in somebody else's club.
+- **The captain opens the door.** Anybody can sign up and ask to join a club, and
+  nobody gets in alone. Only a Garmin opens by itself, in the clubs of its records.
 - **Teams only watch.** Whoever is in one comes from outside and touches nothing but
   their own name, photo and flag. Each member decides about their own team, and nobody
   else's.

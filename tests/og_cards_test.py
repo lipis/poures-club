@@ -51,8 +51,19 @@ class CardsTest(unittest.TestCase):
     self.opened(og_cards.teapot_card('Μόνο τσάι.', BRAND))
     self.opened(og_cards.eggs_card('Μην το πεις πουθενά.', BRAND))
     self.opened(og_cards.privacy_card('Απόρρητο και όροι', 'Για πλάκα.', BRAND))
-    for lights in (True, False):
-      self.opened(og_cards.night_card('Η Πόκα 2026', 'Με πρόσκληση', 'Σσσ.', lights, BRAND))
+
+  def test_an_invitation_sealed_and_open(self):
+    sealed = lambda title='.', lights=True: og_cards.sealed_card(title, 'Σσσ.', lights)
+    night = lambda name='.', lights=True: og_cards.night_card(name, 'Με πρόσκληση', 'Σσσ.', lights)
+    for card in (sealed, night):
+      # The lights hang over the envelope: no words there.
+      self.assertLess(self.changed(card(), card(lights=False))[3], 170)
+    left, top, right, bottom = self.changed(sealed(), sealed('Έχεις πρόσκληση'))
+    self.assertTrue(290 < left < right < 920 and 430 < top < bottom < 530)
+    # Any name stays on its card, over the seal.
+    for name in ('Πόκα', 'Η Πρωτοχρονιάτικη Πόκα 2026', LONG):
+      left, top, right, bottom = self.changed(night(), night(name))
+      self.assertTrue(310 < left < right < 890 and 190 < top < bottom < 360, name)
 
   def test_the_family_has_a_floor_for_each_generation(self):
     looks = list(family_clock.LOOKS.values())

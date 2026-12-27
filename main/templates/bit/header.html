@@ -95,13 +95,13 @@
       # if night
         # include 'bit/night_chip.html'
       # endif
-      ## The way into the Agents, for whoever has to answer: the two pills for the
-      ## invited, and for the captain how many are at the door (control/invite.py).
-      ## It takes the place of their meeting's sign, as a phone has room for one.
+      ## Getting into a club, for whoever has to answer: the two pills for whoever is
+      ## invited, and for a captain how many are at the door (control/invite.py). It
+      ## takes the place of the Agents' meeting, as a phone has room for one sign.
       # set door = header_door()
       # set coming = header_meeting() if not door else none
       # if door
-        <a class="meeting-sign" href="{{url_for('club_invitation', key='agents') if door.invited else url_for('club_agents') ~ '#requests'}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{'agents-pill' if door.invited else 'agents'}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
+        <a class="meeting-sign" href="{{door.url}}" title="{{door.label}}" aria-label="{{door.label}}"><img src="/p/img/clubs/{{door.icon}}.svg" alt="">{% if door.waiting %}<b>{{door.waiting}}</b>{% endif %}</a>
       # endif
       ## The Agents' coming meeting, once somebody asked for it: only its members get the sign.
       ## The rain of its icon falls until they say "I'm in"; then it is still, with a green mark.

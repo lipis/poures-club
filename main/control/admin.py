@@ -18,6 +18,7 @@ import config
 import control_room
 import i18n
 import integrity
+import invites
 import match_cache
 import meetings
 import model
@@ -125,7 +126,9 @@ def room(user_dbs, matches, now):
   return {
     'people': control_room.people(user_dbs, now),
     'reachable': len(push.reachable()),
-    'clubs': control_room.club_rows(user_dbs, control_room.next_of(events), last),
+    'clubs': control_room.club_rows(
+      user_dbs, control_room.next_of(events), last, invites.waiting(me, now)
+    ),
     'next': next(iter(control_room.in_order(events)), None),
     'lately': sum(count for count, _, _ in counts),
     'lately_note': ' · '.join(
@@ -198,10 +201,13 @@ def admin_make_player(user_id):
   user_db = model.User.get_by_id(user_id)
   if not user_db or user_db.outsider:
     flask.abort(404)
-  if not user_db.is_player:
+  me, now = auth.current_user_db(), datetime.utcnow()
+  # Whoever asked to get in hears of the yes; the rest are just put in.
+  if not user_db.is_player and not invites.decide(clubs.TENNIS, me, user_id, True, now):
     user_db.put_on_ranking()
     user_db.put()
     task.task_calculate_rank()
+    invites.forget([user_id], [clubs.TENNIS])
   flask.flash('%s is a tennis player now.' % user_db.name, category='success')
   if flask.request.form.get('next') == 'players':
     return flask.redirect(flask.url_for('user_list', view='tennis'))
